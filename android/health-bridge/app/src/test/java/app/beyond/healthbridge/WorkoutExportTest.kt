@@ -25,7 +25,7 @@ class WorkoutExportTest {
     private val lift = session("lift-1", ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING, "2026-11-21T18:00:00Z", 45)
     private val walkNoDistance = session("walk-1", ExerciseSessionRecord.EXERCISE_TYPE_WALKING, "2026-11-22T09:00:00Z", 20)
 
-    @Test fun readsGarminSessionsWithTheirSummaryOverTheirOwnTime() = runBlocking {
+    @Test fun readsGarminSessionsWithTheirSummaryOverTheirOwnTime() = runBlocking<Unit> {
         val source = FakeSource(listOf(run, lift), mapOf(
             run.start to WorkoutSummary(distanceMeters = 4828.0, averageSpeedMetersPerSecond = 2.68, heartRateAvgBpm = 152, heartRateMaxBpm = 171, elevationGainedMeters = 12.0, activeCaloriesKcal = 310),
             lift.start to WorkoutSummary(heartRateAvgBpm = 118, heartRateMaxBpm = 149, activeCaloriesKcal = 220),
@@ -40,7 +40,7 @@ class WorkoutExportTest {
         assertEquals(listOf(run.start to run.end, lift.start to lift.end), source.summaryCalls)
     }
 
-    @Test fun aSessionWithNoDistanceStillComesInWithItsDistanceMissing() = runBlocking {
+    @Test fun aSessionWithNoDistanceStillComesInWithItsDistanceMissing() = runBlocking<Unit> {
         val workouts = readWorkouts(FakeSource(listOf(walkNoDistance), mapOf(walkNoDistance.start to WorkoutSummary(heartRateAvgBpm = 101))), start, end)
         assertEquals(1, workouts.size)
         assertEquals("WALK", workouts[0].kind)
@@ -52,7 +52,7 @@ class WorkoutExportTest {
         assertEquals("Found 1 Garmin workout in the last 90 days: 1 walk. 0 of 1 runs and walks carry distance.", workoutsLine(workouts))
     }
 
-    @Test fun leavesOutOtherAppsSessionsOutsideTheWindowAndDuplicates() = runBlocking {
+    @Test fun leavesOutOtherAppsSessionsOutsideTheWindowAndDuplicates() = runBlocking<Unit> {
         val other = session("strava-1", ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, "2026-11-20T12:00:00Z", 30, origin = "com.strava")
         val early = session("old-1", ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, "2026-08-01T12:00:00Z", 30)
         val workouts = readWorkouts(FakeSource(listOf(run, run, other, early), emptyMap()), start, end)
@@ -73,7 +73,7 @@ class WorkoutExportTest {
         assertEquals("OTHER", workoutKind(ExerciseSessionRecord.EXERCISE_TYPE_BIKING))
     }
 
-    @Test fun writesAVersionedFileWithProvenanceAndRejectsBadInput() = runBlocking {
+    @Test fun writesAVersionedFileWithProvenanceAndRejectsBadInput() = runBlocking<Unit> {
         val workouts = readWorkouts(FakeSource(listOf(run), mapOf(run.start to WorkoutSummary(distanceMeters = 4828.0))), start, end)
         val json = JSONObject(workoutsExport(workouts, start, end, end, "0.14.0"))
         assertEquals("BEYOND_HEALTH_CONNECT_WORKOUTS", json.getString("format"))
