@@ -717,6 +717,9 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
       if (onReturnToToday && mealPositioned.current) return;
+      // A reopen's recovery read disables the meal controls while it runs. Landing then would skip the disabled LOG
+      // for the first enabled field, so wait for the read (the effect's cleanup still ends the wait).
+      if (busyRef.current || foodSearchBusyRef.current) { timer = setTimeout(tick, 50); return; }
       const el = document.getElementById(SHORTCUT_ANCHOR_IDS[focus]);
       if (el) {
         const surface = focus === "meal" || focus === "foodLookup" ? el.closest(".body-meals") ?? el : focus === "water" ? el.closest(".body-water") ?? el : el;
