@@ -266,11 +266,12 @@ export function TrainScreen({
   // GRAYSON-TRAIN-BODYMAP-001: FIND BY MUSCLE in the swap, opened on the current exercise's group.
   const [findByMuscle, setFindByMuscle] = useState(false);
   const [customExercisesForMap, setCustomExercisesForMap] = useState<CustomExercise[]>([]);
-  // GRAYSON-TRAIN-CLEANUP-001: an open-set exercise's muscle, so BY MUSCLE opens on its group; loaded only when needed.
+  // GRAYSON-TRAIN-CLEANUP-001: an open-set exercise's muscle, so BY MUSCLE opens on its group. Loaded when the workout
+  // starts (the open set loads only if one of its exercises is in the workout) and again when BY MUSCLE opens.
   const [openGroupsForMap, setOpenGroupsForMap] = useState<ReadonlyMap<string, MuscleGroup>>(new Map());
   const activeExercisesRef = useRef<readonly { exerciseId: string }[]>([]);
   useEffect(() => {
-    if (!findByMuscle || !session) return;
+    if (!session) return;
     let live = true;
     const ids = activeExercisesRef.current.map((x) => x.exerciseId);
     void import("../../../application/openLibrary").then(({ getOpenMuscleGroups }) => getOpenMuscleGroups(ids))
@@ -2362,9 +2363,13 @@ export function TrainScreen({
                       </div>
                     );
                   })()}
-                  {findByMuscle && <BodyMap initialGroup={groupForExercise(currentExercise.exerciseId, customExercisesForMap, undefined, openGroupsForMap)}
+                  {findByMuscle && (() => {
+                    const initialGroup = groupForExercise(currentExercise.exerciseId, customExercisesForMap, undefined, openGroupsForMap);
+                    // Keyed on the group: BodyMap reads it on mount, so a group that arrives after the map opened still lands.
+                    return <BodyMap key={initialGroup ?? "none"} initialGroup={initialGroup}
                     onPick={(name) => { setSubs((prev) => ({ ...prev, [currentExercise.exerciseId]: name })); setFindByMuscle(false); }}
-                    onHowTo={(entry) => setHowToOpen({ id: entry.howToId ?? entry.id, name: entry.name })} />}
+                    onHowTo={(entry) => setHowToOpen({ id: entry.howToId ?? entry.id, name: entry.name })} />;
+                  })()}
                 </>
               )}
 

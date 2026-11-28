@@ -6,6 +6,7 @@ import axe from "axe-core";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { createCustomExercise } from "../../src/application/exerciseLibraryCommands";
 import { getCustomExercises } from "../../src/application/exerciseLibraryQueries";
+import { saveRoutineEdit } from "../../src/application/routineEditCommands";
 import { startRest, startWorkout } from "../../src/application/trainCommands";
 import { EXERCISE_LIBRARY } from "../../src/domain/workout/exerciseLibrary";
 import { ExerciseLibraryScreen } from "../../src/ui/screens/more/ExerciseLibraryScreen";
@@ -107,5 +108,19 @@ describe("GRAYSON-TRAIN-BODYMAP-001 body map", { timeout: 60_000 }, () => {
     await expect.element(screen.getByRole("textbox", { name: "Substitute exercise (optional)" })).toHaveValue("Cable Crossover");
     await expect.element(screen.getByText(/Recording as: Cable Crossover/)).toBeVisible();
     expect(map()).toBeNull();
+  });
+
+  it("GRAYSON-TRAIN-CLEANUP-001: FIND BY MUSCLE opens on an open-set exercise's group the first time", async () => {
+    const day = await startDay();
+    await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
+    await saveRoutineEdit("A", { exercises: [{ exerciseId: "fedb-Cable_Chest_Press", name: "Cable Chest Press", sets: 3, repRangeLow: 8, repRangeHigh: 12, incrementLbs: 5 }] });
+    const session = await startWorkout(day.id, "A", "STANDARD");
+    await startRest(session.id, 90);
+    const screen = await render(<TrainScreen />);
+    await expect.element(screen.getByText("RESTING", { exact: true })).toBeVisible();
+    [...document.querySelectorAll("summary")].find((x) => x.textContent === "Progression and substitution")!.click();
+    // First tap, no reopen: the group is already pressed.
+    await screen.getByRole("button", { name: "FIND BY MUSCLE" }).click();
+    await expect.element(screen.getByRole("button", { name: /^Chest, \d+ exercises$/ })).toHaveAttribute("aria-pressed", "true");
   });
 });
