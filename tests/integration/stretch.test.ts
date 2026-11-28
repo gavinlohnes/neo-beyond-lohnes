@@ -13,6 +13,7 @@ import { finishStretchSession, readStretchPlay, startStretchSession, stretchCueP
 import { DEFAULT_RUN_CUE_PREFS } from "../../src/application/runCuePrefs";
 import { STARTER_ROUTINES } from "../../src/domain/workout/stretchLibrary";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
+import { skipStretch, stretchElapsed, stretchHolds, stretchTotalSeconds } from "../../src/domain/workout/stretchCues";
 
 /** GRAYSON-HOME-STRETCH-001 slice B through the application layer. Run under TZ=UTC and TZ=America/Chicago. */
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m);
@@ -89,6 +90,37 @@ describe("logged as recovery", () => {
     expect(row.stretchRoutine).toBeUndefined();
     // Minimum Day reads a recovery session's minutes, never its status: 5 minutes meets MOVE (5) as before.
     expect((await getMinimumDayStatus(day.id)).move).toBe(true);
+  });
+
+  it("SKIP-through is neither completed nor credited as played minutes", async () => {
+    const day = await startDay();
+    const routine = STARTER_ROUTINES.AFTER_SHIFT;
+    const t0 = Date.now();
+    const session = await startStretchSession(routine, t0);
+    const play = readStretchPlay(session.id)!;
+    for (let i = 1; stretchElapsed(play.clock, t0 + i * 200) < stretchTotalSeconds(stretchHolds(routine)); i++) {
+      play.clock = skipStretch(play.clock, routine, t0 + i * 200);
+    }
+    await finishStretchSession(session, play, true, t0 + 4_000);
+    expect((await db.workoutSessions.get(session.id))!.status).toBe("ABANDONED");
+    const event = (await db.events.where("type").equals("WORKOUT_ABANDONED").toArray()).find((e) => (e.payload as { sessionId?: string }).sessionId === session.id)!;
+    expect(event.payload).toMatchObject({ durationMinutes: 0 });
+    expect(await db.events.where("type").equals("WORKOUT_COMPLETED").count()).toBe(0);
+    expect((await getMinimumDayStatus(day.id)).move).toBe(false);
+  });
+
+  it("END after skips records only wall-clock minutes played", async () => {
+    const day = await startDay();
+    const routine = STARTER_ROUTINES.AFTER_SHIFT;
+    const t0 = Date.now();
+    const session = await startStretchSession(routine, t0);
+    const play = readStretchPlay(session.id)!;
+    for (let i = 1; i <= 10; i++) play.clock = skipStretch(play.clock, routine, t0 + i * 500);
+    await finishStretchSession(session, play, false, t0 + 5_000);
+    expect((await db.workoutSessions.get(session.id))!.status).toBe("ABANDONED");
+    const event = (await db.events.where("type").equals("WORKOUT_ABANDONED").toArray()).find((e) => (e.payload as { sessionId?: string }).sessionId === session.id)!;
+    expect(event.payload).toMatchObject({ durationMinutes: 0 });
+    expect((await getMinimumDayStatus(day.id)).move).toBe(false);
   });
 });
 
