@@ -96,6 +96,11 @@ export function stretchElapsed(clock: StretchClock, nowMs: number): number {
   return ((clock.pausedAt ?? nowMs) - clock.startedAt - clock.pausedMs) / 1000 + clock.shift;
 }
 
+/** Wall-clock seconds actually played. Unlike timeline elapsed, SKIP never becomes credited time. */
+export function stretchPlayedSeconds(clock: StretchClock, nowMs: number): number {
+  return Math.max(0, ((clock.pausedAt ?? nowMs) - clock.startedAt - clock.pausedMs) / 1000);
+}
+
 export function pauseStretch(clock: StretchClock, nowMs: number): StretchClock {
   return clock.pausedAt !== null ? clock : { ...clock, pausedAt: nowMs };
 }

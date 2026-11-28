@@ -1,5 +1,5 @@
 import { readStretchPlay, writeStretchPlay, clearStretchPlay, type StretchPlay } from "../persistence/stretchPlayStore";
-import { startStretchClock, stretchElapsed, stretchHolds, stretchTotalSeconds, stretchCueTimeline, type StretchClock } from "../domain/workout/stretchCues";
+import { startStretchClock, stretchPlayedSeconds, stretchHolds, stretchTotalSeconds, stretchCueTimeline, type StretchClock } from "../domain/workout/stretchCues";
 import type { StretchRoutine } from "../domain/workout/stretchLibrary";
 import type { WorkoutSession } from "../domain/common/types";
 import { ensureActiveDay } from "./commands";
@@ -24,15 +24,16 @@ export async function startStretchSession(routine: StretchRoutine, nowMs: number
   return session;
 }
 
-/** Minutes for the record: the routine's own length when played to the end (at least 1), else the time played. */
-export function stretchMinutes(play: Pick<StretchPlay, "routine" | "clock">, completed: boolean, nowMs: number): number {
+/** Minutes for the record: wall-clock time actually played, excluding pauses and seconds jumped by SKIP. */
+export function stretchMinutes(play: Pick<StretchPlay, "routine" | "clock">, _completed: boolean, nowMs: number): number {
   const total = stretchTotalSeconds(stretchHolds(play.routine, play.clock.extra));
-  const played = Math.min(total, Math.max(0, stretchElapsed(play.clock, nowMs)));
-  return completed ? Math.max(1, Math.round(total / 60)) : Math.floor(played / 60);
+  return Math.floor(Math.min(total, stretchPlayedSeconds(play.clock, nowMs)) / 60);
 }
 
 export async function finishStretchSession(session: Pick<WorkoutSession, "id" | "beyondDayId">, play: StretchPlay, completed: boolean, nowMs: number = Date.now()): Promise<void> {
-  await completeRecoverySession(session.beyondDayId, session.id, stretchMinutes(play, completed, nowMs), { id: play.routine.id, name: play.routine.name, completed });
+  // Reaching the end by jumping over holds is not playing the routine to the end.
+  const playedToEnd = completed && play.clock.shift === 0;
+  await completeRecoverySession(session.beyondDayId, session.id, stretchMinutes(play, playedToEnd, nowMs), { id: play.routine.id, name: play.routine.name, completed: playedToEnd });
   clearStretchPlay();
 }
 
