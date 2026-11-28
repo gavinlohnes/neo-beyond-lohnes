@@ -114,4 +114,19 @@ describe("the home twin", () => {
     expect(twins).toHaveLength(1);
     expect(twins[0]).toMatchObject({ id: first.twinTemplateId, name: "Push · HOME" });
   });
+
+  it("adopts a pre-provenance Slice C twin without duplicating it, but never claims a loaded name collision", async () => {
+    const source = await createCustomTemplate({ name: "Push Day", exercises: WORKOUT_TEMPLATES.A!.exercises });
+    const oldTwin = await createCustomTemplate({ name: "Push Day · HOME", exercises: (await proposeHomeTwin(source.id)).flatMap((row) => row.to ? [row.to] : []) });
+    expect((await getHomeTwinView(source.id))!.twin).toMatchObject({ templateId: oldTwin.id, legacy: true });
+    await saveHomeTwin(source.id, await proposeHomeTwin(source.id));
+    expect((await db.customWorkoutTemplates.toArray()).filter((t) => t.homeTwinSourceTemplateId === source.id)).toHaveLength(1);
+    expect(await db.customWorkoutTemplates.count()).toBe(2);
+
+    const loadedSource = await createCustomTemplate({ name: "Pull Day", exercises: WORKOUT_TEMPLATES.B!.exercises });
+    const collision = await createCustomTemplate({ name: "Pull Day · HOME", exercises: WORKOUT_TEMPLATES.C!.exercises });
+    expect((await getHomeTwinView(loadedSource.id))!.twin).toBeNull();
+    await saveHomeTwin(loadedSource.id, await proposeHomeTwin(loadedSource.id));
+    expect((await db.customWorkoutTemplates.get(collision.id))!.exercises).toEqual(WORKOUT_TEMPLATES.C!.exercises);
+  });
 });

@@ -52,7 +52,7 @@ export interface HomeTwinView {
   /** The sequence member this routine is, when it is one ("A", "B" or "C"). */
   memberKey: "A" | "B" | "C" | null;
   /** His current twin, if any: the member's linked HOME form, or his "<name> · HOME" routine. */
-  twin: { templateId: string; name: string; exercises: ExercisePrescription[]; linked: boolean } | null;
+  twin: { templateId: string; name: string; exercises: ExercisePrescription[]; linked: boolean; legacy?: boolean } | null;
 }
 
 const routineName = (r: RoutineView) => r.name ?? r.label;
@@ -68,8 +68,13 @@ export async function getHomeTwinView(templateId: string): Promise<HomeTwinView 
     const t = custom.find((c) => c.id === member.home!.templateId);
     if (t) twin = { templateId: t.id, name: t.name, exercises: t.exercises, linked: true };
   } else {
-    const t = custom.find((c) => c.homeTwinSourceTemplateId === templateId);
-    if (t) twin = { templateId: t.id, name: t.name, exercises: t.exercises, linked: false };
+    const linked = custom.find((c) => c.homeTwinSourceTemplateId === templateId);
+    // Compatibility for twins already saved by #752 before stable provenance existed. A loaded routine with the same
+    // name is never adopted: legacy Slice C twins were bodyweight-only. SAVE claims the candidate by id atomically.
+    const legacy = !linked ? custom.find((c) => !c.homeTwinSourceTemplateId && c.name === twinName(routineName(routine))
+      && c.exercises.every((exercise) => exercise.exerciseId.startsWith("home-"))) : undefined;
+    const t = linked ?? legacy;
+    if (t) twin = { templateId: t.id, name: t.name, exercises: t.exercises, linked: false, ...(legacy ? { legacy: true } : {}) };
   }
   return { routine, memberKey: member?.key ?? null, twin };
 }
@@ -97,7 +102,17 @@ export async function saveHomeTwin(templateId: string, rows: readonly TwinRow[])
   if (current.twin) {
     const desiredName = current.twin.linked ? current.twin.name : twinName(name);
     const same = JSON.stringify(current.twin.exercises) === JSON.stringify(exercises) && current.twin.name === desiredName;
-    if (!same) await saveRoutineEdit(current.twin.templateId, { exercises, ...(current.twin.linked ? {} : { name: desiredName }) });
+    if (current.twin.legacy) {
+      await writeAtomically(["customWorkoutTemplates", "workoutSessions", "performedSets"], async () => {
+        const candidate = await db.customWorkoutTemplates.get(current.twin!.templateId);
+        if (!candidate || candidate.homeTwinSourceTemplateId || candidate.name !== current.twin!.name
+          || !candidate.exercises.every((exercise) => exercise.exerciseId.startsWith("home-"))) {
+          throw new Error("That home twin changed. Look again before saving. Nothing changed.");
+        }
+        await db.customWorkoutTemplates.update(candidate.id, { homeTwinSourceTemplateId: templateId });
+        if (!same) await saveRoutineEdit(candidate.id, { exercises, name: desiredName });
+      });
+    } else if (!same) await saveRoutineEdit(current.twin.templateId, { exercises, ...(current.twin.linked ? {} : { name: desiredName }) });
     return { text: `${current.twin.name} saved.`, twinTemplateId: current.twin.templateId };
   }
 
