@@ -5,14 +5,16 @@ import { GRAYSON_HOME_TEMPLATE_INPUTS } from "../domain/workout/homeTemplates";
 import type { SwapCandidate } from "../domain/workout/workoutChanges";
 import type { ExercisePrescription } from "../domain/workout/types";
 import type { SequenceTrainingProgramme } from "../domain/workout/trainingProgramme";
+import { db } from "../persistence/db";
 import { getCustomExercises } from "./exerciseLibraryQueries";
 import { getCustomTemplates } from "./customTemplateQueries";
 import { createCustomTemplate } from "./customTemplateCommands";
+import { writeAtomically } from "./atomicWrite";
 import { groupForExercise } from "./exerciseByMuscle";
 import { getRoutineViews, type RoutineView } from "./routineEditQueries";
 import { saveRoutineEdit } from "./routineEditCommands";
 import { getLastNumbers } from "./workoutChanges";
-import { getProgrammeView } from "./trainingProgrammeQueries";
+import { getProgrammeView, getSequenceNextTemplateId } from "./trainingProgrammeQueries";
 import { getTrainingProgramme, saveTrainingProgramme } from "./trainingProgramme";
 
 /**
@@ -66,7 +68,7 @@ export async function getHomeTwinView(templateId: string): Promise<HomeTwinView 
     const t = custom.find((c) => c.id === member.home!.templateId);
     if (t) twin = { templateId: t.id, name: t.name, exercises: t.exercises, linked: true };
   } else {
-    const t = custom.find((c) => c.name === twinName(routineName(routine)));
+    const t = custom.find((c) => c.homeTwinSourceTemplateId === templateId);
     if (t) twin = { templateId: t.id, name: t.name, exercises: t.exercises, linked: false };
   }
   return { routine, memberKey: member?.key ?? null, twin };
@@ -93,24 +95,34 @@ export async function saveHomeTwin(templateId: string, rows: readonly TwinRow[])
   const name = routineName(current.routine);
 
   if (current.twin) {
-    const same = JSON.stringify(current.twin.exercises) === JSON.stringify(exercises);
-    if (!same) await saveRoutineEdit(current.twin.templateId, { exercises });
+    const desiredName = current.twin.linked ? current.twin.name : twinName(name);
+    const same = JSON.stringify(current.twin.exercises) === JSON.stringify(exercises) && current.twin.name === desiredName;
+    if (!same) await saveRoutineEdit(current.twin.templateId, { exercises, ...(current.twin.linked ? {} : { name: desiredName }) });
     return { text: `${current.twin.name} saved.`, twinTemplateId: current.twin.templateId };
   }
 
-  const created = await createCustomTemplate({ name: twinName(name), exercises });
   if (current.memberKey) {
-    const revision = await getTrainingProgramme();
-    const programme = revision.programme;
-    if (programme?.mode !== "SEQUENCE" || !revision.id) throw new Error("Your programme changed. Look again before saving the twin.");
-    const view = await getProgrammeView();
-    const next: SequenceTrainingProgramme = {
-      ...programme,
-      startTemplateId: view.sequence?.nextMember?.templateId ?? programme.startTemplateId,
-      members: programme.members.map((m) => (m.templateId === templateId ? { ...m, home: { templateId: created.id, snapshot: { name: created.name, exercises: structuredClone(created.exercises) } } } : m)) as SequenceTrainingProgramme["members"],
-    };
-    await saveTrainingProgramme(next, revision.id);
-    return { text: `${created.name} saved as your HOME ${current.memberKey}.`, twinTemplateId: created.id };
+    return writeAtomically(["customWorkoutTemplates", "workoutSessions", "performedSets"], async () => {
+      const revision = await getTrainingProgramme();
+      const programme = revision.programme;
+      const member = programme?.mode === "SEQUENCE" ? programme.members.find((m) => m.templateId === templateId) : null;
+      if (!member || !revision.id) throw new Error("Your programme changed. Look again before saving the twin. Nothing changed.");
+      const sequence = programme as SequenceTrainingProgramme;
+      const nextStart = await getSequenceNextTemplateId(revision);
+      if (!nextStart) throw new Error("Your sequence's next workout is unknown. Review the programme before saving the twin. Nothing changed.");
+      const live = (await db.workoutSessions.where("status").equals("ACTIVE").toArray()).find((s) => s.programmeContext?.programmeRevisionId === revision.id);
+      if (live) throw new Error(`ROUTINE_WORKOUT_IN_PROGRESS: Finish your ${live.programmeContext!.form} workout first; this routine is in your programme. Nothing changed.`);
+      const created = await createCustomTemplate({ name: twinName(name), exercises, homeTwinSourceTemplateId: templateId });
+      const next: SequenceTrainingProgramme = {
+        ...sequence,
+        startTemplateId: nextStart,
+        members: sequence.members.map((m) => (m.templateId === templateId ? { ...m, home: { templateId: created.id, snapshot: { name: created.name, exercises: structuredClone(created.exercises) } } } : m)) as SequenceTrainingProgramme["members"],
+      };
+      // This joins the outer transaction. Any programme guard or write failure rolls the new template back too.
+      await saveTrainingProgramme(next, revision.id);
+      return { text: `${created.name} saved as your HOME ${current.memberKey}.`, twinTemplateId: created.id };
+    });
   }
+  const created = await createCustomTemplate({ name: twinName(name), exercises, homeTwinSourceTemplateId: templateId });
   return { text: `${created.name} saved. Start it from HOME on TRAIN.`, twinTemplateId: created.id };
 }

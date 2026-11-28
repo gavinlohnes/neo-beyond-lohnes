@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/persistence/db";
-import { createCustomTemplateSet } from "../../src/application/customTemplateCommands";
-import { buildSequenceProgramme, getProgrammeView } from "../../src/application/trainingProgrammeQueries";
+import { createCustomTemplate, createCustomTemplateSet, updateCustomTemplate } from "../../src/application/customTemplateCommands";
+import { buildSequenceProgramme, getProgrammeView, linkSequenceShortForms, shortDraftInputs } from "../../src/application/trainingProgrammeQueries";
 import { getTrainingProgramme, saveTrainingProgramme } from "../../src/application/trainingProgramme";
 import { saveRoutineEdit } from "../../src/application/routineEditCommands";
 import { getHomeMoveChoices, getHomeTwinView, proposeHomeTwin, saveHomeTwin } from "../../src/application/homeTwin";
 import { getHomeStart } from "../../src/application/homeStart";
 import { groupForExercise } from "../../src/application/exerciseByMuscle";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
+import { logIntentEvent } from "../../src/application/intentCommands";
+import { startDay } from "../../src/application/commands";
+import { startWorkout } from "../../src/application/trainCommands";
+import type { SequenceTrainingProgramme } from "../../src/domain/workout/trainingProgramme";
 
 /** GRAYSON-HOME-STRETCH-001 slice C through the application layer. */
 beforeEach(async () => { await db.open(); });
@@ -66,5 +70,48 @@ describe("the home twin", () => {
   it("dropping every row saves nothing", async () => {
     await expect(saveHomeTwin("A", [])).rejects.toThrow("A twin needs at least one home move.");
     expect(await db.customWorkoutTemplates.count()).toBe(0);
+  });
+
+  it("a refused programme save rolls the new twin back atomically", async () => {
+    const gym = await createCustomTemplateSet((["Gym A", "Gym B", "Gym C"] as const).map((name, i) => ({ name, exercises: WORKOUT_TEMPLATES[(["A", "B", "C"] as const)[i]!]!.exercises })));
+    await saveTrainingProgramme(buildSequenceProgramme(gym.map((t) => t.id) as [string, string, string], gym), null);
+    await updateCustomTemplate(gym[0]!.id, { name: "Gym A changed elsewhere" });
+    const before = await db.customWorkoutTemplates.count();
+    await expect(saveHomeTwin(gym[0]!.id, await proposeHomeTwin(gym[0]!.id))).rejects.toThrow("A sequence template changed");
+    expect(await db.customWorkoutTemplates.count()).toBe(before);
+    expect((await db.customWorkoutTemplates.toArray()).some((t) => t.homeTwinSourceTemplateId === gym[0]!.id)).toBe(false);
+  });
+
+  it("refuses to invent the next member when the sequence is UNKNOWN", async () => {
+    const gym = await createCustomTemplateSet((["Gym A", "Gym B", "Gym C"] as const).map((name, i) => ({ name, exercises: WORKOUT_TEMPLATES[(["A", "B", "C"] as const)[i]!]!.exercises })));
+    await saveTrainingProgramme(buildSequenceProgramme(gym.map((t) => t.id) as [string, string, string], gym), null);
+    await logIntentEvent("WORKOUT_COMPLETED", { incomplete: true }, "USER", "unknown-sequence-test", {});
+    expect((await getProgrammeView()).sequence?.status).toBe("UNKNOWN");
+    const before = await db.customWorkoutTemplates.count();
+    await expect(saveHomeTwin(gym[0]!.id, await proposeHomeTwin(gym[0]!.id))).rejects.toThrow("next workout is unknown");
+    expect(await db.customWorkoutTemplates.count()).toBe(before);
+  });
+
+  it("refuses a member twin while a linked workout is in progress", async () => {
+    const gym = await createCustomTemplateSet((["Gym A", "Gym B", "Gym C"] as const).map((name, i) => ({ name, exercises: WORKOUT_TEMPLATES[(["A", "B", "C"] as const)[i]!]!.exercises })));
+    const activation = await saveTrainingProgramme(buildSequenceProgramme(gym.map((t) => t.id) as [string, string, string], gym), null);
+    const shorts = await createCustomTemplateSet(shortDraftInputs(activation.programme as SequenceTrainingProgramme));
+    const linked = await saveTrainingProgramme(linkSequenceShortForms(activation.programme as SequenceTrainingProgramme, shorts.map((t) => t.id) as [string, string, string], shorts), activation.id);
+    const day = await startDay();
+    await startWorkout(day.id, shorts[0]!.id, "STANDARD", { overrideConfirmed: true, programmeContext: { programmeRevisionId: linked.id!, memberKey: "A", parentTemplateId: gym[0]!.id, form: "SHORT" } });
+    const before = await db.customWorkoutTemplates.count();
+    await expect(saveHomeTwin(gym[1]!.id, await proposeHomeTwin(gym[1]!.id))).rejects.toThrow("ROUTINE_WORKOUT_IN_PROGRESS");
+    expect(await db.customWorkoutTemplates.count()).toBe(before);
+  });
+
+  it("keeps a non-member twin linked by source id when the source is renamed", async () => {
+    const source = await createCustomTemplate({ name: "Push Day", exercises: WORKOUT_TEMPLATES.A!.exercises });
+    const first = await saveHomeTwin(source.id, await proposeHomeTwin(source.id));
+    await updateCustomTemplate(source.id, { name: "Push" });
+    expect((await getHomeTwinView(source.id))!.twin!.templateId).toBe(first.twinTemplateId);
+    await saveHomeTwin(source.id, await proposeHomeTwin(source.id));
+    const twins = (await db.customWorkoutTemplates.toArray()).filter((t) => t.homeTwinSourceTemplateId === source.id);
+    expect(twins).toHaveLength(1);
+    expect(twins[0]).toMatchObject({ id: first.twinTemplateId, name: "Push · HOME" });
   });
 });
