@@ -63,6 +63,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var send: Button
     private var prepared: String? = null // memory only; discarded when this Activity is destroyed
     private var preparedActivity: String? = null
+    // GRAYSON-GARMIN-WORKOUTS-001 step 1: read and counted on screen, and saveable under MORE; not sent to BEYOND
+    // until BEYOND can import it (step 2).
+    private var preparedWorkouts: String? = null
+    private lateinit var saveWorkouts: Button
     private var activityGranted: Set<String> = emptySet() // what the prepared activity file was read with
     private var working = false
     private var newestStepsHour: Instant? = null // SYNC-001: for the freshness line
@@ -75,6 +79,9 @@ class MainActivity : ComponentActivity() {
     }
     private val saveFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         write(uri, prepared, permissions, "Saved. Open BEYOND → COMMAND → IMPORT HEALTH DATA, choose this file, review, then confirm. The file contains private sleep data; delete it when finished.")
+    }
+    private val saveWorkoutsFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        write(uri, preparedWorkouts, setOf(WorkoutPermissions.EXERCISE), "Saved. The file contains private health data; delete it when finished.")
     }
     private val saveActivityFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         write(uri, preparedActivity, activityGranted, "Saved. Open BEYOND → COMMAND → IMPORT HEALTH DATA, choose this file, review, then confirm. The file contains private health data; delete it when finished.")
@@ -132,7 +139,7 @@ class MainActivity : ComponentActivity() {
                         // Ask again only while something is missing; Health Connect stops prompting after repeated declines.
                         windowDays = 7
                         // GARMIN-AUTO-001: "Access data in background" joins the request where this phone offers it.
-                        val wanted = permissions + activityPermissions + (if (BackgroundSync.available(client)) setOf(BackgroundSync.PERMISSION) else emptySet())
+                        val wanted = permissions + activityPermissions + WorkoutPermissions.NEW + (if (BackgroundSync.available(client)) setOf(BackgroundSync.PERMISSION) else emptySet())
                         if (client.permissionController.getGrantedPermissions().containsAll(wanted)) readSleep()
                         else requestPermission.launch(wanted)
                     } catch (_: Exception) { clear("Health Connect could not be opened. Check sleep access in Android Settings and try again.") }
@@ -147,7 +154,7 @@ class MainActivity : ComponentActivity() {
                 } else lifecycleScope.launch {
                     try {
                         windowDays = MAX_EXPORT_DAYS
-                        val wanted = permissions + activityPermissions + (if (historyAvailable()) setOf(historyPermission) else emptySet())
+                        val wanted = permissions + activityPermissions + WorkoutPermissions.NEW + (if (historyAvailable()) setOf(historyPermission) else emptySet())
                         if (client.permissionController.getGrantedPermissions().containsAll(wanted)) readSleep()
                         else requestPermission.launch(wanted)
                     } catch (_: Exception) { clear("Health Connect could not be opened. Check access in Android Settings and try again.") }
@@ -166,7 +173,9 @@ class MainActivity : ComponentActivity() {
         more.addView(save, Look.spaced(dp, top = 8))
         saveActivity = Look.button(this, "SAVE STEPS AND HEART RATE FILE", primary = false, dp).apply { isEnabled = false; setOnClickListener { saveActivityFile.launch("beyond-activity-${Instant.now().toString().replace(':', '-')}.json") } }
         more.addView(saveActivity, Look.spaced(dp, top = 8))
-        text("Privacy and permission use: read only. Sleep: Garmin record IDs, source, source modification time, session times, UTC offsets and sleep stages. Steps, heart rate and calories (optional): hourly step totals, hourly heart-rate low/average/high, hourly total and active calories burned and UTC offsets, plus Garmin resting heart rate with its record IDs, source, source modification time and UTC offsets. READ FULL HISTORY reads up to a year and asks for the optional “Access past data” permission; without it, Health Connect only returns data from up to 30 days before you first granted access. SEND TO BEYOND hands the data straight to BEYOND; nothing is written where other apps can read it. Auto sync (Access data in background): every 3 hours the helper checks for a new Garmin sleep and only posts a notification; nothing is sent until you tap it. Saved files may be private health information; choose a local folder and delete the file after importing. No account, server, Internet permission or other health categories. Your Health Connect data is never changed.", 14f, Look.TEXT_3, more)
+        saveWorkouts = Look.button(this, "SAVE WORKOUTS FILE", primary = false, dp).apply { isEnabled = false; setOnClickListener { saveWorkoutsFile.launch("beyond-workouts-${Instant.now().toString().replace(':', '-')}.json") } }
+        more.addView(saveWorkouts, Look.spaced(dp, top = 8))
+        text("Privacy and permission use: read only. Sleep: Garmin record IDs, source, source modification time, session times, UTC offsets and sleep stages. Steps, heart rate and calories (optional): hourly step totals, hourly heart-rate low/average/high, hourly total and active calories burned and UTC offsets, plus Garmin resting heart rate with its record IDs, source, source modification time and UTC offsets. Workouts (optional): each Garmin exercise session of the last 90 days with its record ID, source, modification time, type, title, start, end and UTC offsets, and over its own time its total distance, average speed, average and highest heart rate, elevation gained and active calories; never a route or GPS points. READ FULL HISTORY reads up to a year and asks for the optional “Access past data” permission; without it, Health Connect only returns data from up to 30 days before you first granted access. SEND TO BEYOND hands the data straight to BEYOND; nothing is written where other apps can read it. Auto sync (Access data in background): every 3 hours the helper checks for a new Garmin sleep and only posts a notification; nothing is sent until you tap it. Saved files may be private health information; choose a local folder and delete the file after importing. No account, server, Internet permission or other health categories. Your Health Connect data is never changed.", 14f, Look.TEXT_3, more)
         clearShared()
         // SYNC-001: read straight away when access is already allowed; opened from BEYOND, also send.
         // Only a fresh launch sends: a recreated activity (rotation, process restore) must not reopen the share sheet.
@@ -235,6 +244,7 @@ class MainActivity : ComponentActivity() {
                     AccessItem("Heart rate", heartRatePermission in granted),
                     AccessItem("Resting heart rate", restingPermission in granted),
                     AccessItem("Calories", totalCaloriesPermission in granted),
+                    AccessItem("Workouts", WorkoutPermissions.EXERCISE in granted),
                     if (offered) AccessItem("Auto sync", auto) else null,
                 ))
                 access.visibility = View.VISIBLE
@@ -252,10 +262,12 @@ class MainActivity : ComponentActivity() {
     private fun setWorking(value: Boolean) {
         working = value; read.isEnabled = !value; history.isEnabled = !value
         save.isEnabled = !value && prepared != null; saveActivity.isEnabled = !value && preparedActivity != null
+        saveWorkouts.isEnabled = !value && preparedWorkouts != null
         send.isEnabled = !value && (prepared != null || preparedActivity != null)
     }
     private fun clear(message: String) {
-        prepared = null; preparedActivity = null; save.isEnabled = false; saveActivity.isEnabled = false; send.isEnabled = false; status.text = message
+        prepared = null; preparedActivity = null; preparedWorkouts = null; save.isEnabled = false; saveActivity.isEnabled = false
+        saveWorkouts.isEnabled = false; send.isEnabled = false; status.text = message
     }
     private fun historyAvailable() = client.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY) ==
         HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
@@ -349,14 +361,29 @@ class MainActivity : ComponentActivity() {
                     preparedActivity = null
                     "Steps and heart rate could not be read; sleep is unaffected."
                 }
+                // GRAYSON-GARMIN-WORKOUTS-001: the count on screen is the phone check that the data exists.
+                val workoutLine = try { readGarminWorkouts() } catch (_: Exception) {
+                    preparedWorkouts = null
+                    "Workouts could not be read; sleep, steps and heart rate are unaffected."
+                }
                 val freshness = freshnessLine(records.maxOfOrNull { it.end }, newestStepsHour, newestResting, Instant.now(), ZoneId.systemDefault())
                 lastFreshness = freshness
-                status.text = "$freshness\n\n$sleepLine $activityLine"
+                status.text = "$freshness\n\n$sleepLine $activityLine\n\n$workoutLine"
                 ready = true
             } catch (_: Exception) { clear("Sleep could not be read safely. Check Health Connect sleep access and Garmin sync, then try again. No partial export was kept.") }
             finally { setWorking(false) }
             if (ready && pendingSend) { pendingSend = false; sendToBeyond() }
         }
+    }
+    /** GRAYSON-GARMIN-WORKOUTS-001 step 1: Garmin workouts of the last 90 days, counted on screen; saveable under MORE. */
+    private suspend fun readGarminWorkouts(): String {
+        val granted = client.permissionController.getGrantedPermissions()
+        if (WorkoutPermissions.EXERCISE !in granted) { preparedWorkouts = null; return "Workouts were not allowed; tap HEALTH CONNECT ACCESS to allow them." }
+        val end = Instant.now()
+        val start = end.minus(WORKOUT_WINDOW_DAYS, ChronoUnit.DAYS)
+        val workouts = readWorkouts(HealthConnectWorkoutSource(client, granted), start, end)
+        preparedWorkouts = workoutsExport(workouts, start, end, Instant.now(), BuildConfig.VERSION_NAME)
+        return workoutsLine(workouts)
     }
     /** Hourly Garmin steps and heart rate, plus resting heart rate, for whichever of them were granted. */
     private suspend fun readActivity(): String {

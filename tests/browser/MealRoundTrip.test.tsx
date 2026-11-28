@@ -236,6 +236,43 @@ describe("TODAY meal round trip", () => {
     expect((await getHistoryDays()).flatMap((day) => day.events).filter((event) => event.type === "MEAL_LOGGED")).toHaveLength(1);
   });
 
+  it.each([false, true])("restores focus when the reopen recovery read outlasts BODY's shortcut landing (operator moved focus: %s)", async (moveFocus) => {
+    await seedMeal();
+    const screen = await render(<App />);
+    await openMeal(screen);
+    await fillMeal(screen, "Unfinished dinner");
+    const originalRead = db.savedMeals.toArray.bind(db.savedMeals);
+    const read = vi.spyOn(db.savedMeals, "toArray").mockRejectedValue(new Error("Read failed"));
+    await screen.getByRole("button", { name: "LOG", exact: true }).click();
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Meal logged.");
+    await screen.getByRole("button", { name: "CLOSE" }).click();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    read.mockImplementation(() => Dexie.Promise.resolve(gate).then(originalRead));
+    const returnButton = screen.getByRole("button", { name: "CLOSE" });
+    try {
+      const reopen = openMealInBody(screen);
+      // Hold the read past BODY's shortcut landing (250 ms, then every 50 ms), as a slow CI runner does: while the
+      // read runs LOG is disabled, and the landing used to skip it for the first enabled field, New meal name.
+      await expect.poll(() => screen.getByRole("dialog", { name: "MEAL TOOLS", exact: true }).elements().length).toBe(1);
+      await new Promise<void>((resolve) => setTimeout(resolve, 1500));
+      release();
+      await reopen;
+      if (moveFocus) (screen.getByRole("textbox", { name: "New meal name" }).element() as HTMLInputElement).focus();
+    } finally { release(); }
+    await expect.element(returnButton).toBeEnabled();
+    const expectedFocus = moveFocus ? screen.getByRole("textbox", { name: "New meal name" }).element() : screen.getByRole("button", { name: "LOG", exact: true }).element();
+    await expect.poll(() => document.activeElement).toBe(expectedFocus);
+    await expect.element(screen.getByRole("textbox", { name: "New meal name" })).toHaveValue("Unfinished dinner");
+    await expect.element(screen.getByText("1 meal logged today", { exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: "SHOW TODAY'S MEALS (1)" }).click();
+    await expect.element(screen.getByRole("button", { name: "Edit Lunch" })).toBeVisible();
+    expect(await loggedCount()).toBe(1);
+    expect(await getTotalMealCalories(dayId)).toBe(600);
+    expect(await getDayProteinTotalG(dayId)).toBe(45);
+    expect((await getHistoryDays()).flatMap((day) => day.events).filter((event) => event.type === "MEAL_LOGGED")).toHaveLength(1);
+  });
+
   // Flake root cause (MealRoundTrip, ~2 in 5 CI runs): opening LOG after a failed meal read must not wake the hidden
   // meal tools. One stale render counted them visible, their recovery read set "meal in flight", and App then
   // ignored the MEAL tap until it finished. Held deterministically here: the recovery read never settles.
