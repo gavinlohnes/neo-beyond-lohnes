@@ -38,7 +38,9 @@ jobs:
           key = '{http://schemas.android.com/apk/res/android}name'
           permissions = {e.attrib[key] for e in root.findall('uses-permission')}
           health = {p for p in permissions if p.startswith('android.permission.health.')}
-          assert health == {'android.permission.health.READ_SLEEP', 'android.permission.health.READ_STEPS', 'android.permission.health.READ_HEART_RATE', 'android.permission.health.READ_RESTING_HEART_RATE', 'android.permission.health.READ_TOTAL_CALORIES_BURNED', 'android.permission.health.READ_ACTIVE_CALORIES_BURNED', 'android.permission.health.READ_HEALTH_DATA_HISTORY', 'android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND'}, permissions
+          assert health == {'android.permission.health.READ_SLEEP', 'android.permission.health.READ_STEPS', 'android.permission.health.READ_HEART_RATE', 'android.permission.health.READ_RESTING_HEART_RATE', 'android.permission.health.READ_TOTAL_CALORIES_BURNED', 'android.permission.health.READ_ACTIVE_CALORIES_BURNED', 'android.permission.health.READ_HEALTH_DATA_HISTORY', 'android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND',
+                    # GRAYSON-GARMIN-WORKOUTS-001 (Gavin's merge of the brief): Garmin workouts, read only.
+                    'android.permission.health.READ_EXERCISE', 'android.permission.health.READ_DISTANCE', 'android.permission.health.READ_SPEED', 'android.permission.health.READ_ELEVATION_GAINED'}, permissions
           assert 'android.permission.INTERNET' not in permissions, permissions
           services = {e.attrib[key] for e in root.findall('application/service')}
           # Official Health Connect bound IPC service, plus WorkManager's own services for GARMIN-AUTO-001's
@@ -52,7 +54,7 @@ jobs:
                      # Speaks and buzzes what BEYOND sends; reads nothing, writes nothing.
                      'app.beyond.healthbridge.RunCueService'}
           assert services <= allowed, services
-          print('Packaged manifest: sleep, steps, heart rate and calories read only (background check allowed); no Internet; SDK IPC and WorkManager services only')
+          print('Packaged manifest: sleep, steps, heart rate, calories and workouts read only (background check allowed); no Internet; SDK IPC and WorkManager services only')
           PY
       - name: Record build identity
         run: |

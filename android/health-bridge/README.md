@@ -137,3 +137,14 @@ Uses the official AndroidX Health Connect SDK 1.1.0 (Apache-2.0), AndroidX Activ
 and Lifecycle (Apache-2.0), Kotlin coroutines (Apache-2.0). SDK permission and
 record APIs follow Android developer documentation. No code from the evaluated
 MIT multi-category exporter was copied. PWA interchange/storage is BEYOND-owned.
+
+0.14.0 (GRAYSON-GARMIN-WORKOUTS-001 step 1, Gavin's merge of the brief): Garmin's workouts. ALLOW ACCESS AND READ also
+asks, optionally, for exercise, distance, speed and elevation reads (heart rate and active calories are already
+there). Each read lists the Garmin exercise sessions of the last 90 days and, over each session's own time, its total
+distance, average speed, average and highest heart rate, elevation gained and active calories, each only if Health
+Connect has it; never a route or GPS points. The screen says "Found N Garmin workouts in the last 90 days" with how
+many runs and walks carry distance: that count is the phone check that the data exists before BEYOND builds on it.
+The file (`BEYOND_HEALTH_CONNECT_WORKOUTS`, schema 1) can be saved under MORE; SEND TO BEYOND doesn't send it yet,
+because BEYOND imports it only from step 2. Sleep, steps, heart rate and calories are unchanged. Still read only, no
+Internet permission.
+
