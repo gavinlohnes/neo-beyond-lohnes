@@ -49,9 +49,13 @@ export function exercisesByMuscle(input: {
  * The group of the exercise he's on: a built-in through HOWTO-001's map to its library entry, a library or his own
  * exercise by its own group, otherwise null (nothing is selected).
  */
-export function groupForExercise(exerciseId: string, customs: readonly CustomExercise[], library: readonly LibraryExercise[] = EXERCISE_LIBRARY): MuscleGroup | null {
+export function groupForExercise(exerciseId: string, customs: readonly CustomExercise[], library: readonly LibraryExercise[] = EXERCISE_LIBRARY,
+  /** GRAYSON-TRAIN-CLEANUP-001: open-set exercises' groups (getOpenMuscleGroups); callers that don't pass it are unchanged. */
+  open: ReadonlyMap<string, MuscleGroup> = new Map()): MuscleGroup | null {
   const own = customs.find((c) => c.id === exerciseId);
   if (own) return own.muscleGroup;
+  const fromOpen = open.get(exerciseId);
+  if (fromOpen) return fromOpen;
   const libId = TEMPLATE_TO_LIBRARY_ID[exerciseId] ?? exerciseId;
   return library.find((l) => l.id === libId)?.muscleGroup ?? null;
 }

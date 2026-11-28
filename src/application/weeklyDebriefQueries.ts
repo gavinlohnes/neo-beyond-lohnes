@@ -44,7 +44,9 @@ export async function getWeekInNumbers(current: WeeklyDashboard) {
   const scheduled = saved ? current.rows.filter((r) => scheduledWorkContextForLivedDay(new Date(r.start), schedule) === "WORK").length : null;
   // MUSCLE-MAP-001 (APPS-PICKS-003 pick 20, after Hevy): performed sets per muscle group, from the exercise's
   // library or custom muscle group. Exercises without a known group are counted as "Other", never guessed.
-  const groupOf = new Map<string, string>([...Object.entries(BUILT_IN_MUSCLES), ...EXERCISE_LIBRARY.map((e) => [e.id, e.muscleGroup] as const), ...custom.map((e) => [e.id, e.muscleGroup] as const)]);
+  // GRAYSON-TRAIN-CLEANUP-001 (review notes on #750): an open-set exercise counts toward its own group, not "Other".
+  const openGroups = await import("./openLibrary").then(({ getOpenMuscleGroups }) => getOpenMuscleGroups(sets.map((s) => s.exerciseId))).catch(() => new Map<string, string>());
+  const groupOf = new Map<string, string>([...Object.entries(BUILT_IN_MUSCLES), ...EXERCISE_LIBRARY.map((e) => [e.id, e.muscleGroup] as const), ...openGroups, ...custom.map((e) => [e.id, e.muscleGroup] as const)]);
   const muscles = Object.entries(sets.reduce<Record<string, number>>((acc, set) => { const g = groupOf.get(set.exerciseId) ?? groupOf.get(TEMPLATE_TO_LIBRARY_ID[set.exerciseId] ?? "") ?? "Other"; acc[g] = (acc[g] ?? 0) + 1; return acc; }, {}))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   // WEEK-COMPARE-001: the week before, from the read above, for a side-by-side line. Null when it has no records.

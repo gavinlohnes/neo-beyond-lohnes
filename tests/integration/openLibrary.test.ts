@@ -10,13 +10,16 @@ import { getAllRecords } from "../../src/application/personalRecordQueries";
 import { getRecordsExport } from "../../src/application/recordsExport";
 import { getExerciseNames } from "../../src/application/exerciseLibraryQueries";
 import { getWeeklySummary } from "../../src/application/weeklyQueries";
+import { groupForExercise } from "../../src/application/exerciseByMuscle";
+import { getWeekInNumbers } from "../../src/application/weeklyDebriefQueries";
+import { getWeeklyDashboard } from "../../src/application/weeklyDashboardQueries";
 import { createCustomExercise } from "../../src/application/exerciseLibraryCommands";
 import { getCustomExercises } from "../../src/application/exerciseLibraryQueries";
 import { saveRoutineEdit } from "../../src/application/routineEditCommands";
 import { resolveTemplateExercises } from "../../src/application/customTemplateQueries";
 import { countOpenMatches, filterRoutineExerciseChoices, getRoutineExerciseChoices, OPEN_CHOICES_SHOWN } from "../../src/application/routineEditQueries";
 import {
-  copyOpenExerciseToMine, getOpenLibrary, getOpenLibraryPrefs, getVisibleOpenExercises, hideOpenExercise, OPEN_LIBRARY_KEY, setShowStretches,
+  copyOpenExerciseToMine, getOpenLibrary, getOpenMuscleGroups, getOpenLibraryPrefs, getVisibleOpenExercises, hideOpenExercise, OPEN_LIBRARY_KEY, setShowStretches,
   showHiddenOpenExercises,
 } from "../../src/application/openLibrary";
 import { TRAVELLING_SETTINGS } from "../../src/persistence/settingsTransfer";
@@ -182,6 +185,13 @@ describe("GRAYSON-OPEN-LIBRARY-001 in the app", () => {
     expect(await getProgressionSuggestion("A", "STANDARD", ID, at(10, 12))).toMatchObject({ recommendation: "INCREASE", lastWeight: 55, suggestedNextWeight: 60 });
     expect((await getAllRecords()).find((r) => r.exerciseId === ID)).toMatchObject({ exerciseName: "Cable Chest Press", record: { kind: "HEAVIEST", weight: 55 } });
     expect((await getExerciseNames())[ID]).toBe("Cable Chest Press");
+    // GRAYSON-TRAIN-CLEANUP-001: its muscle group comes from the open set (Chest), on the body map and in the debrief.
+    expect(groupForExercise(ID, [], undefined, await getOpenMuscleGroups([ID]))).toBe("Chest");
+    expect(groupForExercise(ID, [])).toBeNull();
+    expect((await getOpenMuscleGroups(["lib-plank", "machine-chest-press"])).size).toBe(0);
+    const week = await getWeekInNumbers(await getWeeklyDashboard(0, at(10, 12)));
+    expect(week.muscles.find(([group]) => group === "Chest")?.[1]).toBe(3);
+    expect(week.muscles.some(([group]) => group === "Other")).toBe(false);
     // Review of #750: the weekly summary's PR line names it too.
     expect((await getWeeklySummary(at(10, 12))).training.records.map((r) => r.exerciseName)).toContain("Cable Chest Press");
     const csv = await getRecordsExport("workouts");

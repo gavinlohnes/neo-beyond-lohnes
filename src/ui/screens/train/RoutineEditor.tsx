@@ -49,7 +49,7 @@ export interface RoutineSaved {
   /** GRAYSON-HOME-STRETCH-001: the saved gym routine whose existing twin can now be updated. */
   templateId?: string | null;
   /** GRAYSON-TRAIN-HOME-001: UNDO of an ARCHIVE. */
-  unarchiveId?: string;
+  unarchive?: { id: string; name: string };
 }
 
 /** The ROUTINES list, with the editor one tap from each row. */
@@ -95,7 +95,7 @@ export function RoutinesPanel({ initialTemplateId, workoutActive, onChanged, onC
     setBusy(true); setError(null);
     try {
       if (await archiveCustomTemplate(r.templateId)) feedback("HEAVY");
-      setSaved({ text: `${r.label} archived.`, eventId: null, unarchiveId: r.templateId });
+      setSaved({ text: `${r.label} archived.`, eventId: null, unarchive: { id: r.templateId, name: r.label } });
       await reload(); await onChanged();
       requestAnimationFrame(() => headingRef.current?.focus());
     } catch (e) { setError(describeError(e, "That didn't archive. Nothing changed.")); }
@@ -123,8 +123,9 @@ export function RoutinesPanel({ initialTemplateId, workoutActive, onChanged, onC
     <p className="meta">Edit any routine, A, B and C included. A workout you've started keeps its exercises; a change applies from the next one.</p>
     {saved && <p className="routine-saved" role="status">{saved.text}{" "}
       {saved.eventId && <button type="button" className="btn-secondary routine-inline" disabled={busy} onClick={() => void undo(saved.eventId!)}>UNDO</button>}
-      {saved.unarchiveId && <button type="button" className="btn-secondary routine-inline" disabled={busy}
-        onClick={() => void bringBack(saved.unarchiveId!, saved.text.replace(/ archived\.$/, ""), true)}>UNDO</button>}</p>}
+      {/* Review of #751: UNDO keeps the routine's own name, never parsed back out of the status text. */}
+      {saved.unarchive && <button type="button" className="btn-secondary routine-inline" disabled={busy}
+        onClick={() => void bringBack(saved.unarchive!.id, saved.unarchive!.name, true)}>UNDO</button>}</p>}
     {/* GRAYSON-HOME-STRETCH-001 slice C: a routine with a home twin offers UPDATE TWIN after a change. */}
     {saved?.templateId && <HomeTwinNudge templateId={saved.templateId} busy={busy} />}
     {error && <p className="meta meta--error" role="alert">{error}</p>}

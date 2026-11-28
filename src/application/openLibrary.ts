@@ -1,6 +1,6 @@
-import { EXERCISE_LIBRARY } from "../domain/workout/exerciseLibrary";
+import { EXERCISE_LIBRARY, type MuscleGroup } from "../domain/workout/exerciseLibrary";
 import {
-  mapOpenExercises, OPEN_REP_HIGH, OPEN_REP_LOW, visibleOpenExercises, type OpenExercise, type OpenExerciseFile,
+  isOpenExerciseId, mapOpenExercises, OPEN_REP_HIGH, OPEN_REP_LOW, visibleOpenExercises, type OpenExercise, type OpenExerciseFile,
 } from "../domain/workout/openLibrary";
 import { WORKOUT_TEMPLATES } from "../domain/workout/types";
 import type { CustomExercise } from "../domain/workout/customExercise";
@@ -93,4 +93,14 @@ export async function copyOpenExerciseToMine(id: string): Promise<CustomExercise
   });
   hideOpenExercise(id);
   return mine;
+}
+
+/**
+ * GRAYSON-TRAIN-CLEANUP-001 (review notes on #750): each open exercise's muscle group, for the given ids. Loads the
+ * open set only when one of them is an open exercise, so screens with none never fetch it.
+ */
+export async function getOpenMuscleGroups(ids: Iterable<string>): Promise<Map<string, MuscleGroup>> {
+  const wanted = new Set([...ids].filter(isOpenExerciseId));
+  if (wanted.size === 0) return new Map();
+  return new Map((await getOpenLibrary()).filter((ex) => wanted.has(ex.id)).map((ex) => [ex.id, ex.muscleGroup] as const));
 }

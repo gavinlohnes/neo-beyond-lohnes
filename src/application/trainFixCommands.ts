@@ -96,6 +96,9 @@ export async function correctSet(performedSetId: string, input: SetFixInput): Pr
       ...(input.durationSec !== undefined ? { durationSec: input.durationSec } : set.durationSec !== undefined ? { durationSec: set.durationSec } : {}),
     };
     if (after.durationSec === undefined && after.reps < 1) throw new Error("SET_REPS_REQUIRED: Enter at least 1 rep, or remove the set.");
+    // GRAYSON-SET-TYPES-001: a failure set has nothing left. Set before the no-op check (review notes on #748), so an
+    // unchanged failure set says "Nothing changed" instead of writing an empty fix.
+    if (after.setKind === "FAILURE") after.repsInReserve = 0;
     if (sameValues(before, after)) throw new Error("SET_NO_OP: Nothing changed.");
     // A drop shares its set's number, so it can't become a working set in that same slot (review of #748).
     if (set.setKind === "DROP" && after.setKind !== "DROP" && after.setKind !== "WARMUP" &&
@@ -103,17 +106,19 @@ export async function correctSet(performedSetId: string, input: SetFixInput): Pr
       throw new Error("SET_DROP_SLOT: A drop shares its set's number. To count it as a working set, remove it and log it as the next set.");
     }
     assertUniqueWorking(effective, set.exerciseId, set.setNumber, after.setKind, set.id);
-    // GRAYSON-SET-TYPES-001: a failure set has nothing left; a drop set follows the set above it.
-    if (after.setKind === "FAILURE") after.repsInReserve = 0;
+    // A drop set follows the set above it, and takes that set's number (review notes on #748), so it shows under that
+    // set rather than in its own reopened slot.
     let dropOf: string | undefined;
+    let setNumber = set.setNumber;
     if (after.setKind === "DROP") {
       dropOf = set.dropOf ?? [...effective]
         .filter((s) => s.id !== set.id && s.exerciseId === set.exerciseId && !s.skipped && s.setKind !== "WARMUP" && s.setKind !== "DROP" && compareSetOrder(s, set) <= 0)
         .sort(compareSetOrder).at(-1)?.id;
       if (!dropOf) throw new Error("SET_DROP_INVALID: A drop set follows a set of the same exercise above it.");
+      setNumber = effective.find((s) => s.id === dropOf)?.setNumber ?? set.setNumber;
     }
     const newRow: PerformedSet = {
-      id: newId(), beyondDayId: session.beyondDayId, sessionId: set.sessionId, exerciseId: set.exerciseId, setNumber: set.setNumber,
+      id: newId(), beyondDayId: session.beyondDayId, sessionId: set.sessionId, exerciseId: set.exerciseId, setNumber,
       weight: after.weight, reps: after.reps, skipped: false, recordedAt: set.recordedAt,
       ...(set.substitutedName ? { substitutedName: set.substitutedName } : {}),
       ...(after.setKind ? { setKind: after.setKind } : {}),
@@ -150,6 +155,8 @@ export async function removeSet(performedSetId: string): Promise<SetFixResult> {
  */
 export async function addSetToSession(sessionId: string, exerciseId: string, input: SetFixInput): Promise<SetFixResult> {
   validate(input);
+  // A drop set needs the set it follows (review notes on #748): add the set, then change its kind with FIX.
+  if (input.setKind === "DROP") throw new Error("SET_DROP_INVALID: Add the set first, then mark it as a drop with FIX.");
   return write(async () => {
     const session = await db.workoutSessions.get(sessionId);
     if (!session) throw new Error("SET_NOT_FOUND: That workout isn't saved any more.");
