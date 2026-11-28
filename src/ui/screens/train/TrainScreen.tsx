@@ -9,6 +9,7 @@ import { SetDetails } from "./SetDetails";
 import { isWorkingSet, compareSetOrder, formatHold, isTimed, targetSecOf } from "../../../domain/workout/types";
 import { TimedSet } from "./TimedSet";
 import { TrainLibrary } from "./TrainLibrary";
+import type { MuscleGroup } from "../../../domain/workout/exerciseLibrary";
 import { TrainingProgrammePanel } from "./TrainingProgrammePanel";
 import { HomeStartChoice } from "./HomeStartChoice";
 import { StretchRoutinesPanel } from "./StretchRoutinesPanel";
@@ -265,6 +266,18 @@ export function TrainScreen({
   // GRAYSON-TRAIN-BODYMAP-001: FIND BY MUSCLE in the swap, opened on the current exercise's group.
   const [findByMuscle, setFindByMuscle] = useState(false);
   const [customExercisesForMap, setCustomExercisesForMap] = useState<CustomExercise[]>([]);
+  // GRAYSON-TRAIN-CLEANUP-001: an open-set exercise's muscle, so BY MUSCLE opens on its group. Loaded when the workout
+  // starts (the open set loads only if one of its exercises is in the workout) and again when BY MUSCLE opens.
+  const [openGroupsForMap, setOpenGroupsForMap] = useState<ReadonlyMap<string, MuscleGroup>>(new Map());
+  const activeExercisesRef = useRef<readonly { exerciseId: string }[]>([]);
+  useEffect(() => {
+    if (!session) return;
+    let live = true;
+    const ids = activeExercisesRef.current.map((x) => x.exerciseId);
+    void import("../../../application/openLibrary").then(({ getOpenMuscleGroups }) => getOpenMuscleGroups(ids))
+      .then((groups) => { if (live) setOpenGroupsForMap(groups); }).catch(() => {});
+    return () => { live = false; };
+  }, [findByMuscle, session]);
   const setWriteRef = useRef(false);
   const draftSessionRef = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1268,6 +1281,7 @@ export function TrainScreen({
   const activeExercises = session
     ? sessionExercises ?? exercisesFor(session.templateId as WorkoutTemplateId, session.sessionType as SessionType, customTemplates, builtInRoutines)
     : [];
+  activeExercisesRef.current = activeExercises;
   // GRAYSON-TRAIN-LOCKSCREEN-001: what the LOG button would save for each working set, for the lock screen.
   const lockScreenPlanned: PlannedSet[] = activeExercises.flatMap((ex) => Array.from({ length: ex.sets }, (_, i) => {
     const display = getInputDisplay(ex.exerciseId, i + 1);
@@ -2349,9 +2363,13 @@ export function TrainScreen({
                       </div>
                     );
                   })()}
-                  {findByMuscle && <BodyMap initialGroup={groupForExercise(currentExercise.exerciseId, customExercisesForMap)}
+                  {findByMuscle && (() => {
+                    const initialGroup = groupForExercise(currentExercise.exerciseId, customExercisesForMap, undefined, openGroupsForMap);
+                    // Keyed on the group: BodyMap reads it on mount, so a group that arrives after the map opened still lands.
+                    return <BodyMap key={initialGroup ?? "none"} initialGroup={initialGroup}
                     onPick={(name) => { setSubs((prev) => ({ ...prev, [currentExercise.exerciseId]: name })); setFindByMuscle(false); }}
-                    onHowTo={(entry) => setHowToOpen({ id: entry.howToId ?? entry.id, name: entry.name })} />}
+                    onHowTo={(entry) => setHowToOpen({ id: entry.howToId ?? entry.id, name: entry.name })} />;
+                  })()}
                 </>
               )}
 

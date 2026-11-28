@@ -2,7 +2,7 @@ import "dexie-export-import";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { endDay, startDay, submitCheckIn } from "../../src/application/commands";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
-import { correctSet, undoSetFix } from "../../src/application/trainFixCommands";
+import { addSetToSession, correctSet, undoSetFix } from "../../src/application/trainFixCommands";
 import { getPerformedSets, getProgressionSuggestion } from "../../src/application/trainQueries";
 import { getWorkoutSessionRecord, workoutVolumeLbs } from "../../src/application/trainHistoryQueries";
 import { getAllRecords, getBestRecords, describeRecordCard } from "../../src/application/personalRecordQueries";
@@ -193,6 +193,17 @@ describe("GRAYSON-SET-TYPES-001 logging and fixing kinds", () => {
     await correctSet(drop.id, { weight: 80, reps: 8, setKind: "WARMUP" });
   });
 
+  it("GRAYSON-TRAIN-CLEANUP-001: an unchanged failure set says Nothing changed; a drop can't be added to a finished workout without its set", async () => {
+    const { session } = await workout(2, [[100, 8, { setKind: "FAILURE" }], [100, 8]]);
+    const fail = (await chestSets(session.id)).find((s) => s.setKind === "FAILURE")!;
+    // The fix sheet sends no reps-left for a failure set; it is still the same set.
+    await expect(correctSet(fail.id, { weight: 100, reps: 8, setKind: "FAILURE" })).rejects.toThrow(/SET_NO_OP/);
+    await expect(correctSet(fail.id, { weight: 100, reps: 8, setKind: "FAILURE", repsInReserve: 3 })).rejects.toThrow(/SET_NO_OP/);
+    expect((await db.events.toArray()).filter((e) => e.type === "SET_CORRECTED")).toHaveLength(0);
+    await expect(addSetToSession(session.id, CHEST, { weight: 80, reps: 8, setKind: "DROP" })).rejects.toThrow(/SET_DROP_INVALID/);
+    expect((await chestSets(session.id)).some((s) => s.setKind === "DROP")).toBe(false);
+  });
+
   it("ADD DROP's weight: 20% lighter by default, rounded down to his plate step; the step is his (5–50%)", () => {
     expect(getDropStepPercent()).toBe(20);
     expect(dropWeight(100, 5)).toBe(80);
@@ -217,6 +228,8 @@ describe("GRAYSON-SET-TYPES-001 logging and fixing kinds", () => {
     const fix = await correctSet(fourth.id, { weight: 100, reps: 15, setKind: "DROP" });
     const dropped = (await chestSets(session.id)).find((s) => s.setKind === "DROP")!;
     expect(dropped.dropOf).toBe(sets.find((s) => s.setNumber === 3)!.id);
+    // GRAYSON-TRAIN-CLEANUP-001 (review notes on #748): it takes set 3's number, so it shows under set 3.
+    expect(dropped.setNumber).toBe(3);
     expect((await getBestRecords()).find((r) => r.exerciseId === CHEST)!.record.reps).toBe(12);
     expect((await getWorkoutSessionRecord(session.id))!.exercises[0]!.sets.at(-1)!.fixes![0]).toMatchObject({ before: { reps: 15 }, after: { setKind: "DROP" } });
     await undoSetFix(fix.fixEventId);
