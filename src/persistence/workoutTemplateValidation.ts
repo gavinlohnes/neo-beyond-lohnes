@@ -36,6 +36,7 @@ export const exerciseSlotSchema = z
 const customWorkoutTemplateInputFields = {
   name: z.string().trim().min(1, "Template name is required"),
   exercises: z.array(exerciseSlotSchema).min(1, "At least one exercise is required"),
+  homeTwinSourceTemplateId: z.string().min(1).optional(),
 };
 
 /** Input to createCustomTemplate. id/createdAt/archivedAt are assigned by the command, not the caller. */
@@ -55,6 +56,7 @@ export const customWorkoutTemplateSchema = z.object({
   id: z.string().min(1),
   name: customWorkoutTemplateInputFields.name,
   exercises: customWorkoutTemplateInputFields.exercises,
+  homeTwinSourceTemplateId: customWorkoutTemplateInputFields.homeTwinSourceTemplateId,
   createdAt: z.string(),
   archivedAt: z.string().optional(),
 });

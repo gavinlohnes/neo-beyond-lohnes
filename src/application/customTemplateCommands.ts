@@ -30,6 +30,7 @@ export async function createCustomTemplate(input: CustomWorkoutTemplateInput): P
     id: newId(),
     name: parsed.name,
     exercises: parsed.exercises,
+    ...(parsed.homeTwinSourceTemplateId ? { homeTwinSourceTemplateId: parsed.homeTwinSourceTemplateId } : {}),
     createdAt: new Date().toISOString(),
   };
   await db.customWorkoutTemplates.add(template);

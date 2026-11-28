@@ -21,6 +21,8 @@ export interface CustomWorkoutTemplate {
   id: string;
   name: string;
   exercises: ExercisePrescription[];
+  /** GRAYSON-HOME-STRETCH-001: stable identity of the gym routine this independently saved HOME twin mirrors. */
+  homeTwinSourceTemplateId?: string | undefined;
   createdAt: string;
   archivedAt?: string;
 }
