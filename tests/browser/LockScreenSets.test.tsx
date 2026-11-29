@@ -37,6 +37,8 @@ async function liveWorkout() {
   const day = await startDay();
   const session = await startWorkout(day.id, "A", "STANDARD");
   const screen = await render(<TrainScreen />);
+  // GRAYSON-TRAIN-LAYOUT-001: the switch sits under the rest ring, and in the exercise list (with FINISH) before a set.
+  await screen.getByRole("button", { name: /Exercises and finish$/ }).click();
   await expect.element(switchOf(screen)).toBeVisible();
   return { day, session, screen };
 }
@@ -108,11 +110,13 @@ describe("GRAYSON-TRAIN-LOCKSCREEN-001 lock-screen sets", () => {
     await tap(1, "DONE", 1000);
     await tap(2, "SKIP", 2000);
     document.dispatchEvent(new Event("visibilitychange"));
-    await expect.element(screen.getByText(/#1 — 95 lb x 9/)).toBeVisible();
-    const marks = () => [...document.querySelectorAll("[data-from-lock-screen]")].map((e) => e.closest("p")?.textContent);
-    await expect.poll(marks).toEqual(expect.arrayContaining([expect.stringContaining("#1 — 95 lb x 9 · from lock screen")]));
+    // The sets land as rows on the workout (the list closes first).
+    await screen.getByRole("dialog", { name: "EXERCISES" }).getByRole("button", { name: "CLOSE" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("95 × 9");
+    const marks = () => [...document.querySelectorAll("[data-from-lock-screen]")].map((e) => e.closest("button")?.textContent);
+    await expect.poll(marks).toEqual(expect.arrayContaining([expect.stringMatching(/^1\s*95 × 9.*from lock screen/)]));
     expect((await cache.keys()).length).toBe(0);
-    const row = document.querySelector("[data-from-lock-screen]")!.closest("p")!.parentElement as HTMLElement;
+    const row = document.querySelector("[data-from-lock-screen]")!.closest("button")!.parentElement as HTMLElement;
     expect((await axe.run(row, { runOnly: ["wcag2a", "wcag2aa"] })).violations).toEqual([]);
     for (const width of [320, 360, 412]) {
       await page.viewport(width, 900); await settle(150);
