@@ -727,8 +727,9 @@ export function TrainScreen({
         { overrideConfirmed: true, receipt, ...(programmeContext ? { programmeContext } : {}) },
       );
       if (receipt.changed) acknowledge("MEDIUM");
-      // GRAYSON-TRAIN-LAYOUT-001: a started (or resumed) workout opens full screen.
+      // GRAYSON-TRAIN-LAYOUT-001: a started (or resumed) workout opens full screen, over whichever list view started it.
       setLiveOpen(true); setLiveSheet(null);
+      setRoutinesOpen(null); setWeekOpen(false); setLibraryOpen(false); setTrainPanelState(null);
       setSession(started);
       // startWorkout is deliberately idempotent across the whole app: a
       // repeated/stale START can return the canonical existing session.
@@ -1437,8 +1438,9 @@ export function TrainScreen({
   // GRAYSON-TRAIN-LAYOUT-001: the A · B · C choice. With an active sequence it is the sequence, in its order; without
   // one, his routines in their saved order (the built-ins, then his own).
   const sequenceKeys = sequenceProgramme?.status === "READY" ? new Map(sequenceProgramme.members.map((m) => [m.templateId, m.key])) : null;
-  const pickOptions: WorkoutTemplateId[] = sequenceKeys && sequenceKeys.size ? [...sequenceKeys.keys()] : templateOptions;
-  if (chosenTemplate && !pickOptions.includes(chosenTemplate)) pickOptions.push(chosenTemplate);
+  const pickOptions: WorkoutTemplateId[] = sequenceKeys && sequenceKeys.size ? [...sequenceKeys.keys()] : [...templateOptions];
+  const otherRoutines = sequenceKeys ? templateOptions.filter((t) => !sequenceKeys.has(t)) : [];
+  if (chosenTemplate && !pickOptions.includes(chosenTemplate) && !otherRoutines.includes(chosenTemplate)) pickOptions.push(chosenTemplate);
   const pickLabel = (t: WorkoutTemplateId) => sequenceKeys?.get(t) ?? templateLabel(t, customTemplates);
   // START's accessible name keeps what it starts ("START NEXT · B", "START WORKOUT"); its visible word is START.
   const startLabel = sequenceNeedsReview
@@ -1709,6 +1711,17 @@ export function TrainScreen({
                 </button>
               ))}
             </div>
+          )}
+          {/* With a sequence active, his other routines stay one choice away (as CHANGE offered them). */}
+          {chosenVariant !== "RECOVERY" && sequenceKeys && otherRoutines.length > 0 && (
+            <label className="train-pick__other">
+              <span>Other routine</span>
+              <select className="input" value={otherRoutines.includes(chosenTemplate) ? chosenTemplate : ""} disabled={busy}
+                onChange={(e) => { if (e.target.value) { templateChosenRef.current = true; setChosenTemplate(e.target.value); setPreviewOpen(false); } }}>
+                <option value="">Choose…</option>
+                {otherRoutines.map((t) => <option key={t} value={t}>{templateLabel(t, customTemplates)}</option>)}
+              </select>
+            </label>
           )}
           {weekPlanToday === "REST" && <p className="meta">Your week says Rest today. START still works if you want to train.</p>}
           {blockView?.line && blockView.week !== null && <p className="meta train-block-line">{blockView.line}</p>}
