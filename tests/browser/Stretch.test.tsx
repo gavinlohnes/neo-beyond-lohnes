@@ -3,6 +3,7 @@ import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import axe from "axe-core";
 import "../../src/ui/styles/global.css";
+import { openTrainRow } from "./helpers/trainLayout";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { StretchSuggestSettings } from "../../src/ui/screens/more/StretchSuggestSettings";
 import { updateSchedulePattern } from "../../src/application/commands";
@@ -19,6 +20,8 @@ const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const at = (d: number, h: number, m = 0, s = 0) => new Date(2026, 10, d, h, m, s);
 const player = () => document.querySelector<HTMLElement>(".stretch-player");
 const panel = () => document.querySelector<HTMLElement>(".stretch-routines");
+// GRAYSON-TRAIN-LAYOUT-001: the suggestion sits in TRAIN's "Or start" row; STRETCH starts it in one tap.
+const startRow = () => document.querySelector<HTMLElement>(".train-start-row");
 const status = () => player()?.querySelector("[role='status']")?.textContent ?? "";
 let opened: string[] = [];
 
@@ -43,10 +46,10 @@ describe("stretching on TRAIN", () => {
     await expect.element(screen.getByText(/^Your shift ended at 6:00\. After shift fits now · 9 min\.$/)).toBeVisible();
     for (const w of [320, 360, 412]) { await page.viewport(w, 900); expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(w); }
     await page.viewport(360, 900);
-    expect((await axe.run(panel()!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggestion-360.png`, element: panel()! });
+    expect((await axe.run(startRow()!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggestion-360.png`, element: startRow()! });
 
-    await screen.getByRole("button", { name: "START AFTER SHIFT", exact: true }).click();
+    await screen.getByRole("button", { name: "Stretch: start After shift", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "Neck side stretch" })).toBeVisible();
     await expect.poll(status).toBe("Neck side stretch, left side");
     await expect.poll(() => opened.length).toBe(1);
@@ -88,7 +91,7 @@ describe("stretching on TRAIN", () => {
 
   it("played to the end, it saves itself as a COMPLETED recovery session, under 10 minutes", async () => {
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "START AFTER SHIFT", exact: true }).click();
+    await screen.getByRole("button", { name: "Stretch: start After shift", exact: true }).click();
     await expect.poll(status).toBe("Neck side stretch, left side");
     vi.setSystemTime(at(15, 6, 39, 31)); // 9 minutes and a second
     await expect.poll(async () => (await db.workoutSessions.toArray())[0]?.status, { timeout: 5000 }).toBe("COMPLETED");
@@ -97,6 +100,7 @@ describe("stretching on TRAIN", () => {
 
   it("edit a routine's hold and RESET it; every routine starts from the list in two taps", async () => {
     const screen = await render(<TrainScreen />);
+    await openTrainRow(screen, "Stretch routines");
     await screen.getByText("STRETCH ROUTINES", { exact: true }).click();
     await screen.getByRole("button", { name: "Edit After shift", exact: true }).click();
     await screen.getByRole("combobox", { name: "Hold for Neck side stretch" }).selectOptions("45");
@@ -119,7 +123,10 @@ describe("stretching on TRAIN", () => {
     await settings.getByRole("button", { name: "Suggest a stretch routine", exact: true }).click();
     await cleanup();
     const screen = await render(<TrainScreen />);
-    await expect.element(screen.getByText("STRETCH ROUTINES", { exact: true })).toBeVisible();
+    // No suggestion: STRETCH opens the routines instead of starting one; the routines are still there.
+    await expect.element(screen.getByRole("group", { name: "Or start" }).getByRole("button", { name: "Stretch routines", exact: true })).toBeVisible();
     expect(document.body.textContent).not.toContain("fits now");
+    await openTrainRow(screen, "Stretch routines");
+    await expect.element(screen.getByText("STRETCH ROUTINES", { exact: true })).toBeVisible();
   });
 });

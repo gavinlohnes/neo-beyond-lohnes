@@ -4,6 +4,7 @@ import { getHomeTwinView } from "../../../application/homeTwin";
 import { getStretchSuggestion, type StretchSuggestion } from "../../../application/stretchRoutines";
 import { startStretchSession } from "../../../application/stretchSession";
 import type { WorkoutSession } from "../../../domain/common/types";
+import { stretchRoutineSeconds } from "../../../domain/workout/stretchLibrary";
 import { sendStretchStart } from "./StretchPlayer";
 
 /**
@@ -79,7 +80,7 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
           aria-label={stretch ? `Stretch: start ${stretch.routine.name}` : "Stretch routines"} onClick={() => void startStretch()}>STRETCH</button>
         <button type="button" className="btn-secondary" disabled={disabled} aria-label="Start an empty workout" onClick={onStartEmpty}>EMPTY</button>
       </div>
-      {stretch && <p className="meta train-start-row__why">{stretch.why} {stretch.routine.name} fits now.</p>}
+      {stretch && <p className="meta train-start-row__why">{stretch.why} {stretch.routine.name} fits now · {Math.round(stretchRoutineSeconds(stretch.routine) / 60)} min.</p>}
       {error && <p className="meta meta--error" role="alert">{error}</p>}
     </div>
   );
