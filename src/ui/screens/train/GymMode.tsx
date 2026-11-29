@@ -125,6 +125,16 @@ export function GymMode(props: GymModeProps) {
     return () => { cancelAnimationFrame(frame); document.removeEventListener("keydown", onKey); };
   }, [headingRef]);
 
+  // A rest that starts after DONE SET comes into view with the new row above it (the acceptance's step 3), whatever
+  // the phone's height. Only when a rest begins, so the screen stays still while he types.
+  const restRef = useRef<HTMLDivElement>(null);
+  const resting = Boolean(props.rest);
+  useEffect(() => {
+    if (!resting) return;
+    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    restRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "instant" : "smooth" });
+  }, [resting]);
+
   // The Next peek opens the list by a swipe up as well as a tap (the visible EXERCISES button is the same action).
   const swipe = useRef<{ y: number; id: number } | null>(null);
 
@@ -224,11 +234,12 @@ export function GymMode(props: GymModeProps) {
       )}
 
       {props.loggedRows}
-      {props.rest}
+      {props.rest && <div ref={restRef} className="gym-mode__rest-at">{props.rest}</div>}
 
-      {props.pain && <div className="gym-mode__pain">{props.pain}</div>}
       </div>
       <div className="gym-mode__foot">
+        {/* PAIN OR SOMETHING WRONG stays visible at the bottom of the screen (the brief; Codex's #767 placed it here). */}
+        {props.pain && <div className="gym-mode__pain">{props.pain}</div>}
         <button type="button" className="gym-mode__peek"
           onPointerDown={(e) => { swipe.current = { y: e.clientY, id: e.pointerId }; }}
           onPointerUp={(e) => { const s = swipe.current; swipe.current = null; if (s && s.id === e.pointerId && s.y - e.clientY > 40) props.onOpenList(); }}

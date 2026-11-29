@@ -284,10 +284,18 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await expect.poll(async () => (await getActiveWorkoutSession()) ?? null).toBeNull();
   });
 
-  it("Tab stays inside the workout, and the ⋯ sheet offers a drop after each logged set", async () => {
+  it("DONE SET and PAIN are in view, Tab stays inside the workout, and the ⋯ sheet offers a drop after each logged set", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
     await startA(screen);
+    // DONE SET sits whole above the foot, and PAIN stays visible in it, on a 740 px phone at each width.
+    for (const width of [320, 360, 412]) {
+      await page.viewport(width, 740); await settle();
+      const foot = document.querySelector(".gym-mode__foot")!.getBoundingClientRect();
+      expect(screen.getByRole("button", { name: "DONE SET" }).element().getBoundingClientRect().bottom, `DONE SET at ${width}`).toBeLessThanOrEqual(foot.top);
+      expect(screen.getByRole("button", { name: "PAIN OR SOMETHING WRONG" }).element().getBoundingClientRect().bottom, `PAIN at ${width}`).toBeLessThanOrEqual(740);
+    }
+    await page.viewport(360, 740);
     await expect.poll(() => document.activeElement?.classList.contains("gym-mode__name")).toBe(true);
     for (let i = 0; i < 40; i++) {
       await userEvent.keyboard("{Tab}");
