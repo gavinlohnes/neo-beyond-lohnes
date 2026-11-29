@@ -16,6 +16,10 @@ import { db } from "../../src/persistence/db";
  */
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const region = () => document.querySelector<HTMLElement>(".home-start");
+/** GRAYSON-TRAIN-LAYOUT-001: with no home routine yet, HOME in TRAIN's "Or start" row opens the HOME setup. */
+async function openHomeSetup(screen: Awaited<ReturnType<typeof render>>) {
+  await screen.getByRole("group", { name: "Or start" }).getByRole("button", { name: "Set up a home workout" }).click();
+}
 
 beforeEach(async () => {
   await page.viewport(360, 900);
@@ -33,6 +37,7 @@ describe("HOME on TRAIN", () => {
   it("first use: SET UP HOME, one review, nothing links until USE THESE; then START AT HOME · B starts HOME B", async () => {
     const gym = await sequence();
     const screen = await render(<TrainScreen />);
+    await openHomeSetup(screen);
     const setUp = screen.getByRole("button", { name: "SET UP HOME", exact: true });
     await expect.element(setUp).toBeVisible();
     const revision = (await getTrainingProgramme()).id;
@@ -55,7 +60,10 @@ describe("HOME on TRAIN", () => {
     await expect.poll(() => document.activeElement === go.element()).toBe(true);
     await expect.element(screen.getByText("Gym closed or short on time? Do B at home.")).toBeVisible();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/start-at-home-360.png`, element: region()! });
-    await go.click();
+    // Back on TRAIN, HOME in the start row is now the one-tap start of B's home form.
+    await screen.getByRole("button", { name: "Back to TRAIN" }).click();
+    await screen.getByRole("group", { name: "Routine" }).getByRole("button", { name: "Workout Gym B" }).click();
+    await screen.getByRole("group", { name: "Or start" }).getByRole("button", { name: "Start at home" }).click();
     await expect.poll(() => db.workoutSessions.count()).toBe(1);
     const started = (await db.workoutSessions.toArray())[0]!;
     const homeB = (await db.customWorkoutTemplates.toArray()).find((t) => t.name === "Grayson HOME B")!;
@@ -66,6 +74,7 @@ describe("HOME on TRAIN", () => {
   it("CHANGE lets him pick a different HOME routine per member before USE THESE", async () => {
     await sequence();
     const screen = await render(<TrainScreen />);
+    await openHomeSetup(screen);
     await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
     await screen.getByRole("button", { name: "Change HOME routines", exact: true }).click();
     const a = screen.getByRole("combobox", { name: "HOME for A" });
@@ -83,6 +92,7 @@ describe("HOME on TRAIN", () => {
 
   it("without a sequence: SET UP HOME, then HOME A, B and C start directly", async () => {
     const screen = await render(<TrainScreen />);
+    await openHomeSetup(screen);
     await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
     const b = screen.getByRole("button", { name: "Start HOME B at home", exact: true });
     await expect.element(b).toBeVisible();

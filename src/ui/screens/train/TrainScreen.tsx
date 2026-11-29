@@ -1669,24 +1669,27 @@ export function TrainScreen({
       )}
       {/* LAUNCH POLISH / LIFE-PATTERN-001: the planned-work question, one tap from the list. */}
       {!session && !completionSummary && !routinesOpen && !libraryOpen && !weekOpen && trainPanel === "PLANNED" && (
-        <section className="train-panel" aria-label="Planned work">
+        <section className="train-panel" aria-labelledby="train-planned-title">
           <TrainBack onBack={() => setTrainPanel(null)} />
+          <h2 id="train-planned-title" className="section-label">Planned work</h2>
           <PlannedWorkCard declaration={plannedWorkDeclaration} open={plannedWorkOpen} setOpen={setPlannedWorkOpen} busy={busy}
             onSetPlannedWork={(planned) => void handleSetPlannedWork(planned)} />
         </section>
       )}
       {/* GRAYSON-HOME-STRETCH-001 slice A: HOME's setup and choices (its own file; started through handleStart). */}
       {!session && !completionSummary && !routinesOpen && !libraryOpen && !weekOpen && trainPanel === "HOME" && (
-        <section className="train-panel" aria-label="Home workouts">
+        <section className="train-panel" aria-labelledby="train-home-title-panel">
           <TrainBack onBack={() => setTrainPanel(null)} />
+          <h2 id="train-home-title-panel" className="section-label">Home workouts</h2>
           <HomeStartChoice busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey} onChanged={() => { setProgrammeRefreshKey((value) => value + 1); void refresh(true); }}
             onStart={(templateId, programmeContext) => { setTrainPanelState(null); templateChosenRef.current = true; variantChosenRef.current = true; setChosenTemplate(templateId); setChosenVariant("STANDARD"); void handleStart(templateId, "STANDARD", programmeContext); }} />
         </section>
       )}
       {/* GRAYSON-HOME-STRETCH-001 slice B: every stretch routine, one tap deeper than STRETCH (own file). */}
       {!session && !completionSummary && !routinesOpen && !libraryOpen && !weekOpen && trainPanel === "STRETCH" && (
-        <section className="train-panel" aria-label="Stretch routines">
+        <section className="train-panel" aria-labelledby="train-stretch-title">
           <TrainBack onBack={() => setTrainPanel(null)} />
+          <h2 id="train-stretch-title" className="section-label">Stretch routines</h2>
           <StretchRoutinesPanel busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey} onStarted={async () => { setTrainPanelState(null); await refresh(); }} />
         </section>
       )}
