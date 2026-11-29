@@ -66,7 +66,8 @@ async function openTrain() {
   await page.viewport(360, 800);
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
-  await expect.element(screen.getByRole("article", { name: "NEWEST RECORD" })).toBeVisible();
+  // GRAYSON-TRAIN-LAYOUT-001: TRAIN opens on its start card and one list.
+  await expect.element(screen.getByRole("navigation", { name: "Training" })).toBeVisible();
   return screen;
 }
 
@@ -79,6 +80,7 @@ describe("ONE-LOOK-002: the rest of the look", () => {
     await shot("history");
     for (const card of document.querySelectorAll(".record-card")) expectFramed(card, "history card");
     await expectReadable(document.querySelector<HTMLElement>(".train-operator .record-cards")!.parentElement!, "HISTORY");
+    await screen.getByRole("button", { name: "BACK TO WORKOUT" }).first().click();
     await openTrainRow(screen, "Records");
     await expect.poll(() => document.querySelectorAll(".record-card").length).toBeGreaterThan(0);
     await shot("records");
@@ -88,7 +90,10 @@ describe("ONE-LOOK-002: the rest of the look", () => {
 
   it("MY PROGRAMME: a framed panel with a mono label", async () => {
     await seed();
-    await openTrain();
+    const screen = await openTrain();
+    // MY PROGRAMME lives inside Routines (GRAYSON-TRAIN-LAYOUT-001).
+    await openTrainRow(screen, "Routines");
+    await expect.poll(() => document.querySelector('[aria-label="My programme"]')).not.toBeNull();
     const programme = document.querySelector<HTMLElement>('[aria-label="My programme"]')!;
     await shot("programme");
     expectFramed(programme, "programme");
