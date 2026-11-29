@@ -74,6 +74,8 @@ for (const newActivity of [false, true]) it(`rechecks an idle deadline while App
 
   vi.setSystemTime(at(16, 29, 59));
   const screen = await render(<App />);
+  // GRAYSON-TRAIN-LAYOUT-001: startup opens the running workout full screen over the tabs; EXIT reaches them.
+  await screen.getByRole("dialog", { name: "Workout" }).getByRole("button", { name: "EXIT", exact: true }).click();
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await fireAt(at(16, 30, 1));
   await expect.poll(() => scheduled.some((entry) => entry.at === at(18, 0, 1).getTime())).toBe(true);
