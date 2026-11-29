@@ -86,3 +86,12 @@ export function ExerciseNoteBlock({ exerciseId, name, beside }: { exerciseId: st
     <div className="exercise-note-row">{beside}<ExerciseNoteButton id={buttonId} name={name} state={state} /></div>
   </>;
 }
+
+/**
+ * GRAYSON-TRAIN-LAYOUT-001: his note under the exercise name in the workout, read only (NOTE, to edit it, is in the
+ * exercise sheet). GRAYSON-TRAIN-NOTES-001's line, unchanged.
+ */
+export function ExerciseNoteShown({ exerciseId }: { exerciseId: string }) {
+  const { note } = useExerciseNote(exerciseId);
+  return note ? <p className="exercise-note" data-exercise-note>Your note: {note}</p> : null;
+}

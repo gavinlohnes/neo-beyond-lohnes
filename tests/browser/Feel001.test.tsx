@@ -45,21 +45,21 @@ describe("FEEL-001", () => {
     expect(vibrate).toHaveBeenCalledOnce();
   });
 
-  it("LOG taps once when the set is saved; a refused LOG (no reps) doesn't", async () => {
+  it("DONE SET taps once when the set is saved; a refused DONE SET (no reps) doesn't", async () => {
     const vibrate = vi.spyOn(navigator, "vibrate").mockReturnValue(true);
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
-    await expect.element(screen.getByRole("button", { name: "LOG" }).first()).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "DONE SET" })).toBeVisible();
     expect(vibrate).toHaveBeenCalledExactlyOnceWith(20);
     vibrate.mockClear();
-    await screen.getByRole("button", { name: "LOG" }).first().click();
+    await screen.getByRole("button", { name: "DONE SET" }).click();
     expect(vibrate).not.toHaveBeenCalled();
     await userEvent.type(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }), "100");
     await userEvent.type(screen.getByRole("spinbutton", { name: "Set 1 repetitions" }), "8");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
-    await expect.element(screen.getByText("#1 — 100 lb x 8", { exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("100 × 8");
     expect(vibrate).toHaveBeenCalledOnce();
   });
 

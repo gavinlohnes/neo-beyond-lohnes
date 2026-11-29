@@ -13,6 +13,7 @@ import { WorkoutCall, useWorkoutCallQuestion } from "../../src/ui/screens/today/
 import type { TonightState } from "../../src/application/tonightQueries";
 import type { BeyondDay } from "../../src/domain/common/types";
 import { holdToConfirm } from "./helpers/hold";
+import { openExerciseList } from "./helpers/trainLayout";
 
 /**
  * GRAYSON-ONE-OFF-001: an empty workout, SAVE AS ROUTINE, and START / START EMPTY on TODAY.
@@ -129,20 +130,21 @@ describe("GRAYSON-ONE-OFF-001 an empty workout", () => {
     await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
     await screen.getByRole("button", { name: /^Cable Curl/ }).first().click();
     await expect.element(screen.getByRole("heading", { name: "Cable Curl", exact: true })).toBeVisible();
-    await screen.getByPlaceholder("lb").first().fill("30");
-    await screen.getByPlaceholder("reps").first().fill("12");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
-    await expect.element(screen.getByText("#1 — 30 lb x 12", { exact: true })).toBeVisible();
-    await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
+    await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("30");
+    await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("12");
+    await screen.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("30 × 12");
+    // GRAYSON-TRAIN-LAYOUT-001: the next ADD EXERCISE is in the exercise list (with FINISH).
+    await (await openExerciseList(screen)).getByRole("button", { name: "ADD EXERCISE" }).click();
     await screen.getByRole("searchbox", { name: "Search" }).fill("pressdown");
     await screen.getByRole("button", { name: /^Triceps Pressdown/ }).first().click();
     await expect.element(screen.getByRole("heading", { name: "Triceps Pressdown", exact: true })).toBeVisible();
-    await screen.getByPlaceholder("lb").first().fill("50");
-    await screen.getByPlaceholder("reps").first().fill("12");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
-    await expect.element(screen.getByText("#1 — 50 lb x 12", { exact: true })).toBeVisible();
+    await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("50");
+    await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("12");
+    await screen.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("50 × 12");
 
-    await holdToConfirm(screen.getByRole("button", { name: "PARTIAL" }));
+    await holdToConfirm((await openExerciseList(screen)).getByRole("button", { name: "PARTIAL" }));
     const save = screen.getByRole("group", { name: "Save this workout as a routine" });
     await expect.element(save).toBeVisible();
     expect(screen.getByText("You changed this workout.").elements()).toHaveLength(0);

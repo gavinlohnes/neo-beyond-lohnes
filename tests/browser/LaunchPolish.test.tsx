@@ -87,11 +87,12 @@ describe("Launch polish (real browser)", () => {
     const screen = await render(<TrainScreen />);
     const start = screen.getByRole("button", { name: "START WORKOUT" });
     await expect.element(start).toBeVisible();
-    const question = screen.getByText("Planning to train today?", { exact: true });
-    await expect.element(question).not.toBeVisible();
-    (document.querySelector(".train-planned-work > summary") as HTMLElement).click();
-    await expect.element(question).toBeVisible();
-    expect(start.element().compareDocumentPosition(question.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // GRAYSON-TRAIN-LAYOUT-001: the question is one row of TRAIN's list, below START.
+    const row = screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Planned work/ });
+    expect(start.element().compareDocumentPosition(row.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Planning to train today?", { exact: true }).elements()).toHaveLength(0);
+    await row.click();
+    await expect.element(screen.getByText("Planning to train today?", { exact: true })).toBeVisible();
   });
 
   it("MORE's routine settings are neutral buttons", async () => {

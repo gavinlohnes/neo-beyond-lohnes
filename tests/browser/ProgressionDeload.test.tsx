@@ -31,7 +31,8 @@ describe("TRAIN — deload after a stall (real browser)", () => {
     const today = await startDay();
     await startWorkout(today.id, "A", "STANDARD");
     const screen = await render(<TrainScreen />);
-    await screen.getByText("Progression and substitution", { exact: true }).click();
+    // GRAYSON-TRAIN-LAYOUT-001: the progression advice is in the exercise sheet (⋯).
+    await screen.getByRole("button", { name: "More for Machine Chest Press" }).click();
 
     await expect
       .element(screen.getByText("No new record in your last 4 sessions — suggests one lighter session at 90lb (about 90% of 100lb), then building back.", { exact: true }))

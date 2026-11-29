@@ -41,8 +41,8 @@ describe("CLEANUP-003", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const before = await render(<TrainScreen />);
-    await expect.element(before.getByText("Planning to train today?")).not.toBeVisible();
-    (document.querySelector(".train-planned-work > summary") as HTMLElement).click();
+    // GRAYSON-TRAIN-LAYOUT-001: the question is the Planned work row of TRAIN's list.
+    await before.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Planned work/ }).click();
     await expect.element(before.getByText("Planning to train today?")).toBeVisible();
     cleanup();
 
@@ -52,6 +52,7 @@ describe("CLEANUP-003", () => {
     const after = await render(<TrainScreen />);
     await expect.element(after.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
     await expect.poll(() => after.getByText("Planning to train today?").elements().length).toBe(0);
+    expect(after.getByRole("button", { name: /^Planned work/ }).elements()).toHaveLength(0);
   });
 
   it("MORE has one backup row with both EXPORT and SHARE, and no separate ARCHIVE row (finding 12)", async () => {

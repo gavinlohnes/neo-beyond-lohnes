@@ -50,9 +50,9 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
-    await expect.element(screen.getByRole("button", { name: "Edit workout A" })).toBeVisible();
-    // The pair this change adds (the card's own START is covered by TRAIN's tests; it fades in).
-    await axeClean("EDIT and ROUTINES", document.querySelector(".train-routine-acts")!);
+    // GRAYSON-TRAIN-LAYOUT-001: Routines is a row of TRAIN's list; each routine's EDIT is inside it.
+    await expect.element(screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Routines/ })).toBeVisible();
+    await axeClean("TRAIN's list", document.querySelector(".train-list")!);
     await shot("360-card", document.querySelector(".command-surface"));
     await openRoutineEditor(screen, "Workout A");
     await expect.element(screen.getByRole("heading", { name: "Edit Workout A" })).toHaveFocus();
@@ -79,9 +79,9 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toBeVisible();
     await expect.element(screen.getByText("Pec Deck", { exact: true }).first()).toBeVisible();
     await expect.element(screen.getByText("Exercise 1 of 4", { exact: true })).toBeVisible();
-    await screen.getByPlaceholder("lb").first().fill("80");
-    await screen.getByPlaceholder("reps").first().fill("12");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
+    await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("80");
+    await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("12");
+    await screen.getByRole("button", { name: "DONE SET" }).click();
     await expect.poll(async () => {
       const s = await getActiveWorkoutSession();
       return s?.activeRestEndsAt ? Math.round((Date.parse(s.activeRestEndsAt) - Date.now()) / 1000) : null;

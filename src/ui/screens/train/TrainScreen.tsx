@@ -1,6 +1,6 @@
 import { LockScreenSwitch, useLockScreenSets } from "./LockScreenSets";
 import type { PlannedSet } from "../../../application/lockScreenSets";
-import { ExerciseNoteBlock } from "../../components/ExerciseNoteLine";
+import { ExerciseNoteBlock, ExerciseNoteShown } from "../../components/ExerciseNoteLine";
 import { BodyMap } from "../../components/BodyMap";
 import { groupForExercise } from "../../../application/exerciseByMuscle";
 import type { CustomExercise } from "../../../domain/workout/customExercise";
@@ -1859,6 +1859,26 @@ export function TrainScreen({
       {/* GRAYSON-TRAIN-LAYOUT-001: the workout IS Gym Mode, full screen: one exercise, one red DONE SET. EXIT goes to
           TRAIN's list with the workout still running (RESUME WORKOUT there comes back); nothing is lost. Everything the
           long live page had is here or one tap away: the exercise sheet (⋯) and the exercise list (the Next peek). */}
+      {/* GRAYSON-ONE-OFF-001 within GRAYSON-TRAIN-LAYOUT-001: an empty workout has no exercise yet, so its full screen
+          leads with ADD EXERCISE; finishing (STOP, or COULDN'T START with nothing logged) is there too. */}
+      {session && !routinesOpen && session.sessionType !== "RECOVERY" && !completionSummary && liveOpen && !currentExercise && (
+        <div className="bf gym-mode" role="dialog" aria-modal="true" aria-label="Workout" data-gym-mode>
+          <div className="gym-mode__top">
+            <div className="gym-mode__where">
+              <p className="gym-mode__routine">{`WORKOUT ${templateLabel(session.templateId, customTemplates)}`}</p>
+              <p className="gym-mode__count">No exercises yet</p>
+            </div>
+            <button type="button" className="btn-secondary gym-mode__exit" onClick={exitLive}>EXIT</button>
+          </div>
+          <h2 ref={exerciseHeadingRef} tabIndex={-1} className="gym-mode__name">Add your first exercise</h2>
+          {changeSheet?.kind === "ADD"
+            ? <AddExerciseSheet sessionId={session.id} today={activeExercises} onChanged={afterWorkoutChange} onClose={() => setChangeSheet(null)} />
+            : <button type="button" className="btn-primary gym-mode__log" disabled={busy} onClick={() => setChangeSheet({ kind: "ADD" })}>ADD EXERCISE</button>}
+          <div className="live-finish">
+            <button className="btn-secondary" disabled={busy} onClick={handleStopClick}>{describeStopAction(hasLoggedAnySet)}</button>
+          </div>
+        </div>
+      )}
       {session && !routinesOpen && session.sessionType !== "RECOVERY" && !completionSummary && liveOpen && currentExercise && (() => {
         const ex = currentExercise;
         const n = currentSetNumber;
@@ -1929,6 +1949,8 @@ export function TrainScreen({
               acknowledge("LIGHT");
             }}
             context={<>
+              {/* GRAYSON-TRAIN-NOTES-001: his note under the name; re-read when the sheet (where NOTE edits it) closes. */}
+              <ExerciseNoteShown key={`${ex.exerciseId}-${liveSheet ?? "none"}`} exerciseId={ex.exerciseId} />
               {/* SUPERSET-001: a plain cue; it changes no order, rest or logging. */}
               {ex.supersetWithNext && next ? <p className="meta train-plates">Superset: then {next.name}, back to back</p>
                 : prev?.supersetWithNext ? <p className="meta train-plates">Superset with {prev.name}</p> : null}
