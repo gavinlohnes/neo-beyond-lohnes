@@ -321,12 +321,13 @@ export function ExerciseLibraryScreen() {
 
       <section aria-labelledby="exercise-library-heading" className="library__results">
         <h2 id="exercise-library-heading" className="visually-hidden">Exercises</h2>
+        {exercises.length === 0 && <p className="meta library__none">No exercises saved yet.</p>}
         {!searching && <p className="meta">Search to find more in the open exercise set.</p>}
         {searching && openVisible === null && <p className="meta" role="status">Loading the open exercise set…</p>}
         {openFiltered.length > OPEN_SHOWN && <p className="meta" role="status">Showing {OPEN_SHOWN} of {openFiltered.length} from the open set. Type more to narrow it.</p>}
         {openNotice && <p className="meta" role="status">{openNotice}</p>}
         {entries.length === 0
-          ? <p className="empty-state">{exercises.length === 0 && !searching && group === null ? "No exercises saved yet." : searching && openVisible !== null ? "No matches, including the open set." : "No matches."}</p>
+          ? <p className="empty-state">{searching && openVisible !== null ? "No matches, including the open set." : "No matches."}</p>
           : <ul className="library__list" aria-label="Exercises">{entries.map((entry) => <EntryRow key={`${entry.source}-${entry.id}`} entry={entry} onOpen={() => setSheet(entry)} />)}</ul>}
 
         <div className="library__prefs">

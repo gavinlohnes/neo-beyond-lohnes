@@ -37,3 +37,9 @@ export async function closeSheet(screen: Screen): Promise<void> {
   await expect.poll(() => (open ? open.open : false)).toBe(false);
   void screen;
 }
+
+/** Routines (with MY PROGRAMME) from TRAIN's list, then one routine's editor ("Workout A", or his routine's name). */
+export async function openRoutineEditor(screen: Screen, label: string): Promise<void> {
+  await openTrainRow(screen, "Routines");
+  await screen.getByRole("button", { name: `Edit ${label}`, exact: true }).click();
+}

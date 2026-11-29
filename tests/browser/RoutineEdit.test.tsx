@@ -8,6 +8,7 @@ import { getActiveWorkoutSession } from "../../src/application/trainQueries";
 import { resolveTemplateExercises } from "../../src/application/customTemplateQueries";
 import { createCustomExercise } from "../../src/application/exerciseLibraryCommands";
 import { getCustomTemplates } from "../../src/application/customTemplateQueries";
+import { openRoutineEditor } from "./helpers/trainLayout";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { RoutinesPanel } from "../../src/ui/screens/train/RoutineEditor";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
@@ -53,7 +54,7 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
     // The pair this change adds (the card's own START is covered by TRAIN's tests; it fades in).
     await axeClean("EDIT and ROUTINES", document.querySelector(".train-routine-acts")!);
     await shot("360-card", document.querySelector(".command-surface"));
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await openRoutineEditor(screen, "Workout A");
     await expect.element(screen.getByRole("heading", { name: "Edit Workout A" })).toHaveFocus();
     await shot("editor-before", editor());
 
@@ -91,7 +92,7 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
 
   it("UNDO after SAVE puts A back, and RESET TO ORIGINAL brings back the code's A (with UNDO)", async () => {
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await openRoutineEditor(screen, "Workout A");
     await screen.getByRole("button", { name: "Leg Press: sets up" }).click();
     await screen.getByRole("button", { name: "SAVE", exact: true }).click();
     await expect.element(screen.getByRole("status")).toHaveTextContent("Workout A saved.");
@@ -115,7 +116,7 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
   it("ADD EXERCISE lists his own first, adds in three taps, and SWAP takes a library exercise", async () => {
     await createCustomExercise({ name: "Cable Fly", muscleGroup: "Chest", equipment: "Cable", repRangeLow: 12, repRangeHigh: 15 });
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await openRoutineEditor(screen, "Workout A");
     await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
     await expect.element(screen.getByRole("button", { name: /^Cable Fly/ })).toBeVisible();
     const picker = document.querySelector("[data-routine-picker]")!;
@@ -143,7 +144,7 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
 
   it("refuses a rep range with the low end above the high end before saving", async () => {
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await openRoutineEditor(screen, "Workout A");
     // The steppers can't cross: at 8–8 "from" up is disabled.
     for (let i = 0; i < 4; i++) await screen.getByRole("button", { name: "Leg Press: reps to down" }).click();
     await expect.element(screen.getByRole("button", { name: "Leg Press: reps from up" })).toBeDisabled();

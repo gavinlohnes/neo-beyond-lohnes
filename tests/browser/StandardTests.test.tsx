@@ -6,6 +6,7 @@ import axe from "axe-core";
 import { startDay } from "../../src/application/commands";
 import { recordStandardTest } from "../../src/application/standardTestCommands";
 import { db } from "../../src/persistence/db";
+import { openTrainRow } from "./helpers/trainLayout";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { focusAfterSettle } from "./helpers/focus";
 
@@ -53,7 +54,7 @@ async function checks(label: string, shotName: string | null) {
 
 async function openProgress() {
   const screen = await render(<TrainScreen />);
-  await screen.getByRole("group", { name: "Training views" }).getByRole("button", { name: "PROGRESS", exact: true }).click();
+  await openTrainRow(screen, "Progress");
   await expect.element(screen.getByRole("button", { name: "Record Sit-and-reach" })).toBeVisible();
   return screen;
 }

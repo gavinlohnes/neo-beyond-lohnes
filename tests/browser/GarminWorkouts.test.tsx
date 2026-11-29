@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import axe from "axe-core";
 import { importWorkoutSnapshot } from "../../src/application/externalWorkouts";
+import { openTrainRow } from "./helpers/trainLayout";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { garminRun, garminWorkoutSnapshot } from "../helpers/syntheticGarminWorkouts";
 
@@ -15,7 +16,7 @@ for (const width of [320, 360, 412]) {
     ]));
     await page.viewport(width, 900);
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "PROGRESS", exact: true }).click();
+    await openTrainRow(screen, "Progress");
     const runs = screen.getByRole("region", { name: "RUNS" });
     await expect.element(runs.getByText(/Garmin run · best/)).toBeVisible();
     await expect.element(runs.getByText(/2.80 mi/)).toBeVisible();
@@ -32,7 +33,7 @@ it("moves a reclassified workout between history sections and can undo it in pla
     { ...garminRun("changed-kind", at(30), at(15), null), title: "Watch workout", kind: "STRENGTH" },
   ]));
   const screen = await render(<TrainScreen />);
-  await screen.getByRole("button", { name: "HISTORY", exact: true }).click();
+  await openTrainRow(screen, "History");
   await expect.element(screen.getByRole("heading", { name: "Garmin strength" })).toBeVisible();
   await screen.getByText("Edit Garmin workout", { exact: true }).click();
   await screen.getByRole("combobox", { name: "Kind" }).selectOptions("RUN");

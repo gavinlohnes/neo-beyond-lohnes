@@ -8,6 +8,7 @@ import { getActiveWorkoutSession, getPerformedSets } from "../../src/application
 import { resolveTemplateExercises } from "../../src/application/customTemplateQueries";
 import { getCustomExercises } from "../../src/application/exerciseLibraryQueries";
 import { ExerciseLibraryScreen } from "../../src/ui/screens/more/ExerciseLibraryScreen";
+import { openRoutineEditor } from "./helpers/trainLayout";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 
 /**
@@ -83,7 +84,7 @@ describe("GRAYSON-OPEN-LIBRARY-001 the open exercise library", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await openRoutineEditor(screen, "Workout A");
     await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
     await expect.element(screen.getByText("Search to find more in the open exercise set.")).toBeVisible();
     // A big search caps the open matches and says so.

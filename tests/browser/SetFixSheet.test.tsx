@@ -5,6 +5,7 @@ import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
 import { endDay, startDay, submitCheckIn } from "../../src/application/commands";
 import { completeWorkout, logSet, skipSet, startWorkout } from "../../src/application/trainCommands";
+import { openTrainRow } from "./helpers/trainLayout";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 
 /**
@@ -57,7 +58,7 @@ async function pastWorkout(withSkip = false) {
 }
 async function openRecord() {
   const screen = await render(<TrainScreen />);
-  await screen.getByRole("button", { name: "HISTORY", exact: true }).click();
+  await openTrainRow(screen, "History");
   await screen.getByRole("list").getByRole("button").first().click();
   await expect.poll(() => record()?.querySelector(".set-fix-row")).not.toBeNull();
   // The record moves focus to its heading once it loads (an effect after paint). Wait for that, so a row the test

@@ -3,6 +3,7 @@ import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import axe from "axe-core";
 import "../../src/ui/styles/fonts";
+import { openTrainRow } from "./helpers/trainLayout";
 import { App } from "../../src/app/App";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
@@ -73,12 +74,12 @@ describe("ONE-LOOK-002: the rest of the look", () => {
   it("TRAIN HISTORY and RECORDS: every session and record a framed panel, opening as before", async () => {
     await seed();
     const screen = await openTrain();
-    await screen.getByRole("button", { name: "HISTORY", exact: true }).click();
+    await openTrainRow(screen, "History");
     await expect.poll(() => document.querySelectorAll(".record-card").length).toBe(3);
     await shot("history");
     for (const card of document.querySelectorAll(".record-card")) expectFramed(card, "history card");
     await expectReadable(document.querySelector<HTMLElement>(".train-operator .record-cards")!.parentElement!, "HISTORY");
-    await screen.getByRole("button", { name: "RECORDS", exact: true }).click();
+    await openTrainRow(screen, "Records");
     await expect.poll(() => document.querySelectorAll(".record-card").length).toBeGreaterThan(0);
     await shot("records");
     for (const card of document.querySelectorAll(".record-card")) expectFramed(card, "record card");

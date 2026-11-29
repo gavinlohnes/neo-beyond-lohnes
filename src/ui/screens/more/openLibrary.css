@@ -33,3 +33,4 @@
 .library-sheet__routine-row { display: flex; gap: 8px; }
 .library-sheet__routine-row select { flex: 1; min-width: 0; min-height: 48px; }
 .library-sheet__routine-row button { width: auto; flex: none; min-height: 48px; padding: 0 12px; }
+.library__none { margin: 0 0 6px; }

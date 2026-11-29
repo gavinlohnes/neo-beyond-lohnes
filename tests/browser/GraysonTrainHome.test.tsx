@@ -8,6 +8,7 @@ import { createCustomTemplate } from "../../src/application/customTemplateComman
 import { getCustomTemplates } from "../../src/application/customTemplateQueries";
 import { getActiveWorkoutSession } from "../../src/application/trainQueries";
 import { createRoutine } from "../../src/application/routineCommands";
+import { openTrainRow } from "./helpers/trainLayout";
 import { App } from "../../src/app/App";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { MoreScreen } from "../../src/ui/screens/more/MoreScreen";
@@ -47,7 +48,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     const acts = document.querySelector(".train-routine-acts");
     await axeClean("start row", acts!);
     await fits("start row", acts!, "start-row");
-    await screen.getByRole("button", { name: "LIBRARY", exact: true }).click();
+    await openTrainRow(screen, "Library");
     await expect.element(screen.getByRole("heading", { name: "Exercise library" })).toHaveFocus();
     await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
     await userEvent.fill(screen.getByRole("textbox", { name: "Search exercise reference list" }), "cable");
