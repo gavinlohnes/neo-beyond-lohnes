@@ -8,6 +8,7 @@ import { completeWorkout, logSet, startWorkout } from "../../src/application/tra
 import { getActiveWorkoutSession, getPerformedSets } from "../../src/application/trainQueries";
 import { db } from "../../src/persistence/db";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
+import type { CheckInValues } from "../../src/ui/screens/today/checkInFields";
 import { holdToConfirm } from "./helpers/hold";
 
 /**
@@ -17,7 +18,7 @@ import { holdToConfirm } from "./helpers/hold";
  * and each screen at 320, 360 and 412 px).
  */
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
-const GREEN = { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 };
+const GREEN: CheckInValues = { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 };
 const settle = (ms = 150) => new Promise<void>((r) => setTimeout(r, ms));
 type Screen = Awaited<ReturnType<typeof render>>;
 
@@ -242,6 +243,10 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     // Sets, exercises and the recap sit behind Details.
     await expect.element(screen.getByText("Details ›")).toBeVisible();
     expect(visibleRed()).toEqual([]);
+    // No Garmin workout matched: no Garmin line and no placeholder.
+    await settle(300);
+    expect(document.querySelector("[data-garmin-matched]")).toBeNull();
+    expect(screen.getByText("GARMIN", { exact: true }).elements()).toHaveLength(0);
     await shot("step6-end-card");
     await checks("end card", document.body, "end");
     await screen.getByRole("button", { name: "DONE", exact: true }).click();
@@ -300,5 +305,25 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await expect.element(screen.getByText("Every set is logged.")).toBeVisible();
     expect(screen.getByRole("button", { name: "DONE SET" }).elements()).toHaveLength(0);
     expect(visibleRed(screen.getByRole("dialog", { name: "Workout" }).element())).toEqual(["COMPLETE"]);
+  });
+
+  it("the end card shows Garmin's heart rate and calories, marked GARMIN, when X5 has matched a Garmin workout", async () => {
+    await seedHistory();
+    const screen = await render(<TrainScreen />);
+    await startA(screen);
+    const session = (await getActiveWorkoutSession())!;
+    await screen.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toBeVisible();
+    const { importWorkoutSnapshot } = await import("../../src/application/externalWorkouts");
+    const { garminRun, garminWorkoutSnapshot } = await import("../helpers/syntheticGarminWorkouts");
+    const from = new Date(Date.parse(session.startedAt) - 60_000).toISOString().replace(/\.\d+Z$/, "Z");
+    const to = new Date(Date.now() + 120_000).toISOString().replace(/\.\d+Z$/, "Z");
+    await importWorkoutSnapshot(garminWorkoutSnapshot([{ ...garminRun("garmin-lift-1", from, to, null), kind: "STRENGTH", exerciseType: 70 }], Date.now() + 180_000));
+    await screen.getByRole("button", { name: /Exercises and finish$/ }).click();
+    await holdToConfirm(screen.getByRole("dialog", { name: "EXERCISES" }).getByRole("button", { name: "COMPLETE" }));
+    await expect.element(screen.getByRole("heading", { name: /^Workout A done/ })).toBeVisible();
+    const line = screen.getByText(/137 bpm average · 275 kcal/);
+    await expect.element(line).toBeVisible();
+    await expect.element(line).toHaveTextContent("GARMIN");
   });
 });

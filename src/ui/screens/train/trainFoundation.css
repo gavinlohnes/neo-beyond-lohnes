@@ -163,3 +163,5 @@
 .train-end .quick-tags .button-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .train-end .quick-tags .button-row > button { width: auto; flex: 1 1 auto; min-height: 48px; padding: 0 12px; font-size: 16px; }
 .train-end .quick-tags > .meta { margin: 0 0 6px; }
+.train-end__garmin { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.train-end__source { font-family: var(--font-mono, monospace); font-size: 14px; letter-spacing: .08em; padding: 2px 6px; border: 1px solid var(--bf-garmin, #3987e5); color: var(--bf-garmin, #3987e5); }

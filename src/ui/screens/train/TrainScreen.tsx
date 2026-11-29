@@ -47,6 +47,7 @@ import { restEndBuzz, shouldBuzzRestEnd } from "../../feel/restEndBuzz";
 import { getRestBuzzPreference, setRestBuzzPreference, type RestBuzzPreference } from "../../../application/restBuzzQueries";
 import { RunningPanel, type RunningControl, type RunningIdleInfo } from "./RunningSession";
 import { TrainStartRow } from "./TrainStartRow";
+import { TrainEndGarmin } from "./TrainEndGarmin";
 import { TrainBack, TrainList } from "./TrainList";
 import { ExerciseHowToSheet } from "../../components/ExerciseHowToSheet";
 import { howToFor } from "../../../domain/workout/exerciseHowTo";
@@ -1561,6 +1562,8 @@ export function TrainScreen({
                 <p className="meta">Only your sets and skips were saved. Next time's suggestions come from those, as always.</p>
               </details>}
             </div>}
+            {/* X5: Garmin's heart rate and calories, only when a Garmin workout is already matched to this one. */}
+            <TrainEndGarmin sessionId={c.sessionId} />
             <p className="meta">Next up: {c.nextLabel}.</p>
             {/* GRAYSON-WORKOUT-CHANGES-001: one question, only when something changed. */}
             {c.routineLabel && <KeepChangesLine sessionId={c.sessionId} routineLabel={c.routineLabel} />}
