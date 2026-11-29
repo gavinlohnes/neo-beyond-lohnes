@@ -4,6 +4,7 @@ import { render, cleanup } from "vitest-browser-react";
 import axe from "axe-core";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
+import { getPerformedSets } from "../../src/application/trainQueries";
 import { db } from "../../src/persistence/db";
 import { holdToConfirm } from "./helpers/hold";
 import { closeSheet, openExerciseList, openExerciseSheet, openTrainRow } from "./helpers/trainLayout";
@@ -22,12 +23,12 @@ async function start(width: number) {
   await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
   const screen = await render(<TrainScreen />);
   await screen.getByRole("button", { name: "START WORKOUT" }).click();
-  await expect.element(screen.getByRole("spinbutton", { name: "Weight", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("spinbutton", { name: /^Set \d+ weight in pounds$/ })).toBeVisible();
   return screen;
 }
 async function log(screen: Awaited<ReturnType<typeof start>>, weight: string, reps: string) {
-  await screen.getByRole("spinbutton", { name: "Weight", exact: true }).fill(weight);
-  await screen.getByRole("spinbutton", { name: "Reps", exact: true }).fill(reps);
+  await screen.getByRole("spinbutton", { name: /^Set \d+ weight in pounds$/ }).fill(weight);
+  await screen.getByRole("spinbutton", { name: /^Set \d+ repetitions$/ }).fill(reps);
   await screen.getByRole("button", { name: "DONE SET" }).click();
 }
 
@@ -44,7 +45,7 @@ it("a set past the range gets one proposal; USE fills only the next set's weight
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/360-delta-proposal.png`, element: delta });
   const setsBefore = await db.performedSets.count();
   await delta.getByRole("button", { name: "USE 145 LB" }).click();
-  await expect.element(screen.getByRole("spinbutton", { name: "Weight", exact: true })).toHaveValue(145);
+  await expect.element(screen.getByRole("spinbutton", { name: /^Set \d+ weight in pounds$/ })).toHaveValue(145);
   expect(await db.performedSets.count()).toBe(setsBefore);
   expect(screen.getByRole("group", { name: "Delta's suggestion" }).elements()).toHaveLength(0);
 });
@@ -91,7 +92,8 @@ it("Removing the set a proposal was based on removes the proposal (review on #62
   await expect.element(screen.getByRole("group", { name: "Delta's suggestion" })).toBeVisible();
   await screen.getByRole("button", { name: "Fix set 1" }).click();
   await screen.getByRole("button", { name: "REMOVE SET" }).click();
-  await expect.poll(async () => (await db.performedSets.toArray()).filter((set) => set.exerciseId === "machine-chest-press").length).toBe(0);
+  const workout = await db.workoutSessions.toCollection().first();
+  await expect.poll(async () => (await getPerformedSets(workout!.id)).length).toBe(0);
   expect(screen.getByRole("group", { name: "Delta's suggestion" }).elements()).toHaveLength(0);
 });
 
@@ -99,8 +101,8 @@ for (const width of [320, 412]) {
   it(`${width} px Gym mode: the same proposal and pain stop as the workout view (TRAIN finish 3)`, async () => {
     const screen = await start(width);
     const gym = screen.getByRole("dialog", { name: "Workout" });
-    await gym.getByRole("spinbutton", { name: "Weight", exact: true }).fill("135");
-    await gym.getByRole("spinbutton", { name: "Reps", exact: true }).fill("14");
+    await gym.getByRole("spinbutton", { name: /^Set \d+ weight in pounds$/ }).fill("135");
+    await gym.getByRole("spinbutton", { name: /^Set \d+ repetitions$/ }).fill("14");
     await gym.getByRole("button", { name: "DONE SET" }).click();
     const delta = gym.getByRole("group", { name: "Delta's suggestion" });
     await expect.element(delta.getByText(/14 reps cleared the top of 8–12\. Set 2 at 145 lb\?/)).toBeVisible();
@@ -108,7 +110,7 @@ for (const width of [320, 412]) {
     expect((await axe.run(gym.element(), { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${width}-gym-delta.png`, element: gym });
     await delta.getByRole("button", { name: "USE 145 LB" }).click();
-    await expect.element(gym.getByRole("spinbutton", { name: "Weight", exact: true })).toHaveValue(145);
+    await expect.element(gym.getByRole("spinbutton", { name: /^Set \d+ weight in pounds$/ })).toHaveValue(145);
     await gym.getByRole("button", { name: "PAIN OR SOMETHING WRONG" }).click();
     await gym.getByRole("group", { name: "Stop this movement" }).getByRole("button", { name: "SKIP ITS REMAINING SETS" }).click();
     await expect.poll(async () => (await db.performedSets.toArray()).filter((s) => s.skipped).length).toBe(2);
@@ -118,7 +120,7 @@ for (const width of [320, 412]) {
 it("keeps programme edits reachable during a workout and set details behind the exercise sheet", async () => {
   const screen = await start(320);
   const gym = screen.getByRole("dialog", { name: "Workout" });
-  await expect.element(screen.getByRole("region", { name: "My programme" })).not.toBeVisible();
+  expect(screen.getByRole("region", { name: "My programme" }).elements()).toHaveLength(0);
   await gym.getByRole("button", { name: "EXIT" }).click();
   await openTrainRow(screen, "Routines");
   await expect.element(screen.getByRole("button", { name: "EDIT PROGRAMME", exact: true })).toBeVisible();

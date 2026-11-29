@@ -1296,6 +1296,7 @@ export function TrainScreen({
    * as UNDO did (the input is then ready for that set again); a correction keeps its slot and its rest.
    */
   async function afterLiveFix(fixed: PerformedSet) {
+    setProposal((previous) => previous?.exerciseId === fixed.exerciseId ? null : previous);
     const wasNewest = [...sets].sort(compareSetOrder).at(-1)?.id === fixed.id;
     await refresh(true);
     if (!session || !wasNewest) return;
