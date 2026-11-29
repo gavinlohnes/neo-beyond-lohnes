@@ -26,7 +26,7 @@ import { askAlfred } from "../../components/AlfredSheet";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../feel/haptics";
 import { describeError } from "../../errorMessage";
-import { ConfirmIcon, Icon } from "../../icons/Icon";
+import { ConfirmIcon } from "../../icons/Icon";
 import { CommandSurface } from "../../components/CommandSurface";
 import { OperatorHeader } from "../../components/OperatorHeader";
 import "../more/systemsHome.css";
@@ -35,12 +35,8 @@ import { Readout, ReadoutGrid } from "../../components/ReadoutGrid";
 import "./operator.css";
 import "./trainFoundation.css";
 import "./trainLive.css";
-import { CalendarDays, History as HistoryIcon, Trophy } from "lucide-react";
-import { CommandBar, Panel, SourceTag, Sparkline } from "../../foundation/primitives";
 import { getTrainHome, type TrainHome } from "../../../application/trainHomeQueries";
 import { describeDayContext } from "../../../application/dayContext";
-import { Section } from "../../components/Section";
-import { describePlates, describeWarmUpFor, usesBarbellPlates } from "./plates";
 import { RecordsList } from "./RecordsList";
 import { TrainingHistory } from "./TrainingHistory";
 import { LiftHistoryControl } from "./LiftHistory";
@@ -49,10 +45,14 @@ import { rememberRestAdjustment, restStartSeconds } from "../../../application/r
 import { SetFixSheet, useSetFixUndo } from "./SetFixSheet";
 import { restEndBuzz, shouldBuzzRestEnd } from "../../feel/restEndBuzz";
 import { getRestBuzzPreference, setRestBuzzPreference, type RestBuzzPreference } from "../../../application/restBuzzQueries";
-import { RunningPanel } from "./RunningSession";
+import { RunningPanel, type RunningControl, type RunningIdleInfo } from "./RunningSession";
+import { TrainStartRow } from "./TrainStartRow";
+import { TrainBack, TrainList } from "./TrainList";
 import { ExerciseHowToSheet } from "../../components/ExerciseHowToSheet";
 import { howToFor } from "../../../domain/workout/exerciseHowTo";
 import { GymMode } from "./GymMode";
+import { RestRing } from "./RestRing";
+import { LogSheet } from "../../components/LogSheet";
 import { CalibrationPreview } from "./CalibrationPreview";
 import { TrainPlanDraft } from "./TrainPlanDraft";
 import { WhyDisclosure } from "../../components/WhyDisclosure";
@@ -111,7 +111,6 @@ import {
   skipSet,
   startRest,
   startWorkout,
-  undoLastSet,
 } from "../../../application/trainCommands";
 import {
   describeLastStrengthSession,
@@ -146,7 +145,6 @@ const VARIANT_ORDER: SessionType[] = ["STANDARD", "REDUCED", "RECOVERY"];
  */
 // REST-MEMORY-001: the 90 s default now lives in application/restMemory.ts (DEFAULT_REST_SECONDS).
 /** How long the rest widget stays fully expanded after the lifter last touched it before compressing to the ambient timer + next-action line. */
-const REST_COMPRESS_AFTER_MS = 8000;
 
 function formatRestRemaining(ms: number): string {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
@@ -250,7 +248,6 @@ export function TrainScreen({
   // DECLUTTER-001: the template/variant override chips sit behind one
   // CHANGE tap so START WORKOUT stays on the first screen. Opens itself for
   // the TODAY → RECOVERY handoff, whose focus target is the RECOVERY chip.
-  const [overridePickerOpen, setOverridePickerOpen] = useState(destination === "RECOVERY");
   const [noCheckIn, setNoCheckIn] = useState(false);
   const [plannedWorkDeclaration, setPlannedWorkDeclaration] = useState<boolean | undefined>(undefined);
   const [plannedWorkOpen, setPlannedWorkOpen] = useState(false);
@@ -317,16 +314,39 @@ export function TrainScreen({
   const [visitedRecords, setVisitedRecords] = useState(recordsFocus !== null);
   const [visitedHistory, setVisitedHistory] = useState(false);
   const [bestRecords, setBestRecords] = useState<Record<string, RecordCard>>({});
-  const focusValues = useRef<Record<string, string>>({});
+  // GRAYSON-TRAIN-LAYOUT-001: a row of TRAIN's list opens its view; coming back puts focus on that row again.
+  const listReturnRef = useRef<HTMLElement | null>(null);
+  function rememberListRow() {
+    if (document.activeElement instanceof HTMLElement && document.activeElement.closest(".train-list")) listReturnRef.current = document.activeElement;
+  }
+  function returnToList() {
+    const row = listReturnRef.current;
+    listReturnRef.current = null;
+    requestAnimationFrame(() => { if (row?.isConnected && row.getClientRects().length) row.focus({ preventScroll: false }); else headingRef.current?.focus(); });
+  }
   function openTrainView(view: "WORKOUT" | "HISTORY" | "RECORDS" | "PROGRESS") {
+    if (view === "WORKOUT") returnToList(); else { rememberListRow(); window.scrollTo({ top: 0, behavior: "instant" }); }
     setTrainView(view);
     if (view === "RECORDS") setVisitedRecords(true);
     if (view === "HISTORY") setVisitedHistory(true);
   }
+  /** The views TRAIN's list opens that have no tab of their own. */
+  const [trainPanel, setTrainPanelState] = useState<"VARIANT" | "PLANNED" | "HOME" | "STRETCH" | null>(destination === "RECOVERY" ? "VARIANT" : null);
+  function setTrainPanel(panel: "VARIANT" | "PLANNED" | "HOME" | "STRETCH" | null) {
+    if (panel) { rememberListRow(); window.scrollTo({ top: 0, behavior: "instant" }); } else returnToList();
+    setTrainPanelState(panel);
+  }
+  const [runPlanOpen, setRunPlanOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  // GRAYSON-TRAIN-LAYOUT-001: RUN in the start row and the Running plan row drive RunningPanel's own start and plan.
+  const runningControl = useRef<RunningControl | null>(null);
+  const [runInfo, setRunInfo] = useState<RunningIdleInfo | null>(null);
   useEffect(() => { if (recordsFocus) openTrainView("RECORDS"); }, [recordsFocus]);
   // GYM-001: the full-screen gym view over the active workout.
-  const [gymModeOpen, setGymModeOpen] = useState(false);
-  const gymModeButtonRef = useRef<HTMLButtonElement>(null);
+  // GRAYSON-TRAIN-LAYOUT-001: a running workout opens full screen; EXIT shows TRAIN's list until RESUME WORKOUT.
+  const [liveOpen, setLiveOpen] = useState(true);
+  const [liveSheet, setLiveSheet] = useState<"LIST" | "EXERCISE" | null>(null);
+  const resumeButtonRef = useRef<HTMLButtonElement>(null);
   // VISUAL-001 (Hybrid Foundation): the one earned-salience moment on
   // active TRAIN — which set was *just* logged this session, if any.
   // Starts null on every mount (including a resumed session), so a
@@ -379,13 +399,8 @@ export function TrainScreen({
   // force a re-render each second while resting so the countdown reads
   // live — the actual remaining time is always recomputed from
   // `session.activeRestEndsAt` (an absolute timestamp), never from a
-  // counter this state would need to pause/resume itself. `restTouchedAt`
-  // drives the ambient-compression window: reset on every rest-widget
-  // interaction (including a fresh rest just starting), read against
-  // `nowTick` to decide whether the widget has been idle long enough to
-  // compress.
+  // counter this state would need to pause/resume itself.
   const [nowTick, setNowTick] = useState(Date.now());
-  const [restTouchedAt, setRestTouchedAt] = useState(Date.now());
   // TRAIN-CREATE-002: the operator's own custom templates, loaded once per
   // refresh() cycle (same pattern as lastStrengthSession/etc. above) —
   // exercisesFor/templateLabel take this as an explicit argument rather
@@ -475,7 +490,7 @@ export function TrainScreen({
     destinationConsumedRef.current = true;
     openTrainView(destination === "RECORDS" || destination === "HISTORY" ? destination : "WORKOUT");
     onDestinationConsumed?.();
-    if (!session && destination === "RECOVERY") { variantChosenRef.current = true; setChosenVariant("RECOVERY"); setOverridePickerOpen(true); }
+    if (!session && destination === "RECOVERY") { variantChosenRef.current = true; setChosenVariant("RECOVERY"); setTrainPanelState("VARIANT"); }
     if (!session && (destination === "WORKOUT_STANDARD" || destination === "WORKOUT_REDUCED")) {
       variantChosenRef.current = true;
       setChosenVariant(destination === "WORKOUT_STANDARD" ? "STANDARD" : "REDUCED");
@@ -696,6 +711,8 @@ export function TrainScreen({
         { overrideConfirmed: true, receipt, ...(programmeContext ? { programmeContext } : {}) },
       );
       if (receipt.changed) acknowledge("MEDIUM");
+      // GRAYSON-TRAIN-LAYOUT-001: a started (or resumed) workout opens full screen.
+      setLiveOpen(true); setLiveSheet(null);
       setSession(started);
       // startWorkout is deliberately idempotent across the whole app: a
       // repeated/stale START can return the canonical existing session.
@@ -855,12 +872,9 @@ export function TrainScreen({
 
   /**
    * TRAIN-WAVE-A (Set Commit Choreography, 2026-09-02): committing a set
-   * automatically starts rest — shared by handleLogSet and
-   * handleLogExactRepeat below, the two paths that actually commit a set
+   * automatically starts rest — used by handleLogSet, the path that commits a set
    * (handleSkipSet does not: skipping isn't "doing a set," nothing to
-   * rest from). Resets restTouchedAt so the freshly-started rest opens
-   * expanded, not immediately compressed from whatever idle window a
-   * prior rest left behind.
+   * rest from).
    */
   async function startRestAfterCommit(exerciseId: string) {
     if (!session) return;
@@ -871,7 +885,6 @@ export function TrainScreen({
     restStartRef.current = start;
     await startRest(session.id, start);
     const now = Date.now();
-    setRestTouchedAt(now);
     // The ticking effect below only advances `nowTick` once its 1s
     // interval fires, which would leave the very first render of a fresh
     // rest reading against a stale `nowTick` (however old it was before
@@ -930,76 +943,6 @@ export function TrainScreen({
     }
   }
 
-  /**
-   * P4: exact repeat of a prior set in one tap — logs directly with the
-   * suggested weight/reps rather than filling the input first and
-   * requiring a separate LOG tap. Same logSet call handleLogSet makes;
-   * this only skips the "fill, then submit" round trip when the values
-   * are already known to be exactly what was suggested.
-   */
-  async function handleLogExactRepeat(exerciseId: string, setNumber: number, suggestion: LastSetInfo) {
-    if (busy || setWriteRef.current || !session) return;
-    setWriteRef.current = true;
-    setBusy(true);
-    let committed = false;
-    try {
-      await logSet(
-        session.beyondDayId,
-        session.id,
-        exerciseId,
-        setNumber,
-        suggestion.weight,
-        suggestion.reps,
-        subs[exerciseId] || undefined,
-        { setKind: "WORKING", ...(getInputDisplay(exerciseId, setNumber).repsInReserve ? { repsInReserve: Number(getInputDisplay(exerciseId, setNumber).repsInReserve) } : {}) },
-      );
-      committed = true;
-      haptic("SET_LOGGED");
-      const fresh = await getPerformedSets(session.id);
-      setSets(fresh);
-      setJustLoggedKey(inputKey(exerciseId, setNumber));
-      offerProposal(exerciseId, suggestion.weight, suggestion.reps, { ...getInputDisplay(exerciseId, setNumber), setKind: "WORKING" }, fresh);
-      await startRestAfterCommit(exerciseId);
-    } catch (error) {
-      if (committed) setReadError(`Your set was recorded. Refresh the workout before continuing. ${describeError(error, "Updated workout information is unavailable.")}`);
-      else setReadError(`Could not confirm set recording. Read the saved workout before trying again. ${describeError(error, "Workout information is temporarily unavailable.")}`);
-    } finally {
-      setWriteRef.current = false;
-      setBusy(false);
-    }
-  }
-
-  /**
-   * TRAIN-WAVE-A (Set Commit Choreography, 2026-09-02): undoes only the
-   * set this session most recently committed — offered only while
-   * justLoggedKey still points at it (cleared here, and naturally
-   * superseded the moment any other set is logged), so this can never
-   * reach back into an arbitrary earlier set. The rest that commit
-   * started is no longer valid for a set that didn't happen, so it's
-   * cleared too, and the input reverts to its normal suggested default
-   * (getInputDisplay/suggestedInputFor already handle that once the set
-   * no longer appears in `sets`) — ready for the lifter to re-enter.
-   */
-  async function handleUndoLastSet() {
-    const acknowledge = captureCommitFeedback();
-    if (busy || setWriteRef.current || !session) return;
-    // GRAYSON-TRAIN-GUIDED-001 (review on #627): a proposal never outlives the set it was based on.
-    setProposal(null);
-    setWriteRef.current = true;
-    setBusy(true);
-    try {
-      if (await undoLastSet(session.beyondDayId, session.id)) acknowledge("HEAVY");
-      await skipRest(session.id);
-      setSets(await getPerformedSets(session.id));
-      setJustLoggedKey(null);
-      await refreshSession();
-    } catch (error) {
-      reportOperationFailure(error);
-    } finally {
-      setWriteRef.current = false;
-      setBusy(false);
-    }
-  }
 
   /**
    * GRAYSON-SET-TYPES-001: the live drop sets under a set number. Drops share their set's number, so they stay put
@@ -1041,13 +984,8 @@ export function TrainScreen({
     }
   }
 
-  function handleTouchRest() {
-    setRestTouchedAt(Date.now());
-  }
-
   async function handleAdjustRest(deltaSeconds: number) {
     if (!session) return;
-    setRestTouchedAt(Date.now());
     try {
       await adjustRest(session.id, deltaSeconds);
       rememberRestAdjustment(restExerciseRef.current, deltaSeconds, restStartRef.current ?? undefined);
@@ -1327,20 +1265,67 @@ export function TrainScreen({
 
   // CLEANUP-002: gym mode's "Last set" line — the session's most recent set (the same one
   // undoLastSet would undo), with its PR wording when it was a record.
-  function describeGymLastSet(): { label: string; record?: string } | undefined {
-    const last = [...sets].sort(compareSetOrder).at(-1);
-    if (!last) return undefined;
-    const name = activeExercises.find((ex) => ex.exerciseId === last.exerciseId)?.name ?? last.exerciseId;
-    const label = `${name} ${last.setKind === "WARMUP" ? "warm-up" : `#${last.setNumber}`} — ${last.skipped ? "skipped" : `${last.weight} × ${last.reps}`}`;
-    const record = sessionRecords.get(last.id);
-    return record ? { label, record: describePersonalRecord(record).replace("NEW PR — ", "") } : { label };
-  }
 
-  // GYM-POLISH-001: closing gym mode hands keyboard focus back to its button.
-  const closeGymMode = useCallback(() => {
-    setGymModeOpen(false);
-    requestAnimationFrame(() => gymModeButtonRef.current?.focus());
+
+  // GRAYSON-TRAIN-LAYOUT-001: EXIT goes to TRAIN's list with the workout still running; RESUME WORKOUT comes back.
+  const exitLive = useCallback(() => {
+    setLiveOpen(false);
+    setLiveSheet(null);
+    requestAnimationFrame(() => resumeButtonRef.current?.focus());
   }, []);
+
+  /**
+   * GRAYSON-TRAIN-LAYOUT-001: this exercise's logged sets as small rows under DONE SET ("1 · 135 × 14 ✓"). Tapping a
+   * row opens today's fix sheet, so fixing is one tap and routine logs stay quiet (undo shows after a fix or a removal).
+   * Warm-ups and drops show in their places; a record shows its PR line.
+   */
+  function liveSetRows(ex: ExercisePrescription) {
+    const warmUps = sets.filter((s) => s.exerciseId === ex.exerciseId && s.setKind === "WARMUP").sort(compareSetOrder);
+    const logged = Array.from({ length: ex.sets }, (_, i) => i + 1).map((setNumber) => ({ setNumber,
+      set: sets.find((s) => s.exerciseId === ex.exerciseId && s.setNumber === setNumber && s.setKind !== "WARMUP" && s.setKind !== "DROP") }));
+    const describe = (s: PerformedSet) => s.skipped ? "skipped" : s.durationSec !== undefined
+      ? `${s.weight > 0 ? `${s.weight} × ` : ""}held ${formatHold(s.durationSec)}` : `${s.weight} × ${s.reps}`;
+    const fix = (s: PerformedSet) => <SetFixSheet key={`fix-${s.id}`} target={{ set: s }} exerciseName={ex.name}
+      onDone={(done) => { setFixingSetId(null); liveFixUndo.show(done); void refresh(true); }} onCancel={() => setFixingSetId(null)} />;
+    if (!warmUps.length && !logged.some((l) => l.set || dropsAt(ex.exerciseId, l.setNumber).length)) return liveFixUndo.node;
+    return (
+      <div className="live-sets" role="group" aria-label={`${ex.name} sets logged`}>
+        {warmUps.map((w) => fixingSetId === w.id ? fix(w) : (
+          <button key={w.id} type="button" className="set-fix-row live-sets__row" aria-label={`Fix warm-up ${w.weight} lb × ${w.reps}`} disabled={busy}
+            onClick={() => setFixingSetId(w.id)}>Warm-up · {w.weight} × {w.reps}</button>
+        ))}
+        {logged.map(({ setNumber, set }) => {
+          if (!set) return dropsAt(ex.exerciseId, setNumber).length ? <div key={setNumber}>{dropRows(ex, setNumber)}</div> : null;
+          // VISUAL-001: the earned flash only on the exact set this session just logged, never on a skip.
+          const isEarned = !set.skipped && justLoggedKey === inputKey(ex.exerciseId, setNumber);
+          return (
+            <div key={setNumber}>
+              {fixingSetId === set.id ? fix(set) : (
+                <button type="button" className={`set-fix-row live-sets__row fade-in${isEarned ? " set-earned" : ""}`} aria-label={`Fix set ${setNumber}`} disabled={busy}
+                  onClick={() => setFixingSetId(set.id)}>
+                  <span className="live-sets__n">{setNumber}</span>
+                  <span>{describe(set)}</span>
+                  {set.setKind === "FAILURE" ? <span className="meta" data-set-kind="FAILURE">to failure</span>
+                    : set.repsInReserve !== undefined && <span className="meta">{set.repsInReserve} reps left</span>}
+                  {set.from === "LOCK_SCREEN" && <span className="meta" data-from-lock-screen>from lock screen</span>}
+                  {!set.skipped && <ConfirmIcon size={18} />}
+                </button>
+              )}
+              {dropRows(ex, setNumber)}
+              {sessionRecords.has(set.id) && (
+                // PR-CARDS-001: a quiet outlined PR tag; no sound, no vibration.
+                <p className="meta-strong fade-in pr-line">
+                  <span className="pr-tag">PR</span>
+                  <span>{describePersonalRecord(sessionRecords.get(set.id)!).replace("NEW PR — ", "")}</span>
+                </p>
+              )}
+            </div>
+          );
+        })}
+        {liveFixUndo.node}
+      </div>
+    );
+  }
 
   // P4 (one-handed execution mode): "current" is whichever exercise still
   // has an unlogged set, unless the lifter explicitly focused a different
@@ -1412,10 +1397,54 @@ export function TrainScreen({
   const restRemainingMs = session?.activeRestEndsAt ? new Date(session.activeRestEndsAt).getTime() - nowTick : null;
   const isResting = restRemainingMs !== null;
   const restComplete = isResting && restRemainingMs <= 0;
-  const restCompressed = isResting && nowTick - restTouchedAt > REST_COMPRESS_AFTER_MS;
   // GRAYSON-TRAIN-REST-001: the one-time highlight and announcement belong to the end he just reached.
   const restJustDone = restComplete && restDoneEnd !== null && restDoneEnd === session?.activeRestEndsAt;
 
+  // GRAYSON-TRAIN-LAYOUT-001: the A · B · C choice. With an active sequence it is the sequence, in its order; without
+  // one, his routines in their saved order (the built-ins, then his own).
+  const sequenceKeys = sequenceProgramme?.status === "READY" ? new Map(sequenceProgramme.members.map((m) => [m.templateId, m.key])) : null;
+  const pickOptions: WorkoutTemplateId[] = sequenceKeys && sequenceKeys.size ? [...sequenceKeys.keys()] : templateOptions;
+  if (chosenTemplate && !pickOptions.includes(chosenTemplate)) pickOptions.push(chosenTemplate);
+  const pickLabel = (t: WorkoutTemplateId) => sequenceKeys?.get(t) ?? templateLabel(t, customTemplates);
+  // START's accessible name keeps what it starts ("START NEXT · B", "START WORKOUT"); its visible word is START.
+  const startLabel = sequenceNeedsReview
+    ? "CHOOSE A WORKOUT"
+    : sequenceProgramme?.status === "READY" && sequenceProgramme.nextMember && chosenTemplate === sequenceProgramme.nextMember.templateId
+      ? chosenVariant === "RECOVERY" ? "START RECOVERY" : `START NEXT · ${sequenceProgramme.nextMember.key}`
+      : chosenVariant === "RECOVERY" ? "START RECOVERY" : "START WORKOUT";
+  const trainPanelOpen = Boolean(routinesOpen || libraryOpen || weekOpen || trainPanel || runPlanOpen);
+  // TRAIN-003 (Performance Brief), folded into History: read only, derived from what TRAIN already records.
+  const trainingSummary = (
+    <details className="train-summary bx-more" open={performanceBriefOpen} onToggle={(e) => setPerformanceBriefOpen(e.currentTarget.open)}>
+      <summary>TRAINING SUMMARY</summary>
+      <div className="equipment-row">
+        <p className="tool-label" style={{ marginBottom: 4 }}>LAST</p>
+        <p className="card-body" style={{ marginBottom: 12 }}>{lastStrengthSession ? describeLastSessionLine(lastStrengthSession, customTemplates) : describeLastStrengthSession(lastStrengthSession)}</p>
+        <p className="tool-label" style={{ marginBottom: 4 }}>PROGRESSION</p>
+        <p className="card-body" style={{ marginBottom: 8 }}>{describeProgressionSummary(progressionCounts)}</p>
+        {progressionCounts.total > 0 && (
+          <WhyDisclosure summary="Exercise detail" style={{ marginBottom: 12 }}>
+            <div style={{ marginTop: 8 }}>
+              {templateOptions.map((templateId) => (
+                <div key={templateId} style={{ marginBottom: 8 }}>
+                  <p className="meta" style={{ marginBottom: 2 }}>Template {templateLabel(templateId, customTemplates)}</p>
+                  {currentProgressionSuggestions.filter((entry) => entry.templateId === templateId).map((entry) => (
+                    <p key={entry.prescription.exerciseId} className="card-body" style={{ marginBottom: 2 }}>
+                      {entry.prescription.name} — {describeRecommendationLabel(entry.suggestion.recommendation)}
+                    </p>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </WhyDisclosure>
+        )}
+        <p className="tool-label" style={{ marginBottom: 4 }}>RECENT</p>
+        {recentStrengthSessions.length === 0
+          ? <p className="card-body">{RECENT_STRENGTH_EMPTY}</p>
+          : recentStrengthSessions.map((entry) => <p key={entry.id} className="meta" style={{ marginBottom: 2 }}>{describeRecentStrengthEntry(entry)}</p>)}
+      </div>
+    </details>
+  );
   const programmePanel = (
     <TrainingProgrammePanel active={active && trainView === "WORKOUT"} refreshKey={programmeRefreshKey} disabled={busy} startDisabled={!!session} capacityForm={capacityForm} selectedForm={chosenVariant} onProgrammeChanged={() => void refresh(true)} onStart={(templateId, requestedForm, programmeContext) => {
         const requested = requestedForm ?? chosenVariant;
@@ -1449,33 +1478,28 @@ export function TrainScreen({
           (unlike TODAY's own moment-to-moment Engine truth), so a fixed
           statement of what TRAIN is fits here without inventing data. */}
       <OperatorHeader destination="train" headingRef={headingRef} focusable>BEYOND // TRAIN</OperatorHeader>
-      {/* TRAIN-HOME-001 (Gavin's pick "A", 2026-11-09): TRAIN opens like YOUR LIFE, MORE and DATA — the date,
-          YOUR TRAINING. and its purpose line — kept compact so START WORKOUT still lands on the first phone
-          screen (DECLUTTER-001). Hidden during a workout: the live session view is unchanged. */}
-      {!session && trainView === "WORKOUT" && (completionSummary
+      {/* GRAYSON-TRAIN-LAYOUT-001 (amends TRAIN-HOME-001): the header, then ONE line, the date and day context. The
+          purpose line goes; YOUR TRAINING. stays for screen readers; the eating-window line shows only while a window
+          is active (TrainWindowLine renders nothing otherwise). */}
+      {!session && trainView === "WORKOUT" && !trainPanelOpen && (completionSummary
         ? <p className="train-purpose">Review what you recorded.</p>
         : <section className="bf train-home" aria-labelledby="train-home-title">
-            {/* VISUAL-FOUNDATION-002 (Gavin, 2026-11-14): the foundation's command bar replaces the hero. TRAIN-HOME-001's
-                heading stays for screen readers and its purpose line stays in the bar. No bar action: START WORKOUT lives
-                on the suggested workout, so there is only ever one way to start. */}
             <h2 id="train-home-title" className="visually-hidden">YOUR TRAINING.</h2>
-            <CommandBar eyebrow="TRAIN // STRENGTH" context={<>
-              <p className="bf-bar__day" data-train-day><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span>
-                {trainHome && (() => { const c = describeDayContext(trainHome.day, trainHome.schedule); return <span className="bf-bar__ctx">{c.text}{c.basis === "schedule" ? <em> · schedule</em> : null}</span>; })()}</p>
-              <p className="train-purpose">Prepare your workout. You choose the session.</p>
-              {/* C4.4: read only after TRAIN's own day read has succeeded, so it never competes with it. */}
-              {trainHome && <TrainWindowLine active={active} />}
-            </>} />
+            <p className="train-home__day" data-train-day><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span>
+              {trainHome && (() => { const c = describeDayContext(trainHome.day, trainHome.schedule); return <span className="bf-bar__ctx"> · {c.text}{c.basis === "schedule" ? <em> · schedule</em> : null}</span>; })()}</p>
+            {/* C4.4: read only after TRAIN's own day read has succeeded, so it never competes with it. */}
+            {trainHome && <TrainWindowLine active={active} />}
           </section>)}
 
-      <div className="train-switcher" role="group" aria-label="Training views">
-        {(["WORKOUT", "HISTORY", "RECORDS", "PROGRESS"] as const).map((view) => <button key={view} type="button"
-          className="btn-secondary" aria-pressed={trainView === view} onClick={() => openTrainView(view)}>{view}</button>)}
-      </div>
-      {visitedHistory && <div hidden={trainView !== "HISTORY"}><TrainingHistory active={active && trainView === "HISTORY"} customTemplates={customTemplates} onClose={() => openTrainView("WORKOUT")} /></div>}
+      {/* GRAYSON-TRAIN-LAYOUT-001: History, Records and Progress open from TRAIN's list (two taps from anywhere). */}
+      {visitedHistory && <div hidden={trainView !== "HISTORY"}>
+        {/* The TRAINING SUMMARY panel folds into History. */}
+        {trainView === "HISTORY" && !session && trainingSummary}
+        <TrainingHistory active={active && trainView === "HISTORY"} customTemplates={customTemplates} onClose={() => openTrainView("WORKOUT")} />
+      </div>}
       {visitedRecords && <div hidden={trainView !== "RECORDS"}><RecordsList active={active && trainView === "RECORDS"} focusExerciseId={recordsFocus} onClose={() => openTrainView("WORKOUT")} /></div>}
-      {/* GRAYSON-TRAIN-PROGRESS-001: one tap from today's workout, read only. */}
-      {trainView === "PROGRESS" && <TrainProgress active={active} />}
+      {/* GRAYSON-TRAIN-PROGRESS-001: read only; blocks, standards and Garmin runs live inside. */}
+      {trainView === "PROGRESS" && <><TrainBack onBack={() => openTrainView("WORKOUT")} /><TrainProgress active={active} /></>}
       <div hidden={trainView !== "WORKOUT" || runningActive}>
       <ConfirmPanel />
 
@@ -1579,303 +1603,167 @@ export function TrainScreen({
         </div>
       )}
 
-      {/* FIELD-AUTHORITY-001: the check-in gate is one short line and one neutral control.
-          START WORKOUT below stays the screen's only red. */}
-      {!session && !completionSummary && noCheckIn && (
-        <p className="train-check-in-gate">
-          <span>Check in for a suggested session.</span>
-          <button type="button" className="btn-secondary" disabled={busy} onClick={() => void handleQuickCheckIn()}>
-            QUICK CHECK-IN (ALL GOOD)
-          </button>
-        </p>
-      )}
-
-      {/* FIELD ALPHA Phase 2B: the pre-session picker IS the one decision
-          on screen right now (what to train) — TRAIN's own PRIMARY
-          DECISION moment before execution starts, same .command-surface
-          role TODAY's dominant recommendation uses. The "why suggested"
-          reasoning (variant/template rationale + what STANDARD/REDUCED/
-          RECOVERY generically mean) sits behind disclosure.
-          DECLUTTER-001 (direct owner ruling, 2026-09-30): the template/
-          variant chips now sit behind one CHANGE tap instead of always
-          being visible. The current choice is always shown in the summary
-          line and override stays one tap away, so START WORKOUT lands on
-          the first phone screen. */}
-      {/* GRAYSON-ROUTINE-EDIT-001: the routine list and editor open in the workout card's place, before START. */}
-      {!completionSummary && routinesOpen && (
+      {/* GRAYSON-ROUTINE-EDIT-001: the routine list and editor; MY PROGRAMME (A → B → C, activation, day slots) moves
+          inside Routines (GRAYSON-TRAIN-LAYOUT-001). */}
+      {!completionSummary && routinesOpen && <>
         <RoutinesPanel initialTemplateId={routinesOpen.templateId} workoutActive={Boolean(session)}
           onChanged={async () => { setProgrammeRefreshKey((value) => value + 1); await refresh(true); }}
-          onClose={() => setRoutinesOpen(null)} />
-      )}
-      {/* GRAYSON-WEEK-PLAN-001: the week opens in the workout card's place. */}
-      {!session && !completionSummary && !routinesOpen && libraryOpen && <TrainLibrary onClose={() => setLibraryOpen(false)} />}
+          onClose={() => { setRoutinesOpen(null); returnToList(); }} />
+        {routinesOpen.templateId === null && programmePanel}
+      </>}
+      {!completionSummary && !routinesOpen && libraryOpen && <TrainLibrary onClose={() => { setLibraryOpen(false); returnToList(); }} />}
+      {/* GRAYSON-WEEK-PLAN-001. */}
       {!session && !completionSummary && !routinesOpen && !libraryOpen && weekOpen && (
-        <WeekPlan onChanged={async () => { setProgrammeRefreshKey((value) => value + 1); await refresh(false); }} onClose={() => setWeekOpen(false)} />
+        <WeekPlan onChanged={async () => { setProgrammeRefreshKey((value) => value + 1); await refresh(false); }} onClose={() => { setWeekOpen(false); returnToList(); }} />
       )}
-      {!session && !completionSummary && !routinesOpen && !libraryOpen && !weekOpen && (
+      {/* Variant and why: STANDARD / REDUCED / RECOVERY and "Why this suggestion". */}
+      {!session && !completionSummary && !routinesOpen && !libraryOpen && !weekOpen && trainPanel === "VARIANT" && (
+        <section className="train-panel" aria-labelledby="train-variant-title">
+          <TrainBack onBack={() => setTrainPanel(null)} />
+          <h2 id="train-variant-title" className="section-label">Variant and why</h2>
+          <div className="train-chips" role="group" aria-label="Variant">
+            {VARIANT_ORDER.map((v) => (
+              <button key={v} ref={v === "RECOVERY" ? recoveryChoiceRef : undefined} type="button" className={`chip ${chosenVariant === v ? "chip--selected" : ""}`}
+                aria-pressed={chosenVariant === v} onClick={() => { variantChosenRef.current = true; setChosenVariant(v); }}>{v}</button>
+            ))}
+          </div>
+          <p className="card-body">{describeVariantSuggestion(variantSuggestion)}</p>
+          {chosenVariant !== "RECOVERY" && (
+            <p className="card-body">
+              {sequenceProgramme?.status === "READY" && sequenceProgramme.nextMember
+                ? chosenTemplate === sequenceProgramme.nextMember.templateId
+                  ? sequenceProgramme.why
+                  : sequenceProgramme.members.some((member) => member.templateId === chosenTemplate)
+                    ? `You chose sequence member ${sequenceProgramme.members.find((member) => member.templateId === chosenTemplate)!.key} · ${templateLabel(chosenTemplate, customTemplates)} out of order. The active sequence currently names ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} next. A qualifying completion advances from the member actually completed.`
+                    : `You chose ${templateLabel(chosenTemplate, customTemplates)} directly. It is not a member of the active A → B → C sequence, so completing it will not advance that sequence. ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} remains next.`
+                : describeTemplateSuggestion(suggestedTemplate, lastAdvancingTemplate)}
+            </p>
+          )}
+          <p className="card-body">{VARIANT_MEANINGS}</p>
+        </section>
+      )}
+      {/* LAUNCH POLISH / LIFE-PATTERN-001: the planned-work question, one tap from the list. */}
+      {!session && !completionSummary && !routinesOpen && !libraryOpen && !weekOpen && trainPanel === "PLANNED" && (
+        <section className="train-panel" aria-label="Planned work">
+          <TrainBack onBack={() => setTrainPanel(null)} />
+          <PlannedWorkCard declaration={plannedWorkDeclaration} open={plannedWorkOpen} setOpen={setPlannedWorkOpen} busy={busy}
+            onSetPlannedWork={(planned) => void handleSetPlannedWork(planned)} />
+        </section>
+      )}
+      {/* GRAYSON-HOME-STRETCH-001 slice A: HOME's setup and choices (its own file; started through handleStart). */}
+      {!session && !completionSummary && !routinesOpen && !libraryOpen && !weekOpen && trainPanel === "HOME" && (
+        <section className="train-panel" aria-label="Home workouts">
+          <TrainBack onBack={() => setTrainPanel(null)} />
+          <HomeStartChoice busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey} onChanged={() => { setProgrammeRefreshKey((value) => value + 1); void refresh(true); }}
+            onStart={(templateId, programmeContext) => { setTrainPanelState(null); templateChosenRef.current = true; variantChosenRef.current = true; setChosenTemplate(templateId); setChosenVariant("STANDARD"); void handleStart(templateId, "STANDARD", programmeContext); }} />
+        </section>
+      )}
+      {/* GRAYSON-HOME-STRETCH-001 slice B: every stretch routine, one tap deeper than STRETCH (own file). */}
+      {!session && !completionSummary && !routinesOpen && !libraryOpen && !weekOpen && trainPanel === "STRETCH" && (
+        <section className="train-panel" aria-label="Stretch routines">
+          <TrainBack onBack={() => setTrainPanel(null)} />
+          <StretchRoutinesPanel busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey} onStarted={async () => { setTrainPanelState(null); await refresh(); }} />
+        </section>
+      )}
+
+      {/* GRAYSON-TRAIN-LAYOUT-001: mid-workout, TRAIN's list keeps the workout one tap away. */}
+      {session && session.sessionType !== "RECOVERY" && !liveOpen && !completionSummary && !trainPanelOpen && trainView === "WORKOUT" && (
         <CommandSurface>
-          <p className="tool-label" style={{ marginBottom: 4 }}>
-            {weekPlanToday ? "YOUR WEEK" : sequenceProgramme?.status === "READY" ? "YOUR PROGRAMME" : noCheckIn ? "DEFAULT WORKOUT" : "SUGGESTED WORKOUT"}
-          </p>
-          {weekPlanToday === "REST" && <p className="meta" style={{ marginBottom: 8 }}>Your week says Rest today. START still works if you want to train.</p>}
-          {blockView?.line && blockView.week !== null && <p className="meta" style={{ marginBottom: 4 }}>{blockView.line}</p>}
-          {blockView?.lightToday && chosenVariant !== "RECOVERY" && <p className="train-light-week" style={{ marginBottom: 8 }}>
+          <p className="tool-label">WORKOUT IN PROGRESS</p>
+          <h2 className="command-title">{`WORKOUT ${templateLabel(session.templateId, customTemplates)}`}</h2>
+          <p className="meta train-suggest-count">{sets.filter((s) => isWorkingSet(s) && s.setKind !== "DROP").length} of {activeExercises.reduce((total, e) => total + e.sets, 0)} sets logged</p>
+          <button ref={resumeButtonRef} type="button" className="btn-primary train-start" onClick={() => { setLiveOpen(true); }}>RESUME WORKOUT</button>
+        </CommandSurface>
+      )}
+
+      {/* GRAYSON-TRAIN-LAYOUT-001: before a workout, one decision and one red. A · B · C (the next one selected; a tap
+          picks another, no CHANGE step), the block line, the routine and its count (a tap unfolds the list in place;
+          looking never starts a session, REAL-DATA-001), START, then "Or start:" and the check-in line. */}
+      {!session && !completionSummary && !trainPanelOpen && trainView === "WORKOUT" && (
+        <CommandSurface>
+          {chosenVariant !== "RECOVERY" && (
+            <div className="train-pick" role="group" aria-label="Routine">
+              {pickOptions.map((t) => (
+                <button key={t} type="button" className="train-pick__opt" aria-pressed={chosenTemplate === t} disabled={busy}
+                  aria-label={`Workout ${templateLabel(t, customTemplates)}`}
+                  onClick={() => { templateChosenRef.current = true; setChosenTemplate(t); setPreviewOpen(false); }}>
+                  {pickLabel(t)}
+                </button>
+              ))}
+            </div>
+          )}
+          {weekPlanToday === "REST" && <p className="meta">Your week says Rest today. START still works if you want to train.</p>}
+          {blockView?.line && blockView.week !== null && <p className="meta train-block-line">{blockView.line}</p>}
+          {blockView?.lightToday && chosenVariant !== "RECOVERY" && <p className="train-light-week">
             <span>Light week: same weights, fewer sets.</span>{" "}
             <button type="button" className="btn-secondary routine-inline" disabled={busy}
               onClick={() => void setNormalThisWeek().then(() => refresh(true)).catch((e) => setReadError(describeError(e, "That didn't save.")))}>NORMAL THIS WEEK</button>
           </p>}
-          <h2 className="command-title">
+          <h2 className="command-title train-start-title">
             {chosenVariant === "RECOVERY" ? "Recovery session" : sentenceCase(suggestedSummary.bodyAreas) || "Workout"}
           </h2>
           {chosenVariant !== "RECOVERY" && (
-            <p className="meta train-suggest-count" style={{ marginBottom: 12 }}>
-              <b className="bf-value">{suggestedExercises.length}</b> exercises · <b className="bf-value">{suggestedExercises.reduce((total, exercise) => total + exercise.sets, 0)}</b> prescribed sets
-            </p>
-          )}
-
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12 }}>
-            <p className="meta-strong" style={{ margin: 0 }}>
-              {chosenVariant === "RECOVERY"
-                ? "RECOVERY"
-                : `WORKOUT ${templateLabel(chosenTemplate, customTemplates)}${chosenVariant === "STANDARD" ? "" : ` · ${chosenVariant}`}`}
-            </p>
-            <button
-              type="button"
-              className="chip"
-              style={{ flex: "none", padding: "8px 14px" }}
-              aria-expanded={overridePickerOpen}
-              aria-controls="train-override-picker"
-              onClick={() => setOverridePickerOpen((open) => !open)}
-            >
-              {overridePickerOpen ? "DONE" : "CHANGE"}
+            <button type="button" className="train-count" aria-expanded={previewOpen} aria-controls="train-preview" onClick={() => setPreviewOpen((v) => !v)}>
+              <span><b className="bf-value">{suggestedExercises.length}</b> exercises · <b className="bf-value">{suggestedExercises.reduce((total, exercise) => total + exercise.sets, 0)}</b> sets{chosenVariant === "STANDARD" ? "" : ` · ${chosenVariant}`}</span>
+              <span aria-hidden="true" className="train-count__chev">›</span>
             </button>
-          </div>
-
-          {overridePickerOpen && (
-            <div id="train-override-picker">
-              <p className="meta" style={{ marginBottom: 6 }}>Template</p>
-              <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
-                {templateOptions.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={`chip ${chosenTemplate === t ? "chip--selected" : ""}`}
-                    style={{ flex: "none", padding: "8px 16px" }}
-                    aria-pressed={chosenTemplate === t}
-                    disabled={chosenVariant === "RECOVERY"}
-                    onClick={() => { templateChosenRef.current = true; setChosenTemplate(t); }}
-                  >
-                    {templateLabel(t, customTemplates)}
-                  </button>
-                ))}
-              </div>
-
-              <p className="meta" style={{ marginBottom: 6 }}>Variant</p>
-              <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
-                {VARIANT_ORDER.map((v) => (
-                  <button
-                    key={v}
-                    ref={v === "RECOVERY" ? recoveryChoiceRef : undefined}
-                    type="button"
-                    className={`chip ${chosenVariant === v ? "chip--selected" : ""}`}
-                    style={{ flex: "none", padding: "8px 14px" }}
-                    aria-pressed={chosenVariant === v}
-                    onClick={() => { variantChosenRef.current = true; setChosenVariant(v); }}
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-            </div>
           )}
-
-          <button
-            className="btn-primary"
-            style={{ fontSize: 18, padding: "18px var(--space-4)" }}
-            disabled={busy || sequenceNeedsReview}
-            onClick={() => void handleStart()}
-          >
-            {sequenceNeedsReview
-              ? "CHOOSE A WORKOUT"
-              : sequenceProgramme?.status === "READY" && sequenceProgramme.nextMember && chosenTemplate === sequenceProgramme.nextMember.templateId
-                ? chosenVariant === "RECOVERY" ? "START RECOVERY" : `START NEXT · ${sequenceProgramme.nextMember.key}`
-                : "START WORKOUT"}
+          {/* REAL-DATA-001: see the workout before starting it. */}
+          {chosenVariant !== "RECOVERY" && previewOpen && (
+            <ol id="train-preview" className="train-prescription train-prescription--preview" aria-label="Today's exercises">
+              {suggestedExercises.map((exercise, index) => (
+                <li key={exercise.exerciseId}>
+                  <span className="train-prescription-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  <span>{exercise.name}</span>
+                  <span className="meta">{exercise.sets} × {exercise.repRangeLow}–{exercise.repRangeHigh}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <button className="btn-primary train-start" disabled={busy || sequenceNeedsReview} aria-label={startLabel} onClick={() => void handleStart()}>
+            {sequenceNeedsReview ? "CHOOSE A WORKOUT" : "START"}
           </button>
-          {sequenceNeedsReview && <p className="meta">The active sequence cannot name a safe next member from current evidence. Review it below, or use CHANGE to make a direct choice.</p>}
-          {/* GRAYSON-HOME-STRETCH-001 slice A: HOME beside the gym start (its own file; started through handleStart). */}
-          <HomeStartChoice busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey} onChanged={() => { setProgrammeRefreshKey((value) => value + 1); void refresh(true); }}
-            onStart={(templateId, programmeContext) => { templateChosenRef.current = true; variantChosenRef.current = true; setChosenTemplate(templateId); setChosenVariant("STANDARD"); void handleStart(templateId, "STANDARD", programmeContext); }} />
-          {/* GRAYSON-HOME-STRETCH-001 slice B: a stretch routine that fits the hour, and every routine a tap deeper (own file). */}
-          <StretchRoutinesPanel busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey} onStarted={async () => { await refresh(); }} />
-
-          {/* REAL-DATA-001: see the workout before starting it. The owner's real backup had 10 of 12
-              workouts abandoned within seconds; looking should never cost an abandoned session. */}
-          {chosenVariant !== "RECOVERY" && (
-            <>
-              <ol className="train-prescription train-prescription--preview" aria-label="Today's exercises">
-                {suggestedExercises.map((exercise, index) => (
-                  <li key={exercise.exerciseId}>
-                    <span className="train-prescription-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                    <span>{exercise.name}</span>
-                    <span className="meta">{exercise.sets} × {exercise.repRangeLow}–{exercise.repRangeHigh}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className="train-routine-acts">
-                <button type="button" className="btn-secondary" disabled={busy} aria-label={`Edit workout ${templateLabel(chosenTemplate, customTemplates)}`}
-                  onClick={() => setRoutinesOpen({ templateId: chosenTemplate })}>EDIT</button>
-                <button type="button" className="btn-secondary" disabled={busy} onClick={() => setRoutinesOpen({ templateId: null })}>ROUTINES</button>
-                <button type="button" className="btn-secondary" disabled={busy} onClick={() => setWeekOpen(true)}>THIS WEEK</button>
-                {/* GRAYSON-TRAIN-HOME-001: the exercise library, one tap from TRAIN. */}
-                <button type="button" className="btn-secondary" disabled={busy} onClick={() => setLibraryOpen(true)}>LIBRARY</button>
-                {/* GRAYSON-ONE-OFF-001: a blank workout; never moves the A, B, C turn. */}
-                <button type="button" className="btn-secondary" disabled={busy} onClick={() => void handleStart("", "STANDARD")}>EMPTY WORKOUT</button>
-              </div>
-              <button type="button" className="btn-secondary" style={{ marginTop: 12 }} onClick={() => void openCalibrationPreview()}>
-                PREVIEW CALIBRATION
-              </button>
-              <button type="button" className="btn-secondary" style={{ marginTop: 8 }} onClick={() => setPlanDraftOpen(true)}>
-                DRAFT MY 3-DAY PLAN
-              </button>
-            </>
+          {sequenceNeedsReview && <p className="meta">The active sequence cannot name a safe next member from current evidence. Review it in Routines, or pick a routine above to make a direct choice.</p>}
+          <TrainStartRow pickedTemplateId={chosenTemplate} busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey}
+            run={runInfo ? { canStart: runInfo.canStart, onStart: () => runningControl.current?.start() } : null}
+            onStartTemplate={(templateId, programmeContext) => { templateChosenRef.current = true; variantChosenRef.current = true; void handleStart(templateId, "STANDARD", programmeContext); }}
+            onStartEmpty={() => void handleStart("", "STANDARD")}
+            onOpenHome={() => setTrainPanel("HOME")} onOpenStretch={() => setTrainPanel("STRETCH")}
+            onStretchStarted={async () => { await refresh(); }} />
+          {/* FIELD-AUTHORITY-001: the check-in gate is one quiet line and one neutral control, under START. */}
+          {noCheckIn && (
+            <p className="train-check-in-gate">
+              <span>Check in for a suggested session.</span>
+              <button type="button" className="btn-secondary" disabled={busy} onClick={() => void handleQuickCheckIn()}>QUICK CHECK-IN (ALL GOOD)</button>
+            </p>
           )}
-
-
-          <WhyDisclosure summary="Why this suggestion" style={{ marginTop: 12 }}>
-            <div style={{ marginTop: 8 }}>
-              <p className="card-body" style={{ marginBottom: 6 }}>{describeVariantSuggestion(variantSuggestion)}</p>
-              {chosenVariant !== "RECOVERY" && (
-                <p className="card-body" style={{ marginBottom: 6 }}>
-                  {sequenceProgramme?.status === "READY" && sequenceProgramme.nextMember
-                    ? chosenTemplate === sequenceProgramme.nextMember.templateId
-                      ? sequenceProgramme.why
-                      : sequenceProgramme.members.some((member) => member.templateId === chosenTemplate)
-                        ? `You chose sequence member ${sequenceProgramme.members.find((member) => member.templateId === chosenTemplate)!.key} · ${templateLabel(chosenTemplate, customTemplates)} out of order. The active sequence currently names ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} next. A qualifying completion advances from the member actually completed.`
-                        : `You chose ${templateLabel(chosenTemplate, customTemplates)} directly. It is not a member of the active A → B → C sequence, so completing it will not advance that sequence. ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} remains next.`
-                    : describeTemplateSuggestion(suggestedTemplate, lastAdvancingTemplate)}
-                </p>
-              )}
-              <p className="card-body">{VARIANT_MEANINGS}</p>
-            </div>
-          </WhyDisclosure>
         </CommandSurface>
       )}
 
-      {!session && !completionSummary && (() => {
-        // VISUAL-FOUNDATION-002: TRAIN's numbers, from what it already records. LAST SESSION opens TRAINING SUMMARY's
-        // details (Gavin, 2026-11-14: "Keep last session"); THIS WEEK opens HISTORY; NEWEST RECORD opens RECORDS.
-        const thisWeek = trainHome?.weeks?.at(-1) ?? null;
-        const weekly = trainHome?.weeks?.map((w) => w.sets) ?? [];
-        const rec = trainHome?.newestRecord ?? null;
-        const last = lastStrengthSession;
-        return (
-          <div className="bf train-numbers">
-            <Panel headingId="train-last" wide icon={<HistoryIcon size={18} />} label="LAST SESSION" source={last ? <SourceTag>LOGGED</SourceTag> : null}
-              onOpen={() => setPerformanceBriefOpen(true)} openLabel="Open TRAINING SUMMARY" data={{ "data-train": "last" }}>
-              {last ? <>
-                <p className="bf-value">{last.workingSetCount}<small> working {last.workingSetCount === 1 ? "set" : "sets"}</small></p>
-                <p className="train-num-meta">{describeLastSessionLine(last, customTemplates)}</p>
-              </> : <p className="bf-value"><span className="bf-none">No sessions yet</span></p>}
-            </Panel>
-            <Panel headingId="train-week" icon={<CalendarDays size={18} />} label="THIS WEEK" source={trainHome?.anyTraining ? <SourceTag>LOGGED</SourceTag> : null}
-              onOpen={() => openTrainView("HISTORY")} openLabel="Open training history" data={{ "data-train": "week" }}>
-              {thisWeek && trainHome?.anyTraining ? <>
-                {/* Review of #516 (DENSITY-001): an empty week says so in words, as the weekly check-in does. */}
-                {thisWeek.sessions > 0 ? <>
-                  <p className="bf-value">{thisWeek.sessions}<small> {thisWeek.sessions === 1 ? "session" : "sessions"}</small></p>
-                  <p className="train-num-meta">{thisWeek.sets} working {thisWeek.sets === 1 ? "set" : "sets"}</p>
-                </> : <p className="bf-value"><span className="bf-none">No workouts this week.</span></p>}
-                <Sparkline values={weekly} tone="own" />
-                <p className="train-num-meta">Sets by week, last 8</p>
-              </> : <p className="bf-value"><span className="bf-none">No sessions yet</span></p>}
-            </Panel>
-            <Panel headingId="train-record" icon={<Trophy size={18} />} label="NEWEST RECORD" source={rec ? <SourceTag>LOGGED</SourceTag> : null}
-              onOpen={() => openTrainView("RECORDS")} openLabel="Open records" data={{ "data-train": "record" }}>
-              {rec ? <>
-                <p className="bf-value">{rec.record.weight}<small> lb × {rec.record.reps}</small></p>
-                <p className="train-num-meta">{rec.exerciseName} · {rec.record.kind === "HEAVIEST" ? "heaviest" : "most reps"} · {new Date(rec.recordedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</p>
-              </> : <p className="bf-value"><span className="bf-none">No records yet</span></p>}
-            </Panel>
-          </div>
-        );
-      })()}
-
-      {/* Gavin, 2026-11-23: "Move the Train my Program down." Before a workout it leads here; during one it sits below the live workout. */}
-      {!session && programmePanel}
-
-
-      {/* TRAIN-003 (Performance Brief): read-only derived intelligence,
-          subordinate to the CommandSurface picker above — deliberately
-          NOT a second .command-surface (no dominant decision lives
-          here, the picker above already claims that territory).
-          Renders only pre-workout, matching exactly when refresh()
-          loads its data (see refresh() above) — never shown, and never
-          queried, while a session is ACTIVE.
-          FIELD-001 (Review Correction): collapsed by default behind the
-          same CollapsibleRow primitive RESET/SHIFT DOWN already use for
-          their own non-prominent state — real Inspect-tier depth, not
-          something that should consume full footprint before the one
-          actual pre-workout decision is made. */}
-      {!session && !completionSummary && performanceBriefOpen && (
-        <Section id="train-summary" eyebrow="TRAINING SUMMARY" title="Last session">
-          <div className="equipment-row">
-            <p className="tool-label" style={{ marginBottom: 4 }}>LAST</p>
-            <p className="card-body" style={{ marginBottom: 12 }}>{describeLastStrengthSession(lastStrengthSession)}</p>
-
-            <p className="tool-label" style={{ marginBottom: 4 }}>PROGRESSION</p>
-            <p className="card-body" style={{ marginBottom: recentStrengthSessions.length > 0 || progressionCounts.total > 0 ? 8 : 0 }}>
-              {describeProgressionSummary(progressionCounts)}
-            </p>
-            {progressionCounts.total > 0 && (
-              <WhyDisclosure summary="Exercise detail" style={{ marginBottom: 12 }}>
-                <div style={{ marginTop: 8 }}>
-                  {templateOptions.map((templateId) => (
-                    <div key={templateId} style={{ marginBottom: 8 }}>
-                      <p className="meta" style={{ marginBottom: 2 }}>Template {templateLabel(templateId, customTemplates)}</p>
-                      {currentProgressionSuggestions
-                        .filter((entry) => entry.templateId === templateId)
-                        .map((entry) => (
-                          <p key={entry.prescription.exerciseId} className="card-body" style={{ marginBottom: 2 }}>
-                            {entry.prescription.name} — {describeRecommendationLabel(entry.suggestion.recommendation)}
-                          </p>
-                        ))}
-                    </div>
-                  ))}
-                </div>
-              </WhyDisclosure>
-            )}
-
-            <p className="tool-label" style={{ marginBottom: 4 }}>RECENT</p>
-            {recentStrengthSessions.length === 0 ? (
-              <p className="card-body">{RECENT_STRENGTH_EMPTY}</p>
-            ) : (
-              recentStrengthSessions.map((entry) => (
-                <p key={entry.id} className="meta" style={{ marginBottom: 2 }}>
-                  {describeRecentStrengthEntry(entry)}
-                </p>
-              ))
-            )}
-            <button
-              className="btn-secondary"
-              style={{ marginTop: 12 }}
-              onClick={() => setPerformanceBriefOpen(false)}
-            >
-              COLLAPSE
-            </button>
-          </div>
-        </Section>
-      )}
-      {/* LAUNCH POLISH (owner approval 2026-10-01): the suggested workout leads;
-          the planned-work question sits under it instead of above it.
-          LIFE-PATTERN-001: it is the "more" section, so it comes last and stays one tap away. */}
-      {!session && !completionSummary && !workoutFinishedToday && (
-        <details className="train-planned-work bx-more"><summary>PLANNED WORK</summary><PlannedWorkCard
-          declaration={plannedWorkDeclaration}
-          open={plannedWorkOpen}
-          setOpen={setPlannedWorkOpen}
-          busy={busy}
-          onSetPlannedWork={(planned) => void handleSetPlannedWork(planned)}
-        /></details>
+      {/* GRAYSON-TRAIN-LAYOUT-001: below a hairline, one list in one style. */}
+      {!completionSummary && !trainPanelOpen && trainView === "WORKOUT" && (!session || session.sessionType !== "RECOVERY") && (!session || !liveOpen) && (
+        <TrainList groups={[
+          { label: "PLAN", rows: [
+            { label: "Routines", detail: sequenceProgramme?.status === "READY" ? sequenceProgramme.members.map((m) => m.key).join(" → ") : null, onOpen: () => { rememberListRow(); setRoutinesOpen({ templateId: null }); } },
+            ...(!session ? [
+              { label: "This week", detail: weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
+              { label: "Variant and why", detail: chosenVariant, onOpen: () => setTrainPanel("VARIANT") },
+              ...(!workoutFinishedToday ? [{ label: "Planned work", detail: plannedWorkDeclaration === undefined ? null : plannedWorkDeclaration ? "Yes" : "No", onOpen: () => setTrainPanel("PLANNED") }] : []),
+              { label: "Draft my 3-day plan", onOpen: () => setPlanDraftOpen(true) },
+              ...(chosenVariant !== "RECOVERY" ? [{ label: "Preview calibration", onOpen: () => void openCalibrationPreview() }] : []),
+              ...(runInfo ? [{ label: "Running plan", detail: runInfo.detail, onOpen: () => { rememberListRow(); runningControl.current?.openPlan(); } }] : []),
+              { label: "Stretch routines", onOpen: () => setTrainPanel("STRETCH") },
+            ] : []),
+          ] },
+          { label: "LOOK BACK", rows: [
+            { label: "History", detail: lastStrengthSession ? `${templateLabel(lastStrengthSession.templateId, customTemplates)}${lastStrengthSession.startedAt ? ` · ${new Date(lastStrengthSession.startedAt).toLocaleDateString("en-US", { weekday: "short" })}` : ""}` : null, onOpen: () => openTrainView("HISTORY") },
+            { label: "Records", detail: trainHome?.newestRecord ? `${trainHome.newestRecord.exerciseName} ${trainHome.newestRecord.record.weight} × ${trainHome.newestRecord.record.reps}` : null, onOpen: () => openTrainView("RECORDS") },
+            { label: "Progress", detail: trainHome?.weeks?.at(-1) ? `${trainHome.weeks.at(-1)!.sets} sets this week` : null, onOpen: () => openTrainView("PROGRESS") },
+          ] },
+          { label: "LEARN", rows: [
+            { label: "Library", onOpen: () => { rememberListRow(); setLibraryOpen(true); } },
+          ] },
+        ]} />
       )}
 
       {/* GRAYSON-HOME-STRETCH-001 slice B: a stretch routine plays in its own player and saves itself. */}
@@ -1928,647 +1816,202 @@ export function TrainScreen({
       <div hidden={Boolean(completionSummary) || (session ? session.sessionType !== "RECOVERY" : chosenVariant !== "RECOVERY")}>
         <MemoryPanel scope="RECOVERY" contextual active={active && !completionSummary && (session ? session.sessionType === "RECOVERY" : chosenVariant === "RECOVERY")} blocked={busy} />
       </div>
-      {session && !routinesOpen && session.sessionType !== "RECOVERY" && !completionSummary && (
-        <>
-          {/* Canonical session orientation stays compact so recording leads.
-              Gym Mode is the same optional full-screen operating shortcut. */}
-              {/* GYM-FOUNDATION-001: the live workout's command bar (TRAIN // LIVE, the workout, GYM MODE) and its two
-                  numbers as foundation numerals. Same counts, same GYM MODE; presentation only. */}
-              <section className="bf train-session-state train-live-state" aria-label="Session progress">
-                <div className="bf-bar train-session-tools">
-                  <div className="bf-bar__id">
-                    <p className="bf-bar__eyebrow" aria-hidden="true"><span className="bf-slashes">///</span> TRAIN // LIVE</p>
-                    <p className="meta-strong train-live-title">WORKOUT {templateLabel(session.templateId, customTemplates)}{session.programmeContext?.form ? (templateLabel(session.templateId, customTemplates).toUpperCase().includes(session.programmeContext.form) ? "" : ` · ${session.programmeContext.form}`) : session.sessionType === "STANDARD" ? "" : ` · ${session.sessionType}`} — in progress</p>
-                  </div>
-                  <button ref={gymModeButtonRef} type="button" className="bf-bar__log train-live-gym" onClick={() => setGymModeOpen(true)}>GYM MODE</button>
-                </div>
-                <div className="train-live-numbers">
-                  <div className="train-live-num"><p className="train-live-num__label">EXERCISES DONE</p><p className="bf-value">{activeExercises.filter(isExerciseComplete).length}<small> / {activeExercises.length}</small></p></div>
-                  <div className="train-live-num"><p className="train-live-num__label">SETS LOGGED</p><p className="bf-value">{sets.filter((s) => isWorkingSet(s) && s.setKind !== "DROP").length}<small> of {activeExercises.reduce((total, exercise) => total + exercise.sets, 0)}</small></p></div>
-                </div>
-                <p className="meta train-live-meta">{sets.filter((set) => set.skipped).length} skipped</p>
-              </section>
-
-          {/* GYM-001: a full-screen, one-handed view of the same session. */}
-          {gymModeOpen && currentExercise && (
-            <GymMode
-              exercise={currentExercise}
-              exerciseIndex={currentExerciseIndex}
-              exerciseCount={activeExercises.length}
-              setNumber={currentSetNumber}
-              allComplete={allExercisesComplete}
-              weight={currentSetNumber !== null ? getInputDisplay(currentExercise.exerciseId, currentSetNumber).weight : ""}
-              reps={currentSetNumber !== null ? getInputDisplay(currentExercise.exerciseId, currentSetNumber).reps : ""}
-              setDetails={currentSetNumber !== null ? getInputDisplay(currentExercise.exerciseId, currentSetNumber) : {}}
-              onSetDetails={(patch) => currentSetNumber !== null && patchInput(currentExercise.exerciseId, currentSetNumber, patch)}
-              ghost={lastPerformedSets[currentExercise.exerciseId]}
-              exerciseUntouched={loggedSetNumbers(currentExercise.exerciseId).size === 0}
-              sessionExerciseIds={activeExercises.map((ex) => ex.exerciseId)}
-              restDone={restJustDone}
-              restLabel={
-                isResting && restRemainingMs !== null
-                  ? restComplete
-                    ? "REST COMPLETE"
-                    : `RESTING · ${formatRestRemaining(restRemainingMs)}`
-                  : null
-              }
-              notice={
-                currentSetNumber !== null && logSetNotice?.key === inputKey(currentExercise.exerciseId, currentSetNumber)
-                  ? logSetNotice.message
-                  : null
-              }
-              busy={busy}
-              onAdjustWeight={(delta) => currentSetNumber !== null && adjustWeight(currentExercise.exerciseId, currentSetNumber, delta)}
-              onAdjustReps={(delta) => currentSetNumber !== null && adjustReps(currentExercise.exerciseId, currentSetNumber, delta)}
-              onSetWeight={(value) => currentSetNumber !== null && patchInput(currentExercise.exerciseId, currentSetNumber, { weight: value })}
-              onSetReps={(value) => currentSetNumber !== null && patchInput(currentExercise.exerciseId, currentSetNumber, { reps: value })}
-              onLog={() => currentSetNumber !== null && void handleLogSet(currentExercise.exerciseId, currentSetNumber)}
-              timedSet={isTimed(currentExercise) && currentSetNumber !== null ? (
-                <TimedSet setNumber={currentSetNumber} targetSec={targetSecOf(currentExercise)} disabled={busy}
-                  value={getInputDisplay(currentExercise.exerciseId, currentSetNumber).durationSec ?? ""}
-                  onChange={(v) => patchInput(currentExercise.exerciseId, currentSetNumber, { durationSec: v })}
-                  onDone={(held) => void handleLogSet(currentExercise.exerciseId, currentSetNumber, held)} />
-              ) : undefined}
-              onSkip={() => currentSetNumber !== null && void handleSkipSet(currentExercise.exerciseId, currentSetNumber)}
-              onExit={closeGymMode}
-              onNextExercise={() => setFocusedExerciseId(null)}
-              lastSet={describeGymLastSet()}
-              onUndoLastSet={() => void handleUndoLastSet()}
-              delta={<>
-                {/* GRAYSON-TRAIN-FINISH-3: Delta in Gym mode, the same proposal and pain stop as the workout view. */}
-                <DeltaProposal proposal={proposal && proposal.exerciseId === currentExercise.exerciseId ? proposal : null} why={proposalWhy} busy={busy} onAnswer={answerProposal} onToggleWhy={() => setProposalWhy((v) => !v)} />
-                <DeltaPain exerciseName={currentExercise.name} open={painFor === currentExercise.exerciseId} busy={busy} onOpen={() => setPainFor(currentExercise.exerciseId)} onStop={(skip) => void stopForPain(currentExercise.exerciseId, skip)} onCancel={() => setPainFor(null)} />
-              </>}
-              onSaveCue={async (exerciseId, cue) => {
-    const acknowledge = captureCommitFeedback();
-                await setExerciseCue(session.beyondDayId, exerciseId, cue);
-                acknowledge("LIGHT");
-              }}
-            />
-          )}
-
-          <h2 className="section-label section-label--field">Current exercise</h2>
-
-          {/* P4/Overdrive Phase 12, FIELD ALPHA Phase 2B: the focused
-              exercise IS TRAIN's PRIMARY EXECUTION surface — the same
-              .command-surface/.command-title territory TODAY's dominant
-              recommendation uses, not a lighter left-bar-only treatment.
-              Everything the lifter needs for the set they're on right
-              now, and nothing else competing for attention. */}
-          {currentExercise && (
-            <CommandSurface key={currentExercise.exerciseId}>
-              <p className="meta train-live-eyebrow">
-                Exercise {currentExerciseIndex + 1} of {activeExercises.length}
-              </p>
-              <h2 ref={exerciseHeadingRef} tabIndex={-1} className="command-title" style={{ marginBottom: 4 }}>{currentExercise.name}</h2>
-              {/* GRAYSON-TRAIN-NOTES-001: his note under the name, NOTE beside HOW TO. GRAYSON-TRAIN-HOWTO-001: how to do it,
-                  over the workout; rest keeps counting behind the sheet. */}
-              <ExerciseNoteBlock exerciseId={currentExercise.exerciseId} name={currentExercise.name}
-                beside={howToFor(currentExercise.exerciseId) && <button type="button" className="btn-secondary howto-open" aria-label={`How to do ${currentExercise.name}`}
-                  onClick={() => setHowToOpen({ id: currentExercise.exerciseId, name: currentExercise.name })}>HOW TO</button>} />
-              {howToOpen && <ExerciseHowToSheet exerciseId={howToOpen.id} name={howToOpen.name} onClose={() => setHowToOpen(null)} />}
-              {/* SUPERSET-001: a plain cue; it changes no order, rest or logging. */}
-              {(() => { const prev = activeExercises[currentExerciseIndex - 1]; const next = activeExercises[currentExerciseIndex + 1];
-                return currentExercise.supersetWithNext && next ? <p className="meta train-plates">Superset: then {next.name}, back to back</p>
-                  : prev?.supersetWithNext ? <p className="meta train-plates">Superset with {prev.name}</p> : null; })()}
-              <p className="meta-strong" style={{ marginBottom: 8 }}>
-                {currentExercise.sets} sets x {currentExercise.repRangeLow}-{currentExercise.repRangeHigh} reps
-                {currentSetNumber !== null ? ` · Set ${currentSetNumber} of ${currentExercise.sets}` : " · All sets logged"}
-              </p>
-              {displayedSubstitution && (
-                <p className="meta" style={{ marginBottom: 8 }}>
-                  {recordedSubstitution ? "Recorded as" : "Recording as"}: {displayedSubstitution}
-                </p>
-              )}
-              {/* FIELD ALPHA Phase 2F: previous performance is
-                  machine/system-derived context, not prose directed at the
-                  lifter — restrained mono (.meta) rather than .card-body. */}
-              {lastPerformedSets[currentExercise.exerciseId] && (
-                <p className="meta train-live-ref" style={{ marginBottom: 4 }}>
-                  LAST TIME: {lastPerformedSets[currentExercise.exerciseId]!.weight} lb x{" "}
-                  {lastPerformedSets[currentExercise.exerciseId]!.reps}
-                  {lastPerformedSets[currentExercise.exerciseId]!.recordedAt && ` · ${new Date(lastPerformedSets[currentExercise.exerciseId]!.recordedAt!).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`}
-                </p>
-              )}
-              {!lastPerformedSets[currentExercise.exerciseId] && (
-                <p className="meta train-live-ref" style={{ marginBottom: 4 }}>LAST TIME: no recorded set</p>
-              )}
-              <p className="meta train-live-ref" style={{ marginBottom: 8 }}>
-                BEST: {bestRecords[currentExercise.exerciseId]
-                  ? `${describeRecordCard(bestRecords[currentExercise.exerciseId]!.record)} · ${new Date(bestRecords[currentExercise.exerciseId]!.recordedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
-                  : "No personal record yet"}
-              </p>
-              {/* ULTIMATE-FOUNDATION-002: this lift's curve and recent sessions,
-                  in place — the set inputs and rest timer below stay as they are.
-                  Inside the per-exercise surface, so it closes when the exercise changes. */}
-              <LiftHistoryControl exerciseId={currentExercise.exerciseId} exerciseName={currentExercise.name} />
-              {/* GRAYSON-TRAIN-GUIDED-001: Delta speaks once, only on clear evidence; you decide. */}
-              <DeltaProposal proposal={proposal && proposal.exerciseId === currentExercise.exerciseId ? proposal : null} why={proposalWhy} busy={busy} onAnswer={answerProposal} onToggleWhy={() => setProposalWhy((v) => !v)} />
-              {/* DECLUTTER-001 (Drop 1): only the current set — the first one
-                  not yet logged or skipped — gets the full input row. Finished
-                  sets stay as one-line summaries; later sets are counted in a
-                  single "N more sets" line instead of each showing its own
-                  steppers and LOG button. */}
-              {sets.filter((s) => s.exerciseId === currentExercise.exerciseId && s.setKind === "WARMUP").sort(compareSetOrder).map((s) => fixingSetId === s.id
-                ? <SetFixSheet key={s.id} target={{ set: s }} exerciseName={currentExercise.name}
-                    onDone={(done) => { setFixingSetId(null); liveFixUndo.show(done); void refresh(true); }} onCancel={() => setFixingSetId(null)} />
-                : <p key={s.id} className="meta train-set-fix-line">Warm-up · {s.weight} lb × {s.reps}
-                    <button type="button" className="btn-secondary train-set-fix" aria-label={`Fix warm-up ${s.weight} lb × ${s.reps}`} disabled={busy} onClick={() => setFixingSetId(s.id)}>FIX</button></p>)}
-              {[...sets].sort(compareSetOrder).at(-1)?.setKind === "WARMUP" && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void handleUndoLastSet()}>UNDO WARM-UP</button>}
-              {Array.from({ length: currentExercise.sets }, (_, i) => i + 1).map((setNumber) => {
-                const ex = currentExercise;
-                const loggedSet = sets.find((s) => s.exerciseId === ex.exerciseId && s.setNumber === setNumber && s.setKind !== "WARMUP" && s.setKind !== "DROP");
-                const display = getInputDisplay(ex.exerciseId, setNumber);
-                const suggestion = suggestedInputFor(ex.exerciseId, setNumber);
-                if (loggedSet) {
-                  // Overdrive Phase 15 (motion-language expansion): this
-                  // <p> replaces the unlogged <div> above at the same key —
-                  // a different element type at the same key is always a
-                  // fresh DOM mount to React, so fade-in genuinely plays
-                  // exactly once, right when the set is actually logged.
-                  // ConfirmIcon only for a real logged set, never for
-                  // SKIPPED — skip stays neutral, per the established
-                  // "neutral wording, not fail" rule for skip/partial.
-                  //
-                  // VISUAL-001: the earned-salience flash (.set-earned) is
-                  // additionally gated on this being the exact set this
-                  // session just logged — a SKIP never earns it (matches
-                  // ConfirmIcon's own skip exclusion above), and no set
-                  // from a resumed session earns it either (justLoggedKey
-                  // starts null on mount).
-                  const isEarned = !loggedSet.skipped && justLoggedKey === inputKey(ex.exerciseId, setNumber);
-                  return (
-                    <div key={setNumber} style={{ marginBottom: 4 }}>
-                      {/* LAUNCH POLISH (owner approval 2026-10-01): UNDO sits on the logged
-                          set's own line, so the next set's LOG stays clear of the screen edge.
-                          GRAYSON-SET-TYPES-001: with ADD DROP beside UNDO and FIX, it wraps at 320 px. */}
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <p
-                          className={`meta fade-in${isEarned ? " set-earned" : ""}`}
-                          style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}
-                        >
-                          {!loggedSet.skipped && <ConfirmIcon size={20} />}
-                          #{setNumber} — {loggedSet.skipped ? "SKIPPED" : loggedSet.durationSec !== undefined
-                            ? `${loggedSet.weight > 0 ? `${loggedSet.weight} lb · ` : ""}held ${formatHold(loggedSet.durationSec)}`
-                            : `${loggedSet.weight} lb x ${loggedSet.reps}`}
-                          {loggedSet.setKind === "FAILURE" ? <span className="meta" data-set-kind="FAILURE"> · to failure</span>
-                            : loggedSet.repsInReserve !== undefined && <span className="meta"> · {loggedSet.repsInReserve} reps left</span>}
-                          {loggedSet.from === "LOCK_SCREEN" && <span className="meta" data-from-lock-screen> · from lock screen</span>}
-                        </p>
-                        {/* TRAIN-WAVE-A (Set Commit Choreography): undo is only ever
-                            offered for the exact set this session just committed —
-                            `isEarned` already carries that same restriction, so this
-                            can never reach back into an arbitrary earlier set. */}
-                        {isEarned && (
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            style={{ width: "auto", padding: "2px 10px", fontSize: 16, flex: "none" }}
-                            disabled={busy}
-                            onClick={() => void handleUndoLastSet()}
-                          >
-                            UNDO
-                          </button>
-                        )}
-                        {/* GRAYSON-TRAIN-EDIT-001: any logged set, not only the last, opens the fix sheet. */}
-                        <button type="button" className="btn-secondary train-set-fix" aria-label={`Fix set ${setNumber}`} disabled={busy}
-                          onClick={() => setFixingSetId(loggedSet.id)}>FIX</button>
-                        {/* GRAYSON-SET-TYPES-001: one tap adds a lighter drop set straight after this one, no rest. */}
-                        {!loggedSet.skipped && loggedSet.durationSec === undefined && <button type="button" className="btn-secondary train-set-fix" aria-label={`Add a drop set after set ${setNumber}`} disabled={busy}
-                          onClick={() => void handleAddDrop(loggedSet, ex.incrementLbs)}>ADD DROP</button>}
-                      </div>
-                      {dropRows(ex, setNumber)}
-                      {fixingSetId === loggedSet.id && <SetFixSheet target={{ set: loggedSet }} exerciseName={ex.name}
-                        onDone={(done) => { setFixingSetId(null); liveFixUndo.show(done); void refresh(true); }} onCancel={() => setFixingSetId(null)} />}
-                      {sessionRecords.has(loggedSet.id) && (
-                        // PR-CARDS-001: a quiet outlined PR tag; no sound, no vibration.
-                        <p className="meta-strong fade-in pr-line">
-                          <span className="pr-tag">PR</span>
-                          <span>{describePersonalRecord(sessionRecords.get(loggedSet.id)!).replace("NEW PR — ", "")}</span>
-                        </p>
-                      )}
-                    </div>
-                  );
-                }
-                // A drop whose set was removed still shows (and can be fixed) under its number.
-                if (setNumber !== currentSetNumber) return dropsAt(ex.exerciseId, setNumber).length ? <div key={setNumber}>{dropRows(ex, setNumber)}</div> : null;
-                // Overdrive Phase 18 (REAL-DEVICE ACCEPTANCE CORRECTION,
-                // TRAIN EXECUTION UX + PHONE WIDTH): the old single-row
-                // "# − [lb] + lb x − [reps] + " adjuster packed ~7 fixed-
-                // width controls into one line — comfortably wider than a
-                // real Android content width, forcing an unpredictable
-                // wrap. Two stacked WEIGHT/REPS rows (flex-grown input
-                // between fixed 44px −/+ buttons) fit any phone width
-                // without wrapping, and read as plainly labeled fields
-                // instead of a symbol-decoded strip. Same adjustWeight/
-                // adjustReps/handleLogSet/handleSkipSet calls — no new
-                // behavior, only clearer layout. FIELD ALPHA Phase 2:
-                // LOG (and SAME AS LAST TIME) enlarged to match the
-                // dominant-surface primary-action treatment — the single
-                // most important control on the whole screen.
-                return (
-                  <div key={setNumber} style={{ marginBottom: 14 }}>
-                    {dropRows(ex, setNumber)}
-                    {/* Exact repeat stays one tap; LOG is the primary action for the displayed inputs. */}
-                    {suggestion && display.setKind !== "WARMUP" && !isTimed(ex) && (
-                      <button
-                        className="btn-secondary"
-                        style={{ marginBottom: 8, fontSize: 16, padding: "12px var(--space-4)" }}
-                        disabled={busy}
-                        onClick={() => void handleLogExactRepeat(ex.exerciseId, setNumber, suggestion)}
-                      >
-                        SET {setNumber}: SAME AS LAST TIME — {suggestion.weight} lb x {suggestion.reps}
-                      </button>
-                    )}
-                    {(!suggestion || isTimed(ex)) && <p className="meta-strong" style={{ marginBottom: 6 }}>Set {setNumber}</p>}
-                    {/* SUIT-002 (TRAIN INPUT VELOCITY): direct entry is the
-                        primary interaction within each row — inputMode gives
-                        the correct mobile keyboard (decimal for weight,
-                        numeric for reps), the aria-label carries set number +
-                        unit so a screen reader user gets all three required
-                        facts from the field itself, and onFocus selects the
-                        prefilled value so typing replaces it immediately
-                        instead of appending after it. Larger font/weight
-                        than the 44px −/+ steppers beside it makes direct
-                        entry the visually obvious way in, not just the
-                        technically-available one. No behavioral change to
-                        adjustWeight/patchInput/handleLogSet — same calls,
-                        same empty-string passthrough. */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                      <span className="meta train-live-field" style={{ flexShrink: 0 }}>WEIGHT</span>
-                      <button
-                        className="btn-secondary"
-                        style={{ width: 44, minWidth: 44, padding: 0, flexShrink: 0 }}
-                        aria-label={`Decrease set ${setNumber} weight`}
-                        onClick={() => adjustWeight(ex.exerciseId, setNumber, -ex.incrementLbs)}
-                      >
-                        -
-                      </button>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        placeholder={focusValues.current[`${ex.exerciseId}#${setNumber}:weight`] || "lb"}
-                        aria-label={`Set ${setNumber} weight in pounds`}
-                        value={display.weight}
-                        onFocus={() => {
-                          focusValues.current[`${ex.exerciseId}#${setNumber}:weight`] = display.weight;
-                          patchInput(ex.exerciseId, setNumber, { weight: "" });
-                        }}
-                        onBlur={(e) => { if (!e.currentTarget.value) patchInput(ex.exerciseId, setNumber, { weight: focusValues.current[`${ex.exerciseId}#${setNumber}:weight`] ?? "" }); }}
-                        onChange={(e) => patchInput(ex.exerciseId, setNumber, { weight: e.target.value })}
-                        className="input train-live-input"
-                        style={{ flex: 1, textAlign: "center" }}
-                      />
-                      <button
-                        className="btn-secondary"
-                        style={{ width: 44, minWidth: 44, padding: 0, flexShrink: 0 }}
-                        aria-label={`Increase set ${setNumber} weight`}
-                        onClick={() => adjustWeight(ex.exerciseId, setNumber, ex.incrementLbs)}
-                      >
-                        +
-                      </button>
-                    </div>
-                    {/* PLATES-001: what to load, for free-weight barbell lifts. Display only. */}
-                    {usesBarbellPlates(ex.name) && describePlates(Number(display.weight)) && <p className="meta train-plates" aria-live="polite">{describePlates(Number(display.weight))}</p>}
-                    {usesBarbellPlates(ex.name) && setNumber === 1 && describeWarmUpFor(Number(display.weight)) && <p className="meta train-plates">{describeWarmUpFor(Number(display.weight))} · a suggestion, not logged</p>}
-                    {isTimed(ex) ? (
-                      <TimedSet setNumber={setNumber} targetSec={targetSecOf(ex)} value={display.durationSec ?? ""} disabled={busy}
-                        onChange={(v) => patchInput(ex.exerciseId, setNumber, { durationSec: v })}
-                        onDone={(held) => void handleLogSet(ex.exerciseId, setNumber, held)} />
-                    ) : (
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                      <span className="meta train-live-field" style={{ flexShrink: 0 }}>REPS</span>
-                      <button
-                        className="btn-secondary"
-                        style={{ width: 44, minWidth: 44, padding: 0, flexShrink: 0 }}
-                        aria-label={`Decrease set ${setNumber} repetitions`}
-                        onClick={() => adjustReps(ex.exerciseId, setNumber, -1)}
-                      >
-                        -
-                      </button>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        placeholder={focusValues.current[`${ex.exerciseId}#${setNumber}:reps`] || "reps"}
-                        aria-label={`Set ${setNumber} repetitions`}
-                        value={display.reps}
-                        onFocus={() => {
-                          focusValues.current[`${ex.exerciseId}#${setNumber}:reps`] = display.reps;
-                          patchInput(ex.exerciseId, setNumber, { reps: "" });
-                        }}
-                        onBlur={(e) => { if (!e.currentTarget.value) patchInput(ex.exerciseId, setNumber, { reps: focusValues.current[`${ex.exerciseId}#${setNumber}:reps`] ?? "" }); }}
-                        onChange={(e) => patchInput(ex.exerciseId, setNumber, { reps: e.target.value })}
-                        className="input train-live-input"
-                        style={{ flex: 1, textAlign: "center" }}
-                      />
-                      <button
-                        className="btn-secondary"
-                        style={{ width: 44, minWidth: 44, padding: 0, flexShrink: 0 }}
-                        aria-label={`Increase set ${setNumber} repetitions`}
-                        onClick={() => adjustReps(ex.exerciseId, setNumber, 1)}
-                      >
-                        +
-                      </button>
-                    </div>
-                    )}
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button
-                        className="btn-primary"
-                        style={{ flex: 1, fontSize: 18, padding: "18px var(--space-4)" }}
-                        disabled={busy}
-                        onClick={() => void handleLogSet(ex.exerciseId, setNumber)}
-                      >
-                        {display.setKind === "WARMUP" ? "LOG WARM-UP" : "LOG"}
-                      </button>
-                      <button
-                        className="btn-secondary"
-                        style={{ flex: 1 }}
-                        disabled={busy}
-                        hidden={display.setKind === "WARMUP"}
-                        onClick={() => void handleSkipSet(ex.exerciseId, setNumber)}
-                      >
-                        SKIP
-                      </button>
-                    </div>
-                    {logSetNotice?.key === inputKey(ex.exerciseId, setNumber) && (
-                      <p className="meta" role="status" style={{ margin: "8px 0 0" }}>{logSetNotice.message}</p>
-                    )}
-                    <SetDetails value={display} disabled={busy} allowDrop={!isTimed(ex)} onChange={(patch) => patchInput(ex.exerciseId, setNumber, patch)} />
-                  </div>
-                );
-              })}
-              {currentSetNumber === null && firstIncompleteExercise && (
-                <button type="button" className="btn-primary" disabled={busy} onClick={() => {
-                  setFocusedExerciseId(null);
-                  requestAnimationFrame(() => exerciseHeadingRef.current?.focus());
-                }}>
-                  CONTINUE — {firstIncompleteExercise.name}
-                </button>
-              )}
-              {liveFixUndo.node}
-              {/* GRAYSON-TRAIN-GUIDED-001: below the set inputs, so LOG stays where the thumb expects it. */}
-              <DeltaPain exerciseName={currentExercise.name} open={painFor === currentExercise.exerciseId} busy={busy} onOpen={() => setPainFor(currentExercise.exerciseId)} onStop={(skip) => void stopForPain(currentExercise.exerciseId, skip)} onCancel={() => setPainFor(null)} />
-              {/* GRAYSON-WORKOUT-CHANGES-001: SWAP out of the fold; the free-text substitute stays inside it. */}
-              {changeSheet?.kind === "SWAP" && changeSheet.exerciseId === currentExercise.exerciseId
-                ? <SwapSheet sessionId={session.id} exercise={currentExercise} today={activeExercises} onChanged={afterWorkoutChange} onClose={() => setChangeSheet(null)} />
-                : <div className="train-change-acts">
-                    <button type="button" className="btn-secondary" disabled={busy} aria-label={`Swap ${currentExercise.name}`}
-                      onClick={() => setChangeSheet({ kind: "SWAP", exerciseId: currentExercise.exerciseId })}>SWAP</button>
-                  </div>}
-              <details className="train-lift-inspect">
-                <summary className="disclosure-row">Progression and substitution</summary>
-                <p className="meta">Session: {describeTemplateSummary(activeExercises).bodyAreas}.</p>
-                <p className="meta">Rest ~60-90s between sets.</p>
-              {progressionSuggestions[currentExercise.exerciseId] &&
-                describeProgressionAdvisory(progressionSuggestions[currentExercise.exerciseId]!) && (
-                  <p className="card-body" style={{ fontWeight: 600, color: "var(--text-1)", marginBottom: 8 }}>
-                    {describeProgressionAdvisory(progressionSuggestions[currentExercise.exerciseId]!)}
-                  </p>
-                )}
-
-              {!loggedSetNumbers(currentExercise.exerciseId).size && (
-                <>
-                  <input
-                    aria-label="Substitute exercise (optional)"
-                    type="text"
-                    placeholder="Substitute exercise (optional)"
-                    value={subs[currentExercise.exerciseId] ?? ""}
-                    onChange={(e) => setSubs((prev) => ({ ...prev, [currentExercise.exerciseId]: e.target.value }))}
-                    className="input"
-                    style={{ marginBottom: 8 }}
-                  />
-                  {(() => {
-                    // TRAIN-CREATE-003: recent-usage history takes priority
-                    // order first (genuine past behavior), then any saved
-                    // CustomExercise name not already covered — a single
-                    // merged, deduplicated suggestion row.
-                    const recent = recentSubstitutions[currentExercise.exerciseId] ?? [];
-                    const suggestions = [...recent, ...customExerciseNames.filter((n) => !recent.includes(n))];
-                    return (
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-                        {/* GRAYSON-TRAIN-BODYMAP-001: another exercise for the same muscle, filled in like a quick-pick. */}
-                        <button type="button" className="btn-secondary" style={{ width: "auto", padding: "4px 10px", fontSize: 16 }}
-                          aria-expanded={findByMuscle} onClick={() => setFindByMuscle((v) => !v)}>FIND BY MUSCLE</button>
-                        {suggestions.map((name) => (
-                          <button
-                            key={name}
-                            type="button"
-                            className="btn-secondary"
-                            style={{ width: "auto", padding: "4px 10px", fontSize: 16 }}
-                            onClick={() => setSubs((prev) => ({ ...prev, [currentExercise.exerciseId]: name }))}
-                          >
-                            {name}
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                  {findByMuscle && (() => {
-                    const initialGroup = groupForExercise(currentExercise.exerciseId, customExercisesForMap, undefined, openGroupsForMap);
-                    // Keyed on the group: BodyMap reads it on mount, so a group that arrives after the map opened still lands.
-                    return <BodyMap key={initialGroup ?? "none"} initialGroup={initialGroup}
-                    onPick={(name) => { setSubs((prev) => ({ ...prev, [currentExercise.exerciseId]: name })); setFindByMuscle(false); }}
-                    onHowTo={(entry) => setHowToOpen({ id: entry.howToId ?? entry.id, name: entry.name })} />;
-                  })()}
-                </>
-              )}
-
-              </details>
-              {laterOpenSetCount > 0 && (
-                <p className="meta" style={{ margin: "4px 0 0" }}>
-                  {laterOpenSetCount === 1 ? "1 more set" : `${laterOpenSetCount} more sets`}
-                </p>
-              )}
-            </CommandSurface>
-          )}
-
-          {/* TRAIN-WAVE-A (Persistent Rest + Ambient timer, 2026-09-02):
-              a real absolute-timestamp rest timer — replaces the STATUS
-              strip's old static "Rest ~60-90s" claim with an actual,
-              reload-surviving countdown. Compresses to a single-line
-              ambient row (a real button, matching CollapsibleRow's own
-              "the whole row is the control" precedent) after
-              REST_COMPRESS_AFTER_MS of no interaction; any touch —
-              including the compressed row itself — restores full ±/SKIP
-              controls. Deliberately its own small block rather than
-              CollapsibleRow: that component models a one-way "tap to
-              open a different view," not a timer-driven two-way
-              expand/compress the widget drives itself. */}
-          {isResting && restRemainingMs !== null && (
-            <div className="equipment-row" style={{ marginBottom: 16 }}>
-              <p className="visually-hidden" role="status">{restJustDone ? "Rest complete." : ""}</p>
-              {restCompressed ? (
-                <button
-                  type="button"
-                  className="equipment-row equipment-row--control"
-                  style={{ padding: 0, border: "none" }}
-                  aria-label="Expand rest timer controls"
-                  onClick={handleTouchRest}
-                >
-                  <p className={`meta${restJustDone ? " train-rest-done" : ""}`} style={{ margin: 0 }}>
-                    {restComplete ? "REST COMPLETE" : `RESTING · ${formatRestRemaining(restRemainingMs)}`}
-                    {currentExercise && currentSetNumber !== null
-                      ? ` — Next: ${currentExercise.name} Set ${currentSetNumber}`
-                      : ""}
-                  </p>
-                </button>
-              ) : (
-                <>
-                  <p className={`tool-label${restJustDone ? " train-rest-done" : ""}`} style={{ marginBottom: 4 }}>{restComplete ? "REST COMPLETE" : "RESTING"}</p>
-                  <p className="meta-strong train-live-rest" style={{ marginBottom: 8 }}>{formatRestRemaining(restRemainingMs)}</p>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      style={{ width: 44, minWidth: 44, padding: 0, flexShrink: 0 }}
-                      aria-label="Subtract 15 seconds from rest"
-                      onClick={() => void handleAdjustRest(-15)}
-                    >
-                      −15
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      style={{ width: 44, minWidth: 44, padding: 0, flexShrink: 0 }}
-                      aria-label="Add 15 seconds to rest"
-                      onClick={() => void handleAdjustRest(15)}
-                    >
-                      +15
-                    </button>
-                    <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={() => void handleSkipRest()}>
-                      SKIP REST
-                    </button>
-                  </div>
-                  {/* GRAYSON-TRAIN-REST-001: one tap to silence (or bring back) the buzz mid-workout. */}
-                  <button type="button" className="btn-secondary train-rest-buzz" aria-pressed={restBuzz.enabled} onClick={toggleRestBuzz}>
-                    Buzz when rest ends: {restBuzz.enabled ? "On" : "Off"}
-                  </button>
-                </>
-              )}
+      {/* GRAYSON-TRAIN-LAYOUT-001: the workout IS Gym Mode, full screen: one exercise, one red DONE SET. EXIT goes to
+          TRAIN's list with the workout still running (RESUME WORKOUT there comes back); nothing is lost. Everything the
+          long live page had is here or one tap away: the exercise sheet (⋯) and the exercise list (the Next peek). */}
+      {session && !routinesOpen && session.sessionType !== "RECOVERY" && !completionSummary && liveOpen && currentExercise && (() => {
+        const ex = currentExercise;
+        const n = currentSetNumber;
+        const display = n !== null ? getInputDisplay(ex.exerciseId, n) : null;
+        const workingLogged = sets.filter((s) => isWorkingSet(s) && s.setKind !== "DROP").length;
+        const prescribed = activeExercises.reduce((total, e) => total + e.sets, 0);
+        const next = activeExercises[currentExerciseIndex + 1];
+        const routine = `WORKOUT ${templateLabel(session.templateId, customTemplates)}${session.programmeContext?.form ? (templateLabel(session.templateId, customTemplates).toUpperCase().includes(session.programmeContext.form) ? "" : ` · ${session.programmeContext.form}`) : session.sessionType === "STANDARD" ? "" : ` · ${session.sessionType}`}`;
+        const prev = activeExercises[currentExerciseIndex - 1];
+        const lastLogged = [...sets].filter((s) => s.exerciseId === ex.exerciseId && s.setKind !== "WARMUP" && s.setKind !== "DROP" && !s.skipped && s.durationSec === undefined).sort(compareSetOrder).at(-1);
+        const finish = (
+          <div className="live-finish" role="group" aria-label="Finish">
+            {sets.some(isWorkingSet) && !allExercisesComplete && <p className="meta">{describePartialAdvancement(session.sessionType as SessionType)}</p>}
+            {/* Drop 4: finishing is a big moment, so COMPLETE and PARTIAL are press-and-hold. */}
+            <HoldButton className={allExercisesComplete ? "btn-primary" : "btn-secondary"} style={{ flex: "1 1 100%", minWidth: 0 }} disabled={busy}
+              onEarlyRelease={() => setFinishHoldHint(true)} onConfirm={() => void handleCompleteWorkout("COMPLETED")}>COMPLETE</HoldButton>
+            <div className="live-finish__row">
+              <HoldButton className="btn-secondary" style={{ flex: 1, minWidth: 0 }} disabled={busy}
+                onEarlyRelease={() => setFinishHoldHint(true)} onConfirm={() => void handleCompleteWorkout("PARTIAL")}>PARTIAL</HoldButton>
+              <button className="btn-secondary" style={{ flex: 1, minWidth: 0 }} disabled={busy} onClick={handleStopClick}>{describeStopAction(hasLoggedAnySet)}</button>
             </div>
-          )}
-
-          {/* FIELD-001 (Review Correction): jump rail + Finish share one
-              .field-recede cut — the execution surface above is the one
-              thing that owns the field; navigation and wrap-up are both
-              real, frequently-needed capability (never hidden behind
-              disclosure — this is a spatial cut, not reduced access),
-              but neither should visually compete with the exercise
-              actually in progress. One shared gap, not one per item,
-              matches the exact grammar TODAY-006's own Support zone
-              already established. */}
-          <div className="field-recede">
-          {/* Overdrive Phase 12, FIELD ALPHA Phase 2B (NEXT): compact
-              horizontal jump rail — subordinate to the execution surface
-              above, a shared top rule (.equipment-row) rather than a
-              second bespoke inline border. Same tap-to-jump behavior
-              (setFocusedExerciseId); includes the current exercise too
-              (chip--selected) so the rail alone shows whole-session
-              progress. Exercise names stay in the aria-label so the
-              compact numeric/fraction display never loses the accessible
-              name. */}
-          {activeExercises.length > 1 && (
-            <div className="equipment-row train-exercise-picker">
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                {activeExercises.map((ex, i) => {
-                  const done = isExerciseComplete(ex);
-                  const isCurrent = ex.exerciseId === currentExercise?.exerciseId;
-                  const loggedCount = loggedSetNumbers(ex.exerciseId).size;
-                  return (
-                    <button
-                      key={ex.exerciseId}
-                      type="button"
-                      className={`chip ${isCurrent ? "chip--selected" : ""}`}
-                      style={{ flex: "none", display: "flex", alignItems: "center", gap: 6, padding: "8px 12px" }}
-                      aria-pressed={isCurrent}
-                      aria-label={`${ex.name} — ${loggedCount} of ${ex.sets} sets${done ? ", complete" : ""}`}
-                      disabled={busy}
-                      onClick={() => setFocusedExerciseId(ex.exerciseId)}
-                    >
-                      {done && <span aria-hidden="true" className="diamond" />}
-                      <span aria-hidden="true">{i + 1}</span>
-                      <span aria-hidden="true" className="meta" style={{ color: isCurrent ? "var(--text-1)" : undefined }}>
-                        {loggedCount}/{ex.sets}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* GRAYSON-WORKOUT-CHANGES-001: ADD EXERCISE below the exercise list; today only until KEEP at the end. */}
-          {changeSheet?.kind === "ADD"
-            ? <AddExerciseSheet sessionId={session.id} today={activeExercises} onChanged={afterWorkoutChange} onClose={() => setChangeSheet(null)} />
-            : <div className="train-change-acts">
-                <button type="button" className="btn-secondary" disabled={busy} onClick={() => setChangeSheet({ kind: "ADD" })}>ADD EXERCISE</button>
-              </div>}
-
-          <p className="section-label">Finish</p>
-
-          <div className="equipment-row">
-            {/* FRICTION-001 (owner approval 2026-10-22): the rotation note matters only once PARTIAL is a
-                real choice — a set logged and the workout not yet complete. */}
-            {sets.some(isWorkingSet) && !allExercisesComplete
-              && <p className="meta" style={{ marginBottom: 8 }}>{describePartialAdvancement(session.sessionType as SessionType)}</p>}
-            {/* FIELD ALPHA Phase 2K (real-device density test, phone-width
-                fix): .btn-primary/.btn-secondary both set width:100% —
-                without flex:1 here, three such buttons each demand their
-                own full container width. flex:1 alone still wasn't
-                enough at 320-375px: flex items default to min-width:auto,
-                which floors shrinking at the widest unbreakable word
-                ("COULDN'T"), still forcing real overflow — minWidth:0
-                lets a button's own text wrap onto a second line instead.
-                Pre-existing gap (no browser test previously verified
-                this), not a Phase 2 regression. */}
-            {/* GRAYSON-TRAIN-LOCKSCREEN-001: the current set on the lock screen, off until he turns it on. */}
-            <LockScreenSwitch state={lockScreen} />
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {/* Drop 4: finishing is a big moment, so COMPLETE and PARTIAL are
-                  press-and-hold (ROADMAP 1.0 design rule). Logging a set stays one tap.
-                  AUDIT-FIX: COMPLETE takes its own row; three across clipped it to "COMPLET" at 360px. */}
-              <HoldButton
-                className={allExercisesComplete ? "btn-primary" : "btn-secondary"}
-                style={{ flex: "1 1 100%", minWidth: 0 }}
-                disabled={busy}
-                onEarlyRelease={() => setFinishHoldHint(true)}
-                onConfirm={() => void handleCompleteWorkout("COMPLETED")}
-              >
-                COMPLETE
-              </HoldButton>
-              <HoldButton
-                className="btn-secondary"
-                style={{ flex: 1, minWidth: 0 }}
-                disabled={busy}
-                onEarlyRelease={() => setFinishHoldHint(true)}
-                onConfirm={() => void handleCompleteWorkout("PARTIAL")}
-              >
-                PARTIAL
-              </HoldButton>
-              <button className="btn-secondary" style={{ flex: 1, minWidth: 0 }} disabled={busy} onClick={handleStopClick}>
-                {describeStopAction(hasLoggedAnySet)}
-              </button>
-            </div>
-            <p className="meta" role="status" style={{ margin: finishHoldHint ? "6px 0 0" : 0 }}>
-              {finishHoldHint ? "Hold to finish." : ""}
-            </p>
+            <p className="meta" role="status" style={{ margin: finishHoldHint ? "6px 0 0" : 0 }}>{finishHoldHint ? "Hold to finish." : ""}</p>
             {showStopConfirm && (
-              <div style={{ marginTop: 12, padding: 12, border: "1px solid var(--border-strong)", borderRadius: "var(--radius)" }}>
-                <p className="card-body" style={{ marginBottom: 12 }}>{describeStopConfirm(sets.length)}</p>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button className="btn-primary" style={{ flex: 1, minWidth: 0 }} disabled={busy} onClick={() => void actuallyStop()}>
-                    STOP WORKOUT
-                  </button>
-                  <button className="btn-secondary" style={{ flex: 1, minWidth: 0 }} onClick={() => setShowStopConfirm(false)}>
-                    KEEP GOING
-                  </button>
+              <div className="live-finish__confirm">
+                <p className="card-body">{describeStopConfirm(sets.length)}</p>
+                <div className="live-finish__row">
+                  <button className="btn-secondary" style={{ flex: 1, minWidth: 0 }} disabled={busy} onClick={() => void actuallyStop()}>STOP WORKOUT</button>
+                  <button className="btn-secondary" style={{ flex: 1, minWidth: 0 }} onClick={() => setShowStopConfirm(false)}>KEEP GOING</button>
                 </div>
               </div>
             )}
           </div>
-          </div>
-        </>
-      )}
+        );
+        return (
+          <GymMode
+            routineTitle={routine}
+            headingRef={exerciseHeadingRef}
+            exercise={ex}
+            exerciseIndex={currentExerciseIndex}
+            exerciseCount={activeExercises.length}
+            progress={{ done: workingLogged, total: prescribed }}
+            setNumber={n}
+            allComplete={allExercisesComplete}
+            setKind={display?.setKind}
+            weight={display?.weight ?? ""}
+            reps={display?.reps ?? ""}
+            ghost={lastPerformedSets[ex.exerciseId]}
+            exerciseUntouched={loggedSetNumbers(ex.exerciseId).size === 0}
+            sessionExerciseIds={activeExercises.map((e) => e.exerciseId)}
+            notice={n !== null && logSetNotice?.key === inputKey(ex.exerciseId, n) ? logSetNotice.message : null}
+            busy={busy}
+            onAdjustWeight={(delta) => n !== null && adjustWeight(ex.exerciseId, n, delta)}
+            onAdjustReps={(delta) => n !== null && adjustReps(ex.exerciseId, n, delta)}
+            onSetWeight={(value) => n !== null && patchInput(ex.exerciseId, n, { weight: value })}
+            onSetReps={(value) => n !== null && patchInput(ex.exerciseId, n, { reps: value })}
+            onLog={() => n !== null && void handleLogSet(ex.exerciseId, n)}
+            timedSet={isTimed(ex) && n !== null ? (
+              <TimedSet setNumber={n} targetSec={targetSecOf(ex)} disabled={busy}
+                value={getInputDisplay(ex.exerciseId, n).durationSec ?? ""}
+                onChange={(v) => patchInput(ex.exerciseId, n, { durationSec: v })}
+                onDone={(held) => void handleLogSet(ex.exerciseId, n, held)} />
+            ) : undefined}
+            onExit={exitLive}
+            onNextExercise={() => { setFocusedExerciseId(null); requestAnimationFrame(() => exerciseHeadingRef.current?.focus()); }}
+            onSaveCue={async (exerciseId, cue) => {
+              const acknowledge = captureCommitFeedback();
+              await setExerciseCue(session.beyondDayId, exerciseId, cue);
+              acknowledge("LIGHT");
+            }}
+            context={<>
+              {/* SUPERSET-001: a plain cue; it changes no order, rest or logging. */}
+              {ex.supersetWithNext && next ? <p className="meta train-plates">Superset: then {next.name}, back to back</p>
+                : prev?.supersetWithNext ? <p className="meta train-plates">Superset with {prev.name}</p> : null}
+              {displayedSubstitution && <p className="meta">{recordedSubstitution ? "Recorded as" : "Recording as"}: {displayedSubstitution}</p>}
+            </>}
+            delta={<DeltaProposal proposal={proposal && proposal.exerciseId === ex.exerciseId ? proposal : null} why={proposalWhy} busy={busy} onAnswer={answerProposal} onToggleWhy={() => setProposalWhy((v) => !v)} />}
+            loggedRows={liveSetRows(ex)}
+            rest={isResting && restRemainingMs !== null ? <>
+              <RestRing remainingMs={restRemainingMs} clock={formatRestRemaining(restRemainingMs)} totalSec={restStartRef.current ?? null} complete={restComplete} justDone={restJustDone}
+                onMinus={() => void handleAdjustRest(-15)} onPlus={() => void handleAdjustRest(15)} onSkip={() => void handleSkipRest()}
+                buzz={{ enabled: restBuzz.enabled, onToggle: toggleRestBuzz }} />
+              {/* GRAYSON-TRAIN-LOCKSCREEN-001: the lock-screen switch sits under the ring. */}
+              <LockScreenSwitch state={lockScreen} />
+            </> : null}
+            nextLabel={next ? `Next: ${next.name} · ${next.sets} × ${next.repRangeLow}–${next.repRangeHigh}` : null}
+            onOpenList={() => setLiveSheet("LIST")}
+            onOpenSheet={() => setLiveSheet("EXERCISE")}
+            complete={finish}
+            pain={<DeltaPain exerciseName={ex.name} open={painFor === ex.exerciseId} busy={busy} onOpen={() => setPainFor(ex.exerciseId)} onStop={(skip) => void stopForPain(ex.exerciseId, skip)} onCancel={() => setPainFor(null)} />}
+            overlays={<>
+              {/* The exercise list: every exercise with its sets done, tap to jump, ADD EXERCISE and FINISH. */}
+              <LogSheet open={liveSheet === "LIST"} title="EXERCISES" onClose={() => { setLiveSheet(null); setChangeSheet(null); }}>
+                <ol className="live-list" aria-label="Today's exercises">
+                  {activeExercises.map((e, i) => {
+                    const done = isExerciseComplete(e);
+                    const isCurrent = e.exerciseId === ex.exerciseId;
+                    const loggedCount = loggedSetNumbers(e.exerciseId).size;
+                    return <li key={e.exerciseId}>
+                      <button type="button" className="live-list__row" aria-current={isCurrent ? "step" : undefined} disabled={busy}
+                        aria-label={`${e.name} — ${loggedCount} of ${e.sets} sets${done ? ", complete" : ""}`}
+                        onClick={() => { setFocusedExerciseId(e.exerciseId); setLiveSheet(null); requestAnimationFrame(() => exerciseHeadingRef.current?.focus()); }}>
+                        <span className="live-list__n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="live-list__name" aria-hidden="true">{e.name}</span>
+                        <span className="live-list__sets" aria-hidden="true">{done && <span className="diamond" />}{loggedCount}/{e.sets}</span>
+                      </button>
+                    </li>;
+                  })}
+                </ol>
+                {/* GRAYSON-WORKOUT-CHANGES-001: ADD EXERCISE, today only until KEEP at the end. */}
+                {changeSheet?.kind === "ADD"
+                  ? <AddExerciseSheet sessionId={session.id} today={activeExercises} onChanged={async (id) => { setLiveSheet(null); await afterWorkoutChange(id); }} onClose={() => setChangeSheet(null)} />
+                  : <div className="train-change-acts"><button type="button" className="btn-secondary" disabled={busy} onClick={() => setChangeSheet({ kind: "ADD" })}>ADD EXERCISE</button></div>}
+                <p className="section-label">Finish</p>
+                {/* GRAYSON-TRAIN-LOCKSCREEN-001: also under the rest ring while resting. */}
+                <LockScreenSwitch state={lockScreen} />
+                {!allExercisesComplete && finish}
+                {allExercisesComplete && <p className="meta">Every set is logged. COMPLETE is on the workout screen.</p>}
+              </LogSheet>
+              {/* The exercise sheet: everything about this exercise that isn't the set in front of him. */}
+              <LogSheet open={liveSheet === "EXERCISE"} title={ex.name.toUpperCase()} onClose={() => { setLiveSheet(null); setChangeSheet(null); setFindByMuscle(false); }}>
+                <div className="live-sheet">
+                  {/* GRAYSON-TRAIN-NOTES-001 / HOWTO-001: his note, and how to do it. */}
+                  <ExerciseNoteBlock exerciseId={ex.exerciseId} name={ex.name}
+                    beside={howToFor(ex.exerciseId) && <button type="button" className="btn-secondary howto-open" aria-label={`How to do ${ex.name}`}
+                      onClick={() => setHowToOpen({ id: ex.exerciseId, name: ex.name })}>HOW TO</button>} />
+                  <p className="meta train-live-ref">
+                    LAST TIME: {lastPerformedSets[ex.exerciseId] ? <>{lastPerformedSets[ex.exerciseId]!.weight} lb x {lastPerformedSets[ex.exerciseId]!.reps}{lastPerformedSets[ex.exerciseId]!.recordedAt && ` · ${new Date(lastPerformedSets[ex.exerciseId]!.recordedAt!).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`}</> : "no recorded set"}
+                  </p>
+                  <p className="meta train-live-ref">
+                    BEST: {bestRecords[ex.exerciseId]
+                      ? `${describeRecordCard(bestRecords[ex.exerciseId]!.record)} · ${new Date(bestRecords[ex.exerciseId]!.recordedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`
+                      : "No personal record yet"}
+                  </p>
+                  {/* ULTIMATE-FOUNDATION-002: this lift's curve and recent sessions. */}
+                  <LiftHistoryControl exerciseId={ex.exerciseId} exerciseName={ex.name} />
+                  {progressionSuggestions[ex.exerciseId] && describeProgressionAdvisory(progressionSuggestions[ex.exerciseId]!) && (
+                    <p className="card-body live-sheet__advice">{describeProgressionAdvisory(progressionSuggestions[ex.exerciseId]!)}</p>
+                  )}
+                  {/* The next set's type and reps left (SET DETAILS), and SKIP SET. */}
+                  {n !== null && display && <>
+                    <SetDetails value={display} disabled={busy} allowDrop={!isTimed(ex)} onChange={(patch) => patchInput(ex.exerciseId, n, patch)} />
+                    <button type="button" className="btn-secondary" disabled={busy} hidden={display.setKind === "WARMUP"}
+                      onClick={() => void handleSkipSet(ex.exerciseId, n).then((skipped) => { if (skipped) setLiveSheet(null); })}>SKIP SET {n}</button>
+                  </>}
+                  {/* GRAYSON-SET-TYPES-001: one tap adds a lighter drop set straight after the last logged one, no rest. */}
+                  {lastLogged && <button type="button" className="btn-secondary" aria-label={`Add a drop set after set ${lastLogged.setNumber}`} disabled={busy}
+                    onClick={() => { setLiveSheet(null); void handleAddDrop(lastLogged, ex.incrementLbs); }}>ADD DROP AFTER SET {lastLogged.setNumber}</button>}
+                  {/* GRAYSON-WORKOUT-CHANGES-001: SWAP; the free-text substitute and FIND BY MUSCLE below it. */}
+                  {changeSheet?.kind === "SWAP" && changeSheet.exerciseId === ex.exerciseId
+                    ? <SwapSheet sessionId={session.id} exercise={ex} today={activeExercises} onChanged={async (id) => { setLiveSheet(null); await afterWorkoutChange(id); }} onClose={() => setChangeSheet(null)} />
+                    : <div className="train-change-acts">
+                        <button type="button" className="btn-secondary" disabled={busy} aria-label={`Swap ${ex.name}`}
+                          onClick={() => setChangeSheet({ kind: "SWAP", exerciseId: ex.exerciseId })}>SWAP</button>
+                      </div>}
+                  {!loggedSetNumbers(ex.exerciseId).size && (
+                    <details className="train-lift-inspect">
+                      <summary className="disclosure-row">Progression and substitution</summary>
+                      <p className="meta">Session: {describeTemplateSummary(activeExercises).bodyAreas}.</p>
+                      <p className="meta">Rest ~60-90s between sets.</p>
+                      <input aria-label="Substitute exercise (optional)" type="text" placeholder="Substitute exercise (optional)"
+                        value={subs[ex.exerciseId] ?? ""} onChange={(e) => setSubs((prevSubs) => ({ ...prevSubs, [ex.exerciseId]: e.target.value }))}
+                        className="input" style={{ marginBottom: 8 }} />
+                      {(() => {
+                        // TRAIN-CREATE-003: recent substitutions first, then his saved exercise names.
+                        const recent = recentSubstitutions[ex.exerciseId] ?? [];
+                        const suggestions = [...recent, ...customExerciseNames.filter((name) => !recent.includes(name))];
+                        return <div className="live-sheet__chips">
+                          {/* GRAYSON-TRAIN-BODYMAP-001: another exercise for the same muscle, filled in like a quick-pick. */}
+                          <button type="button" className="btn-secondary" aria-expanded={findByMuscle} onClick={() => setFindByMuscle((v) => !v)}>FIND BY MUSCLE</button>
+                          {suggestions.map((name) => <button key={name} type="button" className="btn-secondary" onClick={() => setSubs((prevSubs) => ({ ...prevSubs, [ex.exerciseId]: name }))}>{name}</button>)}
+                        </div>;
+                      })()}
+                      {findByMuscle && (() => {
+                        const initialGroup = groupForExercise(ex.exerciseId, customExercisesForMap, undefined, openGroupsForMap);
+                        // Keyed on the group: BodyMap reads it on mount, so a group that arrives after the map opened still lands.
+                        return <BodyMap key={initialGroup ?? "none"} initialGroup={initialGroup}
+                          onPick={(name) => { setSubs((prevSubs) => ({ ...prevSubs, [ex.exerciseId]: name })); setFindByMuscle(false); }}
+                          onHowTo={(entry) => setHowToOpen({ id: entry.howToId ?? entry.id, name: entry.name })} />;
+                      })()}
+                    </details>
+                  )}
+                  {/* Delta's reasons, when it has a line for this exercise. */}
+                  {proposal && proposal.exerciseId === ex.exerciseId && <div className="live-sheet__why">
+                    <p className="tool-label">WHY DELTA SUGGESTS {proposal.to} LB</p>
+                    <ul className="train-delta__whylist">{proposal.why.map((w) => <li key={w} className="meta">{w}</li>)}</ul>
+                  </div>}
+                </div>
+              </LogSheet>
+              {howToOpen && <ExerciseHowToSheet exerciseId={howToOpen.id} name={howToOpen.name} onClose={() => setHowToOpen(null)} />}
+            </>}
+          />
+        );
+      })()}
       </>}
       </div>
       {/* GRAYSON-TRAIN-RUN-001: the running card, live run and plan. While a run is live (or its finish sheet is open)
@@ -2576,9 +2019,9 @@ export function TrainScreen({
           It sits after the lift content (one mount point, so a live run keeps its state): TRAIN-HOME keeps START
           WORKOUT on the first screen at 360 px and TRAIN opening at the top; a live run still leads, as the lift
           content above it is hidden then. */}
-      {trainView === "WORKOUT" && !completionSummary && !session && <RunningPanel active={active} liftActive={!!session} onRunningChange={setRunningActive} />}
+      {trainView === "WORKOUT" && !completionSummary && !session && <RunningPanel active={active} liftActive={!!session} onRunningChange={setRunningActive}
+        control={runningControl} onIdleInfo={setRunInfo} idleCard={false} onPlanChange={(open) => { setRunPlanOpen(open); if (!open) returnToList(); }} />}
       {/* #630 review: kept mounted across views (hidden), as before, so an open edit survives HISTORY and back. */}
-      {session && !routinesOpen && <div className="train-programme-after" hidden={trainView !== "WORKOUT"}>{programmePanel}</div>}
     </div>
   );
 }

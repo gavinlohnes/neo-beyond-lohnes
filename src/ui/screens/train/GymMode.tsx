@@ -1,4 +1,4 @@
-import { SetDetails, type SetDetailsValue } from "./SetDetails";
+import type { SetDetailsValue } from "./SetDetails";
 import { useEffect, useRef, useState } from "react";
 import type { ExercisePrescription } from "../../../domain/workout/types";
 import { describePlates, describeWarmUp, getBarbellExerciseIds, warmUpRamp } from "../../../application/gymModeQueries";
@@ -7,14 +7,18 @@ import { EXERCISE_CUE_MAX_LENGTH } from "../../../domain/common/types";
 import { describeError } from "../../errorMessage";
 
 export interface GymModeProps {
+  /** "WORKOUT B", "WORKOUT B · HOME": the routine at the top. */
+  routineTitle: string;
   exercise: ExercisePrescription;
   exerciseIndex: number;
   exerciseCount: number;
+  /** Working sets logged and prescribed, for the thin progress line. */
+  progress: { done: number; total: number };
   /** The set to log next, or null when this exercise's sets are all logged. */
   setNumber: number | null;
   allComplete: boolean;
-  setDetails?: SetDetailsValue;
-  onSetDetails?: (patch: SetDetailsValue) => void;
+  /** The next set's kind, for the DONE label (a warm-up reads LOG WARM-UP, as it always has). */
+  setKind?: SetDetailsValue["setKind"];
   weight: string;
   reps: string;
   /** Last time's numbers for this exercise (the ghost set). */
@@ -23,43 +27,55 @@ export interface GymModeProps {
   exerciseUntouched: boolean;
   /** The session's exercise ids in order (the warm-up ramp goes on the first barbell one). */
   sessionExerciseIds: readonly string[];
-  restLabel: string | null;
-  /** GRAYSON-TRAIN-REST-001: the rest he just finished, for the one-time REST COMPLETE highlight (TRAIN detects it). */
-  restDone?: boolean;
   notice: string | null;
   busy: boolean;
   onAdjustWeight: (deltaLbs: number) => void;
   onAdjustReps: (delta: number) => void;
   onSetWeight: (value: string) => void;
   onSetReps: (value: string) => void;
+  /** DONE SET: TRAIN's own handleLogSet, one tap. */
   onLog: () => void;
-  onSkip: () => void;
+  /** Back to TRAIN's list; nothing is lost and the workout keeps running. */
   onExit: () => void;
   /** Moves to the first exercise with sets left (TRAIN's own rule). */
   onNextExercise: () => void;
   /** GYM-002: saves this lift's cue (TRAIN writes it under the workout's day). "" clears it. */
   onSaveCue: (exerciseId: string, cue: string) => Promise<void>;
-  /** CLEANUP-002: the session's most recent set, with its PR line when it was a record. */
-  lastSet: { label: string; record?: string } | undefined;
-  /** CLEANUP-002: undoes that set (TRAIN's own handleUndoLastSet). */
-  onUndoLastSet: () => void;
-  /** GRAYSON-TRAIN-FINISH-3: Delta's proposal and pain stop, rendered by TRAIN (same panels as the workout view). */
+  /** Delta's one line with USE / KEEP, only when it has one. */
   delta?: React.ReactNode;
   /** GRAYSON-SET-TYPES-001: a timed exercise's START / DONE control, in place of reps. */
   timedSet?: React.ReactNode;
+  /** A note under the name, substitution and superset lines (TRAIN's own). */
+  context?: React.ReactNode;
+  /** This exercise's logged sets as rows, each one tap to fix. */
+  loggedRows?: React.ReactNode;
+  /** The rest ring and the lock-screen switch, while resting. */
+  rest?: React.ReactNode;
+  /** "Next: Seated row · 3 × 10", or null on the last exercise. */
+  nextLabel: string | null;
+  /** Opens the exercise list (every exercise, ADD EXERCISE, FINISH). */
+  onOpenList: () => void;
+  /** Opens this exercise's sheet (HOW TO, NOTE, HISTORY, BEST, SWAP, set details, SKIP SET, ADD DROP, WHY). */
+  onOpenSheet: () => void;
+  /** Once every set is logged, COMPLETE (hold) takes DONE SET's place and the red with it. */
+  complete?: React.ReactNode;
+  /** PAIN OR SOMETHING WRONG, quiet amber at the bottom. */
+  pain?: React.ReactNode;
+  /** Sheets that open over the workout (the list, the exercise sheet, a fix). */
+  overlays?: React.ReactNode;
+  /** TRAIN focuses the exercise's name after a swap, an add or a jump. */
+  headingRef?: React.Ref<HTMLHeadingElement>;
 }
 
 type WakeLockSentinelLike = { release: () => Promise<void> };
 type WakeLockNavigator = Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> } };
 
 /**
- * GYM-001 (owner brief 2026-10-04, rulings 1A and 3A): the gym screen. A
- * full-screen view of the current lift for one hand between sets. It only
- * presents TRAIN's own state and calls TRAIN's own handlers (the same
- * logSet path); EXIT returns to TRAIN with nothing lost. Keeps the screen
- * awake while open where the browser allows it. Plate math and the warm-up
- * ramp appear for barbell lifts only; the ramp is a suggestion, never
- * logged.
+ * GYM-001 (owner brief 2026-10-04, rulings 1A and 3A), and since GRAYSON-TRAIN-LAYOUT-001 the workout itself: one
+ * exercise, full screen, one red DONE SET. It only presents TRAIN's own state and calls TRAIN's own handlers (the same
+ * logSet path); EXIT returns to TRAIN's list with nothing lost. Keeps the screen awake while open where the browser
+ * allows it. Plate math and the warm-up ramp appear for barbell lifts only; the ramp is a suggestion, never logged.
+ * Everything else the workout had is one tap away: the exercise sheet (⋯) and the exercise list (the Next peek).
  */
 export function GymMode(props: GymModeProps) {
   const { exercise, setNumber } = props;
@@ -77,17 +93,21 @@ export function GymMode(props: GymModeProps) {
 
   useWakeLock();
 
-  // GYM-POLISH-001: focus moves into gym mode on open; Escape closes it.
+  // GYM-POLISH-001: focus moves into the workout on open; Escape goes back to TRAIN's list (a sheet open over it
+  // takes Escape first: native dialogs close themselves and stop it there).
   const dialogRef = useRef<HTMLDivElement>(null);
   const { onExit } = props;
   useEffect(() => {
     dialogRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onExit();
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) onExit();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onExit]);
+
+  // The Next peek opens the list by a swipe up as well as a tap (the visible EXERCISES button is the same action).
+  const swipe = useRef<{ y: number; id: number } | null>(null);
 
   const isBarbell = barbellIds.has(exercise.exerciseId);
   const firstBarbellId = props.sessionExerciseIds.find((id) => barbellIds.has(id));
@@ -96,20 +116,32 @@ export function GymMode(props: GymModeProps) {
     isBarbell && exercise.exerciseId === firstBarbellId && setNumber === 1 && props.exerciseUntouched && weightLbs > 0
       ? warmUpRamp(weightLbs)
       : [];
+  const percent = props.progress.total > 0 ? Math.round((props.progress.done / props.progress.total) * 100) : 0;
 
   return (
-    <div ref={dialogRef} tabIndex={-1} className="bf gym-mode" role="dialog" aria-modal="true" aria-label="Gym mode">
+    <div ref={dialogRef} tabIndex={-1} className="bf gym-mode" role="dialog" aria-modal="true" aria-label="Workout" data-gym-mode>
       <div className="gym-mode__top">
-        <p className="gym-mode__count">
-          Exercise {props.exerciseIndex + 1} of {props.exerciseCount}
-        </p>
+        <div className="gym-mode__where">
+          <p className="gym-mode__routine">{props.routineTitle}</p>
+          <p className="gym-mode__count">
+            Exercise {props.exerciseIndex + 1} of {props.exerciseCount}
+          </p>
+        </div>
         <button type="button" className="btn-secondary gym-mode__exit" onClick={props.onExit}>
           EXIT
         </button>
       </div>
+      <div className="gym-mode__progress" role="progressbar" aria-label="Sets logged" aria-valuemin={0} aria-valuemax={props.progress.total}
+        aria-valuenow={props.progress.done} aria-valuetext={`${props.progress.done} of ${props.progress.total} sets logged`}>
+        <span style={{ width: `${percent}%` }} />
+      </div>
 
-      <h2 className="gym-mode__name">{exercise.name}</h2>
+      <div className="gym-mode__head">
+        <h2 ref={props.headingRef} tabIndex={-1} className="gym-mode__name">{exercise.name}</h2>
+        <button type="button" className="btn-secondary gym-mode__more" aria-label={`More for ${exercise.name}`} onClick={props.onOpenSheet}>⋯</button>
+      </div>
       <CueLine key={exercise.exerciseId} exerciseId={exercise.exerciseId} exerciseName={exercise.name} onSave={props.onSaveCue} />
+      {props.context}
       <p className="gym-mode__set">
         {setNumber !== null ? `Set ${setNumber} of ${exercise.sets}` : "All sets logged"}{props.timedSet ? "" : ` · ${exercise.repRangeLow}-${exercise.repRangeHigh} reps`}
       </p>
@@ -118,11 +150,12 @@ export function GymMode(props: GymModeProps) {
           Last time {props.ghost.weight} × {props.ghost.reps}
         </p>
       )}
+      {props.delta && <div className="gym-mode__delta">{props.delta}</div>}
 
       {props.allComplete ? (
         <div className="gym-mode__done">
           <p className="card-title">Every set is logged.</p>
-          <p className="card-body">EXIT to finish the workout in TRAIN.</p>
+          {props.complete}
         </div>
       ) : setNumber === null ? (
         <div className="gym-mode__done">
@@ -135,8 +168,11 @@ export function GymMode(props: GymModeProps) {
         <>
           {ramp.length > 0 && <p className="gym-mode__hint">{describeWarmUp(ramp)}</p>}
           <Stepper
-            label="Weight"
+            label={`Set ${setNumber} weight in pounds`}
+            downLabel={`Decrease set ${setNumber} weight`}
+            upLabel={`Increase set ${setNumber} weight`}
             unit="lb"
+            mode="decimal"
             value={props.weight}
             onChange={props.onSetWeight}
             onMinus={() => props.onAdjustWeight(-exercise.incrementLbs)}
@@ -144,8 +180,11 @@ export function GymMode(props: GymModeProps) {
           />
           {isBarbell && weightLbs > 0 && <p className="gym-mode__hint">{describePlates(weightLbs)}</p>}
           {props.timedSet ?? <Stepper
-            label="Reps"
+            label={`Set ${setNumber} repetitions`}
+            downLabel={`Decrease set ${setNumber} repetitions`}
+            upLabel={`Increase set ${setNumber} repetitions`}
             unit="reps"
+            mode="numeric"
             value={props.reps}
             onChange={props.onSetReps}
             onMinus={() => props.onAdjustReps(-1)}
@@ -156,44 +195,28 @@ export function GymMode(props: GymModeProps) {
               {props.notice}
             </p>
           )}
-          <button type="button" className="btn-primary gym-mode__log" disabled={props.busy} onClick={props.onLog}>
-            {props.setDetails?.setKind === "WARMUP" ? "LOG WARM-UP" : `LOG SET ${setNumber}`}
+          {/* One red: a timed exercise's own START / DONE leads, so DONE SET (log the typed seconds) is neutral there. */}
+          <button type="button" className={`${props.timedSet ? "btn-secondary" : "btn-primary"} gym-mode__log`} disabled={props.busy} onClick={props.onLog}>
+            {props.setKind === "WARMUP" ? "LOG WARM-UP" : "DONE SET"}
           </button>
-          <button type="button" className="btn-secondary gym-mode__skip" hidden={props.setDetails?.setKind === "WARMUP"} disabled={props.busy} onClick={props.onSkip}>
-            SKIP
-          </button>
-          {/* GRAYSON C4.6 batch (#628 review note): Delta right after LOG / SKIP, visible at 320 px without scrolling. */}
-          {props.delta && <div className="gym-mode__delta">{props.delta}</div>}
-          {props.onSetDetails && <SetDetails value={props.setDetails ?? {}} disabled={props.busy} onChange={props.onSetDetails} />}
         </>
       )}
-      {/* #630 review: once the exercise or the workout is logged, Delta (the pain stop included) still shows here. */}
-      {props.delta && (props.allComplete || setNumber === null) && <div className="gym-mode__delta">{props.delta}</div>}
 
-      {props.lastSet && (
-        <div className="gym-mode__last">
-          <div className="gym-mode__last-text">
-            <p className="meta" style={{ margin: 0 }}>
-              Last set: {props.lastSet.label}
-            </p>
-            {props.lastSet.record && (
-              <p className="meta-strong pr-line">
-                <span className="pr-tag">PR</span>
-                <span>{props.lastSet.record}</span>
-              </p>
-            )}
-          </div>
-          <button type="button" className="btn-secondary gym-mode__undo" disabled={props.busy} onClick={props.onUndoLastSet}>
-            UNDO
-          </button>
-        </div>
-      )}
+      {props.loggedRows}
+      {props.rest}
 
-      {props.restLabel && (
-        <p className={`gym-mode__rest${props.restDone ? " train-rest-done" : ""}`} role="status">
-          {props.restLabel}
-        </p>
-      )}
+      {props.pain && <div className="gym-mode__pain">{props.pain}</div>}
+      <div className="gym-mode__foot">
+        <button type="button" className="gym-mode__peek"
+          onPointerDown={(e) => { swipe.current = { y: e.clientY, id: e.pointerId }; }}
+          onPointerUp={(e) => { const s = swipe.current; swipe.current = null; if (s && s.id === e.pointerId && s.y - e.clientY > 40) props.onOpenList(); }}
+          onClick={props.onOpenList} aria-label={`${props.nextLabel ?? "Last exercise"}. Exercises and finish`}>
+          <span className="gym-mode__grip" aria-hidden="true" />
+          <span className="gym-mode__next">{props.nextLabel ?? "Last exercise"}</span>
+          <span className="gym-mode__peek-hint" aria-hidden="true">⌃</span>
+        </button>
+      </div>
+      {props.overlays}
     </div>
   );
 }
@@ -286,7 +309,10 @@ function CueLine(props: { exerciseId: string; exerciseName: string; onSave: (exe
 /** A big typeable number with −/+ on either side; empty reads "0" as a placeholder, never a logged value. */
 function Stepper(props: {
   label: string;
+  downLabel: string;
+  upLabel: string;
   unit: string;
+  mode: "decimal" | "numeric";
   value: string;
   onChange: (value: string) => void;
   onMinus: () => void;
@@ -294,23 +320,24 @@ function Stepper(props: {
 }) {
   return (
     <div className="gym-mode__stepper">
-      <button type="button" className="btn-secondary gym-mode__step" aria-label={`${props.label} down`} onClick={props.onMinus}>
+      <button type="button" className="btn-secondary gym-mode__step" aria-label={props.downLabel} onClick={props.onMinus}>
         −
       </button>
       <label className="gym-mode__value">
         <input
           className="gym-mode__number"
           type="number"
-          inputMode="decimal"
+          inputMode={props.mode}
           min={0}
           placeholder="0"
           aria-label={props.label}
           value={props.value}
+          onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => props.onChange(e.target.value)}
         />
         <span className="meta">{props.unit}</span>
       </label>
-      <button type="button" className="btn-secondary gym-mode__step" aria-label={`${props.label} up`} onClick={props.onPlus}>
+      <button type="button" className="btn-secondary gym-mode__step" aria-label={props.upLabel} onClick={props.onPlus}>
         +
       </button>
     </div>

@@ -90,3 +90,83 @@
 .lockscreen-sets__option { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; color: var(--text-1); }
 .lockscreen-sets__option input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--text-1); }
 .lockscreen-sets > .meta { margin: 0; font-size: 16px; }
+
+/* GRAYSON-TRAIN-LAYOUT-001: the workout is Gym Mode. One exercise, one red DONE SET; HUD treatment (the red bracket,
+   cut corners, mono numbers) lives here, calmer before and after. Existing tokens only; every target 48 px or more. */
+.gym-mode { gap: 0; }
+.gym-mode__top { margin-bottom: 8px; }
+.gym-mode__where { display: grid; gap: 2px; min-width: 0; }
+.gym-mode__routine { margin: 0; font-family: var(--font-mono, monospace); font-size: 16px; letter-spacing: .08em; color: var(--bf-quiet); overflow-wrap: anywhere; }
+.gym-mode__exit { min-height: 48px; }
+.gym-mode__progress { height: 3px; margin: 0 0 16px; background: var(--bf-line); }
+.gym-mode__progress > span { display: block; height: 100%; background: var(--bf-red); transition: width 200ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .gym-mode__progress > span { transition: none; } }
+.gym-mode__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.gym-mode__head .gym-mode__name { flex: 1; min-width: 0; }
+.gym-mode__name:focus { outline: none; }
+.gym-mode__name:focus-visible { outline: 2px solid var(--focus, var(--text-1)); outline-offset: 2px; }
+.gym-mode__more { flex: none; width: 48px; min-width: 48px; min-height: 48px; padding: 0; font-size: 24px; line-height: 1; }
+.gym-mode__delta { margin: 0 0 12px; }
+.gym-mode__step { min-height: 56px; }
+.gym-mode .gym-mode__name { font-size: 34px; }
+.gym-mode .gym-mode__number { font-size: 60px; min-height: 52px; }
+.gym-mode .gym-mode__stepper { margin-bottom: 8px; }
+.gym-mode__set { margin: 0 0 6px; }
+.gym-mode__log { min-height: 64px; }
+
+/* Logged sets of this exercise, small rows under DONE SET; a tap opens the fix sheet. */
+.live-sets { display: grid; gap: 0; margin: 16px 0 0; border-top: 1px solid var(--bf-line); }
+.live-sets__row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--bf-line);
+  font-family: var(--font-mono, monospace); font-size: 18px; color: var(--text-1); }
+.live-sets__row .meta { font-size: 16px; }
+.live-sets__row svg { margin-left: auto; flex: none; }
+.live-sets__n { min-width: 2ch; color: var(--bf-quiet); }
+
+/* The rest ring: a circle that empties, the time in the middle, −15 · +15 · SKIP under it. */
+.rest-ring { display: grid; justify-items: center; gap: 12px; margin: 20px 0 8px; }
+.rest-ring__dial { position: relative; width: 168px; height: 168px; border-radius: 50%; }
+.rest-ring__svg { width: 100%; height: 100%; display: block; }
+.rest-ring__track { fill: none; stroke: var(--bf-line); stroke-width: 6; }
+.rest-ring__fill { fill: none; stroke: var(--bf-red); stroke-width: 6; stroke-linecap: butt; transition: stroke-dashoffset 1s linear; }
+.rest-ring__dial[data-rest-complete="true"] .rest-ring__fill { stroke: var(--text-1); }
+@media (prefers-reduced-motion: reduce) { .rest-ring__fill { transition: none; } }
+.rest-ring__center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; }
+.rest-ring__label { margin: 0; font-family: var(--font-mono, monospace); font-size: 16px; letter-spacing: .08em; color: var(--text-1); }
+.rest-ring__time { margin: 0; font-size: 48px; }
+.rest-ring__acts { display: grid; grid-template-columns: 64px 64px 1fr; gap: 8px; width: 100%; }
+.rest-ring__acts > button { min-height: 48px; padding: 0 8px; }
+.rest-ring .train-rest-buzz { margin-top: 0; min-height: 48px; }
+
+/* The Next peek at the bottom: tap or swipe up for the exercise list; the button beside it is the same action. */
+.gym-mode__pain { display: flex; justify-content: center; margin-top: 16px; }
+.gym-mode__pain .train-delta__pain { min-height: 48px; color: var(--warning); }
+.gym-mode__foot { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 env(safe-area-inset-bottom, 0px); background: linear-gradient(transparent, var(--bg) 10px); z-index: 1; }
+.gym-mode__peek { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 8px; width: 100%; min-height: 52px;
+  padding: 4px 14px 8px; background: var(--bf-s1); border: 1px solid var(--bf-line); color: var(--text-1); font: inherit; font-size: 16px; text-align: left;
+  cursor: pointer; touch-action: none;
+  clip-path: polygon(0 0, calc(100% - var(--bf-cut)) 0, 100% var(--bf-cut), 100% 100%, var(--bf-cut) 100%, 0 calc(100% - var(--bf-cut))); }
+.gym-mode__peek:focus-visible { outline: 2px solid var(--focus, var(--text-1)); outline-offset: 2px; }
+.gym-mode__grip { grid-column: 1 / -1; justify-self: center; width: 40px; height: 3px; margin-bottom: 4px; background: var(--bf-quiet); }
+.gym-mode__next { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gym-mode__peek-hint { font-size: 18px; color: var(--bf-quiet); }
+
+/* The exercise list and FINISH, in a sheet. */
+.live-list { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid var(--bf-line); }
+.live-list__row { display: grid; grid-template-columns: 3ch 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 4px;
+  background: transparent; border: 0; border-bottom: 1px solid var(--bf-line); color: var(--text-1); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.live-list__row[aria-current="step"] { box-shadow: inset 2px 0 0 var(--bf-red); padding-left: 10px; }
+.live-list__n, .live-list__sets { font-family: var(--font-mono, monospace); color: var(--bf-quiet); }
+.live-list__sets { display: inline-flex; align-items: center; gap: 6px; }
+.live-list__name { overflow-wrap: anywhere; }
+.live-finish { display: grid; gap: 8px; margin: 8px 0 0; }
+.live-finish__row { display: flex; gap: 8px; }
+.live-finish__confirm { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border-strong); }
+.live-finish button { min-height: 52px; }
+
+/* The exercise sheet: HOW TO, NOTE, HISTORY, BEST, SWAP, set details, SKIP SET, ADD DROP, WHY. */
+.live-sheet { display: grid; gap: 12px; }
+.live-sheet > button, .live-sheet .train-change-acts > button { min-height: 48px; }
+.live-sheet__advice { font-weight: 600; color: var(--text-1); margin: 0; }
+.live-sheet__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.live-sheet__chips > button { width: auto; min-height: 48px; padding: 4px 12px; font-size: 16px; }
+.live-sheet__why .train-delta__whylist { margin: 4px 0 0; }
