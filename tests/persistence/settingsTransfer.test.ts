@@ -168,6 +168,7 @@ describe("C8.1 settings travel with the backup", () => {
    */
   it("every storage key in the app is classified: travels, or stays on the phone for a stated reason", () => {
     const STAYS_ON_PHONE: Record<string, string> = {
+      "beyond:garminWorkoutSync": "incremental cursor for the paired Health Bridge on this phone",
       "beyond.alfredKey": "secret", "beyond.ifttt.config": "secret (webhook key)", "beyond.googleCalendar": "sign-in",
       "beyond.googleCalendar.events": "cache", "beyond.googleCalendar.family": "cache", "beyond:driveBackupState": "Drive link",
       "beyond.garminBridgeTrusted": "device trust", "beyond:stealth": "screen privacy (SUIT-001)",

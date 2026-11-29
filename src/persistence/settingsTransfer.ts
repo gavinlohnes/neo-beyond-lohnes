@@ -29,6 +29,7 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond:restBuzzPreference": "Rest timer buzz",
   "beyond.dropStep.v1": "Drop set step",
   "beyond.openLibrary.v1": "Open exercise library (hidden exercises, stretches)",
+  "beyond:garminWorkouts": "Garmin workouts",
   "beyond:runningBuzz": "Running buzz",
   "beyond:runningHalfwayCue": "Running halfway cue",
   "beyond:runningKeepAwake": "Running keeps the screen on",
@@ -120,4 +121,12 @@ export function withSettingsBlock(exported: Blob): Blob {
   const head = `{"beyondSettings":${JSON.stringify(readTravellingSettings())},`;
   // dexie-export-import always writes one JSON object; its first character is "{".
   return new Blob([head, exported.slice(1)], { type: exported.type });
+}
+
+
+export const GARMIN_WORKOUT_SYNC_KEY = "beyond:garminWorkoutSync";
+
+/** A replaced database needs a new Garmin workout backfill. */
+export function clearGarminWorkoutSync() {
+  try { localStorage.removeItem(GARMIN_WORKOUT_SYNC_KEY); } catch { /* storage is unavailable */ }
 }

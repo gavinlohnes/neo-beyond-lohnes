@@ -13,12 +13,16 @@ export function describeGarminSync(result: HealthSyncResult, now = Date.now()): 
   const parts = [
     result.sleepMinutes !== null ? `sleep ${Math.floor(result.sleepMinutes / 60)}:${String(result.sleepMinutes % 60).padStart(2, "0")}` : null,
     result.stepsToday !== null ? `${Math.round(result.stepsToday).toLocaleString("en-US")} steps` : null,
+    result.workouts !== undefined ? `${result.workouts} workout${result.workouts === 1 ? "" : "s"} imported` : null,
     result.restingBpm !== null ? `resting ${result.restingBpm}` : null,
   ].filter(Boolean);
   const behind = !result.newestAt || now - Date.parse(result.newestAt) > FRESH_MS;
+  const updated = !behind || (result.workouts ?? 0) > 0;
   return {
-    headline: behind ? "Garmin hasn't sent anything new" : `Garmin updated${parts.length ? ` · ${parts.join(" · ")}` : ""}`,
-    detail: !result.newestAt
+    headline: !updated ? "Garmin hasn't sent anything new" : `Garmin updated${parts.length ? ` · ${parts.join(" · ")}` : ""}`,
+    detail: !updated && result.workouts !== undefined
+      ? `${result.workouts} workouts imported. ${result.newestAt ? `Newest from Garmin: ${when(result.newestAt, now)}.` : "Sync your watch in Garmin Connect, then tap SYNC GARMIN again."}`
+      : !result.newestAt
       ? "Health Connect had no Garmin data to send. Sync your watch in Garmin Connect, then tap SYNC GARMIN again."
       : behind
         ? `Newest from Garmin: ${when(result.newestAt, now)}. Sync your watch in Garmin Connect, then tap SYNC GARMIN again.`
@@ -29,7 +33,7 @@ export function describeGarminSync(result: HealthSyncResult, now = Date.now()): 
 
 export function GarminSyncLine({ state, onDismiss }: { state: { result: HealthSyncResult } | { error: string } | "syncing"; onDismiss: () => void }) {
   if (state === "syncing") return <div className="backup-due" role="status"><p className="tool-label" style={{ margin: 0 }}>SYNCING GARMIN…</p></div>;
-  const copy = "error" in state ? { headline: "Garmin sync didn't import", detail: `${state.error} Nothing was changed. Tap SYNC GARMIN to try again.`, behind: true } : describeGarminSync(state.result);
+  const copy = "error" in state ? { headline: "Garmin sync didn't import", detail: `${state.error} Tap SYNC GARMIN to try again.`, behind: true } : describeGarminSync(state.result);
   return <div className="backup-due garmin-sync-line" role="status">
     <div className="backup-due__row" style={{ justifyContent: "space-between", borderLeftColor: copy.behind ? "var(--warning)" : "var(--border-strong)" }}>
       <div><p className="tool-label" style={{ margin: 0 }}>{copy.headline}</p><p className="meta" style={{ margin: "4px 0 0" }}>{copy.detail}</p></div>

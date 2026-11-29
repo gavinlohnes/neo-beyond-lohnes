@@ -1,3 +1,4 @@
+import { GarminRunsProgress, useGarminRunsProgress } from "./GarminWorkouts";
 import { useCallback, useEffect, useState } from "react";
 import type { StandardTestKind } from "../../../domain/common/types";
 import { undoStandardFix, undoStandardRemove } from "../../../application/standardTestCommands";
@@ -18,6 +19,7 @@ const EVIDENCE: Record<EvidenceClass, string> = { OBSERVED: "RECORDED", ESTIMATE
  * the standards, strength, and consistency, with WHY on demand. Nothing here changes your plan.
  */
 export function TrainProgress({ active }: { active: boolean }) {
+  const garminRuns = useGarminRunsProgress(active);
   const [data, setData] = useState<Progress | null | "ERROR">(null);
   // GRAYSON-TRAIN-STANDARDS-001: the open standards sheet, and the 8 s Undo after a fix or a removal.
   const [open, setOpen] = useState<{ test: StandardTestKind; mode: StandardSheetMode } | null>(null);
@@ -72,6 +74,7 @@ export function TrainProgress({ active }: { active: boolean }) {
       <p className="train-progress__key" style={{ marginTop: 8 }}>THIS BLOCK</p>
       <BlockCycle onChanged={() => void load()} />
     </Panel>
+    <GarminRunsProgress progress={garminRuns} />
     <Panel headingId="train-progress-standards" icon={<Target size={18} />} label="STANDARDS" wide>
       {undo && <p className="standard-undo" role="status">{undo.label}{" "}
         <button type="button" className="btn-secondary" onClick={() => {
@@ -82,6 +85,8 @@ export function TrainProgress({ active }: { active: boolean }) {
       <div className="train-progress__rows">{standards.map((x) => <div key={x.name} className="train-progress__row" data-standard={x.test}>
         <p className="train-progress__name">{x.name} <span className={`train-progress__tag${x.evidence === "UNKNOWN" ? " train-progress__tag--quiet" : ""}`}>{EVIDENCE[x.evidence]}</span></p>
         <p className="train-progress__text">{x.text}</p>
+        {x.test === "RUN_1_5_MILE" && garminRuns.standardTime &&
+          <p className="train-progress__text">{garminRuns.standardTime} estimated from your average pace</p>}
         {x.test && (() => {
           const test = x.test;
           const close = (which: "record" | "records" | "target") => () => { setOpen(null); focusOpener(test, which); };

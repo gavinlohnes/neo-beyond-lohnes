@@ -1,3 +1,4 @@
+import { clearGarminWorkoutSync } from "../settingsTransfer";
 import { z } from "zod";
 import type { BeyondDB } from "../db";
 import type {
@@ -221,7 +222,7 @@ export async function importLegacyBackup(
       db.outcomes,
       db.workoutSessions,
       db.performedSets,
-      db.externalSleepRecords, db.externalSleepRevisions, db.healthImportReceipts, db.externalActivityHours, db.externalRestingHeartRates,
+      db.externalSleepRecords, db.externalSleepRevisions, db.healthImportReceipts, db.externalActivityHours, db.externalRestingHeartRates, db.externalWorkouts,
     ],
     async () => {
       if (clear) {
@@ -234,7 +235,7 @@ export async function importLegacyBackup(
           db.workoutSessions.clear(),
           db.performedSets.clear(),
           db.externalSleepRecords.clear(), db.externalSleepRevisions.clear(), db.healthImportReceipts.clear(),
-          db.externalActivityHours.clear(), db.externalRestingHeartRates.clear(),
+          db.externalActivityHours.clear(), db.externalRestingHeartRates.clear(), db.externalWorkouts.clear(),
         ]);
       }
       await db.beyondDays.bulkAdd(p.beyondDays as unknown as BeyondDay[]);
@@ -247,6 +248,7 @@ export async function importLegacyBackup(
     },
   );
 
+  clearGarminWorkoutSync();
   return {
     beyondDays: p.beyondDays.length,
     events: p.events.length,

@@ -1,3 +1,6 @@
+import { GarminWorkoutSettings } from "./GarminWorkoutSettings";
+import { importWorkoutSnapshot } from "../../../application/externalWorkouts";
+import { parseWorkoutSnapshot, WORKOUT_IMPORT_FORMAT } from "../../../domain/health/workoutImport";
 import { useEffect, useRef, useState } from "react";
 import { importSleepSnapshot, previewSleepImport } from "../../../application/externalSleepCommands";
 import { getSleepImportDays } from "../../../application/externalSleepQueries";
@@ -16,6 +19,7 @@ export function HealthImportScreen({ active = true }: { active?: boolean }) {
   const [snapshot, setSnapshot] = useState<SleepSnapshot | null>(null), [days, setDays] = useState<BeyondDay[]>([]);
   const [associations, setAssociations] = useState<Record<string, string | null>>({});
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(""), [error, setError] = useState("");
+  const [workouts, setWorkouts] = useState<ReturnType<typeof parseWorkoutSnapshot> | null>(null);
   const [activity, setActivity] = useState<ActivitySnapshot | null>(null);
   const [sleepDetailsOpen, setSleepDetailsOpen] = useState(false);
   const locked = useRef(false), selection = useRef(0), result = useRef<HTMLParagraphElement>(null);
@@ -32,7 +36,7 @@ export function HealthImportScreen({ active = true }: { active?: boolean }) {
   /** Each file fills its own preview: one sleep and one steps/heart-rate file can be reviewed together. */
   async function chooseMany(files: File[]) {
     const request = ++selection.current;
-    setSnapshot(null); setActivity(null); setAssociations({}); setSleepDetailsOpen(false); setMessage(""); setError("");
+    setSnapshot(null); setActivity(null); setWorkouts(null); setAssociations({}); setSleepDetailsOpen(false); setMessage(""); setError("");
     if (!files.length) return;
     setBusy(true);
     const ready: string[] = [];
@@ -41,7 +45,13 @@ export function HealthImportScreen({ active = true }: { active?: boolean }) {
         if (file.size > Math.max(MAX_ACTIVITY_FILE_BYTES, MAX_SLEEP_FILE_BYTES)) throw new Error("This file is too large for a BEYOND Health Bridge export. Nothing was imported.");
         const raw = await file.text();
         // The helper saves sleep and steps/heart rate as separate files; either can be chosen here.
-        if (raw.includes(`"${ACTIVITY_IMPORT_FORMAT}"`)) {
+        const parsed: unknown = JSON.parse(raw);
+        const format = typeof parsed === "object" && parsed !== null && "format" in parsed ? parsed.format : null;
+        if (format === WORKOUT_IMPORT_FORMAT) {
+          const next = parseWorkoutSnapshot(parsed);
+          if (request !== selection.current) return;
+          setWorkouts(next); ready.push(`${next.workouts.length} Garmin workouts`);
+        } else if (format === ACTIVITY_IMPORT_FORMAT) {
           const next = await previewActivityImport({ size: file.size, text: async () => raw });
           if (request !== selection.current) return;
           setActivity(next); ready.push(`${next.hours.length} hours of Garmin steps and heart rate`);
@@ -54,6 +64,17 @@ export function HealthImportScreen({ active = true }: { active?: boolean }) {
       if (request === selection.current) setMessage(`Preview ready: ${ready.join(" and ")}. Nothing has been imported. Check ${ready.length > 1 ? "each preview" : "it"} below, then confirm.`);
     } catch (e) { if (request === selection.current) setError(e instanceof Error ? e.message : "This file could not be read. Nothing was imported."); }
     finally { if (request === selection.current) setBusy(false); }
+  }
+  async function confirmWorkouts() {
+    if (!workouts || locked.current) return;
+    locked.current = true; setBusy(true); setError("");
+    try {
+      const { count } = await importWorkoutSnapshot(workouts);
+      setWorkouts(null);
+      setMessage(`Imported ${count} Garmin workout records into TRAIN.`);
+      requestAnimationFrame(() => result.current?.focus());
+    } catch (e) { setError(e instanceof Error ? e.message : "Workout import failed."); }
+    finally { locked.current = false; setBusy(false); }
   }
   async function confirmActivity() {
     if (!activity || locked.current) return;
@@ -84,7 +105,7 @@ export function HealthImportScreen({ active = true }: { active?: boolean }) {
   }
   return <section aria-label="Import health data" className="health-import">
     <h2>IMPORT HEALTH DATA</h2>
-    <p>Choose a file from BEYOND Health Bridge: sleep, or activity (steps, heart rate and calories). Review it before saving. Garmin measurements stay on this device.</p>
+    <p>Choose a file from BEYOND Health Bridge: sleep, activity (steps, heart rate and calories), or workouts. Review it before saving. Garmin measurements stay on this device.</p>
     <p>No account or upload. Imported measurements never change your own logs or TODAY guidance.</p>
     {/* AUDIT-FIX: the suit's own button, not the browser's grey "Choose File · No file chosen". */}
     <input ref={fileInput} type="file" aria-label="Health export file" style={{ display: "none" }} disabled={busy} onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = ""; }} />
@@ -92,6 +113,13 @@ export function HealthImportScreen({ active = true }: { active?: boolean }) {
     {busy && <p role="status">Working…</p>}
     {error && <p role="alert">{error}</p>}
     <p ref={result} tabIndex={-1} role="status">{message}</p>
+    {workouts && <section aria-label="Garmin workout import preview">
+      <h3>REVIEW GARMIN WORKOUTS</h3>
+      <p>{workouts.workouts.length} sessions from {localDayTime(workouts.window.startTime)} to {localDayTime(workouts.window.endTime)}.</p>
+      <button type="button" className="btn-secondary" disabled={busy || !workouts.workouts.length}
+        onClick={() => void confirmWorkouts()}>IMPORT GARMIN WORKOUTS</button>
+    </section>}
+    <GarminWorkoutSettings />
     {snapshot && <section aria-label="Sleep import preview">
       <h3>REVIEW SLEEP IMPORT</h3>
       <p><strong>{snapshot.records.length} sleep {snapshot.records.length === 1 ? "session" : "sessions"}</strong> · {localDayTime(snapshot.window.startTime)} → {localDayTime(snapshot.window.endTime)}</p>

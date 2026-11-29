@@ -56,6 +56,7 @@ const commandHeadings = {
   DAILY_NOTE: "MORE // DAILY NOTE",
   COLLECTIONS: "MORE // COLLECTIONS",
   HIGHLIGHTS: "MORE // HIGHLIGHTS",
+  HEALTH_IMPORT: "IMPORT HEALTH DATA",
 };
 const sectionTargets = {
   HIDDEN_FEATURES: "command-hidden-features", BACKUP: "safety-heading", NUTRITION_TARGETS: "command-nutrition-targets", QUIT_TRACKER: "command-quit-tracker",
