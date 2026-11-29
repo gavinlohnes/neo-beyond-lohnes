@@ -319,15 +319,16 @@ export function ExerciseLibraryScreen() {
       </div>
       {byMuscle && <BodyMap onHowTo={(entry) => setHowTo({ id: entry.howToId ?? entry.id, name: entry.name })} />}
 
-      <section aria-labelledby="exercise-library-heading" className="library__results">
+      <section aria-labelledby="exercise-library-heading" className="library__results" data-open-library>
         <h2 id="exercise-library-heading" className="visually-hidden">Exercises</h2>
         {exercises.length === 0 && <p className="meta library__none">No exercises saved yet.</p>}
-        {!searching && <p className="meta">Search to find more in the open exercise set.</p>}
+        {!searching && <p className="meta">Search to find about 800 more from the open exercise set.</p>}
         {searching && openVisible === null && <p className="meta" role="status">Loading the open exercise set…</p>}
+        {searching && openVisible !== null && openFiltered.length === 0 && <p className="meta">No open matches.</p>}
         {openFiltered.length > OPEN_SHOWN && <p className="meta" role="status">Showing {OPEN_SHOWN} of {openFiltered.length} from the open set. Type more to narrow it.</p>}
         {openNotice && <p className="meta" role="status">{openNotice}</p>}
         {entries.length === 0
-          ? <p className="empty-state">{searching && openVisible !== null ? "No matches, including the open set." : "No matches."}</p>
+          ? <p className="empty-state">No matches.</p>
           : <ul className="library__list" aria-label="Exercises">{entries.map((entry) => <EntryRow key={`${entry.source}-${entry.id}`} entry={entry} onOpen={() => setSheet(entry)} />)}</ul>}
 
         <div className="library__prefs">
@@ -339,10 +340,10 @@ export function ExerciseLibraryScreen() {
           {openPrefs.hidden.length > 0 && (
             <p className="meta library__hidden">
               {openPrefs.hidden.length} hidden
-              <button type="button" className="btn-secondary open-row__act" onClick={() => updateOpenPrefs(() => showHiddenOpenExercises(), "Hidden open exercises show again.")}>SHOW HIDDEN</button>
+              <button type="button" className="btn-secondary open-row__act" onClick={() => updateOpenPrefs(() => showHiddenOpenExercises(), "Hidden open exercises show again.")}>SHOW THEM AGAIN</button>
             </p>
           )}
-          {openSource && <p className="meta">Open set from free-exercise-db ({openSource.licence}), pinned at {openSource.commit.slice(0, 8)}.</p>}
+          {openSource && <p className="meta">From free-exercise-db ({openSource.licence}), pinned at {openSource.commit.slice(0, 8)}.</p>}
         </div>
 
         <div className="intent-create">

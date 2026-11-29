@@ -38,49 +38,51 @@ afterEach(async () => { await cleanup(); });
 
 describe("GRAYSON-OPEN-LIBRARY-001 the open exercise library", () => {
   it("library search: his own first, then open ones; HOW TO shows its steps; HIDE and EDIT", { timeout: 30_000 }, async () => {
+    // GRAYSON-TRAIN-LAYOUT-001: one search; open rows come after his own and the library's, tagged OPEN.
     const screen = await render(<ExerciseLibraryScreen />);
-    await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
     await expect.element(screen.getByText("Search to find about 800 more from the open exercise set.")).toBeVisible();
-    await userEvent.fill(screen.getByRole("textbox", { name: "Search exercise reference list" }), "cable");
-    const open = screen.getByRole("group", { name: "Open exercise set matches" });
-    await expect.element(open.getByText("Cable Chest Press", { exact: true })).toBeVisible();
+    await userEvent.fill(screen.getByRole("searchbox", { name: "Search exercises" }), "cable");
+    const openRow = () => screen.getByRole("button", { name: /^Cable Chest Press.*OPEN$/ });
+    await expect.element(openRow()).toBeVisible();
     // His 55's Cable Crossover is listed above, once; the open copy of it is not.
-    expect([...document.querySelectorAll("[data-open-exercise] .card-body")].map((el) => el.textContent)).not.toContain("Cable Crossover");
+    expect([...document.querySelectorAll("[data-open-exercise] .library-row__name")].map((el) => el.textContent)).not.toContain("Cable Crossover");
     expect(document.body.textContent!.indexOf("Cable Crossover")).toBeLessThan(document.body.textContent!.indexOf("Cable Chest Press"));
-    await expect.element(open.getByText(/^Chest.* · Cable · open set$/).first()).toBeVisible();
+    await expect.element(screen.getByText(/^Chest.* · Cable$/).first()).toBeVisible();
     await expect.element(screen.getByText(/From free-exercise-db \(Unlicense \(public domain\)\), pinned at f00c92c7/)).toBeVisible();
     await axeClean("open set", document.querySelector("[data-open-library]")!);
     await fits("library search", document.querySelector("[data-open-library]")!, "library-cable");
 
-    // HOW TO: the open steps, said where they come from.
+    // HOW TO: the open steps, said where they come from (the row opens its sheet).
+    await openRow().click();
     await screen.getByRole("button", { name: "How to do Cable Chest Press" }).click();
     await expect.element(screen.getByText("From the open exercise set")).toBeVisible();
     expect(document.querySelectorAll("[data-open-steps] li").length).toBeGreaterThan(1);
     await axeClean("open how-to", document.querySelector("[data-howto-sheet]")!);
     await shot("360-howto", document.querySelector("[data-howto-sheet]"));
-    await screen.getByRole("button", { name: "CLOSE" }).click();
+    await screen.getByRole("dialog", { name: "Cable Chest Press", exact: true }).getByRole("button", { name: "CLOSE" }).click();
 
     // HIDE: gone from search; SHOW THEM AGAIN brings it back.
     await screen.getByRole("button", { name: "Hide Cable Chest Press from search" }).click();
     await expect.element(screen.getByText("Cable Chest Press is hidden from search.")).toBeVisible();
     expect(document.querySelector('[data-open-exercise="fedb-Cable_Chest_Press"]')).toBeNull();
     await screen.getByRole("button", { name: "SHOW THEM AGAIN" }).click();
-    await expect.element(open.getByText("Cable Chest Press", { exact: true })).toBeVisible();
+    await expect.element(openRow()).toBeVisible();
 
     // EDIT: a copy in his exercises; the open one hides.
+    await openRow().click();
     await screen.getByRole("button", { name: "Copy Cable Chest Press into my exercises to edit it" }).click();
     await expect.element(screen.getByText("Cable Chest Press is in your exercises now. Change it there.")).toBeVisible();
     await expect.poll(async () => (await getCustomExercises()).map((ex) => ex.name)).toContain("Cable Chest Press");
     expect(document.querySelector('[data-open-exercise="fedb-Cable_Chest_Press"]')).toBeNull();
 
     // Stretches stay hidden until he shows them.
-    await userEvent.fill(screen.getByRole("textbox", { name: "Search exercise reference list" }), "stretch");
+    await userEvent.fill(screen.getByRole("searchbox", { name: "Search exercises" }), "stretch");
     await expect.element(screen.getByText("No open matches.")).toBeVisible();
     await screen.getByRole("checkbox", { name: "Show stretches" }).click();
     await expect.poll(() => document.querySelectorAll("[data-open-exercise]").length).toBeGreaterThan(5);
   });
 
-  it("ADD an open exercise to Routine A in 3 taps and log a set", { timeout: 30_000 }, async () => {
+  it("ADD an open exercise to Routine A in 3 taps (from Routines) and log a set", { timeout: 30_000 }, async () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
@@ -104,7 +106,7 @@ describe("GRAYSON-OPEN-LIBRARY-001 the open exercise library", () => {
     const train = await render(<TrainScreen />);
     await train.getByRole("button", { name: "START WORKOUT" }).click();
     // Review of #750: wait for the started workout before reading it (the session row lands after the tap).
-    await expect.element(train.getByRole("button", { name: "LOG" }).first()).toBeVisible();
+    await expect.element(train.getByRole("button", { name: "DONE SET" })).toBeVisible();
     await expect.poll(async () => (await getActiveWorkoutSession())?.id ?? null).not.toBeNull();
     const session = (await getActiveWorkoutSession())!;
     const { logSet } = await import("../../src/application/trainCommands");
