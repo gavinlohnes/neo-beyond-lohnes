@@ -355,6 +355,8 @@ export function TrainScreen({
   const [liveOpen, setLiveOpen] = useState(true);
   const [liveSheet, setLiveSheet] = useState<"LIST" | "EXERCISE" | null>(null);
   const resumeButtonRef = useRef<HTMLButtonElement>(null);
+  // A failed write or read hides the workout behind TRAIN's retry; its sheets don't come back open after the retry.
+  useEffect(() => { if (readError) setLiveSheet(null); }, [readError]);
   // VISUAL-001 (Hybrid Foundation): the one earned-salience moment on
   // active TRAIN — which set was *just* logged this session, if any.
   // Starts null on every mount (including a resumed session), so a
