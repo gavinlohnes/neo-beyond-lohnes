@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { saveTrainingProgramme } from "../../src/application/trainingProgramme";
 import { afterEach, expect, it, vi } from "vitest";
@@ -14,6 +15,7 @@ it("sets a programme, starts its template through TRAIN, and clears it at 360px 
   vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 10, 2, 17));
   await page.viewport(360, 900);
   const screen = await render(<TrainScreen />);
+  await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "EDIT PROGRAMME", exact: true }).click();
   await screen.getByRole("combobox", { name: "Programme mode" }).selectOptions("WEEKDAYS");
   await screen.getByRole("combobox", { name: "Monday", exact: true }).selectOptions("A");
@@ -26,6 +28,8 @@ it("sets a programme, starts its template through TRAIN, and clears it at 360px 
   await screen.getByRole("button", { name: "START PLANNED WORKOUT", exact: true }).click();
   await expect.poll(() => db.workoutSessions.count()).toBe(1);
   expect((await db.workoutSessions.toArray())[0]!.templateId).toBe("A");
+  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+  await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "EDIT PROGRAMME", exact: true }).click();
   await screen.getByRole("button", { name: "CONFIRM CLEAR PROGRAMME", exact: true }).click();
   await expect.poll(async () => (await getTrainingProgramme()).programme).toBeNull();
@@ -40,6 +44,7 @@ it("a planned STANDARD session still requires the existing RED override confirma
   await saveTrainingProgramme({ mode: "WEEKDAYS", slots: { "1": "A" } }, null);
   const before = await db.recommendations.toArray();
   const screen = await render(<TrainScreen />);
+  await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "START PLANNED WORKOUT", exact: true }).click();
   await expect.element(screen.getByText("CONFIRM OVERRIDE", { exact: true })).toBeVisible();
   expect(await db.workoutSessions.count()).toBe(0);
@@ -61,6 +66,7 @@ it("reviews and activates three saved workouts, shows evidence, and starts the n
   const priorProgramme = { mode: "WEEKDAYS" as const, slots: { "1": "A" } };
   await saveTrainingProgramme(priorProgramme, null);
   const screen = await render(<TrainScreen />);
+  await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "ACTIVATE A → B → C", exact: true }).click();
   await expect.element(screen.getByRole("group", { name: "Review A → B → C activation" })).toBeVisible();
   await screen.getByRole("combobox", { name: "Sequence A", exact: true }).selectOptions(templates[0]!.id);
@@ -76,19 +82,27 @@ it("reviews and activates three saved workouts, shows evidence, and starts the n
   expect(saved?.mode === "SEQUENCE" ? saved.members.map((member) => member.templateId) : []).toEqual(templates.map((template) => template.id));
   const panel = screen.getByRole("region", { name: "My programme", exact: true });
   expect((await axe.run(panel.element())).violations).toEqual([]);
-  await screen.getByRole("button", { name: "CHANGE", exact: true }).click();
-  await screen.getByRole("button", { name: "Grayson B", exact: true }).click();
-  await screen.getByText("Why this suggestion", { exact: true }).click();
+  await screen.getByRole("button", { name: "BACK", exact: true }).click();
+  await screen.getByRole("button", { name: "Workout Grayson B", exact: true }).click();
+  await openTrainRow(screen, "Variant and why");
   await expect.element(screen.getByText(/You chose sequence member B · Grayson B out of order/)).toBeVisible();
-  await screen.getByRole("button", { name: "A", exact: true }).click();
+  await screen.getByRole("combobox", { name: "Routine", exact: true }).selectOptions("A");
   await expect.element(screen.getByText(/It is not a member of the active A → B → C sequence, so completing it will not advance that sequence/)).toBeVisible();
   await screen.getByRole("button", { name: "REDUCED", exact: true }).click();
+  await screen.getByRole("button", { name: "Back to TRAIN" }).click();
+  await openTrainRow(screen, "Routines");
   await expect.element(screen.getByText(/Capacity guidance:\s*STANDARD\.\s*Selected start form:\s*REDUCED/)).toBeVisible();
-  await screen.getByRole("button", { name: "Grayson A", exact: true }).click();
+
+  await screen.getByRole("button", { name: "BACK", exact: true }).click();
+  await screen.getByRole("button", { name: "Workout Grayson A", exact: true }).click();
+  await openTrainRow(screen, "Variant and why");
   await screen.getByRole("button", { name: "STANDARD", exact: true }).click();
+  await screen.getByRole("button", { name: "Back to TRAIN" }).click();
   await screen.getByRole("button", { name: "START NEXT · A", exact: true }).click();
   await expect.poll(() => db.workoutSessions.count()).toBe(1);
   expect((await db.workoutSessions.toArray())[0]!.templateId).toBe(templates[0]!.id);
+  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+  await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "UNDO ACTIVATION", exact: true }).click();
   await expect.element(screen.getByRole("group", { name: "Confirm activation undo", exact: true })).toBeVisible();
   await expect.element(screen.getByText(/Monday.*Workout A/)).toBeVisible();
@@ -105,6 +119,7 @@ it("creates, reviews, links and starts the next exact HOME form at 360px", async
     name, exercises: WORKOUT_TEMPLATES[["A", "B", "C"][index] as "A" | "B" | "C"]!.exercises,
   })));
   const screen = await render(<TrainScreen />);
+  await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "ACTIVATE A → B → C", exact: true }).click();
   for (const [index, key] of (["A", "B", "C"] as const).entries()) await screen.getByRole("combobox", { name: `Sequence ${key}` }).selectOptions(templates[index]!.id);
   await screen.getByRole("button", { name: "CONFIRM ACTIVATION", exact: true }).click();
@@ -118,7 +133,7 @@ it("creates, reviews, links and starts the next exact HOME form at 360px", async
   await expect.element(screen.getByRole("button", { name: "START HOME · A", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "START HOME · A", exact: true }).click();
   await expect.poll(() => db.workoutSessions.count()).toBe(1);
-  await expect.element(screen.getByText(/WORKOUT Grayson HOME A — in progress/)).toBeVisible();
+  await expect.element(screen.getByText("WORKOUT Grayson HOME A", { exact: true })).toBeVisible();
   const started = (await db.workoutSessions.toArray())[0]!;
   expect(started.templateId).not.toBe(templates[0]!.id);
   expect(started.programmeContext).toMatchObject({ memberKey: "A", parentTemplateId: templates[0]!.id, form: "HOME" });
@@ -132,6 +147,7 @@ for (const width of [320, 360, 412]) it(`GRAYSON SHORT: drafts, reviews what's l
     name, exercises: WORKOUT_TEMPLATES[["A", "B", "C"][index] as "A" | "B" | "C"]!.exercises,
   })));
   const screen = await render(<TrainScreen />);
+  await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "ACTIVATE A → B → C", exact: true }).click();
   for (const [index, key] of (["A", "B", "C"] as const).entries()) await screen.getByRole("combobox", { name: `Sequence ${key}` }).selectOptions(templates[index]!.id);
   await screen.getByRole("button", { name: "CONFIRM ACTIVATION", exact: true }).click();
@@ -149,7 +165,7 @@ for (const width of [320, 360, 412]) it(`GRAYSON SHORT: drafts, reviews what's l
   await expect.element(screen.getByText("FULL · SHORT · MINIMUM · HOME not set · RECOVERY").first()).toBeVisible();
   await screen.getByRole("button", { name: "START SHORT · A", exact: true }).click();
   await expect.poll(() => db.workoutSessions.count()).toBe(1);
-  await expect.element(screen.getByText(/WORKOUT Short Test A · SHORT — in progress/)).toBeVisible();
+  await expect.element(screen.getByText("WORKOUT Short Test A · SHORT", { exact: true })).toBeVisible();
   const started = (await db.workoutSessions.toArray())[0]!;
   expect(started.programmeContext).toMatchObject({ memberKey: "A", parentTemplateId: templates[0]!.id, form: "SHORT" });
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);

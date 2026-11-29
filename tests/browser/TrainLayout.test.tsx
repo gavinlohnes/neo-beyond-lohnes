@@ -71,6 +71,23 @@ beforeEach(async () => { await page.viewport(360, 740); localStorage.clear(); })
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 
 describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () => {
+  it("leaves Tab navigation available while the mounted workout is hidden", async () => {
+    await seedHistory();
+    const screen = await render(<main>
+      <button type="button">First visible action</button>
+      <button type="button">Second visible action</button>
+      <div id="hidden-workout-test"><TrainScreen /></div>
+    </main>);
+    await startA(screen);
+    const workout = document.getElementById("hidden-workout-test")!;
+    workout.hidden = true;
+    const first = screen.getByRole("button", { name: "First visible action" });
+    const second = screen.getByRole("button", { name: "Second visible action" });
+    (first.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Tab}");
+    await expect.poll(() => document.activeElement).toBe(second.element());
+  });
+
   it("opens on A · B · C, the routine and one red START with nothing else above the fold; a tap picks another", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);

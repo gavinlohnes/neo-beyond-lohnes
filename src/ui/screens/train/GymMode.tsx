@@ -103,9 +103,10 @@ export function GymMode(props: GymModeProps) {
     const frame = requestAnimationFrame(() => (headingRef?.current ?? dialogRef.current)?.focus({ preventScroll: true }));
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
-      if (event.key === "Escape") { exitRef.current(); return; }
       const dialog = dialogRef.current;
-      if (event.key !== "Tab" || !dialog) return;
+      if (!dialog?.getClientRects().length || dialog.closest("[hidden], [inert]")) return;
+      if (event.key === "Escape") { exitRef.current(); return; }
+      if (event.key !== "Tab") return;
       const controls = [...dialog.querySelectorAll<HTMLElement>(
         'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]',
       )].filter((element) => element.getClientRects().length && !element.closest("[hidden], [inert]"));
