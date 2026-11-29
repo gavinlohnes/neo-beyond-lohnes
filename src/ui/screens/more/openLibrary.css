@@ -4,3 +4,32 @@
 .open-row .card-body, .open-row .meta { overflow-wrap: anywhere; }
 .open-row__acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .open-row__act { width: auto; min-height: 44px; padding: 4px 12px; font-size: 14px; flex: none; }
+
+/* GRAYSON-TRAIN-LAYOUT-001: one search, one row style. 48 px rows and targets, 16 px text, existing tokens only. */
+.library__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.library__head .tool-label { margin: 0; }
+.library__help { width: 48px; min-width: 48px; min-height: 48px; padding: 0; font-size: 18px; }
+.library__search { margin: 0 0 10px; min-height: 48px; font-size: 16px; }
+.library__chips { display: flex; flex-wrap: nowrap; gap: 6px; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.library__chips .chip { flex: none; }
+.library__chips .chip { min-height: 44px; padding: 6px 12px; font-size: 16px; }
+.library__results > .meta { margin: 0 0 8px; }
+.library__list { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid var(--border-subtle); }
+.library-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 2px;
+  background: transparent; border: 0; border-bottom: 1px solid var(--border-subtle); color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
+.library-row:focus-visible { outline: 2px solid var(--focus, var(--text-1)); outline-offset: -2px; }
+.library-row__text { display: grid; gap: 2px; min-width: 0; }
+.library-row__name { font-size: 17px; overflow-wrap: anywhere; }
+.library-row__detail { font-size: 16px; color: var(--text-2); overflow-wrap: anywhere; }
+.library-row__tag { font-family: var(--font-mono, monospace); font-size: 14px; letter-spacing: .08em; padding: 2px 6px; border: 1px solid var(--border-strong); color: var(--text-2); }
+.library-row__tag[data-source="MINE"] { color: var(--text-1); border-color: var(--text-1); }
+.library__prefs { display: grid; gap: 6px; margin: 0 0 12px; }
+.library__hidden { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.library-sheet { display: grid; gap: 12px; }
+.library-sheet > .meta { margin: 0; }
+.library-sheet__acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.library-sheet__acts > button { width: auto; flex: 1 1 auto; min-height: 48px; padding: 0 14px; }
+.library-sheet__routine { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+.library-sheet__routine-row { display: flex; gap: 8px; }
+.library-sheet__routine-row select { flex: 1; min-width: 0; min-height: 48px; }
+.library-sheet__routine-row button { width: auto; flex: none; min-height: 48px; padding: 0 12px; }
