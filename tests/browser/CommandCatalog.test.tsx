@@ -210,7 +210,10 @@ describe("COMMAND catalog", () => {
     const active = await startWorkout(dayId, "A", "STANDARD");
     await logSet(dayId, active.id, "machine-chest-press", 1, 110, 10);
     const screen = await render(<App />);
+    // GRAYSON-TRAIN-LAYOUT-001: startup opens the workout full screen over the tabs; EXIT reaches COMMAND.
+    await screen.getByRole("dialog", { name: "Workout" }).getByRole("button", { name: "EXIT", exact: true }).click();
     await openCommand(screen); await launch(screen, "WORKOUT");
+    await expect.element(screen.getByRole("dialog", { name: "Workout" })).toBeVisible();
     await expect.poll(() => getActiveWorkoutSession().then((session) => session?.id)).toBe(active.id);
     expect(await db.workoutSessions.count()).toBe(1);
     expect(await db.performedSets.where("sessionId").equals(active.id).count()).toBe(1);

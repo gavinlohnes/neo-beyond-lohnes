@@ -49,9 +49,9 @@ async function beforeTheEdge(read: () => string | undefined, pattern: RegExp | s
 }
 
 /** GRAYSON-TRAIN-LAYOUT-001: a workout in use is full screen; EXIT reaches the tabs (nothing lost). */
+/** GRAYSON-TRAIN-LAYOUT-001: startup opens the workout in use full screen over the tabs; wait for it, then EXIT. */
 async function exitWorkout(screen: Awaited<ReturnType<typeof render>>) {
-  const exit = screen.getByRole("button", { name: "EXIT", exact: true });
-  if (exit.elements().length) await exit.click();
+  await screen.getByRole("dialog", { name: "Workout" }).getByRole("button", { name: "EXIT", exact: true }).click();
 }
 
 async function openCapture(screen: Awaited<ReturnType<typeof render>>) {
