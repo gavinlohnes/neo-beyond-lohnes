@@ -1,6 +1,6 @@
 /* GRAYSON-TRAIN-HOWTO-001: the HOW TO sheet, full screen over the library or the live workout (the calibration
    preview's overlay pattern). 16 px text, 44 px controls. */
-.howto-sheet { position: fixed; inset: 0; z-index: 85; overflow-y: auto; background: var(--color-bg, #050505); color: var(--color-text, #f4f4f4);
+.howto-sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; z-index: 85; overflow-y: auto; background: var(--color-bg, #050505); color: var(--color-text, #f4f4f4);
   padding: max(18px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); }
 .howto-sheet__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; max-width: 680px; margin: 0 auto 14px; }
 .howto-sheet__head h2 { margin: 4px 0 0; overflow-wrap: anywhere; }

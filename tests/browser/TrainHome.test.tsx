@@ -14,15 +14,15 @@ import { db } from "../../src/persistence/db";
 afterEach(async () => { await cleanup(); });
 
 describe("TRAIN-HOME-001", () => {
-  it("opens on the TRAIN // STRENGTH command bar with START WORKOUT still on the first screen at 360px", async () => {
+  it("opens with the day line and START still on the first screen at 360px", async () => {
     const [w, h] = [360, 780];
     await page.viewport(w, h);
     await startDay();
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "YOUR TRAINING.", exact: true })).toBeInTheDocument();
-    await expect.element(screen.getByText("TRAIN // STRENGTH", { exact: false })).toBeVisible();
-    await expect.element(screen.getByText("Prepare your workout. You choose the session.", { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("group", { name: "Routine" })).toBeVisible();
+    expect(document.querySelector("[data-train-day]")).not.toBeNull();
     // The workout card appears once TRAIN's read settles; wait for it before measuring.
     const startButton = screen.getByRole("button", { name: /^START WORKOUT/ }).first();
     await expect.element(startButton).toBeVisible();
@@ -51,7 +51,7 @@ describe("TRAIN-HOME-001", () => {
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
     const beforeEvents = await db.events.count();
     const beforeSessions = await db.workoutSessions.count();
-    const trigger = screen.getByRole("button", { name: "PREVIEW CALIBRATION" });
+    const trigger = screen.getByRole("button", { name: /^Preview calibration/i });
     await trigger.click();
     await expect.element(screen.getByRole("dialog", { name: "Machine Chest Press" })).toBeVisible();
     expect([...document.querySelector(".calibration-preview")!.parentElement!.children]
@@ -80,7 +80,7 @@ describe("TRAIN-HOME-001", () => {
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
     const beforeEvents = await db.events.count(), beforeSessions = await db.workoutSessions.count();
-    const trigger = screen.getByRole("button", { name: "DRAFT MY 3-DAY PLAN" });
+    const trigger = screen.getByRole("button", { name: /^Draft my 3-day plan/i });
     await trigger.click();
     const dialog = screen.getByRole("dialog", { name: "Your three-day plan" });
     await expect.element(dialog).toBeVisible();

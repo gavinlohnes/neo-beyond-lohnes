@@ -1,3 +1,4 @@
+import { openExerciseSheet } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -94,15 +95,16 @@ describe("GRAYSON-TRAIN-BODYMAP-001 body map", { timeout: 60_000 }, () => {
     await startRest(session.id, 90);
     const screen = await render(<TrainScreen />);
     await expect.element(screen.getByText("RESTING", { exact: true })).toBeVisible();
-    [...document.querySelectorAll("summary")].find((x) => x.textContent === "Progression and substitution")!.click();
+    await openExerciseSheet(screen, "Machine Chest Press");
+    await screen.getByText("Progression and substitution", { exact: true }).click();
     await screen.getByRole("button", { name: "FIND BY MUSCLE" }).click();
     await expect.element(screen.getByRole("button", { name: /^Chest, \d+ exercises$/ })).toHaveAttribute("aria-pressed", "true");
     await shot("360-find-by-muscle-live");
     await checks("live swap", "find-by-muscle-live");
 
-    const before = document.querySelector(".train-live-rest")?.textContent;
+    const before = document.querySelector(".rest-ring")?.textContent;
     clock += 5000; vi.setSystemTime(clock);
-    await expect.poll(() => document.querySelector(".train-live-rest")?.textContent, { timeout: 3000 }).not.toBe(before);
+    await expect.poll(() => document.querySelector(".rest-ring")?.textContent, { timeout: 3000 }).not.toBe(before);
 
     await screen.getByRole("button", { name: "Swap in Cable Crossover" }).click();
     await expect.element(screen.getByRole("textbox", { name: "Substitute exercise (optional)" })).toHaveValue("Cable Crossover");
@@ -118,7 +120,8 @@ describe("GRAYSON-TRAIN-BODYMAP-001 body map", { timeout: 60_000 }, () => {
     await startRest(session.id, 90);
     const screen = await render(<TrainScreen />);
     await expect.element(screen.getByText("RESTING", { exact: true })).toBeVisible();
-    [...document.querySelectorAll("summary")].find((x) => x.textContent === "Progression and substitution")!.click();
+    await openExerciseSheet(screen, "Cable Chest Press");
+    await screen.getByText("Progression and substitution", { exact: true }).click();
     // First tap, no reopen: the group is already pressed.
     await screen.getByRole("button", { name: "FIND BY MUSCLE" }).click();
     await expect.element(screen.getByRole("button", { name: /^Chest, \d+ exercises$/ })).toHaveAttribute("aria-pressed", "true");

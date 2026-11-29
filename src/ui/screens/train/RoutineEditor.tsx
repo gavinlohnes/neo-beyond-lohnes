@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { resetRoutine, saveRoutineEdit, undoRoutineEdit, type RoutineEditResult } from "../../../application/routineEditCommands";
 import { archiveCustomTemplate, createCustomTemplate, unarchiveCustomTemplate } from "../../../application/customTemplateCommands";
 import {
@@ -53,8 +53,9 @@ export interface RoutineSaved {
 }
 
 /** The ROUTINES list, with the editor one tap from each row. */
-export function RoutinesPanel({ initialTemplateId, workoutActive, onChanged, onClose }: {
+export function RoutinesPanel({ initialTemplateId, workoutActive, headingRef: providedHeadingRef, onChanged, onClose }: {
   initialTemplateId?: string | null;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
   workoutActive: boolean;
   onChanged: () => Promise<void> | void;
   onClose: () => void;
@@ -65,7 +66,8 @@ export function RoutinesPanel({ initialTemplateId, workoutActive, onChanged, onC
   const [saved, setSaved] = useState<RoutineSaved | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const ownHeadingRef = useRef<HTMLHeadingElement>(null);
+  const headingRef = providedHeadingRef ?? ownHeadingRef;
   const returnFocus = useRef<string | null>(null);
   const id = useId();
 
@@ -75,7 +77,7 @@ export function RoutinesPanel({ initialTemplateId, workoutActive, onChanged, onC
     if (editing) return;
     if (returnFocus.current) document.getElementById(returnFocus.current)?.focus(); else headingRef.current?.focus();
     returnFocus.current = null;
-  }, [editing]);
+  }, [editing, headingRef]);
 
   const afterChange = async (text: string, result: RoutineEditResult | null, templateId: string | null = null) => {
     feedback("MEDIUM");

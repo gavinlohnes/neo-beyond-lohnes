@@ -88,7 +88,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     const open = vi.spyOn(runCueOpener, "open").mockReturnValue(true);
     await startDay();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "START RUN" }).click();
+    await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     await expect.element(voiceSwitch(screen)).not.toBeChecked();
     await expect.element(screen.getByText("Install Health Bridge 0.12 to hear cues with the phone locked.")).toBeVisible();
@@ -110,7 +110,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     await bridgeHasSentData();
     await startDay();
     let screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "START RUN" }).click();
+    await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     await expect.element(voiceSwitch(screen)).toBeChecked();
     await expect.poll(() => ops(open)).toEqual(["start"]);
@@ -153,7 +153,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     await bridgeHasSentData();
     await startDay();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "START RUN" }).click();
+    await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     await screen.getByRole("checkbox", { name: "Voice" }).click();
     await expect.poll(() => ops(open)).toEqual(["start", "start"]);
@@ -164,7 +164,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     await expect.poll(() => ops(open)).toEqual(["start", "start", "end"]);
     await screen.getByRole("button", { name: "REPEAT THIS RUN" }).click();
 
-    await screen.getByRole("button", { name: "START RUN" }).click();
+    await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     await expect.poll(() => ops(open).length).toBe(4);
     advance(28 * 60 + 35);
@@ -178,7 +178,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     await bridgeHasSentData();
     await startDay();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "START RUN" }).click();
+    await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     await expect.element(screen.getByText(/Health Bridge didn't answer, so cues stay on this screen/), { timeout: 5000 }).toBeVisible();
     advance(300);
@@ -193,7 +193,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     await bridgeHasSentData();
     await startDay();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "START RUN" }).click();
+    await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     await expect.poll(() => ops(open)).toEqual(["start"]);
 

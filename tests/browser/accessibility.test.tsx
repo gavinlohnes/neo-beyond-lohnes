@@ -1,3 +1,4 @@
+import { closeSheet, openExerciseSheet, openTrainRow } from "./helpers/trainLayout";
 import { commandResult, openCommandPanel } from "./helpers/command";
 import { afterEach, describe, expect, it } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
@@ -227,7 +228,9 @@ describe("accessibility (real browser, axe-core)", () => {
         .element(screen.getByRole("spinbutton", { name: `Set ${setNumber} repetitions` }))
         .toBeVisible();
       if (setNumber === 1) {
-        await screen.getByRole("button", { name: "SKIP" }).click();
+        const sheet = await openExerciseSheet(screen, "Machine Chest Press");
+        await sheet.getByRole("button", { name: "SKIP SET 1", exact: true }).click();
+        await closeSheet(screen);
       }
     }
 
@@ -239,9 +242,9 @@ describe("accessibility (real browser, axe-core)", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "CHANGE", exact: true }).click();
+    await openTrainRow(screen, "Variant and why");
     await screen.getByRole("button", { name: "RECOVERY", exact: true }).click();
-    await screen.getByRole("button", { name: "START WORKOUT" }).click();
+    await screen.getByRole("button", { name: "START RECOVERY", exact: true }).click();
     await expect.element(screen.getByText("RECOVERY — IN PROGRESS", { exact: true })).toBeVisible();
 
     const results = await axe.run(screen.container, KNOWN_COLOR_CONTRAST_EXCEPTION);

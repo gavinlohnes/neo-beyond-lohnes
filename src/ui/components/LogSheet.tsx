@@ -4,8 +4,8 @@ import "./logSheet.css";
 import "./sheetFoundation.css";
 
 /** One native modal node: updating a value or changing its contents never reopens it. */
-export function LogSheet({ open, title, onClose, canClose, children }: {
-  open: boolean; title: string; onClose: () => void; canClose?: () => boolean; children: ReactNode;
+export function LogSheet({ open, title, onClose, canClose, returnFocusTo, children }: {
+  open: boolean; title: string; onClose: () => void; canClose?: () => boolean; returnFocusTo?: () => HTMLElement | null; children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -20,7 +20,15 @@ export function LogSheet({ open, title, onClose, canClose, children }: {
     } else if (element.open) {
       element.close();
       const target = trigger.current;
-      requestAnimationFrame(() => { if (target?.isConnected && target.getClientRects().length) { target.focus({ preventScroll: true }); window.scrollTo({ top: originScroll.current, behavior: "instant" }); } });
+      requestAnimationFrame(() => {
+        const requested = returnFocusTo?.();
+        if (requested?.isConnected && requested.getClientRects().length) {
+          requested.focus();
+        } else if (target?.isConnected && target.getClientRects().length) {
+          target.focus({ preventScroll: true });
+          window.scrollTo({ top: originScroll.current, behavior: "instant" });
+        }
+      });
     }
   }, [open]);
   useEffect(() => {

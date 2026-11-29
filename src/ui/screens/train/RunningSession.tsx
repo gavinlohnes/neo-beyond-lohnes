@@ -79,12 +79,33 @@ function useScreenAwake(on: boolean) {
 
 interface FinishState { session: RunningSession; advanced: RunningAdvanceResult | null }
 
-export function RunningPanel({ active, liftActive, onRunningChange }: {
+/** GRAYSON-TRAIN-LAYOUT-001: what TRAIN's start row and list show for running, and how they start it. */
+export interface RunningControl {
+  /** RUN in TRAIN's "Or start" row: the next planned run, one tap (the same start as START RUN). */
+  start: () => void;
+  /** The Running plan row in TRAIN's list. */
+  openPlan: () => void;
+}
+export interface RunningIdleInfo {
+  /** A next run exists and nothing blocks it. */
+  canStart: boolean;
+  /** "Next run · W1 · D2 · 25 min", or the foundation-done line. */
+  detail: string;
+}
+
+export function RunningPanel({ active, liftActive, onRunningChange, control, onIdleInfo, idleCard = true, onPlanChange }: {
   active: boolean;
   /** A lift workout is ACTIVE: no run can start (the command refuses too). */
   liftActive: boolean;
   /** True while a run is live or its finish sheet is open, so TRAIN can step its lift content aside. */
   onRunningChange: (running: boolean) => void;
+  /** GRAYSON-TRAIN-LAYOUT-001: TRAIN starts a run and opens the plan from its own row and list. */
+  control?: React.MutableRefObject<RunningControl | null>;
+  onIdleInfo?: (info: RunningIdleInfo | null) => void;
+  /** False: the idle RUNNING card steps aside (TRAIN shows RUN and the plan row); live, finish and plan views stay. */
+  idleCard?: boolean;
+  /** The plan editor opened or closed, so TRAIN can step its own content aside while it is open. */
+  onPlanChange?: (open: boolean) => void;
 }) {
   const [home, setHome] = useState<RunningHome | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
@@ -104,6 +125,19 @@ export function RunningPanel({ active, liftActive, onRunningChange }: {
   useEffect(() => { if (active) void refresh(); }, [active, refresh]);
   const running = Boolean(home?.active) || finish !== null;
   useEffect(() => { onRunningChange(running); }, [running, onRunningChange]);
+  const canStart = Boolean(home?.next && !home.done) && !liftActive;
+  const idleDetail = !home ? null : home.done || !home.next ? RUNNING_FOUNDATION_DONE
+    : `Next run · ${describeRunningPosition(home.next.position)} · ${describeRunningLength(home.next.totalSeconds)}`;
+  useEffect(() => { onIdleInfo?.(idleDetail === null ? null : { canStart, detail: idleDetail }); }, [canStart, idleDetail, onIdleInfo]);
+  const planChange = useRef(onPlanChange);
+  planChange.current = onPlanChange;
+  // Only a real open or close is reported; mounting with the plan closed isn't one.
+  const planReported = useRef(false);
+  useEffect(() => {
+    if (!planReported.current && !planOpen) return;
+    planReported.current = true;
+    planChange.current?.(planOpen);
+  }, [planOpen]);
 
   const act = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
     if (busy) return undefined;
@@ -124,6 +158,12 @@ export function RunningPanel({ active, liftActive, onRunningChange }: {
       await refresh();
     }
   };
+
+  async function startNext() {
+    const started = await act(async () => startRunningSession((await ensureActiveDay()).id));
+    if (started) { cues.send("start", started); feedback("MEDIUM"); await refresh(); }
+  }
+  if (control) control.current = { start: () => { if (canStart) void startNext(); }, openPlan: () => setPlanOpen(true) };
 
   if (!active && !home) return null;
   if (readError) return <section className="card running-card" aria-label="Running"><p className="meta" role="alert">{readError}</p>
@@ -159,6 +199,7 @@ export function RunningPanel({ active, liftActive, onRunningChange }: {
     onClose={() => { setPlanOpen(false); setError(null); requestAnimationFrame(() => planButtonRef.current?.focus()); }} />;
 
   const first = home.history.length === 0;
+  if (!idleCard) return error ? <p className="meta" role="alert">{error}</p> : null;
   return <section className="card running-card" aria-labelledby={headingId} data-running-card>
     <h3 id={headingId} className="section-label">RUNNING</h3>
     {home.done || !home.next
@@ -169,10 +210,7 @@ export function RunningPanel({ active, liftActive, onRunningChange }: {
     {liftActive && <p className="meta">Finish or stop your workout to start a run.</p>}
     {error && <p className="meta" role="alert">{error}</p>}
     <div className="running-card__acts">
-      {home.next && !home.done && <button type="button" className="btn-primary" disabled={busy || liftActive} onClick={async () => {
-        const started = await act(async () => startRunningSession((await ensureActiveDay()).id));
-        if (started) { cues.send("start", started); feedback("MEDIUM"); await refresh(); }
-      }}>START RUN</button>}
+      {home.next && !home.done && <button type="button" className="btn-primary" disabled={busy || liftActive} onClick={() => void startNext()}>START RUN</button>}
       <button ref={planButtonRef} type="button" className="btn-secondary" onClick={() => setPlanOpen(true)}>PLAN</button>
     </div>
   </section>;

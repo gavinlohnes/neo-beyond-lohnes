@@ -1,3 +1,4 @@
+import { openExerciseSheet } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -24,11 +25,10 @@ async function axeClean(label: string) {
   const r = await axe.run(sheet()!, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }
-/** The library rows sit in the ADD EXERCISE disclosure; search narrows them to one. */
+/** Search the shared library and open the exercise's action sheet. */
 async function findInLibrary(screen: Awaited<ReturnType<typeof render>>, name: string) {
-  const summary = [...document.querySelectorAll("summary")].find((s) => s.textContent?.includes("ADD EXERCISE"));
-  if (summary && !(summary.parentElement as HTMLDetailsElement).open) summary.click();
-  await screen.getByRole("textbox", { name: "Search exercise reference list" }).fill(name);
+  await screen.getByRole("searchbox", { name: "Search exercises" }).fill(name);
+  await screen.getByRole("list", { name: "Exercises" }).getByRole("button", { name: new RegExp(`^${name}`) }).first().click();
 }
 async function noOverflow(label: string, name?: string) {
   for (const width of [320, 360, 412]) {
@@ -58,7 +58,7 @@ describe("GRAYSON-TRAIN-HOWTO-001 HOW TO", () => {
     await expect.element(open).toBeVisible();
     (open.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
-    await expect.element(screen.getByRole("dialog", { name: "Seated Cable Row" })).toBeVisible();
+    await expect.element(screen.getByRole("dialog", { name: "Seated Cable Row", exact: true })).toBeVisible();
     await expect.poll(() => document.activeElement).toBe(sheet());
     await expect.element(screen.getByText("Horizontal pull · back and arms")).toBeVisible();
     const watch = screen.getByRole("link", { name: /WATCH ON ACE/ });
@@ -115,18 +115,19 @@ describe("GRAYSON-TRAIN-HOWTO-001 HOW TO", () => {
     await startRest(session.id, 90);
     const screen = await render(<TrainScreen />);
     await expect.element(screen.getByText("RESTING", { exact: true })).toBeVisible();
+    await openExerciseSheet(screen, "Machine Chest Press");
     await screen.getByRole("button", { name: "How to do Machine Chest Press" }).click();
-    await expect.element(screen.getByRole("dialog", { name: "Machine Chest Press" })).toBeVisible();
+    await expect.element(screen.getByRole("dialog", { name: "Machine Chest Press", exact: true })).toBeVisible();
     await expect.element(screen.getByText("Set the seat so the handles begin around mid-chest. Keep your upper back supported and feet planted.")).toBeVisible();
-    const before = document.querySelector(".train-live-rest")?.textContent;
+    const before = document.querySelector(".rest-ring")?.textContent;
     clock += 5000; vi.setSystemTime(clock);
-    await expect.poll(() => document.querySelector(".train-live-rest")?.textContent, { timeout: 3000 }).not.toBe(before);
+    await expect.poll(() => document.querySelector(".rest-ring")?.textContent, { timeout: 3000 }).not.toBe(before);
     // TRAIN re-rendering every second never pulls focus out of the open sheet.
     await expect.poll(() => sheet()!.contains(document.activeElement)).toBe(true);
     await axeClean("live sheet");
     await shot("360-sheet-over-live-workout-in-rest");
     await noOverflow("live sheet", "sheet-over-live-workout-in-rest");
-    await screen.getByRole("button", { name: "CLOSE" }).click();
+    await screen.getByRole("dialog", { name: "Machine Chest Press", exact: true }).getByRole("button", { name: "CLOSE" }).click();
     await expect.poll(() => sheet()).toBeNull();
   });
 });

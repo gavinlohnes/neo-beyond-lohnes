@@ -26,6 +26,7 @@ it("keeps RESUME WORKOUT above the nav at 320, 360 and 412 px once TODAY has set
   await logSet(day.id, workout.id, "machine-chest-press", 1, 110, 10);
   await page.viewport(360, 800);
   const screen = await render(<App />);
+  await screen.getByRole("dialog", { name: "Workout", exact: true }).getByRole("button", { name: "EXIT", exact: true }).click();
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "RESUME WORKOUT" })).toBeVisible();
   for (const width of [320, 360, 412]) {

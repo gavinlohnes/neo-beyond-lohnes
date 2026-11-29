@@ -32,7 +32,7 @@ export function StretchRoutinesPanel({ busy, startDisabled, refreshKey, onStarte
   const [tick, setTick] = useState(0);
   const [working, setWorking] = useState(false);
   // The list stays open after an edit, a reset or a delete, so he lands back where he was.
-  const [listOpen, setListOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(true);
   const writing = useRef(false);
 
   useEffect(() => {

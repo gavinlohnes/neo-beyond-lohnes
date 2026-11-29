@@ -51,15 +51,15 @@ describe("FEEL-001", () => {
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
-    await expect.element(screen.getByRole("button", { name: "LOG" }).first()).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "DONE SET", exact: true })).toBeVisible();
     expect(vibrate).toHaveBeenCalledExactlyOnceWith(20);
     vibrate.mockClear();
-    await screen.getByRole("button", { name: "LOG" }).first().click();
+    await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
     expect(vibrate).not.toHaveBeenCalled();
     await userEvent.type(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }), "100");
     await userEvent.type(screen.getByRole("spinbutton", { name: "Set 1 repetitions" }), "8");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
-    await expect.element(screen.getByText("#1 — 100 lb x 8", { exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 × 8");
     expect(vibrate).toHaveBeenCalledOnce();
   });
 

@@ -1,6 +1,5 @@
 import { ExerciseHowToSheet } from "../../components/ExerciseHowToSheet";
 import { ExerciseNoteButton, ExerciseNoteLine, useExerciseNote } from "../../components/ExerciseNoteLine";
-import type React from "react";
 import { BodyMap } from "../../components/BodyMap";
 import { captureCommitFeedback } from "../../feel/feedback";
 import { useEffect, useState } from "react";
@@ -15,7 +14,13 @@ import {
   copyOpenExerciseToMine, getOpenLibraryPrefs, getOpenLibrarySource, getVisibleOpenExercises, hideOpenExercise, setShowStretches,
   showHiddenOpenExercises, type OpenLibraryPrefs,
 } from "../../../application/openLibrary";
-import { describeOpenExercise, searchOpenExercises, type OpenExercise } from "../../../domain/workout/openLibrary";
+import { describeOpenExercise, OPEN_REP_HIGH, OPEN_REP_LOW, searchOpenExercises, type OpenExercise } from "../../../domain/workout/openLibrary";
+import { deriveIncrementLbs } from "../../../domain/workout/types";
+import { howToFor } from "../../../domain/workout/exerciseHowTo";
+import { applyRoutineEdit } from "../../../domain/workout/routineEdit";
+import { getRoutineViews, type RoutineView } from "../../../application/routineEditQueries";
+import { saveRoutineEdit } from "../../../application/routineEditCommands";
+import { LogSheet } from "../../components/LogSheet";
 import { describeError } from "../../errorMessage";
 
 /**
@@ -28,81 +33,123 @@ import { describeError } from "../../errorMessage";
  * already sets by importing WORKOUT_TEMPLATES/getReducedExercises
  * straight from the domain layer).
  *
- * Deliberately standalone: nothing here is consumed by TrainScreen yet,
- * and no saved exercise can be assembled into a new workout template —
- * both are explicitly out of this Drop's scope (see
- * docs/agent/drops/TRAIN-CREATE-001.md).
+ * GRAYSON-TRAIN-LAYOUT-001: one search, one row style. The search box first, the muscle chips under it, the
+ * explainer behind "?", then one result list across his exercises, the reference list and the open set, each row
+ * tagged MINE, LIBRARY or OPEN. A row opens one exercise sheet. TRAIN's Library and MORE's entry open this screen.
  */
 
 const MUSCLE_GROUPS: MuscleGroup[] = ["Chest", "Back", "Shoulders", "Legs", "Glutes", "Arms", "Core", "Full Body"];
 
-function ExerciseRow({ exercise, onArchive, onTimed, customs }: { exercise: CustomExercise; onArchive: () => void; onTimed: (timed: boolean) => void; customs: readonly CustomExercise[] }) {
-  const note = useExerciseNote(exercise.id, customs);
+type Entry =
+  | { source: "MINE"; id: string; name: string; group: MuscleGroup; detail: string; mine: CustomExercise }
+  | { source: "LIBRARY"; id: string; name: string; group: MuscleGroup; detail: string; lib: LibraryExercise }
+  | { source: "OPEN"; id: string; name: string; group: MuscleGroup; detail: string; open: OpenExercise };
+
+const SOURCE_TAG: Record<Entry["source"], string> = { MINE: "MINE", LIBRARY: "LIBRARY", OPEN: "OPEN" };
+
+/** GRAYSON-TRAIN-LAYOUT-001: one row style across his exercises, the reference list and the open set. */
+function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: () => void }) {
   return (
-    <div className="equipment-row" style={{ marginBottom: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-        <div>
-          <p className="card-body" style={{ margin: 0, fontWeight: 600 }}>{exercise.name}</p>
-          <p className="meta" style={{ margin: 0 }}>
-            {exercise.muscleGroup} · {exercise.equipment} · {exercise.measure === "TIME" ? `timed, target ${formatHold(exercise.targetSec ?? 30)}` : `${exercise.repRangeLow}-${exercise.repRangeHigh} reps`}
-          </p>
-          {/* GRAYSON-TRAIN-NOTES-001: his note, shown and edited the same way as on library rows. */}
-          <ExerciseNoteLine name={exercise.name} state={note} returnFocusTo={`note-${exercise.id}`} />
+    <li>
+      <button type="button" className="library-row" data-open-exercise={entry.source === "OPEN" ? entry.id : undefined} onClick={onOpen}>
+        <span className="library-row__text">
+          <span className="library-row__name">{entry.name}</span>
+          <span className="library-row__detail">{entry.detail}</span>
+        </span>
+        <span className="library-row__tag" data-source={entry.source}>{SOURCE_TAG[entry.source]}</span>
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Tapping a row opens one exercise sheet. His own: HOW TO, NOTE, timed, ADD TO ROUTINE, ARCHIVE. The reference list:
+ * HOW TO, NOTE, ADD TO MY EXERCISES, ADD TO ROUTINE. The open set: HOW TO, EDIT (a copy in his exercises), HIDE,
+ * ADD TO ROUTINE. Every action is the one the old rows had, plus ADD TO ROUTINE through the routine editor's own save.
+ */
+function EntrySheet({ entry, customs, busy, onClose, onHowTo, onArchive, onTimed, onAddMine, onCopyOpen, onHideOpen }: {
+  entry: Entry; customs: readonly CustomExercise[]; busy: boolean; onClose: () => void; onHowTo: () => void;
+  onArchive: (id: string) => void; onTimed: (id: string, timed: boolean) => void; onAddMine: (lib: LibraryExercise) => void;
+  onCopyOpen: (ex: OpenExercise) => void; onHideOpen: (ex: OpenExercise) => void;
+}) {
+  const noteId = entry.source === "MINE" ? entry.mine.id : entry.id;
+  const note = useExerciseNote(noteId, entry.source === "MINE" ? customs : undefined);
+  const hasHowTo = entry.source === "OPEN" || howToFor(entry.source === "MINE" ? entry.mine.libraryExerciseId ?? entry.mine.id : entry.id) !== null;
+  return (
+    <LogSheet open title={entry.name.toUpperCase()} onClose={onClose}>
+      <div className="library-sheet">
+        <p className="meta">{entry.detail} · {SOURCE_TAG[entry.source]}</p>
+        <ExerciseNoteLine name={entry.name} state={note} returnFocusTo={`note-${noteId}`} />
+        <div className="library-sheet__acts">
+          {hasHowTo && <button type="button" className="btn-secondary" aria-label={`How to do ${entry.name}`} onClick={onHowTo}>HOW TO</button>}
+          {entry.source !== "OPEN" && <ExerciseNoteButton id={`note-${noteId}`} name={entry.name} state={note} />}
+          {entry.source === "LIBRARY" && <button type="button" className="btn-secondary" disabled={busy} onClick={() => onAddMine(entry.lib)}>ADD TO MY EXERCISES</button>}
+          {entry.source === "OPEN" && <button type="button" className="btn-secondary" aria-label={`Copy ${entry.name} into my exercises to edit it`} disabled={busy} onClick={() => onCopyOpen(entry.open)}>EDIT</button>}
+          {entry.source === "OPEN" && <button type="button" className="btn-secondary" aria-label={`Hide ${entry.name} from search`} disabled={busy} onClick={() => onHideOpen(entry.open)}>HIDE</button>}
+          {entry.source === "MINE" && <button type="button" className="btn-secondary" disabled={busy} onClick={() => onArchive(entry.mine.id)}>ARCHIVE</button>}
         </div>
-        <div style={{ display: "flex", gap: 6, flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
-        <ExerciseNoteButton id={`note-${exercise.id}`} name={exercise.name} state={note} />
         {/* GRAYSON-SET-TYPES-001: his own exercise can be held for time. New routine picks carry it. */}
-        <label className="routine-option" style={{ fontSize: 14 }}><input type="checkbox" checked={exercise.measure === "TIME"}
-          aria-label={`${exercise.name}: timed`} onChange={(e) => onTimed(e.target.checked)} /> Timed</label>
-        <button
-          type="button"
-          className="btn-secondary"
-          style={{ width: "auto", padding: "4px 10px", fontSize: 14, flexShrink: 0 }}
-          onClick={onArchive}
-        >
-          ARCHIVE
-        </button>
-        </div>
+        {entry.source === "MINE" && <label className="routine-option"><input type="checkbox" checked={entry.mine.measure === "TIME"}
+          aria-label={`${entry.name}: timed`} disabled={busy} onChange={(e) => onTimed(entry.mine.id, e.target.checked)} /> Timed</label>}
+        <AddToRoutine entry={entry} disabled={busy} />
       </div>
+    </LogSheet>
+  );
+}
+
+/** ADD TO ROUTINE: the routine editor's own ADD (applyRoutineEdit) and SAVE (saveRoutineEdit). */
+function AddToRoutine({ entry, disabled }: { entry: Entry; disabled: boolean }) {
+  const [routines, setRoutines] = useState<RoutineView[] | null>(null);
+  const [target, setTarget] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void getRoutineViews().then((list) => { if (live) { setRoutines(list); setTarget(list[0]?.templateId ?? ""); } }).catch(() => { if (live) setRoutines([]); });
+    return () => { live = false; };
+  }, []);
+  if (!routines?.length) return null;
+  async function add() {
+    if (!target || working || disabled) return;
+    setWorking(true); setNote(null);
+    try {
+      const routine = (await getRoutineViews()).find((row) => row.templateId === target);
+      if (!routine) throw new Error("That routine is no longer available.");
+      const choice = choiceOf(entry);
+      const exercises = applyRoutineEdit(routine.exercises, { kind: "ADD", exercise: choice });
+      await saveRoutineEdit(routine.templateId, { exercises, ...(routine.builtIn ? {} : { name: routine.name ?? routine.label }) });
+      setNote(`${entry.name} added to ${routine.label}.`);
+    } catch (e) {
+      setNote(describeError(e, "That didn't save. Nothing changed."));
+    } finally { setWorking(false); }
+  }
+  return (
+    <div className="library-sheet__routine">
+      <label className="meta" htmlFor="library-add-routine">Add to routine</label>
+      <div className="library-sheet__routine-row">
+        <select id="library-add-routine" className="input" value={target} disabled={working} onChange={(e) => setTarget(e.target.value)}>
+          {routines.map((r) => <option key={r.templateId} value={r.templateId}>{r.label}</option>)}
+        </select>
+        <button type="button" className="btn-secondary" disabled={disabled || working || !target} onClick={() => void add()}>ADD TO ROUTINE</button>
+      </div>
+      {note && <p className="meta" role="status">{note}</p>}
     </div>
   );
 }
 
-/** A library row: name and details, his note (GRAYSON-TRAIN-NOTES-001), and HOW TO, NOTE and ADD. */
-function LibraryRow({ lib, children }: { lib: LibraryExercise; children: React.ReactNode }) {
-  const note = useExerciseNote(lib.id);
-  return (
-    <div className="equipment-row" style={{ marginBottom: 4 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <div style={{ minWidth: 0 }}>
-          <p className="card-body" style={{ margin: 0 }}>{lib.name}</p>
-          <p className="meta" style={{ margin: 0 }}>
-            {lib.muscleGroup} · {lib.equipment} · {lib.measure === "TIME" ? `timed, ${formatHold(lib.targetSec ?? 30)}` : `${lib.repRangeLow}-${lib.repRangeHigh} reps`}
-          </p>
-        </div>
-        <div style={{ display: "flex", gap: 6, flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
-          <ExerciseNoteButton id={`note-${lib.id}`} name={lib.name} state={note} />
-          {children}
-        </div>
-      </div>
-      <ExerciseNoteLine name={lib.name} state={note} returnFocusTo={`note-${lib.id}`} />
-    </div>
-  );
-}
-
-/** GRAYSON-OPEN-LIBRARY-001: one open exercise: its muscles and equipment, HOW TO (its steps), EDIT (copy to mine), HIDE. */
-function OpenRow({ ex, busy, onHowTo, onEdit, onHide }: { ex: OpenExercise; busy: boolean; onHowTo: () => void; onEdit: () => void; onHide: () => void }) {
-  return (
-    <div className="equipment-row open-row" data-open-exercise={ex.id}>
-      <p className="card-body" style={{ margin: 0 }}>{ex.name}</p>
-      <p className="meta" style={{ margin: 0 }}>{describeOpenExercise(ex)} · open set</p>
-      <div className="open-row__acts">
-        <button type="button" className="btn-secondary open-row__act" aria-label={`How to do ${ex.name}`} onClick={onHowTo}>HOW TO</button>
-        <button type="button" className="btn-secondary open-row__act" aria-label={`Copy ${ex.name} into my exercises to edit it`} disabled={busy} onClick={onEdit}>EDIT</button>
-        <button type="button" className="btn-secondary open-row__act" aria-label={`Hide ${ex.name} from search`} disabled={busy} onClick={onHide}>HIDE</button>
-      </div>
-    </div>
-  );
+function choiceOf(entry: Entry) {
+  if (entry.source === "MINE") {
+    const ex = entry.mine;
+    return { exerciseId: ex.id, name: ex.name, repRangeLow: ex.repRangeLow, repRangeHigh: ex.repRangeHigh, incrementLbs: deriveIncrementLbs(ex.equipment, ex.muscleGroup),
+      ...(ex.measure === "TIME" ? { measure: "TIME" as const, targetSec: ex.targetSec ?? 30 } : {}) };
+  }
+  if (entry.source === "LIBRARY") {
+    const lib = entry.lib;
+    return { exerciseId: lib.id, name: lib.name, repRangeLow: lib.repRangeLow, repRangeHigh: lib.repRangeHigh, incrementLbs: deriveIncrementLbs(lib.equipment, lib.muscleGroup),
+      ...(lib.measure === "TIME" ? { measure: "TIME" as const, targetSec: lib.targetSec ?? 30 } : {}) };
+  }
+  const ex = entry.open;
+  return { exerciseId: ex.id, name: ex.name, repRangeLow: OPEN_REP_LOW, repRangeHigh: OPEN_REP_HIGH, incrementLbs: deriveIncrementLbs(ex.equipment, ex.muscleGroup) };
 }
 
 export function ExerciseLibraryScreen() {
@@ -112,6 +159,9 @@ export function ExerciseLibraryScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [group, setGroup] = useState<MuscleGroup | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [sheet, setSheet] = useState<Entry | null>(null);
 
   const [query, setQuery] = useState("");
   const [libraryResults, setLibraryResults] = useState<LibraryExercise[]>(EXERCISE_LIBRARY);
@@ -220,112 +270,85 @@ export function ExerciseLibraryScreen() {
     });
   }
 
-  return (
-    <div className="intent-field">
-      {howTo && <ExerciseHowToSheet exerciseId={howTo.id} name={howTo.name} onClose={() => setHowTo(null)} />}
-      <header className="intent-field__intro">
-        <p className="tool-label">EXERCISE LIBRARY</p>
-        <p className="card-body">
-          Your own exercises — pulled from a reference list or fully your own. Not yet used by TRAIN's workouts; this is where they live for now.
-        </p>
-      </header>
+  // GRAYSON-TRAIN-LAYOUT-001: one result list across his exercises, the reference list and the open set (the open set
+  // shows once he searches, after the others, as before). The muscle chips narrow all three.
+  const q = query.trim().toLowerCase();
+  const inGroup = (g: MuscleGroup) => group === null || g === group;
+  const mineEntries: Entry[] = exercises.filter((ex) => inGroup(ex.muscleGroup) && (!q || `${ex.name} ${ex.muscleGroup} ${ex.equipment}`.toLowerCase().includes(q)))
+    .map((ex) => ({ source: "MINE", id: ex.id, name: ex.name, group: ex.muscleGroup, mine: ex,
+      detail: `${ex.muscleGroup} · ${ex.equipment} · ${ex.measure === "TIME" ? `timed, ${formatHold(ex.targetSec ?? 30)}` : `${ex.repRangeLow}-${ex.repRangeHigh} reps`}` }));
+  const saved = new Set(exercises.flatMap((ex) => [ex.libraryExerciseId ?? "", ex.name.trim().toLowerCase()]));
+  const libEntries: Entry[] = libraryResults.filter((lib) => inGroup(lib.muscleGroup) && !saved.has(lib.id) && !saved.has(lib.name.trim().toLowerCase()))
+    .map((lib) => ({ source: "LIBRARY", id: lib.id, name: lib.name, group: lib.muscleGroup, lib,
+      detail: `${lib.muscleGroup} · ${lib.equipment} · ${lib.measure === "TIME" ? `timed, ${formatHold(lib.targetSec ?? 30)}` : `${lib.repRangeLow}-${lib.repRangeHigh} reps`}` }));
+  const openFiltered = openMatches.filter((ex) => inGroup(ex.muscleGroup));
+  const openEntries: Entry[] = openFiltered.slice(0, OPEN_SHOWN).map((ex) => ({ source: "OPEN", id: ex.id, name: ex.name, group: ex.muscleGroup, open: ex, detail: describeOpenExercise(ex) }));
+  const entries = [...mineEntries, ...libEntries, ...openEntries];
+  const currentSheet = sheet && (entries.find((entry) => entry.id === sheet.id && entry.source === sheet.source) ?? sheet);
 
-      {/* GRAYSON-TRAIN-BODYMAP-001: BY MUSCLE opens the map above the list. */}
-      <button type="button" className="btn-secondary" style={{ width: "auto", minHeight: 44, fontSize: 16, marginBottom: 8 }} aria-expanded={byMuscle}
-        onClick={() => setByMuscle((v) => !v)}>BY MUSCLE</button>
+  return (
+    <div className="intent-field library">
+      {howTo && <ExerciseHowToSheet exerciseId={howTo.id} name={howTo.name} onClose={() => setHowTo(null)} />}
+      {currentSheet && <EntrySheet entry={currentSheet} customs={exercises} busy={busy} onClose={() => setSheet(null)}
+        onHowTo={() => setHowTo({ id: currentSheet.source === "MINE" ? currentSheet.mine.libraryExerciseId ?? currentSheet.mine.id : currentSheet.id, name: currentSheet.name })}
+        onArchive={(id) => { setSheet(null); void handleArchive(id); }}
+        onTimed={(id, timed) => void withBusy(async () => { await updateCustomExercise(id, { measure: timed ? "TIME" : "REPS" }); await refresh(); })}
+        onAddMine={(lib) => { setSheet(null); void handleAddFromLibrary(lib); }}
+        onCopyOpen={(ex) => { setSheet(null); void withBusy(async () => {
+          const acknowledge = captureCommitFeedback();
+          await copyOpenExerciseToMine(ex.id);
+          acknowledge("LIGHT");
+          setOpenPrefs(getOpenLibraryPrefs());
+          setOpenNotice(`${ex.name} is in your exercises now. Change it there.`);
+          await refresh();
+        }); }}
+        onHideOpen={(ex) => { setSheet(null); updateOpenPrefs(() => hideOpenExercise(ex.id), `${ex.name} is hidden from search.`); }} />}
+      <header className="library__head">
+        <p className="tool-label">EXERCISE LIBRARY</p>
+        <button type="button" className="btn-secondary library__help" aria-expanded={helpOpen} aria-label="What is the exercise library?" onClick={() => setHelpOpen((v) => !v)}>?</button>
+      </header>
+      {helpOpen && <p className="card-body">
+        Your own exercises, the reference list and about 800 more from the open exercise set, in one search. Tap one for how to do it, your note, and to add it to a routine.
+      </p>}
+
+      <input type="search" className="input library__search" aria-label="Search exercises" placeholder="Search by name, muscle or equipment"
+        value={query} onChange={(e) => setQuery(e.target.value)} />
+      {/* BY MUSCLE: chips narrow the list; the body map (GRAYSON-TRAIN-BODYMAP-001) is the last chip. */}
+      <div className="library__chips" role="group" aria-label="By muscle">
+        <button type="button" className="chip" aria-pressed={group === null} onClick={() => setGroup(null)}>ALL</button>
+        {MUSCLE_GROUPS.map((g) => <button key={g} type="button" className="chip" aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)}>{g}</button>)}
+        <button type="button" className="chip" aria-expanded={byMuscle} onClick={() => setByMuscle((v) => !v)}>BY MUSCLE</button>
+      </div>
       {byMuscle && <BodyMap onHowTo={(entry) => setHowTo({ id: entry.howToId ?? entry.id, name: entry.name })} />}
 
-      <section aria-labelledby="exercise-library-heading">
-        <h2 id="exercise-library-heading" className="section-label">My exercises</h2>
-        {/*
-         * Explicit role="group"/aria-label rather than relying on the
-         * <section>'s own aria-labelledby, so this list can be targeted
-         * unambiguously — a saved exercise's name can also legitimately
-         * appear in the reference-list picker below (e.g. immediately
-         * after adding it from the library, or any time its source entry
-         * is still visible in a search), and this is the one grouping
-         * that always means "what's actually saved," not "what's
-         * browsable."
-         */}
-        <div role="group" aria-label="My exercises">
-          {exercises.length === 0 && <p className="empty-state">No exercises saved yet.</p>}
-          {exercises.map((ex) => (
-            <ExerciseRow key={ex.id} exercise={ex} customs={exercises} onArchive={() => void handleArchive(ex.id)}
-              onTimed={(timed) => void withBusy(async () => { await updateCustomExercise(ex.id, { measure: timed ? "TIME" : "REPS" }); await refresh(); })} />
-          ))}
+      <section aria-labelledby="exercise-library-heading" className="library__results">
+        <h2 id="exercise-library-heading" className="visually-hidden">Exercises</h2>
+        {!searching && <p className="meta">Search to find more in the open exercise set.</p>}
+        {searching && openVisible === null && <p className="meta" role="status">Loading the open exercise set…</p>}
+        {openFiltered.length > OPEN_SHOWN && <p className="meta" role="status">Showing {OPEN_SHOWN} of {openFiltered.length} from the open set. Type more to narrow it.</p>}
+        {openNotice && <p className="meta" role="status">{openNotice}</p>}
+        {entries.length === 0
+          ? <p className="empty-state">{exercises.length === 0 && !searching && group === null ? "No exercises saved yet." : searching && openVisible !== null ? "No matches, including the open set." : "No matches."}</p>
+          : <ul className="library__list" aria-label="Exercises">{entries.map((entry) => <EntryRow key={`${entry.source}-${entry.id}`} entry={entry} onOpen={() => setSheet(entry)} />)}</ul>}
+
+        <div className="library__prefs">
+          <label className="routine-option">
+            <input type="checkbox" checked={openPrefs.showStretches}
+              onChange={(e) => { const show = e.target.checked; updateOpenPrefs(() => setShowStretches(show), show ? "Stretches show in search." : "Stretches are hidden."); }} />
+            Show stretches
+          </label>
+          {openPrefs.hidden.length > 0 && (
+            <p className="meta library__hidden">
+              {openPrefs.hidden.length} hidden
+              <button type="button" className="btn-secondary open-row__act" onClick={() => updateOpenPrefs(() => showHiddenOpenExercises(), "Hidden open exercises show again.")}>SHOW HIDDEN</button>
+            </p>
+          )}
+          {openSource && <p className="meta">Open set from free-exercise-db ({openSource.licence}), pinned at {openSource.commit.slice(0, 8)}.</p>}
         </div>
 
         <div className="intent-create">
           <FieldDisclosure summary="ADD EXERCISE" open={addOpen} onToggle={setAddOpen}>
-            <p className="meta" style={{ marginBottom: 4 }}>SEARCH REFERENCE LIST</p>
-            <input
-              type="text"
-              className="input"
-              style={{ marginBottom: 8 }}
-              aria-label="Search exercise reference list"
-              placeholder="Search by name, muscle group, or equipment"
-              value={query}
-              disabled={busy}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            <div style={{ maxHeight: 220, overflowY: "auto", marginBottom: 16 }}>
-              {libraryResults.length === 0 && <p className="meta">No matches.</p>}
-              {libraryResults.map((lib) => (
-                <LibraryRow key={lib.id} lib={lib}>
-                    {/* GRAYSON-TRAIN-HOWTO-001: how to do it, beside ADD. */}
-                    <button type="button" className="btn-secondary howto-open" aria-label={`How to do ${lib.name}`} onClick={() => setHowTo(lib)}>HOW TO</button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      style={{ width: "auto", padding: "4px 10px", fontSize: 14, flexShrink: 0 }}
-                      disabled={busy}
-                      onClick={() => void handleAddFromLibrary(lib)}
-                    >
-                      ADD
-                    </button>
-                </LibraryRow>
-              ))}
-            </div>
-
-            {/* GRAYSON-OPEN-LIBRARY-001: the open set, by search, after his own and the library's matches. */}
-            <section aria-labelledby="open-library-heading" className="open-library" data-open-library>
-              <h3 id="open-library-heading" className="meta" style={{ margin: "0 0 4px" }}>OPEN EXERCISE SET</h3>
-              {!searching && <p className="meta">Search to find about 800 more from the open exercise set.</p>}
-              {searching && openVisible === null && <p className="meta" role="status">Loading the open exercise set…</p>}
-              {searching && openVisible !== null && openMatches.length === 0 && <p className="meta">No open matches.</p>}
-              {openMatches.length > OPEN_SHOWN && <p className="meta" role="status">Showing {OPEN_SHOWN} of {openMatches.length}. Type more to narrow it.</p>}
-              {openNotice && <p className="meta" role="status">{openNotice}</p>}
-              <div role="group" aria-label="Open exercise set matches">
-                {openMatches.slice(0, OPEN_SHOWN).map((ex) => (
-                  <OpenRow key={ex.id} ex={ex} busy={busy} onHowTo={() => setHowTo({ id: ex.id, name: ex.name })}
-                    onEdit={() => void withBusy(async () => {
-                      const acknowledge = captureCommitFeedback();
-                      await copyOpenExerciseToMine(ex.id);
-                      acknowledge("LIGHT");
-                      setOpenPrefs(getOpenLibraryPrefs());
-                      setOpenNotice(`${ex.name} is in your exercises now. Change it there.`);
-                      await refresh();
-                    })}
-                    onHide={() => updateOpenPrefs(() => hideOpenExercise(ex.id), `${ex.name} is hidden from search.`)} />
-                ))}
-              </div>
-              <label className="routine-option">
-                <input type="checkbox" checked={openPrefs.showStretches}
-                  onChange={(e) => { const show = e.target.checked; updateOpenPrefs(() => setShowStretches(show), show ? "Stretches show in search." : "Stretches are hidden."); }} />
-                Show stretches
-              </label>
-              {openPrefs.hidden.length > 0 && (
-                <p className="meta" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                  {openPrefs.hidden.length} hidden
-                  <button type="button" className="btn-secondary open-row__act" onClick={() => updateOpenPrefs(() => showHiddenOpenExercises(), "Hidden open exercises show again.")}>SHOW THEM AGAIN</button>
-                </p>
-              )}
-              {openSource && <p className="meta">From free-exercise-db ({openSource.licence}), pinned at {openSource.commit.slice(0, 8)}.</p>}
-            </section>
-
-            <p className="meta" style={{ marginBottom: 8, borderTop: "1px solid var(--border-subtle)", paddingTop: 12 }}>
-              OR CREATE A FULLY CUSTOM EXERCISE
-            </p>
+            <p className="meta" style={{ marginBottom: 8 }}>A FULLY CUSTOM EXERCISE</p>
             <input
               type="text"
               className="input"

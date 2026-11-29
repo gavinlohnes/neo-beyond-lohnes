@@ -1,4 +1,5 @@
 /// <reference types="@vitest/browser-playwright" />
+import { openTrainRow } from "./helpers/trainLayout";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -50,7 +51,7 @@ describe("GRAYSON-WEEK-PLAN-001 the week in TRAIN", () => {
     await saveTrainingProgramme({ mode: "WEEKDAYS", slots: { "4": "A", "6": "C" } }, null);
     const arms = await createCustomTemplate({ name: "Arms", exercises: WORKOUT_TEMPLATES.C!.exercises.slice(1, 3) });
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "THIS WEEK" }).click();
+    await openTrainRow(screen, "This week");
     const week = () => document.querySelector("[data-week-plan]")!;
     await expect.element(screen.getByRole("group", { name: "THIS WEEK, Week A" })).toBeVisible();
     await expect.element(screen.getByRole("group", { name: "NEXT WEEK, Week B" })).toBeVisible();
@@ -93,7 +94,7 @@ describe("GRAYSON-WEEK-PLAN-001 the week in TRAIN", () => {
     const first = await saveTrainingProgramme({ mode: "WEEKDAYS", slots: { "4": "A" } }, null);
     await saveTrainingProgramme({ mode: "WEEK_PLAN", weeks: [{ "0": "REST", "1": "REST", "2": "REST", "3": "REST", "4": "A", "5": "REST", "6": "REST" }] }, first.id);
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "THIS WEEK" }).click();
+    await openTrainRow(screen, "This week");
     await expect.element(screen.getByText(/Save your work schedule/)).toBeVisible();
     await screen.getByRole("button", { name: /^Thursday Dec 3: Workout A\. Change$/ }).click();
     await screen.getByRole("button", { name: "MOVE TO…" }).click();

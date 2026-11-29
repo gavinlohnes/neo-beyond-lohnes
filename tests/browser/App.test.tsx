@@ -1,3 +1,4 @@
+import { openExerciseList } from "./helpers/trainLayout";
 import { commandResult } from "./helpers/command";
 import { afterEach, describe, expect, it } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
@@ -102,7 +103,7 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     window.scrollTo(0, 1400);
     (screen.getByRole("button", { name: "TRAIN", exact: true }).element() as HTMLButtonElement).click();
     await expect.poll(() => window.scrollY).toBe(0);
-    await expect.element(screen.getByText("#1 — 135 lb x 10", { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("135 × 10");
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();
     expect(await db.workoutSessions.filter((row) => row.status === "ACTIVE").count()).toBe(1);
     spacer.remove();
@@ -118,7 +119,7 @@ describe("Utility Belt (App shell bottom navigation)", () => {
 
     await expect.element(screen.getByText("BEYOND // TRAIN", { exact: true })).toBeVisible();
     expect(screen.getByText("TRAIN", { exact: true }).element().closest("button")?.getAttribute("aria-current")).toBe("page");
-    await expect.element(screen.getByText("#1 — 135 lb x 10", { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("135 × 10");
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();
     expect(await db.workoutSessions.filter((row) => row.status === "ACTIVE").count()).toBe(1);
     // Match TRAIN's established cross-platform allowance: Linux and
@@ -126,8 +127,8 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     // advances on this exact active-execution surface.
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(325);
 
-    await holdToConfirm(screen.getByRole("button", { name: "PARTIAL" }));
-    await expect.element(screen.getByText("WORKOUT SAVED — PARTIAL", { exact: true })).toBeVisible();
+    await holdToConfirm((await openExerciseList(screen)).getByRole("button", { name: "PARTIAL" }));
+    await expect.element(screen.getByText(/Workout A saved, partial/i)).toBeVisible();
     expect((await db.workoutSessions.get(active.id))?.status).toBe("PARTIAL");
   });
 
@@ -138,11 +139,13 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     const screen = await render(<App />);
     await expect.element(screen.getByText("BEYOND // TRAIN", { exact: true })).toBeVisible();
 
+    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
     await screen.getByText("DATA", { exact: true }).click();
     await expect.poll(() => screen.getByRole("button", { name: "DATA", exact: true }).element().getAttribute("aria-current")).toBe("page");
     await screen.getByText("TRAIN", { exact: true }).click();
+    await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
 
-    await expect.element(screen.getByText("#1 — 135 lb x 10", { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("135 × 10");
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();
     expect((await db.workoutSessions.get(active.id))?.status).toBe("ACTIVE");
   });
@@ -155,6 +158,7 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     const screen = await render(<App />);
     await expect.element(screen.getByText("BEYOND // TRAIN", { exact: true })).toBeVisible();
 
+    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
     await screen.getByText("TODAY", { exact: true }).click();
     await expect.element(screen.getByText("Resume your active workout", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "RESUME WORKOUT" })).toBeVisible();
@@ -162,10 +166,11 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 
     await screen.getByRole("button", { name: "RESUME WORKOUT" }).click();
-    await expect.element(screen.getByText("#1 — 135 lb x 10", { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("135 × 10");
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();
     expect(await db.workoutSessions.filter((row) => row.status === "ACTIVE").count()).toBe(1);
 
+    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
     await screen.getByText("TODAY", { exact: true }).click();
     await screen.getByRole("button", { name: "RESUME WORKOUT" }).click();
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();
@@ -226,7 +231,7 @@ describe("Recommendation-to-Action Handoff (App shell)", () => {
     energy: 3, stress: 3, mood: 3, soreness: 4, alcoholUrge: 0,
   };
 
-  it("opens TRAIN with RECOVERY selected but does not start until the existing START WORKOUT action", async () => {
+  it("opens TRAIN with RECOVERY selected but does not start until the explicit START RECOVERY action", async () => {
     const day = await startDay();
     const { recommendation } = await submitCheckIn(day.id, YELLOW);
     await recordRecommendation(day.id, recommendation);
@@ -238,10 +243,10 @@ describe("Recommendation-to-Action Handoff (App shell)", () => {
     await expect.element(screen.getByRole("button", { name: "RECOVERY", exact: true })).toBeVisible();
     const recovery = screen.getByRole("button", { name: "RECOVERY", exact: true }).element();
     await expect.element(recovery).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(() => document.activeElement).toBe(recovery);
+    await expect.element(screen.getByRole("heading", { name: "Variant and why" })).toBeVisible();
     expect(await db.workoutSessions.where("beyondDayId").equals(day.id).count()).toBe(0);
 
-    await screen.getByRole("button", { name: "START WORKOUT" }).click();
+    await screen.getByRole("button", { name: "START RECOVERY", exact: true }).click();
     await expect.element(screen.getByText("RECOVERY — IN PROGRESS", { exact: true })).toBeVisible();
     const sessions = await db.workoutSessions.where("beyondDayId").equals(day.id).toArray();
     expect(sessions).toHaveLength(1);
@@ -264,7 +269,7 @@ describe("Recommendation-to-Action Handoff (App shell)", () => {
     (screen.getByText("OPEN RECOVERY ON TRAIN", { exact: true }).element() as HTMLElement).click();
     const recovery = screen.getByRole("button", { name: "RECOVERY", exact: true });
     await expect.element(recovery).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(() => document.activeElement).toBe(recovery.element());
+    await expect.poll(() => document.activeElement).toBe(screen.getByRole("heading", { name: "BEYOND // TRAIN", exact: true }).element());
     expect(window.scrollY).toBe(0);
     expect(recovery.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
     spacer.remove();
@@ -277,7 +282,7 @@ describe("Recommendation-to-Action Handoff (App shell)", () => {
     const active = await startWorkout(day.id, "A", "REDUCED");
     const screen = await render(<App />);
 
-    await expect.element(screen.getByText(/REDUCED — in progress/)).toBeVisible();
+    await expect.element(screen.getByText(/WORKOUT A · REDUCED/i)).toBeVisible();
     expect(screen.getByText("OPEN RECOVERY ON TRAIN", { exact: true }).elements()).toHaveLength(0);
     expect(screen.getByRole("button", { name: "RECOVERY", exact: true }).elements()).toHaveLength(0);
     expect((await db.workoutSessions.get(active.id))?.status).toBe("ACTIVE");
@@ -459,8 +464,8 @@ describe("App shell — rollover on resume (ROLLOVER-ON-RESUME)", () => {
 
     // The block is only while the workout runs: finishing it performs
     // the deferred rollover.
-    await holdToConfirm(screen.getByRole("button", { name: "PARTIAL" }));
-    await expect.element(screen.getByText("WORKOUT SAVED — PARTIAL", { exact: true })).toBeVisible();
+    await holdToConfirm((await openExerciseList(screen)).getByRole("button", { name: "PARTIAL" }));
+    await expect.element(screen.getByText(/Workout A saved, partial/i)).toBeVisible();
     await expect.poll(async () => (await db.beyondDays.get(day.id))?.status).toBe("ENDED");
     expect(await db.beyondDays.count()).toBe(2);
   });

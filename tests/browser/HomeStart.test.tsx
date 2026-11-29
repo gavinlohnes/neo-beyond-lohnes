@@ -33,10 +33,11 @@ describe("HOME on TRAIN", () => {
   it("first use: SET UP HOME, one review, nothing links until USE THESE; then START AT HOME · B starts HOME B", async () => {
     const gym = await sequence();
     const screen = await render(<TrainScreen />);
-    const setUp = screen.getByRole("button", { name: "SET UP HOME", exact: true });
+    const setUp = screen.getByRole("button", { name: "Set up a home workout", exact: true });
     await expect.element(setUp).toBeVisible();
     const revision = (await getTrainingProgramme()).id;
     await setUp.click();
+    await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
     const review = screen.getByRole("heading", { name: "A → HOME A, B → HOME B, C → HOME C. Use these?" });
     await expect.element(review).toBeVisible();
     await expect.poll(() => document.activeElement === review.element()).toBe(true);
@@ -66,6 +67,7 @@ describe("HOME on TRAIN", () => {
   it("CHANGE lets him pick a different HOME routine per member before USE THESE", async () => {
     await sequence();
     const screen = await render(<TrainScreen />);
+    await screen.getByRole("button", { name: "Set up a home workout", exact: true }).click();
     await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
     await screen.getByRole("button", { name: "Change HOME routines", exact: true }).click();
     const a = screen.getByRole("combobox", { name: "HOME for A" });
@@ -81,8 +83,46 @@ describe("HOME on TRAIN", () => {
     expect(programme.members.map((m) => m.home?.templateId)).toEqual([ids[2], ids[1], ids[0]]);
   });
 
+  it("starts the picked linked HOME form even when another member is next", async () => {
+    const gym = await sequence();
+    const screen = await render(<TrainScreen />);
+    await screen.getByRole("button", { name: "Set up a home workout", exact: true }).click();
+    await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
+    await screen.getByRole("button", { name: "USE THESE", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "START AT HOME · B", exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: "Back to TRAIN" }).click();
+    await screen.getByRole("button", { name: "Workout Gym A", exact: true }).click();
+    await screen.getByRole("button", { name: "Start at home", exact: true }).click();
+    await expect.poll(() => db.workoutSessions.count()).toBe(1);
+    const [started] = await db.workoutSessions.toArray();
+    const homeA = (await db.customWorkoutTemplates.toArray()).find((row) => row.name === "Grayson HOME A")!;
+    expect(started!.templateId).toBe(homeA.id);
+    expect(started!.programmeContext).toMatchObject({ memberKey: "A", parentTemplateId: gym[0]!.id, form: "HOME" });
+  });
+
+  it("routes a changed linked HOME routine to repair before it can start", async () => {
+    await sequence();
+    const screen = await render(<TrainScreen />);
+    await screen.getByRole("button", { name: "Set up a home workout", exact: true }).click();
+    await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
+    await screen.getByRole("button", { name: "USE THESE", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "START AT HOME · B", exact: true })).toBeVisible();
+    await cleanup();
+
+    const twin = (await db.customWorkoutTemplates.toArray()).find((row) => row.name === "Grayson HOME B")!;
+    await db.customWorkoutTemplates.update(twin.id, {
+      exercises: twin.exercises.map((exercise, index) => index === 0 ? { ...exercise, sets: exercise.sets + 1 } : exercise),
+    });
+
+    const restored = await render(<TrainScreen />);
+    await restored.getByRole("button", { name: "Set up a home workout", exact: true }).click();
+    await expect.element(restored.getByRole("region", { name: "Home workouts" })).toBeVisible();
+    expect(await db.workoutSessions.count()).toBe(0);
+  });
+
   it("without a sequence: SET UP HOME, then HOME A, B and C start directly", async () => {
     const screen = await render(<TrainScreen />);
+    await screen.getByRole("button", { name: "Set up a home workout", exact: true }).click();
     await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
     const b = screen.getByRole("button", { name: "Start HOME B at home", exact: true });
     await expect.element(b).toBeVisible();

@@ -33,18 +33,21 @@ describe("CLEANUP-002", () => {
     await completeWorkout(day.id, past.id, "STANDARD", "COMPLETED");
     const session = await startWorkout(day.id, "A", "STANDARD");
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
-    const dialog = screen.getByRole("dialog", { name: "Gym mode" });
-    await dialog.getByRole("spinbutton", { name: "Weight" }).fill("110");
-    await dialog.getByRole("button", { name: "LOG SET 1" }).click();
+    // GRAYSON-TRAIN-LAYOUT-001: the workout opens as Gym Mode; the set logs with DONE SET and shows as a row.
+    const dialog = screen.getByRole("dialog", { name: "Workout" });
+    await dialog.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("110");
+    await dialog.getByRole("button", { name: "DONE SET" }).click();
 
-    await expect.element(dialog.getByText("Last set: Machine Chest Press #1 — 110 × 10")).toBeVisible();
+    await expect.element(dialog.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("110 × 10");
     await expect.element(dialog.getByText("heaviest yet (110 lb)")).toBeVisible();
     expect(document.querySelector(".gym-mode .pr-tag")?.textContent).toBe("PR");
 
-    await dialog.getByRole("button", { name: "UNDO", exact: true }).click();
-    await expect.poll(async () => (await getPerformedSets(session.id)).length).toBe(0);
-    await expect.element(dialog.getByRole("button", { name: "LOG SET 1" })).toBeVisible();
+    // Routine logs stay quiet: removing it is one tap on the row, then REMOVE SET, with its own UNDO after.
+    await dialog.getByRole("button", { name: "Fix set 1" }).click();
+    await dialog.getByRole("button", { name: "REMOVE SET" }).click();
+    await expect.poll(async () => (await getPerformedSets(session.id)).filter((s) => !s.skipped).length).toBe(0);
+    await expect.element(dialog.getByRole("button", { name: "DONE SET" })).toBeVisible();
+    await expect.element(dialog.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toBeVisible();
   });
 
   it("TODAY's own lines sit under the header (finding 3)", async () => {

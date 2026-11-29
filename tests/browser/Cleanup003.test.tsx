@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 import { openCommandPanel } from "./helpers/command";
 import { afterEach, describe, expect, it } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
@@ -41,8 +42,8 @@ describe("CLEANUP-003", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const before = await render(<TrainScreen />);
-    await expect.element(before.getByText("Planning to train today?")).not.toBeVisible();
-    (document.querySelector(".train-planned-work > summary") as HTMLElement).click();
+    expect(before.getByText("Planning to train today?").elements()).toHaveLength(0);
+    await openTrainRow(before, "Planned work");
     await expect.element(before.getByText("Planning to train today?")).toBeVisible();
     cleanup();
 
@@ -51,7 +52,7 @@ describe("CLEANUP-003", () => {
     await completeWorkout(day.id, s.id, "STANDARD", "PARTIAL");
     const after = await render(<TrainScreen />);
     await expect.element(after.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
-    await expect.poll(() => after.getByText("Planning to train today?").elements().length).toBe(0);
+    await expect.poll(() => after.getByRole("button", { name: /^Planned work/ }).elements().length).toBe(0);
   });
 
   it("MORE has one backup row with both EXPORT and SHARE, and no separate ARCHIVE row (finding 12)", async () => {

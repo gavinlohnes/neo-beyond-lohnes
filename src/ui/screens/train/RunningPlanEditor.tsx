@@ -26,6 +26,8 @@ import { describeError } from "../../errorMessage";
 import {
   describeRunningLength,
   describeRunningPosition,
+  describeRunningWeek,
+  RUNNING_FIRST_TIME,
   formatRunningClock,
   RUNNING_KIND_NAME,
   RUNNING_SCREEN_ON,
@@ -84,6 +86,8 @@ export function RunningPlanEditor({ home, onChanged, onClose, onStart, startDisa
   const settings = home.plan.plan;
   return <section className="card running-plan" aria-labelledby={`${id}-title`} data-running-plan>
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Running plan{home.plan.edited ? " · your version" : ""}</h3>
+    <p className="meta">{describeRunningWeek(home.week)}</p>
+    {home.history.length === 0 && <p className="meta">{RUNNING_FIRST_TIME}</p>}
     <p className="meta"><a href={RUNNING_PLAN_SOURCE.url} target="_blank" rel="noreferrer">{RUNNING_PLAN_SOURCE.text}</a></p>
     {saved && <p className="running-saved" role="status">{saved.text}{" "}
       <button type="button" className="btn-secondary running-inline" disabled={busy}

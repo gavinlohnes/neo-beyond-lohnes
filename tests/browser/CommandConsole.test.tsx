@@ -217,6 +217,7 @@ describe("Production Command Console", () => {
     const screen = await render(<App />);
     // Startup continuity still opens TRAIN automatically.
     await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
+    await screen.getByRole("dialog", { name: "Workout", exact: true }).getByRole("button", { name: "EXIT", exact: true }).click();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "RESUME WORKOUT" })).toBeVisible();
     for (const width of [320, 360, 412]) {

@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -49,11 +50,12 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
-    await expect.element(screen.getByRole("button", { name: "Edit workout A" })).toBeVisible();
+    await openTrainRow(screen, "Routines");
+    await expect.element(screen.getByRole("button", { name: "Edit Workout A" })).toBeVisible();
     // The pair this change adds (the card's own START is covered by TRAIN's tests; it fades in).
-    await axeClean("EDIT and ROUTINES", document.querySelector(".train-routine-acts")!);
+    await axeClean("EDIT and ROUTINES", document.querySelector("[data-routine-list]")!);
     await shot("360-card", document.querySelector(".command-surface"));
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await screen.getByRole("button", { name: "Edit Workout A" }).click();
     await expect.element(screen.getByRole("heading", { name: "Edit Workout A" })).toHaveFocus();
     await shot("editor-before", editor());
 
@@ -78,9 +80,9 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toBeVisible();
     await expect.element(screen.getByText("Pec Deck", { exact: true }).first()).toBeVisible();
     await expect.element(screen.getByText("Exercise 1 of 4", { exact: true })).toBeVisible();
-    await screen.getByPlaceholder("lb").first().fill("80");
-    await screen.getByPlaceholder("reps").first().fill("12");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
+    await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("80");
+    await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("12");
+    await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
     await expect.poll(async () => {
       const s = await getActiveWorkoutSession();
       return s?.activeRestEndsAt ? Math.round((Date.parse(s.activeRestEndsAt) - Date.now()) / 1000) : null;
@@ -91,7 +93,8 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
 
   it("UNDO after SAVE puts A back, and RESET TO ORIGINAL brings back the code's A (with UNDO)", async () => {
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await openTrainRow(screen, "Routines");
+    await screen.getByRole("button", { name: "Edit Workout A" }).click();
     await screen.getByRole("button", { name: "Leg Press: sets up" }).click();
     await screen.getByRole("button", { name: "SAVE", exact: true }).click();
     await expect.element(screen.getByRole("status")).toHaveTextContent("Workout A saved.");
@@ -115,7 +118,8 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
   it("ADD EXERCISE lists his own first, adds in three taps, and SWAP takes a library exercise", async () => {
     await createCustomExercise({ name: "Cable Fly", muscleGroup: "Chest", equipment: "Cable", repRangeLow: 12, repRangeHigh: 15 });
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await openTrainRow(screen, "Routines");
+    await screen.getByRole("button", { name: "Edit Workout A" }).click();
     await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
     await expect.element(screen.getByRole("button", { name: /^Cable Fly/ })).toBeVisible();
     const picker = document.querySelector("[data-routine-picker]")!;
@@ -143,7 +147,8 @@ describe("GRAYSON-ROUTINE-EDIT-001 one routine editor", () => {
 
   it("refuses a rep range with the low end above the high end before saving", async () => {
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await openTrainRow(screen, "Routines");
+    await screen.getByRole("button", { name: "Edit Workout A" }).click();
     // The steppers can't cross: at 8–8 "from" up is disabled.
     for (let i = 0; i < 4; i++) await screen.getByRole("button", { name: "Leg Press: reps to down" }).click();
     await expect.element(screen.getByRole("button", { name: "Leg Press: reps from up" })).toBeDisabled();
