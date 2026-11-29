@@ -90,15 +90,15 @@ function EntrySheet({ entry, customs, busy, onClose, onHowTo, onArchive, onTimed
         </div>
         {/* GRAYSON-SET-TYPES-001: his own exercise can be held for time. New routine picks carry it. */}
         {entry.source === "MINE" && <label className="routine-option"><input type="checkbox" checked={entry.mine.measure === "TIME"}
-          aria-label={`${entry.name}: timed`} onChange={(e) => onTimed(entry.mine.id, e.target.checked)} /> Timed</label>}
-        <AddToRoutine entry={entry} />
+          aria-label={`${entry.name}: timed`} disabled={busy} onChange={(e) => onTimed(entry.mine.id, e.target.checked)} /> Timed</label>}
+        <AddToRoutine entry={entry} disabled={busy} />
       </div>
     </LogSheet>
   );
 }
 
 /** ADD TO ROUTINE: the routine editor's own ADD (applyRoutineEdit) and SAVE (saveRoutineEdit). */
-function AddToRoutine({ entry }: { entry: Entry }) {
+function AddToRoutine({ entry, disabled }: { entry: Entry; disabled: boolean }) {
   const [routines, setRoutines] = useState<RoutineView[] | null>(null);
   const [target, setTarget] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -110,10 +110,11 @@ function AddToRoutine({ entry }: { entry: Entry }) {
   }, []);
   if (!routines?.length) return null;
   async function add() {
-    const routine = routines?.find((r) => r.templateId === target);
-    if (!routine || working) return;
+    if (!target || working || disabled) return;
     setWorking(true); setNote(null);
     try {
+      const routine = (await getRoutineViews()).find((row) => row.templateId === target);
+      if (!routine) throw new Error("That routine is no longer available.");
       const choice = choiceOf(entry);
       const exercises = applyRoutineEdit(routine.exercises, { kind: "ADD", exercise: choice });
       await saveRoutineEdit(routine.templateId, { exercises, ...(routine.builtIn ? {} : { name: routine.name ?? routine.label }) });
@@ -129,7 +130,7 @@ function AddToRoutine({ entry }: { entry: Entry }) {
         <select id="library-add-routine" className="input" value={target} disabled={working} onChange={(e) => setTarget(e.target.value)}>
           {routines.map((r) => <option key={r.templateId} value={r.templateId}>{r.label}</option>)}
         </select>
-        <button type="button" className="btn-secondary" disabled={working || !target} onClick={() => void add()}>ADD TO ROUTINE</button>
+        <button type="button" className="btn-secondary" disabled={disabled || working || !target} onClick={() => void add()}>ADD TO ROUTINE</button>
       </div>
       {note && <p className="meta" role="status">{note}</p>}
     </div>
@@ -283,12 +284,13 @@ export function ExerciseLibraryScreen() {
   const openFiltered = openMatches.filter((ex) => inGroup(ex.muscleGroup));
   const openEntries: Entry[] = openFiltered.slice(0, OPEN_SHOWN).map((ex) => ({ source: "OPEN", id: ex.id, name: ex.name, group: ex.muscleGroup, open: ex, detail: describeOpenExercise(ex) }));
   const entries = [...mineEntries, ...libEntries, ...openEntries];
+  const currentSheet = sheet && (entries.find((entry) => entry.id === sheet.id && entry.source === sheet.source) ?? sheet);
 
   return (
     <div className="intent-field library">
       {howTo && <ExerciseHowToSheet exerciseId={howTo.id} name={howTo.name} onClose={() => setHowTo(null)} />}
-      {sheet && <EntrySheet entry={sheet} customs={exercises} busy={busy} onClose={() => setSheet(null)}
-        onHowTo={() => setHowTo({ id: sheet.source === "MINE" ? sheet.mine.libraryExerciseId ?? sheet.mine.id : sheet.id, name: sheet.name })}
+      {currentSheet && <EntrySheet entry={currentSheet} customs={exercises} busy={busy} onClose={() => setSheet(null)}
+        onHowTo={() => setHowTo({ id: currentSheet.source === "MINE" ? currentSheet.mine.libraryExerciseId ?? currentSheet.mine.id : currentSheet.id, name: currentSheet.name })}
         onArchive={(id) => { setSheet(null); void handleArchive(id); }}
         onTimed={(id, timed) => void withBusy(async () => { await updateCustomExercise(id, { measure: timed ? "TIME" : "REPS" }); await refresh(); })}
         onAddMine={(lib) => { setSheet(null); void handleAddFromLibrary(lib); }}

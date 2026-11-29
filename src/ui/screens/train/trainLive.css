@@ -139,7 +139,7 @@
 /* The Next peek at the bottom: tap or swipe up for the exercise list; the button beside it is the same action. */
 .gym-mode__pain { display: flex; justify-content: center; margin-top: 16px; }
 .gym-mode__pain .train-delta__pain { min-height: 48px; color: var(--warning); }
-.gym-mode__foot { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 env(safe-area-inset-bottom, 0px); background: linear-gradient(transparent, var(--bg) 10px); z-index: 1; }
+.gym-mode__foot { flex: none; padding: 10px 0 env(safe-area-inset-bottom, 0px); background: linear-gradient(transparent, var(--bg) 10px); z-index: 1; }
 .gym-mode__peek { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 8px; width: 100%; min-height: 52px;
   padding: 4px 14px 8px; background: var(--bf-s1); border: 1px solid var(--bf-line); color: var(--text-1); font: inherit; font-size: 16px; text-align: left;
   cursor: pointer; touch-action: none;
@@ -174,3 +174,7 @@
    fade-in) the workout would be sized to TRAIN's screen, not the phone. The workout is TRAIN's whole screen, so those
    entrances don't transform while it is open. */
 #workspace-TRAIN.tab-enter:has(.gym-mode), .train-operator.fade-in:has(.gym-mode) { animation: none; }
+
+/* The workout's content scrolls inside it and the foot sits below, never over DONE SET or PAIN (from Codex's #767). */
+.gym-mode:has(.gym-mode__content) { overflow: hidden; }
+.gym-mode__content { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }

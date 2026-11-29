@@ -100,8 +100,8 @@ describe("stretching on TRAIN", () => {
 
   it("edit a routine's hold and RESET it; every routine starts from the list in two taps", async () => {
     const screen = await render(<TrainScreen />);
+    // The row opens the routine list directly (GRAYSON-TRAIN-LAYOUT-001).
     await openTrainRow(screen, "Stretch routines");
-    await screen.getByText("STRETCH ROUTINES", { exact: true }).click();
     await screen.getByRole("button", { name: "Edit After shift", exact: true }).click();
     await screen.getByRole("combobox", { name: "Hold for Neck side stretch" }).selectOptions("45");
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/edit-360.png`, element: panel()! });

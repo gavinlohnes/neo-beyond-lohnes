@@ -64,7 +64,7 @@ export interface GymModeProps {
   /** Sheets that open over the workout (the list, the exercise sheet, a fix). */
   overlays?: React.ReactNode;
   /** TRAIN focuses the exercise's name after a swap, an add or a jump. */
-  headingRef?: React.Ref<HTMLHeadingElement>;
+  headingRef?: React.RefObject<HTMLHeadingElement | null>;
 }
 
 type WakeLockSentinelLike = { release: () => Promise<void> };
@@ -96,15 +96,34 @@ export function GymMode(props: GymModeProps) {
   // GYM-POLISH-001: focus moves into the workout on open; Escape goes back to TRAIN's list (a sheet open over it
   // takes Escape first: native dialogs close themselves and stop it there).
   const dialogRef = useRef<HTMLDivElement>(null);
-  const { onExit } = props;
+  // The workout is a modal: Tab stays inside it (the tabs beneath are covered). Focus lands on the exercise's name.
+  // Adapted from Codex's #767.
+  const exitRef = useRef(props.onExit);
+  exitRef.current = props.onExit;
+  const headingRef = props.headingRef;
   useEffect(() => {
-    dialogRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) onExit();
+    const frame = requestAnimationFrame(() => {
+      const dialog = dialogRef.current;
+      if (dialog && !dialog.contains(document.activeElement)) (headingRef?.current ?? dialog).focus({ preventScroll: true });
+    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      const dialog = dialogRef.current;
+      if (!dialog?.getClientRects().length || dialog.closest("[hidden], [inert]")) return;
+      if (event.key === "Escape") { exitRef.current(); return; }
+      if (event.key !== "Tab") return;
+      const controls = [...dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]',
+      )].filter((element) => element.getClientRects().length && !element.closest("[hidden], [inert]"));
+      const first = controls[0], last = controls.at(-1), current = document.activeElement;
+      if (!dialog.contains(current) || (event.shiftKey ? current === first : current === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onExit]);
+    return () => { cancelAnimationFrame(frame); document.removeEventListener("keydown", onKey); };
+  }, [headingRef]);
 
   // The Next peek opens the list by a swipe up as well as a tap (the visible EXERCISES button is the same action).
   const swipe = useRef<{ y: number; id: number } | null>(null);
@@ -120,6 +139,8 @@ export function GymMode(props: GymModeProps) {
 
   return (
     <div ref={dialogRef} tabIndex={-1} className="bf gym-mode" role="dialog" aria-modal="true" aria-label="Workout" data-gym-mode>
+      {/* The content scrolls on its own, so the Next peek below never covers it. */}
+      <div className="gym-mode__content">
       <div className="gym-mode__top">
         <div className="gym-mode__where">
           <p className="gym-mode__routine">{props.routineTitle}</p>
@@ -206,6 +227,7 @@ export function GymMode(props: GymModeProps) {
       {props.rest}
 
       {props.pain && <div className="gym-mode__pain">{props.pain}</div>}
+      </div>
       <div className="gym-mode__foot">
         <button type="button" className="gym-mode__peek"
           onPointerDown={(e) => { swipe.current = { y: e.clientY, id: e.pointerId }; }}

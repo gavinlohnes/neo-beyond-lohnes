@@ -87,7 +87,7 @@ it("shows TRAIN's numbers from its own records, each opening its existing detail
   expect(document.querySelectorAll(".train-home button")).toHaveLength(0);
   // LAST SESSION: Friday's workout A; THIS WEEK: Wednesday and Friday, five sets; NEWEST RECORD: 145 × 8.
   expect(detail("History")).toBe("A · Fri");
-  expect(detail("Progress")).toBe("5 sets this week");
+  expect(detail("Progress")).toBe("5 strength sets this week");
   expect(detail("Records")).toBe("Machine Chest Press 145 × 8");
   // START WORKOUT stays on the first phone screen, above the navigation.
   for (const a of document.getAnimations()) a.finish();
@@ -146,7 +146,7 @@ it("review of #516: a week with no workouts says so in words, never a bare 0 (DE
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
   await expect.element(screen.getByRole("navigation", { name: "Training" })).toBeVisible();
-  await expect.poll(() => detail("Progress")).toBe("None this week");
+  await expect.poll(() => detail("Progress")).toBe("No strength sets this week");
   expect(detail("Progress")).not.toMatch(/\b0 (sets?|sessions?)\b/);
   expect(detail("History")).toMatch(/^A · /);
 });

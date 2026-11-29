@@ -10,6 +10,7 @@ import { db } from "../../src/persistence/db";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import type { CheckInValues } from "../../src/ui/screens/today/checkInFields";
 import { holdToConfirm } from "./helpers/hold";
+import { openExerciseSheet } from "./helpers/trainLayout";
 
 /**
  * GRAYSON-TRAIN-LAYOUT-001: TRAIN in three clean moments. Before (A · B · C and one red START, "Or start" under it,
@@ -281,6 +282,27 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await expect.element(list.getByText(/won't count as a completed workout/)).toBeVisible();
     await list.getByRole("button", { name: "STOP WORKOUT" }).last().click();
     await expect.poll(async () => (await getActiveWorkoutSession()) ?? null).toBeNull();
+  });
+
+  it("Tab stays inside the workout, and the ⋯ sheet offers a drop after each logged set", async () => {
+    await seedHistory();
+    const screen = await render(<TrainScreen />);
+    await startA(screen);
+    await expect.poll(() => document.activeElement?.classList.contains("gym-mode__name")).toBe(true);
+    for (let i = 0; i < 40; i++) {
+      await userEvent.keyboard("{Tab}");
+      expect(document.activeElement?.closest(".gym-mode"), `Tab ${i + 1}`).not.toBeNull();
+    }
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(document.activeElement?.closest(".gym-mode")).not.toBeNull();
+    await screen.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toBeVisible();
+    await screen.getByRole("button", { name: "SKIP REST" }).click();
+    await screen.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toBeVisible();
+    const sheet = await openExerciseSheet(screen, "Machine Chest Press");
+    await expect.element(sheet.getByRole("button", { name: "Add a drop set after set 1" })).toBeVisible();
+    await expect.element(sheet.getByRole("button", { name: "Add a drop set after set 2" })).toBeVisible();
   });
 
   it("PAIN OR SOMETHING WRONG stays one tap away and still stops the movement", async () => {

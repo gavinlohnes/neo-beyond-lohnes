@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { getHomeStart, type HomeStart } from "../../../application/homeStart";
+import { getProgrammeView } from "../../../application/trainingProgrammeQueries";
 import { getHomeTwinView } from "../../../application/homeTwin";
 import { getStretchSuggestion, type StretchSuggestion } from "../../../application/stretchRoutines";
 import { startStretchSession } from "../../../application/stretchSession";
-import type { WorkoutSession } from "../../../domain/common/types";
 import { stretchRoutineSeconds } from "../../../domain/workout/stretchLibrary";
+import type { WorkoutSession } from "../../../domain/common/types";
 import { sendStretchStart } from "./StretchPlayer";
 
 /**
  * GRAYSON-TRAIN-LAYOUT-001: "Or start:" under START, one row of small neutral buttons. Each starts in one tap through
  * the start it always used, and none is red (START above is the screen's one red):
- * - HOME: the picked routine's home twin (X4). The sequence's next member starts its linked HOME form with the same
+ * - HOME: the picked routine's home twin (X4). A sequence member starts its linked HOME form with the same
  *   programme context HomeStartChoice sends. With no twin yet, HOME opens the HOME setup, one tap deeper.
  * - RUN: the next planned run (RunningPanel's own START RUN).
  * - STRETCH: the routine that fits the hour (the same start as the stretch panel); with none, the stretch routines.
@@ -29,7 +29,7 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
   onOpenStretch: () => void;
   onStretchStarted: () => void | Promise<void>;
 }) {
-  const [home, setHome] = useState<{ start: HomeStart | null; twin: { templateId: string } | null } | null>(null);
+  const [home, setHome] = useState<{ pickedTemplateId: string; templateId: string | null; context?: WorkoutSession["programmeContext"] } | null>(null);
   const [stretch, setStretch] = useState<StretchSuggestion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -37,21 +37,33 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
 
   useEffect(() => {
     let live = true;
-    void Promise.all([getHomeStart().catch(() => null), pickedTemplateId ? getHomeTwinView(pickedTemplateId).catch(() => null) : Promise.resolve(null)])
-      .then(([start, view]) => { if (live) setHome({ start, twin: view?.twin ?? null }); });
+    void Promise.all([getProgrammeView(), getHomeTwinView(pickedTemplateId)]).then(([view, twinView]) => {
+      if (!live) return;
+      const member = view.sequence?.members.find((item) => item.templateId === pickedTemplateId);
+      const link = member?.home;
+      if (view.sequence?.status === "READY" && view.revision.id && member && !member.issue && link && !link.issue) {
+        setHome({ pickedTemplateId, templateId: link.templateId, context: {
+          programmeRevisionId: view.revision.id, memberKey: member.key, parentTemplateId: member.templateId, form: "HOME",
+        } });
+      } else {
+        const twin = twinView?.twin;
+        setHome({ pickedTemplateId, templateId: twin && !twin.linked && !link ? twin.templateId : null });
+      }
+    }, () => { if (live) setHome({ pickedTemplateId, templateId: null }); });
     void getStretchSuggestion().then((v) => { if (live) setStretch(v); }, () => { if (live) setStretch(null); });
     return () => { live = false; };
   }, [pickedTemplateId, refreshKey]);
 
   const disabled = busy || working || startDisabled;
 
+  const pickedHome = home?.pickedTemplateId === pickedTemplateId ? home : null;
+
   function startHome() {
-    const linked = home?.start?.kind === "LINKED" && home.start.parentTemplateId === pickedTemplateId ? home.start : null;
-    if (linked) {
-      onStartTemplate(linked.templateId, { programmeRevisionId: linked.revisionId, memberKey: linked.key, parentTemplateId: linked.parentTemplateId, form: "HOME" });
+    if (!pickedHome || disabled) return;
+    if (pickedHome.templateId) {
+      onStartTemplate(pickedHome.templateId, pickedHome.context);
       return;
     }
-    if (home?.twin) { onStartTemplate(home.twin.templateId); return; }
     onOpenHome();
   }
 
@@ -68,13 +80,12 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
     } finally { writing.current = false; setWorking(false); }
   }
 
-  const homeReady = Boolean((home?.start?.kind === "LINKED" && home.start.parentTemplateId === pickedTemplateId) || home?.twin);
   return (
     <div className="train-start-row" role="group" aria-label="Or start">
       <p className="train-start-row__label" aria-hidden="true">Or start:</p>
       <div className="train-start-row__acts">
-        <button type="button" className="btn-secondary" disabled={disabled || home === null}
-          aria-label={homeReady ? "Start at home" : "Set up a home workout"} onClick={startHome}>HOME</button>
+        <button type="button" className="btn-secondary" disabled={disabled || pickedHome === null}
+          aria-label={pickedHome?.templateId ? "Start at home" : "Set up a home workout"} onClick={startHome}>HOME</button>
         {run && <button type="button" className="btn-secondary" disabled={disabled || !run.canStart} aria-label="Start the next run" onClick={run.onStart}>RUN</button>}
         <button type="button" className="btn-secondary" disabled={stretch ? disabled : busy}
           aria-label={stretch ? `Stretch: start ${stretch.routine.name}` : "Stretch routines"} onClick={() => void startStretch()}>STRETCH</button>

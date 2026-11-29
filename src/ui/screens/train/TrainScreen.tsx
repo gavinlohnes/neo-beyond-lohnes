@@ -728,7 +728,7 @@ export function TrainScreen({
       );
       if (receipt.changed) acknowledge("MEDIUM");
       // GRAYSON-TRAIN-LAYOUT-001: a started (or resumed) workout opens full screen, over whichever list view started it.
-      setLiveOpen(true); setLiveSheet(null);
+      setLiveOpen(true); setLiveSheet(null); setRoutinesOpen(null);
       setRoutinesOpen(null); setWeekOpen(false); setLibraryOpen(false); setTrainPanelState(null);
       setSession(started);
       // startWorkout is deliberately idempotent across the whole app: a
@@ -1303,6 +1303,8 @@ export function TrainScreen({
    * based on it; removing it also ends the rest it started, as UNDO did (the input is then ready for that set again).
    */
   async function afterLiveFix(fixed: PerformedSet) {
+    // A fixed set makes Delta's proposal for that exercise stale (from Codex's #767).
+    setProposal((previous) => previous?.exerciseId === fixed.exerciseId ? null : previous);
     const wasNewest = [...sets].sort(compareSetOrder).at(-1)?.id === fixed.id;
     // GRAYSON-TRAIN-GUIDED-001 (review on #627): a proposal never outlives the set it was based on.
     if (wasNewest && proposal?.exerciseId === fixed.exerciseId) { setProposal(null); setProposalWhy(false); }
@@ -1636,7 +1638,10 @@ export function TrainScreen({
           onClose={() => { setRoutinesOpen(null); returnToList(); }} />
         {routinesOpen.templateId === null && programmePanel}
       </>}
-      {!completionSummary && !routinesOpen && libraryOpen && <TrainLibrary onClose={() => { setLibraryOpen(false); returnToList(); }} />}
+      {!completionSummary && !routinesOpen && libraryOpen && <TrainLibrary onClose={() => {
+        // ADD TO ROUTINE may have changed a routine: re-read so the start card and Routines show it.
+        setLibraryOpen(false); returnToList(); setProgrammeRefreshKey((value) => value + 1); void refresh(true);
+      }} />}
       {/* GRAYSON-WEEK-PLAN-001. */}
       {!session && !completionSummary && !routinesOpen && !libraryOpen && weekOpen && (
         <WeekPlan onChanged={async () => { setProgrammeRefreshKey((value) => value + 1); await refresh(false); }} onClose={() => { setWeekOpen(false); returnToList(); }} />
@@ -1798,7 +1803,7 @@ export function TrainScreen({
             // VISUAL-FOUNDATION-002's numbers, as each row's short detail; an empty week says so in words (DENSITY-001).
             { label: "History", detail: lastStrengthSession ? `${templateLabel(lastStrengthSession.templateId, customTemplates)}${lastStrengthSession.startedAt ? ` · ${new Date(lastStrengthSession.startedAt).toLocaleDateString("en-US", { weekday: "short" })}` : ""}` : trainHome ? "None yet" : null, onOpen: () => openTrainView("HISTORY") },
             { label: "Records", detail: trainHome?.newestRecord ? `${trainHome.newestRecord.exerciseName} ${trainHome.newestRecord.record.weight} × ${trainHome.newestRecord.record.reps}` : trainHome ? "None yet" : null, onOpen: () => openTrainView("RECORDS") },
-            { label: "Progress", detail: !trainHome?.anyTraining ? null : (trainHome.weeks?.at(-1)?.sessions ?? 0) > 0 ? `${trainHome.weeks!.at(-1)!.sets} ${trainHome.weeks!.at(-1)!.sets === 1 ? "set" : "sets"} this week` : "None this week", onOpen: () => openTrainView("PROGRESS") },
+            { label: "Progress", detail: !trainHome?.anyTraining ? null : (trainHome.weeks?.at(-1)?.sessions ?? 0) > 0 ? `${trainHome.weeks!.at(-1)!.sets} strength ${trainHome.weeks!.at(-1)!.sets === 1 ? "set" : "sets"} this week` : "No strength sets this week", onOpen: () => openTrainView("PROGRESS") },
           ] },
           { label: "LEARN", rows: [
             { label: "Library", onOpen: () => { rememberListRow(); setLibraryOpen(true); } },
@@ -1888,7 +1893,8 @@ export function TrainScreen({
         const next = activeExercises[currentExerciseIndex + 1];
         const routine = `WORKOUT ${templateLabel(session.templateId, customTemplates)}${session.programmeContext?.form ? (templateLabel(session.templateId, customTemplates).toUpperCase().includes(session.programmeContext.form) ? "" : ` · ${session.programmeContext.form}`) : session.sessionType === "STANDARD" ? "" : ` · ${session.sessionType}`}`;
         const prev = activeExercises[currentExerciseIndex - 1];
-        const lastLogged = [...sets].filter((s) => s.exerciseId === ex.exerciseId && s.setKind !== "WARMUP" && s.setKind !== "DROP" && !s.skipped && s.durationSec === undefined).sort(compareSetOrder).at(-1);
+        // Every logged working set can take its own drop, as each logged row's ADD DROP did (from Codex's #767).
+        const dropParents = sets.filter((s) => s.exerciseId === ex.exerciseId && isWorkingSet(s) && s.setKind !== "DROP" && s.durationSec === undefined).sort(compareSetOrder);
         const finish = (
           <div className="live-finish" role="group" aria-label="Finish">
             {sets.some(isWorkingSet) && !allExercisesComplete && <p className="meta">{describePartialAdvancement(session.sessionType as SessionType)}</p>}
@@ -2027,9 +2033,10 @@ export function TrainScreen({
                     <button type="button" className="btn-secondary" disabled={busy} hidden={display.setKind === "WARMUP"}
                       onClick={() => void handleSkipSet(ex.exerciseId, n).then((skipped) => { if (skipped) setLiveSheet(null); })}>SKIP SET {n}</button>
                   </>}
-                  {/* GRAYSON-SET-TYPES-001: one tap adds a lighter drop set straight after the last logged one, no rest. */}
-                  {lastLogged && <button type="button" className="btn-secondary" aria-label={`Add a drop set after set ${lastLogged.setNumber}`} disabled={busy}
-                    onClick={() => { setLiveSheet(null); void handleAddDrop(lastLogged, ex.incrementLbs); }}>ADD DROP AFTER SET {lastLogged.setNumber}</button>}
+                  {/* GRAYSON-SET-TYPES-001: one tap adds a lighter drop set straight after a logged set, no rest. */}
+                  {dropParents.map((parent) => <button key={parent.id} type="button" className="btn-secondary"
+                    aria-label={`Add a drop set after set ${parent.setNumber}`} disabled={busy}
+                    onClick={() => { setLiveSheet(null); void handleAddDrop(parent, ex.incrementLbs); }}>ADD DROP AFTER SET {parent.setNumber}</button>)}
                   {/* GRAYSON-WORKOUT-CHANGES-001: SWAP; the free-text substitute and FIND BY MUSCLE below it. */}
                   {changeSheet?.kind === "SWAP" && changeSheet.exerciseId === ex.exerciseId
                     ? <SwapSheet sessionId={session.id} exercise={ex} today={activeExercises} onChanged={async (id) => { setLiveSheet(null); await afterWorkoutChange(id); }} onClose={() => setChangeSheet(null)} />
