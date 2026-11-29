@@ -47,7 +47,8 @@ it("TRAIN suggests the same reduced session and says why, with standard still a 
   await page.viewport(390, 900);
   await seed([310, 290]);
   const screen = await render(<TrainScreen />);
-  await screen.getByText("Why this suggestion", { exact: true }).click();
+  // GRAYSON-TRAIN-LAYOUT-001: the why is one row of TRAIN's list away (Variant and why).
+  await screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Variant and why/ }).click();
   await expect.element(screen.getByText(/^Capacity is GREEN, but your last two main sleeps were below your usual range/)).toBeVisible();
 });
 

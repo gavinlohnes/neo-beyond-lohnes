@@ -48,6 +48,12 @@ async function beforeTheEdge(read: () => string | undefined, pattern: RegExp | s
   if (typeof pattern === "string") expect(read()).toBe(pattern); else expect(read()).toMatch(pattern);
 }
 
+/** GRAYSON-TRAIN-LAYOUT-001: a workout in use is full screen; EXIT reaches the tabs (nothing lost). */
+async function exitWorkout(screen: Awaited<ReturnType<typeof render>>) {
+  const exit = screen.getByRole("button", { name: "EXIT", exact: true });
+  if (exit.elements().length) await exit.click();
+}
+
 async function openCapture(screen: Awaited<ReturnType<typeof render>>) {
   await screen.getByRole("button", { name: "Open LOG", exact: true }).click();
   await screen.getByRole("dialog", { name: "LOG" }).getByRole("button", { name: /^Note/i }).click();
@@ -61,6 +67,7 @@ describe("16:30 mode pin expiry", () => {
     const screen = await render(<App />);
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("85");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("9");
+    await exitWorkout(screen);
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await beforeTheEdge(source, /(^| · )Pinned · /);
     await beforeTheEdge(suit, "OFF");
@@ -83,6 +90,7 @@ describe("16:30 mode pin expiry", () => {
     expect(screen.getByRole("main").elements()).toHaveLength(1);
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
+    await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toHaveValue(85);
     const reps = screen.getByRole("spinbutton", { name: "Set 1 repetitions" });
     if (document.activeElement === reps.element()) { await expect.element(reps).toHaveAttribute("placeholder", "9"); (reps.element() as HTMLInputElement).blur(); }
@@ -114,6 +122,7 @@ describe("16:30 mode pin expiry", () => {
   for (const event of ["visibilitychange", "pageshow"]) it(`re-reads an expired pin on ${event} resume without discarding Capture input`, async () => {
     const { day } = await runningWorkout();
     const screen = await render(<App />);
+    await exitWorkout(screen);
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await expect.poll(source).toMatch(/(^| · )Pinned · /);
     await openCapture(screen);

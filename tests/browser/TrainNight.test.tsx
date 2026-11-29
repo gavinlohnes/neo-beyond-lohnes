@@ -44,7 +44,8 @@ for (const width of [320, 360, 412]) {
 it("no window, no line: TRAIN says nothing about a window it doesn't have", async () => {
   plan.value = { ...base, trainWindow: null };
   const train = await render(<TrainScreen />);
-  await expect.element(train.getByText("Prepare your workout. You choose the session.")).toBeVisible();
+  // GRAYSON-TRAIN-LAYOUT-001: TRAIN's one line (the date and day) shows, and no window line with it.
+  await expect.element(train.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
   expect(document.querySelector("[data-train-window]")).toBeNull();
 });
 
