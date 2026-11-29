@@ -35,7 +35,10 @@ it("Gym preserves warm-up and effort drafts through remount and finishes honestl
   await screen.getByRole("radio", { name: "Working", exact: true }).click();
   await screen.getByRole("combobox", { name: "How many reps left? (optional)", exact: true }).selectOptions("0");
   await closeSheet(screen);
-  await screen.getByLabelText("Set 1 weight in pounds").fill("95");
+  const weight = screen.getByLabelText("Set 1 weight in pounds");
+  (weight.element() as HTMLInputElement).focus();
+  await expect.element(weight).toHaveValue(null);
+  await weight.fill("95");
   await screen.getByLabelText("Set 1 repetitions").fill("10");
   await cleanup();
   const resumed = await render(<TrainScreen />);

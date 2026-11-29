@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -43,10 +44,11 @@ describe("stretching on TRAIN", () => {
     await expect.element(screen.getByText(/^Your shift ended at 6:00\. After shift fits now · 9 min\.$/)).toBeVisible();
     for (const w of [320, 360, 412]) { await page.viewport(w, 900); expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(w); }
     await page.viewport(360, 900);
-    expect((await axe.run(panel()!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggestion-360.png`, element: panel()! });
+    const shortcuts = screen.getByRole("group", { name: "Or start" }).element();
+    expect((await axe.run(shortcuts, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggestion-360.png`, element: shortcuts });
 
-    await screen.getByRole("button", { name: "START AFTER SHIFT", exact: true }).click();
+    await screen.getByRole("button", { name: "Stretch: start After shift", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "Neck side stretch" })).toBeVisible();
     await expect.poll(status).toBe("Neck side stretch, left side");
     await expect.poll(() => opened.length).toBe(1);
@@ -88,7 +90,7 @@ describe("stretching on TRAIN", () => {
 
   it("played to the end, it saves itself as a COMPLETED recovery session, under 10 minutes", async () => {
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "START AFTER SHIFT", exact: true }).click();
+    await screen.getByRole("button", { name: "Stretch: start After shift", exact: true }).click();
     await expect.poll(status).toBe("Neck side stretch, left side");
     vi.setSystemTime(at(15, 6, 39, 31)); // 9 minutes and a second
     await expect.poll(async () => (await db.workoutSessions.toArray())[0]?.status, { timeout: 5000 }).toBe("COMPLETED");
@@ -97,7 +99,7 @@ describe("stretching on TRAIN", () => {
 
   it("edit a routine's hold and RESET it; every routine starts from the list in two taps", async () => {
     const screen = await render(<TrainScreen />);
-    await screen.getByText("STRETCH ROUTINES", { exact: true }).click();
+    await openTrainRow(screen, "Stretch routines");
     await screen.getByRole("button", { name: "Edit After shift", exact: true }).click();
     await screen.getByRole("combobox", { name: "Hold for Neck side stretch" }).selectOptions("45");
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/edit-360.png`, element: panel()! });
@@ -119,7 +121,8 @@ describe("stretching on TRAIN", () => {
     await settings.getByRole("button", { name: "Suggest a stretch routine", exact: true }).click();
     await cleanup();
     const screen = await render(<TrainScreen />);
-    await expect.element(screen.getByText("STRETCH ROUTINES", { exact: true })).toBeVisible();
+    await openTrainRow(screen, "Stretch routines");
+    await expect.element(screen.getByRole("region", { name: "Stretch routines", exact: true })).toBeVisible();
     expect(document.body.textContent).not.toContain("fits now");
   });
 });

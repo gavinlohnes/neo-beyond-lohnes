@@ -100,7 +100,12 @@ export function GymMode(props: GymModeProps) {
   exitRef.current = props.onExit;
   const headingRef = props.headingRef;
   useEffect(() => {
-    const frame = requestAnimationFrame(() => (headingRef?.current ?? dialogRef.current)?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => {
+      const dialog = dialogRef.current;
+      if (dialog && !dialog.contains(document.activeElement)) {
+        (headingRef?.current ?? dialog).focus({ preventScroll: true });
+      }
+    });
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
       const dialog = dialogRef.current;

@@ -148,6 +148,7 @@
 /* GRAYSON-TRAIN-LAYOUT-001: one end card, calm. */
 .train-end { display: grid; gap: 14px; padding: var(--space-5, 20px) 0; margin-bottom: var(--space-5, 20px); }
 .train-end > * { margin: 0; }
+.train-end .train-keep-changes > .card-body { color: var(--text-1); }
 .train-end__title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 24px; }
 .train-end__title:focus { outline: none; }
 .train-end__title:focus-visible { outline: 2px solid var(--focus, var(--text-1)); outline-offset: 2px; }
