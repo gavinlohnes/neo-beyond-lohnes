@@ -1,3 +1,4 @@
+import { closeSheet, openExerciseSheet } from "./helpers/trainLayout";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -38,6 +39,7 @@ it("TODAY opens the canonical note in one tap, focuses it, keeps a closed draft 
 it("TODAY resume lands on the next working set with defaults/rest intact and no write", async () => {
   const session = await workout(); const before = await db.workoutSessions.get(session.id);
   const screen = await render(<App />);
+  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
   await expect.poll(() => document.activeElement?.textContent).toBe("Machine Chest Press");
@@ -47,30 +49,28 @@ it("TODAY resume lands on the next working set with defaults/rest intact and no 
   await expect.element(screen.getByRole("spinbutton", { name: "Set 2 repetitions" })).toHaveValue(8);
   expect(await getPerformedSets(session.id)).toHaveLength(1);
   expect((await db.workoutSessions.get(session.id))?.activeRestEndsAt).toBe(before?.activeRestEndsAt);
-  const log = screen.getByRole("button", { name: "LOG", exact: true }).element();
-  await expect.poll(() => log.getBoundingClientRect().bottom).toBeLessThanOrEqual(document.querySelector(".shell-nav")!.getBoundingClientRect().top);
-  const optional = screen.getByRole("group", { name: "Set type", exact: true }).element();
-  expect(log.getBoundingClientRect().top).toBeLessThan(optional.getBoundingClientRect().top);
-  expect(log.closest(".command-surface")?.querySelectorAll(".btn-primary")).toHaveLength(1);
-  const repeat = screen.getByRole("button", { name: "SET 2: SAME AS LAST TIME — 100 lb x 8", exact: true });
-  expect(repeat.element().classList.contains("btn-secondary")).toBe(true);
-  await repeat.click();
+  const log = screen.getByRole("button", { name: "DONE SET", exact: true });
+  await expect.element(log).toBeVisible();
+  expect(log.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+  expect(log.element().closest(".gym-mode")?.querySelectorAll(".btn-primary")).toHaveLength(1);
+  expect(screen.getByRole("group", { name: "Set type", exact: true }).elements()).toHaveLength(0);
+  await log.click();
   await expect.poll(async () => (await getPerformedSets(session.id)).length).toBe(2);
 });
-it("Gym's explicit LOG precedes optional set controls, while warm-up and effort remain available", async () => {
+it("Gym keeps DONE SET primary while warm-up and effort remain available", async () => {
   const session = await workout(); const screen = await render(<TrainScreen />);
-  await screen.getByRole("button", { name: "GYM MODE", exact: true }).click();
-  const gym = screen.getByRole("dialog", { name: "Gym mode", exact: true });
-  const log = gym.getByRole("button", { name: "LOG SET 2", exact: true }).element();
-  // GRAYSON-SET-TYPES-001: the set type is four one-tap chips now (was a select).
-  const options = gym.getByRole("group", { name: "Set type", exact: true });
-  expect(log.getBoundingClientRect().top).toBeLessThan(options.element().getBoundingClientRect().top);
-  await gym.getByRole("radio", { name: "Warm-up", exact: true }).click();
-  await expect.element(gym.getByRole("button", { name: "LOG WARM-UP", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "DONE SET", exact: true })).toBeVisible();
+  expect(screen.getByRole("group", { name: "Set type", exact: true }).elements()).toHaveLength(0);
+  await openExerciseSheet(screen, "Machine Chest Press");
+  await screen.getByRole("radio", { name: "Warm-up", exact: true }).click();
+  await closeSheet(screen);
+  await expect.element(screen.getByRole("button", { name: "LOG WARM-UP", exact: true })).toBeVisible();
   expect(await getPerformedSets(session.id)).toHaveLength(1);
-  await gym.getByRole("radio", { name: "Working", exact: true }).click();
-  await gym.getByRole("combobox", { name: "How many reps left? (optional)", exact: true }).selectOptions("0");
-  await gym.getByRole("button", { name: "LOG SET 2", exact: true }).click();
+  await openExerciseSheet(screen, "Machine Chest Press");
+  await screen.getByRole("radio", { name: "Working", exact: true }).click();
+  await screen.getByRole("combobox", { name: "How many reps left? (optional)", exact: true }).selectOptions("0");
+  await closeSheet(screen);
+  await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
   await expect.poll(async () => (await getPerformedSets(session.id)).find((s) => s.setNumber === 2)?.repsInReserve).toBe(0);
 });
 it.each([320, 375, 768])("Note shortcut fits %spx and keeps accessible labels and touch size", async (width) => {

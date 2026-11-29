@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
@@ -23,7 +24,10 @@ const tab = async (screen: Screen, name: "TODAY" | "TRAIN" | "DATA" | "MORE") =>
   if (close.elements().length) await close.click();
   await screen.getByRole("button", { name, exact: true }).click();
 };
-const choice = (screen: Screen, text: string) => screen.getByText(text, { exact: true });
+async function expectChoice(screen: Screen, routine: string, variant = "STANDARD") {
+  await expect.element(screen.getByRole("button", { name: `Workout ${routine}`, exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect.element(screen.getByRole("button", { name: new RegExp(`^Variant and why.*${variant}$`, "i") })).toBeVisible();
+}
 
 beforeEach(async () => {
   await page.viewport(360, 800);
@@ -42,14 +46,13 @@ describe("R1 — retained TRAIN follows the current suggestion", () => {
     const day = await startDay();
     const screen = await render(<App />);
     await tab(screen, "TRAIN");
-    await expect.element(screen.getByText("DEFAULT WORKOUT", { exact: true })).toBeVisible();
-    await expect.element(choice(screen, "WORKOUT A")).toBeVisible();
+    await expect.element(screen.getByText("Check in for a suggested session.")).toBeVisible();
+    await expectChoice(screen, "A");
 
     await tab(screen, "TODAY");
     await submitCheckIn(day.id, YELLOW);
     await tab(screen, "TRAIN");
-    await expect.element(screen.getByText("SUGGESTED WORKOUT", { exact: true })).toBeVisible();
-    await expect.element(choice(screen, "WORKOUT A · REDUCED")).toBeVisible();
+    await expectChoice(screen, "A", "REDUCED");
     expect(await db.workoutSessions.count()).toBe(0);
   });
 
@@ -58,11 +61,11 @@ describe("R1 — retained TRAIN follows the current suggestion", () => {
     await submitCheckIn(day.id, YELLOW);
     const screen = await render(<App />);
     await tab(screen, "TRAIN");
-    await expect.element(choice(screen, "WORKOUT A · REDUCED")).toBeVisible();
+    await expectChoice(screen, "A", "REDUCED");
     await tab(screen, "DATA");
     await submitCheckIn(day.id, GREEN);
     await tab(screen, "TRAIN");
-    await expect.element(choice(screen, "WORKOUT A")).toBeVisible();
+    await expectChoice(screen, "A");
   });
 
   it("an explicit variant and template choice survives a tab round trip and a new check-in", async () => {
@@ -70,17 +73,18 @@ describe("R1 — retained TRAIN follows the current suggestion", () => {
     await submitCheckIn(day.id, YELLOW);
     const screen = await render(<App />);
     await tab(screen, "TRAIN");
-    await expect.element(choice(screen, "WORKOUT A · REDUCED")).toBeVisible();
-    await screen.getByRole("button", { name: "CHANGE", exact: true }).click();
-    await screen.getByRole("button", { name: "B", exact: true }).click();
+    await expectChoice(screen, "A", "REDUCED");
+    await screen.getByRole("button", { name: "Workout B", exact: true }).click();
+    await openTrainRow(screen, "Variant and why");
     await screen.getByRole("button", { name: "STANDARD", exact: true }).click();
-    await expect.element(choice(screen, "WORKOUT B")).toBeVisible();
+    await screen.getByRole("button", { name: "Back to TRAIN", exact: true }).click();
+    await expectChoice(screen, "B");
 
     await tab(screen, "TODAY");
     await submitCheckIn(day.id, GREEN);
     await submitCheckIn(day.id, YELLOW);
     await tab(screen, "TRAIN");
-    await expect.element(choice(screen, "WORKOUT B")).toBeVisible();
+    await expectChoice(screen, "B");
   });
 });
 

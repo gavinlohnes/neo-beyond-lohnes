@@ -1,3 +1,4 @@
+import { closeSheet, openExerciseList, openExerciseSheet } from "./helpers/trainLayout";
 import { afterEach, expect, it, vi } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -17,39 +18,44 @@ async function start() {
   return { session, screen: await render(<TrainScreen />) };
 }
 
-it("normal and Gym share warm-up/effort drafts, survive remount, undo and finish honestly", async () => {
+it("Gym preserves warm-up and effort drafts through remount and finishes honestly", async () => {
   const { session, screen } = await start();
+  await openExerciseSheet(screen, "Machine Chest Press");
   await screen.getByRole("radio", { name: "Warm-up", exact: true }).click();
+  await closeSheet(screen);
   await screen.getByLabelText("Set 1 weight in pounds").fill("45");
   await screen.getByLabelText("Set 1 repetitions").fill("10");
-  await screen.getByRole("button", { name: "GYM MODE", exact: true }).click();
-  const gym = screen.getByRole("dialog", { name: "Gym mode" });
-  await expect.element(gym.getByRole("radio", { name: "Warm-up", exact: true })).toBeChecked();
-  await gym.getByRole("button", { name: "LOG WARM-UP", exact: true }).click();
-  await expect.poll(async () => (await getPerformedSets(session.id)).length).toBe(1);
-  await expect.element(gym.getByText("Set 1 of 3 · 8-12 reps", { exact: true })).toBeVisible();
-  await gym.getByRole("button", { name: "UNDO", exact: true }).click();
+  await screen.getByRole("button", { name: "LOG WARM-UP", exact: true }).click();
+  await expect.poll(async () => (await getPerformedSets(session.id))[0]?.setKind).toBe("WARMUP");
+  await expect.element(screen.getByText("Set 1 of 3 · 8-12 reps", { exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: /Fix warm-up/ }).click();
+  await screen.getByRole("button", { name: "REMOVE SET", exact: true }).click();
   await expect.poll(async () => (await getPerformedSets(session.id)).length).toBe(0);
-  await gym.getByRole("radio", { name: "Working", exact: true }).click();
-  await gym.getByRole("combobox", { name: "How many reps left? (optional)", exact: true }).selectOptions("0");
-  await gym.getByLabelText("Weight", { exact: true }).fill("95");
-  await gym.getByRole("button", { name: "EXIT", exact: true }).click();
-  await expect.element(screen.getByLabelText("Set 1 weight in pounds")).toHaveValue(95);
+  await openExerciseSheet(screen, "Machine Chest Press");
+  await screen.getByRole("radio", { name: "Working", exact: true }).click();
+  await screen.getByRole("combobox", { name: "How many reps left? (optional)", exact: true }).selectOptions("0");
+  await closeSheet(screen);
+  await screen.getByLabelText("Set 1 weight in pounds").fill("95");
+  await screen.getByLabelText("Set 1 repetitions").fill("10");
   await cleanup();
   const resumed = await render(<TrainScreen />);
   await expect.element(resumed.getByLabelText("Set 1 weight in pounds")).toHaveValue(95);
+  await openExerciseSheet(resumed, "Machine Chest Press");
   await expect.element(resumed.getByRole("combobox", { name: "How many reps left? (optional)", exact: true })).toHaveValue("0");
-  await resumed.getByRole("button", { name: "LOG", exact: true }).click();
+  await closeSheet(resumed);
+  await resumed.getByRole("button", { name: "DONE SET", exact: true }).click();
   await expect.poll(async () => (await getPerformedSets(session.id))[0]?.repsInReserve).toBe(0);
+  await openExerciseSheet(resumed, "Machine Chest Press");
   await expect.element(resumed.getByRole("combobox", { name: "How many reps left? (optional)", exact: true })).toHaveValue("");
-  await holdToConfirm(resumed.getByRole("button", { name: "PARTIAL", exact: true }));
-  await expect.element(resumed.getByText("WORKOUT SAVED — PARTIAL", { exact: true })).toBeVisible();
-  await expect.element(resumed.getByText("First saved session in this template and workout variant. Your baseline starts here.", { exact: true })).toBeVisible();
+  await closeSheet(resumed);
+  await holdToConfirm((await openExerciseList(resumed)).getByRole("button", { name: "PARTIAL", exact: true }));
+  await expect.element(resumed.getByText(/Workout A saved, partial/i)).toBeVisible();
 });
 
 it.each([320, 375, 768, 1024])("optional controls fit %spx and keep accessible labels", async (width) => {
   await page.viewport(width, 850);
   const { screen } = await start();
+  await openExerciseSheet(screen, "Machine Chest Press");
   await expect.element(screen.getByRole("group", { name: "Set type", exact: true })).toBeVisible();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   // GRAYSON-SET-TYPES-001: the set type is four one-tap chips now (was a select).
@@ -57,15 +63,15 @@ it.each([320, 375, 768, 1024])("optional controls fit %spx and keep accessible l
   for (const animation of document.getAnimations()) animation.finish();
   const results = await axe.run(document.body, { rules: { region: { enabled: false } } });
   expect(results.violations).toEqual([]);
-  await screen.getByRole("button", { name: "GYM MODE", exact: true }).click();
+  await closeSheet(screen);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   for (const animation of document.getAnimations()) animation.finish();
-  const gymResults = await axe.run(screen.getByRole("dialog", { name: "Gym mode" }).element(), { rules: { region: { enabled: false } } });
+  const gymResults = await axe.run(screen.getByRole("dialog", { name: "Workout" }).element(), { rules: { region: { enabled: false } } });
   expect(gymResults.violations).toEqual([]);
 });
 
 
-it("normal warm-up undo after remount follows logging order, not primary-key storage order", async () => {
+it("removing a warm-up after remount keeps the working set regardless of storage order", async () => {
   const { session } = await start();
   await cleanup();
   let serial = 999999999999;
@@ -74,7 +80,8 @@ it("normal warm-up undo after remount follows logging order, not primary-key sto
   await logSet(session.beyondDayId, session.id, "machine-chest-press", 2, 45, 10, undefined, { setKind: "WARMUP" });
   expect((await getPerformedSets(session.id))[0]?.setKind).toBe("WARMUP");
   const resumed = await render(<TrainScreen />);
-  await resumed.getByRole("button", { name: "UNDO WARM-UP", exact: true }).click();
+  await resumed.getByRole("button", { name: /Fix warm-up/ }).click();
+  await resumed.getByRole("button", { name: "REMOVE SET", exact: true }).click();
   await expect.poll(async () => (await getPerformedSets(session.id)).length).toBe(1);
   expect((await getPerformedSets(session.id))[0]).toMatchObject({ weight: 100, setNumber: 1 });
 });

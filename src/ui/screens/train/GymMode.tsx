@@ -64,7 +64,7 @@ export interface GymModeProps {
   /** Sheets that open over the workout (the list, the exercise sheet, a fix). */
   overlays?: React.ReactNode;
   /** TRAIN focuses the exercise's name after a swap, an add or a jump. */
-  headingRef?: React.Ref<HTMLHeadingElement>;
+  headingRef?: React.RefObject<HTMLHeadingElement | null>;
 }
 
 type WakeLockSentinelLike = { release: () => Promise<void> };
@@ -96,15 +96,20 @@ export function GymMode(props: GymModeProps) {
   // GYM-POLISH-001: focus moves into the workout on open; Escape goes back to TRAIN's list (a sheet open over it
   // takes Escape first: native dialogs close themselves and stop it there).
   const dialogRef = useRef<HTMLDivElement>(null);
-  const { onExit } = props;
+  const exitRef = useRef(props.onExit);
+  exitRef.current = props.onExit;
+  const headingRef = props.headingRef;
   useEffect(() => {
-    dialogRef.current?.focus();
+    const frame = requestAnimationFrame(() => (headingRef?.current ?? dialogRef.current)?.focus({ preventScroll: true }));
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) onExit();
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) exitRef.current();
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onExit]);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [headingRef]);
 
   // The Next peek opens the list by a swipe up as well as a tap (the visible EXERCISES button is the same action).
   const swipe = useRef<{ y: number; id: number } | null>(null);

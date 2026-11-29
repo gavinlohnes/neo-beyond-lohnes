@@ -88,10 +88,12 @@ describe("Launch polish (real browser)", () => {
     const start = screen.getByRole("button", { name: "START WORKOUT" });
     await expect.element(start).toBeVisible();
     const question = screen.getByText("Planning to train today?", { exact: true });
-    await expect.element(question).not.toBeVisible();
-    (document.querySelector(".train-planned-work > summary") as HTMLElement).click();
+    expect(question.elements()).toHaveLength(0);
+    const planned = screen.getByRole("button", { name: /^Planned work/i });
+    await expect.element(planned).toBeVisible();
+    expect(start.element().compareDocumentPosition(planned.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await planned.click();
     await expect.element(question).toBeVisible();
-    expect(start.element().compareDocumentPosition(question.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("MORE's routine settings are neutral buttons", async () => {

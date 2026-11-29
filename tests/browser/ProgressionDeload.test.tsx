@@ -1,3 +1,4 @@
+import { openExerciseSheet } from "./helpers/trainLayout";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
 import { endDay, startDay } from "../../src/application/commands";
@@ -31,7 +32,7 @@ describe("TRAIN — deload after a stall (real browser)", () => {
     const today = await startDay();
     await startWorkout(today.id, "A", "STANDARD");
     const screen = await render(<TrainScreen />);
-    await screen.getByText("Progression and substitution", { exact: true }).click();
+    await openExerciseSheet(screen, "Machine Chest Press");
 
     await expect
       .element(screen.getByText("No new record in your last 4 sessions — suggests one lighter session at 90lb (about 90% of 100lb), then building back.", { exact: true }))

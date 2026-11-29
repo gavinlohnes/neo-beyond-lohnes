@@ -155,7 +155,7 @@ describe("lift history during a workout", () => {
     await Promise.all(document.getAnimations().map((animation) => animation.finished));
     expect((await axe.run(document.querySelector(".train-operator")!)).violations).toEqual([]);
 
-    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await screen.getByRole("region", { name: "Machine Chest Press history" }).getByRole("button", { name: "CLOSE", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "Machine Chest Press history" })).toHaveFocus();
     await closeSheet(screen);
     await expect.element(screen.getByLabelText("Set 2 weight in pounds", { exact: true })).toHaveValue(110);
@@ -175,7 +175,7 @@ describe("lift history during a workout", () => {
     await expect.element(screen.getByText("RECENT SESSIONS", { exact: true })).toBeVisible();
     expect(getLiftRecentSessions).toHaveBeenCalledTimes(1);
 
-    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await screen.getByRole("region", { name: "Machine Chest Press history" }).getByRole("button", { name: "CLOSE", exact: true }).click();
     await closeSheet(screen);
     await screen.getByLabelText("Set 1 weight in pounds", { exact: true }).fill("105");
     await screen.getByLabelText("Set 1 repetitions", { exact: true }).fill("10");
@@ -199,7 +199,7 @@ describe("lift history during a workout", () => {
     await screen.getByRole("button", { name: "Machine Chest Press history" }).click();
     await expect.element(screen.getByText("RECENT SESSIONS", { exact: true })).toBeVisible();
 
-    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await screen.getByRole("region", { name: "Machine Chest Press history" }).getByRole("button", { name: "CLOSE", exact: true }).click();
     await closeSheet(screen);
     const list = await openExerciseList(screen);
     await list.getByRole("button", { name: /^Pec Deck/ }).click();

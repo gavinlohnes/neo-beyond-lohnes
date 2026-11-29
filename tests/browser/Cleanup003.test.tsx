@@ -42,7 +42,7 @@ describe("CLEANUP-003", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const before = await render(<TrainScreen />);
-    await expect.element(before.getByText("Planning to train today?")).not.toBeVisible();
+    expect(before.getByText("Planning to train today?").elements()).toHaveLength(0);
     await openTrainRow(before, "Planned work");
     await expect.element(before.getByText("Planning to train today?")).toBeVisible();
     cleanup();

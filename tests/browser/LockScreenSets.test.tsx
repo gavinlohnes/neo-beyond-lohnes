@@ -1,3 +1,4 @@
+import { openExerciseList } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
@@ -46,6 +47,7 @@ describe("GRAYSON-TRAIN-LOCKSCREEN-001 lock-screen sets", () => {
     const post = vi.spyOn(lockScreenWorker, "post").mockImplementation(() => {});
     const ask = vi.spyOn(Notification, "requestPermission").mockImplementation(async () => { permission = "granted"; return "granted"; });
     const { session, screen } = await liveWorkout();
+    await openExerciseList(screen);
     await expect.element(switchOf(screen)).not.toBeChecked();
     await settle();
     expect(post).not.toHaveBeenCalled();
@@ -88,6 +90,7 @@ describe("GRAYSON-TRAIN-LOCKSCREEN-001 lock-screen sets", () => {
     permission = "denied";
     const post = vi.spyOn(lockScreenWorker, "post").mockImplementation(() => {});
     const { screen } = await liveWorkout();
+    await openExerciseList(screen);
     await switchOf(screen).click();
     await expect.element(screen.getByText("Notifications are off for BEYOND. Allow them in your phone's settings, then turn this on.")).toBeVisible();
     await expect.element(switchOf(screen)).not.toBeChecked();
@@ -108,11 +111,11 @@ describe("GRAYSON-TRAIN-LOCKSCREEN-001 lock-screen sets", () => {
     await tap(1, "DONE", 1000);
     await tap(2, "SKIP", 2000);
     document.dispatchEvent(new Event("visibilitychange"));
-    await expect.element(screen.getByText(/#1 — 95 lb x 9/)).toBeVisible();
-    const marks = () => [...document.querySelectorAll("[data-from-lock-screen]")].map((e) => e.closest("p")?.textContent);
-    await expect.poll(marks).toEqual(expect.arrayContaining([expect.stringContaining("#1 — 95 lb x 9 · from lock screen")]));
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toBeVisible();
+    const marks = () => [...document.querySelectorAll("[data-from-lock-screen]")].map((e) => e.closest("button")?.textContent);
+    await expect.poll(marks).toEqual(expect.arrayContaining([expect.stringMatching(/95 × 9.*from lock screen/)]));
     expect((await cache.keys()).length).toBe(0);
-    const row = document.querySelector("[data-from-lock-screen]")!.closest("p")!.parentElement as HTMLElement;
+    const row = document.querySelector("[data-from-lock-screen]")!.closest("button")!.parentElement as HTMLElement;
     expect((await axe.run(row, { runOnly: ["wcag2a", "wcag2aa"] })).violations).toEqual([]);
     for (const width of [320, 360, 412]) {
       await page.viewport(width, 900); await settle(150);

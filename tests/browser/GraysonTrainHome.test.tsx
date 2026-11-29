@@ -43,19 +43,18 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
-    await expect.element(screen.getByRole("button", { name: "LIBRARY", exact: true })).toBeVisible();
-    const acts = document.querySelector(".train-routine-acts");
+    await expect.element(screen.getByRole("button", { name: "Library", exact: true })).toBeVisible();
+    const acts = document.querySelector(".train-start-row");
     await axeClean("start row", acts!);
     await fits("start row", acts!, "start-row");
-    await screen.getByRole("button", { name: "LIBRARY", exact: true }).click();
+    await screen.getByRole("button", { name: "Library", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "Exercise library" })).toHaveFocus();
-    await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
-    await userEvent.fill(screen.getByRole("textbox", { name: "Search exercise reference list" }), "cable");
-    await expect.element(screen.getByRole("group", { name: "Open exercise set matches" }).getByText("Cable Chest Press", { exact: true })).toBeVisible();
+    await userEvent.fill(screen.getByRole("searchbox", { name: "Search exercises" }), "cable");
+    await expect.element(screen.getByRole("list", { name: "Exercises" }).getByText("Cable Chest Press", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("checkbox", { name: "Show stretches" })).toBeVisible();
     await axeClean("library in TRAIN", document.querySelector("[data-train-library]")!);
     await fits("library in TRAIN", document.querySelector("[data-train-library]")!, "library");
-    await screen.getByRole("button", { name: "BACK TO WORKOUT" }).first().click();
+    await screen.getByRole("button", { name: "Back to TRAIN" }).first().click();
     await expect.element(screen.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
     expect(document.querySelector("[data-train-library]")).toBeNull();
     expect(await db.workoutSessions.count()).toBe(0);
@@ -93,6 +92,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     await screen.getByRole("button", { name: "START WORKOUT", exact: true }).click();
     await expect.poll(async () => await getActiveWorkoutSession()).toBeTruthy();
     const activeId = (await getActiveWorkoutSession())!.id;
+    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
 
     await screen.getByRole("button", { name: "MORE", exact: true }).click();
     await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("program");

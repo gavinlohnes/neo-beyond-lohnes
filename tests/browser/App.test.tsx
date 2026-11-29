@@ -243,7 +243,7 @@ describe("Recommendation-to-Action Handoff (App shell)", () => {
     await expect.element(screen.getByRole("button", { name: "RECOVERY", exact: true })).toBeVisible();
     const recovery = screen.getByRole("button", { name: "RECOVERY", exact: true }).element();
     await expect.element(recovery).toHaveAttribute("aria-pressed", "true");
-    await expect.poll(() => document.activeElement).toBe(recovery);
+    await expect.element(screen.getByRole("heading", { name: "Variant and why" })).toBeVisible();
     expect(await db.workoutSessions.where("beyondDayId").equals(day.id).count()).toBe(0);
 
     await screen.getByRole("button", { name: "START WORKOUT" }).click();

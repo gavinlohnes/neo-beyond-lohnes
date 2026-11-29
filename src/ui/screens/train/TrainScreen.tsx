@@ -342,6 +342,7 @@ export function TrainScreen({
   const [trainPanel, setTrainPanelState] = useState<"VARIANT" | "PLANNED" | "HOME" | "STRETCH" | null>(destination === "RECOVERY" ? "VARIANT" : null);
   function setTrainPanel(panel: "VARIANT" | "PLANNED" | "HOME" | "STRETCH" | null) {
     if (panel) { rememberListRow(); window.scrollTo({ top: 0, behavior: "instant" }); } else returnToList();
+    if (panel === "PLANNED") setPlannedWorkOpen(true);
     setTrainPanelState(panel);
   }
   const [runPlanOpen, setRunPlanOpen] = useState(false);
@@ -1480,7 +1481,10 @@ export function TrainScreen({
       }} />
   );
   return (
-    <div className="screen fade-in train-field train-operator bf" data-training-view={trainView} data-workout-active={Boolean(session)}>
+    <div className="screen fade-in train-field train-operator bf" data-training-view={trainView} data-workout-active={Boolean(session)}
+      onFocus={(event) => {
+        if (event.target === headingRef.current && liveOpen) exerciseHeadingRef.current?.focus({ preventScroll: true });
+      }}>
       {calibrationPreview && <CalibrationPreview
         exercise={calibrationPreview.exercise}
         templateLabel={templateLabel(chosenTemplate, customTemplates)}
@@ -1653,6 +1657,8 @@ export function TrainScreen({
             </p>
           )}
           <p className="card-body">{VARIANT_MEANINGS}</p>
+          {chosenVariant === "RECOVERY" && <button type="button" className="btn-primary train-start" aria-label="Start workout"
+            disabled={busy} onClick={() => { setTrainPanelState(null); void handleStart(); }}>START RECOVERY</button>}
         </section>
       )}
       {/* LAUNCH POLISH / LIFE-PATTERN-001: the planned-work question, one tap from the list. */}
