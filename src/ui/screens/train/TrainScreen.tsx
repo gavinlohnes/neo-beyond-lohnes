@@ -1287,11 +1287,13 @@ export function TrainScreen({
   }, []);
 
   /**
-   * GRAYSON-TRAIN-LAYOUT-001: after a fix from a set row. Removing the set just logged also ends the rest it started,
-   * as UNDO did (the input is then ready for that set again); a correction keeps its slot and its rest.
+   * GRAYSON-TRAIN-LAYOUT-001: after a fix from a set row. Fixing or removing the set just logged drops Delta's proposal
+   * based on it; removing it also ends the rest it started, as UNDO did (the input is then ready for that set again).
    */
   async function afterLiveFix(fixed: PerformedSet) {
     const wasNewest = [...sets].sort(compareSetOrder).at(-1)?.id === fixed.id;
+    // GRAYSON-TRAIN-GUIDED-001 (review on #627): a proposal never outlives the set it was based on.
+    if (wasNewest && proposal?.exerciseId === fixed.exerciseId) { setProposal(null); setProposalWhy(false); }
     await refresh(true);
     if (!session || !wasNewest) return;
     const fresh = await getPerformedSets(session.id);
