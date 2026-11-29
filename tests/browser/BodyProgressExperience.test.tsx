@@ -121,13 +121,16 @@ it("preserves workout set input and measurement draft through progress and the 1
   clock(); const day = await startDay(); const workout = await startWorkout(day.id, "A", "STANDARD");
   const screen = await render(<App />);
   const reps = screen.getByRole("spinbutton", { name: "Set 1 repetitions", exact: true }); await reps.fill("9");
+  // GRAYSON-TRAIN-LAYOUT-001: the workout is full screen; EXIT reaches the tabs with the typed set kept.
+  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
   await screen.getByRole("button", { name: "DATA", exact: true }).click();
   await screen.getByRole("button", { name: /^measurements$/i }).click(); await screen.getByRole("spinbutton", { name: "Inches", exact: true }).fill("37");
   const before = await db.events.toArray();
   vi.setSystemTime(new Date(2026, 9, 18, 16, 31));
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
-  await expect.element(reps).toHaveAttribute("placeholder", "9");
-  (reps.element() as HTMLInputElement).blur(); await expect.element(reps).toHaveValue(9);
+  await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
+  await expect.element(reps).toHaveValue(9);
+  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
   await screen.getByRole("button", { name: "DATA", exact: true }).click(); await screen.getByRole("button", { name: /^measurements$/i }).click(); await expect.element(screen.getByRole("spinbutton", { name: "Inches", exact: true })).toHaveValue(37);
   expect((await db.workoutSessions.get(workout.id))?.status).toBe("ACTIVE"); expect(await db.events.toArray()).toEqual(before);
 });

@@ -61,10 +61,11 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     await expect.element(screen.getByText("Light week: same weights, fewer sets.")).toBeVisible();
     await expect.element(screen.getByText("Block · week 5 of 5 · light week")).toBeVisible();
     const full = WORKOUT_TEMPLATES.A!.exercises.reduce((t, e) => t + e.sets, 0);
-    await expect.element(screen.getByText("prescribed sets", { exact: false })).toBeVisible();
-    expect(document.querySelector(".train-suggest-count")?.textContent).not.toContain(`${full} prescribed`);
+    // GRAYSON-TRAIN-LAYOUT-001: the count reads "N exercises · N sets" under the routine.
+    await expect.element(screen.getByRole("button", { name: /exercises · \d+ sets/ })).toBeVisible();
+    expect(document.querySelector(".train-count")?.textContent).not.toContain(`· ${full} sets`);
     await screen.getByRole("button", { name: "NORMAL THIS WEEK" }).click();
-    await expect.poll(() => document.querySelector(".train-suggest-count")?.textContent).toContain(`${full} prescribed`);
+    await expect.poll(() => document.querySelector(".train-count")?.textContent).toContain(`· ${full} sets`);
     expect(await resolveTemplateExercises("A", "STANDARD")).toEqual(WORKOUT_TEMPLATES.A!.exercises);
   });
 
