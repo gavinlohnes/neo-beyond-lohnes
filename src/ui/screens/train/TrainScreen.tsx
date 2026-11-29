@@ -436,6 +436,7 @@ export function TrainScreen({
   // free-text substitutedName field as today.
   const [customExerciseNames, setCustomExerciseNames] = useState<string[]>([]);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const routinesHeadingRef = useRef<HTMLHeadingElement>(null);
   const completionHeadingRef = useRef<HTMLHeadingElement>(null);
   const exerciseHeadingRef = useRef<HTMLHeadingElement>(null);
   const returnToExercise = useRef(false);
@@ -1490,7 +1491,9 @@ export function TrainScreen({
   return (
     <div className="screen fade-in train-field train-operator bf" data-training-view={trainView} data-workout-active={Boolean(session)}
       onFocus={(event) => {
-        if (event.target === headingRef.current && liveOpen) exerciseHeadingRef.current?.focus({ preventScroll: true });
+        if (event.target !== headingRef.current) return;
+        const target = routinesHeadingRef.current ?? (liveOpen ? exerciseHeadingRef.current : null);
+        if (target?.getClientRects().length) target.focus({ preventScroll: true });
       }}>
       {calibrationPreview && <CalibrationPreview
         exercise={calibrationPreview.exercise}
@@ -1626,7 +1629,7 @@ export function TrainScreen({
       {/* GRAYSON-ROUTINE-EDIT-001: the routine list and editor; MY PROGRAMME (A → B → C, activation, day slots) moves
           inside Routines (GRAYSON-TRAIN-LAYOUT-001). */}
       {!completionSummary && routinesOpen && <>
-        <RoutinesPanel initialTemplateId={routinesOpen.templateId} workoutActive={Boolean(session)}
+        <RoutinesPanel initialTemplateId={routinesOpen.templateId} workoutActive={Boolean(session)} headingRef={routinesHeadingRef}
           onChanged={async () => { setProgrammeRefreshKey((value) => value + 1); await refresh(true); }}
           onClose={() => { setRoutinesOpen(null); returnToList(); }} />
         {routinesOpen.templateId === null && programmePanel}
