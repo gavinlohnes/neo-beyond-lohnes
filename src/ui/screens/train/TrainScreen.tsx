@@ -201,7 +201,8 @@ interface CompletionSummary {
   setsSkipped: number;
   durationMinutes: number | null;
   nextLabel: string;
-  advisoryChanges: { name: string; before: string; after: string }[];
+  /** `up`: next time adds weight (the end card's "What went up"); other changes are listed under Details. */
+  advisoryChanges: { name: string; before: string; after: string; up: boolean }[];
   /** Drop 4: records set this session, in logged order, already worded for display. */
   records: string[];
   /** Drop 4: total weight × reps across logged (non-skipped) sets — workoutVolumeLbs, the one volume rule. */
@@ -210,6 +211,8 @@ interface CompletionSummary {
   routineLabel?: string;
   /** GRAYSON-ONE-OFF-001: an empty workout with no routine (offers SAVE AS ROUTINE). */
   oneOff?: boolean;
+  /** GRAYSON-TRAIN-LAYOUT-001: "Workout B" for the end card's title. */
+  workoutLabel: string;
 }
 
 /**
@@ -1118,6 +1121,7 @@ export function TrainScreen({
               name: ex.name,
               before: describeRecommendationLabel(before.recommendation),
               after: describeRecommendationLabel(after.recommendation),
+              up: after.recommendation === "INCREASE",
             });
           }
         }
@@ -1142,6 +1146,7 @@ export function TrainScreen({
         advisoryChanges,
         records,
         volumeLbs,
+        workoutLabel: sessionType === "RECOVERY" ? "Recovery" : templateId ? `Workout ${templateLabel(templateId, customTemplates)}` : "Workout",
         ...((sessionType === "STANDARD" || sessionType === "REDUCED") && templateId ? { routineLabel: templateLabel(templateId, customTemplates) } : {}),
         ...((sessionType === "STANDARD" || sessionType === "REDUCED") && !templateId ? { oneOff: true } : {}),
       });
@@ -1518,90 +1523,72 @@ export function TrainScreen({
 
       {!reading && !readError && <>
 
-      {completionSummary && (
-        <div
-          // TRAIN-WAVE-A (Workout Secured, 2026-09-02): the distinguished
-          // closure treatment is a genuine COMPLETED outcome only — a
-          // PARTIAL save is real, honest history (Decision Register:
-          // "neutral wording, not fail"), but it isn't the thing DONOR-001's
-          // feedback grammar calls "the strongest routine TRAIN closure";
-          // giving it the same earned spectacle would cheapen what
-          // COMPLETED actually means.
-          className={`fade-in${completionSummary.status === "COMPLETED" ? " workout-secured" : ""}`}
-          style={{ padding: "var(--space-6) 0", marginBottom: "var(--space-5)" }}
-        >
-          <h2 ref={completionHeadingRef} tabIndex={-1} className="card-title" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            {completionSummary.status === "COMPLETED" ? (
-              <ConfirmIcon size={20} />
-            ) : (
-              <span aria-hidden="true" className="diamond" />
-            )}
-            {completionSummary.status === "COMPLETED" ? "WORKOUT COMPLETE" : "WORKOUT SAVED — PARTIAL"}
-          </h2>
-          <p className="card-body" style={{ marginBottom: 8 }}>
-            {sentenceCase(completionSummary.bodyAreas) || "Workout"}
-          </p>
-          <ReadoutGrid className="train-session-readout">
-            <Readout label="EXERCISES" value={`${completionSummary.exercisesTouched} / ${completionSummary.totalExercises}`} />
-            <Readout label="SETS LOGGED" value={completionSummary.setsLogged} detail={completionSummary.setsSkipped > 0 ? `${completionSummary.setsSkipped} skipped` : undefined} />
-            {completionSummary.durationMinutes !== null && <Readout label="MINUTES" value={completionSummary.durationMinutes} />}
-          </ReadoutGrid>
-          {completionSummary.status === "PARTIAL" && (
-            <p className="meta" style={{ marginBottom: 8 }}>
-              {describePartialAdvancementResult(completionSummary.sessionType)}
-            </p>
-          )}
-          {completionSummary.volumeLbs > 0 && (
-            <p className="meta" style={{ marginBottom: 4 }}>Volume: {completionSummary.volumeLbs.toLocaleString("en-US")} lb</p>
-          )}
-          <WorkoutRecap sessionId={completionSummary.sessionId} />
-          {completionSummary.records.length > 0 && (
-            <div style={{ marginTop: 8, marginBottom: 8 }}>
-              <p className="meta" style={{ marginBottom: 4 }}>
-                {completionSummary.records.length === 1 ? "1 new PR:" : `${completionSummary.records.length} new PRs:`}
-              </p>
-              {completionSummary.records.map((r, i) => (
-                <p key={`${i}-${r}`} className="card-body" style={{ margin: 0 }}>{r}</p>
-              ))}
+      {/* GRAYSON-TRAIN-LAYOUT-001: one end card. The title and time; what went up (records and next-time increases in
+          one short list, or "Same as last time. That counts."); one Delta line with the rest a tap away; the questions
+          that need him (KEEP CHANGES, SAVE AS ROUTINE); feel tags; DONE and ASK ALFRED. Sets, exercises, volume and the
+          recap sit behind Details. No streaks, badges or confetti. TRAIN-WAVE-A: the distinguished closure stays for a
+          genuine COMPLETED only; PARTIAL is neutral wording, not fail. */}
+      {completionSummary && (() => {
+        const c = completionSummary;
+        const wentUp = [...c.advisoryChanges.filter((change) => change.up).map((change) => `${change.name}: ${change.after} next time`), ...c.records.map((r) => `Record: ${r.replace(/^NEW PR — /, "")}`)];
+        const deltaLines = reviewLines(guidanceNotes);
+        return (
+          <section className={`train-end fade-in${c.status === "COMPLETED" ? " workout-secured" : ""}`} aria-labelledby="train-end-title">
+            <h2 id="train-end-title" ref={completionHeadingRef} tabIndex={-1} className="card-title train-end__title">
+              {c.status === "COMPLETED" ? <ConfirmIcon size={20} /> : <span aria-hidden="true" className="diamond" />}
+              <span>{c.workoutLabel} {c.status === "COMPLETED" ? "done" : "saved, partial"}{c.durationMinutes !== null ? ` · ${c.durationMinutes} min` : ""}</span>
+            </h2>
+            {/* Screen readers and the tests that read it keep the canonical outcome words. */}
+            <p className="visually-hidden">{c.status === "COMPLETED" ? "WORKOUT COMPLETE" : "WORKOUT SAVED — PARTIAL"}</p>
+            {c.status === "PARTIAL" && <p className="meta">{describePartialAdvancementResult(c.sessionType)}</p>}
+            <div className="train-end__up" role="group" aria-label="What went up">
+              <p className="tool-label">WHAT WENT UP</p>
+              {wentUp.length
+                ? <ul>{wentUp.map((line, i) => <li key={`${i}-${line}`} className="card-body"><ConfirmIcon size={18} /> {line}</li>)}</ul>
+                : <p className="card-body">Same as last time. That counts.</p>}
             </div>
-          )}
-          {/* GRAYSON-TRAIN-GUIDED-001: one consolidated review; nothing here was stored beyond your sets and skips. */}
-          {guidanceNotes.length > 0 && <div className="train-delta train-delta--review" role="group" aria-label="What Delta noticed">
-            <p className="train-delta__line"><span className="train-delta__who">WHAT DELTA NOTICED</span></p>
-            <ul className="train-delta__whylist">{reviewLines(guidanceNotes).map((line, i) => <li key={`${i}-${line}`} className="meta">{line}</li>)}</ul>
-            <p className="meta">Only your sets and skips were saved. Next time's suggestions come from those, as always.</p>
-          </div>}
-          <p className="meta" style={{ marginBottom: 8 }}>Next up: {completionSummary.nextLabel}.</p>
-          {completionSummary.advisoryChanges.length > 0 && (
-            <div style={{ marginTop: 8, marginBottom: 8 }}>
-              <p className="meta" style={{ marginBottom: 4 }}>Next time:</p>
-              {completionSummary.advisoryChanges.map((c) => (
-                <p key={c.name} className="card-body" style={{ margin: 0, display: "flex", alignItems: "center", gap: 6 }}>
-                  <ConfirmIcon size={20} />
-                  {c.name}: {c.after} (was: {c.before})
-                </p>
-              ))}
+            {/* GRAYSON-TRAIN-GUIDED-001: one Delta line; the rest behind "More from Delta". Nothing here was stored beyond his sets and skips. */}
+            {deltaLines.length > 0 && <div className="train-delta train-delta--review" role="group" aria-label="What Delta noticed">
+              <p className="train-delta__line"><span className="train-delta__who">DELTA</span> {deltaLines[0]}</p>
+              {deltaLines.length > 1 && <details className="train-end__more">
+                <summary>More from Delta ›</summary>
+                <ul className="train-delta__whylist">{deltaLines.slice(1).map((line, i) => <li key={`${i}-${line}`} className="meta">{line}</li>)}</ul>
+                <p className="meta">Only your sets and skips were saved. Next time's suggestions come from those, as always.</p>
+              </details>}
+            </div>}
+            <p className="meta">Next up: {c.nextLabel}.</p>
+            {/* GRAYSON-WORKOUT-CHANGES-001: one question, only when something changed. */}
+            {c.routineLabel && <KeepChangesLine sessionId={c.sessionId} routineLabel={c.routineLabel} />}
+            {/* GRAYSON-ONE-OFF-001: a one-off can become a routine, only when he taps it. */}
+            {c.oneOff && <SaveAsRoutineLine sessionId={c.sessionId} />}
+            {/* DELTA-NEXT 4: how the workout felt, as a tag on today's note. */}
+            <QuickTags label="How did it feel" tags={["felt-strong", "felt-flat", "short-on-time", "sore"]} />
+            <div className="train-end__acts">
+              <button className="btn-secondary" onClick={() => { setCompletionSummary(null); headingRef.current?.focus(); }}>DONE</button>
+              {/* ALFRED-007: ask Alfred about the workout just finished. */}
+              <button className="btn-secondary" onClick={() => askAlfred(
+                `I just finished a ${sentenceCase(c.bodyAreas) || "workout"}: ${c.setsLogged} sets${c.volumeLbs > 0 ? `, ${c.volumeLbs.toLocaleString("en-US")} lb volume` : ""}${c.records.length ? `, ${c.records.length} new PR${c.records.length === 1 ? "" : "s"}` : ""}. How does it compare with my last ones, and what should I do next time?`)}>
+                ASK ALFRED
+              </button>
             </div>
-          )}
-          {/* GRAYSON-WORKOUT-CHANGES-001: one question, only when something changed. */}
-          {completionSummary.routineLabel && <KeepChangesLine sessionId={completionSummary.sessionId} routineLabel={completionSummary.routineLabel} />}
-          {/* GRAYSON-ONE-OFF-001: a one-off can become a routine, only when he taps it. */}
-          {completionSummary.oneOff && <SaveAsRoutineLine sessionId={completionSummary.sessionId} />}
-          {/* DELTA-NEXT 4: how the workout felt, as a tag on today's note. */}
-          <QuickTags label="How did it feel" tags={["felt-strong", "felt-flat", "short-on-time", "sore"]} />
-          {/* ALFRED-007: ask Alfred about the workout just finished. */}
-          <button className="btn-secondary" style={{ marginTop: 8, width: "auto", padding: "8px 16px", marginRight: 8 }} onClick={() => askAlfred(
-            `I just finished a ${sentenceCase(completionSummary.bodyAreas) || "workout"}: ${completionSummary.setsLogged} sets${completionSummary.volumeLbs > 0 ? `, ${completionSummary.volumeLbs.toLocaleString("en-US")} lb volume` : ""}${completionSummary.records.length ? `, ${completionSummary.records.length} new PR${completionSummary.records.length === 1 ? "" : "s"}` : ""}. How does it compare with my last ones, and what should I do next time?`)}>
-            ASK ALFRED
-          </button>
-          <button className="btn-secondary" style={{ marginTop: 8, width: "auto", padding: "8px 16px" }} onClick={() => {
-            setCompletionSummary(null);
-            headingRef.current?.focus();
-          }}>
-            DONE
-          </button>
-        </div>
-      )}
+            <details className="train-end__details">
+              <summary>Details ›</summary>
+              <p className="card-body">{sentenceCase(c.bodyAreas) || "Workout"}</p>
+              <ReadoutGrid className="train-session-readout">
+                <Readout label="EXERCISES" value={`${c.exercisesTouched} / ${c.totalExercises}`} />
+                <Readout label="SETS LOGGED" value={c.setsLogged} detail={c.setsSkipped > 0 ? `${c.setsSkipped} skipped` : undefined} />
+                {c.durationMinutes !== null && <Readout label="MINUTES" value={c.durationMinutes} />}
+              </ReadoutGrid>
+              {c.volumeLbs > 0 && <p className="meta">Volume: {c.volumeLbs.toLocaleString("en-US")} lb</p>}
+              {c.advisoryChanges.some((change) => !change.up) && <div>
+                <p className="meta">Next time:</p>
+                {c.advisoryChanges.filter((change) => !change.up).map((change) => <p key={change.name} className="card-body">{change.name}: {change.after} (was: {change.before})</p>)}
+              </div>}
+              <WorkoutRecap sessionId={c.sessionId} />
+            </details>
+          </section>
+        );
+      })()}
 
       {/* GRAYSON-ROUTINE-EDIT-001: the routine list and editor; MY PROGRAMME (A → B → C, activation, day slots) moves
           inside Routines (GRAYSON-TRAIN-LAYOUT-001). */}

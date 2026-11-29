@@ -144,3 +144,22 @@
 .train-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .train-chips .chip { min-height: 48px; padding: 8px 16px; }
 .train-summary { margin: 0 0 16px; }
+
+/* GRAYSON-TRAIN-LAYOUT-001: one end card, calm. */
+.train-end { display: grid; gap: 14px; padding: var(--space-5, 20px) 0; margin-bottom: var(--space-5, 20px); }
+.train-end > * { margin: 0; }
+.train-end__title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 24px; }
+.train-end__title:focus { outline: none; }
+.train-end__title:focus-visible { outline: 2px solid var(--focus, var(--text-1)); outline-offset: 2px; }
+.train-end__up ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.train-end__up li { display: flex; align-items: center; gap: 8px; margin: 0; }
+.train-end__up .tool-label { margin: 0 0 4px; }
+.train-end__more summary, .train-end__details summary { display: flex; align-items: center; min-height: 48px; font-size: 16px; color: var(--text-2); cursor: pointer; }
+.train-end__details { border-top: 1px solid var(--bf-line, #292929); }
+.train-end__details > *:not(summary) { margin-top: 8px; }
+.train-end__acts { display: flex; gap: 8px; }
+.train-end__acts > button { flex: 1; min-height: 52px; }
+/* One quiet row of feel tags on the end card. */
+.train-end .quick-tags .button-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.train-end .quick-tags .button-row > button { width: auto; flex: 1 1 auto; min-height: 48px; padding: 0 12px; font-size: 16px; }
+.train-end .quick-tags > .meta { margin: 0 0 6px; }
