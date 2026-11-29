@@ -169,3 +169,8 @@
 .live-sheet__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .live-sheet__chips > button { width: auto; min-height: 48px; padding: 4px 12px; font-size: 16px; }
 .live-sheet__why .train-delta__whylist { margin: 4px 0 0; }
+
+/* A transformed ancestor becomes the containing block of fixed descendants: during the tab's entrance (and TRAIN's own
+   fade-in) the workout would be sized to TRAIN's screen, not the phone. The workout is TRAIN's whole screen, so those
+   entrances don't transform while it is open. */
+#workspace-TRAIN.tab-enter:has(.gym-mode), .train-operator.fade-in:has(.gym-mode) { animation: none; }
