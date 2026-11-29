@@ -231,7 +231,7 @@ describe("Recommendation-to-Action Handoff (App shell)", () => {
     energy: 3, stress: 3, mood: 3, soreness: 4, alcoholUrge: 0,
   };
 
-  it("opens TRAIN with RECOVERY selected but does not start until the existing START WORKOUT action", async () => {
+  it("opens TRAIN with RECOVERY selected but does not start until the explicit START RECOVERY action", async () => {
     const day = await startDay();
     const { recommendation } = await submitCheckIn(day.id, YELLOW);
     await recordRecommendation(day.id, recommendation);
@@ -246,7 +246,7 @@ describe("Recommendation-to-Action Handoff (App shell)", () => {
     await expect.element(screen.getByRole("heading", { name: "Variant and why" })).toBeVisible();
     expect(await db.workoutSessions.where("beyondDayId").equals(day.id).count()).toBe(0);
 
-    await screen.getByRole("button", { name: "START WORKOUT" }).click();
+    await screen.getByRole("button", { name: "START RECOVERY", exact: true }).click();
     await expect.element(screen.getByText("RECOVERY — IN PROGRESS", { exact: true })).toBeVisible();
     const sessions = await db.workoutSessions.where("beyondDayId").equals(day.id).toArray();
     expect(sessions).toHaveLength(1);

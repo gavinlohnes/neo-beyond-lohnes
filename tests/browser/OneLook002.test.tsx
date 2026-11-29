@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -65,7 +66,7 @@ async function openTrain() {
   await page.viewport(360, 800);
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
-  await expect.element(screen.getByRole("article", { name: "NEWEST RECORD" })).toBeVisible();
+  await expect.element(screen.getByRole("navigation", { name: "Training" })).toBeVisible();
   return screen;
 }
 
@@ -73,21 +74,23 @@ describe("ONE-LOOK-002: the rest of the look", () => {
   it("TRAIN HISTORY and RECORDS: every session and record a framed panel, opening as before", async () => {
     await seed();
     const screen = await openTrain();
-    await screen.getByRole("button", { name: "HISTORY", exact: true }).click();
-    await expect.poll(() => document.querySelectorAll(".record-card").length).toBe(3);
+    await openTrainRow(screen, "History");
+    await expect.poll(() => document.querySelectorAll(".record-card:not([hidden] *)").length).toBe(3);
     await shot("history");
-    for (const card of document.querySelectorAll(".record-card")) expectFramed(card, "history card");
+    for (const card of document.querySelectorAll(".record-card:not([hidden] *)")) expectFramed(card, "history card");
     await expectReadable(document.querySelector<HTMLElement>(".train-operator .record-cards")!.parentElement!, "HISTORY");
-    await screen.getByRole("button", { name: "RECORDS", exact: true }).click();
-    await expect.poll(() => document.querySelectorAll(".record-card").length).toBeGreaterThan(0);
+    await screen.getByRole("button", { name: "BACK TO WORKOUT", exact: true }).click();
+    await openTrainRow(screen, "Records");
+    await expect.poll(() => document.querySelectorAll(".record-card:not([hidden] *)").length).toBeGreaterThan(0);
     await shot("records");
-    for (const card of document.querySelectorAll(".record-card")) expectFramed(card, "record card");
+    for (const card of document.querySelectorAll(".record-card:not([hidden] *)")) expectFramed(card, "record card");
     await expectReadable(document.querySelector<HTMLElement>(".train-operator .record-cards")!.parentElement!, "RECORDS");
   });
 
   it("MY PROGRAMME: a framed panel with a mono label", async () => {
     await seed();
-    await openTrain();
+    const screen = await openTrain();
+    await openTrainRow(screen, "Routines");
     const programme = document.querySelector<HTMLElement>('[aria-label="My programme"]')!;
     await shot("programme");
     expectFramed(programme, "programme");

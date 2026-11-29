@@ -342,7 +342,7 @@ export function TrainScreen({
   const [trainPanel, setTrainPanelState] = useState<"VARIANT" | "PLANNED" | "HOME" | "STRETCH" | null>(destination === "RECOVERY" ? "VARIANT" : null);
   function setTrainPanel(panel: "VARIANT" | "PLANNED" | "HOME" | "STRETCH" | null) {
     if (panel) { rememberListRow(); window.scrollTo({ top: 0, behavior: "instant" }); } else returnToList();
-    if (panel === "PLANNED") setPlannedWorkOpen(true);
+    if (panel === "PLANNED") setPlannedWorkOpen(false);
     setTrainPanelState(panel);
   }
   const [runPlanOpen, setRunPlanOpen] = useState(false);
@@ -438,6 +438,7 @@ export function TrainScreen({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const completionHeadingRef = useRef<HTMLHeadingElement>(null);
   const exerciseHeadingRef = useRef<HTMLHeadingElement>(null);
+  const returnToExercise = useRef(false);
   const recoveryChoiceRef = useRef<HTMLButtonElement>(null);
   const destinationConsumedRef = useRef(false);
   const { guard, ConfirmPanel } = useRedCapacityOverrideGate();
@@ -797,6 +798,7 @@ export function TrainScreen({
       const activeDay = await ensureActiveDay();
       await setPlannedWork(activeDay.id, planned);
       acknowledge("LIGHT");
+      setPlannedWorkOpen(false);
       await refresh();
     } catch (error) {
       reportOperationFailure(error);
@@ -812,6 +814,8 @@ export function TrainScreen({
   function reportOperationFailure(error: unknown) {
     // A command or a subsequent read may have failed. Never offer an
     // automatic write replay: reconcile canonical state first.
+    setLiveSheet(null);
+    setChangeSheet(null);
     setReadError(`The operation could not finish updating the screen. Read the saved workout before trying again. ${describeError(error, "Workout information is temporarily unavailable.")}`);
   }
 
@@ -1657,7 +1661,7 @@ export function TrainScreen({
             </p>
           )}
           <p className="card-body">{VARIANT_MEANINGS}</p>
-          {chosenVariant === "RECOVERY" && <button type="button" className="btn-primary train-start" aria-label="Start workout"
+          {chosenVariant === "RECOVERY" && <button type="button" className="btn-primary train-start"
             disabled={busy} onClick={() => { setTrainPanelState(null); void handleStart(); }}>START RECOVERY</button>}
         </section>
       )}
@@ -1671,8 +1675,9 @@ export function TrainScreen({
       )}
       {/* GRAYSON-HOME-STRETCH-001 slice A: HOME's setup and choices (its own file; started through handleStart). */}
       {!session && !completionSummary && !routinesOpen && !libraryOpen && !weekOpen && trainPanel === "HOME" && (
-        <section className="train-panel" aria-label="Home workouts">
+        <section className="train-panel" aria-labelledby="train-home-workouts-title">
           <TrainBack onBack={() => setTrainPanel(null)} />
+          <h2 id="train-home-workouts-title" className="section-label">Home workouts</h2>
           <HomeStartChoice busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey} onChanged={() => { setProgrammeRefreshKey((value) => value + 1); void refresh(true); }}
             onStart={(templateId, programmeContext) => { setTrainPanelState(null); templateChosenRef.current = true; variantChosenRef.current = true; setChosenTemplate(templateId); setChosenVariant("STANDARD"); void handleStart(templateId, "STANDARD", programmeContext); }} />
         </section>
@@ -1945,7 +1950,12 @@ export function TrainScreen({
             pain={<DeltaPain exerciseName={ex.name} open={painFor === ex.exerciseId} busy={busy} onOpen={() => setPainFor(ex.exerciseId)} onStop={(skip) => void stopForPain(ex.exerciseId, skip)} onCancel={() => setPainFor(null)} />}
             overlays={<>
               {/* The exercise list: every exercise with its sets done, tap to jump, ADD EXERCISE and FINISH. */}
-              <LogSheet open={liveSheet === "LIST"} title="EXERCISES" onClose={() => { setLiveSheet(null); setChangeSheet(null); }}>
+              <LogSheet open={liveSheet === "LIST"} title="EXERCISES" onClose={() => { setLiveSheet(null); setChangeSheet(null); }}
+                returnFocusTo={() => {
+                  if (!returnToExercise.current) return null;
+                  returnToExercise.current = false;
+                  return exerciseHeadingRef.current;
+                }}>
                 {liveSheet === "LIST" && <>
                 <ol className="live-list" aria-label="Today's exercises">
                   {activeExercises.map((e, i) => {
@@ -1955,7 +1965,7 @@ export function TrainScreen({
                     return <li key={e.exerciseId}>
                       <button type="button" className="live-list__row" aria-current={isCurrent ? "step" : undefined} disabled={busy}
                         aria-label={`${e.name} — ${loggedCount} of ${e.sets} sets${done ? ", complete" : ""}`}
-                        onClick={() => { setFocusedExerciseId(e.exerciseId); setLiveSheet(null); requestAnimationFrame(() => exerciseHeadingRef.current?.focus()); }}>
+                        onClick={() => { returnToExercise.current = true; setFocusedExerciseId(e.exerciseId); setLiveSheet(null); }}>
                         <span className="live-list__n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                         <span className="live-list__name" aria-hidden="true">{e.name}</span>
                         <span className="live-list__sets" aria-hidden="true">{done && <span className="diamond" />}{loggedCount}/{e.sets}</span>

@@ -139,7 +139,7 @@
 /* The Next peek at the bottom: tap or swipe up for the exercise list; the button beside it is the same action. */
 .gym-mode__pain { display: flex; justify-content: center; }
 .gym-mode__pain .train-delta__pain { min-height: 48px; color: var(--warning); }
-.gym-mode__foot { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 env(safe-area-inset-bottom, 0px); background: linear-gradient(transparent, var(--bg) 10px); z-index: 1; }
+.gym-mode__foot { flex: none; padding: 10px 0 env(safe-area-inset-bottom, 0px); background: linear-gradient(transparent, var(--bg) 10px); z-index: 1; }
 .gym-mode__peek { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 8px; width: 100%; min-height: 52px;
   padding: 4px 14px 8px; background: var(--bf-s1); border: 1px solid var(--bf-line); color: var(--text-1); font: inherit; font-size: 16px; text-align: left;
   cursor: pointer; touch-action: none;
@@ -169,3 +169,6 @@
 .live-sheet__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .live-sheet__chips > button { width: auto; min-height: 48px; padding: 4px 12px; font-size: 16px; }
 .live-sheet__why .train-delta__whylist { margin: 4px 0 0; }
+
+.gym-mode:has(.gym-mode__content) { overflow: hidden; }
+.gym-mode__content { flex: 1; min-height: 0; overflow-y: auto; }

@@ -86,7 +86,7 @@ describe("GRAYSON-OPEN-LIBRARY-001 the open exercise library", () => {
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
     await openTrainRow(screen, "Routines");
-    await screen.getByRole("button", { name: "Edit workout A" }).click();
+    await screen.getByRole("button", { name: "Edit Workout A" }).click();
     await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
     await expect.element(screen.getByText("Search to find more in the open exercise set.")).toBeVisible();
     // A big search caps the open matches and says so.

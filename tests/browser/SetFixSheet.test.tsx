@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -57,7 +58,7 @@ async function pastWorkout(withSkip = false) {
 }
 async function openRecord() {
   const screen = await render(<TrainScreen />);
-  await screen.getByRole("button", { name: "HISTORY", exact: true }).click();
+  await openTrainRow(screen, "History");
   await screen.getByRole("list").getByRole("button").first().click();
   await expect.poll(() => record()?.querySelector(".set-fix-row")).not.toBeNull();
   // The record moves focus to its heading once it loads (an effect after paint). Wait for that, so a row the test
@@ -166,6 +167,6 @@ describe("GRAYSON-TRAIN-EDIT-001 fix any logged set", () => {
     await screen.getByRole("spinbutton", { name: "Weight (lb)" }).fill("175");
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByText("Fixed: set 1, 175 lb × 10.")).toBeVisible();
-    await expect.element(screen.getByText(/#1 — 175 lb x 10/)).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("175 × 10");
   });
 });

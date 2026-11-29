@@ -28,7 +28,7 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
   onOpenStretch: () => void;
   onStretchStarted: () => void | Promise<void>;
 }) {
-  const [home, setHome] = useState<{ pickedTemplateId: string; start: HomeStart | null; twin: { templateId: string } | null } | null>(null);
+  const [home, setHome] = useState<{ pickedTemplateId: string; start: HomeStart | null; twin: { templateId: string; linked: boolean } | null } | null>(null);
   const [stretch, setStretch] = useState<StretchSuggestion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -53,7 +53,7 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
       onStartTemplate(linked.templateId, { programmeRevisionId: linked.revisionId, memberKey: linked.key, parentTemplateId: linked.parentTemplateId, form: "HOME" });
       return;
     }
-    if (pickedHome?.twin) { onStartTemplate(pickedHome.twin.templateId); return; }
+    if (pickedHome.twin && !pickedHome.twin.linked) { onStartTemplate(pickedHome.twin.templateId); return; }
     onOpenHome();
   }
 
@@ -70,7 +70,7 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
     } finally { writing.current = false; setWorking(false); }
   }
 
-  const homeReady = Boolean((pickedHome?.start?.kind === "LINKED" && pickedHome.start.parentTemplateId === pickedTemplateId) || pickedHome?.twin);
+  const homeReady = Boolean((pickedHome?.start?.kind === "LINKED" && pickedHome.start.parentTemplateId === pickedTemplateId) || (pickedHome?.twin && !pickedHome.twin.linked));
   return (
     <div className="train-start-row" role="group" aria-label="Or start">
       <p className="train-start-row__label" aria-hidden="true">Or start:</p>

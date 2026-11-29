@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -47,7 +48,7 @@ it("TRAIN suggests the same reduced session and says why, with standard still a 
   await page.viewport(390, 900);
   await seed([310, 290]);
   const screen = await render(<TrainScreen />);
-  await screen.getByText("Why this suggestion", { exact: true }).click();
+  await openTrainRow(screen, "Variant and why");
   await expect.element(screen.getByText(/^Capacity is GREEN, but your last two main sleeps were below your usual range/)).toBeVisible();
 });
 

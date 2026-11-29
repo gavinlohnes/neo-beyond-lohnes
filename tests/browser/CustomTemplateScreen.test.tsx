@@ -147,7 +147,7 @@ describe("Workout routines in TRAIN, formerly CUSTOM PROGRAMS (real browser)", (
 
     await screen.getByRole("button", { name: "Archive Leg Day" }).click();
     await expect.element(screen.getByRole("status")).toHaveTextContent("Leg Day archived.");
-    expect(mine(screen).getByText("Leg Day", { exact: true }).elements()).toHaveLength(0);
+    await expect.poll(() => mine(screen).getByText("Leg Day", { exact: true }).elements().length).toBe(0);
     await expect.element(screen.getByRole("heading", { name: "Archived" })).toBeVisible();
     expect((await getCustomTemplates()).length).toBe(0);
 

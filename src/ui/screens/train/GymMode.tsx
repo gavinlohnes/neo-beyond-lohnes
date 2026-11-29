@@ -101,8 +101,21 @@ export function GymMode(props: GymModeProps) {
   const headingRef = props.headingRef;
   useEffect(() => {
     const frame = requestAnimationFrame(() => (headingRef?.current ?? dialogRef.current)?.focus({ preventScroll: true }));
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) exitRef.current();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape") { exitRef.current(); return; }
+      const dialog = dialogRef.current;
+      if (event.key !== "Tab" || !dialog) return;
+      const controls = [...dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]',
+      )].filter((element) => element.getClientRects().length && !element.closest("[hidden], [inert]"));
+      const first = controls[0];
+      const last = controls.at(-1);
+      const current = document.activeElement;
+      if (!dialog.contains(current) || (event.shiftKey ? current === first : current === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => {
@@ -125,90 +138,92 @@ export function GymMode(props: GymModeProps) {
 
   return (
     <div ref={dialogRef} tabIndex={-1} className="bf gym-mode" role="dialog" aria-modal="true" aria-label="Workout" data-gym-mode>
-      <div className="gym-mode__top">
-        <div className="gym-mode__where">
-          <p className="gym-mode__routine">{props.routineTitle}</p>
-          <p className="gym-mode__count">
-            Exercise {props.exerciseIndex + 1} of {props.exerciseCount}
-          </p>
-        </div>
-        <button type="button" className="btn-secondary gym-mode__exit" onClick={props.onExit}>
-          EXIT
-        </button>
-      </div>
-      <div className="gym-mode__progress" role="progressbar" aria-label="Sets logged" aria-valuemin={0} aria-valuemax={props.progress.total}
-        aria-valuenow={props.progress.done} aria-valuetext={`${props.progress.done} of ${props.progress.total} sets logged`}>
-        <span style={{ width: `${percent}%` }} />
-      </div>
-
-      <div className="gym-mode__head">
-        <h2 ref={props.headingRef} tabIndex={-1} className="gym-mode__name">{exercise.name}</h2>
-        <button type="button" className="btn-secondary gym-mode__more" aria-label={`More for ${exercise.name}`} onClick={props.onOpenSheet}>⋯</button>
-      </div>
-      <CueLine key={exercise.exerciseId} exerciseId={exercise.exerciseId} exerciseName={exercise.name} onSave={props.onSaveCue} />
-      {props.context}
-      <p className="gym-mode__set">
-        {setNumber !== null ? `Set ${setNumber} of ${exercise.sets}` : "All sets logged"}{props.timedSet ? "" : ` · ${exercise.repRangeLow}-${exercise.repRangeHigh} reps`}
-      </p>
-      {props.ghost && !props.timedSet && (
-        <p className="gym-mode__ghost">
-          Last time {props.ghost.weight} × {props.ghost.reps}
-        </p>
-      )}
-      {props.delta && <div className="gym-mode__delta">{props.delta}</div>}
-
-      {props.allComplete ? (
-        <div className="gym-mode__done">
-          <p className="card-title">Every set is logged.</p>
-          {props.complete}
-        </div>
-      ) : setNumber === null ? (
-        <div className="gym-mode__done">
-          <p className="card-body">This exercise is done.</p>
-          <button type="button" className="btn-primary gym-mode__log" onClick={props.onNextExercise}>
-            NEXT EXERCISE
-          </button>
-        </div>
-      ) : (
-        <>
-          {ramp.length > 0 && <p className="gym-mode__hint">{describeWarmUp(ramp)}</p>}
-          <Stepper
-            label={`Set ${setNumber} weight in pounds`}
-            downLabel={`Decrease set ${setNumber} weight`}
-            upLabel={`Increase set ${setNumber} weight`}
-            unit="lb"
-            mode="decimal"
-            value={props.weight}
-            onChange={props.onSetWeight}
-            onMinus={() => props.onAdjustWeight(-exercise.incrementLbs)}
-            onPlus={() => props.onAdjustWeight(exercise.incrementLbs)}
-          />
-          {isBarbell && weightLbs > 0 && <p className="gym-mode__hint">{describePlates(weightLbs)}</p>}
-          {props.timedSet ?? <Stepper
-            label={`Set ${setNumber} repetitions`}
-            downLabel={`Decrease set ${setNumber} repetitions`}
-            upLabel={`Increase set ${setNumber} repetitions`}
-            unit="reps"
-            mode="numeric"
-            value={props.reps}
-            onChange={props.onSetReps}
-            onMinus={() => props.onAdjustReps(-1)}
-            onPlus={() => props.onAdjustReps(1)}
-          />}
-          {props.notice && (
-            <p className="meta meta--error" role="alert" style={{ marginTop: 8 }}>
-              {props.notice}
+      <div className="gym-mode__content">
+        <div className="gym-mode__top">
+          <div className="gym-mode__where">
+            <p className="gym-mode__routine">{props.routineTitle}</p>
+            <p className="gym-mode__count">
+              Exercise {props.exerciseIndex + 1} of {props.exerciseCount}
             </p>
-          )}
-          {/* One red: a timed exercise's own START / DONE leads, so DONE SET (log the typed seconds) is neutral there. */}
-          <button type="button" className={`${props.timedSet ? "btn-secondary" : "btn-primary"} gym-mode__log`} disabled={props.busy} onClick={props.onLog}>
-            {props.setKind === "WARMUP" ? "LOG WARM-UP" : "DONE SET"}
+          </div>
+          <button type="button" className="btn-secondary gym-mode__exit" onClick={props.onExit}>
+            EXIT
           </button>
-        </>
-      )}
+        </div>
+        <div className="gym-mode__progress" role="progressbar" aria-label="Sets logged" aria-valuemin={0} aria-valuemax={props.progress.total}
+          aria-valuenow={props.progress.done} aria-valuetext={`${props.progress.done} of ${props.progress.total} sets logged`}>
+          <span style={{ width: `${percent}%` }} />
+        </div>
 
-      {props.loggedRows}
-      {props.rest}
+        <div className="gym-mode__head">
+          <h2 ref={props.headingRef} tabIndex={-1} className="gym-mode__name">{exercise.name}</h2>
+          <button type="button" className="btn-secondary gym-mode__more" aria-label={`More for ${exercise.name}`} onClick={props.onOpenSheet}>⋯</button>
+        </div>
+        <CueLine key={exercise.exerciseId} exerciseId={exercise.exerciseId} exerciseName={exercise.name} onSave={props.onSaveCue} />
+        {props.context}
+        <p className="gym-mode__set">
+          {setNumber !== null ? `Set ${setNumber} of ${exercise.sets}` : "All sets logged"}{props.timedSet ? "" : ` · ${exercise.repRangeLow}-${exercise.repRangeHigh} reps`}
+        </p>
+        {props.ghost && !props.timedSet && (
+          <p className="gym-mode__ghost">
+            Last time {props.ghost.weight} × {props.ghost.reps}
+          </p>
+        )}
+        {props.delta && <div className="gym-mode__delta">{props.delta}</div>}
+
+        {props.allComplete ? (
+          <div className="gym-mode__done">
+            <p className="card-title">Every set is logged.</p>
+            {props.complete}
+          </div>
+        ) : setNumber === null ? (
+          <div className="gym-mode__done">
+            <p className="card-body">This exercise is done.</p>
+            <button type="button" className="btn-primary gym-mode__log" onClick={props.onNextExercise}>
+              NEXT EXERCISE
+            </button>
+          </div>
+        ) : (
+          <>
+            {ramp.length > 0 && <p className="gym-mode__hint">{describeWarmUp(ramp)}</p>}
+            <Stepper
+              label={`Set ${setNumber} weight in pounds`}
+              downLabel={`Decrease set ${setNumber} weight`}
+              upLabel={`Increase set ${setNumber} weight`}
+              unit="lb"
+              mode="decimal"
+              value={props.weight}
+              onChange={props.onSetWeight}
+              onMinus={() => props.onAdjustWeight(-exercise.incrementLbs)}
+              onPlus={() => props.onAdjustWeight(exercise.incrementLbs)}
+            />
+            {isBarbell && weightLbs > 0 && <p className="gym-mode__hint">{describePlates(weightLbs)}</p>}
+            {props.timedSet ?? <Stepper
+              label={`Set ${setNumber} repetitions`}
+              downLabel={`Decrease set ${setNumber} repetitions`}
+              upLabel={`Increase set ${setNumber} repetitions`}
+              unit="reps"
+              mode="numeric"
+              value={props.reps}
+              onChange={props.onSetReps}
+              onMinus={() => props.onAdjustReps(-1)}
+              onPlus={() => props.onAdjustReps(1)}
+            />}
+            {props.notice && (
+              <p className="meta meta--error" role="alert" style={{ marginTop: 8 }}>
+                {props.notice}
+              </p>
+            )}
+            {/* One red: a timed exercise's own START / DONE leads, so DONE SET (log the typed seconds) is neutral there. */}
+            <button type="button" className={`${props.timedSet ? "btn-secondary" : "btn-primary"} gym-mode__log`} disabled={props.busy} onClick={props.onLog}>
+              {props.setKind === "WARMUP" ? "LOG WARM-UP" : "DONE SET"}
+            </button>
+          </>
+        )}
+
+        {props.loggedRows}
+        {props.rest}
+      </div>
 
       <div className="gym-mode__foot">
         {props.pain && <div className="gym-mode__pain">{props.pain}</div>}

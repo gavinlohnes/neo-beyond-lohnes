@@ -1,3 +1,4 @@
+import { closeSheet, openExerciseSheet } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -39,7 +40,7 @@ async function startA() {
   await submitCheckIn(day.id, GREEN);
   const screen = await render(<TrainScreen />);
   await screen.getByRole("button", { name: "START WORKOUT" }).click();
-  await expect.element(screen.getByRole("button", { name: "LOG" }).first()).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "DONE SET", exact: true })).toBeVisible();
   return screen;
 }
 
@@ -50,17 +51,20 @@ describe("GRAYSON-SET-TYPES-001 set kinds on TRAIN", () => {
   it("pick Failure: it logs with 0 left and says to failure; ADD DROP adds a lighter set with no rest timer", { timeout: 30_000 }, async () => {
     const screen = await startA();
     // One tap on Failure, and the picker says what it does.
+    await openExerciseSheet(screen, FIRST.name);
     await screen.getByRole("radio", { name: "Failure" }).first().click();
     await expect.element(screen.getByText("A working set to failure: 0 reps left. Counts like any working set.").first()).toBeVisible();
     await axeClean("picker", document.querySelector(".set-kind")!.closest("div")!);
+    await closeSheet(screen);
     await userEvent.fill(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }), "100");
     await userEvent.fill(screen.getByRole("spinbutton", { name: "Set 1 repetitions" }), "8");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
-    await expect.element(screen.getByText("· to failure").first()).toBeVisible();
+    await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
+    await expect.element(screen.getByText("to failure", { exact: true }).first()).toBeVisible();
     const session = (await getActiveWorkoutSession())!;
     expect((await getPerformedSets(session.id)).find((s) => s.setKind === "FAILURE")).toMatchObject({ setNumber: 1, weight: 100, reps: 8, repsInReserve: 0 });
     // The failure set started rest; ADD DROP stops it and logs 20% lighter, same reps, at once.
     expect((await getActiveWorkoutSession())!.activeRestEndsAt).toBeTruthy();
+    await openExerciseSheet(screen, FIRST.name);
     await screen.getByRole("button", { name: "Add a drop set after set 1" }).click();
     await expect.element(screen.getByText("drop — 80 lb x 8")).toBeVisible();
     expect((await getActiveWorkoutSession())!.activeRestEndsAt ?? null).toBeNull();
@@ -72,7 +76,7 @@ describe("GRAYSON-SET-TYPES-001 set kinds on TRAIN", () => {
     await screen.getByRole("button", { name: "Fix set 1" }).click();
     await userEvent.fill(screen.getByRole("spinbutton", { name: "Weight (lb)" }), "105");
     await screen.getByRole("button", { name: "SAVE" }).click();
-    await expect.element(screen.getByText("#1 — 105 lb x 8", { exact: false })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("105 × 8");
     await expect.element(screen.getByText("drop — 80 lb x 8")).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Fix the drop set after set 1" })).toBeVisible();
     // And removing it keeps the drop too, still fixable.
@@ -88,13 +92,16 @@ describe("GRAYSON-SET-TYPES-001 set kinds on TRAIN", () => {
     const screen = await startA();
     await userEvent.fill(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }), "100");
     await userEvent.fill(screen.getByRole("spinbutton", { name: "Set 1 repetitions" }), "8");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
+    await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
     await expect.poll(async () => (await getActiveWorkoutSession())!.activeRestEndsAt ?? null).not.toBeNull();
+    await openExerciseSheet(screen, FIRST.name);
     await screen.getByRole("radio", { name: "Drop" }).first().click();
+    await closeSheet(screen);
     await userEvent.fill(screen.getByRole("spinbutton", { name: "Set 2 weight in pounds" }), "70");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
+    await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
     await expect.element(screen.getByText("drop — 70 lb x 8")).toBeVisible();
     expect((await getActiveWorkoutSession())!.activeRestEndsAt ?? null).toBeNull();
+    await openExerciseSheet(screen, FIRST.name);
     await expect.element(screen.getByRole("radio", { name: "Working" }).first()).toBeChecked();
     const session = (await getActiveWorkoutSession())!;
     expect((await getPerformedSets(session.id)).find((s) => s.setKind === "DROP")).toMatchObject({ setNumber: 1, weight: 70 });
@@ -126,7 +133,7 @@ describe("GRAYSON-SET-TYPES-001 set kinds on TRAIN", () => {
     await expect.element(screen.getByText(/held 0:0[5-9]/).first()).toBeVisible();
     // He can type the time instead: set 2.
     await userEvent.fill(screen.getByRole("spinbutton", { name: "Set 2 seconds held" }), "42");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
+    await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
     await expect.element(screen.getByText(/held 0:42/)).toBeVisible();
     await fits("timed", "timed");
   });

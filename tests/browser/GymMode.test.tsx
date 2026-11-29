@@ -56,7 +56,7 @@ describe("GYM-001 — gym screen", () => {
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
-    await expect.poll(() => document.activeElement?.classList.contains("gym-mode")).toBe(true);
+    await expect.poll(() => Boolean(document.activeElement?.closest(".gym-mode"))).toBe(true);
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => document.querySelector(".gym-mode")).toBeNull();
     await expect.poll(() => document.activeElement?.textContent).toBe("RESUME WORKOUT");

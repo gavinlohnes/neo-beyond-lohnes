@@ -38,7 +38,7 @@ async function liveWorkout() {
   const day = await startDay();
   const session = await startWorkout(day.id, "A", "STANDARD");
   const screen = await render(<TrainScreen />);
-  await expect.element(switchOf(screen)).toBeVisible();
+  await expect.element(screen.getByRole("dialog", { name: "Workout", exact: true })).toBeVisible();
   return { day, session, screen };
 }
 

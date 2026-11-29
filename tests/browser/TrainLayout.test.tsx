@@ -208,6 +208,20 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 12");
   });
 
+  it("keeps keyboard navigation inside Gym until EXIT", async () => {
+    await seedHistory();
+    const screen = await render(<TrainScreen />);
+    await startA(screen);
+    const gym = screen.getByRole("dialog", { name: "Workout", exact: true });
+    const exit = gym.getByRole("button", { name: "EXIT", exact: true });
+    const peek = gym.getByRole("button", { name: /Exercises and finish$/ });
+    (peek.element() as HTMLElement).focus();
+    await userEvent.keyboard("{Tab}");
+    await expect.element(exit).toHaveFocus();
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    await expect.element(peek).toHaveFocus();
+  });
+
   it("the list opens by the Next peek (tap and swipe up), shows every exercise and jumps; ⋯ opens the exercise sheet", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);

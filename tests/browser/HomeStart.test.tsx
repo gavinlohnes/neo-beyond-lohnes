@@ -83,6 +83,26 @@ describe("HOME on TRAIN", () => {
     expect(programme.members.map((m) => m.home?.templateId)).toEqual([ids[2], ids[1], ids[0]]);
   });
 
+  it("routes a changed linked HOME routine to repair before it can start", async () => {
+    await sequence();
+    const screen = await render(<TrainScreen />);
+    await screen.getByRole("button", { name: "Set up a home workout", exact: true }).click();
+    await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
+    await screen.getByRole("button", { name: "USE THESE", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "START AT HOME · B", exact: true })).toBeVisible();
+    await cleanup();
+
+    const twin = (await db.customWorkoutTemplates.toArray()).find((row) => row.name === "Grayson HOME B")!;
+    await db.customWorkoutTemplates.update(twin.id, {
+      exercises: twin.exercises.map((exercise, index) => index === 0 ? { ...exercise, sets: exercise.sets + 1 } : exercise),
+    });
+
+    const restored = await render(<TrainScreen />);
+    await restored.getByRole("button", { name: "Set up a home workout", exact: true }).click();
+    await expect.element(restored.getByRole("region", { name: "Home workouts" })).toBeVisible();
+    expect(await db.workoutSessions.count()).toBe(0);
+  });
+
   it("without a sequence: SET UP HOME, then HOME A, B and C start directly", async () => {
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "Set up a home workout", exact: true }).click();

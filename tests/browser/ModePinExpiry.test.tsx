@@ -61,6 +61,7 @@ describe("16:30 mode pin expiry", () => {
     const screen = await render(<App />);
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("85");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("9");
+    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await beforeTheEdge(source, /(^| · )Pinned · /);
     await beforeTheEdge(suit, "OFF");
@@ -83,6 +84,7 @@ describe("16:30 mode pin expiry", () => {
     expect(screen.getByRole("main").elements()).toHaveLength(1);
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
+    await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toHaveValue(85);
     const reps = screen.getByRole("spinbutton", { name: "Set 1 repetitions" });
     if (document.activeElement === reps.element()) { await expect.element(reps).toHaveAttribute("placeholder", "9"); (reps.element() as HTMLInputElement).blur(); }
