@@ -1,3 +1,20 @@
+# X6 TRAIN redesign — GRAYSON-TRAIN-LAYOUT-001 (2026-11-29)
+
+- **Objective:** row X6 ([brief](GRAYSON-TRAIN-LAYOUT-001.md)), one PR (Gavin, 2026-11-29), FEATURE; Gavin merges.
+  Branch `claude/grayson-train-layout-001`, started from master `6e1f2f9f`, with X5 step 2 (#765) merged in.
+  Builder: Claude Code (TRAIN builder).
+- **Built:** A · B · C and one red START, "Or start" HOME · RUN · STRETCH · EMPTY, one list (PLAN / LOOK BACK / LEARN);
+  the workout is Gym Mode (prefill, DONE SET, set rows that fix, rest ring, Next peek and exercise list, ⋯ sheet);
+  one end card (Garmin line when X5 has matched); the library as one search and one list. Decision record:
+  [docs/decisions/GRAYSON-TRAIN-LAYOUT.md](../decisions/GRAYSON-TRAIN-LAYOUT.md).
+- **Verification:** the existing TRAIN tests moved to the new paths (none deleted); 14 new tests in
+  `tests/browser/TrainLayout.test.tsx`; screenshots in `docs/agent/screenshots/GRAYSON-TRAIN-LAYOUT-001/`.
+- **Risks:** the workout covers the bottom bar (as Gym Mode always did); EXIT is the way to the tabs. Phone check
+  pending (the brief's eight steps).
+- **Next:** fresh-context exact-head review, then Gavin's phone check and merge. Launch 1.1 rows start after X6 merges.
+
+---
+
 # Current state — after #699 (2026-11-24)
 
 - **Master** includes, among much else:
