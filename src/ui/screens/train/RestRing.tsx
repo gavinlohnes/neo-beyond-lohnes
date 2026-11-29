@@ -46,4 +46,3 @@ export function RestRing({ remainingMs, clock, totalSec, complete, justDone, onM
     </section>
   );
 }
-
