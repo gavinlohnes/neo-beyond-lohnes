@@ -129,7 +129,13 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
   useEffect(() => { onIdleInfo?.(idleDetail === null ? null : { canStart, detail: idleDetail }); }, [canStart, idleDetail, onIdleInfo]);
   const planChange = useRef(onPlanChange);
   planChange.current = onPlanChange;
-  useEffect(() => { planChange.current?.(planOpen); }, [planOpen]);
+  // Only a real open or close is reported; mounting with the plan closed isn't one.
+  const planReported = useRef(false);
+  useEffect(() => {
+    if (!planReported.current && !planOpen) return;
+    planReported.current = true;
+    planChange.current?.(planOpen);
+  }, [planOpen]);
 
   const act = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
     if (busy) return undefined;

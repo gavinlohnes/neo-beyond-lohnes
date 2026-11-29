@@ -318,14 +318,19 @@ export function TrainScreen({
   const [visitedHistory, setVisitedHistory] = useState(false);
   const [bestRecords, setBestRecords] = useState<Record<string, RecordCard>>({});
   // GRAYSON-TRAIN-LAYOUT-001: a row of TRAIN's list opens its view; coming back puts focus on that row again.
-  const listReturnRef = useRef<HTMLElement | null>(null);
+  // The list unmounts while a view is open, so the row is found again by its label once TRAIN's list is back.
+  const listReturnRef = useRef<string | null>(null);
   function rememberListRow() {
-    if (document.activeElement instanceof HTMLElement && document.activeElement.closest(".train-list")) listReturnRef.current = document.activeElement;
+    const row = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>(".train-list__row") : null;
+    listReturnRef.current = row?.querySelector(".train-list__name")?.textContent ?? null;
   }
   function returnToList() {
-    const row = listReturnRef.current;
+    const label = listReturnRef.current;
     listReturnRef.current = null;
-    requestAnimationFrame(() => { if (row?.isConnected && row.getClientRects().length) row.focus({ preventScroll: false }); else headingRef.current?.focus(); });
+    setTimeout(() => requestAnimationFrame(() => {
+      const row = label ? [...document.querySelectorAll<HTMLElement>(".train-list__row")].find((r) => r.querySelector(".train-list__name")?.textContent === label) : null;
+      if (row?.getClientRects().length) row.focus(); else headingRef.current?.focus();
+    }), 0);
   }
   function openTrainView(view: "WORKOUT" | "HISTORY" | "RECORDS" | "PROGRESS") {
     if (view === "WORKOUT") returnToList(); else { rememberListRow(); window.scrollTo({ top: 0, behavior: "instant" }); }
