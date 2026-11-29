@@ -227,7 +227,9 @@ describe("accessibility (real browser, axe-core)", () => {
         .element(screen.getByRole("spinbutton", { name: `Set ${setNumber} repetitions` }))
         .toBeVisible();
       if (setNumber === 1) {
-        await screen.getByRole("button", { name: "SKIP" }).click();
+        // GRAYSON-TRAIN-LAYOUT-001: SKIP SET is in the exercise sheet (⋯).
+        await screen.getByRole("button", { name: /^More for / }).click();
+        await screen.getByRole("button", { name: "SKIP SET 1" }).click();
       }
     }
 
@@ -239,8 +241,10 @@ describe("accessibility (real browser, axe-core)", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "CHANGE", exact: true }).click();
+    // GRAYSON-TRAIN-LAYOUT-001: the variant is a row of TRAIN's list.
+    await screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Variant and why/ }).click();
     await screen.getByRole("button", { name: "RECOVERY", exact: true }).click();
+    await screen.getByRole("button", { name: "Back to TRAIN" }).click();
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
     await expect.element(screen.getByText("RECOVERY — IN PROGRESS", { exact: true })).toBeVisible();
 

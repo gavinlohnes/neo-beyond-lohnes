@@ -10,6 +10,7 @@ import { resolveTemplateExercises } from "../../src/application/customTemplateQu
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
 import { holdToConfirm } from "./helpers/hold";
+import { openExerciseList, openExerciseSheet } from "./helpers/trainLayout";
 
 /**
  * GRAYSON-WORKOUT-CHANGES-001: the brief's phone check in a real browser. In A, SWAP the chest press: three chest moves
@@ -54,7 +55,8 @@ describe("GRAYSON-WORKOUT-CHANGES-001 changes in the live workout", () => {
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toBeVisible();
 
-    await screen.getByRole("button", { name: "Swap Machine Chest Press" }).click();
+    // GRAYSON-TRAIN-LAYOUT-001: SWAP is in the exercise sheet (⋯); ADD EXERCISE and FINISH in the exercise list.
+    await (await openExerciseSheet(screen, "Machine Chest Press")).getByRole("button", { name: "Swap Machine Chest Press" }).click();
     await expect.element(screen.getByRole("heading", { name: "Swap Machine Chest Press" })).toHaveFocus();
     const sheet = () => document.querySelector("[data-swap-sheet]")!;
     await expect.poll(() => sheet().querySelectorAll(".routine-picker__choice").length).toBe(3);
@@ -70,16 +72,18 @@ describe("GRAYSON-WORKOUT-CHANGES-001 changes in the live workout", () => {
     await screen.getByRole("button", { name: new RegExp(`^${picked}`) }).click();
     await expect.element(screen.getByRole("heading", { name: picked, exact: true })).toBeVisible();
     await expect.element(screen.getByText("Exercise 1 of 4", { exact: true })).toBeVisible();
-    await screen.getByPlaceholder("lb").first().fill("50");
-    await screen.getByPlaceholder("reps").first().fill("12");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
-    await expect.element(screen.getByText("#1 — 50 lb x 12", { exact: true })).toBeVisible();
+    await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("50");
+    await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("12");
+    await screen.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("50 × 12");
 
-    await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
+    let list = await openExerciseList(screen);
+    await list.getByRole("button", { name: "ADD EXERCISE" }).click();
     await screen.getByRole("button", { name: /^Cable Fly/ }).first().click();
-    await expect.element(screen.getByRole("button", { name: /^Cable Fly — 0 of 3 sets/ })).toBeVisible();
+    list = await openExerciseList(screen);
+    await expect.element(list.getByRole("button", { name: /^Cable Fly — 0 of 3 sets/ })).toBeVisible();
 
-    await holdToConfirm(screen.getByRole("button", { name: "PARTIAL" }));
+    await holdToConfirm(list.getByRole("button", { name: "PARTIAL" }));
     const keep = screen.getByRole("group", { name: "Changes to this workout" });
     await expect.element(keep).toHaveTextContent("You changed this workout.");
     await axeClean("keep line", keep.element());
@@ -102,16 +106,17 @@ describe("GRAYSON-WORKOUT-CHANGES-001 changes in the live workout", () => {
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toBeVisible();
-    await screen.getByPlaceholder("lb").first().fill("100");
-    await screen.getByPlaceholder("reps").first().fill("10");
-    await screen.getByRole("button", { name: "LOG" }).first().click();
-    await expect.element(screen.getByText("#1 — 100 lb x 10", { exact: true })).toBeVisible();
+    await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("100");
+    await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("10");
+    await screen.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("100 × 10");
     // Remove an exercise from today, then finish.
-    await screen.getByRole("button", { name: /^Triceps Pressdown — / }).click();
-    await screen.getByRole("button", { name: "Swap Triceps Pressdown" }).click();
+    await (await openExerciseList(screen)).getByRole("button", { name: /^Triceps Pressdown — / }).click();
+    await (await openExerciseSheet(screen, "Triceps Pressdown")).getByRole("button", { name: "Swap Triceps Pressdown" }).click();
     await screen.getByRole("button", { name: "REMOVE FROM TODAY" }).click();
-    await expect.element(screen.getByRole("button", { name: /^Triceps Pressdown — / })).not.toBeInTheDocument();
-    await holdToConfirm(screen.getByRole("button", { name: "PARTIAL" }));
+    const list = await openExerciseList(screen);
+    await expect.element(list.getByRole("button", { name: /^Triceps Pressdown — / })).not.toBeInTheDocument();
+    await holdToConfirm(list.getByRole("button", { name: "PARTIAL" }));
     await screen.getByRole("button", { name: "JUST TODAY" }).click();
     await expect.element(screen.getByText("Just today. A stays as it was.")).toBeVisible();
     expect(await resolveTemplateExercises("A", "STANDARD")).toEqual(WORKOUT_TEMPLATES.A!.exercises);
