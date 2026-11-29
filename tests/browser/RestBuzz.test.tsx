@@ -45,7 +45,8 @@ async function resting() {
   await startRest(session.id, 90);
   return { day, session };
 }
-const restBlock = () => [...document.querySelectorAll(".equipment-row")].find((e) => /REST(ING| COMPLETE)/.test(e.textContent ?? "")) ?? null;
+// GRAYSON-TRAIN-LAYOUT-001: the rest is the ring in the workout (its −15, +15, SKIP and the buzz switch under it).
+const restBlock = () => document.querySelector<HTMLElement>(".rest-ring");
 const restBuzzes = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.filter((c) => JSON.stringify(c[0]) === JSON.stringify(SHORT) || JSON.stringify(c[0]) === "[400,150,400]").length;
 
 beforeEach(async () => {
@@ -133,16 +134,15 @@ describe("GRAYSON-TRAIN-REST-001 buzz when rest ends", () => {
     expect(getComputedStyle(document.querySelector(".train-rest-done")!).animationName).toBe("none");
   });
 
-  it("Gym mode shows the highlight on its rest line", async () => {
+  it("Gym mode shows the highlight on its rest ring", async () => {
     vi.spyOn(navigator, "vibrate").mockImplementation(() => true);
     await resting();
-    const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: /GYM MODE/ }).first().click();
-    await expect.poll(() => document.querySelector(".gym-mode__rest")).not.toBeNull();
+    await render(<TrainScreen />);
+    await expect.poll(() => document.querySelector(".gym-mode .rest-ring")).not.toBeNull();
     advance(90);
-    await expect.poll(() => document.querySelector(".gym-mode__rest.train-rest-done"), { timeout: 3000 }).not.toBeNull();
-    expect(document.querySelector(".gym-mode__rest")!.textContent).toContain("REST COMPLETE");
-    await shot("360-gym-mode-rest-complete", document.querySelector(".gym-mode__rest"));
+    await expect.poll(() => document.querySelector(".gym-mode .rest-ring__dial.train-rest-done"), { timeout: 3000 }).not.toBeNull();
+    expect(document.querySelector(".gym-mode .rest-ring")!.textContent).toContain("REST COMPLETE");
+    await shot("360-gym-mode-rest-complete", document.querySelector(".gym-mode .rest-ring"));
   });
 
   it("MORE turns it off and picks Long, and the preference survives a native backup round trip", async () => {
