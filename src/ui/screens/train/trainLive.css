@@ -97,7 +97,6 @@
 .gym-mode__top { margin-bottom: 8px; }
 .gym-mode__where { display: grid; gap: 2px; min-width: 0; }
 .gym-mode__routine { margin: 0; font-family: var(--font-mono, monospace); font-size: 16px; letter-spacing: .08em; color: var(--bf-quiet); overflow-wrap: anywhere; }
-.gym-mode__exit { min-height: 48px; }
 .gym-mode__progress { height: 3px; margin: 0 0 16px; background: var(--bf-line); }
 .gym-mode__progress > span { display: block; height: 100%; background: var(--bf-red); transition: width 200ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .gym-mode__progress > span { transition: none; } }

@@ -115,7 +115,6 @@ import {
 } from "../../../application/trainCommands";
 import {
   describeLastStrengthSession,
-  describeLastSessionLine,
   describePartialAdvancement,
   describePartialAdvancementResult,
   describeProgressionAdvisory,
@@ -1286,6 +1285,20 @@ export function TrainScreen({
   }, []);
 
   /**
+   * GRAYSON-TRAIN-LAYOUT-001: after a fix from a set row. Removing the set just logged also ends the rest it started,
+   * as UNDO did (the input is then ready for that set again); a correction keeps its slot and its rest.
+   */
+  async function afterLiveFix(fixed: PerformedSet) {
+    const wasNewest = [...sets].sort(compareSetOrder).at(-1)?.id === fixed.id;
+    await refresh(true);
+    if (!session || !wasNewest) return;
+    const fresh = await getPerformedSets(session.id);
+    const slotFilled = fresh.some((x) => x.exerciseId === fixed.exerciseId && x.setNumber === fixed.setNumber && (x.setKind ?? "WORKING") === (fixed.setKind ?? "WORKING"));
+    const current = await getActiveWorkoutSession();
+    if (!slotFilled && current?.activeRestEndsAt) { await skipRest(session.id); await refreshSession(); }
+  }
+
+  /**
    * GRAYSON-TRAIN-LAYOUT-001: this exercise's logged sets as small rows under DONE SET ("1 · 135 × 14 ✓"). Tapping a
    * row opens today's fix sheet, so fixing is one tap and routine logs stay quiet (undo shows after a fix or a removal).
    * Warm-ups and drops show in their places; a record shows its PR line.
@@ -1297,7 +1310,7 @@ export function TrainScreen({
     const describe = (s: PerformedSet) => s.skipped ? "skipped" : s.durationSec !== undefined
       ? `${s.weight > 0 ? `${s.weight} × ` : ""}held ${formatHold(s.durationSec)}` : `${s.weight} × ${s.reps}`;
     const fix = (s: PerformedSet) => <SetFixSheet key={`fix-${s.id}`} target={{ set: s }} exerciseName={ex.name}
-      onDone={(done) => { setFixingSetId(null); liveFixUndo.show(done); void refresh(true); }} onCancel={() => setFixingSetId(null)} />;
+      onDone={(done) => { setFixingSetId(null); liveFixUndo.show(done); void afterLiveFix(s); }} onCancel={() => setFixingSetId(null)} />;
     if (!warmUps.length && !logged.some((l) => l.set || dropsAt(ex.exerciseId, l.setNumber).length)) return liveFixUndo.node;
     return (
       <div className="live-sets" role="group" aria-label={`${ex.name} sets logged`}>
@@ -1422,7 +1435,7 @@ export function TrainScreen({
     ? "CHOOSE A WORKOUT"
     : sequenceProgramme?.status === "READY" && sequenceProgramme.nextMember && chosenTemplate === sequenceProgramme.nextMember.templateId
       ? chosenVariant === "RECOVERY" ? "START RECOVERY" : `START NEXT · ${sequenceProgramme.nextMember.key}`
-      : chosenVariant === "RECOVERY" ? "START RECOVERY" : "START WORKOUT";
+      : "START WORKOUT";
   const trainPanelOpen = Boolean(routinesOpen || libraryOpen || weekOpen || trainPanel || runPlanOpen);
   // TRAIN-003 (Performance Brief), folded into History: read only, derived from what TRAIN already records.
   const trainingSummary = (
@@ -1430,7 +1443,7 @@ export function TrainScreen({
       <summary>TRAINING SUMMARY</summary>
       <div className="equipment-row">
         <p className="tool-label" style={{ marginBottom: 4 }}>LAST</p>
-        <p className="card-body" style={{ marginBottom: 12 }}>{lastStrengthSession ? describeLastSessionLine(lastStrengthSession, customTemplates) : describeLastStrengthSession(lastStrengthSession)}</p>
+        <p className="card-body" style={{ marginBottom: 12 }}>{describeLastStrengthSession(lastStrengthSession)}</p>
         <p className="tool-label" style={{ marginBottom: 4 }}>PROGRESSION</p>
         <p className="card-body" style={{ marginBottom: 8 }}>{describeProgressionSummary(progressionCounts)}</p>
         {progressionCounts.total > 0 && (
@@ -1906,6 +1919,7 @@ export function TrainScreen({
             overlays={<>
               {/* The exercise list: every exercise with its sets done, tap to jump, ADD EXERCISE and FINISH. */}
               <LogSheet open={liveSheet === "LIST"} title="EXERCISES" onClose={() => { setLiveSheet(null); setChangeSheet(null); }}>
+                {liveSheet === "LIST" && <>
                 <ol className="live-list" aria-label="Today's exercises">
                   {activeExercises.map((e, i) => {
                     const done = isExerciseComplete(e);
@@ -1931,10 +1945,11 @@ export function TrainScreen({
                 <LockScreenSwitch state={lockScreen} />
                 {!allExercisesComplete && finish}
                 {allExercisesComplete && <p className="meta">Every set is logged. COMPLETE is on the workout screen.</p>}
+                </>}
               </LogSheet>
               {/* The exercise sheet: everything about this exercise that isn't the set in front of him. */}
               <LogSheet open={liveSheet === "EXERCISE"} title={ex.name.toUpperCase()} onClose={() => { setLiveSheet(null); setChangeSheet(null); setFindByMuscle(false); }}>
-                <div className="live-sheet">
+                {liveSheet === "EXERCISE" && <div className="live-sheet">
                   {/* GRAYSON-TRAIN-NOTES-001 / HOWTO-001: his note, and how to do it. */}
                   <ExerciseNoteBlock exerciseId={ex.exerciseId} name={ex.name}
                     beside={howToFor(ex.exerciseId) && <button type="button" className="btn-secondary howto-open" aria-label={`How to do ${ex.name}`}
@@ -2000,7 +2015,7 @@ export function TrainScreen({
                     <p className="tool-label">WHY DELTA SUGGESTS {proposal.to} LB</p>
                     <ul className="train-delta__whylist">{proposal.why.map((w) => <li key={w} className="meta">{w}</li>)}</ul>
                   </div>}
-                </div>
+                </div>}
               </LogSheet>
               {howToOpen && <ExerciseHowToSheet exerciseId={howToOpen.id} name={howToOpen.name} onClose={() => setHowToOpen(null)} />}
             </>}

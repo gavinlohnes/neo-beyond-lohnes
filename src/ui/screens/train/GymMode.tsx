@@ -306,7 +306,11 @@ function CueLine(props: { exerciseId: string; exerciseName: string; onSave: (exe
   );
 }
 
-/** A big typeable number with −/+ on either side; empty reads "0" as a placeholder, never a logged value. */
+/**
+ * A big typeable number with −/+ on either side; empty reads "0" as a placeholder, never a logged value. SUIT-002:
+ * focusing it empties it with the prefilled number kept as the placeholder, so typing replaces it (a tap can undo a
+ * text selection); leaving it empty puts the number back.
+ */
 function Stepper(props: {
   label: string;
   downLabel: string;
@@ -318,6 +322,7 @@ function Stepper(props: {
   onMinus: () => void;
   onPlus: () => void;
 }) {
+  const held = useRef("");
   return (
     <div className="gym-mode__stepper">
       <button type="button" className="btn-secondary gym-mode__step" aria-label={props.downLabel} onClick={props.onMinus}>
@@ -329,10 +334,11 @@ function Stepper(props: {
           type="number"
           inputMode={props.mode}
           min={0}
-          placeholder="0"
+          placeholder={held.current || "0"}
           aria-label={props.label}
           value={props.value}
-          onFocus={(e) => e.currentTarget.select()}
+          onFocus={() => { held.current = props.value; props.onChange(""); }}
+          onBlur={(e) => { if (!e.currentTarget.value && held.current) props.onChange(held.current); held.current = ""; }}
           onChange={(e) => props.onChange(e.target.value)}
         />
         <span className="meta">{props.unit}</span>

@@ -13,7 +13,8 @@ import type { CheckInValues } from "../../src/ui/screens/today/checkInFields";
 /**
  * GYM-001: the gym screen over an active TRAIN workout. Same logSet path,
  * nothing lost on EXIT, the screen kept awake while open, plate math and the
- * warm-up ramp for barbell lifts only.
+ * warm-up ramp for barbell lifts only. GRAYSON-TRAIN-LAYOUT-001: Gym Mode IS the workout now (no GYM MODE button):
+ * it opens with the workout, EXIT goes to TRAIN's list, RESUME WORKOUT comes back, and DONE SET logs.
  */
 
 const GREEN: CheckInValues = { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 };
@@ -49,17 +50,16 @@ async function barbellSessionWithHistory() {
 }
 
 describe("GYM-001 — gym screen", () => {
-  it("GYM-POLISH-001: focus moves in on open, Escape closes, focus returns to GYM MODE", async () => {
+  it("GYM-POLISH-001: focus moves in on open, Escape goes to TRAIN's list, focus lands on RESUME WORKOUT", async () => {
     stubWakeLock();
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
     await expect.poll(() => document.activeElement?.classList.contains("gym-mode")).toBe(true);
     await userEvent.keyboard("{Escape}");
     await expect.poll(() => document.querySelector(".gym-mode")).toBeNull();
-    await expect.poll(() => document.activeElement?.textContent).toBe("GYM MODE");
+    await expect.poll(() => document.activeElement?.textContent).toBe("RESUME WORKOUT");
   });
 
   it("GYM-POLISH-001: a wake lock still held is released before a new one is kept", async () => {
@@ -74,7 +74,6 @@ describe("GYM-001 — gym screen", () => {
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
     await expect.poll(() => request.mock.calls.length).toBe(1);
     document.dispatchEvent(new Event("visibilitychange"));
     await expect.poll(() => released).toEqual([1]);
@@ -88,8 +87,7 @@ describe("GYM-001 — gym screen", () => {
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
-    const dialog = screen.getByRole("dialog", { name: "Gym mode" });
+    const dialog = screen.getByRole("dialog", { name: "Workout" });
 
     await dialog.getByRole("button", { name: "Add a cue for Machine Chest Press" }).click();
     await dialog.getByRole("textbox", { name: "Cue for Machine Chest Press" }).fill("Shoulders down, slow out");
@@ -99,8 +97,8 @@ describe("GYM-001 — gym screen", () => {
 
     // Close and reopen: the cue comes back from storage.
     await dialog.getByRole("button", { name: "EXIT" }).click();
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
-    await expect.element(screen.getByRole("dialog", { name: "Gym mode" }).getByText("Shoulders down, slow out")).toBeVisible();
+    await screen.getByRole("button", { name: "RESUME WORKOUT" }).click();
+    await expect.element(screen.getByRole("dialog", { name: "Workout" }).getByText("Shoulders down, slow out")).toBeVisible();
 
     // Saving it empty clears it.
     await screen.getByRole("button", { name: "Edit cue for Machine Chest Press" }).click();
@@ -118,33 +116,33 @@ describe("GYM-001 — gym screen", () => {
     const session = await startWorkout(day.id, "A", "STANDARD");
     for (const n of [1, 2, 3]) await logSet(day.id, session.id, "machine-chest-press", n, 135, 10);
     const screen = await render(<TrainScreen />);
+    // Jump back to the finished exercise from the list.
+    await screen.getByRole("button", { name: /Exercises and finish$/ }).click();
     await screen.getByRole("button", { name: /^Machine Chest Press — 3 of 3 sets, complete/ }).click();
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
-    const dialog = screen.getByRole("dialog", { name: "Gym mode" });
+    const dialog = screen.getByRole("dialog", { name: "Workout" });
     await expect.element(dialog.getByText("This exercise is done.")).toBeVisible();
     await dialog.getByRole("button", { name: "NEXT EXERCISE" }).click();
-    await expect.element(dialog.getByText("Pec Deck", { exact: true })).toBeVisible();
-    await expect.element(dialog.getByRole("button", { name: "LOG SET 1" })).toBeVisible();
+    await expect.element(dialog.getByRole("heading", { name: "Pec Deck", exact: true })).toBeVisible();
+    await expect.element(dialog.getByRole("button", { name: "DONE SET" })).toBeVisible();
   });
 
   it("shows the lift big, with the ghost set, plates and warm-up; LOG uses TRAIN's own path and advances", async () => {
     const { request, release } = stubWakeLock();
     const { session } = await barbellSessionWithHistory();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
 
-    const dialog = screen.getByRole("dialog", { name: "Gym mode" });
+    const dialog = screen.getByRole("dialog", { name: "Workout" });
     await expect.element(dialog).toBeVisible();
     await expect.element(screen.getByText("Last time 185 × 5")).toBeVisible();
     await expect.element(dialog.getByText("Warm-up: 45 ×10 · 95 ×5 · 130 ×3 · 155 ×1")).toBeVisible();
     await expect.element(dialog.getByText("185 lb = bar + 45 + 25 per side")).toBeVisible();
     expect(request).toHaveBeenCalledWith("screen");
 
-    await screen.getByRole("button", { name: "Weight up" }).click();
+    await screen.getByRole("button", { name: "Increase set 1 weight" }).click();
     await expect.element(dialog.getByText("190 lb = bar + 45 + 25 + 2.5 per side")).toBeVisible();
-    await screen.getByRole("button", { name: "LOG SET 1" }).click();
+    await screen.getByRole("button", { name: "DONE SET" }).click();
 
-    await expect.element(dialog.getByRole("button", { name: "LOG SET 2" })).toBeVisible();
+    await expect.element(dialog.getByRole("spinbutton", { name: "Set 2 weight in pounds" })).toBeVisible();
     await expect.element(dialog.getByText(/Set 2 of 2/)).toBeVisible();
     expect(screen.getByText(/^Warm-up:/).elements()).toHaveLength(0);
     const logged = await getPerformedSets(session.id);
@@ -153,7 +151,8 @@ describe("GYM-001 — gym screen", () => {
     await screen.getByRole("button", { name: "EXIT" }).click();
     await expect.poll(() => document.querySelector(".gym-mode")).toBeNull();
     expect(release).toHaveBeenCalled();
-    // Nothing lost: TRAIN shows the same session on the next set.
+    // Nothing lost: RESUME WORKOUT comes back to the same session on the next set.
+    await screen.getByRole("button", { name: "RESUME WORKOUT" }).click();
     await expect.element(screen.getByText(/Set 2 of 2/)).toBeVisible();
     expect(screen.getByText(/Set 2 of 2/).elements()).toHaveLength(1);
   });
@@ -164,13 +163,12 @@ describe("GYM-001 — gym screen", () => {
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
-    const dialog = screen.getByRole("dialog", { name: "Gym mode" });
+    const dialog = screen.getByRole("dialog", { name: "Workout" });
     await expect.element(dialog).toBeVisible();
-    await expect.element(dialog.getByRole("button", { name: "LOG SET 1" })).toBeVisible();
+    await expect.element(dialog.getByRole("button", { name: "DONE SET" })).toBeVisible();
     expect(document.querySelectorAll(".gym-mode__hint")).toHaveLength(0);
 
-    for (const name of ["LOG SET 1", "SKIP", "EXIT", "Weight up", "Weight down", "Reps up", "Reps down"]) {
+    for (const name of ["DONE SET", "EXIT", "Increase set 1 weight", "Decrease set 1 weight", "Increase set 1 repetitions", "Decrease set 1 repetitions"]) {
       expect(dialog.getByRole("button", { name, exact: true }).element().getBoundingClientRect().height).toBeGreaterThanOrEqual(56);
     }
     for (const width of [320, 360, 412]) {
@@ -182,10 +180,10 @@ describe("GYM-001 — gym screen", () => {
     expect(results.violations).toEqual([]);
 
     // A first-ever lift starts empty: type the numbers instead of tapping + fifteen times.
-    await dialog.getByRole("spinbutton", { name: "Weight" }).fill("150");
-    await dialog.getByRole("spinbutton", { name: "Reps" }).fill("10");
-    await dialog.getByRole("button", { name: "LOG SET 1" }).click();
-    await expect.element(dialog.getByRole("button", { name: "LOG SET 2" })).toBeVisible();
+    await dialog.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("150");
+    await dialog.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("10");
+    await dialog.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(dialog.getByRole("spinbutton", { name: "Set 2 weight in pounds" })).toBeVisible();
     const active = await getActiveWorkoutSession();
     expect((await getPerformedSets(active!.id)).map((s) => [s.weight, s.reps])).toEqual([[150, 10]]);
   });
@@ -196,7 +194,6 @@ describe("GYM-001 — gym screen", () => {
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
-    await expect.element(screen.getByRole("button", { name: "LOG SET 1" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "DONE SET" })).toBeVisible();
   });
 });
