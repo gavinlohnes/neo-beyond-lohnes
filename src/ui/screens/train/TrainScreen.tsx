@@ -1994,9 +1994,9 @@ export function TrainScreen({
                 {changeSheet?.kind === "ADD"
                   ? <AddExerciseSheet sessionId={session.id} today={activeExercises} onChanged={async (id) => { setLiveSheet(null); await afterWorkoutChange(id); }} onClose={() => setChangeSheet(null)} />
                   : <div className="train-change-acts"><button type="button" className="btn-secondary" disabled={busy} onClick={() => setChangeSheet({ kind: "ADD" })}>ADD EXERCISE</button></div>}
-                <p className="section-label">Finish</p>
                 {/* GRAYSON-TRAIN-LOCKSCREEN-001: also under the rest ring while resting. */}
                 <LockScreenSwitch state={lockScreen} />
+                <p className="section-label">Finish</p>
                 {!allExercisesComplete && finish}
                 {allExercisesComplete && <p className="meta">Every set is logged. COMPLETE is on the workout screen.</p>}
                 </>}
