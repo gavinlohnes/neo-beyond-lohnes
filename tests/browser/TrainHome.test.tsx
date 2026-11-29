@@ -10,19 +10,21 @@ import { db } from "../../src/persistence/db";
 /**
  * TRAIN-HOME-001: TRAIN opens like the other screens, compactly: START WORKOUT stays on the first phone screen.
  * VISUAL-FOUNDATION-002: the hero is now the foundation's command bar; the heading stays for screen readers.
+ * GRAYSON-TRAIN-LAYOUT-001 (amends TRAIN-HOME-001): the command bar shrinks to one line, the date and day context;
+ * the purpose line goes. PREVIEW CALIBRATION and DRAFT MY 3-DAY PLAN are rows of TRAIN's list.
  */
 afterEach(async () => { await cleanup(); });
 
 describe("TRAIN-HOME-001", () => {
-  it("opens on the TRAIN // STRENGTH command bar with START WORKOUT still on the first screen at 360px", async () => {
+  it("opens on one line, the date and day context, with START WORKOUT still on the first screen at 360px", async () => {
     const [w, h] = [360, 780];
     await page.viewport(w, h);
     await startDay();
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "YOUR TRAINING.", exact: true })).toBeInTheDocument();
-    await expect.element(screen.getByText("TRAIN // STRENGTH", { exact: false })).toBeVisible();
-    await expect.element(screen.getByText("Prepare your workout. You choose the session.", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText(/^[A-Z]{3}, [A-Z]{3} \d+$/)).toBeVisible();
+    expect(screen.getByText("Prepare your workout. You choose the session.", { exact: true }).elements()).toHaveLength(0);
     // The workout card appears once TRAIN's read settles; wait for it before measuring.
     const startButton = screen.getByRole("button", { name: /^START WORKOUT/ }).first();
     await expect.element(startButton).toBeVisible();
@@ -51,7 +53,7 @@ describe("TRAIN-HOME-001", () => {
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
     const beforeEvents = await db.events.count();
     const beforeSessions = await db.workoutSessions.count();
-    const trigger = screen.getByRole("button", { name: "PREVIEW CALIBRATION" });
+    const trigger = screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Preview calibration/ });
     await trigger.click();
     await expect.element(screen.getByRole("dialog", { name: "Machine Chest Press" })).toBeVisible();
     expect([...document.querySelector(".calibration-preview")!.parentElement!.children]
@@ -80,7 +82,7 @@ describe("TRAIN-HOME-001", () => {
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
     const beforeEvents = await db.events.count(), beforeSessions = await db.workoutSessions.count();
-    const trigger = screen.getByRole("button", { name: "DRAFT MY 3-DAY PLAN" });
+    const trigger = screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Draft my 3-day plan/ });
     await trigger.click();
     const dialog = screen.getByRole("dialog", { name: "Your three-day plan" });
     await expect.element(dialog).toBeVisible();

@@ -40,23 +40,23 @@ beforeEach(async () => { await page.viewport(360, 900); localStorage.clear(); })
 afterEach(async () => { await cleanup(); });
 
 describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
-  it("LIBRARY on TRAIN: one tap in, find an exercise, back to the workout", { timeout: 30_000 }, async () => {
+  it("Library on TRAIN: one tap in, find an exercise, back to TRAIN", { timeout: 30_000 }, async () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
-    await expect.element(screen.getByRole("button", { name: "LIBRARY", exact: true })).toBeVisible();
-    const acts = document.querySelector(".train-routine-acts");
+    // GRAYSON-TRAIN-LAYOUT-001: Library is a row of TRAIN's list; the start row is "Or start" under START.
+    await expect.element(screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Library/ })).toBeVisible();
+    const acts = document.querySelector(".train-start-row");
     await axeClean("start row", acts!);
     await fits("start row", acts!, "start-row");
     await openTrainRow(screen, "Library");
     await expect.element(screen.getByRole("heading", { name: "Exercise library" })).toHaveFocus();
-    await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
-    await userEvent.fill(screen.getByRole("textbox", { name: "Search exercise reference list" }), "cable");
-    await expect.element(screen.getByRole("group", { name: "Open exercise set matches" }).getByText("Cable Chest Press", { exact: true })).toBeVisible();
+    await userEvent.fill(screen.getByRole("searchbox", { name: "Search exercises" }), "cable");
+    await expect.element(screen.getByRole("button", { name: /^Cable Chest Press.*OPEN$/ })).toBeVisible();
     await expect.element(screen.getByRole("checkbox", { name: "Show stretches" })).toBeVisible();
     await axeClean("library in TRAIN", document.querySelector("[data-train-library]")!);
     await fits("library in TRAIN", document.querySelector("[data-train-library]")!, "library");
-    await screen.getByRole("button", { name: "BACK TO WORKOUT" }).first().click();
+    await screen.getByRole("button", { name: "Back to TRAIN" }).click();
     await expect.element(screen.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
     expect(document.querySelector("[data-train-library]")).toBeNull();
     expect(await db.workoutSessions.count()).toBe(0);
@@ -95,6 +95,8 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     await expect.poll(async () => await getActiveWorkoutSession()).toBeTruthy();
     const activeId = (await getActiveWorkoutSession())!.id;
 
+    // The workout is full screen; EXIT goes to TRAIN's list and the tabs.
+    await screen.getByRole("button", { name: "EXIT" }).click();
     await screen.getByRole("button", { name: "MORE", exact: true }).click();
     await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("program");
     await screen.getByRole("button", { name: /^ROUTINES · WORKOUTS/ }).click();
