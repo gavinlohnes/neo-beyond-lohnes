@@ -1286,6 +1286,11 @@ export function TrainScreen({
   // undoLastSet would undo), with its PR wording when it was a record.
 
 
+  /** After a jump from the exercise list: the sheet hands focus back to its trigger first, then the exercise takes it. */
+  function focusExerciseAfterSheet() {
+    setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => exerciseHeadingRef.current?.focus())), 0);
+  }
+
   // GRAYSON-TRAIN-LAYOUT-001: EXIT goes to TRAIN's list with the workout still running; RESUME WORKOUT comes back.
   const exitLive = useCallback(() => {
     setLiveOpen(false);
@@ -1951,7 +1956,7 @@ export function TrainScreen({
                     return <li key={e.exerciseId}>
                       <button type="button" className="live-list__row" aria-current={isCurrent ? "step" : undefined} disabled={busy}
                         aria-label={`${e.name} — ${loggedCount} of ${e.sets} sets${done ? ", complete" : ""}`}
-                        onClick={() => { setFocusedExerciseId(e.exerciseId); setLiveSheet(null); requestAnimationFrame(() => exerciseHeadingRef.current?.focus()); }}>
+                        onClick={() => { setFocusedExerciseId(e.exerciseId); setLiveSheet(null); focusExerciseAfterSheet(); }}>
                         <span className="live-list__n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                         <span className="live-list__name" aria-hidden="true">{e.name}</span>
                         <span className="live-list__sets" aria-hidden="true">{done && <span className="diamond" />}{loggedCount}/{e.sets}</span>
