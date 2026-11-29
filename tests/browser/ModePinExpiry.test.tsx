@@ -116,6 +116,7 @@ describe("16:30 mode pin expiry", () => {
   for (const event of ["visibilitychange", "pageshow"]) it(`re-reads an expired pin on ${event} resume without discarding Capture input`, async () => {
     const { day } = await runningWorkout();
     const screen = await render(<App />);
+    await screen.getByRole("dialog", { name: "Workout", exact: true }).getByRole("button", { name: "EXIT", exact: true }).click();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await expect.poll(source).toMatch(/(^| · )Pinned · /);
     await openCapture(screen);

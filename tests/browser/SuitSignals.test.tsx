@@ -99,6 +99,7 @@ it("flags yesterday's numbers when a workout holds the day open, and REFRESH sho
   vi.setSystemTime(new Date(2026, 9, 16, 16, 45));
   watchGlitches();
   const screen = await render(<App />);
+  await screen.getByRole("dialog", { name: "Workout", exact: true }).getByRole("button", { name: "EXIT", exact: true }).click();
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await expect.element(screen.getByText("These are yesterday’s numbers.", { exact: true })).toBeVisible();
   await expect.element(screen.getByRole("group", { name: "Protein 30 g · Water 0 oz", exact: true })).toBeVisible();
