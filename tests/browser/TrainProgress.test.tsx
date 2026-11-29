@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -41,7 +42,7 @@ for (const width of [320, 360, 412]) {
     await page.viewport(width, 900);
     const before = { events: await db.events.count(), sessions: await db.workoutSessions.count() };
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("group", { name: "Training views" }).getByRole("button", { name: "PROGRESS", exact: true }).click();
+    await openTrainRow(screen, "Progress");
     const panel = screen.getByRole("region", { name: "Progress" });
     await expect.element(panel.getByRole("heading", { name: "WORKING", exact: true })).toBeVisible();
     await expect.element(panel.getByText(/doesn't prove muscle was gained/)).toBeVisible();
@@ -71,7 +72,7 @@ it("an active sequence whose next session is unknown says so, never 'no sequence
   await db.events.add({ id: "broken-outcome", type: "WORKOUT_COMPLETED", occurredAt: now.toISOString(), recordedAt: now.toISOString(), payload: {}, source: "USER", correlationId: "broken-outcome", seq: 999_999 } as never);
   await page.viewport(360, 900);
   const screen = await render(<TrainScreen />);
-  await screen.getByRole("group", { name: "Training views" }).getByRole("button", { name: "PROGRESS", exact: true }).click();
+  await openTrainRow(screen, "Progress");
   const panel = screen.getByRole("region", { name: "Progress" });
   await expect.element(panel.getByText(/Next in your A → B → C is unknown: A workout outcome is incomplete/)).toBeVisible();
   expect(panel.element().textContent).not.toContain("No A → B → C sequence active");

@@ -33,7 +33,7 @@ describe("HOME on TRAIN", () => {
   it("first use: SET UP HOME, one review, nothing links until USE THESE; then START AT HOME · B starts HOME B", async () => {
     const gym = await sequence();
     const screen = await render(<TrainScreen />);
-    const setUp = screen.getByRole("button", { name: "SET UP HOME", exact: true });
+    const setUp = screen.getByRole("button", { name: "Set up a home workout", exact: true });
     await expect.element(setUp).toBeVisible();
     const revision = (await getTrainingProgramme()).id;
     await setUp.click();
@@ -66,7 +66,7 @@ describe("HOME on TRAIN", () => {
   it("CHANGE lets him pick a different HOME routine per member before USE THESE", async () => {
     await sequence();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
+    await screen.getByRole("button", { name: "Set up a home workout", exact: true }).click();
     await screen.getByRole("button", { name: "Change HOME routines", exact: true }).click();
     const a = screen.getByRole("combobox", { name: "HOME for A" });
     const c = screen.getByRole("combobox", { name: "HOME for C" });
@@ -83,7 +83,7 @@ describe("HOME on TRAIN", () => {
 
   it("without a sequence: SET UP HOME, then HOME A, B and C start directly", async () => {
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "SET UP HOME", exact: true }).click();
+    await screen.getByRole("button", { name: "Set up a home workout", exact: true }).click();
     const b = screen.getByRole("button", { name: "Start HOME B at home", exact: true });
     await expect.element(b).toBeVisible();
     expect((await getTrainingProgramme()).programme).toBeNull();

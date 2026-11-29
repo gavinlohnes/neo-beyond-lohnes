@@ -1,3 +1,4 @@
+import { closeSheet, openExerciseList, openExerciseSheet, openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cdp, page } from "vitest/browser";
@@ -74,7 +75,7 @@ describe("TRAIN → HISTORY", () => {
   it("lists sessions with their values in each row's accessible name, opens a record, and returns focus", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "HISTORY", exact: true }).click();
+    await openTrainRow(screen, "History");
     const before = await writes();
 
     const rows = screen.getByRole("list").getByRole("button");
@@ -112,7 +113,7 @@ describe("TRAIN → HISTORY", () => {
     const day = await startDay();
     await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "HISTORY", exact: true }).click();
+    await openTrainRow(screen, "History");
     await expect.element(screen.getByText("Finished and stopped strength sessions will appear here.")).toBeVisible();
   });
 
@@ -120,7 +121,7 @@ describe("TRAIN → HISTORY", () => {
     await seedHistory();
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
-    await screen.getByRole("button", { name: "HISTORY", exact: true }).click();
+    await openTrainRow(screen, "History");
     await screen.getByRole("list").getByRole("button").nth(1).click();
     await expect.element(screen.getByText("Set 2 · skipped", { exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "DATA", exact: true }).click();
@@ -142,6 +143,7 @@ describe("lift history during a workout", () => {
     await screen.getByLabelText("Set 2 repetitions", { exact: true }).fill("7");
     const before = await writes();
 
+    await openExerciseSheet(screen, "Machine Chest Press");
     await screen.getByRole("button", { name: "Machine Chest Press history" }).click();
     await expect.element(screen.getByRole("heading", { name: "Machine Chest Press history" })).toHaveFocus();
     await expect.element(screen.getByText("RECENT SESSIONS", { exact: true })).toBeVisible();
@@ -155,41 +157,37 @@ describe("lift history during a workout", () => {
 
     await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "Machine Chest Press history" })).toHaveFocus();
+    await closeSheet(screen);
     await expect.element(screen.getByLabelText("Set 2 weight in pounds", { exact: true })).toHaveValue(110);
     await expect.element(screen.getByLabelText("Set 2 repetitions", { exact: true })).toHaveValue(7);
     await expect.element(screen.getByText("RESTING", { exact: true })).toBeVisible();
     expect(await writes()).toEqual(before);
   });
 
-  it("reads once when opened, not after a set is logged with it open, and leaves Gym Mode's set as it was", async () => {
+  it("reads once per open and omits the set just logged from past sessions", async () => {
     Object.defineProperty(navigator, "wakeLock", { value: { request: vi.fn(async () => ({ release: vi.fn(async () => {}) })) }, configurable: true });
     const { day } = await seedHistory();
     const session = await startWorkout(day.id, "A", "STANDARD");
     tick();
     const screen = await render(<TrainScreen />);
+    await openExerciseSheet(screen, "Machine Chest Press");
     await screen.getByRole("button", { name: "Machine Chest Press history" }).click();
     await expect.element(screen.getByText("RECENT SESSIONS", { exact: true })).toBeVisible();
     expect(getLiftRecentSessions).toHaveBeenCalledTimes(1);
 
+    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await closeSheet(screen);
     await screen.getByLabelText("Set 1 weight in pounds", { exact: true }).fill("105");
     await screen.getByLabelText("Set 1 repetitions", { exact: true }).fill("10");
-    await screen.getByRole("button", { name: "LOG", exact: true }).click();
+    await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
     await expect.poll(async () => (await db.performedSets.where("sessionId").equals(session.id).count())).toBe(1);
     await expect.element(screen.getByLabelText("Set 2 weight in pounds", { exact: true })).toBeVisible();
-    // Still open, still the one read; the set just logged is not part of it.
+    expect(getLiftRecentSessions).toHaveBeenCalledTimes(1);
+    await openExerciseSheet(screen, "Machine Chest Press");
+    await screen.getByRole("button", { name: "Machine Chest Press history" }).click();
     await expect.element(screen.getByText("RECENT SESSIONS", { exact: true })).toBeVisible();
     expect([...document.querySelectorAll(".train-lift-history li")].map((li) => li.textContent)).toEqual(["Oct 12: 100 lb × 10", "Oct 12: 90 lb × 10"]);
-    expect(getLiftRecentSessions).toHaveBeenCalledTimes(1);
-
-    await screen.getByLabelText("Set 2 weight in pounds", { exact: true }).fill("110");
-    await screen.getByLabelText("Set 2 repetitions", { exact: true }).fill("7");
-    await screen.getByRole("button", { name: "GYM MODE" }).click();
-    const gym = screen.getByRole("dialog", { name: "Gym mode" });
-    await expect.element(gym.getByLabelText("Weight", { exact: true })).toHaveValue(110);
-    await expect.element(gym.getByLabelText("Reps", { exact: true })).toHaveValue(7);
-    await gym.getByRole("button", { name: "EXIT" }).click();
-    await expect.element(screen.getByText("RECENT SESSIONS", { exact: true })).toBeVisible();
-    expect(getLiftRecentSessions).toHaveBeenCalledTimes(1);
+    expect(getLiftRecentSessions).toHaveBeenCalledTimes(2);
   });
 
   it("closes when the current exercise changes, and coming back neither reopens it nor moves focus", async () => {
@@ -197,18 +195,20 @@ describe("lift history during a workout", () => {
     await startWorkout(day.id, "A", "STANDARD");
     tick();
     const screen = await render(<TrainScreen />);
+    await openExerciseSheet(screen, "Machine Chest Press");
     await screen.getByRole("button", { name: "Machine Chest Press history" }).click();
     await expect.element(screen.getByText("RECENT SESSIONS", { exact: true })).toBeVisible();
 
-    const chips = [...document.querySelectorAll<HTMLButtonElement>(".train-exercise-picker button[aria-pressed]")];
-    chips[1]!.click();
-    await expect.poll(() => document.querySelector(".train-lift-history")).toBeNull();
-    const chip = [...document.querySelectorAll<HTMLButtonElement>(".train-exercise-picker button[aria-pressed]")][0]!;
-    chip.focus();
-    chip.click();
-    await expect.element(screen.getByRole("button", { name: "Machine Chest Press history" })).toBeVisible();
+    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await closeSheet(screen);
+    const list = await openExerciseList(screen);
+    await list.getByRole("button", { name: /^Pec Deck/ }).click();
+    await expect.element(screen.getByRole("heading", { name: "Pec Deck", exact: true })).toHaveFocus();
     expect(document.querySelector(".train-lift-history")).toBeNull();
-    await expect.poll(() => document.activeElement).toBe(chip);
+    const returnList = await openExerciseList(screen);
+    await returnList.getByRole("button", { name: /^Machine Chest Press/ }).click();
+    await expect.element(screen.getByRole("heading", { name: "Machine Chest Press", exact: true })).toHaveFocus();
+    expect(document.querySelector(".train-lift-history")).toBeNull();
     expect(getLiftRecentSessions).toHaveBeenCalledTimes(1);
   });
 });

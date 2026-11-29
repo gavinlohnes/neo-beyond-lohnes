@@ -137,7 +137,7 @@
 .rest-ring .train-rest-buzz { margin-top: 0; min-height: 48px; }
 
 /* The Next peek at the bottom: tap or swipe up for the exercise list; the button beside it is the same action. */
-.gym-mode__pain { display: flex; justify-content: center; margin-top: 16px; }
+.gym-mode__pain { display: flex; justify-content: center; }
 .gym-mode__pain .train-delta__pain { min-height: 48px; color: var(--warning); }
 .gym-mode__foot { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 env(safe-area-inset-bottom, 0px); background: linear-gradient(transparent, var(--bg) 10px); z-index: 1; }
 .gym-mode__peek { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; column-gap: 8px; width: 100%; min-height: 52px;
@@ -151,7 +151,7 @@
 
 /* The exercise list and FINISH, in a sheet. */
 .live-list { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid var(--bf-line); }
-.live-list__row { display: grid; grid-template-columns: 3ch 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 4px;
+.log-sheet .live-list__row { display: grid; grid-template-columns: 3ch 1fr auto; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 4px;
   background: transparent; border: 0; border-bottom: 1px solid var(--bf-line); color: var(--text-1); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
 .live-list__row[aria-current="step"] { box-shadow: inset 2px 0 0 var(--bf-red); padding-left: 10px; }
 .live-list__n, .live-list__sets { font-family: var(--font-mono, monospace); color: var(--bf-quiet); }

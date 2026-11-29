@@ -497,6 +497,7 @@ export function TrainScreen({
     if (!active || reading || readError || !destination || !destinationReady || destinationConsumedRef.current) return;
     destinationConsumedRef.current = true;
     openTrainView(destination === "RECORDS" || destination === "HISTORY" ? destination : "WORKOUT");
+    if (session && session.sessionType !== "RECOVERY" && destination === "WORKOUT") setLiveOpen(true);
     onDestinationConsumed?.();
     if (!session && destination === "RECOVERY") { variantChosenRef.current = true; setChosenVariant("RECOVERY"); setTrainPanelState("VARIANT"); }
     if (!session && (destination === "WORKOUT_STANDARD" || destination === "WORKOUT_REDUCED")) {
@@ -1619,7 +1620,11 @@ export function TrainScreen({
           onClose={() => { setRoutinesOpen(null); returnToList(); }} />
         {routinesOpen.templateId === null && programmePanel}
       </>}
-      {!completionSummary && !routinesOpen && libraryOpen && <TrainLibrary onClose={() => { setLibraryOpen(false); returnToList(); }} />}
+      {!completionSummary && !routinesOpen && libraryOpen && <TrainLibrary onClose={() => {
+        setLibraryOpen(false); returnToList();
+        setProgrammeRefreshKey((value) => value + 1);
+        void refresh(true);
+      }} />}
       {/* GRAYSON-WEEK-PLAN-001. */}
       {!session && !completionSummary && !routinesOpen && !libraryOpen && weekOpen && (
         <WeekPlan onChanged={async () => { setProgrammeRefreshKey((value) => value + 1); await refresh(false); }} onClose={() => { setWeekOpen(false); returnToList(); }} />
@@ -1827,6 +1832,22 @@ export function TrainScreen({
       {/* GRAYSON-TRAIN-LAYOUT-001: the workout IS Gym Mode, full screen: one exercise, one red DONE SET. EXIT goes to
           TRAIN's list with the workout still running (RESUME WORKOUT there comes back); nothing is lost. Everything the
           long live page had is here or one tap away: the exercise sheet (⋯) and the exercise list (the Next peek). */}
+      {session && !routinesOpen && session.sessionType !== "RECOVERY" && !completionSummary && liveOpen && !currentExercise && (
+        <CommandSurface>
+          <p className="tool-label">WORKOUT IN PROGRESS</p>
+          <h2 className="command-title">EMPTY WORKOUT</h2>
+          {changeSheet?.kind === "ADD"
+            ? <AddExerciseSheet sessionId={session.id} today={activeExercises} onChanged={async (id) => { setChangeSheet(null); await afterWorkoutChange(id); }}
+                onClose={() => setChangeSheet(null)} />
+            : <button type="button" className="btn-primary" disabled={busy} onClick={() => setChangeSheet({ kind: "ADD" })}>ADD EXERCISE</button>}
+          <button type="button" className="btn-secondary" disabled={busy} onClick={handleStopClick}>{describeStopAction(hasLoggedAnySet)}</button>
+          {showStopConfirm && <div>
+            <p className="card-body">{describeStopConfirm(sets.length)}</p>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => void actuallyStop()}>STOP WORKOUT</button>
+            <button type="button" className="btn-secondary" onClick={() => setShowStopConfirm(false)}>KEEP GOING</button>
+          </div>}
+        </CommandSurface>
+      )}
       {session && !routinesOpen && session.sessionType !== "RECOVERY" && !completionSummary && liveOpen && currentExercise && (() => {
         const ex = currentExercise;
         const n = currentSetNumber;
@@ -1836,7 +1857,7 @@ export function TrainScreen({
         const next = activeExercises[currentExerciseIndex + 1];
         const routine = `WORKOUT ${templateLabel(session.templateId, customTemplates)}${session.programmeContext?.form ? (templateLabel(session.templateId, customTemplates).toUpperCase().includes(session.programmeContext.form) ? "" : ` · ${session.programmeContext.form}`) : session.sessionType === "STANDARD" ? "" : ` · ${session.sessionType}`}`;
         const prev = activeExercises[currentExerciseIndex - 1];
-        const lastLogged = [...sets].filter((s) => s.exerciseId === ex.exerciseId && s.setKind !== "WARMUP" && s.setKind !== "DROP" && !s.skipped && s.durationSec === undefined).sort(compareSetOrder).at(-1);
+        const dropParents = sets.filter((s) => s.exerciseId === ex.exerciseId && isWorkingSet(s) && s.setKind !== "DROP" && s.durationSec === undefined).sort(compareSetOrder);
         const finish = (
           <div className="live-finish" role="group" aria-label="Finish">
             {sets.some(isWorkingSet) && !allExercisesComplete && <p className="meta">{describePartialAdvancement(session.sessionType as SessionType)}</p>}
@@ -1973,9 +1994,10 @@ export function TrainScreen({
                     <button type="button" className="btn-secondary" disabled={busy} hidden={display.setKind === "WARMUP"}
                       onClick={() => void handleSkipSet(ex.exerciseId, n).then((skipped) => { if (skipped) setLiveSheet(null); })}>SKIP SET {n}</button>
                   </>}
-                  {/* GRAYSON-SET-TYPES-001: one tap adds a lighter drop set straight after the last logged one, no rest. */}
-                  {lastLogged && <button type="button" className="btn-secondary" aria-label={`Add a drop set after set ${lastLogged.setNumber}`} disabled={busy}
-                    onClick={() => { setLiveSheet(null); void handleAddDrop(lastLogged, ex.incrementLbs); }}>ADD DROP AFTER SET {lastLogged.setNumber}</button>}
+                  {/* GRAYSON-SET-TYPES-001: each logged working set can parent its own drop. */}
+                  {dropParents.map((parent) => <button key={parent.id} type="button" className="btn-secondary"
+                    aria-label={`Add a drop set after set ${parent.setNumber}`} disabled={busy}
+                    onClick={() => { setLiveSheet(null); void handleAddDrop(parent, ex.incrementLbs); }}>ADD DROP AFTER SET {parent.setNumber}</button>)}
                   {/* GRAYSON-WORKOUT-CHANGES-001: SWAP; the free-text substitute and FIND BY MUSCLE below it. */}
                   {changeSheet?.kind === "SWAP" && changeSheet.exerciseId === ex.exerciseId
                     ? <SwapSheet sessionId={session.id} exercise={ex} today={activeExercises} onChanged={async (id) => { setLiveSheet(null); await afterWorkoutChange(id); }} onClose={() => setChangeSheet(null)} />

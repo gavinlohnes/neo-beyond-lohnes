@@ -1,3 +1,4 @@
+import { openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -53,7 +54,7 @@ async function checks(label: string, shotName: string | null) {
 
 async function openProgress() {
   const screen = await render(<TrainScreen />);
-  await screen.getByRole("group", { name: "Training views" }).getByRole("button", { name: "PROGRESS", exact: true }).click();
+  await openTrainRow(screen, "Progress");
   await expect.element(screen.getByRole("button", { name: "Record Sit-and-reach" })).toBeVisible();
   return screen;
 }

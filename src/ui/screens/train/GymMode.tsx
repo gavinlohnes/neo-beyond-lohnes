@@ -205,8 +205,8 @@ export function GymMode(props: GymModeProps) {
       {props.loggedRows}
       {props.rest}
 
-      {props.pain && <div className="gym-mode__pain">{props.pain}</div>}
       <div className="gym-mode__foot">
+        {props.pain && <div className="gym-mode__pain">{props.pain}</div>}
         <button type="button" className="gym-mode__peek"
           onPointerDown={(e) => { swipe.current = { y: e.clientY, id: e.pointerId }; }}
           onPointerUp={(e) => { const s = swipe.current; swipe.current = null; if (s && s.id === e.pointerId && s.y - e.clientY > 40) props.onOpenList(); }}
@@ -322,7 +322,7 @@ function Stepper(props: {
   onMinus: () => void;
   onPlus: () => void;
 }) {
-  const held = useRef("");
+  const [awaitingInput, setAwaitingInput] = useState(false);
   return (
     <div className="gym-mode__stepper">
       <button type="button" className="btn-secondary gym-mode__step" aria-label={props.downLabel} onClick={props.onMinus}>
@@ -334,12 +334,12 @@ function Stepper(props: {
           type="number"
           inputMode={props.mode}
           min={0}
-          placeholder={held.current || "0"}
+          placeholder={props.value || "0"}
           aria-label={props.label}
-          value={props.value}
-          onFocus={() => { held.current = props.value; props.onChange(""); }}
-          onBlur={(e) => { if (!e.currentTarget.value && held.current) props.onChange(held.current); held.current = ""; }}
-          onChange={(e) => props.onChange(e.target.value)}
+          value={awaitingInput ? "" : props.value}
+          onFocus={() => setAwaitingInput(true)}
+          onBlur={() => setAwaitingInput(false)}
+          onChange={(e) => { setAwaitingInput(false); props.onChange(e.target.value); }}
         />
         <span className="meta">{props.unit}</span>
       </label>

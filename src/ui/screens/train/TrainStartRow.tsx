@@ -28,7 +28,7 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
   onOpenStretch: () => void;
   onStretchStarted: () => void | Promise<void>;
 }) {
-  const [home, setHome] = useState<{ start: HomeStart | null; twin: { templateId: string } | null } | null>(null);
+  const [home, setHome] = useState<{ pickedTemplateId: string; start: HomeStart | null; twin: { templateId: string } | null } | null>(null);
   const [stretch, setStretch] = useState<StretchSuggestion | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -37,20 +37,23 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
   useEffect(() => {
     let live = true;
     void Promise.all([getHomeStart().catch(() => null), pickedTemplateId ? getHomeTwinView(pickedTemplateId).catch(() => null) : Promise.resolve(null)])
-      .then(([start, view]) => { if (live) setHome({ start, twin: view?.twin ?? null }); });
+      .then(([start, view]) => { if (live) setHome({ pickedTemplateId, start, twin: view?.twin ?? null }); });
     void getStretchSuggestion().then((v) => { if (live) setStretch(v); }, () => { if (live) setStretch(null); });
     return () => { live = false; };
   }, [pickedTemplateId, refreshKey]);
 
   const disabled = busy || working || startDisabled;
 
+  const pickedHome = home?.pickedTemplateId === pickedTemplateId ? home : null;
+
   function startHome() {
-    const linked = home?.start?.kind === "LINKED" && home.start.parentTemplateId === pickedTemplateId ? home.start : null;
+    if (!pickedHome || disabled) return;
+    const linked = pickedHome?.start?.kind === "LINKED" && pickedHome.start.parentTemplateId === pickedTemplateId ? pickedHome.start : null;
     if (linked) {
       onStartTemplate(linked.templateId, { programmeRevisionId: linked.revisionId, memberKey: linked.key, parentTemplateId: linked.parentTemplateId, form: "HOME" });
       return;
     }
-    if (home?.twin) { onStartTemplate(home.twin.templateId); return; }
+    if (pickedHome?.twin) { onStartTemplate(pickedHome.twin.templateId); return; }
     onOpenHome();
   }
 
@@ -67,12 +70,12 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
     } finally { writing.current = false; setWorking(false); }
   }
 
-  const homeReady = Boolean((home?.start?.kind === "LINKED" && home.start.parentTemplateId === pickedTemplateId) || home?.twin);
+  const homeReady = Boolean((pickedHome?.start?.kind === "LINKED" && pickedHome.start.parentTemplateId === pickedTemplateId) || pickedHome?.twin);
   return (
     <div className="train-start-row" role="group" aria-label="Or start">
       <p className="train-start-row__label" aria-hidden="true">Or start:</p>
       <div className="train-start-row__acts">
-        <button type="button" className="btn-secondary" disabled={disabled || home === null}
+        <button type="button" className="btn-secondary" disabled={disabled || pickedHome === null}
           aria-label={homeReady ? "Start at home" : "Set up a home workout"} onClick={startHome}>HOME</button>
         {run && <button type="button" className="btn-secondary" disabled={disabled || !run.canStart} aria-label="Start the next run" onClick={run.onStart}>RUN</button>}
         <button type="button" className="btn-secondary" disabled={stretch ? disabled : busy}

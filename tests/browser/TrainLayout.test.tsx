@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
+import { createCustomExercise } from "../../src/application/exerciseLibraryCommands";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
 import { getActiveWorkoutSession, getPerformedSets } from "../../src/application/trainQueries";
@@ -37,6 +38,9 @@ async function checks(label: string, root: Element = document.body, name?: strin
     const small = [...root.querySelectorAll<HTMLElement>("button")].filter((b) => b.checkVisibility() && !b.closest("[hidden]") && b.getBoundingClientRect().height < 44)
       .map((b) => b.textContent);
     expect(small, `${label} small targets at ${width}`).toEqual([]);
+    const layoutRows = [...root.querySelectorAll<HTMLElement>(".train-list__row, .train-start-row__acts button, .live-list__row")];
+    const shortRows = layoutRows.filter((row) => row.checkVisibility() && row.getBoundingClientRect().height < 48);
+    expect(shortRows.map((row) => row.textContent), `${label} rows at ${width}`).toEqual([]);
     const r = await axe.run(root, { runOnly: ["wcag2a", "wcag2aa"] });
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), `${label} at ${width}`).toEqual([]);
     if (name) await shot(`${width}-${name}`);
@@ -115,8 +119,12 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
     expect([...row.element().querySelectorAll("button")].every((b) => b.classList.contains("btn-secondary"))).toBe(true);
     expect(visibleRed()).toEqual(["START"]);
     // EMPTY: one tap, a workout with no routine.
+    await createCustomExercise({ name: "Cable Curl", muscleGroup: "Arms", equipment: "Cable", repRangeLow: 10, repRangeHigh: 15 });
     await row.getByRole("button", { name: "Start an empty workout" }).click();
     await expect.poll(async () => (await getActiveWorkoutSession())?.templateId ?? null).toBe("");
+    await screen.getByRole("button", { name: "ADD EXERCISE", exact: true }).click();
+    await screen.getByRole("button", { name: /^Cable Curl/ }).first().click();
+    await expect.element(screen.getByRole("dialog", { name: "Workout" }).getByRole("button", { name: "DONE SET" })).toBeVisible();
   });
 
   it("RUN starts the next planned run in one tap (RunningPanel's own start)", async () => {
@@ -185,6 +193,9 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toBeVisible();
     await shot("step3-done-set");
     await checks("live resting", screen.getByRole("dialog", { name: "Workout" }).element(), "live-rest");
+    const pain = screen.getByRole("button", { name: "PAIN OR SOMETHING WRONG" }).element().getBoundingClientRect();
+    expect(pain.top).toBeGreaterThanOrEqual(0);
+    expect(pain.bottom).toBeLessThanOrEqual(740);
 
     // Tap the row and fix the reps; the fix sticks.
     await screen.getByRole("button", { name: "Fix set 1" }).click();
