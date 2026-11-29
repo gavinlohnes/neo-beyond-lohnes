@@ -1,4 +1,4 @@
-import { getGarminTraining } from "./externalWorkouts";
+import { getGarminTraining } from "./garminTrainingQueries";
 import { livedDayStartOf } from "./reflect";
 import { formatHold } from "../domain/workout/types";
 import { getDaySummaries } from "./dayLedgerQueries";

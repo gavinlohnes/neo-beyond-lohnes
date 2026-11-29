@@ -31,17 +31,19 @@ function load() {
 const shared = (name: string, body: string) => new File([body], name, { type: "application/json" });
 
 describe("share target service worker", () => {
-  it("parks up to two shared files and redirects to the import preview", async () => {
+  it("parks up to three shared files and redirects to the import preview", async () => {
     const { store, dispatch } = load();
     const form = new FormData();
     form.append("health", shared("beyond-sleep.json", "{\"a\":1}"));
     form.append("health", shared("beyond-activity.json", "{\"b\":2}"));
-    form.append("health", shared("third.json", "{}"));
+    form.append("health", shared("beyond-workouts.json", "{}"));
+    form.append("health", shared("fourth.json", "{}"));
     const response = await dispatch(new Request(`${SCOPE}share-target`, { method: "POST", body: form }));
     expect(response!.status).toBe(303);
     expect(response!.headers.get("Location")).toBe(`${SCOPE}?share=health`);
     const parked = store.get("beyond-shared-health")!;
-    expect(parked.size).toBe(2);
+    expect(parked.size).toBe(3);
+    expect(decodeURIComponent(parked.get(`${SCOPE}shared-health-2`)!.headers.get("X-Beyond-Name")!)).toBe("beyond-workouts.json");
     expect(await parked.get(`${SCOPE}shared-health-0`)!.text()).toBe("{\"a\":1}");
     expect(decodeURIComponent(parked.get(`${SCOPE}shared-health-1`)!.headers.get("X-Beyond-Name")!)).toBe("beyond-activity.json");
   });

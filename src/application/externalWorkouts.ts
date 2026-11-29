@@ -1,8 +1,6 @@
+import { clearGarminWorkoutSync, GARMIN_WORKOUT_SYNC_KEY } from "../persistence/settingsTransfer";
 import { db } from "../persistence/db";
-import { GARMIN_WORKOUT_KINDS, matchGarminWorkouts, parseWorkoutSnapshot, type ExternalWorkout } from "../domain/health/workoutImport";
-import { formatLocalDate } from "../engine/scheduledContext";
-import { livedDayStartOf } from "./reflect";
-import { getRunningHome } from "./runningQueries";
+import { GARMIN_WORKOUT_KINDS, parseWorkoutSnapshot, type ExternalWorkout } from "../domain/health/workoutImport";
 
 const defaults = {
   historyDays: 90,
@@ -31,9 +29,28 @@ export function readGarminWorkoutSettings(): GarminWorkoutSettings {
   } catch { return defaults; }
 }
 
+const syncScope = (settings: GarminWorkoutSettings) => JSON.stringify([
+  settings.historyDays, [...settings.kinds].sort(), settings.sync,
+]);
+
+export function garminWorkoutSyncSince(settings: GarminWorkoutSettings): string | null {
+  try {
+    const record = JSON.parse(localStorage.getItem(GARMIN_WORKOUT_SYNC_KEY) ?? "null");
+    return record?.scope === syncScope(settings) && Number.isFinite(Date.parse(record.at)) ? record.at : null;
+  } catch { return null; }
+}
+
+export function recordGarminWorkoutSync(settings: GarminWorkoutSettings, at: string) {
+  const previous = garminWorkoutSyncSince(settings);
+  if (previous && Date.parse(previous) >= Date.parse(at)) return;
+  try { localStorage.setItem(GARMIN_WORKOUT_SYNC_KEY, JSON.stringify({ scope: syncScope(settings), at })); } catch { /* next sync may backfill */ }
+}
+
 export function saveGarminWorkoutSettings(settings: GarminWorkoutSettings | null) {
+  const previous = readGarminWorkoutSettings();
   if (settings) localStorage.setItem(GARMIN_WORKOUT_SETTINGS_KEY, JSON.stringify(settings));
   else localStorage.removeItem(GARMIN_WORKOUT_SETTINGS_KEY);
+  if (syncScope(previous) !== syncScope(readGarminWorkoutSettings())) clearGarminWorkoutSync();
 }
 
 export async function importWorkoutSnapshot(input: unknown) {
@@ -45,7 +62,8 @@ export async function importWorkoutSnapshot(input: unknown) {
       const prior = existing[index];
       if (prior?.edit?.removed || !settings.kinds.includes(prior?.edit?.kind ?? workout.kind)) return [];
       if (prior && (Date.parse(prior.lastModifiedTime) > Date.parse(workout.lastModifiedTime) ||
-        Date.parse(prior.exportedAt) >= Date.parse(data.exportedAt))) return [];
+        Date.parse(prior.exportedAt) >= Date.parse(data.exportedAt) ||
+        Object.entries(workout).every(([key, value]) => prior[key as keyof typeof workout] === value))) return [];
       return [{ ...workout, exportedAt: data.exportedAt,
         ...(prior?.edit ? { edit: prior.edit } : {}), ...(prior?.counted ? { counted: true } : {}) }];
     });
@@ -69,25 +87,4 @@ export async function editExternalWorkout(id: string, edit: NonNullable<External
       });
     };
   });
-}
-
-export async function getGarminTraining() {
-  const settings = readGarminWorkoutSettings();
-  const [rows, running, strength] = await Promise.all([
-    db.externalWorkouts.toArray(), getRunningHome(), db.workoutSessions.toArray(),
-  ]);
-  const workouts = rows.filter((row) => !row.edit?.removed && settings.kinds.includes(row.edit?.kind ?? row.kind))
-    .sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime));
-  const matches = matchGarminWorkouts(workouts, running.history, strength.filter((row) =>
-    (row.sessionType === "STANDARD" || row.sessionType === "REDUCED") &&
-    (row.status === "COMPLETED" || row.status === "PARTIAL")), settings);
-  const garminRunsThisWeek = workouts.filter((row) => {
-    if (row.edit?.hidden || matches.has(row.id) || (row.edit?.kind ?? row.kind) !== "RUN") return false;
-    const date = formatLocalDate(livedDayStartOf(new Date(row.startTime)));
-    return date >= running.week.from && date <= running.week.to;
-  }).length;
-  return { workouts, matches, settings, running: {
-    ...running, week: { ...running.week, done: running.week.done + garminRunsThisWeek },
-  } };
-
 }

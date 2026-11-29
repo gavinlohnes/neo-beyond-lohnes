@@ -122,3 +122,11 @@ export function withSettingsBlock(exported: Blob): Blob {
   // dexie-export-import always writes one JSON object; its first character is "{".
   return new Blob([head, exported.slice(1)], { type: exported.type });
 }
+
+
+export const GARMIN_WORKOUT_SYNC_KEY = "beyond:garminWorkoutSync";
+
+/** A replaced database needs a new Garmin workout backfill. */
+export function clearGarminWorkoutSync() {
+  try { localStorage.removeItem(GARMIN_WORKOUT_SYNC_KEY); } catch { /* storage is unavailable */ }
+}

@@ -1,3 +1,4 @@
+import { clearGarminWorkoutSync } from "../settingsTransfer";
 import { z } from "zod";
 import type { BeyondDB } from "../db";
 import type {
@@ -247,6 +248,7 @@ export async function importLegacyBackup(
     },
   );
 
+  clearGarminWorkoutSync();
   return {
     beyondDays: p.beyondDays.length,
     events: p.events.length,

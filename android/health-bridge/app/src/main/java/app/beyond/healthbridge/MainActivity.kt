@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
     private var windowDays = 7L
     private var workoutDays = WORKOUT_WINDOW_DAYS
     private var shareWorkouts = false
+    private var workoutsSince: Instant? = null
+    private var workoutGrants = emptySet<String>()
     private val client by lazy { HealthConnectClient.getOrCreate(this) }
     private lateinit var status: TextView
     private lateinit var access: TextView // BRIDGE-CHECK-001
@@ -83,7 +85,7 @@ class MainActivity : ComponentActivity() {
         write(uri, prepared, permissions, "Saved. Open BEYOND → COMMAND → IMPORT HEALTH DATA, choose this file, review, then confirm. The file contains private sleep data; delete it when finished.")
     }
     private val saveWorkoutsFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        write(uri, preparedWorkouts, setOf(WorkoutPermissions.EXERCISE), "Saved. The file contains private health data; delete it when finished.")
+        write(uri, preparedWorkouts, workoutGrants, "Saved. The file contains private health data; delete it when finished.")
     }
     private val saveActivityFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         write(uri, preparedActivity, activityGranted, "Saved. Open BEYOND → COMMAND → IMPORT HEALTH DATA, choose this file, review, then confirm. The file contains private health data; delete it when finished.")
@@ -140,6 +142,7 @@ class MainActivity : ComponentActivity() {
                     try {
                         // Ask again only while something is missing; Health Connect stops prompting after repeated declines.
                         windowDays = 7
+                        workoutsSince = null
                         // GARMIN-AUTO-001: "Access data in background" joins the request where this phone offers it.
                         val wanted = permissions + activityPermissions + WorkoutPermissions.NEW + (if (BackgroundSync.available(client)) setOf(BackgroundSync.PERMISSION) else emptySet())
                         if (client.permissionController.getGrantedPermissions().containsAll(wanted)) readSleep()
@@ -156,6 +159,8 @@ class MainActivity : ComponentActivity() {
                 } else lifecycleScope.launch {
                     try {
                         windowDays = MAX_EXPORT_DAYS
+                        workoutsSince = null
+                        workoutDays = 365L
                         val wanted = permissions + activityPermissions + WorkoutPermissions.NEW + (if (historyAvailable()) setOf(historyPermission) else emptySet())
                         if (client.permissionController.getGrantedPermissions().containsAll(wanted)) readSleep()
                         else requestPermission.launch(wanted)
@@ -210,9 +215,11 @@ class MainActivity : ComponentActivity() {
         takePlan(intent)
     }
     private fun takeWorkoutOptions(intent: Intent?) {
-        val days = intent?.data?.takeIf { it.scheme == SYNC_SCHEME }?.getQueryParameter("workoutDays")?.toLongOrNull()
+        val data = intent?.data?.takeIf { it.scheme == SYNC_SCHEME }
+        val days = data?.getQueryParameter("workoutDays")?.toLongOrNull()
         shareWorkouts = days in listOf(30L, 90L, 365L)
         workoutDays = if (shareWorkouts) days ?: WORKOUT_WINDOW_DAYS else WORKOUT_WINDOW_DAYS
+        workoutsSince = data?.getQueryParameter("workoutsSince")?.let { runCatching { Instant.parse(it) }.getOrNull() }
     }
     /** BRIDGE-MOMENTS-001: keep the plan BEYOND sent with SYNC GARMIN; ask once to show notifications. */
     private fun takePlan(intent: Intent?) {
@@ -301,7 +308,7 @@ class MainActivity : ComponentActivity() {
                 if ((sleep != null && !granted.containsAll(permissions)) || (activity != null && !granted.containsAll(activityGranted))) {
                     clear("Health access was revoked. Read again after granting access."); return@launch
                 }
-                val allowedWorkouts = workouts?.takeIf { WorkoutPermissions.EXERCISE in granted }
+                val allowedWorkouts = workouts?.takeIf { granted.containsAll(workoutGrants) }
                 val stamp = Instant.now().toString().replace(':', '-')
                 val uris = withContext(Dispatchers.IO) {
                     clearShared(); shareDir().mkdirs()
@@ -393,10 +400,22 @@ class MainActivity : ComponentActivity() {
         val granted = client.permissionController.getGrantedPermissions()
         if (WorkoutPermissions.EXERCISE !in granted) { preparedWorkouts = null; return "Workouts were not allowed; tap HEALTH CONNECT ACCESS to allow them." }
         val end = Instant.now()
-        val start = end.minus(workoutDays, ChronoUnit.DAYS)
-        val workouts = readWorkouts(HealthConnectWorkoutSource(client, granted), start, end)
+        val days = workoutDays
+        val start = end.minus(days, ChronoUnit.DAYS)
+        val relevantGrants = WorkoutPermissions.NEW + setOf(WorkoutPermissions.HEART_RATE, WorkoutPermissions.ACTIVE_CALORIES, historyPermission)
+        workoutGrants = granted.intersect(relevantGrants)
+        val preferences = getSharedPreferences("garmin_workout_read", MODE_PRIVATE)
+        val grantKey = workoutGrants.sorted().joinToString(",")
+        val since = workoutsSince?.takeIf {
+            it > start && it <= end && preferences.getString("exportedThrough", null) == it.toString() &&
+                preferences.getString("grants", null) == grantKey
+        }
+        val workouts = readWorkouts(HealthConnectWorkoutSource(client, granted), start, end, since)
         preparedWorkouts = workoutsExport(workouts, start, end, Instant.now(), BuildConfig.VERSION_NAME)
-        return workoutsLine(workouts, workoutDays)
+        preferences.edit().putString("grants", grantKey).putString("exportedThrough", end.toString()).apply()
+        val rangeNote = if (historyPermission !in granted) " Health Connect may limit older workouts without Access past data." else ""
+        return if (since == null) workoutsLine(workouts, days) + rangeNote
+            else "Checked ${workouts.size} new, changed or recent Garmin workouts." + rangeNote
     }
     /** Hourly Garmin steps and heart rate, plus resting heart rate, for whichever of them were granted. */
     private suspend fun readActivity(): String {

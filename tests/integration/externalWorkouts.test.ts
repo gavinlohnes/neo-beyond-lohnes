@@ -1,7 +1,9 @@
-import { beforeEach, expect, it } from "vitest";
+import { getGarminTraining } from "../../src/application/garminTrainingQueries";
+import { startDay } from "../../src/application/commands";
+import { beforeEach, expect, it, vi } from "vitest";
 import { importBridgeFiles } from "../../src/application/healthSync";
 import { editExternalWorkout, importWorkoutSnapshot } from "../../src/application/externalWorkouts";
-import { countGarminRun } from "../../src/application/runningCommands";
+import { countGarminRun, endRunningSession, startRunningSession, undoCountGarminRun } from "../../src/application/runningCommands";
 import { getRunningHome } from "../../src/application/runningQueries";
 import { getMeasuredSnapshot } from "../../src/application/measuredQueries";
 import { matchGarminWorkouts, parseWorkoutSnapshot } from "../../src/domain/health/workoutImport";
@@ -29,8 +31,14 @@ it("imports schema 1 through SYNC GARMIN without affecting existing activity or 
   expect((await getRunningHome()).next?.position).toEqual({ week: 1, run: 1 });
   const races = await Promise.allSettled([1, 2].map(() => countGarminRun(run.id, { week: 1, run: 1 })));
   expect(races.filter((result) => result.status === "fulfilled")).toHaveLength(1);
-  expect((await getRunningHome()).next?.position).toEqual({ week: 1, run: 2 });
+  const afterCount = await getRunningHome();
+  expect(afterCount.next?.position).toEqual({ week: 1, run: 2 });
+  expect(afterCount.list[0]?.[0]?.done).toBe(true);
   expect(await db.runningSessions.count()).toBe(0);
+  await undoCountGarminRun(run.id, afterCount.latestPositionEventId!);
+  const undone = await getRunningHome();
+  expect(undone.next?.position).toEqual({ week: 1, run: 1 });
+  expect(undone.list[0]?.[0]?.done).toBe(false);
 });
 
 it("rejects bad envelopes, non-Garmin origins, duplicate ids and reversed sessions", async () => {
@@ -55,6 +63,7 @@ it("retains a tombstone, a correction and an Undo through export updates", async
   await importWorkoutSnapshot(snapshot);
   const undo = await editExternalWorkout(run.id, { kind: "WALK" });
   await editExternalWorkout(missing.id, { removed: true });
+  expect((await importWorkoutSnapshot(garminWorkoutSnapshot([run], now + 1000))).count).toBe(0);
   const newer = garminWorkoutSnapshot([{ ...run, distanceMeters: 3200 }, missing], now + 60000);
   expect((await importWorkoutSnapshot(newer)).count).toBe(1);
   expect((await importWorkoutSnapshot(snapshot)).count).toBe(0);
@@ -75,4 +84,29 @@ it("round-trips workout evidence and restores a pre-v29 backup without it", asyn
   expect(await db.externalWorkouts.count()).toBe(0);
   await applyRestore(new File([backup], "new.json"));
   expect(await db.externalWorkouts.count()).toBe(2);
+});
+
+
+it("links persisted GRAYSON run and strength records and keeps their own times and status", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(run.startTime));
+    const day = await startDay();
+    const nativeRun = await startRunningSession(day.id);
+    vi.setSystemTime(new Date(run.endTime));
+    await endRunningSession(nativeRun.id, "FINISHED");
+    const nativeStrength = {
+      id: "native-strength", schemaVersion: 1 as const, beyondDayId: day.id, templateId: "A" as const,
+      sessionType: "STANDARD" as const, status: "COMPLETED" as const, startedAt: missing.startTime, endedAt: missing.endTime,
+    };
+    await db.workoutSessions.add(nativeStrength);
+    const storedRun = await db.runningSessions.get(nativeRun.id);
+    await importWorkoutSnapshot(garminWorkoutSnapshot([run, { ...missing, kind: "STRENGTH" }], now));
+    const { matches } = await getGarminTraining();
+    expect(matches.get(run.id)).toBe(nativeRun.id);
+    expect(matches.get(missing.id)).toBe(nativeStrength.id);
+    await expect(countGarminRun(run.id, { week: 1, run: 1 })).rejects.toThrow();
+    expect(await db.runningSessions.get(nativeRun.id)).toEqual(storedRun);
+    expect(await db.workoutSessions.get(nativeStrength.id)).toEqual(nativeStrength);
+  } finally { vi.useRealTimers(); }
 });

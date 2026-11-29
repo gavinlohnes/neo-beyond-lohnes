@@ -1,7 +1,7 @@
 import { db } from "./db";
 // Side-effect import: extends Dexie/Dexie.prototype with export()/import().
 import { importInto } from "dexie-export-import";
-import { applySettingsBlock, parseSettingsBlock, withSettingsBlock } from "./settingsTransfer";
+import { applySettingsBlock, clearGarminWorkoutSync, parseSettingsBlock, withSettingsBlock } from "./settingsTransfer";
 
 /** GRAYSON C8.1: every native backup = the unchanged dexie export plus this phone's travelling preferences. */
 export async function exportNativeBackup(prettyJson: boolean): Promise<Blob> {
@@ -173,6 +173,7 @@ export async function applyRestore(file: File): Promise<void> {
     clearTablesBeforeImport: true, acceptVersionDiff: databaseVersion < db.verno, noTransaction: true,
   }));
   // GRAYSON C8.1: preferences only after the data is safely in; a backup from before C8.1 leaves them as they are.
+  clearGarminWorkoutSync();
   applySettingsBlock(parseSettingsBlock((result as { beyondSettings?: unknown }).beyondSettings));
 }
 

@@ -117,7 +117,7 @@ export function TrainingHistory({
       onClick={() => void garmin.undoEdit()}>Undo Garmin edit</button></p>}
       {garminRows.filter((row) => !garmin.data?.matches.has(row.id)).map((row) =>
         <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked={false} refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
-      <RunningHistory active={active} />
+      <RunningHistory active={active} garmin={garmin} />
       <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={onClose}>
         BACK TO WORKOUT
       </button>

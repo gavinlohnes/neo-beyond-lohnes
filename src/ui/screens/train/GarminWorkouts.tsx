@@ -1,6 +1,7 @@
+import { getGarminTraining } from "../../../application/garminTrainingQueries";
 import { useCallback, useEffect, useState } from "react";
-import { editExternalWorkout, getGarminTraining, type GarminWorkoutSettings } from "../../../application/externalWorkouts";
-import { countGarminRun } from "../../../application/runningCommands";
+import { editExternalWorkout, type GarminWorkoutSettings } from "../../../application/externalWorkouts";
+import { countGarminRun, undoCountGarminRun } from "../../../application/runningCommands";
 import { GARMIN_WORKOUT_KINDS, type ExternalWorkout } from "../../../domain/health/workoutImport";
 import { describeError } from "../../errorMessage";
 
@@ -76,7 +77,10 @@ export function GarminWorkoutCard({ row, settings, linked, next, refresh, setUnd
         (kind === "RUN" || kind === "WALK" ? "Distance and pace unavailable." : "No heart rate available.")}</p>}
       {!linked && !row.edit?.hidden && row.activeCaloriesKcal !== null && <p className="meta">{row.activeCaloriesKcal} active kcal reported by Garmin</p>}
       {next && kind === "RUN" && !linked && !row.edit?.hidden && !row.counted && <button type="button" className="btn-secondary" disabled={busy}
-        onClick={() => void act(() => countGarminRun(row.id, next))}>COUNT AS WEEK {next.week}, RUN {next.run}</button>}
+        onClick={() => void act(async () => {
+          const eventId = await countGarminRun(row.id, next);
+          setUndo({ run: () => undoCountGarminRun(row.id, eventId) });
+        })}>COUNT AS WEEK {next.week}, RUN {next.run}</button>}
       {row.counted && <p className="meta">Counted toward your running plan.</p>}
       <details>
         <summary>{row.edit?.hidden ? "Hidden Garmin workout" : "Edit Garmin workout"}</summary>

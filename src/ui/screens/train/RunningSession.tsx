@@ -1,4 +1,4 @@
-import { getGarminTraining } from "../../../application/externalWorkouts";
+import { getGarminTraining } from "../../../application/garminTrainingQueries";
 import { GarminWorkoutCard, garminKind, useGarminTraining } from "./GarminWorkouts";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
@@ -292,8 +292,10 @@ function RunningFinishSheet({ finish, home, busy, error, onMoveOn, onUndo, onClo
 // ---- History ---------------------------------------------------------------------------------------------------
 
 /** TRAIN history's running list: read-only rows, each with its own correct sheet. */
-export function RunningHistory({ active }: { active: boolean }) {
-  const garmin = useGarminTraining(active);
+export function RunningHistory({ active, garmin }: {
+  active: boolean;
+  garmin: ReturnType<typeof useGarminTraining>;
+}) {
   const rows = garmin.data?.workouts.filter((row) => ["RUN", "WALK"].includes(garminKind(row))) ?? [];
   const matches = garmin.data?.matches;
   const [entries, setEntries] = useState<RunningHistoryEntry[] | null>(null);
@@ -313,7 +315,7 @@ export function RunningHistory({ active }: { active: boolean }) {
       : <ul className="record-cards">
           {entries.map((entry) => <li key={entry.id} className="card record-card">
             {openId === entry.id
-              ? <RunningCorrectSheet entry={entry} onDone={async () => { setOpenId(null); await refresh(); requestAnimationFrame(() => document.getElementById(`running-row-${entry.id}`)?.focus()); }} />
+              ? <RunningCorrectSheet entry={entry} onDone={async () => { setOpenId(null); await Promise.all([refresh(), garmin.refresh()]); requestAnimationFrame(() => document.getElementById(`running-row-${entry.id}`)?.focus()); }} />
               : <button id={`running-row-${entry.id}`} type="button" className="record-card__open" onClick={() => setOpenId(entry.id)}
                   aria-label={`${describeRunningPosition(entry)}, ${formatRunningDay(entry.dayDate)}. ${describeRunningFacts(entry)}. Correct this run`}>
                   <span className="record-card__head">
@@ -326,9 +328,6 @@ export function RunningHistory({ active }: { active: boolean }) {
               <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
           </li>)}
         </ul>}
-    {garmin.error && <p role="alert">{garmin.error}</p>}
-    {garmin.undo && <p role="status">Garmin workout updated. <button type="button" className="chip"
-      onClick={() => void garmin.undoEdit()}>Undo Garmin edit</button></p>}
     {garmin.data && rows.filter((row) => !matches?.has(row.id)).map((row) =>
       <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked={false}
         next={garmin.data?.running.next?.position} refresh={garmin.refresh} setUndo={garmin.setUndo} />)}

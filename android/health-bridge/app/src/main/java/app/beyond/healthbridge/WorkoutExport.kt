@@ -72,10 +72,12 @@ fun plausible(summary: WorkoutSummary, start: Instant, end: Instant): WorkoutSum
 }
 
 /** Reads every Garmin session in [start, end) and its summary. Sessions from any other app are left out. */
-suspend fun readWorkouts(source: WorkoutSource, start: Instant, end: Instant): List<ExportWorkout> =
+suspend fun readWorkouts(source: WorkoutSource, start: Instant, end: Instant, since: Instant? = null): List<ExportWorkout> =
     source.sessions(start, end)
         .filter { it.origin == GARMIN_PACKAGE && it.start >= start && it.end <= end && it.start < it.end }
         .distinctBy { it.id }
+        // Distance or heart rate may arrive after the exercise row. Refresh recent summaries as well as changed records.
+        .filter { since == null || it.modified >= since || it.end >= since.minusSeconds(86400) }
         .take(MAX_WORKOUTS)
         .map { s ->
             val v = plausible(source.summary(s.start, s.end), s.start, s.end)

@@ -1,4 +1,4 @@
-import { importWorkoutSnapshot, readGarminWorkoutSettings } from "./externalWorkouts";
+import { importWorkoutSnapshot, readGarminWorkoutSettings, recordGarminWorkoutSync } from "./externalWorkouts";
 import { parseWorkoutSnapshot, WORKOUT_IMPORT_FORMAT } from "../domain/health/workoutImport";
 import { importSleepSnapshot, previewSleepImport } from "./externalSleepCommands";
 import { importActivitySnapshot, previewActivityImport } from "./externalActivityCommands";
@@ -30,19 +30,20 @@ const later = (a: string | null, b: string | undefined | null) => (!b ? a : !a |
 export async function importBridgeFiles(files: readonly File[], now = Date.now()): Promise<HealthSyncResult> {
   let newestAt: string | null = null, sleepFilled = 0;
   let workouts: number | undefined;
+  const settings = readGarminWorkoutSettings();
   const imports = await Promise.all(files.map(async (file) => {
     if (file.size > Math.max(MAX_ACTIVITY_FILE_BYTES, MAX_SLEEP_FILE_BYTES)) throw new Error("A file from the Health Bridge is too large.");
     const raw = await file.text();
     const source = { size: file.size, text: async () => raw };
     const format = JSON.parse(raw)?.format;
-    if (format === WORKOUT_IMPORT_FORMAT) return { workouts: parseWorkoutSnapshot(JSON.parse(raw)) };
+    if (format === WORKOUT_IMPORT_FORMAT) return settings.sync ? { workouts: parseWorkoutSnapshot(JSON.parse(raw)) } : {};
     if (format === ACTIVITY_IMPORT_FORMAT) return { activity: await previewActivityImport(source) };
     return { sleep: await previewSleepImport(source) };
   }));
   for (const entry of imports) {
     if (entry.workouts) {
-      if (!readGarminWorkoutSettings().sync) continue;
       const result = await importWorkoutSnapshot(entry.workouts);
+      recordGarminWorkoutSync(settings, entry.workouts.window.endTime);
       workouts = (workouts ?? 0) + result.count;
       newestAt = later(newestAt, result.newestAt);
     } else if (entry.activity) {

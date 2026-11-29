@@ -1357,6 +1357,7 @@ export interface RunningPlanAdvancedPayload { commandId: string; runningSessionI
 export type RunningPlanPositionSetPayload = { commandId: string; to: RunningPosition } & (
   | { reason: "JUMP" | "UNDO_MOVE_ON" }
   | { reason: "COUNT_GARMIN"; workoutId: string; from: RunningPosition }
+  | { reason: "UNDO_COUNT_GARMIN"; workoutId: string }
 );
 /** The full plan snapshot after an edit, a reset, a weekly-count change or an undo of one of those. */
 export interface RunningPlanEditedPayload {

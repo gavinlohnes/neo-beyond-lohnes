@@ -17,9 +17,12 @@ export function describeGarminSync(result: HealthSyncResult, now = Date.now()): 
     result.restingBpm !== null ? `resting ${result.restingBpm}` : null,
   ].filter(Boolean);
   const behind = !result.newestAt || now - Date.parse(result.newestAt) > FRESH_MS;
+  const updated = !behind || (result.workouts ?? 0) > 0;
   return {
-    headline: behind ? "Garmin hasn't sent anything new" : `Garmin updated${parts.length ? ` · ${parts.join(" · ")}` : ""}`,
-    detail: !result.newestAt
+    headline: !updated ? "Garmin hasn't sent anything new" : `Garmin updated${parts.length ? ` · ${parts.join(" · ")}` : ""}`,
+    detail: !updated && result.workouts !== undefined
+      ? `${result.workouts} workouts imported. ${result.newestAt ? `Newest from Garmin: ${when(result.newestAt, now)}.` : "Sync your watch in Garmin Connect, then tap SYNC GARMIN again."}`
+      : !result.newestAt
       ? "Health Connect had no Garmin data to send. Sync your watch in Garmin Connect, then tap SYNC GARMIN again."
       : behind
         ? `Newest from Garmin: ${when(result.newestAt, now)}. Sync your watch in Garmin Connect, then tap SYNC GARMIN again.`

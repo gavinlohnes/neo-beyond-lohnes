@@ -1,4 +1,4 @@
-import { getGarminTraining } from "./externalWorkouts";
+import { getGarminTraining } from "./garminTrainingQueries";
 import { db } from "../persistence/db";
 import { parseRunningSession } from "../persistence/runningSessionValidation";
 import { writeAtomically } from "./atomicWrite";
@@ -181,8 +181,8 @@ export async function advanceRunningPlan(runningSessionId: string): Promise<Runn
 }
 
 /** Explicitly count one watch-only run against the displayed next plan step. */
-export async function countGarminRun(workoutId: string, expected: RunningPosition): Promise<void> {
-  await writeAtomically([...RUNNING_WRITE_TABLES, "externalWorkouts"], async () => {
+export async function countGarminRun(workoutId: string, expected: RunningPosition): Promise<string> {
+  return writeAtomically([...RUNNING_WRITE_TABLES, "externalWorkouts"], async () => {
     const { running, workouts, matches } = await getGarminTraining();
     const row = workouts.find((workout) => workout.id === workoutId);
     if (!row || row.counted || row.edit?.hidden || row.edit?.removed ||
@@ -197,8 +197,26 @@ export async function countGarminRun(workoutId: string, expected: RunningPositio
     const to = nextRunningPosition(plan, position) ?? { week: plan.weeks.length + 1, run: 1 };
     const commandId = newId();
     const payload: RunningPlanPositionSetPayload = { commandId, to, reason: "COUNT_GARMIN", workoutId, from: position };
-    await logIntentEvent("RUNNING_PLAN_POSITION_SET", payload, "USER", commandId, {});
+    const eventId = await logIntentEvent("RUNNING_PLAN_POSITION_SET", payload, "USER", commandId, {});
     await db.externalWorkouts.update(workoutId, { counted: true });
+    return eventId;
+  });
+}
+
+export async function undoCountGarminRun(workoutId: string, countEventId: string): Promise<void> {
+  await writeAtomically([...RUNNING_WRITE_TABLES, "externalWorkouts"], async () => {
+    const row = await db.externalWorkouts.get(workoutId);
+    const { latestPositionEventId } = await getRunningHome();
+    const event = await db.events.get(countEventId);
+    const counted = event?.payload as RunningPlanPositionSetPayload | undefined;
+    if (!row?.counted || latestPositionEventId !== countEventId || event?.type !== "RUNNING_PLAN_POSITION_SET" ||
+      counted?.reason !== "COUNT_GARMIN" || counted.workoutId !== workoutId) {
+      throw new Error("Your running plan has changed since this Garmin run was counted.");
+    }
+    const commandId = newId();
+    const payload: RunningPlanPositionSetPayload = { commandId, to: counted.from, reason: "UNDO_COUNT_GARMIN", workoutId };
+    await logIntentEvent("RUNNING_PLAN_POSITION_SET", payload, "USER", commandId, {}, countEventId);
+    await db.externalWorkouts.update(workoutId, { counted: false });
   });
 }
 
