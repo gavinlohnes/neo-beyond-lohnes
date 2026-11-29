@@ -16,7 +16,7 @@ self.addEventListener("fetch", (event) => {
     for (const key of await cache.keys()) await cache.delete(key);
     try {
       const form = await event.request.formData();
-      const files = form.getAll("health").filter((f) => typeof f !== "string" && f.size <= MAX_SHARED_BYTES).slice(0, 2);
+      const files = form.getAll("health").filter((f) => typeof f !== "string" && f.size <= MAX_SHARED_BYTES).slice(0, 3);
       const title = String(form.get("title") || "").trim().slice(0, 180);
       const text = String(form.get("text") || "").trim().slice(0, 8000);
       const urlValue = String(form.get("url") || "").trim().slice(0, 2000);

@@ -1,3 +1,4 @@
+import type { ExternalWorkout } from "../domain/health/workoutImport";
 import Dexie, { type Table } from "dexie";
 import type {
   BeyondDay,
@@ -39,6 +40,7 @@ export class BeyondDB extends Dexie {
   externalSleepRecords!: Table<ExternalSleepRecord, string>;
   externalSleepRevisions!: Table<ExternalSleepRevision, string>;
   healthImportReceipts!: Table<HealthImportReceipt, string>;
+  externalWorkouts!: Table<ExternalWorkout, string>;
   externalActivityHours!: Table<ExternalActivityHour, string>;
   externalRestingHeartRates!: Table<ExternalRestingHeartRate, string>;
   beyondDays!: Table<BeyondDay, string>;
@@ -423,6 +425,7 @@ export class BeyondDB extends Dexie {
     // it; older backups simply restore with an empty work record. Version race with ASKS-COUNT-001 (#694): whichever
     // merges second takes the next number.
     this.version(28).stores({ workRecords: "id, kind, date, status, updatedAt" });
+    this.version(29).stores({ externalWorkouts: "id" });
   }
 }
 

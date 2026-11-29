@@ -1,3 +1,4 @@
+import { getGarminTraining } from "./externalWorkouts";
 import { db } from "../persistence/db";
 import { parseRunningSession } from "../persistence/runningSessionValidation";
 import { writeAtomically } from "./atomicWrite";
@@ -176,6 +177,28 @@ export async function advanceRunningPlan(runningSessionId: string): Promise<Runn
     const sessionDay = (await sessionRow(runningSessionId)).beyondDayId;
     const eventId = await logEvent(sessionDay, "RUNNING_PLAN_ADVANCED", payload, "USER", commandId);
     return { eventId, to, done: next === null };
+  });
+}
+
+/** Explicitly count one watch-only run against the displayed next plan step. */
+export async function countGarminRun(workoutId: string, expected: RunningPosition): Promise<void> {
+  await writeAtomically([...RUNNING_WRITE_TABLES, "externalWorkouts"], async () => {
+    const { running, workouts, matches } = await getGarminTraining();
+    const row = workouts.find((workout) => workout.id === workoutId);
+    if (!row || row.counted || row.edit?.hidden || row.edit?.removed ||
+      (row.edit?.kind ?? row.kind) !== "RUN" || matches.has(row.id)) {
+      throw new Error("This Garmin run can't be counted. Refresh your running history.");
+    }
+    const position = running.next?.position;
+    if (!position || running.active || position.week !== expected.week || position.run !== expected.run) {
+      throw new Error("Your next run changed. Refresh your running history.");
+    }
+    const plan = running.plan.plan;
+    const to = nextRunningPosition(plan, position) ?? { week: plan.weeks.length + 1, run: 1 };
+    const commandId = newId();
+    const payload: RunningPlanPositionSetPayload = { commandId, to, reason: "COUNT_GARMIN", workoutId, from: position };
+    await logIntentEvent("RUNNING_PLAN_POSITION_SET", payload, "USER", commandId, {});
+    await db.externalWorkouts.update(workoutId, { counted: true });
   });
 }
 

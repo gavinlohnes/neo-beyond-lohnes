@@ -1354,7 +1354,10 @@ export interface RunningSessionCorrectedPayload {
 export interface RunningSessionVoidedPayload { commandId: string; runningSessionId: string }
 /** Only from his tap on Move on, after a COMPLETED run. */
 export interface RunningPlanAdvancedPayload { commandId: string; runningSessionId: string; from: RunningPosition; to: RunningPosition }
-export interface RunningPlanPositionSetPayload { commandId: string; to: RunningPosition; reason: "JUMP" | "UNDO_MOVE_ON" }
+export type RunningPlanPositionSetPayload = { commandId: string; to: RunningPosition } & (
+  | { reason: "JUMP" | "UNDO_MOVE_ON" }
+  | { reason: "COUNT_GARMIN"; workoutId: string; from: RunningPosition }
+);
 /** The full plan snapshot after an edit, a reset, a weekly-count change or an undo of one of those. */
 export interface RunningPlanEditedPayload {
   commandId: string;

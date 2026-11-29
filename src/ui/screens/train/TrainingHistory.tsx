@@ -1,3 +1,4 @@
+import { GarminWorkoutCard, garminKind, useGarminTraining } from "./GarminWorkouts";
 import { WorkoutRecap } from "./WorkoutRecap";
 import { SetFixHistory, SetFixSheet, useSetFixUndo } from "./SetFixSheet";
 import { undoSetFix } from "../../../application/trainFixCommands";
@@ -32,6 +33,8 @@ export function TrainingHistory({
   customTemplates: readonly CustomWorkoutTemplate[];
   onClose: () => void;
 }) {
+  const garmin = useGarminTraining(active);
+  const garminRows = garmin.data?.workouts.filter((row) => ["STRENGTH", "OTHER"].includes(garminKind(row))) ?? [];
   const [entries, setEntries] = useState<TrainingHistoryEntry[] | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -80,7 +83,7 @@ export function TrainingHistory({
         <p className="meta" role="alert">{readError}</p>
       ) : entries === null ? (
         <p className="meta">Loading…</p>
-      ) : entries.length === 0 ? (
+      ) : entries.length === 0 && garminRows.length === 0 ? (
         <p className="empty-state">{TRAINING_HISTORY_EMPTY}</p>
       ) : (
         <ul className="record-cards">
@@ -99,6 +102,8 @@ export function TrainingHistory({
                 </span>
                 <span className="card-body" style={{ display: "block", marginTop: 4 }}>{describeHistoryFacts(entry)}</span>
               </button>
+              {garminRows.filter((row) => garmin.data?.matches.get(row.id) === entry.id).map((row) =>
+                <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
             </li>
           ))}
         </ul>
@@ -107,6 +112,11 @@ export function TrainingHistory({
         <button type="button" className="btn-secondary" onClick={() => setLimit((n) => n + 10)}>SHOW MORE SESSIONS</button>
       )}
       {/* GRAYSON-TRAIN-RUN-001: running sessions, read-only, each correctable. */}
+      {garmin.error && <p role="alert">{garmin.error}</p>}
+    {garmin.undo && <p role="status">Garmin workout updated. <button type="button" className="chip"
+      onClick={() => void garmin.undoEdit()}>Undo Garmin edit</button></p>}
+      {garminRows.filter((row) => !garmin.data?.matches.has(row.id)).map((row) =>
+        <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked={false} refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
       <RunningHistory active={active} />
       <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={onClose}>
         BACK TO WORKOUT

@@ -148,3 +148,9 @@ The file (`BEYOND_HEALTH_CONNECT_WORKOUTS`, schema 1) can be saved under MORE; S
 because BEYOND imports it only from step 2. Sleep, steps, heart rate and calories are unchanged. Still read only, no
 Internet permission.
 
+
+### 0.15.0 — Garmin workouts to TRAIN
+
+SYNC GARMIN from a compatible PWA requests the selected workout history window and sends
+the workout file with sleep and activity. Earlier PWA versions continue to receive sleep
+and activity. The workout file is still available under MORE for manual import.

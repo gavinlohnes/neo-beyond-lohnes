@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
     private val historyPermission = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
     /** 7 for the daily read; MAX_EXPORT_DAYS for READ FULL HISTORY. */
     private var windowDays = 7L
+    private var workoutDays = WORKOUT_WINDOW_DAYS
+    private var shareWorkouts = false
     private val client by lazy { HealthConnectClient.getOrCreate(this) }
     private lateinit var status: TextView
     private lateinit var access: TextView // BRIDGE-CHECK-001
@@ -179,6 +181,7 @@ class MainActivity : ComponentActivity() {
         clearShared()
         // SYNC-001: read straight away when access is already allowed; opened from BEYOND, also send.
         // Only a fresh launch sends: a recreated activity (rotation, process restore) must not reopen the share sheet.
+        takeWorkoutOptions(intent)
         autoRead(sendAfter = savedInstanceState == null && intent?.data?.scheme == SYNC_SCHEME)
         if (savedInstanceState == null) takePlan(intent)
         val scroll = ScrollView(this).apply { setBackgroundColor(Look.BG); isFillViewport = true; addView(layout) }
@@ -200,8 +203,16 @@ class MainActivity : ComponentActivity() {
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.data?.scheme == SYNC_SCHEME) autoRead(sendAfter = true)
+        if (intent.data?.scheme == SYNC_SCHEME) {
+            takeWorkoutOptions(intent)
+            autoRead(sendAfter = true)
+        }
         takePlan(intent)
+    }
+    private fun takeWorkoutOptions(intent: Intent?) {
+        val days = intent?.data?.takeIf { it.scheme == SYNC_SCHEME }?.getQueryParameter("workoutDays")?.toLongOrNull()
+        shareWorkouts = days in listOf(30L, 90L, 365L)
+        workoutDays = if (shareWorkouts) days ?: WORKOUT_WINDOW_DAYS else WORKOUT_WINDOW_DAYS
     }
     /** BRIDGE-MOMENTS-001: keep the plan BEYOND sent with SYNC GARMIN; ask once to show notifications. */
     private fun takePlan(intent: Intent?) {
@@ -281,6 +292,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun sendToBeyond() {
         val sleep = prepared; val activity = preparedActivity
+        val workouts = preparedWorkouts.takeIf { shareWorkouts }
         if (working || (sleep == null && activity == null)) return
         lifecycleScope.launch {
             setWorking(true)
@@ -289,10 +301,11 @@ class MainActivity : ComponentActivity() {
                 if ((sleep != null && !granted.containsAll(permissions)) || (activity != null && !granted.containsAll(activityGranted))) {
                     clear("Health access was revoked. Read again after granting access."); return@launch
                 }
+                val allowedWorkouts = workouts?.takeIf { WorkoutPermissions.EXERCISE in granted }
                 val stamp = Instant.now().toString().replace(':', '-')
                 val uris = withContext(Dispatchers.IO) {
                     clearShared(); shareDir().mkdirs()
-                    listOfNotNull(sleep?.let { "beyond-sleep-$stamp.json" to it }, activity?.let { "beyond-activity-$stamp.json" to it }).map { (name, text) ->
+                    listOfNotNull(sleep?.let { "beyond-sleep-$stamp.json" to it }, activity?.let { "beyond-activity-$stamp.json" to it }, allowedWorkouts?.let { "beyond-workouts-$stamp.json" to it }).map { (name, text) ->
                         val file = File(shareDir(), name)
                         file.writeText(text, Charsets.UTF_8)
                         FileProvider.getUriForFile(this@MainActivity, "app.beyond.healthbridge.share", file)
@@ -380,10 +393,10 @@ class MainActivity : ComponentActivity() {
         val granted = client.permissionController.getGrantedPermissions()
         if (WorkoutPermissions.EXERCISE !in granted) { preparedWorkouts = null; return "Workouts were not allowed; tap HEALTH CONNECT ACCESS to allow them." }
         val end = Instant.now()
-        val start = end.minus(WORKOUT_WINDOW_DAYS, ChronoUnit.DAYS)
+        val start = end.minus(workoutDays, ChronoUnit.DAYS)
         val workouts = readWorkouts(HealthConnectWorkoutSource(client, granted), start, end)
         preparedWorkouts = workoutsExport(workouts, start, end, Instant.now(), BuildConfig.VERSION_NAME)
-        return workoutsLine(workouts)
+        return workoutsLine(workouts, workoutDays)
     }
     /** Hourly Garmin steps and heart rate, plus resting heart rate, for whichever of them were granted. */
     private suspend fun readActivity(): String {

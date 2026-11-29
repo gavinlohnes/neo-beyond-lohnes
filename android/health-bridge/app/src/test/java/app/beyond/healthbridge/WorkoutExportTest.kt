@@ -52,6 +52,16 @@ class WorkoutExportTest {
         assertEquals("Found 1 Garmin workout in the last 90 days: 1 walk. 0 of 1 runs and walks carry distance.", workoutsLine(workouts))
     }
 
+    @Test fun twoGarminRunsKeepTheirDistanceAvailability() = runBlocking<Unit> {
+        val withoutDistance = session("run-2", ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, "2026-11-23T12:00:00Z", 25)
+        val source = FakeSource(listOf(run, withoutDistance), mapOf(run.start to WorkoutSummary(distanceMeters = 4828.0)))
+        val workouts = readWorkouts(source, start, end)
+        val rows = JSONObject(workoutsExport(workouts, start, end, end, "0.15.0")).getJSONArray("workouts")
+        assertEquals(4828.0, rows.getJSONObject(0).getDouble("distanceMeters"), 0.0)
+        assertTrue(rows.getJSONObject(1).isNull("distanceMeters"))
+        assertEquals("Found 2 Garmin workouts in the last 90 days: 2 runs. 1 of 2 runs and walks carry distance.", workoutsLine(workouts))
+    }
+
     @Test fun leavesOutOtherAppsSessionsOutsideTheWindowAndDuplicates() = runBlocking<Unit> {
         val other = session("strava-1", ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, "2026-11-20T12:00:00Z", 30, origin = "com.strava")
         val early = session("old-1", ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, "2026-08-01T12:00:00Z", 30)

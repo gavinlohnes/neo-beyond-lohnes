@@ -1,3 +1,4 @@
+import { readGarminWorkoutSettings } from "../../../application/externalWorkouts";
 import { useEffect, useState } from "react";
 import type { MeasuredSnapshot } from "../../../application/measuredQueries";
 import { BASELINE_MIN_SAMPLES, type Baseline } from "../../../domain/health/baselines";
@@ -34,14 +35,19 @@ export const HELPER_SYNC_URL = "intent://sync#Intent;scheme=beyond-bridge;packag
 export function isAndroid(): boolean {
   return typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 }
+function withGarminWorkouts(url: string): string {
+  const settings = readGarminWorkoutSettings();
+  const [intent, options] = url.split("#");
+  return `${intent}${intent?.includes("?") ? "&" : "?"}workoutDays=${settings.sync ? settings.historyDays : 0}#${options}`;
+}
 /** BRIDGE-MOMENTS-001: the link also hands the Bridge this week's key moments and Alfred's brief. */
 export async function bridgeSync(): Promise<{ url: string; plan?: BridgePlan }> {
   try {
     const plan = await currentBridgePlan();
-    const url = helperSyncUrl(plan);
+    const url = withGarminWorkouts(helperSyncUrl(plan));
     builtPlans.set(url, plan);
     return { url, plan };
-  } catch { return { url: HELPER_SYNC_URL }; }
+  } catch { return { url: withGarminWorkouts(HELPER_SYNC_URL) }; }
 }
 export async function bridgeSyncUrl(): Promise<string> {
   return (await bridgeSync()).url;
@@ -59,7 +65,7 @@ export function SyncGarminLink() {
   if (!isAndroid()) return null;
   // SYNC-002: remember the tap, so what the helper sends back imports straight away.
   // GRAYSON-PLAN-FRESH-001: SYNC GARMIN hands the plan over too, so it's remembered as sent.
-  return <a className="btn-secondary measured-sync" href={link.url} onClick={() => { markGarminSyncRequested(); if (link.plan) writePlanSent(link.plan); }}>SYNC GARMIN</a>;
+  return <a className="btn-secondary measured-sync" href={withGarminWorkouts(link.url.replace(/([?&])workoutDays=\d+(?=#)/, ""))} onClick={() => { markGarminSyncRequested(); if (link.plan) writePlanSent(link.plan); }}>SYNC GARMIN</a>;
 }
 
 /** "Garmin as of 14:20" today, otherwise with the date. */

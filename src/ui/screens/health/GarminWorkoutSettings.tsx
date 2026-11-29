@@ -1,0 +1,42 @@
+import { useState } from "react";
+import { readGarminWorkoutSettings, saveGarminWorkoutSettings, type GarminWorkoutSettings as Settings } from "../../../application/externalWorkouts";
+import { GARMIN_WORKOUT_KINDS } from "../../../domain/health/workoutImport";
+
+export function GarminWorkoutSettings() {
+  const [settings, setSettings] = useState(readGarminWorkoutSettings);
+  const [status, setStatus] = useState("");
+  function save(patch: Partial<Settings> | null) {
+    try {
+      saveGarminWorkoutSettings(patch ? { ...settings, ...patch } : null);
+      setSettings(readGarminWorkoutSettings());
+      setStatus(patch ? "Garmin workout settings saved." : "Garmin workout settings reset.");
+    } catch {
+      setStatus("Garmin workout settings couldn't be saved.");
+    }
+  }
+  return <section className="card" aria-labelledby="garmin-workout-settings">
+    <h3 id="garmin-workout-settings">GARMIN WORKOUTS</h3>
+    <label><input type="checkbox" checked={settings.sync} onChange={(e) => save({ sync: e.currentTarget.checked })} /> Include workouts in SYNC GARMIN</label>
+    <p><label>Workout history to sync <select value={settings.historyDays} onChange={(e) => save({ historyDays: Number(e.currentTarget.value) })}>
+      {[30, 90, 365].map((days) => <option key={days} value={days}>{days} days</option>)}
+    </select></label></p>
+    <fieldset><legend>Workout kinds</legend>
+      {GARMIN_WORKOUT_KINDS.map((kind) => <div key={kind}><label>
+        <input type="checkbox" checked={settings.kinds.includes(kind)} onChange={(e) =>
+          save({ kinds: e.currentTarget.checked ? [...settings.kinds, kind] : settings.kinds.filter((option) => option !== kind) })} /> {kind.toLowerCase()}
+      </label></div>)}
+    </fieldset>
+    <p><label>Match sessions with <select value={settings.overlap} onChange={(e) => save({ overlap: e.currentTarget.value === "any" ? "any" : "half" })}>
+      <option value="half">At least half overlap</option><option value="any">Any overlap</option>
+    </select></label></p>
+    <p><label>Distance and pace <select value={settings.units} onChange={(e) => save({ units: e.currentTarget.value === "km" ? "km" : "mi" })}>
+      <option value="mi">Miles</option><option value="km">Kilometers</option>
+    </select></label></p>
+    <p><label>Weeks shown in RUNS <select value={settings.weeks} onChange={(e) => save({ weeks: Number(e.currentTarget.value) })}>
+      {Array.from({ length: 52 }, (_, index) => index + 1).map((week) => <option key={week} value={week}>{week}</option>)}
+    </select></label></p>
+    <p><label><input type="checkbox" checked={settings.standard} onChange={(e) => save({ standard: e.currentTarget.checked })} /> Show the 1.5-mile estimate from Garmin pace</label></p>
+    <button type="button" className="btn-secondary" onClick={() => save(null)}>RESET GARMIN WORKOUT SETTINGS</button>
+    <p role="status">{status}</p>
+  </section>;
+}
