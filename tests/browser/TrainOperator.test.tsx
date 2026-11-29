@@ -120,7 +120,8 @@ describe("TRAIN-OPERATOR-001", () => {
     expect(document.getAnimations()).toHaveLength(0);
     // GRAYSON-TRAIN-LAYOUT-001: the workout opens as Gym Mode, with focus in it.
     await expect.element(screen.getByRole("dialog", { name: "Workout" })).toBeVisible();
-    await expect.poll(() => document.activeElement).toBe(screen.getByRole("dialog", { name: "Workout" }).element());
+    // Focus moves into the workout, onto the exercise's name (GRAYSON-TRAIN-LAYOUT-001).
+    await expect.poll(() => document.activeElement).toBe(screen.getByRole("dialog", { name: "Workout" }).element().querySelector(".gym-mode__name"));
     for (const element of document.querySelectorAll<HTMLElement>(".train-operator *")) {
       const ownText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
       if (ownText && element.getClientRects().length && getComputedStyle(element).visibility !== "hidden") {

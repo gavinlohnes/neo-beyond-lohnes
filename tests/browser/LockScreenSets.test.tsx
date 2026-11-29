@@ -117,6 +117,8 @@ describe("GRAYSON-TRAIN-LOCKSCREEN-001 lock-screen sets", () => {
     await expect.poll(marks).toEqual(expect.arrayContaining([expect.stringMatching(/^1\s*95 × 9.*from lock screen/)]));
     expect((await cache.keys()).length).toBe(0);
     const row = document.querySelector("[data-from-lock-screen]")!.closest("button")!.parentElement as HTMLElement;
+    // Measure the resting colours: logged rows fade in, and axe sampling mid-fade reports low contrast under load.
+    for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
     expect((await axe.run(row, { runOnly: ["wcag2a", "wcag2aa"] })).violations).toEqual([]);
     for (const width of [320, 360, 412]) {
       await page.viewport(width, 900); await settle(150);
