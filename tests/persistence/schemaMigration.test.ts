@@ -17,7 +17,7 @@ import { DEFAULT_NUTRITION_TARGETS } from "../../src/engine/nutritionTargets";
 const DB_NAME = "beyond";
 // GRAYSON-TRAIN-RUN-001 (#666, brief-approved): v27 adds the additive runningSessions table.
 // GRAYSON-WORK-RECORD-001 (brief-approved): v28 adds the additive workRecords table.
-const CURRENT_SCHEMA_VERSION = 28;
+const CURRENT_SCHEMA_VERSION = 29;
 
 afterEach(async () => {
   await Dexie.delete(DB_NAME);

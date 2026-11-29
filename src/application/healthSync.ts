@@ -1,3 +1,5 @@
+import { importWorkoutSnapshot, readGarminWorkoutSettings, recordGarminWorkoutSync } from "./externalWorkouts";
+import { parseWorkoutSnapshot, WORKOUT_IMPORT_FORMAT } from "../domain/health/workoutImport";
 import { importSleepSnapshot, previewSleepImport } from "./externalSleepCommands";
 import { importActivitySnapshot, previewActivityImport } from "./externalActivityCommands";
 import { ACTIVITY_IMPORT_FORMAT, MAX_ACTIVITY_FILE_BYTES } from "../domain/health/activityImport";
@@ -20,23 +22,37 @@ export interface HealthSyncResult {
   restingBpm: number | null;
   /** Garmin sleep filed as main sleep or a nap by this sync. */
   sleepFilled: number;
+  workouts?: number;
 }
 
 const later = (a: string | null, b: string | undefined | null) => (!b ? a : !a || b > a ? b : a);
 
 export async function importBridgeFiles(files: readonly File[], now = Date.now()): Promise<HealthSyncResult> {
   let newestAt: string | null = null, sleepFilled = 0;
-  for (const file of files) {
+  let workouts: number | undefined;
+  const settings = readGarminWorkoutSettings();
+  const imports = await Promise.all(files.map(async (file) => {
     if (file.size > Math.max(MAX_ACTIVITY_FILE_BYTES, MAX_SLEEP_FILE_BYTES)) throw new Error("A file from the Health Bridge is too large.");
     const raw = await file.text();
     const source = { size: file.size, text: async () => raw };
-    if (raw.includes(`"${ACTIVITY_IMPORT_FORMAT}"`)) {
-      const snapshot = await previewActivityImport(source);
+    const format = JSON.parse(raw)?.format;
+    if (format === WORKOUT_IMPORT_FORMAT) return settings.sync ? { workouts: parseWorkoutSnapshot(JSON.parse(raw)) } : {};
+    if (format === ACTIVITY_IMPORT_FORMAT) return { activity: await previewActivityImport(source) };
+    return { sleep: await previewSleepImport(source) };
+  }));
+  for (const entry of imports) {
+    if (entry.workouts) {
+      const result = await importWorkoutSnapshot(entry.workouts);
+      recordGarminWorkoutSync(settings, entry.workouts.window.endTime);
+      workouts = (workouts ?? 0) + result.count;
+      newestAt = later(newestAt, result.newestAt);
+    } else if (entry.activity) {
+      const snapshot = entry.activity;
       await importActivitySnapshot(snapshot);
       for (const h of snapshot.hours) if (h.steps !== null) newestAt = later(newestAt, h.endTime);
       for (const r of snapshot.restingHeartRate) newestAt = later(newestAt, r.time);
-    } else {
-      const snapshot = await previewSleepImport(source);
+    } else if (entry.sleep) {
+      const snapshot = entry.sleep;
       const counts = await importSleepSnapshot(snapshot);
       sleepFilled += counts.logged + counts.corrected;
       for (const r of snapshot.records) newestAt = later(newestAt, r.endTime);
@@ -49,5 +65,6 @@ export async function importBridgeFiles(files: readonly File[], now = Date.now()
     stepsToday: measured.stepsToday.at(-1)?.total ?? null,
     restingBpm: measured.resting.at(-1)?.value ?? measured.resting.at(-2)?.value ?? null,
     sleepFilled,
+    ...(workouts === undefined ? {} : { workouts }),
   };
 }

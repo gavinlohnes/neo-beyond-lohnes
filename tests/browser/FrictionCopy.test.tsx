@@ -19,9 +19,9 @@ describe("FRICTION-001 — plain dates and descriptions", () => {
     expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
-  it("Import health data says activity includes calories, not only sleep or steps", async () => {
+  it("Import health data names sleep, activity with calories, and workouts", async () => {
     const screen = await render(<HealthImportScreen />);
-    await expect.element(screen.getByText(/^Choose a file from BEYOND Health Bridge: sleep, or activity \(steps, heart rate and calories\)\./)).toBeVisible();
+    await expect.element(screen.getByText(/^Choose a file from BEYOND Health Bridge: sleep, activity \(steps, heart rate and calories\), or workouts\./)).toBeVisible();
   });
 
   it("SYSTEMS dates a Garmin sleep by when you woke, not when it was imported", async () => {

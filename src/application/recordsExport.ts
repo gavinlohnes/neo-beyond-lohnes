@@ -1,3 +1,5 @@
+import { getGarminTraining } from "./garminTrainingQueries";
+import { livedDayStartOf } from "./reflect";
 import { formatHold } from "../domain/workout/types";
 import { getDaySummaries } from "./dayLedgerQueries";
 import { getBodyweightHistoryWithSources } from "./bodyTrendQueries";
@@ -12,9 +14,9 @@ import { getMeasuredSnapshot } from "./measuredQueries";
  * day on every row, empty cells for missing values (never 0), sources kept visible. Not a backup: it never touches the
  * backup reminder and has no import.
  */
-export type ExportArea = "weight" | "workouts" | "meals" | "days" | "measurements";
+export type ExportArea = "weight" | "workouts" | "garmin-workouts" | "meals" | "days" | "measurements";
 export const EXPORT_AREAS: readonly [ExportArea, string][] = [
-  ["days", "Daily totals"], ["weight", "Weight"], ["meals", "Meals"], ["workouts", "Workouts"], ["measurements", "Measurements"],
+  ["days", "Daily totals"], ["weight", "Weight"], ["meals", "Meals"], ["workouts", "Workouts"], ["garmin-workouts", "Garmin workouts"], ["measurements", "Measurements"],
 ];
 type Cell = string | number | null | undefined;
 export interface RecordsExport { area: ExportArea; header: string[]; rows: Cell[][]; from: string | null; to: string | null }
@@ -74,6 +76,15 @@ export async function getRecordsExport(area: ExportArea, now = Date.now()): Prom
         rows.push([lived, clock(s.startedAt), session, s.status, ex.name, set.substitutedName, set.setNumber, ({ WARMUP: "warm-up", DROP: "drop", FAILURE: "to failure" } as Record<string, string>)[set.setKind ?? ""] ?? "working", set.skipped ? null : set.weight, set.skipped ? null : set.reps, set.skipped ? "yes" : "no", set.skipped || set.durationSec === undefined ? null : formatHold(set.durationSec)]);
       }
     }
+  } else if (area === "garmin-workouts") {
+    const { workouts, matches } = await getGarminTraining();
+    header = ["lived_day", "started_at", "ended_at", "title", "kind", "distance_m", "avg_speed_m_s",
+      "avg_hr_bpm", "max_hr_bpm", "elevation_gain_m", "active_kcal", "source", "linked_session"];
+    rows = workouts.filter((row) => !row.edit?.hidden).map((row) => [
+      ymd(livedDayStartOf(new Date(row.startTime)).toISOString()), row.startTime, row.endTime, row.title,
+      row.edit?.kind ?? row.kind, row.distanceMeters, row.averageSpeedMetersPerSecond, row.heartRateAvgBpm,
+      row.heartRateMaxBpm, row.elevationGainedMeters, row.activeCaloriesKcal, "garmin", matches.get(row.id),
+    ]);
   } else if (area === "measurements") {
     header = ["lived_day", "site", "value", "unit", "source"];
     rows = [...(await getMeasurements())].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)).map((m) => [m.measuredOn.slice(0, 10), m.site.toLowerCase(), m.inches, "in", "you"]);

@@ -257,6 +257,14 @@ export async function getRunningHome(now: Date = new Date()): Promise<RunningHom
   const today = formatLocalDate(activeDay ? new Date(activeDay.startedAt) : livedDayStartOf(now));
   const finished = sessions.filter((s) => s.status !== "ACTIVE");
   const completed = new Set(finished.filter((s) => s.status === "COMPLETED").map((s) => `${s.week}:${s.run}`));
+  const garminCounted = new Map<string, RunningPosition>();
+  for (const event of [...events].sort(byOrder)) {
+    if (event.type !== "RUNNING_PLAN_POSITION_SET") continue;
+    const payload = event.payload as RunningPlanPositionSetPayload;
+    if (payload.reason === "COUNT_GARMIN") garminCounted.set(payload.workoutId, payload.from);
+    if (payload.reason === "UNDO_COUNT_GARMIN") garminCounted.delete(payload.workoutId);
+  }
+  for (const position of garminCounted.values()) completed.add(`${position.week}:${position.run}`);
   const segments = pos.done ? null : runningSegmentsAt(plan.plan, pos.position);
   const active = rows.map(parseRunningSession).find((s): s is RunningSession => s?.status === "ACTIVE") ?? null;
   return {
