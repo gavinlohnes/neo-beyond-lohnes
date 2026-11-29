@@ -7,6 +7,10 @@ import { startDay } from "../../src/application/commands";
 import { advanceRunningPlan, endRunningSession, setRunningCuePreference, setRunningPosition, startRunningSession } from "../../src/application/runningCommands";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { focusAfterSettle } from "./helpers/focus";
+import { openTrainRow } from "./helpers/trainLayout";
+
+/** GRAYSON-TRAIN-LAYOUT-001: RUN sits in TRAIN's "Or start" row; the Running plan row opens what the card used to say. */
+const runButton = (screen: Awaited<ReturnType<typeof render>>) => screen.getByRole("group", { name: "Or start" }).getByRole("button", { name: "Start the next run" });
 
 /**
  * GRAYSON-TRAIN-RUN-001: TRAIN's running card, the live run, the finish sheet, the plan editor and the correct-a-run
@@ -65,13 +69,16 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     const vibrate = vi.spyOn(navigator, "vibrate").mockImplementation(() => true);
     await startDay();
     let screen = await render(<TrainScreen />);
+    await expect.element(screen.getByRole("button", { name: /^Running plan\s*Next run · Week 1, run 1 · 28 min 30 s/ })).toBeVisible();
+    await openTrainRow(screen, "Running plan");
     await expect.element(screen.getByText("Next run · Week 1, run 1 · 28 min 30 s")).toBeVisible();
     await expect.element(screen.getByText("0 of 2 done this week · a third is optional")).toBeVisible();
     await expect.element(screen.getByText(/Every run starts and ends with a 5-minute walk/)).toBeVisible();
-    await axeClean("card", "[data-running-card]");
-    await shot("360-card-first-time", "[data-running-card]");
+    await axeClean("card", ".running-plan-head");
+    await shot("360-card-first-time", ".running-plan-head");
+    await screen.getByRole("button", { name: "BACK", exact: true }).click();
 
-    await screen.getByRole("button", { name: "START RUN" }).click();
+    await runButton(screen).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     expect(left()).toBe("5:00");
 
@@ -117,16 +124,17 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await shot("360-finish-completed", "[data-running-finish]");
     await screen.getByRole("button", { name: "MOVE ON TO WEEK 1, RUN 2" }).click();
     await screen.getByRole("button", { name: "DONE" }).click();
+    await openTrainRow(screen, "Running plan");
     await expect.element(screen.getByText("Next run · Week 1, run 2 · 28 min 30 s")).toBeVisible();
     await expect.element(screen.getByText("1 of 2 done this week · a third is optional")).toBeVisible();
-    await shot("360-card-mid-plan", "[data-running-card]");
+    await shot("360-card-mid-plan", ".running-plan-head");
     await noOverflow("card");
   });
 
   it("the pain control ends the run as partial and offers Repeat only", async () => {
     await startDay();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "START RUN" }).click();
+    await runButton(screen).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     await noOverflow("live");
     advance(400);
@@ -146,7 +154,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     setRunningCuePreference("buzz", false);
     await startDay();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "START RUN" }).click();
+    await runButton(screen).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     advance(300);
     await expect.poll(kind).toBe("RUN");
@@ -159,7 +167,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
   it("edits a run by keyboard (resize, add, remove, reset, undo), sets cues and runs the edited version", async () => {
     await startDay();
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "PLAN", exact: true }).click();
+    await openTrainRow(screen, "Running plan");
     await expect.element(screen.getByRole("heading", { name: "Running plan" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Interval pattern from the NHS Couch to 5K plan" }).element().getAttribute("href")).toContain("nhs.uk");
     await axeClean("plan", "[data-running-plan]");
@@ -223,7 +231,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     advance(600);
     await endRunningSession(s.id, "STOPPED");
     const screen = await render(<TrainScreen />);
-    await screen.getByRole("button", { name: "HISTORY", exact: true }).click();
+    await openTrainRow(screen, "History");
     const row = screen.getByRole("button", { name: /^Week 1, run 1, Mon, Nov 16\. Partial · 10 min\. Correct this run$/ });
     await expect.element(row).toBeVisible();
     await focusAfterSettle(row);
@@ -245,9 +253,11 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await endRunningSession(last.id, "FINISHED");
     await advanceRunningPlan(last.id);
     const done = await render(<TrainScreen />);
+    await expect.element(done.getByRole("button", { name: /^Running plan\s*Foundation done/ })).toBeVisible();
+    await expect.element(runButton(done)).toBeDisabled();
+    await openTrainRow(done, "Running plan");
     await expect.element(done.getByText("Foundation done: 30 minutes running. The 1.5-mile phase comes next.")).toBeVisible();
-    expect(done.getByRole("button", { name: "START RUN" }).elements()).toHaveLength(0);
-    await axeClean("done", "[data-running-card]");
-    await shot("360-week-9-done", "[data-running-card]");
+    await axeClean("done", ".running-plan-head");
+    await shot("360-week-9-done", ".running-plan-head");
   });
 });

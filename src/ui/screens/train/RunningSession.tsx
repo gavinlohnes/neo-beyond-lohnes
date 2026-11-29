@@ -189,14 +189,24 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
     onResume={async () => { const s = await act(() => resumeRunningSession(home.active!.id)); if (s) { cues.send("resume", s); await refresh(); } }}
     onEnd={end} />;
 
-  if (planOpen) return <RunningPlanEditor home={home} onChanged={refresh} startDisabled={liftActive}
+  if (planOpen) return <>
+    {/* GRAYSON-TRAIN-LAYOUT-001: with the card stepped aside, the plan view leads with what the card said. */}
+    {!idleCard && <section className="running-plan-head" aria-label="Running this week">
+      {home.done || !home.next
+        ? <p className="card-body">{RUNNING_FOUNDATION_DONE}</p>
+        : <p className="card-title running-card__next">Next run · {describeRunningPosition(home.next.position)} · {describeRunningLength(home.next.totalSeconds)}</p>}
+      <p className="meta">{describeRunningWeek(home.week)}</p>
+      {home.history.length === 0 && <p className="meta">{RUNNING_FIRST_TIME}</p>}
+    </section>}
+    <RunningPlanEditor home={home} onChanged={refresh} startDisabled={liftActive}
     onStart={async (position) => {
       const started = await act(async () => startRunningSession((await ensureActiveDay()).id, position));
       if (started) { cues.send("start", started); feedback("MEDIUM"); setPlanOpen(false); await refresh(); }
       return Boolean(started);
     }}
     startError={error}
-    onClose={() => { setPlanOpen(false); setError(null); requestAnimationFrame(() => planButtonRef.current?.focus()); }} />;
+    onClose={() => { setPlanOpen(false); setError(null); requestAnimationFrame(() => planButtonRef.current?.focus()); }} />
+  </>;
 
   const first = home.history.length === 0;
   if (!idleCard) return error ? <p className="meta" role="alert">{error}</p> : null;
