@@ -12,7 +12,7 @@
 ## Launch 1.1, after 1.0 (Gavin, 2026-11-27)
 
 Gavin, 22:17 CT: **"We will just focus on getting to 1.1"**; 22:28 CT, on these briefs: **"You start here and get
-ready for a builder to start."** **No 1.1 row starts until 1.0's last row, X5, merges.** Until then the Launch 1.0
+ready for a builder to start."** **No 1.1 row starts until 1.0's last row, X6, merges.** Until then the Launch 1.0
 section below wins. Builders take turns (Gavin, 18:52 CT: "one at a time"): one row is built at a time, in this order.
 A fresh-context reviewer on every PR; Gavin merges every PROTECTED row.
 
@@ -56,8 +56,11 @@ PR open at a time across both sessions, a fresh-context reviewer on every PR, Ga
 | X3 | TRAIN as the one home for training | [GRAYSON-TRAIN-HOME-001](GRAYSON-TRAIN-HOME-001.md) | Claude Code | T7 | FEATURE (Gavin merges in 1.0) |
 | A1 | Branded food search logs per-serving numbers | [GRAYSON-MEAL-LOOKUP-001](GRAYSON-MEAL-LOOKUP-001.md), **slice A only** | Codex ("GRAYSON home lane" chat) | nothing: next, while Claude Code is out | FEATURE (Gavin merges in 1.0) |
 | X5 | Garmin runs and workouts come into TRAIN | [GRAYSON-GARMIN-WORKOUTS-001](GRAYSON-GARMIN-WORKOUTS-001.md) | Claude Code | A1 merged (builders take turns); the only Health Bridge change open | PROTECTED |
+| X6 | TRAIN redesign: A · B · C and one red START, Gym Mode as the workout, one end card, one library list | [GRAYSON-TRAIN-LAYOUT-001](GRAYSON-TRAIN-LAYOUT-001.md), two PRs (live, then start) | Claude Code ("Project GRAYSON TRAIN builder") | X5 step 2 (#765) merged (builders take turns) | FEATURE (Gavin merges in 1.0) |
 
 **Merged so far (2026-11-28):** X1 #733 and #744, F1 #736, F2 #737 and #739, F3 #740, F4 #738, X2 #743, X4 slice A #745 and slice B #749, T1 #730, T2 #735, T3 #734, T4 #742, T5 #746, T6 #748, T7 #750, X3 #751. Open: X4 slice C #752, X3 follow-up #753 (its review found routines unreachable mid-workout).
+
+X6 joined 1.0 on Gavin's words 2026-11-28, 20:58 CT, that TRAIN "feels messy and overly complicated", and 21:01 CT, "Ya, I think you should guide tonights work flow": the TRAIN part of the Nov 27 design talk, pulled ahead of Design 1 so his block starts on it.
 
 **Checkpoint:** 1.0 merged and phone-checked by Fri Dec 4, so the first 4-week block on GRAYSON alone (no Hevy, MuscleWiki or Couch to 5K) starts Mon Dec 7. X4 joined 1.0 on Gavin's **"Yes"**, 14:48 CT. X5 joined 1.0 on Gavin's "I think we do 1 for now", 2026-11-27 21:26 CT; the rest alert and a label photo scan go to 1.1. A1 joined 1.0 on Gavin's **"Yes, add it to 1.0"**, 2026-11-27 22:38 CT: today's USDA search appears to show and log branded foods' per-100 g numbers as one serving.
 
