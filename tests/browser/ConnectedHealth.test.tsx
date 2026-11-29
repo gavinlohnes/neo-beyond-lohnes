@@ -272,6 +272,8 @@ it("keeps explicit historical browsing read-only when an active workout defers r
   clock(); const before = await db.events.toArray();
   const screen = await render(<App />);
   await expect.element(screen.getByRole("spinbutton", { name: "Set 1 repetitions", exact: true })).toBeVisible();
+  // GRAYSON-TRAIN-LAYOUT-001: the workout covers the tabs; EXIT reaches them with the workout still running.
+  await screen.getByRole("dialog", { name: "Workout" }).getByRole("button", { name: "EXIT", exact: true }).click();
   await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
   await screen.getByText("Health history", { exact: true }).click(); // UX-COHESION-001: DAYS is the default view
   await screen.getByRole("button", { name: dayName(offsetHealthDay(healthDayStart(), -1)) }).click();

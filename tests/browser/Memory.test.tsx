@@ -6,6 +6,7 @@ import axe from "axe-core";
 import { MemoryPanel } from "../../src/ui/components/MemoryPanel";
 import { WorkPreparation } from "../../src/ui/components/WorkPreparation";
 import { MoreScreen } from "../../src/ui/screens/more/MoreScreen";
+import { openTrainRow } from "./helpers/trainLayout";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { startDay, endDay } from "../../src/application/commands";
 import { getMemoryFacts, getMemoryWorkspace, recordMemory } from "../../src/application/memory";
@@ -75,6 +76,8 @@ it("recovery memory is present in the recovery choice and absent after selecting
   const memory = screen.getByRole("region", { name: "Your recovery memory", exact: true });
   await expect.element(memory.getByText("Quiet first after work.", { exact: true }).first()).toBeVisible();
   await expect.element(memory.getByText(words, { exact: true })).not.toBeInTheDocument();
+  // GRAYSON-TRAIN-LAYOUT-001: the variant choice lives behind TRAIN's "Variant and why" row.
+  await openTrainRow(screen, "Variant");
   await screen.getByRole("button", { name: "STANDARD", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Your recovery memory", exact: true })).not.toBeInTheDocument();
 });

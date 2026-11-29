@@ -25,6 +25,8 @@ async function shot(name: string, el: Element | null) {
   await page.screenshot({ path: `${SHOTS}/${name}.png`, element: el as HTMLElement });
 }
 async function axeClean(label: string, root: Element) {
+  // Measure the resting colours: the end card fades in, and axe sampling mid-fade reports low contrast under load.
+  for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
   const r = await axe.run(root, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }

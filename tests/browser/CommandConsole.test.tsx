@@ -217,6 +217,8 @@ describe("Production Command Console", () => {
     const screen = await render(<App />);
     // Startup continuity still opens TRAIN automatically.
     await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
+    // GRAYSON-TRAIN-LAYOUT-001: it opens on the workout, full screen over the tabs; EXIT reaches them.
+    await screen.getByRole("dialog", { name: "Workout" }).getByRole("button", { name: "EXIT", exact: true }).click();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "RESUME WORKOUT" })).toBeVisible();
     for (const width of [320, 360, 412]) {
@@ -241,6 +243,7 @@ describe("Production Command Console", () => {
     expect((await getActiveWorkoutSession())?.id).toBe(workout.id);
     expect(await db.performedSets.where("sessionId").equals(workout.id).count()).toBe(1);
     await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect.element(screen.getByRole("dialog", { name: "Workout" })).toBeVisible();
   });
 
   for (const width of [320, 360, 412]) {
