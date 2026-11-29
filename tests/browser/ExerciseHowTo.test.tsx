@@ -24,11 +24,11 @@ async function axeClean(label: string) {
   const r = await axe.run(sheet()!, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }
-/** The library rows sit in the ADD EXERCISE disclosure; search narrows them to one. */
+/** GRAYSON-TRAIN-LAYOUT-001: one search; the row opens its exercise sheet, where HOW TO is. */
 async function findInLibrary(screen: Awaited<ReturnType<typeof render>>, name: string) {
-  const summary = [...document.querySelectorAll("summary")].find((s) => s.textContent?.includes("ADD EXERCISE"));
-  if (summary && !(summary.parentElement as HTMLDetailsElement).open) summary.click();
-  await screen.getByRole("textbox", { name: "Search exercise reference list" }).fill(name);
+  await screen.getByRole("searchbox", { name: "Search exercises" }).fill(name);
+  await screen.getByRole("button", { name: new RegExp(`^${name}.*LIBRARY$`) }).click();
+  await expect.element(screen.getByRole("dialog", { name: name.toUpperCase(), exact: true })).toBeVisible();
 }
 async function noOverflow(label: string, name?: string) {
   for (const width of [320, 360, 412]) {
@@ -115,6 +115,8 @@ describe("GRAYSON-TRAIN-HOWTO-001 HOW TO", () => {
     await startRest(session.id, 90);
     const screen = await render(<TrainScreen />);
     await expect.element(screen.getByText("RESTING", { exact: true })).toBeVisible();
+    // GRAYSON-TRAIN-LAYOUT-001: HOW TO is in the exercise sheet (⋯); it opens over the workout.
+    await screen.getByRole("button", { name: "More for Machine Chest Press" }).click();
     await screen.getByRole("button", { name: "How to do Machine Chest Press" }).click();
     await expect.element(screen.getByRole("dialog", { name: "Machine Chest Press" })).toBeVisible();
     await expect.element(screen.getByText("Set the seat so the handles begin around mid-chest. Keep your upper back supported and feet planted.")).toBeVisible();
@@ -126,7 +128,7 @@ describe("GRAYSON-TRAIN-HOWTO-001 HOW TO", () => {
     await axeClean("live sheet");
     await shot("360-sheet-over-live-workout-in-rest");
     await noOverflow("live sheet", "sheet-over-live-workout-in-rest");
-    await screen.getByRole("button", { name: "CLOSE" }).click();
+    await screen.getByRole("dialog", { name: "Machine Chest Press" }).getByRole("button", { name: "CLOSE" }).click();
     await expect.poll(() => sheet()).toBeNull();
   });
 });

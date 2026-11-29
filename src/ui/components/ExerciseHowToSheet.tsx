@@ -29,7 +29,7 @@ export function ExerciseHowToSheet({ exerciseId, name, onClose }: { exerciseId: 
   const guide = effectiveHowTo(exerciseId);
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDialogElement>(null);
   const titleId = `howto-${exerciseId}`;
   // The caller re-renders often (TRAIN's rest tick); the open/close effect must run once, not on every new onClose.
   const closeRef = useRef(onClose);
@@ -37,6 +37,9 @@ export function ExerciseHowToSheet({ exerciseId, name, onClose }: { exerciseId: 
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
+    // GRAYSON-TRAIN-LAYOUT-001: a native modal dialog, so it opens in the top layer over any sheet already open (the
+    // workout's exercise sheet, the library's) and is never behind one.
+    if (root.current && !root.current.open) { try { root.current.showModal(); } catch { /* already open */ } }
     root.current?.focus();
     // Escape closes even when focus has fallen to <body> (a button that just disappeared, like RESET).
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !root.current?.contains(event.target as Node)) closeRef.current(); };
@@ -44,7 +47,7 @@ export function ExerciseHowToSheet({ exerciseId, name, onClose }: { exerciseId: 
     return () => { document.removeEventListener("keydown", onKey); previous?.focus(); };
   }, []);
 
-  function containFocus(event: React.KeyboardEvent<HTMLDivElement>) {
+  function containFocus(event: React.KeyboardEvent<HTMLDialogElement>) {
     if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
     if (event.key !== "Tab") return;
     const focusable = [...(root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), summary') ?? [])];
@@ -55,7 +58,7 @@ export function ExerciseHowToSheet({ exerciseId, name, onClose }: { exerciseId: 
   }
 
   // A portal to <body>: TRAIN's live view sits inside transformed containers, which would trap a fixed overlay.
-  return createPortal(<div ref={root} tabIndex={-1} className="howto-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={containFocus} data-howto-sheet data-version={version}>
+  return createPortal(<dialog ref={root} onCancel={(event) => { event.preventDefault(); closeRef.current(); }} tabIndex={-1} className="howto-sheet" aria-labelledby={titleId} onKeyDown={containFocus} data-howto-sheet data-version={version}>
     <header className="howto-sheet__head">
       <div><p className="tool-label">HOW TO</p><h2 id={titleId}>{name}</h2></div>
       <button type="button" className="btn-secondary howto-sheet__close" onClick={onClose}>CLOSE</button>
@@ -89,7 +92,7 @@ export function ExerciseHowToSheet({ exerciseId, name, onClose }: { exerciseId: 
           </div>
           {guide.bundledVideo && <p className="meta">Video on the American Council on Exercise's free library. Opens in your browser.</p>}
         </section>}
-  </div>, document.body);
+  </dialog>, document.body);
 }
 
 function HowToEditor({ exerciseId, guide, onDone, onCancel }: {

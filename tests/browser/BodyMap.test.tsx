@@ -94,6 +94,8 @@ describe("GRAYSON-TRAIN-BODYMAP-001 body map", { timeout: 60_000 }, () => {
     await startRest(session.id, 90);
     const screen = await render(<TrainScreen />);
     await expect.element(screen.getByText("RESTING", { exact: true })).toBeVisible();
+    // GRAYSON-TRAIN-LAYOUT-001: substitution and FIND BY MUSCLE are in the exercise sheet (⋯).
+    await screen.getByRole("button", { name: /^More for / }).click();
     [...document.querySelectorAll("summary")].find((x) => x.textContent === "Progression and substitution")!.click();
     await screen.getByRole("button", { name: "FIND BY MUSCLE" }).click();
     await expect.element(screen.getByRole("button", { name: /^Chest, \d+ exercises$/ })).toHaveAttribute("aria-pressed", "true");
@@ -118,6 +120,8 @@ describe("GRAYSON-TRAIN-BODYMAP-001 body map", { timeout: 60_000 }, () => {
     await startRest(session.id, 90);
     const screen = await render(<TrainScreen />);
     await expect.element(screen.getByText("RESTING", { exact: true })).toBeVisible();
+    // GRAYSON-TRAIN-LAYOUT-001: substitution and FIND BY MUSCLE are in the exercise sheet (⋯).
+    await screen.getByRole("button", { name: /^More for / }).click();
     [...document.querySelectorAll("summary")].find((x) => x.textContent === "Progression and substitution")!.click();
     // First tap, no reopen: the group is already pressed.
     await screen.getByRole("button", { name: "FIND BY MUSCLE" }).click();
