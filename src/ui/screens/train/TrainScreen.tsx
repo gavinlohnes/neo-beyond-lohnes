@@ -327,6 +327,8 @@ export function TrainScreen({
   function returnToList() {
     const label = listReturnRef.current;
     listReturnRef.current = null;
+    // Only a return from a row of the list moves focus; arriving at TRAIN some other way keeps its own focus.
+    if (!label) return;
     setTimeout(() => requestAnimationFrame(() => {
       const row = label ? [...document.querySelectorAll<HTMLElement>(".train-list__row")].find((r) => r.querySelector(".train-list__name")?.textContent === label) : null;
       if (row?.getClientRects().length) row.focus(); else headingRef.current?.focus();
@@ -339,7 +341,8 @@ export function TrainScreen({
     if (view === "HISTORY") setVisitedHistory(true);
   }
   /** The views TRAIN's list opens that have no tab of their own. */
-  const [trainPanel, setTrainPanelState] = useState<"VARIANT" | "PLANNED" | "HOME" | "STRETCH" | null>(destination === "RECOVERY" ? "VARIANT" : null);
+  const [trainPanel, setTrainPanelState] = useState<"VARIANT" | "PLANNED" | "HOME" | "STRETCH" | null>(null);
+  const startButtonRef = useRef<HTMLButtonElement>(null);
   function setTrainPanel(panel: "VARIANT" | "PLANNED" | "HOME" | "STRETCH" | null) {
     if (panel) { rememberListRow(); window.scrollTo({ top: 0, behavior: "instant" }); } else returnToList();
     setTrainPanelState(panel);
@@ -500,7 +503,8 @@ export function TrainScreen({
     destinationConsumedRef.current = true;
     openTrainView(destination === "RECORDS" || destination === "HISTORY" ? destination : "WORKOUT");
     onDestinationConsumed?.();
-    if (!session && destination === "RECOVERY") { variantChosenRef.current = true; setChosenVariant("RECOVERY"); setTrainPanelState("VARIANT"); }
+    // GRAYSON-TRAIN-LAYOUT-001: TODAY's recovery handoff lands on START with RECOVERY chosen (it never starts by itself).
+    if (!session && destination === "RECOVERY") { variantChosenRef.current = true; setChosenVariant("RECOVERY"); setTrainPanelState(null); }
     if (!session && (destination === "WORKOUT_STANDARD" || destination === "WORKOUT_REDUCED")) {
       variantChosenRef.current = true;
       setChosenVariant(destination === "WORKOUT_STANDARD" ? "STANDARD" : "REDUCED");
@@ -508,13 +512,15 @@ export function TrainScreen({
     // GRAYSON-ONE-OFF-001: START from TODAY, from a fresh read (review of #734).
     if (destination === "START_PLANNED" || destination === "START_PLANNED_REDUCED" || destination === "START_EMPTY") void startFromToday(destination);
     if (destination === "ROUTINES") { setWeekOpen(false); setLibraryOpen(false); setRoutinesOpen({ templateId: null }); }
+    // GRAYSON-TRAIN-LAYOUT-001: RESUME WORKOUT (TODAY, a shortcut, Alfred) lands in the workout, full screen.
+    if (destination === "WORKOUT" && session && session.sessionType !== "RECOVERY") { setLiveOpen(true); setLiveSheet(null); }
     requestAnimationFrame(() => {
       if (session && session.sessionType !== "RECOVERY" && destination === "WORKOUT" && exerciseHeadingRef.current) {
         exerciseHeadingRef.current.focus({ preventScroll: true });
         exerciseHeadingRef.current.scrollIntoView({ block: "start", behavior: "instant" });
       } else if (destination === "ROUTINES") return; // the routines list focuses its own heading
       else if (session || destination !== "RECOVERY") headingRef.current?.focus();
-      else recoveryChoiceRef.current?.focus();
+      else startButtonRef.current?.focus();
     });
   }, [active, reading, readError, destination, destinationReady, session, onDestinationConsumed]);
 
@@ -1732,7 +1738,7 @@ export function TrainScreen({
               ))}
             </ol>
           )}
-          <button className="btn-primary train-start" disabled={busy || sequenceNeedsReview} aria-label={startLabel} onClick={() => void handleStart()}>
+          <button ref={startButtonRef} className="btn-primary train-start" disabled={busy || sequenceNeedsReview} aria-label={startLabel} onClick={() => void handleStart()}>
             {sequenceNeedsReview ? "CHOOSE A WORKOUT" : "START"}
           </button>
           {sequenceNeedsReview && <p className="meta">The active sequence cannot name a safe next member from current evidence. Review it in Routines, or pick a routine above to make a direct choice.</p>}
