@@ -17,8 +17,9 @@ Dexie version, no Engine or recommendation change, no new colour token; the four
   EMPTY (neutral, one tap each), the check-in line. Below a hairline, one list: **PLAN** (Routines, with MY PROGRAMME
   inside; This week; Variant and why; Planned work; Draft my 3-day plan; Preview calibration; Running plan; Stretch
   routines), **LOOK BACK** (History, with TRAINING SUMMARY folded in; Records; Progress), **LEARN** (Library).
-- **HOME** starts the picked routine's home twin: the sequence's next member with its linked programme context (as
-  HomeStartChoice sends it), else his "· HOME" twin; with no twin yet it opens the HOME setup one tap deeper.
+- **HOME** starts the picked routine's home twin: a selected sequence member with a valid link starts
+  with its linked programme context. A routine with an independent twin starts that twin. When a twin is missing or
+  its link needs review, HOME opens the setup panel.
   **STRETCH** starts the routine that fits the hour, else opens the stretch routines. **RUN** is RunningPanel's own
   start; the plan editor, live run and finish sheet are RunningPanel's as before.
 - **During:** Gym Mode, full screen, screen kept awake. Routine and "Exercise 2 of 6", a thin progress line, EXIT

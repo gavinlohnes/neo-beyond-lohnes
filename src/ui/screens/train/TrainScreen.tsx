@@ -1796,7 +1796,7 @@ export function TrainScreen({
           { label: "LOOK BACK", rows: [
             { label: "History", detail: lastStrengthSession ? `${templateLabel(lastStrengthSession.templateId, customTemplates)}${lastStrengthSession.startedAt ? ` · ${new Date(lastStrengthSession.startedAt).toLocaleDateString("en-US", { weekday: "short" })}` : ""}` : null, onOpen: () => openTrainView("HISTORY") },
             { label: "Records", detail: trainHome?.newestRecord ? `${trainHome.newestRecord.exerciseName} ${trainHome.newestRecord.record.weight} × ${trainHome.newestRecord.record.reps}` : null, onOpen: () => openTrainView("RECORDS") },
-            { label: "Progress", detail: currentWeek ? currentWeek.sets > 0 ? `${currentWeek.sets} sets this week` : "No workouts this week" : null, onOpen: () => openTrainView("PROGRESS") },
+            { label: "Progress", detail: currentWeek ? currentWeek.sets > 0 ? `${currentWeek.sets} strength sets this week` : "No strength sets this week" : null, onOpen: () => openTrainView("PROGRESS") },
           ] },
           { label: "LEARN", rows: [
             { label: "Library", onOpen: () => { rememberListRow(); setLibraryOpen(true); } },

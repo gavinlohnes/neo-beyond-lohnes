@@ -76,7 +76,7 @@ it("shows TRAIN's numbers from its own records, each opening its existing detail
   const screen = await openTrain();
   expect(document.querySelector("[data-train-day]")!.textContent).toContain("SAT, NOV 14");
   await expect.element(screen.getByRole("button", { name: /^History A · Fri/ })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: /^Progress 5 sets this week/ })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: /^Progress 5 strength sets this week/ })).toBeVisible();
   // START WORKOUT stays on the first phone screen, above the navigation.
   for (const a of document.getAnimations()) a.finish();
   const start = screen.getByRole("button", { name: /^START WORKOUT/ }).first().element().getBoundingClientRect();
@@ -125,7 +125,7 @@ it("review of #516: a week with no workouts says so in words, never a bare 0 (DE
   await page.viewport(360, 780);
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
-  await expect.element(screen.getByRole("button", { name: /^Progress No workouts this week/ })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: /^Progress No strength sets this week/ })).toBeVisible();
   await openTrainRow(screen, "History");
   await screen.getByText("TRAINING SUMMARY", { exact: true }).click();
   await expect.element(screen.getByText(/1 working set/).first()).toBeVisible();
