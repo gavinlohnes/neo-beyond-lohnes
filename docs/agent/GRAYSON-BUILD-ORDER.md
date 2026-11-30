@@ -24,9 +24,10 @@ A fresh-context reviewer on every PR; Gavin merges every PROTECTED row.
 | L3 | Photo of a nutrition label fills a food | [GRAYSON-LABEL-SCAN-001](GRAYSON-LABEL-SCAN-001.md) | Delta-track ("Project Grayson codex notes") | L2 merged; uses L1's source field; Dexie v30 | PROTECTED |
 | L4 | Delta sees tonight's shift plan; buzz at the caffeine cutoff; alert cap 4; every alert's name and time editable | [GRAYSON-SHIFT-PLAN-001](GRAYSON-SHIFT-PLAN-001.md) (Gavin, 2026-11-29: "Add both"; "Raise cap to 4... I can change the name and times"). Two PRs: L4a Parts A and B, L4b Part C. Lift-timed fasting reuses its shift-plan read | Delta-track ("Project Grayson codex notes") | L3 merged; L4b after L4a; no Health Bridge change | PROTECTED |
 | L5 | "Back after 4 days": after 3 or more quiet lived days, one TODAY quiet line says pick up from today, with one tap to mark gap days not fully logged so the burn estimate stays honest | [GRAYSON-COMEBACK-001](GRAYSON-COMEBACK-001.md) (Gavin, 2026-11-29: "Move it to 1.1") | Delta-track ("Project Grayson codex notes") | L4b merged; one TODAY PR open at a time; no TRAIN files | PROTECTED |
+| D1 | Design 1: one design system, tabs TODAY · FUEL · +LOG · TRAIN · YOU (MORE folded into YOU), the red Delta mark on every screen, one-tap repeat logs, TRAIN HUD, night mode on his schedule | [GRAYSON-DESIGN-002](GRAYSON-DESIGN-002.md) (Gavin, 2026-11-30: "All three"; "Make it the Delta mark"; "Fold MORE into YOU"; "Add all five"). Supersedes DESIGN-001. One PR per slice, A to J | Claude Code (Gavin names the chat) | **L5 merged**; no Design PR while a 1.1 PR is open; one Design PR at a time | PROTECTED |
 
 Also on the 1.1 list, not briefed yet: sets per muscle, the stall with its reason, the muscle-keeper and the
-shift-shaped session. Recipes and micronutrients come later, not in 1.1. Design 1 waits until after 1.1.
+shift-shaped session. Recipes and micronutrients come later, not in 1.1. Design 1 (row D1) waits until after 1.1.
 
 ## Launch 1.0 first (Gavin, 2026-11-26)
 
@@ -75,7 +76,7 @@ Claude Code after 1.0. PR #694 (ASKS-COUNT) stays out of 1.0.
 
 **Launch 1.1:** see the Launch 1.1 section at the top of this file.
 
-**Design 1, after 1.0 (Gavin, 2026-11-27 21:40 CT: "I don't think it necessarily needs to be done for the 1.0
+**Design 1 (now row D1, [GRAYSON-DESIGN-002](GRAYSON-DESIGN-002.md), after 1.1; the paragraph below is history), after 1.0 (Gavin, 2026-11-27 21:40 CT: "I don't think it necessarily needs to be done for the 1.0
 launch... It dosent feel like a professionally designed and tested app // life os."):**
 [GRAYSON-DESIGN-001](GRAYSON-DESIGN-001.md). An audit and baseline, one design system (tokens and shared
 components), every screen onto it, the five tabs TODAY · FUEL · LOG · TRAIN · YOU, Delta as the one name, a night
