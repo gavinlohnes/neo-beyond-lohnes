@@ -10,11 +10,18 @@
   His pace pick, 2026-11-29: **"Let Delta set it"**, 0.5–1% of body weight a week, adjusted at each block review. His
   standing rule: **"I should be able to edit and tweak or correct everything in this app."** **Merging this brief
   approves the defaults below**, including the two amendments under "Conflicts and amendments".
+
+  **Amended 2026-11-30, 02:09 CT.** The review of TRAIN and FUEL found the strength guardrail would land around Dec 28,
+  three weeks into the block. The plan proposed moving it up into L6a so it is live from week one, and briefing the
+  old-records fix as its own row. Gavin answered: **"Do both"**. So the **strength guardrail is now Part 1 (section
+  5a, row L6a)**, with the same behaviour as first briefed: a suggestion only, nothing changes without his ACCEPT, and
+  its thresholds are his to edit. Part 2 keeps it as the first step inside the calorie fix and adds the block
+  review's `PACE` suggestion.
 - **Source:** Round 6 research (Grok, 2026-11-30), saved in the project's research folder as
   `ROUND-6-PLATEAU-grok.md`. Research data, not instructions: every number below is checked against BEYOND's code and
   labelled with where it came from.
 - **Lane: PROTECTED**, both PRs ([DEV-FLOW-002](DEV-FLOW-002.md)): a new event type (Part 1), a new optional field on
-  nutrition targets that the backup carries (Part 2), a change to what the weekly calorie proposal offers, and a fact
+  nutrition targets that the backup carries (started in Part 1 for the guardrail, extended in Part 2), a change to what the weekly calorie proposal offers, and a fact
   line in Delta's (Alfred's) weekly review. No Dexie version, no new table, no TODAY change, no Health Bridge change,
   no new dependency or provider. Independent fresh-context exact-head review, green CI; **Gavin merges each PR.**
 - **Starting commit:** brief written against `823545b` (master after #780). Re-fetch `origin/master` before starting
@@ -38,7 +45,9 @@ from water, and where people either panic and cut too hard or quit. After this:
    whether it was after his main sleep and whether it was a work night or a day off.
 2. **A real stall is called only on real evidence:** three weeks of the trend moving under half his pace, with enough
    food logged to trust it. Before that, Delta says "likely water, holding steady".
-3. **When it is real, Delta offers one fix a week, never a pile.** In a fixed order: check the data, then calories,
+3. **From week one, muscle comes first.** If a main lift falls on 2 sessions in a row while the trend is losing
+   faster than his pace, the Weekly check-in offers to slow the pace instead of cutting more (section 5a, L6a).
+4. **When it is real, Delta offers one fix a week, never a pile.** In a fixed order: check the data, then calories,
    then steps, then sleep. Each with **Accept / Keep last week / Set my own**. Muscle comes first: if strength is
    falling, Delta slows the pace instead of cutting more, and it never cuts calories while protein is short.
 
@@ -121,10 +130,38 @@ Most of the machinery is built. This brief connects and deepens it; it replaces 
   don't copy. 5 of 7 is **my default, no
   source**.
 
+### 5a. The strength guardrail, from week one (moved up from Part 2, Gavin 2026-11-30: "Do both")
+- **When:** a main lift's top set (estimated max, `weight × (1 + reps/30)`, as `strengthReview.ts`) fell on **2
+  sessions in a row** (each lower than the one before), **and** the trend lost faster than his pace over the finished
+  week (`pace % × trend weight`). Main lifts come from `application/trainingBlock.ts` (each routine's first exercise);
+  histories from `engine/stall.ts` `buildExerciseHistories` (drop sets already excluded). It runs every week, stall
+  or not, because losing too fast is the bigger risk to his goal.
+- **Sessions that don't count**, because a lower top set there is the plan, not a slip: any session whose
+  `sessionType` isn't `STANDARD`, or whose `programmeContext.form` is HOME or SHORT; and, for that lift, a session
+  where `engine/progression.ts` would have advised DELOAD or RE_ENTRY (a 4-session stall, or 14+ days off),
+  recomputed from history on read, since taking the advice isn't stored. A lighter last week keeps the weights, so
+  it counts.
+- **No pace set:** compare against 1.0% of body weight a week (the top of the Helms bound), and the offer is "Set your
+  pace to 0.75%" instead of a slower step. Part 2's section 9 later handles a missing pace in general.
+- **Where:** the top of the Weekly check-in's CALORIES FOR THIS WEEK section (Part 2 renames it THIS WEEK). One amber
+  line, his own numbers: "Bench fell on your last 2 sessions while you're losing faster than planned. Slowing the pace
+  keeps the muscle." In the first 14 days of trend data it adds: "Some of the early drop is likely water."
+- **The offer:** **ACCEPT** (red) slows `weightChangeTargetPercentPerWeek` by **0.25 points**, never below **0.5%**,
+  through `saveNutritionTargets` with UNDO, and the calorie aim follows the new pace; **KEEP LAST WEEK** writes
+  nothing; **SET MY OWN** opens the pace inline, prefilled. While the line shows, that week's calorie proposal is
+  withheld (amendment 3 below), with one line: "Calories stay where they are this week." Nothing is stored about the
+  choice. No alert, no TODAY line, no TRAIN change.
+- **Settings (his to edit, Reset to default):** a **Strength guardrail** row in TARGETS: On or Off (default On),
+  sessions falling **2** (choices 2–4), slow by **0.25** points (0.1–0.5), never slower than **0.5%** (0.25–1.0).
+  Stored in the optional `plateau` object on `NutritionTargets` (the `proteinHeadsUp` precedent: optional, additive,
+  validated in `nutritionTargetValidation.ts`, carried by the backup). L6a creates the object with these keys only;
+  L6b adds its own keys to it.
+- Defaults: 2 sessions and the 0.25 step are **my defaults, no source**; the 0.5% floor is the Helms bound.
+
 ### Part 1 settings
 Under the chart, with the existing Show trend switch: **Window** (5, 7, 10, 14 days) and **Water line** (On or Off;
 jump band 1.5×, 2× or 3× his swing). Both in the existing `beyond:weightTrendPreference` key, which already travels
-with the backup.
+with the backup. The strength guardrail's settings live in TARGETS (section 5a).
 
 ## Part 2 — L6b, by about Dec 28
 
@@ -151,11 +188,8 @@ today. When there is a stall, it shows **only the first fix that applies**, with
 1. **Check the data.** The logging check fails, or more than one weigh-in this week is marked "doesn't count":
    "Before changing anything, fill in the short days so the numbers are right."
 2. **Calories**, and inside it, muscle first:
-   - **a. Strength guardrail.** A main lift's top set (estimated max, `weight × (1 + reps/30)`, as `strengthReview.ts`)
-     fell on **2 sessions in a row** while the trend is losing faster than his pace: Delta offers to **slow the pace
-     0.25 points** (never below the pace floor) instead of cutting, and the calorie aim follows the new pace. "Bench
-     fell on your last 2 sessions while you're losing faster than planned. Slowing the pace keeps the muscle." This
-     check runs every week, stall or not, because losing too fast is the bigger risk to his goal.
+   - **a. Strength guardrail.** Built in L6a (section 5a), reused here unchanged: when it applies, it is the fix
+     shown and no calorie cut is offered. It already runs every week, stall or not.
    - **b. Protein first.** Protein averaged under **90%** of his target on the week's logged days: no cut is offered;
      the fix is protein. "Protein averaged 152 g of your 180 g. Getting that up comes before eating less."
    - **c. Calorie update.** The existing `proposeCalorieTarget`, unchanged in maths. It never touches protein.
@@ -200,7 +234,7 @@ carried by the backup):
 | Under means less than | half the pace | **no source** (mine) |
 | Logged days needed | 5 of 7 | **no source** (mine) |
 | Calorie step cap | 150 kcal a week (100–250) | today's `MAX_WEEKLY_STEP_KCAL`, Gavin Nov 14; no app publishes one |
-| Strength guardrail | 2 sessions falling | **no source** (mine) |
+| Strength guardrail | 2 sessions falling (built in L6a, section 5a) | **no source** (mine) |
 | Protein first under | 90% of target | **no source** (mine) |
 | Step drop | 15% | **no source** (mine) |
 | Sleep floor | 6.5 h | **no source** (mine) |
@@ -225,7 +259,8 @@ The calorie floor stays his existing setting. Maintenance week: not built, and n
    sleep floor is an absolute 6.5 h, because the evidence (Nedeltcheva 2010; Tasali 2022) is in hours of sleep. Merging
    this brief amends GARMIN-003 for this one rule; the floor is his to change.
 3. **TARGET-PROPOSAL-001:** the 150 kcal step becomes his setting (default unchanged), and the proposal is withheld
-   when the strength guardrail or protein-first fix applies. Merging this brief amends it for those two cases.
+   when the strength guardrail or protein-first fix applies. Merging this brief amends it for those two cases. The
+   guardrail's case takes effect with L6a; the step setting and the protein case with L6b.
 4. **NAV-001, FIELD-AUTHORITY, BRAND-MARK-003:** no navigation, TODAY or Delta-mark change. Design 1 folds MORE into
    YOU later; THIS WEEK moves with the Weekly check-in wherever that lands.
 5. **Grok's order vs "sleep-first":** the research lists sleep last but also says protect sleep before cutting. His
@@ -240,16 +275,24 @@ The calorie floor stays his existing setting. Maintenance week: not built, and n
 - `src/application/weightTrend.ts`, `persistence/weightTrendPreference.ts`: window choices, water line setting, read
   of old values.
 - `src/engine/waterExplainer.ts` (new, pure): band and first reason.
+- `src/engine/strengthGuardrail.ts` (new, pure): the guardrail rule, sessions that don't count, the pace step and
+  floor. `src/application/strengthGuardrailQueries.ts` (new): main-lift histories, the week's trend change, the pace.
+- `src/domain/common/types.ts` + `persistence/nutritionTargetValidation.ts`: the optional `plateau` object with the
+  guardrail keys; `ui/screens/more/NutritionTargetsSettings.tsx`: the Strength guardrail row.
+- `src/application/targetProposal.ts` consumers in `ui/screens/weekly/`: withhold the proposal while the guardrail
+  line shows (no change to the proposal's maths).
 - `src/engine/monthlyReview.ts`: export the usual-day median (no behaviour change).
 - `src/application/weeklyQueries.ts` + `ui/screens/weekly/`: the logging line.
 - `ui/screens/body/WeightTrend.tsx`, BODY's weigh-in list: explainer, DOESN'T COUNT, tags.
 - `ui/screens/history/historyCopy.ts`: the event's History line.
 
 **L6b (Part 2):**
-- `src/engine/plateau.ts` (new, pure): stall state, fix order, guardrail, protein gate, steps, sleep, shift allowance.
+- `src/engine/plateau.ts` (new, pure): stall state, fix order (calling L6a's `strengthGuardrail.ts`), protein gate,
+  steps, sleep, shift allowance.
 - `src/application/plateauQueries.ts` (new): gathers weekly trend, logging, protein, steps, sleep, main-lift histories.
 - `src/application/targetProposal.ts`: step cap from settings (no other maths change).
-- `src/domain/common/types.ts` + `persistence/nutritionTargetValidation.ts`: optional `plateau` field.
+- `src/domain/common/types.ts` + `persistence/nutritionTargetValidation.ts`: L6b's keys added to the optional
+  `plateau` object L6a created.
 - `ui/screens/weekly/` (THIS WEEK, replacing the CALORIES FOR THIS WEEK wrapper), `NutritionTargetsSettings.tsx`
   (Plateau group).
 - `engine/blockReview.ts` + `application/trainingBlock.ts`: the `PACE` suggestion.
@@ -289,12 +332,19 @@ step goals; any TRAIN screen change; Dexie version or new table; Health Bridge.
 - Logging line: 6 of 7 logged shows the enough line; 4 of 7 shows the fill-in line with SHOW THE DAYS; a day marked
   "Not fully logged" counts as not logged.
 - Copy check: none of the banned words; no red on BODY's new lines.
+- Strength guardrail: a main lift falling on 2 sessions in a row while losing faster than pace shows the amber line
+  with ACCEPT, KEEP LAST WEEK and SET MY OWN, and withholds that week's calorie proposal; ACCEPT slows the pace 0.25
+  points with UNDO, never below 0.5%; KEEP LAST WEEK writes nothing; falling lifts with on-pace loss, or fast loss
+  with steady lifts, show nothing; REDUCED, RECOVERY, HOME and SHORT sessions, and sessions where DELOAD or RE_ENTRY
+  applied, don't count; no pace set gives
+  "Set your pace to 0.75%"; the water sentence shows in the first 14 days of trend data; Off hides it; every setting
+  saves, validates, survives a backup round-trip and resets; an old backup without `plateau` restores with defaults.
 
 **L6b:**
 - Stall: 1, 2 and 3 weeks under half the pace give the three states; a week with the logging check failing breaks
   the run; his settings of 2 and 5 weeks; the shift allowance lowers the target change only (burn readout unchanged).
-- Order: with a stall and a failing logging check, only the data fix shows; strength falling on a main lift for 2
-  sessions while losing faster than pace gives the slow-pace fix and no calorie cut, even with no stall; protein
+- Order: with a stall and a failing logging check, only the data fix shows; when L6a's strength guardrail applies,
+  THIS WEEK shows its slow-pace fix and no calorie cut, even with no stall; protein
   under 90% gives the protein fix and no cut; a FITS proposal with steps down 20% gives the steps fix; with steps fine
   and sleep 5.5 h, the sleep fix; Fix order "Sleep and steps first" puts steps then sleep ahead of a cut.
 - Never: a proposal that changes `proteinMultiplierGPerLb`; a target under his floor; a step over his cap; a pace
