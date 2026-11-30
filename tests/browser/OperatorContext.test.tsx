@@ -54,7 +54,7 @@ it("LIFE Memory opens a confirmed fact's existing correction editor without crea
   await expect.poll(() => (document.activeElement as HTMLElement)?.dataset.memoryId).toBe("quiet");
   expect(await db.events.where("type").equals("MEMORY_RECORDED").count()).toBe(1);
 });
-it("drops stale operational conversation history when a routine changes, and bounds oversized requests before sending", async () => {
+it("refreshes operational records while keeping history, and waits for Start Fresh after an oversized request", async () => {
   await startDay(); localStorage.setItem("beyond.alfredKey", "sk-ant-synthetic");
   const routine = await createRoutine({ title: "Old routine wording", moment: "BEFORE_SHIFT", steps: ["Keys"] });
   const requests: Record<string, unknown>[] = [];
@@ -72,10 +72,15 @@ it("drops stale operational conversation history when a routine changes, and bou
   // ALFRED-ACT-001: a sleep card (still confirm-first) carries the stale-context check; clear water would save at once.
   expect(await db.events.where("type").equals("SLEEP_LOGGED").count()).toBe(0);
   await send("Use the current records"); await expect.poll(() => requests.length).toBe(2);
-  expect(JSON.stringify(requests[1])).not.toContain("Old routine wording");
-  expect(JSON.stringify(requests[1])).toContain("Corrected routine wording");
+  expect(JSON.stringify(requests[1]?.system)).not.toContain("Old routine wording");
+  expect(JSON.stringify(requests[1]?.system)).toContain("Corrected routine wording");
+  expect(JSON.stringify(requests[1]?.messages)).toContain("Old routine wording");
+  expect(JSON.stringify(requests[1]?.messages)).toContain("records refreshed");
   await send("z".repeat(130_000));
   await expect.element(screen.getByRole("alert")).toHaveTextContent("too large to send safely");
+  expect(screen.getByText("Help me with my routine", { exact: true }).elements()).toHaveLength(1);
+  await screen.getByRole("button", { name: "START FRESH", exact: true }).click();
+  expect(screen.getByText("Help me with my routine", { exact: true }).elements()).toHaveLength(0);
   expect(requests).toHaveLength(2);
 });
 
