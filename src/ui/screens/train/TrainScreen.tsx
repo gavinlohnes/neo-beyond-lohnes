@@ -132,7 +132,8 @@ import {
   describeVariantSuggestion,
   RECENT_STRENGTH_EMPTY,
   summarizeProgressionSuggestions,
-  templateLabel,
+  trainRoutineName,
+  trainTemplateLabel,
   VARIANT_MEANINGS,
   TRAIN_REPS_REQUIRED,
 } from "./trainCopy";
@@ -1157,14 +1158,14 @@ export function TrainScreen({
         nextLabel: await (async () => {
           const programme = await getProgrammeView();
           return programme.sequence?.status === "READY" && programme.sequence.nextMember
-            ? `${programme.sequence.nextMember.key} · ${programme.sequence.nextMember.name}`
+            ? `${programme.sequence.nextMember.key} · ${trainRoutineName(programme.sequence.nextMember.name)}`
             : `Template ${await suggestTemplateForNextWorkout()}`;
         })(),
         advisoryChanges,
         records,
         volumeLbs,
-        workoutLabel: sessionType === "RECOVERY" ? "Recovery" : templateId ? `Workout ${templateLabel(templateId, customTemplates)}` : "Workout",
-        ...((sessionType === "STANDARD" || sessionType === "REDUCED") && templateId ? { routineLabel: templateLabel(templateId, customTemplates) } : {}),
+        workoutLabel: sessionType === "RECOVERY" ? "Recovery" : templateId ? `Workout ${trainTemplateLabel(templateId, customTemplates)}` : "Workout",
+        ...((sessionType === "STANDARD" || sessionType === "REDUCED") && templateId ? { routineLabel: trainTemplateLabel(templateId, customTemplates) } : {}),
         ...((sessionType === "STANDARD" || sessionType === "REDUCED") && !templateId ? { oneOff: true } : {}),
       });
 
@@ -1443,7 +1444,7 @@ export function TrainScreen({
   const sequenceKeys = sequenceProgramme?.status === "READY" ? new Map(sequenceProgramme.members.map((m) => [m.templateId, m.key])) : null;
   const pickOptions: WorkoutTemplateId[] = sequenceKeys && sequenceKeys.size ? [...sequenceKeys.keys()] : templateOptions;
   if (chosenTemplate && !pickOptions.includes(chosenTemplate)) pickOptions.push(chosenTemplate);
-  const pickLabel = (t: WorkoutTemplateId) => sequenceKeys?.get(t) ?? templateLabel(t, customTemplates);
+  const pickLabel = (t: WorkoutTemplateId) => sequenceKeys?.get(t) ?? trainTemplateLabel(t, customTemplates);
   // START's accessible name keeps what it starts ("START NEXT · B", "START WORKOUT"); its visible word is START.
   const startLabel = sequenceNeedsReview
     ? "CHOOSE A WORKOUT"
@@ -1453,7 +1454,7 @@ export function TrainScreen({
   const lastWorkoutDate = lastStrengthSession?.startedAt ? new Date(lastStrengthSession.startedAt) : null;
   const lastWorkoutDateLabel = lastWorkoutDate?.toLocaleDateString("en-US",
     Date.now() - lastWorkoutDate.getTime() > 6 * 86_400_000 ? { month: "short", day: "numeric" } : { weekday: "short" });
-  const selectedRoutineName = chosenTemplate ? sequenceKeys?.get(chosenTemplate) ?? templateLabel(chosenTemplate, customTemplates) : null;
+  const selectedRoutineName = chosenTemplate ? sequenceKeys?.get(chosenTemplate) ?? trainTemplateLabel(chosenTemplate, customTemplates) : null;
   const onShift = useContext(PresenceContext)?.presence?.mode === "ON SHIFT";
   const [lastRoutine, setLastRoutine] = useState<WorkoutSessionRecord | null>(null);
   useEffect(() => {
@@ -1492,7 +1493,7 @@ export function TrainScreen({
             <div style={{ marginTop: 8 }}>
               {templateOptions.map((templateId) => (
                 <div key={templateId} style={{ marginBottom: 8 }}>
-                  <p className="meta" style={{ marginBottom: 2 }}>Template {templateLabel(templateId, customTemplates)}</p>
+                  <p className="meta" style={{ marginBottom: 2 }}>Template {trainTemplateLabel(templateId, customTemplates)}</p>
                   {currentProgressionSuggestions.filter((entry) => entry.templateId === templateId).map((entry) => (
                     <p key={entry.prescription.exerciseId} className="card-body" style={{ marginBottom: 2 }}>
                       {entry.prescription.name} — {describeRecommendationLabel(entry.suggestion.recommendation)}
@@ -1528,7 +1529,7 @@ export function TrainScreen({
       }}>
       {calibrationPreview && <CalibrationPreview
         exercise={calibrationPreview.exercise}
-        templateLabel={templateLabel(chosenTemplate, customTemplates)}
+        templateLabel={trainTemplateLabel(chosenTemplate, customTemplates)}
         {...(calibrationPreview.lastSet ? { lastSet: calibrationPreview.lastSet } : {})}
         {...(calibrationPreview.cue ? { personalCue: calibrationPreview.cue } : {})}
         {...(calibrationPreview.readError ? { readError: calibrationPreview.readError } : {})}
@@ -1692,7 +1693,7 @@ export function TrainScreen({
                 setChosenTemplate(event.target.value);
                 setPreviewOpen(false);
               }}>
-                {templateOptions.map((id) => <option key={id} value={id}>{templateLabel(id, customTemplates)}</option>)}
+                {templateOptions.map((id) => <option key={id} value={id}>{trainTemplateLabel(id, customTemplates)}</option>)}
               </select>
             </label>
           )}
@@ -1703,8 +1704,8 @@ export function TrainScreen({
                 ? chosenTemplate === sequenceProgramme.nextMember.templateId
                   ? sequenceProgramme.why
                   : sequenceProgramme.members.some((member) => member.templateId === chosenTemplate)
-                    ? `You picked ${sequenceProgramme.members.find((member) => member.templateId === chosenTemplate)!.key} · ${templateLabel(chosenTemplate, customTemplates)} out of order. ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} is still next. Finishing this workout counts as the one you picked.`
-                    : `You picked ${templateLabel(chosenTemplate, customTemplates)} outside A → B → C. Finishing it leaves ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} next.`
+                    ? `You picked ${sequenceProgramme.members.find((member) => member.templateId === chosenTemplate)!.key} · ${trainTemplateLabel(chosenTemplate, customTemplates)} out of order. ${sequenceProgramme.nextMember.key} · ${trainRoutineName(sequenceProgramme.nextMember.name)} is still next. Finishing this workout counts as the one you picked.`
+                    : `You picked ${trainTemplateLabel(chosenTemplate, customTemplates)} outside A → B → C. Finishing it leaves ${sequenceProgramme.nextMember.key} · ${trainRoutineName(sequenceProgramme.nextMember.name)} next.`
                 : describeTemplateSuggestion(suggestedTemplate, lastAdvancingTemplate)}
             </p>
           )}
@@ -1742,7 +1743,7 @@ export function TrainScreen({
       {session && session.sessionType !== "RECOVERY" && !liveOpen && !completionSummary && !trainPanelOpen && trainView === "WORKOUT" && (
         <CommandSurface>
           <p className="tool-label">WORKOUT IN PROGRESS</p>
-          <h2 className="command-title">{`WORKOUT ${templateLabel(session.templateId, customTemplates)}`}</h2>
+          <h2 className="command-title">{`WORKOUT ${trainTemplateLabel(session.templateId, customTemplates)}`}</h2>
           <p className="meta train-suggest-count">{sets.filter((s) => isWorkingSet(s) && s.setKind !== "DROP").length} of {activeExercises.reduce((total, e) => total + e.sets, 0)} sets logged</p>
           <button ref={resumeButtonRef} type="button" className="btn-primary train-start" onClick={() => { setLiveOpen(true); }}>RESUME WORKOUT</button>
         </CommandSurface>
@@ -1757,7 +1758,7 @@ export function TrainScreen({
             <div className="train-pick" role="group" aria-label="Routine">
               {pickOptions.map((t) => (
                 <button key={t} type="button" className="train-pick__opt" aria-pressed={chosenTemplate === t} disabled={busy}
-                  aria-label={`Workout ${sequenceKeys?.has(t) ? `${sequenceKeys.get(t)} · ` : ""}${templateLabel(t, customTemplates)}`}
+                  aria-label={`Workout ${sequenceKeys?.has(t) ? `${sequenceKeys.get(t)} · ` : ""}${trainTemplateLabel(t, customTemplates)}`}
                   onClick={() => { templateChosenRef.current = true; setChosenTemplate(t); setPreviewOpen(false); }}>
                   {pickLabel(t)}
                 </button>
@@ -1847,7 +1848,7 @@ export function TrainScreen({
                 ] : []),
               ] },
               { label: "LOOK BACK", rows: [
-                { label: "History", detail: lastStrengthSession ? `${templateLabel(lastStrengthSession.templateId, customTemplates)}${lastWorkoutDateLabel ? ` · ${lastWorkoutDateLabel}` : ""}` : null, onOpen: () => openTrainView("HISTORY") },
+                { label: "History", detail: lastStrengthSession ? `${trainTemplateLabel(lastStrengthSession.templateId, customTemplates)}${lastWorkoutDateLabel ? ` · ${lastWorkoutDateLabel}` : ""}` : null, onOpen: () => openTrainView("HISTORY") },
                 { label: "Records", detail: trainHome?.newestRecord ? `${trainHome.newestRecord.exerciseName} ${trainHome.newestRecord.record.weight} × ${trainHome.newestRecord.record.reps}` : null, onOpen: () => openTrainView("RECORDS") },
                 { label: "Progress", detail: currentWeek ? currentWeek.sets > 0 ? `${currentWeek.sets} strength sets this week` : "No strength sets this week" : null, onOpen: () => openTrainView("PROGRESS") },
               ] },
@@ -1935,7 +1936,7 @@ export function TrainScreen({
         const workingLogged = sets.filter((s) => isWorkingSet(s) && s.setKind !== "DROP").length;
         const prescribed = activeExercises.reduce((total, e) => total + e.sets, 0);
         const next = activeExercises[currentExerciseIndex + 1];
-        const routine = `WORKOUT ${templateLabel(session.templateId, customTemplates)}${session.programmeContext?.form ? (templateLabel(session.templateId, customTemplates).toUpperCase().includes(session.programmeContext.form) ? "" : ` · ${session.programmeContext.form}`) : session.sessionType === "STANDARD" ? "" : ` · ${session.sessionType}`}`;
+        const routine = `WORKOUT ${trainTemplateLabel(session.templateId, customTemplates)}${session.programmeContext?.form ? (trainTemplateLabel(session.templateId, customTemplates).toUpperCase().includes(session.programmeContext.form) ? "" : ` · ${session.programmeContext.form}`) : session.sessionType === "STANDARD" ? "" : ` · ${session.sessionType}`}`;
         const prev = activeExercises[currentExerciseIndex - 1];
         const dropParents = sets.filter((s) => s.exerciseId === ex.exerciseId && isWorkingSet(s) && s.setKind !== "DROP" && s.durationSec === undefined).sort(compareSetOrder);
         const finish = (

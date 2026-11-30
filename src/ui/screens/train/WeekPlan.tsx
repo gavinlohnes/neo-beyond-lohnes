@@ -13,6 +13,7 @@ import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import "./routineEditor.css";
 import "./weekPlan.css";
+import { trainRoutineName } from "./trainCopy";
 
 /**
  * GRAYSON-WEEK-PLAN-001 (Gavin, 2026-11-25): THIS WEEK and NEXT WEEK on his saved Week A and Week B. Tap a day to
@@ -51,14 +52,14 @@ export function WeekPlan({ onChanged, onClose }: { onChanged: () => Promise<void
     onCancel={() => { setError(null); setEditing(null); }}
     onSet={(value, scope, name) => void act(scope === "DAY" ? `${editing.weekday} ${shortDate(editing.date)}: ${name}, just this day.` : `${name} on every ${editing.weekday}${view!.weeks.find((w) => w.days.some((d) => d.date === editing.date))?.letter ? ` in Week ${view!.weeks.find((w) => w.days.some((d) => d.date === editing.date))!.letter}` : ""}.`,
       () => setWeekPlanDay(editing.date, value, scope))}
-    onMove={(to) => void act(`${editing.name} moved to ${to.weekday}. ${editing.weekday} is Rest.`, () => moveWeekPlanDay(editing.date, to.date))} />;
+    onMove={(to) => void act(`${trainRoutineName(editing.name)} moved to ${to.weekday}. ${editing.weekday} is Rest.`, () => moveWeekPlanDay(editing.date, to.date))} />;
 
   return <section className="card week-plan" aria-labelledby={`${id}-title`} data-week-plan>
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Your week</h3>
     {view && !view.scheduleSaved && <p className="meta">Save your work schedule (MORE · Work Schedule) to see Week A and Week B. Until then this is a plain Monday to Sunday week.</p>}
     {view?.draft && <div className="week-plan__draft" role="group" aria-label="Your week from what you have now">
       <p className="card-body">{view.draft.from}</p>
-      <p className="card-body">Today stays {view.weeks.flatMap((w) => w.days).find((d) => d.today)?.name ?? "as it is"}. Your week starts tomorrow.</p>
+      <p className="card-body">Today stays {trainRoutineName(view.weeks.flatMap((w) => w.days).find((d) => d.today)?.name ?? "as it is")}. Your week starts tomorrow.</p>
       <p className="meta">Nothing is saved until you choose. Your current setup stays restorable from MY PROGRAMME.</p>
       <div className="routine-list__acts">
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => void act("Your week is saved.", () => startWeekPlan(view.draft!.plan, view.revisionId))}>USE THIS WEEK</button>
@@ -76,11 +77,11 @@ export function WeekPlan({ onChanged, onClose }: { onChanged: () => Promise<void
           {week.days.map((day) => <li key={day.date}>
             <button type="button" id={dayId(day.date)} className="week-plan__day" data-today={day.today || undefined} data-rest={day.value === "REST" || undefined}
               disabled={busy || !view.plan || day.past}
-              aria-label={`${day.weekday} ${shortDate(day.date)}${day.today ? ", today" : ""}${day.work === "WORK" ? ", work day" : ""}: ${day.name}${day.source === "OVERRIDE" ? ", just this day" : ""}${view.plan && !day.past ? ". Change" : ""}`}
+              aria-label={`${day.weekday} ${shortDate(day.date)}${day.today ? ", today" : ""}${day.work === "WORK" ? ", work day" : ""}: ${trainRoutineName(day.name)}${day.source === "OVERRIDE" ? ", just this day" : ""}${view.plan && !day.past ? ". Change" : ""}`}
               onClick={() => { returnFocus.current = dayId(day.date); setSaved(null); setEditing(day); }}>
               <span className="week-plan__when">{day.weekday.slice(0, 3)} {shortDate(day.date)}{day.today && <b>TODAY</b>}</span>
               <span className="week-plan__work">{day.work === "WORK" ? "WORK" : day.work === "OFF" ? "OFF" : ""}</span>
-              <span className="week-plan__what">{day.name}{day.source === "OVERRIDE" && <span className="meta"> · this day</span>}</span>
+              <span className="week-plan__what">{trainRoutineName(day.name)}{day.source === "OVERRIDE" && <span className="meta"> · this day</span>}</span>
             </button>
           </li>)}
         </ul>
@@ -100,25 +101,25 @@ function DayEditor({ view, day, busy, error, onCancel, onSet, onMove }: {
   useEffect(() => { headingRef.current?.focus(); }, []);
   const week = view.weeks.find((w) => w.days.some((d) => d.date === day.date))!;
   const letter = week.letter;
-  const name = view.choices.find((c) => c.value === value)?.name ?? day.name;
+  const name = trainRoutineName(view.choices.find((c) => c.value === value)?.name ?? day.name);
   const targets = week.days.filter((d) => d.date !== day.date && !d.past);
 
   return <section className="card week-plan" aria-labelledby={`${id}-title`} data-week-day>
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">{day.weekday} {shortDate(day.date)}{day.work === "WORK" ? " · work day" : ""}</h3>
     {moving ? <>
-      <p className="card-body">Move {day.name} to…</p>
+      <p className="card-body">Move {trainRoutineName(day.name)} to…</p>
       <ul className="week-plan__days">{targets.map((t) => <li key={t.date}>
         <button type="button" className="week-plan__day" disabled={busy} onClick={() => onMove(t)}>
           <span className="week-plan__when">{t.weekday.slice(0, 3)} {shortDate(t.date)}</span>
           <span className="week-plan__work">{t.work === "WORK" ? "WORK" : t.work === "OFF" ? "OFF" : ""}</span>
-          <span className="week-plan__what">now {t.name}</span>
+          <span className="week-plan__what">now {trainRoutineName(t.name)}</span>
         </button></li>)}</ul>
       <div className="routine-list__acts"><button type="button" className="btn-secondary" disabled={busy} onClick={() => setMoving(false)}>BACK</button></div>
     </> : <>
       <fieldset className="week-plan__choices">
         <legend className="section-label">What's on</legend>
         {view.choices.map((c) => <label key={c.value} className="routine-option">
-          <input type="radio" name={`${id}-choice`} value={c.value} checked={value === c.value} disabled={busy} onChange={() => setValue(c.value)} />{c.name}
+          <input type="radio" name={`${id}-choice`} value={c.value} checked={value === c.value} disabled={busy} onChange={() => setValue(c.value)} />{trainRoutineName(c.name)}
         </label>)}
       </fieldset>
       {error && <p className="meta meta--error" role="alert">{error}</p>}

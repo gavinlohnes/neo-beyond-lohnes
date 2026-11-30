@@ -29,6 +29,7 @@ import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import "./routineEditor.css";
 import { HomeTwin, HomeTwinNudge } from "./HomeTwin";
+import { trainRoutineName } from "./trainCopy";
 
 /**
  * GRAYSON-ROUTINE-EDIT-001 (Gavin, 2026-11-25). One editor for every routine, A, B and C included, opened from TRAIN's
@@ -97,7 +98,7 @@ export function RoutinesPanel({ initialTemplateId, workoutActive, headingRef: pr
     setBusy(true); setError(null);
     try {
       if (await archiveCustomTemplate(r.templateId)) feedback("HEAVY");
-      setSaved({ text: `${r.label} archived.`, eventId: null, unarchive: { id: r.templateId, name: r.label } });
+      setSaved({ text: `${trainRoutineName(r.label)} archived.`, eventId: null, unarchive: { id: r.templateId, name: trainRoutineName(r.label) } });
       await reload(); await onChanged();
       requestAnimationFrame(() => headingRef.current?.focus());
     } catch (e) { setError(describeError(e, "That didn't archive. Nothing changed.")); }
@@ -136,13 +137,13 @@ export function RoutinesPanel({ initialTemplateId, workoutActive, headingRef: pr
         const rowId = `routine-row-${r.templateId}`;
         return <li key={r.templateId} className="routine-list__row">
           <div>
-            <p className="routine-list__name">{r.label}{r.edited && <span className="meta"> · edited</span>}{r.inProgramme && <span className="meta"> · in your programme</span>}</p>
+            <p className="routine-list__name">{trainRoutineName(r.label)}{r.edited && <span className="meta"> · edited</span>}{r.inProgramme && <span className="meta"> · in your programme</span>}</p>
             <p className="meta">{describeRoutine(r.exercises)}: {r.exercises.map((ex) => ex.name).join(", ")}</p>
           </div>
           <div className="routine-list__row-acts">
-            <button id={rowId} type="button" className="btn-secondary routine-inline" disabled={busy} aria-label={`Edit ${r.label}`}
+            <button id={rowId} type="button" className="btn-secondary routine-inline" disabled={busy} aria-label={`Edit ${trainRoutineName(r.label)}`}
               onClick={() => { returnFocus.current = rowId; setSaved(null); setEditing(r.templateId); }}>EDIT</button>
-            {!r.builtIn && <button type="button" className="btn-secondary routine-inline" disabled={busy} aria-label={`Archive ${r.label}`}
+            {!r.builtIn && <button type="button" className="btn-secondary routine-inline" disabled={busy} aria-label={`Archive ${trainRoutineName(r.label)}`}
               onClick={() => void archive(r)}>ARCHIVE</button>}
           </div>
         </li>;
@@ -151,9 +152,9 @@ export function RoutinesPanel({ initialTemplateId, workoutActive, headingRef: pr
     {archived.length > 0 && <section className="routine-archived" aria-labelledby={`${id}-archived`}>
       <h4 id={`${id}-archived`} className="section-label">Archived</h4>
       <ul className="routine-list__rows">{archived.map((a) => <li key={a.templateId} className="routine-list__row">
-        <p className="routine-list__name">{a.name}</p>
-        <button type="button" className="btn-secondary routine-inline" disabled={busy} aria-label={`Bring back ${a.name}`}
-          onClick={() => void bringBack(a.templateId, a.name, false)}>BRING BACK</button>
+        <p className="routine-list__name">{trainRoutineName(a.name)}</p>
+        <button type="button" className="btn-secondary routine-inline" disabled={busy} aria-label={`Bring back ${trainRoutineName(a.name)}`}
+          onClick={() => void bringBack(a.templateId, trainRoutineName(a.name), false)}>BRING BACK</button>
       </li>)}</ul>
     </section>}
     <div className="routine-list__acts">
@@ -180,7 +181,7 @@ export function RoutineEditor({ routine, workoutActive, onCancel, onDone }: {
   const pendingFocus = useRef<string | null>(null);
   const id = useId();
   const builtIn = routine?.builtIn ?? false;
-  const title = routine ? `Edit ${routine.label}` : "New routine";
+  const title = routine ? `Edit ${trainRoutineName(routine.label)}` : "New routine";
 
   useEffect(() => { headingRef.current?.focus(); }, []);
   useEffect(() => {
@@ -205,7 +206,7 @@ export function RoutineEditor({ routine, workoutActive, onCancel, onDone }: {
     const invalid = validateRoutineExercises(exercises) ?? (!builtIn && !name.trim() ? "A routine needs a name." : null);
     if (invalid) { setProblem(invalid); return; }
     if (!routine) return void run(async () => { await createCustomTemplate({ name: name.trim(), exercises }); return null; }, `${name.trim()} saved.`);
-    void run(() => saveRoutineEdit(routine.templateId, { exercises, ...(builtIn ? {} : { name: name.trim() }) }), `${builtIn ? routine.label : name.trim()} saved.`);
+    void run(() => saveRoutineEdit(routine.templateId, { exercises, ...(builtIn ? {} : { name: name.trim() }) }), `${trainRoutineName(builtIn ? routine.label : name.trim())} saved.`);
   };
 
   if (picker) {
@@ -293,7 +294,7 @@ export function RoutineEditor({ routine, workoutActive, onCancel, onDone }: {
     <div className="routine-editor__acts">
       <button type="button" className="btn-secondary" disabled={busy} onClick={save}>SAVE</button>
       {routine?.edited && <button type="button" className="btn-secondary" disabled={busy}
-        onClick={() => void run(() => resetRoutine(routine.templateId), builtIn ? `${routine.label} is back to the original.` : `${routine.label} is back to as you first saved it.`)}>
+        onClick={() => void run(() => resetRoutine(routine.templateId), builtIn ? `${trainRoutineName(routine.label)} is back to the original.` : `${trainRoutineName(routine.label)} is back to as you first saved it.`)}>
         {builtIn ? "RESET TO ORIGINAL" : "RESET TO AS FIRST SAVED"}</button>}
       <button type="button" className="btn-secondary" disabled={busy} onClick={onCancel}>CANCEL</button>
     </div>
