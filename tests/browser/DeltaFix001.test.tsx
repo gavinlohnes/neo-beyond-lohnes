@@ -134,6 +134,7 @@ it("clears model and visible history on the personal-context toggle and on New C
   const sheet = await renderSheet();
   await send(sheet, "Discuss my appointment details.");
   await expect.element(sheet.getByText("Private first exchange.")).toBeVisible();
+  await sheet.getByText("CONTEXT & SOURCES", { exact: true }).click();
   await sheet.getByRole("checkbox", { name: /^Include my Missions/ }).click();
   await send(sheet, "Discuss the second appointment.");
   await expect.element(sheet.getByText("Fresh after changing sharing.")).toBeVisible();

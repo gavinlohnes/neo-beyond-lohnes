@@ -198,7 +198,6 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
     const q = question.trim();
     if (!q || busy || working.current) return;
     if (!key) { setText(q); setError("Alfred needs a Claude key. Add it under Connect Alfred, above. The free helper works without one."); return; }
-    if (!navigator.onLine) { setText(q); setError("Alfred needs a connection. Your local records and draft are still here."); return; }
     working.current = true;
     setBusy(true); setError(null); setText("");
     // An undone card counts as not saved; ALFRED-ACT-001: one BEYOND saved at once is "logged", not "confirmed".
@@ -245,6 +244,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
       return session.current.send(message, decisions, depth);
     }
     try {
+      if (!navigator.onLine) throw new Error("ALFRED_OFFLINE");
       let next = await readContext();
       let reply;
       try {
@@ -266,9 +266,13 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
       setTurns((all) => [...all, { role: "alfred", text: reply.text, ...(notice ? { notice } : {}), sources: [...new Map([...next.sources, ...(reply.sources ?? [])].map((s) => [s.key, s])).values()], context: acted?.result?.context ?? context, proposals: reply.proposals.map((p) => withAct(p, acted)) }]);
       if (speak && reply.text && typeof speechSynthesis !== "undefined") { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(plain(reply.text))); }
     } catch (e) {
-      if (e instanceof Error && e.message === "CONTEXT_CHANGED" && lastContext.current &&
-          await personalContextVersion(included).catch(() => null) !== lastContext.current.personalVersion) resetForPersonalChange();
-      const reason = (await loadClient()).describeAlfredError(e);
+      if (e instanceof Error && e.message === "CONTEXT_CHANGED" && lastContext.current) {
+        const personalVersion = await personalContextVersion(included).catch(() => null);
+        if (personalVersion !== null && personalVersion !== lastContext.current.personalVersion) resetForPersonalChange();
+      }
+      const reason = e instanceof Error && e.message === "ALFRED_OFFLINE"
+        ? "Alfred needs a connection. Your local records and draft are still here."
+        : (await loadClient()).describeAlfredError(e);
       const fresh = e instanceof Error && e.message === "CONTEXT_TOO_LARGE";
       setTurns((all) => all.map((turn) => turn === userTurn ? { ...turn, failed: { reason, fresh } } : turn));
       setText(q);
@@ -512,7 +516,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
       {limitsOpen && <div className="alfred-limits" role="group" aria-label="Alfred limits">
         <p className="meta">BEYOND's estimate of this month: ${usd(monthSpent)}{cap ? ` of your $${cap.toFixed(2)} limit` : ", no limit set"}. At the limit Alfred stops until next month; everything else keeps working. For a hard ceiling, also set a spend limit in the Anthropic console.</p>
         <label className="field">After midnight, 'tomorrow' means
-          <select className="input" value={calendarTomorrow ? "calendar" : "sleep"} onChange={(e) => {
+          <select className="input" aria-label="After midnight, 'tomorrow' means" value={calendarTomorrow ? "calendar" : "sleep"} onChange={(e) => {
             const calendar = e.target.value === "calendar";
             setCalendarTomorrow(calendar);
             setCalendarTomorrowState(calendar);

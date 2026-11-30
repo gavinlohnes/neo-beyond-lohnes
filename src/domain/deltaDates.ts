@@ -8,7 +8,7 @@ export interface DeltaDateContext {
   nextCalendarDay?: boolean | undefined;
 }
 
-const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const iso = (day: Date) => day.toISOString().slice(0, 10);
 const addDays = (date: string, days: number) => {
   const day = new Date(`${date}T00:00:00Z`);
@@ -16,7 +16,7 @@ const addDays = (date: string, days: number) => {
   return iso(day);
 };
 const weekday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
-const named = (date: string) => `${weekdays[weekday(date)]} ${date}`;
+const named = (date: string) => `${weekdays[weekday(date)]?.slice(0, 3)} ${date}`;
 
 function local(at: Date, timeZone?: string): { date: string; time: string } {
   const parts = new Intl.DateTimeFormat("en", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(at);
@@ -39,8 +39,8 @@ export function resolveDeltaDate(words: string, context: DeltaDateContext): stri
     const days = Number(relative[1]);
     return days <= 36_500 ? addDays(base, days) : null;
   }
-  const target = weekdays.findIndex((day) => word.replace(/^(?:this|next) /, "").startsWith(day.toLowerCase()));
-  if (target < 0 || !DAY_WORDS.test(word)) return null;
+  const target = weekdays.findIndex((day) => word.replace(/^(?:this|next) /, "") === day.toLowerCase());
+  if (target < 0) return null;
   return addDays(base, ((target - weekday(base) + 7) % 7 || 7) + (word.startsWith("next ") ? 7 : 0));
 }
 

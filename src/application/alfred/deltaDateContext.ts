@@ -18,7 +18,7 @@ export function deltaDateContext(now: Date, day: BeyondDay | null | undefined, s
   return {
     now,
     livedDayStart: day?.startedAt,
-    workNight: !!day && day.workContext !== "OFF" && (window ? window.start <= now && now < window.end : day.workContext === "WORK"),
+    workNight: day?.workContext === "WORK" || (day?.workContext === "UNKNOWN" && !!window && window.start <= now),
     nextCalendarDay: usesCalendarTomorrow(),
   };
 }
