@@ -203,7 +203,7 @@ function RunningSegmentEditor({ position, initial, added, error, busy, onSave, o
     })}>ADD AN INTERVAL</button>
     {(problem ?? error) && <p className="meta" role="alert">{problem ?? error}</p>}
     <div className="running-editor__acts">
-      <button type="button" className="btn-primary" disabled={busy} onClick={async () => {
+      <button type="button" className="btn-secondary" disabled={busy} onClick={async () => {
         const invalid = validateRunningSegments(segments);
         if (invalid) { setProblem(invalid); return; }
         setProblem(null);

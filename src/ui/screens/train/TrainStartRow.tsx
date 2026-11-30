@@ -8,8 +8,8 @@ import type { WorkoutSession } from "../../../domain/common/types";
 import { sendStretchStart } from "./StretchPlayer";
 
 /**
- * GRAYSON-TRAIN-LAYOUT-001: "Or start:" under START, one row of small neutral buttons. Each starts in one tap through
- * the start it always used, and none is red (START above is the screen's one red):
+ * GRAYSON-TRAIN-LAYOUT-001: "Or start:" under START, one row of small start buttons. Each starts in one tap through
+ * the start it always used, with START above remaining larger:
  * - HOME: the picked routine's home twin (X4). A sequence member starts its linked HOME form with the same
  *   programme context HomeStartChoice sends. With no twin yet, HOME opens the HOME setup, one tap deeper.
  * - RUN: the next planned run (RunningPanel's own START RUN).
@@ -84,12 +84,12 @@ export function TrainStartRow({ pickedTemplateId, busy, startDisabled, refreshKe
     <div className="train-start-row" role="group" aria-label="Or start">
       <p className="train-start-row__label" aria-hidden="true">Or start:</p>
       <div className="train-start-row__acts">
-        <button type="button" className="btn-secondary" disabled={disabled || pickedHome === null}
+        <button type="button" className="btn-primary train-launch" disabled={disabled || pickedHome === null}
           aria-label={pickedHome?.templateId ? "Start at home" : "Set up a home workout"} onClick={startHome}>HOME</button>
-        {run && <button type="button" className="btn-secondary" disabled={disabled || !run.canStart} aria-label="Start the next run" onClick={run.onStart}>RUN</button>}
-        <button type="button" className="btn-secondary" disabled={stretch ? disabled : busy}
+        {run && <button type="button" className="btn-primary train-launch" disabled={disabled || !run.canStart} aria-label="Start the next run" onClick={run.onStart}>RUN</button>}
+        <button type="button" className="btn-primary train-launch" disabled={stretch ? disabled : busy}
           aria-label={stretch ? `Stretch: start ${stretch.routine.name}` : "Stretch routines"} onClick={() => void startStretch()}>STRETCH</button>
-        <button type="button" className="btn-secondary" disabled={disabled} aria-label="Start an empty workout" onClick={onStartEmpty}>EMPTY</button>
+        <button type="button" className="btn-primary train-launch" disabled={disabled} aria-label="Start an empty workout" onClick={onStartEmpty}>EMPTY</button>
       </div>
       {stretch && <p className="meta train-start-row__why">{stretch.why} {stretch.routine.name} fits now · {Math.round(stretchRoutineSeconds(stretch.routine) / 60)} min.</p>}
       {error && <p className="meta meta--error" role="alert">{error}</p>}

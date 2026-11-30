@@ -104,8 +104,8 @@ export function CalibrationPreview({ exercise, templateLabel, lastSet, personalC
 
     <footer className="calibration-preview__actions">
       {step > 0 && <button type="button" className="btn-secondary" onClick={() => setStep((value) => value - 1)}>BACK</button>}
-      {step < 3 ? <button type="button" className="btn-primary" onClick={() => setStep((value) => value + 1)}>CONTINUE</button>
-        : <button type="button" className="btn-primary" onClick={onClose}>RETURN TO TRAIN</button>}
+      {step < 3 ? <button type="button" className="btn-secondary" onClick={() => setStep((value) => value + 1)}>CONTINUE</button>
+        : <button type="button" className="btn-secondary" onClick={onClose}>RETURN TO TRAIN</button>}
     </footer>
   </div>;
 }

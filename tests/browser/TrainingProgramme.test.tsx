@@ -85,13 +85,13 @@ it("reviews and activates three saved workouts, shows evidence, and starts the n
   await screen.getByRole("button", { name: "BACK", exact: true }).click();
   await screen.getByRole("button", { name: "Workout Grayson B", exact: true }).click();
   await openTrainRow(screen, "Variant and why");
-  await expect.element(screen.getByText(/You chose sequence member B · Grayson B out of order/)).toBeVisible();
+  await expect.element(screen.getByText(/You picked B · Grayson B out of order/)).toBeVisible();
   await screen.getByRole("combobox", { name: "Routine", exact: true }).selectOptions("A");
-  await expect.element(screen.getByText(/It is not a member of the active A → B → C sequence, so completing it will not advance that sequence/)).toBeVisible();
+  await expect.element(screen.getByText(/You picked A outside A → B → C/)).toBeVisible();
   await screen.getByRole("button", { name: "REDUCED", exact: true }).click();
   await screen.getByRole("button", { name: "Back to TRAIN" }).click();
   await openTrainRow(screen, "Routines");
-  await expect.element(screen.getByText(/Capacity guidance:\s*STANDARD\.\s*Selected start form:\s*REDUCED/)).toBeVisible();
+  await expect.element(screen.getByText(/Today's check-in suggests STANDARD\. You picked REDUCED/)).toBeVisible();
 
   await screen.getByRole("button", { name: "BACK", exact: true }).click();
   await screen.getByRole("button", { name: "Workout Grayson A", exact: true }).click();

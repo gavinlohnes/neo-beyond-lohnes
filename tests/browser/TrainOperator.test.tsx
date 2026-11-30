@@ -1,4 +1,4 @@
-import { closeSheet, openExerciseList, openExerciseSheet, openTrainRow } from "./helpers/trainLayout";
+import { openTrainOptions, closeSheet, openExerciseList, openExerciseSheet, openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
@@ -314,6 +314,7 @@ describe("TRAIN-OPERATOR-001", () => {
     await expect.element(screen.getByRole("alert")).toBeVisible();
     await screen.getByRole("button", { name: "RETRY WORKOUT READ" }).click();
     await expect.element(screen.getByRole("button", { name: "Workout B", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await openTrainOptions(screen);
     await expect.element(screen.getByRole("button", { name: /^Variant and why.*REDUCED$/i })).toBeVisible();
     expect(await getActiveWorkoutSession()).toBeUndefined();
     await expect.poll(() => document.activeElement?.tagName).toBe("H1");

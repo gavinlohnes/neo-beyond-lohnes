@@ -1,3 +1,4 @@
+import { plausibleWorkoutMinutes } from "../domain/workout/workoutTime";
 import { projectSetFixes, SET_RETRACTION_TYPES } from "../domain/workout/setFixes";
 import { countsTowardBest, isWorkingSet } from "../domain/workout/types";
 /**
@@ -336,9 +337,7 @@ export async function getLastStrengthSession(): Promise<LastStrengthSessionSumma
   if (!last) return null;
 
   const workingSetCount = sets.filter((s) => isWorkingSet(s)).length;
-  const durationMinutes = last.endedAt
-    ? Math.max(0, Math.round((new Date(last.endedAt).getTime() - new Date(last.startedAt).getTime()) / 60000))
-    : null;
+  const durationMinutes = plausibleWorkoutMinutes(last.startedAt, last.endedAt, workingSetCount);
 
   return {
     templateId: last.templateId as WorkoutTemplateId,

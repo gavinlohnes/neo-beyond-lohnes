@@ -1,3 +1,4 @@
+import { plausibleWorkoutMinutes } from "../domain/workout/workoutTime";
 import { newestStandingFix, projectSetFixes, type SetFixEntry } from "../domain/workout/setFixes";
 import { isWorkingSet } from "../domain/workout/types";
 import { db } from "../persistence/db";
@@ -50,11 +51,6 @@ function isHistorySession(s: WorkoutSession): s is WorkoutSession & { sessionTyp
   return (s.sessionType === "STANDARD" || s.sessionType === "REDUCED") && s.status !== "ACTIVE";
 }
 
-function durationOf(session: WorkoutSession): number | null {
-  if (!session.endedAt) return null;
-  return Math.max(0, Math.round((new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime()) / 60000));
-}
-
 async function countedSetsBySession(): Promise<Map<string, PerformedSet[]>> {
   const [sets, undone] = await Promise.all([db.performedSets.toArray(), getUndoneSetIds()]);
   const bySession = new Map<string, PerformedSet[]>();
@@ -68,6 +64,7 @@ async function countedSetsBySession(): Promise<Map<string, PerformedSet[]>> {
 }
 
 function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus }, sets: readonly PerformedSet[], recordCount: number): TrainingHistoryEntry {
+  const workingSetCount = sets.filter(isWorkingSet).length;
   return {
     id: session.id,
     beyondDayId: session.beyondDayId,
@@ -75,8 +72,8 @@ function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; s
     sessionType: session.sessionType,
     status: session.status,
     startedAt: session.startedAt,
-    durationMinutes: durationOf(session),
-    workingSetCount: sets.filter((s) => isWorkingSet(s)).length,
+    durationMinutes: plausibleWorkoutMinutes(session.startedAt, session.endedAt, workingSetCount),
+    workingSetCount,
     skippedSetCount: sets.filter((s) => s.skipped).length,
     volumeLbs: workoutVolumeLbs(sets),
     recordCount,

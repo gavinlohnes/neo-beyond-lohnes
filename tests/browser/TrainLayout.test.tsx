@@ -1,3 +1,4 @@
+import { openTrainOptions } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -88,7 +89,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
     await expect.poll(() => document.activeElement).toBe(second.element());
   });
 
-  it("opens on A · B · C, the routine and one red START with nothing else above the fold; a tap picks another", async () => {
+  it("opens on A · B · C, the routine and red start controls with Options collapsed; a tap picks another", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
     const pick = screen.getByRole("group", { name: "Routine" });
@@ -97,14 +98,19 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
     // Above the fold at 360 × 740: the pick, START and "Or start"; the list starts below.
     const start = screen.getByRole("button", { name: "START WORKOUT" }).element().getBoundingClientRect();
     expect(start.bottom).toBeLessThanOrEqual(740);
-    expect(visibleRed()).toEqual(["START"]);
-    // The old switcher, grid and number panels are gone; their views are rows of one list.
+    expect(visibleRed()).toEqual(["START", "HOME", "RUN", "STRETCH", "EMPTY"]);
+    const options = screen.getByRole("button", { name: "OPTIONS", exact: true });
+    await expect.element(options).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("navigation", { name: "Training" }).elements()).toHaveLength(0);
+    await checks("start", document.body, "start");
+    await options.click();
     expect(screen.getByRole("group", { name: "Training views" }).elements()).toHaveLength(0);
     for (const row of ["Routines", "This week", "Variant and why", "History", "Records", "Progress", "Library"]) {
       await expect.element(screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: new RegExp(`^${row}`) })).toBeVisible();
     }
-    await shot("step1-train-opens");
-    await checks("start", document.body, "start");
+    await shot("360-options-open");
+    await options.click();
+    await expect.element(options).toHaveAttribute("aria-expanded", "false");
 
     // Tap B, then START: one tap each.
     await pick.getByRole("button", { name: "Workout B" }).click();
@@ -118,7 +124,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
   it("the count unfolds the exercise list in place, and looking never starts a session", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
-    const count = screen.getByRole("button", { name: /exercises · .* sets/ });
+    const count = screen.getByRole("button", { name: /exercises · about .* min/ });
     await expect.element(count).toHaveAttribute("aria-expanded", "false");
     await count.click();
     await expect.element(screen.getByRole("list", { name: "Today's exercises" })).toBeVisible();
@@ -126,15 +132,15 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
     expect(await getActiveWorkoutSession()).toBeUndefined();
   });
 
-  it("Or start: HOME, RUN, STRETCH and EMPTY sit under START, neutral; EMPTY and RUN each start in one tap", async () => {
+  it("Or start: HOME, RUN, STRETCH and EMPTY sit under START in red; EMPTY and RUN each start in one tap", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
     const row = screen.getByRole("group", { name: "Or start" });
     for (const name of ["Set up a home workout", "Start the next run", /^Stretch/, "Start an empty workout"]) {
       await expect.element(row.getByRole("button", { name })).toBeVisible();
     }
-    expect([...row.element().querySelectorAll("button")].every((b) => b.classList.contains("btn-secondary"))).toBe(true);
-    expect(visibleRed()).toEqual(["START"]);
+    expect([...row.element().querySelectorAll("button")].every((b) => b.classList.contains("btn-primary"))).toBe(true);
+    expect(visibleRed()).toEqual(["START", "HOME", "RUN", "STRETCH", "EMPTY"]);
     // EMPTY: one tap, a workout with no routine.
     await createCustomExercise({ name: "Cable Curl", muscleGroup: "Arms", equipment: "Cable", repRangeLow: 10, repRangeHigh: 15 });
     await row.getByRole("button", { name: "Start an empty workout" }).click();
@@ -164,6 +170,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
   it("every row of the list opens its view and comes back to TRAIN, focus on the row", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
+    await openTrainOptions(screen);
     const list = () => screen.getByRole("navigation", { name: "Training" });
     const back = async (name: RegExp | string) => {
       const buttons = screen.getByRole("button", { name });

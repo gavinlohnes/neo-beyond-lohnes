@@ -72,7 +72,7 @@ export function StretchRoutineEditor({ routine, busy, onSave, onCancel }: {
       </div>
       {problem && <p className="meta">{problem}</p>}
       <div className="stretch-edit__actions">
-        <button type="button" className="btn-primary" disabled={!!problem} onClick={() => onSave({ ...draft, name: name.trim() })}>SAVE</button>
+        <button type="button" className="btn-secondary" disabled={!!problem} onClick={() => onSave({ ...draft, name: name.trim() })}>SAVE</button>
         <button type="button" className="btn-secondary" onClick={onCancel}>CANCEL</button>
       </div>
     </fieldset>

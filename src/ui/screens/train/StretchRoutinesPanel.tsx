@@ -75,7 +75,7 @@ export function StretchRoutinesPanel({ busy, startDisabled, refreshKey, onStarte
         <div className="stretch-routines__suggest">
           <p className="tool-label">STRETCH</p>
           <p className="meta">{suggestion.why} {suggestion.routine.name} fits now · {minutes(suggestion.routine)}.</p>
-          <button type="button" className="btn-secondary" disabled={disabled} onClick={() => void start(suggestion.routine)}>START {suggestion.routine.name.toUpperCase()}</button>
+          <button type="button" className="btn-primary train-launch" disabled={disabled} onClick={() => void start(suggestion.routine)}>START {suggestion.routine.name.toUpperCase()}</button>
         </div>
       )}
       <details open={listOpen} onToggle={(e) => setListOpen((e.currentTarget as HTMLDetailsElement).open)}>
@@ -84,7 +84,7 @@ export function StretchRoutinesPanel({ busy, startDisabled, refreshKey, onStarte
         {list.routines.map((r) => (
           <div key={r.id} className="stretch-routine">
             <span className="stretch-routine__name"><strong>{r.name}</strong> <span className="meta">· {minutes(r)}</span></span>
-            <button type="button" className="btn-secondary" disabled={disabled} aria-label={`Start ${r.name}`} onClick={() => void start(r)}>START</button>
+            <button type="button" className="btn-primary train-launch" disabled={disabled} aria-label={`Start ${r.name}`} onClick={() => void start(r)}>START</button>
             <button type="button" className="btn-secondary" disabled={busy || working} aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>EDIT</button>
             {r.starter && <button type="button" className="btn-secondary" disabled={busy || working} aria-label={`Reset ${r.name}`} onClick={() => void run(async () => { await resetStarterRoutine(r.starter!, id); return `${r.name} is back as it started.`; }, "That didn't reset. Nothing changed.")}>RESET</button>}
             {confirmDelete === r.id

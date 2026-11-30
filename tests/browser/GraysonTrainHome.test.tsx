@@ -1,3 +1,4 @@
+import { openTrainOptions } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -43,6 +44,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<TrainScreen />);
+    await openTrainOptions(screen);
     await expect.element(screen.getByRole("button", { name: "Library", exact: true })).toBeVisible();
     const acts = document.querySelector(".train-start-row");
     await axeClean("start row", acts!);

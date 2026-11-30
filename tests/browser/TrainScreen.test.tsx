@@ -15,7 +15,7 @@ import { getActiveDay } from "../../src/application/queries";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import type { CheckInValues } from "../../src/ui/screens/today/checkInFields";
 import { holdToConfirm } from "./helpers/hold";
-import { openExerciseList, openExerciseSheet, openTrainRow } from "./helpers/trainLayout";
+import { openTrainOptions, openExerciseList, openExerciseSheet, openTrainRow } from "./helpers/trainLayout";
 import { db } from "../../src/persistence/db";
 
 /**
@@ -212,6 +212,7 @@ describe("TrainScreen (real browser) — Performance Brief", () => {
 
     const screen = await render(<TrainScreen />);
     // GRAYSON-TRAIN-LAYOUT-001: History's row names the last session; its full sentence is in TRAINING SUMMARY.
+    await openTrainOptions(screen);
     await expect.element(screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^History\s*A · / })).toBeVisible();
     await openTrainRow(screen, "History");
     await screen.getByText("TRAINING SUMMARY", { exact: true }).click();
@@ -832,6 +833,7 @@ describe("TrainScreen (real browser) — GRAYSON-TRAIN-LAYOUT-001 A · B · C re
 
     // START comes before TRAIN's list, where "Variant and why" lives.
     const start = screen.getByRole("button", { name: "START WORKOUT" }).element();
+    await openTrainOptions(screen);
     const why = screen.getByRole("button", { name: /^Variant and why/ }).element();
     expect(start.compareDocumentPosition(why) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -846,7 +848,8 @@ describe("TrainScreen (real browser) — GRAYSON-TRAIN-LAYOUT-001 A · B · C re
     await screen.getByRole("button", { name: "REDUCED", exact: true }).click();
     await screen.getByRole("button", { name: "Back to TRAIN" }).click();
 
-    await expect.element(screen.getByRole("button", { name: /exercises · .* sets · REDUCED/ })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /exercises · about .* min · REDUCED/ })).toBeVisible();
+    await openTrainOptions(screen);
     await expect.element(screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Variant and why\s*REDUCED/ })).toBeVisible();
     await screen.getByRole("button", { name: "START WORKOUT" }).click();
     await expect.element(screen.getByText("WORKOUT B · REDUCED", { exact: true })).toBeVisible();
@@ -1083,6 +1086,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     }
     await screen.getByRole("button", { name: "BACK TO WORKOUT" }).click();
+    await openTrainOptions(screen);
     await expect.element(screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Records/ })).toBeVisible();
   });
 

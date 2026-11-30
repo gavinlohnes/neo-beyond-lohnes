@@ -113,7 +113,7 @@ export function HomeStartChoice({ busy, startDisabled, refreshKey, onStart, onCh
         {!distinct && <p className="meta">Choose a different HOME routine for each.</p>}
         <p className="meta">HOME counts as your next workout only after you finish it with sets recorded. Nothing links until you tap USE THESE.</p>
         <div className="home-start__actions">
-          <button type="button" className="btn-primary" disabled={disabled || !distinct} onClick={() => void useThese()}>USE THESE</button>
+          <button type="button" className="btn-secondary" disabled={disabled || !distinct} onClick={() => void useThese()}>USE THESE</button>
           {!review.changing && <button type="button" className="btn-secondary" disabled={disabled} aria-label="Change HOME routines" onClick={() => void change()}>CHANGE</button>}
           <button type="button" className="btn-secondary" disabled={working} onClick={() => setReview(null)}>CANCEL</button>
         </div>
@@ -126,7 +126,7 @@ export function HomeStartChoice({ busy, startDisabled, refreshKey, onStart, onCh
     return (
       <section className="home-start" aria-label="Train at home">
         <p className="meta">Gym closed or short on time? Do {home.key} at home.</p>
-        <button ref={goRef} type="button" className="btn-secondary home-start__go" disabled={disabled}
+        <button ref={goRef} type="button" className="btn-primary train-launch home-start__go" disabled={disabled}
           onClick={() => onStart(home.templateId, { programmeRevisionId: home.revisionId, memberKey: home.key, parentTemplateId: home.parentTemplateId, form: "HOME" })}>
           START AT HOME · {home.key}
         </button>
@@ -141,7 +141,7 @@ export function HomeStartChoice({ busy, startDisabled, refreshKey, onStart, onCh
         <p className="meta">Gym closed or short on time? Bodyweight at home:</p>
         <div className="home-start__actions">
           {home.homes.map((h) => (
-            <button key={h.id} type="button" className="btn-secondary" disabled={disabled} aria-label={`Start ${short(h.name)} at home`} onClick={() => onStart(h.id)}>{short(h.name)}</button>
+            <button key={h.id} type="button" className="btn-primary train-launch" disabled={disabled} aria-label={`Start ${short(h.name)} at home`} onClick={() => onStart(h.id)}>{short(h.name)}</button>
           ))}
         </div>
         {errorLine}

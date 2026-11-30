@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import axe from "axe-core";
-import { openTrainRow } from "./helpers/trainLayout";
+import { openTrainOptions, openTrainRow } from "./helpers/trainLayout";
 import "../../src/ui/styles/fonts";
 import { App } from "../../src/app/App";
 import { startDay, submitCheckIn } from "../../src/application/commands";
@@ -66,6 +66,7 @@ function checkLayout(label: string) {
 async function openTrain() {
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
+  await openTrainOptions(screen);
   await expect.element(screen.getByRole("button", { name: /^Records.*145 × 8/ })).toBeVisible();
   return screen;
 }
@@ -125,6 +126,7 @@ it("review of #516: a week with no workouts says so in words, never a bare 0 (DE
   await page.viewport(360, 780);
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
+  await openTrainOptions(screen);
   await expect.element(screen.getByRole("button", { name: /^Progress No strength sets this week/ })).toBeVisible();
   await openTrainRow(screen, "History");
   await screen.getByText("TRAINING SUMMARY", { exact: true }).click();

@@ -1,3 +1,4 @@
+import { openTrainOptions } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
@@ -51,7 +52,8 @@ describe("TRAIN-HOME-001", () => {
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
     const beforeEvents = await db.events.count();
     const beforeSessions = await db.workoutSessions.count();
-    const trigger = screen.getByRole("button", { name: /^Preview calibration/i });
+    await openTrainOptions(screen);
+    const trigger = screen.getByRole("button", { name: /^Walk through the first exercise/i });
     await trigger.click();
     await expect.element(screen.getByRole("dialog", { name: "Machine Chest Press" })).toBeVisible();
     expect([...document.querySelector(".calibration-preview")!.parentElement!.children]
@@ -80,6 +82,7 @@ describe("TRAIN-HOME-001", () => {
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
     const beforeEvents = await db.events.count(), beforeSessions = await db.workoutSessions.count();
+    await openTrainOptions(screen);
     const trigger = screen.getByRole("button", { name: /^Draft my 3-day plan/i });
     await trigger.click();
     const dialog = screen.getByRole("dialog", { name: "Your three-day plan" });
