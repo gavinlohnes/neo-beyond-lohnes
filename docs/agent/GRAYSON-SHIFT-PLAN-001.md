@@ -1,20 +1,24 @@
-# GRAYSON-SHIFT-PLAN-001 — Delta sees tonight's shift plan, and the phone buzzes at the caffeine cutoff
+# GRAYSON-SHIFT-PLAN-001 — Delta sees tonight's shift plan, the phone buzzes at the caffeine cutoff, and every alert is his to name and time
 
 - **Authorization:** Gavin, 2026-11-29 21:17 CT, answering "Should both go on the 1.1 list?" about (1) Delta seeing
   tonight's shift plan and (2) a buzz at the caffeine cutoff: **"Add both"**. Both came from the Round 3 night-shift
   research triage (`ROUND-3-NIGHTSHIFT-triage.md` in the project's research folder, rows 2 and 5), which found the app
   already works out the cutoff, nap and sleep windows but Delta never sees them and nothing alerts at the cutoff. His
-  standing rule: **"I should be able to edit and tweak or correct everything in this app."** Merging this brief approves
-  the defaults below.
+  standing rule: **"I should be able to edit and tweak or correct everything in this app."** At 21:24 CT, asked whether
+  the buzz should take the "Up for the shift?" slot or the daily cap should rise to 4: **"Raise cap to 4. I'd also like
+  them to be adjustable and customisable. Like I can change the name and times."** That second sentence is Part C.
+  Merging this brief approves the defaults below.
 - **Lane: PROTECTED.** Part A adds a section to the shared context projection (`src/application/operatorContext.ts`), a
   context contract (OPERATOR-CONTEXT-002A). Part B adds an alert kind and changes the notification contract for that
-  kind only (BRIDGE-NOTIFY-001, decision 5), the same lane GRAYSON-WINDOW-ALERT-001 took. No new table, domain event,
+  kind, raises the daily cap from 3 to 4 (BRIDGE-NOTIFY-001, decision 5, on his word above), the same lane
+  GRAYSON-WINDOW-ALERT-001 took. Part C adds optional fields to the stored key-moment settings. No new table, domain event,
   Dexie version, Engine input or Health Bridge change. Gavin merges after green CI and a fresh-context reviewer's
   exact-head PASS posted on the PR.
 - **Starting commit:** latest `origin/master` after L3 (GRAYSON-LABEL-SCAN-001) merges. Re-fetch before starting.
   Written against `6866610`.
 - **Builder:** Claude Code, Delta-track (the "Project Grayson codex notes" chat). Branch
-  `claude/grayson-shift-plan-001`. **Reviewer:** a fresh-context reviewer, not the builder.
+  `claude/grayson-shift-plan-001`. **Reviewer:** a fresh-context reviewer, not the builder. **Two PRs:** L4a is Parts A
+  and B; L4b is Part C, on top of L4a. Part C touches every alert kind, so it gets its own PR and review.
 - **Order:** row L4 in the Launch 1.1 table of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L3. One builder at a
   time (Gavin, Nov 27: "one at a time").
 - **Reused later:** the 1.1 lift-timed fasting row (not briefed yet; Gavin: "I want to set the time and Delta is smart
@@ -74,11 +78,38 @@ and his phone buzzes once at the cutoff on work nights, phone locked, through He
    schedule reaches the phone at the next SYNC GARMIN, the same as every other key moment; the card line says so.
 5. **On the clock.** The cutoff nearly always falls inside his shift, and quiet-on-the-clock drops those. CAFFEINE_CUTOFF
    alone is exempt from quiet on the clock (his Nov 24 pick: phone allowed on shift). His own quiet hours still apply.
-6. **The 3-a-day cap stays.** A work night already has three: WAKE ("Up for the shift?"), BEFORE_SHIFT and SHIFT_DONE.
-   `KIND_PRIORITY` becomes BEFORE_SHIFT, CAFFEINE_CUTOFF, SHIFT_DONE, TASK_DUE, WAKE, WINDOW_OPEN, so on a full work
-   night the cutoff takes the WAKE prompt's slot (Garmin syncs his sleep, so that prompt matters least). If he'd rather
-   keep WAKE, he turns the caffeine switch off, or answers otherwise when he reviews this brief (see Stop and ask).
+6. **The cap rises to 4.** `MAX_PER_DAY` goes from 3 to 4 on every lived day (his "Raise cap to 4"). A work night then
+   has room for WAKE ("Up for the shift?"), BEFORE_SHIFT, SHIFT_DONE and the cutoff, so nothing he gets today is pushed
+   out. `KIND_PRIORITY` becomes BEFORE_SHIFT, SHIFT_DONE, CAFFEINE_CUTOFF, TASK_DUE, WAKE, WINDOW_OPEN, which only matters
+   on a day with five or more. Every place that says "3 a day" (KeyMomentAlerts.tsx, `describeReminderAlert`'s cap line,
+   the WINDOW_OPEN note) says 4.
 7. **Calm.** One buzz per work night, never repeated, never on a day off, no sound. Nothing sent off the phone.
+
+## Part C — every alert is his to name and time (L4b)
+Today each kind has a fixed title, text and time (`planCandidates` in `bridgePlan.ts`): WAKE 3 h before the shift,
+BEFORE_SHIFT 30 min before, SHIFT_DONE at its end, TASK_DUE at its reminder time or 16:00, WINDOW_OPEN at the window's
+opening, and (after Part B) CAFFEINE_CUTOFF at the cutoff. He can only turn a kind off or set quiet hours.
+
+1. **One row per alert in KEY-MOMENT ALERTS**, each with: its on/off switch (as today), an editable **name** (the
+   notification's title, 1 to 40 characters), an editable **line** under it (0 to 120 characters), an editable **time**,
+   and **RESET** back to BEYOND's default for that row. A RESET ALL at the bottom.
+2. **Time, in the terms each alert already has**, so it still moves with his shift:
+   - Up for the shift and Before the shift: minutes or hours **before the shift starts** (0 to 8 h, 5-minute steps).
+   - Shift's done: at the end, or up to 60 minutes **after** it.
+   - Task due: the **clock time** used when a task has no reminder time (default 16:00). A task's own reminder time still
+     wins.
+   - Eating window opens and Caffeine cutoff: at the time, or up to 60 minutes **before** it. The cutoff itself stays set
+     by his hours in ROUTE's caffeine card, and the window by the Eating Window; the row says where.
+3. **What he sees while editing.** Each row shows its next real time in plain words ("Next: Mon 15:00"), and says when
+   it won't fire (quiet hours, on the clock, switched off, day full), reusing `reminderAlert`'s contract check.
+4. **Stored with the settings he has.** Optional `custom` entries on `KeyMomentAlertSettings` (per kind: title, text,
+   offset or clock), validated in `keyMomentAlertsValidation.ts`; anything missing or malformed reads as BEYOND's
+   default for that kind. Backups already carry the row. No new table, event or Dexie version.
+5. **The phone.** The plan carries his title and line as the moment's title and text, so the Bridge shows them with no
+   Bridge change (it already caps title at 60 and text at 160). Changes reach the phone at the next SYNC GARMIN or the
+   plan hand-off, as every key-moment setting does today.
+6. **Kept as is:** the cap of 4, quiet hours, quiet on the clock (with Part B's caffeine exemption), priority order, and
+   what a tap opens.
 
 ## Design and locks
 - FIELD-AUTHORITY-001: no new red. The card line and switch are quiet.
@@ -98,26 +129,32 @@ and his phone buzzes once at the cutoff on work nights, phone locked, through He
 - Part A: the section appears with a saved schedule and a shift within 24 h, and not otherwise; it carries the cutoff's
   hours and whose number it is; its times equal the plan's cards and `windows`; a last-night plan carries the first-sleep
   card.
-- Part B: `caffeineCutoffAt` matches the CAFFEINE card for rhythm and no-rhythm cases; one CAFFEINE_CUTOFF per work shift
+- Part B: `MAX_PER_DAY` is 4; a work night keeps WAKE, BEFORE_SHIFT, SHIFT_DONE and the cutoff; `caffeineCutoffAt` matches the CAFFEINE card for rhythm and no-rhythm cases; one CAFFEINE_CUTOFF per work shift
   across the horizon and none on days off; it survives quiet-on-the-clock but not quiet hours or its own switch; on a
-  work night with WAKE, BEFORE_SHIFT and SHIFT_DONE it replaces WAKE; changing his cutoff hours moves the moment; the
+  day with five candidates the lowest-priority one waits; changing his cutoff hours moves the moment; the
   settings parse accepts the new kind and an old stored row still parses. The card line for on, off, quiet hours and cap
   full. KeyMomentAlerts and the caffeine card at 320, 360 and 412 px with axe.
+- Part C: each kind's custom title, line and time reach the plan's moment; RESET restores the default; out-of-range or
+  malformed custom entries read as the default; a task's own reminder time beats the custom default clock; the "Next:"
+  line matches the plan; an old stored row with no `custom` still parses.
 
 ## Excluded
-Recording caffeine (that is CAFFEINE-LOG-001, log only), any comparison of sleep with and without caffeine, a cutoff
+Adding new alert kinds he makes himself, sounds, changing the cap from his settings, recording caffeine (that is CAFFEINE-LOG-001, log only), any comparison of sleep with and without caffeine, a cutoff
 that learns from him, alerts for the nap, sleep or light cards, a Health Bridge change, and any change to how the plan
 or its cutoff is worked out.
 
 ## Acceptance
-On his phone after a SYNC GARMIN on a work day: KEY-MOMENT ALERTS shows a Caffeine cutoff switch, on. ROUTE's caffeine
+On his phone after a SYNC GARMIN on a work day: KEY-MOMENT ALERTS says at most 4 a day and shows a Caffeine cutoff
+switch, on, and the "Up for the shift?" alert still comes. ROUTE's caffeine
 card says the buzz is on. At the cutoff during the shift, the phone buzzes once with "Caffeine cutoff". Ask Delta "when
 should I stop caffeine tonight?" and it gives the same time as ROUTE's card, saying whether 6 h is the default or his
-setting. Change the hours to 8, SYNC GARMIN, and both the card, the buzz time and Delta's answer move.
+setting. Change the hours to 8, SYNC GARMIN, and the card, the buzz time and Delta's answer all move. After L4b: rename
+"Before the shift" and move it to 45 minutes, SYNC GARMIN, and the next one arrives at the new time with the new name;
+RESET brings back the default.
 
 ## Stop and ask Gavin if
-- Keeping the 3-a-day cap means the cutoff can't reach the phone on most work nights even with WAKE dropped (for
-  example, a task due the same lived day).
+- A cap of 4 still leaves the cutoff out on most work nights.
+- Part C seems to need a new table, event or Dexie version, or a Health Bridge change.
 - Part A needs a stored table, a new event or a Dexie version.
 - The on-the-clock exemption would need to apply to any other kind.
 
