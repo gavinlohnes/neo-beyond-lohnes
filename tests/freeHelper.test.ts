@@ -160,5 +160,7 @@ it("reads appointment clocks and dates without dropping the place or guessing a 
   expect(one("Sleep Doctor appointment at 12:30")).toMatchObject({ title: "Sleep Doctor appointment", due_date: "2026-11-02", when_note: "12:30" });
   expect(one("I have a Sleep Doctor appointment at 1030")).toMatchObject({ title: "Sleep Doctor appointment", due_date: "2026-11-03", when_note: "10:30" });
   expect(one("Add appointment at 08:45 in Peoria on Friday to my calendar")).toMatchObject({ title: "Appointment", due_date: "2026-11-06", when_note: "08:45", note: "Peoria" });
+  expect(one("Add appointment at 08:45 in Peoria Friday to my calendar")).toMatchObject({ title: "Appointment", due_date: "2026-11-06", when_note: "08:45", note: "Peoria" });
+  expect(one("Add appointment at 08:45 in Peoria the day after tomorrow to my calendar")).toMatchObject({ title: "Appointment", due_date: "2026-11-04", when_note: "08:45", note: "Peoria" });
   none("appointment from 08:45 to 09:45 tomorrow");
 });

@@ -184,13 +184,15 @@ function meal(c: string, ctx: HelperContext): AlfredProposal | null | "unclear" 
   return lead ? "unclear" : null; // "ate X" for an unknown food needs Alfred's estimate
 }
 
+const APPOINTMENT_PLACE = new RegExp(String.raw`\s+in ([\p{L}][\p{L} .'-]*?)(?=\s+(?:on\b|at\b|for\b|${DAY_WORDS.source})|$)`, "iu");
+
 function remind(raw: string, ctx: HelperContext): AlfredProposal | null {
   const appointment = raw.match(/^(?:add|put) (.+?) (?:to|on) my calendar[.!]?$/i)
     ?? raw.match(/^(?:I have (?:an? )?)?((?:.+? )?appointment .+)$/i);
   const m = raw.match(/^remind me (?:to |about |that )?(.+)$/i) ?? appointment;
   if (!m) return null;
   let rest = m[1]!.trim();
-  const place = appointment ? rest.match(/\s+in ([\p{L}][\p{L} .'-]*?)(?=\s+(?:on|at|for|today|tonight|tomorrow|next|this)\b|$)/iu) : null;
+  const place = appointment ? rest.match(APPOINTMENT_PLACE) : null;
   if (place) rest = rest.replace(place[0], "").trim();
   rest = rest.replace(/\b(at|for) ([01]\d|2[0-3])([0-5]\d)\b/gi, "$1 $2:$3");
   let rrule: string | undefined, due: string | undefined, when: string | undefined;
