@@ -836,7 +836,7 @@ function AppWorkspaces() {
         {visited.has("COMMAND") && <div id="workspace-COMMAND" className={tab === "COMMAND" ? "tab-enter" : undefined} hidden={tab !== "COMMAND"}>
           <RootErrorBoundary active={tab === "COMMAND"}><Suspense fallback={<TabLoading />}><MoreScreen coachDeltaRequest={coachDeltaRequest} lifeTabRequest={lifeTabRequest} onViewChange={setMoreView} active={tab === "COMMAND"} initialView={moreView} navigationRequest={moreRequest} recordFocus={intentFocus} memoryFocusId={memoryFocusId} dailyNoteDayId={dailyNoteDayId} personFocus={personFocus} workRecordFocus={workRecordFocus} reviewDestination={reviewDestination}
             onReviewDestinationConsumed={(key) => setReviewDestination((current) => current?.key === key ? null : current)}
-            historyDestination={healthHistory} onHistoryExit={() => setHealthHistoryOrigin(false)}
+            historyDestination={healthHistory} onHistoryExit={() => setHealthHistoryOrigin(false)} onBackupChanged={() => setTodayRefreshKey((k) => k + 1)}
             onReturnToHealth={healthHistoryOrigin ? () => { setHealthHistoryOrigin(false); showTab("BODY"); } : undefined}
             onOpenCapture={openCapture} captureRequest={captureRequest} dailyRefreshKey={workEndedKey} onDailyContextChanged={() => setWorkEndedKey((key) => key + 1)} dailyBanners={<>
                 <BackupDueLine onDriveBackedUp={() => setTodayRefreshKey((k) => k + 1)} />

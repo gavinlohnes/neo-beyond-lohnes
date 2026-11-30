@@ -4,6 +4,7 @@ import {
   checkBackupFile,
   getAutoBackupPreference,
   setAutoBackupPreferenceAndReset,
+  setDriveBackupWarningInterval,
   type AutoBackupPreference,
 } from "../../../application/autoBackupQueries";
 import { describeError } from "../../errorMessage";
@@ -76,7 +77,12 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
       </div>
       {driveOn && <div className="field" style={{ marginTop: 12 }}>
         <label htmlFor={driveIntervalId}>Show stale Drive backup warning after</label>
-        <select className="input" id={driveIntervalId} value={preference.everyDays} onChange={(e) => save({ ...preference, everyDays: Number(e.target.value) })}>
+        <select className="input" id={driveIntervalId} value={preference.everyDays} onChange={(e) => {
+          const days = AUTO_BACKUP_INTERVALS.find((interval) => String(interval) === e.target.value);
+          if (days === undefined) return;
+          setPreference(setDriveBackupWarningInterval(days));
+          onChanged?.();
+        }}>
           {AUTO_BACKUP_INTERVALS.map((days) => <option key={days} value={days}>{days + 1} days</option>)}
         </select>
       </div>}

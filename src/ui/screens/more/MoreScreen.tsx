@@ -184,7 +184,7 @@ export function MoreScreen({
   onViewChange,
   onOpenCapture,
   captureRequest = 0,
-  dailyBanners, dailyRefreshKey = 0, onDailyContextChanged,
+  dailyBanners, dailyRefreshKey = 0, onDailyContextChanged, onBackupChanged,
   active = true,
   navigationRequest = 0,
   coachDeltaRequest = 0,
@@ -219,6 +219,7 @@ export function MoreScreen({
   dailyBanners?: import("react").ReactNode;
   dailyRefreshKey?: number;
   onDailyContextChanged?: () => void;
+  onBackupChanged?: () => void;
   active?: boolean;
   navigationRequest?: number;
   coachDeltaRequest?: number;
@@ -492,6 +493,7 @@ export function MoreScreen({
     setFileFallback(false);
     try {
       const result = await backUpToDrive({ interactive: true });
+      onBackupChanged?.();
       if (result.kind === "OK") setArchiveStatus(`Backed up to Drive · ${formatDriveBackupAt(result.at)}.`);
       else {
         setArchiveStatus(result.kind === "PAUSED" ? "Paused, tap to reconnect."
@@ -880,7 +882,7 @@ export function MoreScreen({
 
         <details className="more-inspection" data-panel="automatic-backups">
           <summary>Automatic backups & file check</summary>
-          <AutoBackupSettings onChanged={() => refreshBackupStatus((n) => n + 1)} />
+          <AutoBackupSettings onChanged={() => { refreshBackupStatus((n) => n + 1); onBackupChanged?.(); }} />
         </details>
 
       {/* Restore is the one genuinely dangerous, rare action on this

@@ -122,6 +122,13 @@ export function setAutoBackupPreferenceAndReset(preference: AutoBackupPreference
   if (preference.enabled && getLastRestoreCheckAt() === null) recordRestoreCheck(now);
 }
 
+/** A warning interval change leaves the daily snooze and restore-check clock alone. */
+export function setDriveBackupWarningInterval(everyDays: typeof AUTO_BACKUP_INTERVALS[number]): AutoBackupPreference {
+  const preference = { ...getAutoBackupPreference(), everyDays };
+  setAutoBackupPreference(preference);
+  return preference;
+}
+
 /** LATER: hide the line for a day. */
 export function snoozeBackupPrompt(now: Date = new Date()): void {
   setAutoBackupSnoozedUntil(new Date(now.getTime() + DAY_MS));

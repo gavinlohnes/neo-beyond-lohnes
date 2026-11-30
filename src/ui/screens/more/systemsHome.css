@@ -39,5 +39,5 @@
 .train-home .sys-intro { margin: 8px 0 0; font-size: 18px; }
 .train-home .sys-eyebrow { margin-bottom: 6px; }
 
-.sys-card .sys-card__warning { color: var(--warning); }
+.sys-home .sys-section--status .sys-card p.sys-card__warning { color: var(--warning); }
 .sys-backup-fallback { width: auto; margin-top: 8px; }

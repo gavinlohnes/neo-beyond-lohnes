@@ -101,7 +101,13 @@ it("shows Drive failure, offers a file fallback and retains the stale Drive stat
   vi.mocked(backUpToDrive).mockResolvedValue({ kind: "FAILED", message: "Drive backup didn't finish." });
   const view = await render(<MoreScreen />);
   const card = view.getByRole("article", { name: "Backup", exact: true });
-  await expect.element(card.getByText(/last backup .*8:42 PM/)).toHaveClass("sys-card__warning");
+  const lastDrive = card.getByText(/last backup .*8:42 PM/);
+  await expect.element(lastDrive).toBeVisible();
+  const textColor = getComputedStyle(lastDrive.element());
+  const amber = document.querySelector<HTMLElement>(".sys-card")!.appendChild(document.createElement("span"));
+  amber.style.color = "var(--warning)";
+  expect(textColor.color).toBe(getComputedStyle(amber).color);
+  amber.remove();
   await card.getByRole("button", { name: "Back up now", exact: true }).click();
   const caption = view.getByText("Drive backup didn't finish.", { exact: true });
   await expect.element(caption).toBeVisible();
@@ -125,6 +131,8 @@ it("uses a phone file when Drive is off", async () => {
 
 it("changes the stale threshold with the existing interval setting while Drive is on", async () => {
   drive(2);
+  const snoozedUntil = new Date(NOW.getTime() + DAY).toISOString();
+  localStorage.setItem("beyond:autoBackupSnoozedUntil", snoozedUntil);
   const view = await render(<MoreScreen />);
   const card = view.getByRole("article", { name: "Backup", exact: true });
   await expect.element(card.getByRole("button", { name: "Back up now", exact: true })).toBeVisible();
@@ -133,4 +141,25 @@ it("changes the stale threshold with the existing interval setting while Drive i
   await view.getByRole("combobox", { name: "Show stale Drive backup warning after" }).selectOptions("3");
   await expect.element(card.getByRole("button", { name: "Back up now", exact: true })).not.toBeInTheDocument();
   await expect.element(view.getByText("On, once a day to Google Drive.", { exact: true })).toBeVisible();
+  expect(localStorage.getItem("beyond:autoBackupSnoozedUntil")).toBe(snoozedUntil);
+  expect(localStorage.getItem("beyond:lastRestoreCheckAt")).toBeNull();
+});
+
+it("clears the warning if the upload finishes after returning to TODAY", async () => {
+  drive(17);
+  let finish!: () => void;
+  const upload = new Promise<void>((resolve) => { finish = resolve; });
+  vi.mocked(backUpToDrive).mockImplementation(async () => {
+    await upload;
+    drive(0);
+    return { kind: "OK", at: NOW.toISOString() };
+  });
+  const view = await ready();
+  const stale = view.getByText("Drive backup 17 days old.", { exact: true });
+  await stale.click();
+  await view.getByRole("button", { name: "Back up to Drive", exact: true }).click();
+  await view.getByRole("button", { name: "TODAY", exact: true }).click();
+  await expect.element(stale).toBeVisible();
+  finish();
+  await expect.element(stale).not.toBeInTheDocument();
 });
