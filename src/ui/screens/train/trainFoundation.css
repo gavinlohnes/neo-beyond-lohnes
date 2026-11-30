@@ -115,7 +115,14 @@
 .train-count__chev { font-size: 22px; transition: transform 150ms ease-out; }
 .train-count[aria-expanded="true"] .train-count__chev { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .train-count__chev { transition: none; } }
+/* Keep START readable from the first frame of a tab visit or a newly mounted card. */
+#workspace-TRAIN.tab-enter:has(.train-start),
+.train-operator.fade-in:has(.train-start),
+.train-operator .command-surface.fade-in:has(.train-start) { animation: none; }
+
 .train-start { min-height: 64px; font-size: 20px; letter-spacing: .08em; }
+.train-start:not(:disabled):active { filter: none; }
+.train-start:disabled { color: var(--text-2); }
 .train-start-row { margin: 16px 0 0; }
 .train-start-row__label { margin: 0 0 6px; font-size: 16px; color: var(--text-2); }
 .train-start-row__acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
