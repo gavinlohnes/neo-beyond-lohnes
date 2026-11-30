@@ -5,7 +5,11 @@
   22:17 CT: "We will just focus on getting to 1.1". 22:28 CT, on writing the 1.1 briefs: **"You start here and get
   ready for a builder to start."** His standing rule: **"I should be able to edit and tweak or correct everything in
   this app."** Merging this brief approves the defaults below.
-- **Lane: PROTECTED.** It adds a field to `MEAL_LOGGED` events and saved meals (event semantics, backup and CSV), changes
+- **Add-ons, 2026-11-29.** Gavin, 21:09 CT, on three add-ons from the Grok Round 2 FUEL research
+  (`grayson/research/ROUND-2-FUEL-triage.md` in the planning project's files): **"Add all 3."** They are defaults 10
+  to 12 below, built in slices B and C. Merging this amendment approves them.
+- **Lane: PROTECTED.** It adds a field to `MEAL_LOGGED` events and saved meals and an optional `name` to
+  `MEAL_LOG_CORRECTED` (event semantics, backup and CSV), changes
   what Alfred may propose and how its numbers are filled (AI authority), and calls a new Open Food Facts endpoint. Gavin
   merges after green CI and a fresh-context reviewer's exact-head PASS posted on the PR.
 - **Starting commit:** slice A, latest `origin/master` now; slices B and C, latest `origin/master` after X5
@@ -71,6 +75,22 @@ one tap to log, one tap to fix.
    published search limit ([Open Food Facts API](https://openfoodfacts.github.io/openfoodfacts-server/api)). Offline,
    Delta says it couldn't look the food up and the card is marked "Delta's estimate".
 
+10. **Delta shows what it assumed** (add-on, slice B). When the numbers are Delta's estimate, the card lists each food
+    Delta counted with the amount it assumed, one line each ("Chicken breast · 6 oz, assumed"), and its numbers. When a
+    food is usually cooked in fat and he didn't say how it was cooked, Delta adds its own line for that fat
+    ("Cooking oil · 1 tbsp, assumed"), so it can be seen and removed. Each line's amount and numbers are editable, and a
+    line can be removed; the card's totals add up the lines. What is logged is the totals, as today, with source
+    `estimate`. Why: guessed meals miss most on fat, and an amount he can see is one he can fix.
+11. **Barcode data says it is community data** (add-on, slice C). An Open Food Facts result's source line reads "Open
+    Food Facts · entered by other users · check the label". When L3 (GRAYSON-LABEL-SCAN-001) is built, the same line
+    offers **PHOTO OF LABEL**, and L3's sanity line ("These numbers don't add up…") also checks an Open Food Facts
+    result. Saving it as his own meal makes those his numbers from then on, with source `saved`.
+12. **Rename a logged meal** (add-on, slice C). A logged meal's name can be changed after the fact, from the entry's fix
+    sheet and through Delta's `fix_entry`. `MEAL_LOG_CORRECTED` gains an optional `name`; a correction without one keeps
+    the name it had, so old corrections and old backups read as before. The change is append-only like every
+    correction, the entry is marked edited, and its source and saved-meal link stay as they were. Renaming a logged
+    entry never renames the saved meal it came from (that stays the saved-meal editor's job).
+
 ## Everything is his to change
 A FOOD LOOKUP card in settings, with **RESET**: lookup order (saved, USDA, Open Food Facts; each can be turned off),
 whether branded foods are searched, log looked-up foods at once (off), "the usual" window (14, 30 or 90 days), and
@@ -87,9 +107,10 @@ whether the free helper looks foods up inline. Each entry's amount, numbers and 
 - **B. Delta looks it up.** A `food_lookup` read tool (query and optional amount) returning up to three matches with
   per-serving numbers, serving text, source and id. `log_meal` gains `source` and `source_id`, and BEYOND refills the
   numbers from the record (default 2). The source line, OTHER MATCHES and amount edit on the card. The free helper's
-  inline lookup.
+  inline lookup. The estimate card's assumed lines (default 10).
 - **C. Source on every entry.** The `source` field on events and saved meals, FUEL and HISTORY lines, CSV, backup, old
-  backups load. "The usual" matching. The settings card.
+  backups load. "The usual" matching. The settings card. The Open Food Facts source wording (default 11) and renaming
+  a logged meal (default 12).
 
 Slice A ships first, on its own PR in 1.0. Slices B and C are one PR in 1.1.
 
@@ -112,6 +133,10 @@ first; a proposal with numbers that don't match its record is refilled from the 
 an estimate marked as one; offline; Open Food Facts' 10-a-minute cap; source kept through a correction; CSV and
 backup round-trip; an old backup without `source` loads; "the usual" picks the most-logged meal for that time of day;
 the card at 320, 360 and 412 px with axe.
+Add-ons: an estimate card lists its assumed foods and a cooking-fat line when he didn't say how it was cooked; editing or
+removing a line changes the totals; an Open Food Facts result shows the community-data line; a rename through the fix
+sheet and through `fix_entry` changes the name in FUEL, HISTORY and the CSV and keeps source and saved-meal link; an
+old `MEAL_LOG_CORRECTED` without `name` keeps the earlier name; a renamed entry doesn't rename its saved meal.
 
 ## Excluded
 Recipes, micronutrients beyond fiber and sodium, a new food-search screen, storing USDA or Open Food Facts data
@@ -122,6 +147,11 @@ beyond what he logs, writing to Open Food Facts, and any change to targets, the 
 - A branded food from search logs the label's per-serving numbers, not per-100 g ones.
 - Offline, the same message gives cards marked "Delta's estimate".
 - Each logged entry shows its source in FUEL, HISTORY and the CSV.
+
+- "Fried rice" to Delta with nothing found offline shows a card with each assumed food and a cooking-oil line, and
+  removing the oil line lowers the totals before LOG.
+- A barcode found in Open Food Facts says it was entered by other users and to check the label.
+- A logged meal renamed from its fix sheet shows the new name in FUEL, HISTORY and the CSV, with UNDO.
 
 ## Stop and ask Gavin if
 - Open Food Facts' name search can't be called from the browser (CORS) or needs an account or key.
