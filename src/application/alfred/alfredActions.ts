@@ -28,7 +28,7 @@ export type AlfredProposal =
   | { kind: "log_protein"; grams: number } & Timed
   | { kind: "log_sleep"; minutes: number; nap?: boolean }
   | { kind: "log_weight"; lbs: number }
-  | { kind: "add_reminder"; title: string; due_date?: string | undefined; repeat_rrule?: string | undefined; when_note?: string | undefined; project_id?: string | undefined; project_title?: string | undefined }
+  | { kind: "add_reminder"; title: string; note?: string | undefined; due_date?: string | undefined; repeat_rrule?: string | undefined; when_note?: string | undefined; project_id?: string | undefined; project_title?: string | undefined }
   | { kind: "capture_note"; text: string }
   // ALFRED-003 (owner go "go cheap + 1 and 2"): Alfred can do what the buttons do, still one card at a time.
   | { kind: "check_in"; energy: Scale; stress: Scale; mood: Scale; soreness: Zero; alcohol_urge: Zero }

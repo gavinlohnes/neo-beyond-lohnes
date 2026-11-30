@@ -65,6 +65,7 @@ PR open at a time across both sessions, a fresh-context reviewer on every PR, Ga
 | X5 | Garmin runs and workouts come into TRAIN | [GRAYSON-GARMIN-WORKOUTS-001](GRAYSON-GARMIN-WORKOUTS-001.md) | Claude Code | A1 merged (builders take turns); the only Health Bridge change open | PROTECTED |
 | X6 | TRAIN redesign: A · B · C and one red START, Gym Mode as the workout, one end card, one library list | [GRAYSON-TRAIN-LAYOUT-001](GRAYSON-TRAIN-LAYOUT-001.md), two PRs (live, then start) | Claude Code ("Project GRAYSON TRAIN builder") | X5 step 2 (#765) merged (builders take turns) | FEATURE (Gavin merges in 1.0) |
 | X7 | TRAIN start screen: workout starts red, one Options button, editable routine estimates and plain language | [GRAYSON-TRAIN-LAYOUT-002](GRAYSON-TRAIN-LAYOUT-002.md), one PR | Codex | X6 (#767) merged and Pages deployed with #770 | FEATURE (Gavin merges in 1.0) |
+| X8 | Delta resolves dates and keeps the conversation after failed sends | [GRAYSON-DELTA-FIX-001](GRAYSON-DELTA-FIX-001.md), one PR | Codex | X7 (#772) merged | PROTECTED (Gavin merges) |
 
 **Merged so far (2026-11-28):** X1 #733 and #744, F1 #736, F2 #737 and #739, F3 #740, F4 #738, X2 #743, X4 slice A #745 and slice B #749, T1 #730, T2 #735, T3 #734, T4 #742, T5 #746, T6 #748, T7 #750, X3 #751. Open: X4 slice C #752, X3 follow-up #753 (its review found routines unreachable mid-workout).
 

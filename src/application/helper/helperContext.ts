@@ -1,10 +1,11 @@
+import { deltaDateContext } from "../alfred/deltaDateContext";
 import { getSavedMeals } from "../nutritionQueries";
 import { getUnresolvedObligations } from "../intentQueries";
 import { getProjects } from "../projectQueries";
 import { getRoutines } from "../routineCommands";
 import { getActiveWorkoutSession } from "../trainQueries";
 import { getWorkoutPlan } from "../workoutChanges";
-import { getActiveDay, getBodyweightEntries, getHydrationEntries, getSleepEntries, getWorkMarks } from "../queries";
+import { getActiveDay, getBodyweightEntries, getHydrationEntries, getSleepEntries, getWorkMarks, getSchedulePattern } from "../queries";
 import type { HelperContext } from "./freeHelper";
 import type { WorkoutTemplateId } from "../../domain/workout/types";
 import { getLogTemplates } from "../snippetQueries";
@@ -28,7 +29,7 @@ export async function readHelperContext(now = new Date()): Promise<HelperContext
   // GRAYSON-WORKOUT-CHANGES-001: today's plan, with his adds, swaps and removals.
   const exercises = session ? (await getWorkoutPlan(session)).today : [];
   return {
-    now, savedMeals: meals, openTasks: tasks,
+    now, dates: deltaDateContext(now, day, await getSchedulePattern()), savedMeals: meals, openTasks: tasks,
     openProjects: projects.filter((p) => p.status === "ACTIVE" || p.status === "PAUSED"),
     routines: routines.filter((r) => r.status === "ACTIVE"),
     habits: habits.map(({ id, name }) => ({ id, name })),

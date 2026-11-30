@@ -14,3 +14,14 @@
 /* ALFRED-ACT-001: a log saved at once: "Logged.", a real UNDO button and a visual-only countdown. */
 .alfred-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .alfred-act__left { min-width: 4ch; font-variant-numeric: tabular-nums; }
+
+.alfred-reminder-fields {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.alfred-reminder-fields .input,
+.alfred-reminder-change,
+.alfred-new,
+.alfred-limits select { min-height: 48px; }
+.alfred-reminder-fields .input { max-width: 100%; min-width: 0; }
