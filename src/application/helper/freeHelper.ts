@@ -1,3 +1,4 @@
+import { DAY_WORDS, resolveDeltaDate, type DeltaDateContext } from "../../domain/deltaDates";
 import * as chrono from "chrono-node";
 import { formatLocalDate } from "../../engine/scheduledContext";
 import type { AlfredProposal } from "../alfred/alfredActions";
@@ -13,6 +14,7 @@ import type { StateCheckIn, UrgeTrigger } from "../../domain/common/types";
 
 export interface HelperContext {
   now: Date;
+  dates?: DeltaDateContext;
   savedMeals: { id: string; name: string; calories: number; proteinG: number }[];
   openTasks: { id: string; title: string }[];
   openProjects: { id: string; title: string }[];
@@ -69,15 +71,24 @@ const NUMBER_WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, thre
 const WEEKDAYS: Record<string, string> = { monday: "MO", tuesday: "TU", wednesday: "WE", thursday: "TH", friday: "FR", saturday: "SA", sunday: "SU" };
 
 /** A single forward date chrono is sure about, and the text it matched. */
-function oneDate(text: string, now: Date): { date: string; matched: string; hour?: number; minute?: number; ambiguousTime?: true } | null {
+function oneDate(text: string, now: Date, context: DeltaDateContext = { now }, use24HourClock = false): { date: string; matched: string; hour?: number; minute?: number; ambiguousTime?: true } | null {
   const results = chrono.parse(text, now, { forwardDate: true });
+  const dayWord = text.match(DAY_WORDS)?.[0];
+  if (results.length === 0 && dayWord) {
+    const date = resolveDeltaDate(dayWord, context);
+    return date ? { date, matched: dayWord } : null;
+  }
   if (results.length !== 1) return null;
   const r = results[0]!;
+  if (use24HourClock && r.end) return null;
   const d = r.start.date();
   // Review of #366 (M3): "at 5" doesn't say morning or evening; only am/pm or a 24-hour time is certain.
   const timeSaid = r.start.isCertain("hour");
-  const meridiemKnown = r.start.isCertain("meridiem") || /\b\d{1,2}\s*(am|pm|a\.m\.|p\.m\.)\b/i.test(r.text) || d.getHours() >= 13 || /\b(noon|midnight)\b/i.test(r.text) || /\b(0\d|1[3-9]|2[0-3]):\d{2}\b/.test(r.text);
-  return { date: formatLocalDate(d), matched: r.text, ...(timeSaid ? (meridiemKnown ? { hour: d.getHours(), minute: d.getMinutes() } : { ambiguousTime: true }) : {}) };
+  const meridiemKnown = r.start.isCertain("meridiem") || /\b\d{1,2}\s*(am|pm|a\.m\.|p\.m\.)\b/i.test(r.text) || d.getHours() >= 13 || /\b(noon|midnight)\b/i.test(r.text) || (use24HourClock ? /\b(?:[01]\d|2[0-3]):[0-5]\d\b/ : /\b(?:0\d|1[3-9]|2[0-3]):[0-5]\d\b/).test(r.text);
+  const clock = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const relativeDay = dayWord && !(r.start.isCertain("weekday") && r.start.isCertain("month") && /(?:sun|mon|tues|wednes|thurs|fri|satur)day$/i.test(dayWord));
+  const date = relativeDay ? resolveDeltaDate(dayWord, context) : timeSaid && !r.start.isCertain("day") && meridiemKnown ? resolveDeltaDate(clock, context) : null;
+  return { date: date ?? formatLocalDate(d), matched: r.text, ...(timeSaid ? (meridiemKnown ? { hour: d.getHours(), minute: d.getMinutes() } : { ambiguousTime: true }) : {}) };
 }
 
 const strip = (text: string, part: string) => text.replace(part, " ").replace(/\b(on|by|for|at|this|next)\s*$/i, "").replace(/\s+/g, " ").trim();
@@ -173,10 +184,17 @@ function meal(c: string, ctx: HelperContext): AlfredProposal | null | "unclear" 
   return lead ? "unclear" : null; // "ate X" for an unknown food needs Alfred's estimate
 }
 
+const APPOINTMENT_PLACE = new RegExp(String.raw`\s+in ([\p{L}][\p{L} .'-]*?)(?=\s+(?:on\b|at\b|for\b|${DAY_WORDS.source})|$)`, "iu");
+
 function remind(raw: string, ctx: HelperContext): AlfredProposal | null {
-  const m = raw.match(/^remind me (?:to |about |that )?(.+)$/i);
+  const appointment = raw.match(/^(?:add|put) (.+?) (?:to|on) my calendar[.!]?$/i)
+    ?? raw.match(/^(?:I have (?:an? )?)?((?:.+? )?appointment .+)$/i);
+  const m = raw.match(/^remind me (?:to |about |that )?(.+)$/i) ?? appointment;
   if (!m) return null;
   let rest = m[1]!.trim();
+  const place = appointment ? rest.match(APPOINTMENT_PLACE) : null;
+  if (place) rest = rest.replace(place[0], "").trim();
+  rest = rest.replace(/\b(at|for) ([01]\d|2[0-3])([0-5]\d)\b/gi, "$1 $2:$3");
   let rrule: string | undefined, due: string | undefined, when: string | undefined;
   const rep = rest.match(/\bevery\s+(day|week|month|(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|(\d{1,2})(?:st|nd|rd|th)?(?:\s+of\s+(?:the|each|every)\s+month)?)\b/i);
   if (rep) {
@@ -185,7 +203,7 @@ function remind(raw: string, ctx: HelperContext): AlfredProposal | null {
     if (what === "day") rrule = "FREQ=DAILY";
     else if (what === "week") rrule = "FREQ=WEEKLY";
     else if (what === "month") rrule = "FREQ=MONTHLY";
-    else if (wd) { rrule = `FREQ=WEEKLY;BYDAY=${WEEKDAYS[wd]}`; due = oneDate(wd, ctx.now)?.date; }
+    else if (wd) { rrule = `FREQ=WEEKLY;BYDAY=${WEEKDAYS[wd]}`; due = oneDate(wd, ctx.now, ctx.dates)?.date; }
     else if (rep[3]) {
       const day = Number(rep[3]);
       if (day < 1 || day > 28) return null; // 29th–31st skip short months; let Alfred talk it through
@@ -196,7 +214,7 @@ function remind(raw: string, ctx: HelperContext): AlfredProposal | null {
     }
     rest = strip(rest, rep[0]);
   }
-  const date = oneDate(rest, ctx.now);
+  const date = oneDate(rest, ctx.now, ctx.dates, !!appointment);
   if (date?.ambiguousTime) return null;
   if (date) {
     due = due ?? date.date;
@@ -205,19 +223,21 @@ function remind(raw: string, ctx: HelperContext): AlfredProposal | null {
   }
   const title = rest.replace(/[.!]+$/, "").replace(/^(to|about|that)\s+/i, "").trim();
   if (!title || /^(to|about|that)$/i.test(title) || title.length > 120) return null;
-  return { kind: "add_reminder", title: title[0]!.toUpperCase() + title.slice(1), due_date: due, repeat_rrule: rrule, when_note: when };
+  const today = resolveDeltaDate("today", ctx.dates ?? { now: ctx.now });
+  if ((!due && !rrule) || (due && today && due < today)) return null;
+  return { kind: "add_reminder", title: title[0]!.toUpperCase() + title.slice(1), due_date: due, repeat_rrule: rrule, when_note: when, ...(place ? { note: place[1]!.trim() } : {}) };
 }
 
 function taskAction(c: string, ctx: HelperContext): AlfredProposal | null | "unclear" {
   let m = c.match(/^(?:move|push|reschedule)\s+(.+?)\s+to\s+(.+)$/);
   if (m) {
-    const task = matchOne(ctx.openTasks, m[1]!), d = oneDate(m[2]!, ctx.now);
+    const task = matchOne(ctx.openTasks, m[1]!), d = oneDate(m[2]!, ctx.now, ctx.dates);
     if (d && (d.hour !== undefined || d.ambiguousTime)) return "unclear"; // a task has a date, not a time
     return task && d ? { kind: "task_new_date", task_id: task.id, title: task.title, due_date: d.date } : "unclear";
   }
   m = c.match(/^plan\s+(.+)$/);
   if (m) {
-    const d = oneDate(m[1]!, ctx.now);
+    const d = oneDate(m[1]!, ctx.now, ctx.dates);
     if (d && (d.hour !== undefined || d.ambiguousTime)) return "unclear";
     const task = d ? matchOne(ctx.openTasks, strip(m[1]!, d.matched).replace(/\s+(for|on)$/, "")) : null;
     return task && d ? { kind: "task_plan", task_id: task.id, title: task.title, planned_date: d.date } : "unclear";
@@ -296,7 +316,7 @@ export function interpret(text: string, ctx: HelperContext): HelperResult {
       const collection = match ? matchOne(ctx.collections ?? [], match[1]!) : null;
       card = collection && match?.[2]?.trim() ? { kind: "collection_add", collection_id: collection.id, collection_name: collection.name, field_id: collection.firstFieldId, field_label: collection.firstFieldLabel, value: match[2].trim() } : "unclear";
     }
-    else if (/^remind me\b/i.test(raw.trim())) card = remind(raw.trim(), ctx);
+    else if (/^remind me\b|^(?:add|put) .+ my calendar[.!]?$|\bappointment\b/i.test(raw.trim())) card = remind(raw.trim(), ctx);
     else if (WORK_START.test(c)) card = { kind: "work_started" };
     else if (WORK_END.test(c)) card = { kind: "work_ended" };
     else if (/^(clean day|today was clean|log clean(?: day)?|clean today)$/.test(c)) card = { kind: "clean_day" };

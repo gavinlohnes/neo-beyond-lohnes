@@ -56,7 +56,7 @@ describe("ALFRED-001", () => {
       { type: "text", text: "Logged both for you to confirm." },
       // ALFRED-ACT-001: a clear water log now saves at once (tests/browser/AlfredAct001); sleep still waits for SAVE.
       { type: "tool_use", id: "toolu_1", name: "log_sleep", input: { minutes: 420 } },
-      { type: "tool_use", id: "toolu_2", name: "add_reminder", input: { title: "Call CPAP place", due_date: "2026-11-01", when_note: "after you wake" } },
+      { type: "tool_use", id: "toolu_2", name: "add_reminder", input: { title: "Call CPAP place", due_date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), when_note: "after you wake" } },
     ]);
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
