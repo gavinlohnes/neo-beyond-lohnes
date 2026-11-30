@@ -22,6 +22,7 @@ A fresh-context reviewer on every PR; Gavin merges every PROTECTED row.
 | L2 | Rest alert with the phone locked | [GRAYSON-REST-ALERT-001](GRAYSON-REST-ALERT-001.md) | TRAIN builder ("Project GRAYSON TRAIN builder") | L1 merged; the only Health Bridge change open | PROTECTED |
 | L3 | Photo of a nutrition label fills a food | [GRAYSON-LABEL-SCAN-001](GRAYSON-LABEL-SCAN-001.md) | Delta-track ("Project Grayson codex notes") | L2 merged; uses L1's source field; Dexie v30 | PROTECTED |
 | L4 | Delta sees tonight's shift plan; buzz at the caffeine cutoff; alert cap 4; every alert's name and time editable | [GRAYSON-SHIFT-PLAN-001](GRAYSON-SHIFT-PLAN-001.md) (Gavin, 2026-11-29: "Add both"; "Raise cap to 4... I can change the name and times"). Two PRs: L4a Parts A and B, L4b Part C. Lift-timed fasting reuses its shift-plan read | Delta-track ("Project Grayson codex notes") | L3 merged; L4b after L4a; no Health Bridge change | PROTECTED |
+| L5 | "Back after 4 days": after 3 or more quiet lived days, one TODAY quiet line says pick up from today, with one tap to mark gap days not fully logged so the burn estimate stays honest | [GRAYSON-COMEBACK-001](GRAYSON-COMEBACK-001.md) (Gavin, 2026-11-29: "Move it to 1.1") | Delta-track ("Project Grayson codex notes") | L4b merged; one TODAY PR open at a time; no TRAIN files | PROTECTED |
 
 Also on the 1.1 list, not briefed yet: sets per muscle, the stall with its reason, the muscle-keeper and the
 shift-shaped session. Recipes and micronutrients come later, not in 1.1. Design 1 waits until after 1.1.
