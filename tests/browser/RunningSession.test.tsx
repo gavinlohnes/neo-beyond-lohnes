@@ -254,6 +254,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await endRunningSession(last.id, "FINISHED");
     await advanceRunningPlan(last.id);
     const done = await render(<TrainScreen />);
+    await openTrainOptions(done);
     await expect.element(done.getByText("Foundation done: 30 minutes running. The 1.5-mile phase comes next.")).toBeVisible();
     await expect.element(done.getByRole("button", { name: "Start the next run" })).toBeDisabled();
     await axeClean("done", ".train-field");
