@@ -6,8 +6,12 @@
   and at 20:04 CT, answering the plan to fix dates and lost context before 1.0 and leave calendar writing for 1.1:
   > "Brief it after TRAIN"
 
-  **Merging this brief approves the defaults below.** His standing rule still holds: **"I should be able to edit and
-  tweak or correct everything in this app."**
+  and at 2026-11-29 21:34 CT, on one more persona rule from the Grok Round 4 AI-coach research
+  (`grayson/research/ROUND-4-AICOACH-triage.md` in the planning project's files, rows C10 and 5):
+  > "Add the rule"
+
+  That rule is the last bullet of 1D. **Merging this brief approves the defaults below.** His standing rule still
+  holds: **"I should be able to edit and tweak or correct everything in this app."**
 - **Lane: PROTECTED.** Item 2B changes when model history is kept across outside record changes, which
   [OPERATOR-CONTEXT-002A](OPERATOR-CONTEXT-002A.md) settled ("outside operational changes start fresh model history"),
   and item 1 changes the `NOW:` line of the shared context projection (`src/application/operatorContext.ts`). Both are
@@ -95,6 +99,12 @@ clock out of the version, as now).
   Nov 30 at 08:45. Say another day if that's wrong." Ask only when there is no time and no day at all.
 - Every reply that proposes a dated card names the weekday and date it resolved.
 - "Never invent dates" stays for facts from the records; resolving his own day word is not inventing.
+- **No question tail** (amendment, 2026-11-29): don't end a reply with a question unless the reply needs his answer
+  to go on (a missing amount, which of two things he meant, a card he has to choose). No "Anything else?", "Want me
+  to…?" or "How did that feel?" closers; a reply that has said what it needs to simply ends. Why: AI-coach users name
+  "every message ends with a question" as what makes a coach exhausting, and his North Star is "know me increasingly
+  well while asking increasingly little". This narrows when Delta asks; it never stops the one short question the
+  rules above allow (an unclear part with no time and no day, or an unclear food or amount).
 
 **1E. Guards.** `add_reminder` with a `due_date` before today's date (lived-day rule from 1B) goes back to Alfred as a
 read result ("That date has passed; check the day with him") instead of becoming a card. The card shows the weekday:
@@ -166,6 +176,7 @@ No new dependency, no new store.
 - **Session tests** (fake client, no network): a throw at round 0, at round 2 after a read tool, and from `assertFresh`
   each leave `messages`, `openToolUses` and `pendingReads` exactly as before the send; the next send includes the
   earlier exchange. An operational change keeps history and adds the refresh line; a personal change still resets.
+- **Persona test:** `PERSONA` contains the no-question-tail rule (1D, last bullet).
 - **Browser tests:** the screenshot's journey replayed with a client that fails once: the message shows "Didn't send",
   RETRY succeeds, and the reply refers to the Sleep Doctor appointment without asking again. A reminder card shows
   "Mon, Nov 30 · 08:45", CHANGE edits it, SAVE saves what is shown. A past date never becomes a card. The night setting
