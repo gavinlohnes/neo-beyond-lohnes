@@ -1,4 +1,4 @@
-import { openTrainRow } from "./helpers/trainLayout";
+import { openTrainOptions, openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
@@ -26,6 +26,7 @@ const tab = async (screen: Screen, name: "TODAY" | "TRAIN" | "DATA" | "MORE") =>
 };
 async function expectChoice(screen: Screen, routine: string, variant = "STANDARD") {
   await expect.element(screen.getByRole("button", { name: `Workout ${routine}`, exact: true })).toHaveAttribute("aria-pressed", "true");
+  await openTrainOptions(screen);
   await expect.element(screen.getByRole("button", { name: new RegExp(`^Variant and why.*${variant}$`, "i") })).toBeVisible();
 }
 
