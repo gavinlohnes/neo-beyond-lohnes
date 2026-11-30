@@ -1,5 +1,7 @@
 # GRAYSON-DESIGN-001 — Design 1: make GRAYSON look and feel professionally designed and tested
 
+> **Superseded by [GRAYSON-DESIGN-002](GRAYSON-DESIGN-002.md)** (Gavin's design rounds and 2026-11-30 picks). Kept as history; build from DESIGN-002.
+
 - **Authorization:** Gavin, 2026-11-27, 21:40 CT, after the look-and-layout tour
   (`/mnt/project-files/grayson/UX-TOUR.md`) and a proposal for TODAY · FUEL · LOG · TRAIN · YOU, one name and a
   night mode: **"Hang on. We can start working on it now. I don't think it necessarily needs to be done for the 1.0
