@@ -1,4 +1,4 @@
-import { openTrainRow } from "./helpers/trainLayout";
+import { openTrainOptions, openTrainRow } from "./helpers/trainLayout";
 import { openCommandPanel } from "./helpers/command";
 import { afterEach, describe, expect, it } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
@@ -52,6 +52,7 @@ describe("CLEANUP-003", () => {
     await completeWorkout(day.id, s.id, "STANDARD", "PARTIAL");
     const after = await render(<TrainScreen />);
     await expect.element(after.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
+    await openTrainOptions(after);
     await expect.poll(() => after.getByRole("button", { name: /^Planned work/ }).elements().length).toBe(0);
   });
 

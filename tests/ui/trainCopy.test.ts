@@ -313,7 +313,7 @@ describe("TRAIN-003 (Performance Brief) — describeLastStrengthSession", () => 
     expect(text).toContain("22 min");
   });
 
-  it("omits duration entirely when durationMinutes is null (no endedAt)", () => {
+  it("shows missing duration as time not recorded", () => {
     const text = describeLastStrengthSession({
       templateId: "A",
       sessionType: "STANDARD",
@@ -321,7 +321,7 @@ describe("TRAIN-003 (Performance Brief) — describeLastStrengthSession", () => 
       workingSetCount: 12,
       durationMinutes: null,
     });
-    expect(text).not.toContain("min");
+    expect(text).toContain("time not recorded");
   });
 
   it("singularizes 'set' for exactly one working set", () => {
@@ -423,7 +423,7 @@ describe("ULTIMATE-FOUNDATION-002 — Training Record copy", () => {
   it("states the real status and only what was recorded", () => {
     expect(describeHistoryFacts(entry)).toBe("Completed · 41 min · 12 working sets · 14,250 lb volume · 2 records");
     expect(describeHistoryFacts({ ...entry, status: "ABANDONED", durationMinutes: null, workingSetCount: 1, volumeLbs: 0, recordCount: 0 })).toBe(
-      "Abandoned · 1 working set",
+      "Abandoned · time not recorded · 1 working set",
     );
   });
 

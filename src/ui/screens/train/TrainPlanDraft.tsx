@@ -101,10 +101,10 @@ export function TrainPlanDraft({ onClose, onSaved, saveTemplates = createCustomT
 
     <footer className="train-plan-draft__actions">
       {step > 0 && !saved && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setStep((value) => value - 1)}>BACK</button>}
-      {step < 3 && <button type="button" className="btn-primary" onClick={() => setStep((value) => value + 1)}>CONTINUE</button>}
-      {step === 3 && <button type="button" className="btn-primary" onClick={() => setStep(4)}>REVIEW AND SAVE</button>}
-      {step === 4 && !saved && <button type="button" className="btn-primary" disabled={busy} onClick={() => void confirmSave()}>{busy ? "SAVING ALL THREE…" : "CONFIRM SAVE 3 TEMPLATES"}</button>}
-      {step === 4 && saved && <button type="button" className="btn-primary" onClick={close}>RETURN TO TRAIN</button>}
+      {step < 3 && <button type="button" className="btn-secondary" onClick={() => setStep((value) => value + 1)}>CONTINUE</button>}
+      {step === 3 && <button type="button" className="btn-secondary" onClick={() => setStep(4)}>REVIEW AND SAVE</button>}
+      {step === 4 && !saved && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void confirmSave()}>{busy ? "SAVING ALL THREE…" : "CONFIRM SAVE 3 TEMPLATES"}</button>}
+      {step === 4 && saved && <button type="button" className="btn-secondary" onClick={close}>RETURN TO TRAIN</button>}
     </footer>
   </dialog>;
 }

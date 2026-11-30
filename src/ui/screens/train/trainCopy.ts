@@ -244,8 +244,8 @@ export function describeLastStrengthSession(summary: LastStrengthSessionSummary 
   const variant = summary.sessionType === "REDUCED" ? " (REDUCED)" : "";
   const statusWord = summary.status === "COMPLETED" ? "Completed" : "Partial";
   const sets = `${summary.workingSetCount} working ${summary.workingSetCount === 1 ? "set" : "sets"}`;
-  const duration = summary.durationMinutes !== null ? ` · ${summary.durationMinutes} min` : "";
-  return `${summary.templateId ? `Template ${summary.templateId}` : ONE_OFF_LABEL}${variant} — ${statusWord} · ${sets}${duration}`;
+  const duration = summary.durationMinutes !== null ? `${summary.durationMinutes} min` : "time not recorded";
+  return `${summary.templateId ? `Template ${summary.templateId}` : ONE_OFF_LABEL}${variant} — ${statusWord} · ${sets} · ${duration}`;
 }
 
 /**
@@ -255,7 +255,7 @@ export function describeLastStrengthSession(summary: LastStrengthSessionSummary 
 export function describeLastSessionLine(summary: LastStrengthSessionSummary, customTemplates: readonly CustomWorkoutTemplate[]): string {
   const name = WORKOUT_TEMPLATES[summary.templateId] ? `Template ${summary.templateId}` : templateLabel(summary.templateId, customTemplates);
   const parts = [`${name}${summary.sessionType === "REDUCED" ? " · REDUCED" : ""}`, summary.status === "COMPLETED" ? "Completed" : "Partial"];
-  if (summary.durationMinutes !== null) parts.push(`${summary.durationMinutes} min`);
+  parts.push(summary.durationMinutes !== null ? `${summary.durationMinutes} min` : "time not recorded");
   if (summary.startedAt) parts.push(new Date(summary.startedAt).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }));
   return parts.join(" · ");
 }
@@ -359,7 +359,8 @@ export function describeHistoryTitle(entry: Pick<TrainingHistoryEntry, "template
 /** ULTIMATE-FOUNDATION-002: one history row's facts — real status, then only what was recorded. */
 export function describeHistoryFacts(entry: TrainingHistoryEntry): string {
   const parts = [describeSessionStatusLabel(entry.status)];
-  if (entry.durationMinutes !== null) parts.push(`${entry.durationMinutes} min`);
+  const minutes = entry.displayDurationMinutes === undefined ? entry.durationMinutes : entry.displayDurationMinutes;
+  parts.push(minutes !== null ? `${minutes} min` : "time not recorded");
   parts.push(`${entry.workingSetCount} working ${entry.workingSetCount === 1 ? "set" : "sets"}`);
   if (entry.volumeLbs > 0) parts.push(`${entry.volumeLbs.toLocaleString("en-US")} lb volume`);
   if (entry.recordCount > 0) parts.push(`${entry.recordCount} ${entry.recordCount === 1 ? "record" : "records"}`);

@@ -8,8 +8,15 @@ type Screen = Awaited<ReturnType<typeof render>>;
  * LEARN); a workout is Gym Mode with one red DONE SET, an exercise sheet (⋯) and an exercise list (the Next peek).
  */
 
+export async function openTrainOptions(screen: Screen): Promise<void> {
+  const options = screen.getByRole("button", { name: "OPTIONS", exact: true });
+  await expect.element(options).toBeVisible();
+  if (options.element().getAttribute("aria-expanded") === "false") await options.click();
+}
+
 /** A row of TRAIN's list ("History", "Routines", "Library", ...). */
 export async function openTrainRow(screen: Screen, label: string): Promise<void> {
+  await openTrainOptions(screen);
   await screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: new RegExp(`^${label}`) }).click();
 }
 

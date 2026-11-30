@@ -1,3 +1,6 @@
+import { PresenceContext } from "../../presence";
+import { dayKey, daysBetween } from "../../../domain/workRecords";
+import { estimateWorkoutMinutes, plausibleWorkoutMinutes } from "../../../domain/workout/workoutTime";
 import { LockScreenSwitch, useLockScreenSets } from "./LockScreenSets";
 import type { PlannedSet } from "../../../application/lockScreenSets";
 import { ExerciseNoteBlock } from "../../components/ExerciseNoteLine";
@@ -23,7 +26,7 @@ import { captureCommitFeedback, feedback } from "../../feel/feedback";
 import { useSessionDraft } from "../../sessionDrafts";
 import { MemoryPanel } from "../../components/MemoryPanel";
 import { askAlfred } from "../../components/AlfredSheet";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../feel/haptics";
 import { describeError } from "../../errorMessage";
 import { ConfirmIcon } from "../../icons/Icon";
@@ -40,8 +43,8 @@ import { describeDayContext } from "../../../application/dayContext";
 import { RecordsList } from "./RecordsList";
 import { TrainingHistory } from "./TrainingHistory";
 import { LiftHistoryControl } from "./LiftHistory";
-import { workoutVolumeLbs } from "../../../application/trainHistoryQueries";
-import { rememberRestAdjustment, restStartSeconds } from "../../../application/restMemory";
+import { getLastRoutineSession, workoutVolumeLbs, type WorkoutSessionRecord } from "../../../application/trainHistoryQueries";
+import { rememberRestAdjustment, restSecondsFor, restStartSeconds } from "../../../application/restMemory";
 import { SetFixSheet, useSetFixUndo } from "./SetFixSheet";
 import { restEndBuzz, shouldBuzzRestEnd } from "../../feel/restEndBuzz";
 import { getRestBuzzPreference, setRestBuzzPreference, type RestBuzzPreference } from "../../../application/restBuzzQueries";
@@ -247,7 +250,6 @@ export function TrainScreen({
   const [lastAdvancingTemplate, setLastAdvancingTemplate] = useState<WorkoutTemplateId | null>(null);
   const [chosenTemplate, setChosenTemplate] = useState<WorkoutTemplateId>("A");
   const [chosenVariant, setChosenVariant] = useState<SessionType>("STANDARD");
-  const [capacityForm, setCapacityForm] = useState<SessionType>("STANDARD");
   // DECLUTTER-001: the template/variant override chips sit behind one
   // CHANGE tap so START WORKOUT stays on the first screen. Opens itself for
   // the TODAY → RECOVERY handoff, whose focus target is the RECOVERY chip.
@@ -319,6 +321,7 @@ export function TrainScreen({
   const [bestRecords, setBestRecords] = useState<Record<string, RecordCard>>({});
   // GRAYSON-TRAIN-LAYOUT-001: a row of TRAIN's list opens its view; coming back puts focus on that row again.
   // The list unmounts while a view is open, so the row is found again by its label once TRAIN's list is back.
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const listReturnRef = useRef<string | null>(null);
   function rememberListRow() {
     const row = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>(".train-list__row") : null;
@@ -327,6 +330,7 @@ export function TrainScreen({
   function returnToList() {
     const label = listReturnRef.current;
     listReturnRef.current = null;
+    if (label) setOptionsOpen(true);
     setTimeout(() => requestAnimationFrame(() => {
       const row = label ? [...document.querySelectorAll<HTMLElement>(".train-list__row")].find((r) => r.querySelector(".train-list__name")?.textContent === label) : null;
       if (row?.getClientRects().length) row.focus(); else headingRef.current?.focus();
@@ -570,7 +574,6 @@ export function TrainScreen({
 
     const suggestion = suggestSessionVariant(cap, sleepShort);
     setNoCheckIn(suggestion.noCheckIn);
-    setCapacityForm(suggestion.variant === "RESET" ? "STANDARD" : suggestion.variant);
 
     const programmeView = await getProgrammeView();
     setSequenceProgramme(programmeView.sequence);
@@ -1102,8 +1105,9 @@ export function TrainScreen({
       const sessionType = session.sessionType as SessionType;
       const templateId = session.templateId as WorkoutTemplateId;
       const startedAtMs = new Date(session.startedAt).getTime();
+      const endedAt = new Date();
       const durationMinutes = Number.isFinite(startedAtMs)
-        ? Math.max(0, Math.round((Date.now() - startedAtMs) / 60000))
+        ? Math.max(0, Math.round((endedAt.getTime() - startedAtMs) / 60000))
         : null;
       const exercisesTouched = new Set(sets.filter(isWorkingSet).map((s) => s.exerciseId)).size;
       const setsLogged = sets.filter(isWorkingSet).length;
@@ -1149,7 +1153,7 @@ export function TrainScreen({
         totalExercises: activeExercises.length,
         setsLogged,
         setsSkipped,
-        durationMinutes,
+        durationMinutes: plausibleWorkoutMinutes(session.startedAt, endedAt.toISOString(), setsLogged),
         nextLabel: await (async () => {
           const programme = await getProgrammeView();
           return programme.sequence?.status === "READY" && programme.sequence.nextMember
@@ -1258,6 +1262,7 @@ export function TrainScreen({
   // GRAYSON-BLOCK-CYCLE-001: a light week shows (and starts) fewer sets of the same exercises.
   const suggestedExercises = blockView?.lightToday ? applyLightWeek(plannedExercises, blockView.settings) : plannedExercises;
   const suggestedSummary = describeTemplateSummary(suggestedExercises);
+  const estimatedMinutes = estimateWorkoutMinutes(suggestedExercises, restSecondsFor);
 
   async function openCalibrationPreview() {
     const exercise = suggestedExercises[0];
@@ -1445,6 +1450,30 @@ export function TrainScreen({
     : sequenceProgramme?.status === "READY" && sequenceProgramme.nextMember && chosenTemplate === sequenceProgramme.nextMember.templateId
       ? chosenVariant === "RECOVERY" ? "START RECOVERY" : `START NEXT · ${sequenceProgramme.nextMember.key}`
       : "START WORKOUT";
+  const lastWorkoutDate = lastStrengthSession?.startedAt ? new Date(lastStrengthSession.startedAt) : null;
+  const lastWorkoutDateLabel = lastWorkoutDate?.toLocaleDateString("en-US",
+    Date.now() - lastWorkoutDate.getTime() > 6 * 86_400_000 ? { month: "short", day: "numeric" } : { weekday: "short" });
+  const selectedRoutineName = chosenTemplate ? sequenceKeys?.get(chosenTemplate) ?? templateLabel(chosenTemplate, customTemplates) : null;
+  const onShift = useContext(PresenceContext)?.presence?.mode === "ON SHIFT";
+  const [lastRoutine, setLastRoutine] = useState<WorkoutSessionRecord | null>(null);
+  useEffect(() => {
+    let current = true;
+    if (active && !session && chosenTemplate && chosenVariant !== "RECOVERY") {
+      void getLastRoutineSession(chosenTemplate).then(
+        (record) => { if (current) setLastRoutine(record); },
+        () => { if (current) setLastRoutine(null); },
+      );
+    }
+    return () => { current = false; };
+  }, [active, session, chosenTemplate, chosenVariant, trainHome]);
+
+  const previousRoutine = lastRoutine?.entry.templateId === chosenTemplate ? lastRoutine : null;
+  const lastRoutineDays = previousRoutine ? Math.max(0, daysBetween(dayKey(new Date(previousRoutine.entry.startedAt)), dayKey(new Date()))) : null;
+  const topSet = previousRoutine?.exercises.flatMap((exercise) => exercise.sets
+    .filter(isWorkingSet)
+    .map((set) => ({ ...set, name: set.substitutedName ?? exercise.name })))
+    .sort((a, b) => b.weight - a.weight || b.reps - a.reps || (b.durationSec ?? 0) - (a.durationSec ?? 0))[0];
+
   const currentWeek = trainHome?.weeks?.at(-1);
   const trainPanelOpen = Boolean(routinesOpen || libraryOpen || weekOpen || trainPanel || runPlanOpen);
   // TRAIN-003 (Performance Brief), folded into History: read only, derived from what TRAIN already records.
@@ -1480,7 +1509,7 @@ export function TrainScreen({
     </details>
   );
   const programmePanel = (
-    <TrainingProgrammePanel active={active && trainView === "WORKOUT"} refreshKey={programmeRefreshKey} disabled={busy} startDisabled={!!session} capacityForm={capacityForm} selectedForm={chosenVariant} onProgrammeChanged={() => void refresh(true)} onStart={(templateId, requestedForm, programmeContext) => {
+    <TrainingProgrammePanel active={active && trainView === "WORKOUT"} refreshKey={programmeRefreshKey} disabled={busy} startDisabled={!!session} suggestedForm={variantSuggestion.noCheckIn ? null : variantSuggestion.variant} selectedForm={chosenVariant} explicitlyPicked={variantChosenRef.current} onProgrammeChanged={() => void refresh(true)} onStart={(templateId, requestedForm, programmeContext) => {
         const requested = requestedForm ?? chosenVariant;
         const variant = requestedForm ? requested : requested === "RECOVERY" ? "STANDARD" : requested;
         templateChosenRef.current = true; variantChosenRef.current = true;
@@ -1501,9 +1530,9 @@ export function TrainScreen({
         {...(calibrationPreview.lastSet ? { lastSet: calibrationPreview.lastSet } : {})}
         {...(calibrationPreview.cue ? { personalCue: calibrationPreview.cue } : {})}
         {...(calibrationPreview.readError ? { readError: calibrationPreview.readError } : {})}
-        onClose={() => setCalibrationPreview(null)}
+        onClose={() => { setCalibrationPreview(null); returnToList(); }}
       />}
-      {planDraftOpen && <TrainPlanDraft onClose={() => setPlanDraftOpen(false)} onSaved={() => { setProgrammeRefreshKey((value) => value + 1); void refresh(true); }} />}
+      {planDraftOpen && <TrainPlanDraft onClose={() => { setPlanDraftOpen(false); returnToList(); }} onSaved={() => { setProgrammeRefreshKey((value) => value + 1); void refresh(true); }} />}
       {/* FIELD ALPHA Phase 2: the identity zone is deliberately quiet, same
           principle TODAY applied (Suit Implementation 01B) for the same
           reason — freed territory belongs to whatever's actually being
@@ -1516,7 +1545,7 @@ export function TrainScreen({
           tagline follows — TRAIN's identity is stable across sessions
           (unlike TODAY's own moment-to-moment Engine truth), so a fixed
           statement of what TRAIN is fits here without inventing data. */}
-      <OperatorHeader destination="train" headingRef={headingRef} focusable>BEYOND // TRAIN</OperatorHeader>
+      <OperatorHeader destination="train" headingRef={headingRef} focusable compactOnShift>BEYOND // TRAIN</OperatorHeader>
       {/* GRAYSON-TRAIN-LAYOUT-001 (amends TRAIN-HOME-001): the header, then ONE line, the date and day context. The
           purpose line goes; YOUR TRAINING. stays for screen readers; the eating-window line shows only while a window
           is active (TrainWindowLine renders nothing otherwise). */}
@@ -1525,7 +1554,7 @@ export function TrainScreen({
         : <section className="bf train-home" aria-labelledby="train-home-title">
             <h2 id="train-home-title" className="visually-hidden">YOUR TRAINING.</h2>
             <p className="train-home__day" data-train-day><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span>
-              {trainHome && (() => { const c = describeDayContext(trainHome.day, trainHome.schedule); return <span className="bf-bar__ctx"> · {c.text}{c.basis === "schedule" ? <em> · schedule</em> : null}</span>; })()}</p>
+              {trainHome && !onShift && (() => { const c = describeDayContext(trainHome.day, trainHome.schedule); return <span className="bf-bar__ctx"> · {c.text}{c.basis === "schedule" ? <em> · schedule</em> : null}</span>; })()}</p>
             {/* C4.4: read only after TRAIN's own day read has succeeded, so it never competes with it. */}
             {trainHome && <TrainWindowLine active={active} />}
           </section>)}
@@ -1570,7 +1599,7 @@ export function TrainScreen({
           <section className={`train-end fade-in${c.status === "COMPLETED" ? " workout-secured" : ""}`} aria-labelledby="train-end-title">
             <h2 id="train-end-title" ref={completionHeadingRef} tabIndex={-1} className="card-title train-end__title">
               {c.status === "COMPLETED" ? <ConfirmIcon size={20} /> : <span aria-hidden="true" className="diamond" />}
-              <span>{c.workoutLabel} {c.status === "COMPLETED" ? "done" : "saved, partial"}{c.durationMinutes !== null ? ` · ${c.durationMinutes} min` : ""}</span>
+              <span>{c.workoutLabel} {c.status === "COMPLETED" ? "done" : "saved, partial"}{c.durationMinutes !== null ? ` · ${c.durationMinutes} min` : " · time not recorded"}</span>
             </h2>
             {/* Screen readers and the tests that read it keep the canonical outcome words. */}
             <p className="visually-hidden">{c.status === "COMPLETED" ? "WORKOUT COMPLETE" : "WORKOUT SAVED — PARTIAL"}</p>
@@ -1672,8 +1701,8 @@ export function TrainScreen({
                 ? chosenTemplate === sequenceProgramme.nextMember.templateId
                   ? sequenceProgramme.why
                   : sequenceProgramme.members.some((member) => member.templateId === chosenTemplate)
-                    ? `You chose sequence member ${sequenceProgramme.members.find((member) => member.templateId === chosenTemplate)!.key} · ${templateLabel(chosenTemplate, customTemplates)} out of order. The active sequence currently names ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} next. A qualifying completion advances from the member actually completed.`
-                    : `You chose ${templateLabel(chosenTemplate, customTemplates)} directly. It is not a member of the active A → B → C sequence, so completing it will not advance that sequence. ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} remains next.`
+                    ? `You picked ${sequenceProgramme.members.find((member) => member.templateId === chosenTemplate)!.key} · ${templateLabel(chosenTemplate, customTemplates)} out of order. ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} is still next. Finishing this workout counts as the one you picked.`
+                    : `You picked ${templateLabel(chosenTemplate, customTemplates)} outside A → B → C. Finishing it leaves ${sequenceProgramme.nextMember.key} · ${sequenceProgramme.nextMember.name} next.`
                 : describeTemplateSuggestion(suggestedTemplate, lastAdvancingTemplate)}
             </p>
           )}
@@ -1726,7 +1755,7 @@ export function TrainScreen({
             <div className="train-pick" role="group" aria-label="Routine">
               {pickOptions.map((t) => (
                 <button key={t} type="button" className="train-pick__opt" aria-pressed={chosenTemplate === t} disabled={busy}
-                  aria-label={`Workout ${templateLabel(t, customTemplates)}`}
+                  aria-label={`Workout ${sequenceKeys?.has(t) ? `${sequenceKeys.get(t)} · ` : ""}${templateLabel(t, customTemplates)}`}
                   onClick={() => { templateChosenRef.current = true; setChosenTemplate(t); setPreviewOpen(false); }}>
                   {pickLabel(t)}
                 </button>
@@ -1741,30 +1770,45 @@ export function TrainScreen({
               onClick={() => void setNormalThisWeek().then(() => refresh(true)).catch((e) => setReadError(describeError(e, "That didn't save.")))}>NORMAL THIS WEEK</button>
           </p>}
           <h2 className="command-title train-start-title">
-            {chosenVariant === "RECOVERY" ? "Recovery session" : sentenceCase(suggestedSummary.bodyAreas) || "Workout"}
+            {chosenVariant === "RECOVERY" ? "Recovery session" : selectedRoutineName ? `Workout ${selectedRoutineName}${onShift ? ", after shift" : ""}` : "Workout"}
           </h2>
+          {chosenVariant !== "RECOVERY" && suggestedExercises.length > 0 && (
+            <p className="meta train-routine-line">{suggestedExercises.map((exercise) => exercise.name).join(", ")}</p>
+          )}
+          {chosenVariant !== "RECOVERY" && lastRoutineDays !== null && (
+            <p className="meta train-last-routine">
+              <span className="train-routine-line">
+                Last {selectedRoutineName}: {lastRoutineDays === 0 ? "today" : `${lastRoutineDays} day${lastRoutineDays === 1 ? "" : "s"} ago`}
+                {topSet && `, ${topSet.name}`}
+              </span>
+              {topSet && <span>{topSet.durationSec === undefined ? `${topSet.weight} x ${topSet.reps}` : `held ${formatHold(topSet.durationSec)}`}</span>}
+            </p>
+          )}
           {chosenVariant !== "RECOVERY" && (
             <button type="button" className="train-count" aria-expanded={previewOpen} aria-controls="train-preview" onClick={() => setPreviewOpen((v) => !v)}>
-              <span><b className="bf-value">{suggestedExercises.length}</b> exercises · <b className="bf-value">{suggestedExercises.reduce((total, exercise) => total + exercise.sets, 0)}</b> sets{chosenVariant === "STANDARD" ? "" : ` · ${chosenVariant}`}</span>
+              <span><b className="bf-value">{suggestedExercises.length}</b> {suggestedExercises.length === 1 ? "exercise" : "exercises"}{estimatedMinutes !== null ? ` · about ${estimatedMinutes} min` : ""}{chosenVariant === "STANDARD" ? "" : ` · ${chosenVariant}`}</span>
               <span aria-hidden="true" className="train-count__chev">›</span>
             </button>
           )}
           {/* REAL-DATA-001: see the workout before starting it. */}
           {chosenVariant !== "RECOVERY" && previewOpen && (
-            <ol id="train-preview" className="train-prescription train-prescription--preview" aria-label="Today's exercises">
-              {suggestedExercises.map((exercise, index) => (
-                <li key={exercise.exerciseId}>
-                  <span className="train-prescription-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  <span>{exercise.name}</span>
-                  <span className="meta">{exercise.sets} × {exercise.repRangeLow}–{exercise.repRangeHigh}</span>
-                </li>
-              ))}
-            </ol>
+            <div id="train-preview">
+              {suggestedSummary.bodyAreas && <p className="meta">{sentenceCase(suggestedSummary.bodyAreas)}</p>}
+              <ol className="train-prescription train-prescription--preview" aria-label="Today's exercises">
+                {suggestedExercises.map((exercise, index) => (
+                  <li key={exercise.exerciseId}>
+                    <span className="train-prescription-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    <span>{exercise.name}</span>
+                    <span className="meta">{exercise.sets} × {exercise.repRangeLow}–{exercise.repRangeHigh}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
           )}
-          <button className="btn-primary train-start" disabled={busy || sequenceNeedsReview} aria-label={startLabel} onClick={() => void handleStart()}>
+          <button className={`${sequenceNeedsReview ? "btn-secondary" : "btn-primary"} train-start`} disabled={busy || sequenceNeedsReview} aria-label={startLabel} onClick={() => void handleStart()}>
             {sequenceNeedsReview ? "CHOOSE A WORKOUT" : "START"}
           </button>
-          {sequenceNeedsReview && <p className="meta">The active sequence cannot name a safe next member from current evidence. Review it in Routines, or pick a routine above to make a direct choice.</p>}
+          {sequenceNeedsReview && <p className="meta">GRAYSON can't tell which workout is next. Check A → B → C in Routines, or pick one above.</p>}
           <TrainStartRow pickedTemplateId={chosenTemplate} busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey}
             run={runInfo ? { canStart: runInfo.canStart, onStart: () => runningControl.current?.start() } : null}
             onStartTemplate={(templateId, programmeContext) => { templateChosenRef.current = true; variantChosenRef.current = true; void handleStart(templateId, "STANDARD", programmeContext); }}
@@ -1783,28 +1827,34 @@ export function TrainScreen({
 
       {/* GRAYSON-TRAIN-LAYOUT-001: below a hairline, one list in one style. */}
       {!completionSummary && !trainPanelOpen && trainView === "WORKOUT" && (!session || session.sessionType !== "RECOVERY") && (!session || !liveOpen) && (
-        <TrainList groups={[
-          { label: "PLAN", rows: [
-            { label: "Routines", detail: sequenceProgramme?.status === "READY" ? sequenceProgramme.members.map((m) => m.key).join(" → ") : null, onOpen: () => { rememberListRow(); setRoutinesOpen({ templateId: null }); } },
-            ...(!session ? [
-              { label: "This week", detail: weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
-              { label: "Variant and why", detail: chosenVariant, onOpen: () => setTrainPanel("VARIANT") },
-              ...(!workoutFinishedToday ? [{ label: "Planned work", detail: plannedWorkDeclaration === undefined ? null : plannedWorkDeclaration ? "Yes" : "No", onOpen: () => setTrainPanel("PLANNED") }] : []),
-              { label: "Draft my 3-day plan", onOpen: () => setPlanDraftOpen(true) },
-              ...(chosenVariant !== "RECOVERY" ? [{ label: "Preview calibration", onOpen: () => void openCalibrationPreview() }] : []),
-              ...(runInfo ? [{ label: "Running plan", detail: runInfo.detail, onOpen: () => { rememberListRow(); runningControl.current?.openPlan(); } }] : []),
-              { label: "Stretch routines", onOpen: () => setTrainPanel("STRETCH") },
-            ] : []),
-          ] },
-          { label: "LOOK BACK", rows: [
-            { label: "History", detail: lastStrengthSession ? `${templateLabel(lastStrengthSession.templateId, customTemplates)}${lastStrengthSession.startedAt ? ` · ${new Date(lastStrengthSession.startedAt).toLocaleDateString("en-US", { weekday: "short" })}` : ""}` : null, onOpen: () => openTrainView("HISTORY") },
-            { label: "Records", detail: trainHome?.newestRecord ? `${trainHome.newestRecord.exerciseName} ${trainHome.newestRecord.record.weight} × ${trainHome.newestRecord.record.reps}` : null, onOpen: () => openTrainView("RECORDS") },
-            { label: "Progress", detail: currentWeek ? currentWeek.sets > 0 ? `${currentWeek.sets} strength sets this week` : "No strength sets this week" : null, onOpen: () => openTrainView("PROGRESS") },
-          ] },
-          { label: "LEARN", rows: [
-            { label: "Library", onOpen: () => { rememberListRow(); setLibraryOpen(true); } },
-          ] },
-        ]} />
+        <div className="train-options">
+          <button type="button" className="btn-secondary train-options__toggle" aria-expanded={optionsOpen} aria-controls="train-options-list"
+            onClick={() => setOptionsOpen((open) => !open)}>OPTIONS <span aria-hidden="true">›</span></button>
+          <div id="train-options-list" hidden={!optionsOpen}>
+            <TrainList groups={[
+              { label: "PLAN", rows: [
+                { label: "Routines", detail: sequenceProgramme?.status === "READY" ? sequenceProgramme.members.map((m) => m.key).join(" → ") : null, onOpen: () => { rememberListRow(); setRoutinesOpen({ templateId: null }); } },
+                ...(!session ? [
+                  { label: "This week", detail: weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
+                  { label: "Variant and why", detail: chosenVariant, onOpen: () => setTrainPanel("VARIANT") },
+                  ...(!workoutFinishedToday ? [{ label: "Planned work", detail: plannedWorkDeclaration === undefined ? null : plannedWorkDeclaration ? "Yes" : "No", onOpen: () => setTrainPanel("PLANNED") }] : []),
+                  { label: "Draft my 3-day plan", onOpen: () => { rememberListRow(); setPlanDraftOpen(true); } },
+                  ...(chosenVariant !== "RECOVERY" ? [{ label: "Walk through the first exercise", onOpen: () => { rememberListRow(); void openCalibrationPreview(); } }] : []),
+                  ...(runInfo ? [{ label: "Running plan", detail: runInfo.detail, onOpen: () => { rememberListRow(); runningControl.current?.openPlan(); } }] : []),
+                  { label: "Stretch routines", onOpen: () => setTrainPanel("STRETCH") },
+                ] : []),
+              ] },
+              { label: "LOOK BACK", rows: [
+                { label: "History", detail: lastStrengthSession ? `${templateLabel(lastStrengthSession.templateId, customTemplates)}${lastWorkoutDateLabel ? ` · ${lastWorkoutDateLabel}` : ""}` : null, onOpen: () => openTrainView("HISTORY") },
+                { label: "Records", detail: trainHome?.newestRecord ? `${trainHome.newestRecord.exerciseName} ${trainHome.newestRecord.record.weight} × ${trainHome.newestRecord.record.reps}` : null, onOpen: () => openTrainView("RECORDS") },
+                { label: "Progress", detail: currentWeek ? currentWeek.sets > 0 ? `${currentWeek.sets} strength sets this week` : "No strength sets this week" : null, onOpen: () => openTrainView("PROGRESS") },
+              ] },
+              { label: "LEARN", rows: [
+                { label: "Library", onOpen: () => { rememberListRow(); setLibraryOpen(true); } },
+              ] },
+            ]} />
+          </div>
+        </div>
       )}
 
       {/* GRAYSON-HOME-STRETCH-001 slice B: a stretch routine plays in its own player and saves itself. */}

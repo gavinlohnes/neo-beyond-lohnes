@@ -109,7 +109,7 @@ export function RunningPlanEditor({ home, onChanged, onClose, onStart, startDisa
                 {entry.next && <strong> · next</strong>}{entry.done && <span> · done</span>}{entry.added && <span> · added</span>}
               </p>
               <div className="running-run__acts">
-                <button type="button" className="btn-secondary running-inline" disabled={busy || startDisabled}
+                <button type="button" className="btn-primary train-launch running-inline" disabled={busy || startDisabled}
                   aria-label={`Start week ${entry.week}, run ${entry.run}`} onClick={() => void onStart(entry)}>START</button>
                 {!entry.next && <button type="button" className="btn-secondary running-inline" disabled={busy}
                   aria-label={`Make week ${entry.week}, run ${entry.run} my next run`}
@@ -203,7 +203,7 @@ function RunningSegmentEditor({ position, initial, added, error, busy, onSave, o
     })}>ADD AN INTERVAL</button>
     {(problem ?? error) && <p className="meta" role="alert">{problem ?? error}</p>}
     <div className="running-editor__acts">
-      <button type="button" className="btn-primary" disabled={busy} onClick={async () => {
+      <button type="button" className="btn-secondary" disabled={busy} onClick={async () => {
         const invalid = validateRunningSegments(segments);
         if (invalid) { setProblem(invalid); return; }
         setProblem(null);

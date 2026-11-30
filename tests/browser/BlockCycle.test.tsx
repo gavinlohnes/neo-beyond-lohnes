@@ -60,11 +60,13 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     screen = await render(<TrainScreen />);
     await expect.element(screen.getByText("Light week: same weights, fewer sets.")).toBeVisible();
     await expect.element(screen.getByText("Block · week 5 of 5 · light week")).toBeVisible();
-    const full = WORKOUT_TEMPLATES.A!.exercises.reduce((t, e) => t + e.sets, 0);
-    await expect.element(screen.getByRole("button", { name: /exercises.*sets/i })).toBeVisible();
-    expect(screen.getByRole("button", { name: /exercises.*sets/i }).element().textContent).not.toContain(`${full} sets`);
+    const count = screen.getByRole("button", { name: /exercises · about .* min/i });
+    await count.click();
+    const first = screen.getByRole("list", { name: "Today's exercises" }).getByRole("listitem").first();
+    const exercise = WORKOUT_TEMPLATES.A!.exercises[0]!;
+    await expect.element(first).toHaveTextContent(`${exercise.sets - 1} ×`);
     await screen.getByRole("button", { name: "NORMAL THIS WEEK" }).click();
-    await expect.element(screen.getByRole("button", { name: /exercises.*sets/i })).toHaveTextContent(`${full} sets`);
+    await expect.element(first).toHaveTextContent(`${exercise.sets} ×`);
     expect(await resolveTemplateExercises("A", "STANDARD")).toEqual(WORKOUT_TEMPLATES.A!.exercises);
   });
 

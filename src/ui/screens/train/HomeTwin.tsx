@@ -90,7 +90,7 @@ export function HomeTwin({ templateId, busy, refreshKey, openReview = false, onS
         </ol>
         {kept.length === 0 && <p className="meta">Keep at least one home move to save a twin.</p>}
         <div className="home-twin__actions">
-          <button type="button" className="btn-primary" disabled={disabled || kept.length === 0} onClick={() => void save()}>SAVE TWIN</button>
+          <button type="button" className="btn-secondary" disabled={disabled || kept.length === 0} onClick={() => void save()}>SAVE TWIN</button>
           <button type="button" className="btn-secondary" disabled={working} onClick={() => setRows(null)}>CANCEL</button>
         </div>
         {error && <p className="meta meta--error" role="alert">{error}</p>}

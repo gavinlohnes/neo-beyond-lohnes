@@ -210,7 +210,7 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
     {liftActive && <p className="meta">Finish or stop your workout to start a run.</p>}
     {error && <p className="meta" role="alert">{error}</p>}
     <div className="running-card__acts">
-      {home.next && !home.done && <button type="button" className="btn-primary" disabled={busy || liftActive} onClick={() => void startNext()}>START RUN</button>}
+      {home.next && !home.done && <button type="button" className="btn-primary train-launch" disabled={busy || liftActive} onClick={() => void startNext()}>START RUN</button>}
       <button ref={planButtonRef} type="button" className="btn-secondary" onClick={() => setPlanOpen(true)}>PLAN</button>
     </div>
   </section>;

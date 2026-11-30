@@ -1,4 +1,4 @@
-import { openTrainRow } from "./helpers/trainLayout";
+import { openTrainOptions, openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
@@ -66,6 +66,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     const vibrate = vi.spyOn(navigator, "vibrate").mockImplementation(() => true);
     await startDay();
     let screen = await render(<TrainScreen />);
+    await openTrainOptions(screen);
     await expect.element(screen.getByText("Next run · Week 1, run 1 · 28 min 30 s")).toBeVisible();
     await openTrainRow(screen, "Running plan");
     await expect.element(screen.getByText("0 of 2 done this week · a third is optional")).toBeVisible();
@@ -120,6 +121,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await shot("360-finish-completed", "[data-running-finish]");
     await screen.getByRole("button", { name: "MOVE ON TO WEEK 1, RUN 2" }).click();
     await screen.getByRole("button", { name: "DONE" }).click();
+    await openTrainOptions(screen);
     await expect.element(screen.getByText("Next run · Week 1, run 2 · 28 min 30 s")).toBeVisible();
     await openTrainRow(screen, "Running plan");
     await expect.element(screen.getByText("1 of 2 done this week · a third is optional")).toBeVisible();
@@ -142,6 +144,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await shot("360-finish-partial", "[data-running-finish]");
     await noOverflow("finish");
     await screen.getByRole("button", { name: "REPEAT THIS RUN" }).click();
+    await openTrainOptions(screen);
     await expect.element(screen.getByText("Next run · Week 1, run 1 · 28 min 30 s")).toBeVisible();
   });
 
@@ -214,7 +217,9 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await screen.getByRole("button", { name: "Interval 2: 1 minute longer" }).click();
     await screen.getByRole("button", { name: "SAVE MY VERSION" }).click();
     await expect.element(screen.getByText(/Week 1, run 1 saved\./)).toBeVisible();
-    await screen.getByRole("button", { name: "Start week 1, run 1" }).click();
+    const start = screen.getByRole("button", { name: "Start week 1, run 1" });
+    await expect.element(start).toHaveClass("btn-primary");
+    await start.click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     advance(300);
     await expect.poll(kind).toBe("RUN");
@@ -249,6 +254,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await endRunningSession(last.id, "FINISHED");
     await advanceRunningPlan(last.id);
     const done = await render(<TrainScreen />);
+    await openTrainOptions(done);
     await expect.element(done.getByText("Foundation done: 30 minutes running. The 1.5-mile phase comes next.")).toBeVisible();
     await expect.element(done.getByRole("button", { name: "Start the next run" })).toBeDisabled();
     await axeClean("done", ".train-field");

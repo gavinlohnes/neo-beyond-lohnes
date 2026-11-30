@@ -46,6 +46,6 @@ describe("describeLastSessionLine", () => {
     expect(describeLastSessionLine({ templateId: "A", sessionType: "REDUCED", status: "PARTIAL", workingSetCount: 3, durationMinutes: 40, startedAt: at(2026, 11, 13) }, []))
       .toBe("Template A · REDUCED · Partial · 40 min · Fri, Nov 13");
     expect(describeLastSessionLine({ templateId: "custom-1", sessionType: "STANDARD", status: "COMPLETED", workingSetCount: 3, durationMinutes: null }, [{ id: "custom-1", name: "Push day" } as never]))
-      .toBe("Push day · Completed");
+      .toBe("Push day · Completed · time not recorded");
   });
 });

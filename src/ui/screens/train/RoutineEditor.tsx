@@ -291,7 +291,7 @@ export function RoutineEditor({ routine, workoutActive, onCancel, onDone }: {
     <button type="button" id={`${id}-add`} className="btn-secondary" disabled={busy} onClick={() => setPicker({ swapIndex: null })}>ADD EXERCISE</button>
     {problem && <p className="meta meta--error" role="alert">{problem}</p>}
     <div className="routine-editor__acts">
-      <button type="button" className="btn-primary" disabled={busy} onClick={save}>SAVE</button>
+      <button type="button" className="btn-secondary" disabled={busy} onClick={save}>SAVE</button>
       {routine?.edited && <button type="button" className="btn-secondary" disabled={busy}
         onClick={() => void run(() => resetRoutine(routine.templateId), builtIn ? `${routine.label} is back to the original.` : `${routine.label} is back to as you first saved it.`)}>
         {builtIn ? "RESET TO ORIGINAL" : "RESET TO AS FIRST SAVED"}</button>}

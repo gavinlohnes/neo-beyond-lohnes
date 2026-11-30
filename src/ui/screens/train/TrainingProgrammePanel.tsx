@@ -26,11 +26,12 @@ function RestorationDetail({ programme, templates }: { programme: TrainingProgra
   </>;
 }
 
-export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityForm, selectedForm, disabled = false, startDisabled = false, active = true, refreshKey = 0, now }: {
+export function TrainingProgrammePanel({ onStart, onProgrammeChanged, suggestedForm, selectedForm, explicitlyPicked, disabled = false, startDisabled = false, active = true, refreshKey = 0, now }: {
   onStart: (templateId: string, capacityForm?: SessionType, programmeContext?: WorkoutSession["programmeContext"]) => void;
   onProgrammeChanged?: () => void;
-  capacityForm: SessionType;
+  suggestedForm: "STANDARD" | "REDUCED" | "RESET" | null;
   selectedForm: SessionType;
+  explicitlyPicked: boolean;
   disabled?: boolean;
   startDisabled?: boolean;
   active?: boolean;
@@ -152,13 +153,17 @@ export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityFo
             <span className="meta train-forms-line" data-forms={member.key}>FULL · {member.short ? `SHORT${member.short.issue ? ` (${member.short.issue.toLowerCase()})` : ""}` : "SHORT not set"} · MINIMUM · {member.home ? `HOME${member.home.issue ? ` (${member.home.issue.toLowerCase()})` : ""}` : "HOME not set"} · RECOVERY</span></span>
             <span className="meta">{member.issue ? member.issue.toLowerCase() : member.templateId === sequence.nextMember?.templateId ? "NEXT" : "READY"}</span></li>)}
         </ol>
-        <p className="meta"><b>Capacity guidance:</b> {capacityForm}. <b>Selected start form:</b> {selectedForm}. The sequence chooses what to train; capacity guidance and your explicit choice still choose how.</p>
+        <p className="meta">
+          {suggestedForm ? `Today's suggestion is ${suggestedForm}.` : "Check in for a suggested session."}{" "}
+          {explicitlyPicked ? `You picked ${selectedForm}.` : `Start form: ${selectedForm}.`}{" "}
+          A → B → C picks the workout. You and your check-in pick how hard.
+        </p>
         <p className="meta"><b>WHY:</b> {sequence.why}</p>
-        {sequence.nextMember?.short && !sequence.nextMember.issue && !sequence.nextMember.short.issue && data.revision.id && <button type="button" className="btn-secondary" disabled={disabled || startDisabled || busy} onClick={() => onStart(sequence.nextMember!.short!.templateId, "STANDARD", { programmeRevisionId: data.revision.id!, memberKey: sequence.nextMember!.key, parentTemplateId: sequence.nextMember!.templateId, form: "SHORT" })}>START SHORT · {sequence.nextMember.key}</button>}
-        {sequence.nextMember?.home && !sequence.nextMember.issue && !sequence.nextMember.home.issue && data.revision.id && <button type="button" className="btn-primary" disabled={disabled || startDisabled || busy} onClick={() => onStart(sequence.nextMember!.home!.templateId, "STANDARD", { programmeRevisionId: data.revision.id!, memberKey: sequence.nextMember!.key, parentTemplateId: sequence.nextMember!.templateId, form: "HOME" })}>START HOME · {sequence.nextMember.key}</button>}
+        {sequence.nextMember?.short && !sequence.nextMember.issue && !sequence.nextMember.short.issue && data.revision.id && <button type="button" className="btn-primary train-launch" disabled={disabled || startDisabled || busy} onClick={() => onStart(sequence.nextMember!.short!.templateId, "STANDARD", { programmeRevisionId: data.revision.id!, memberKey: sequence.nextMember!.key, parentTemplateId: sequence.nextMember!.templateId, form: "SHORT" })}>START SHORT · {sequence.nextMember.key}</button>}
+        {sequence.nextMember?.home && !sequence.nextMember.issue && !sequence.nextMember.home.issue && data.revision.id && <button type="button" className="btn-primary train-launch" disabled={disabled || startDisabled || busy} onClick={() => onStart(sequence.nextMember!.home!.templateId, "STANDARD", { programmeRevisionId: data.revision.id!, memberKey: sequence.nextMember!.key, parentTemplateId: sequence.nextMember!.templateId, form: "HOME" })}>START HOME · {sequence.nextMember.key}</button>}
         {sequence.status === "READY" && sequence.nextMember
-          ? <p role="status">START NEXT is ready in the command surface above.</p>
-          : <p role="status">Guided start is paused. Review the sequence before GRAYSON names a next workout. Direct workout choice remains available above.</p>}
+          ? <p role="status">Your next workout is ready at the top of TRAIN.</p>
+          : <p role="status">GRAYSON can't tell which workout is next. Check A → B → C in Routines, or pick one above.</p>}
         <button type="button" className="btn-secondary" disabled={disabled || busy} onClick={beginActivation}>REVIEW OR REPLACE SEQUENCE</button>
         <button type="button" className="btn-secondary" disabled={disabled || busy} onClick={() => { editingVersion.current = data.revision.id; setHomeIds(sequence.members.map((member) => member.home?.templateId ?? "") as [string, string, string]); setHomeEditing(true); }}>SET UP HOME FORMS</button>
         <button type="button" className="btn-secondary" disabled={disabled || busy} onClick={() => { editingVersion.current = data.revision.id; setShortIds(sequence.members.map((member) => member.short?.templateId ?? "") as [string, string, string]); setShortEditing(true); }}>SET UP SHORT FORMS</button>
@@ -170,19 +175,19 @@ export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityFo
             ? <RestorationDetail programme={sequence.previousProgramme} templates={data.templates} />
             : <p>No restorable prior programme is available. Confirming leaves no active programme; workout history remains recorded.</p>
             : <p>The A → B → C sequence will stop guiding START NEXT. Saved templates and workout history remain unchanged.</p>}
-          <button type="button" className="btn-primary" onClick={() => void save(pendingAction === "UNDO" ? sequence.previousProgramme : null, pendingAction === "UNDO" ? sequence.previousProgramme ? "Activation undone. Your prior programme was restored." : "Activation undone. No prior programme was set." : "Programme deactivated. Past workouts are unchanged.")}>{pendingAction === "UNDO" ? "CONFIRM RESTORE" : "CONFIRM DEACTIVATE"}</button>
+          <button type="button" className="btn-secondary" onClick={() => void save(pendingAction === "UNDO" ? sequence.previousProgramme : null, pendingAction === "UNDO" ? sequence.previousProgramme ? "Activation undone. Your prior programme was restored." : "Activation undone. No prior programme was set." : "Programme deactivated. Past workouts are unchanged.")}>{pendingAction === "UNDO" ? "CONFIRM RESTORE" : "CONFIRM DEACTIVATE"}</button>
           <button type="button" className="btn-secondary" onClick={() => setPendingAction(null)}>CANCEL</button>
         </div>}
       </> : data.revision.programme ? <>
         <p className="meta">Planned today: {!data.rotationAvailable && data.revision.programme.mode === "ROTATION" ? "Schedule not saved" : plannedTemplate?.name ?? (data.planned.templateId ? "Template no longer available" : "No assigned session")}{data.revision.programme.mode === "ROTATION" && data.rotationAvailable && data.forecast ? " · schedule forecast" : ""}</p>
         {!data.rotationAvailable && data.revision.programme.mode === "ROTATION" && <p className="meta">Save a work schedule to resolve rotation slots.</p>}
-        {plannedTemplate && <button type="button" className="btn-secondary" disabled={disabled || startDisabled || busy} onClick={() => onStart(plannedTemplate.id)}>START PLANNED WORKOUT</button>}
+        {plannedTemplate && <button type="button" className="btn-primary train-launch" disabled={disabled || startDisabled || busy} onClick={() => onStart(plannedTemplate.id)}>START PLANNED WORKOUT</button>}
         <p className="meta">Your own plan. Existing capacity and recovery advice still applies. Skipping changes nothing.</p>
         <button type="button" className="btn-secondary" disabled={disabled || busy} onClick={beginAssignments}>EDIT PROGRAMME</button>
         <button type="button" className="btn-secondary" disabled={disabled || busy || data.customTemplates.length < 3} onClick={beginActivation}>ACTIVATE A → B → C</button>
       </> : <>
-        <p className="meta">Activate three saved custom workouts as one sequence, or assign templates to weekdays or work/day-off slots. Neither changes recovery authority.</p>
-        <button type="button" className="btn-primary" disabled={disabled || busy || data.customTemplates.length < 3} onClick={beginActivation}>ACTIVATE A → B → C</button>
+        <p className="meta">Activate three saved custom workouts as one sequence, or assign templates to weekdays or work/day-off slots. Either way, your check-in still sets how hard today goes.</p>
+        <button type="button" className="btn-secondary" disabled={disabled || busy || data.customTemplates.length < 3} onClick={beginActivation}>ACTIVATE A → B → C</button>
         {data.customTemplates.length < 3 && <p className="meta">Save three custom workout templates before activating a sequence.</p>}
         <button type="button" className="btn-secondary" disabled={disabled || busy} onClick={beginAssignments}>EDIT PROGRAMME</button>
       </>}
@@ -192,7 +197,7 @@ export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityFo
         {sequence.members.map((member, index) => <label key={member.key} style={{ display: "block", marginTop: 8 }}>SHORT {member.key}<select aria-label={`SHORT ${member.key}`} style={{ width: "100%" }} value={shortIds[index]} onChange={(event) => setShortIds((old) => { const next = [...old] as [string, string, string]; next[index] = event.target.value; return next; })}><option value="">Choose a short workout</option>{data.customTemplates.filter((template) => template.exercises.length > 0 && !template.exercises.some((exercise) => exercise.exerciseId.startsWith("home-")) && !sequence.members.some((m) => m.templateId === template.id)).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>)}
         {shortIds.map((id, index) => { const template = data.customTemplates.find((item) => item.id === id); const full = data.revision.programme?.mode === "SEQUENCE" ? data.revision.programme.members[index]!.snapshot : null; return template ? <div key={id} className="quiet-fact"><h3>{sequence.members[index]!.key} · {template.name}</h3><ol>{template.exercises.map((exercise) => <li key={exercise.exerciseId}>{exercise.name} · {exercise.sets} × {exercise.repRangeLow}–{exercise.repRangeHigh}</li>)}</ol>{full && <p className="meta">Left out from FULL: {full.exercises.filter((e) => !template.exercises.some((t) => t.exerciseId === e.exerciseId)).map((e) => e.name).join(", ") || "nothing"}.</p>}</div> : null; })}
         {shortIds.some((id) => !id) && <button type="button" className="btn-secondary" onClick={() => void (async () => { try { setBusy(true); if (data.revision.programme?.mode !== "SEQUENCE") return; const created = await ensureExactCustomTemplateSet(shortDraftInputs(data.revision.programme)); setShortIds(created.map((template) => template.id) as [string, string, string]); setReceipt("SHORT drafts are ready for review: the first three movements of each session. They are not linked yet."); setKey((value) => value + 1); } catch (cause) { setError(cause instanceof Error ? cause.message : "SHORT drafts couldn't be created."); } finally { setBusy(false); } })()}>CREATE SHORT DRAFTS</button>}
-        <button type="button" className="btn-primary" disabled={shortIds.some((id) => !id) || new Set(shortIds).size !== 3 || !sequence.nextMember} onClick={() => void saveShortLinks(sequence)}>CONFIRM SHORT LINKS</button>
+        <button type="button" className="btn-secondary" disabled={shortIds.some((id) => !id) || new Set(shortIds).size !== 3 || !sequence.nextMember} onClick={() => void saveShortLinks(sequence)}>CONFIRM SHORT LINKS</button>
         <button type="button" className="btn-secondary" onClick={() => setShortEditing(false)}>CANCEL</button>
       </fieldset>}
       {homeEditing && sequence && data.revision.programme?.mode === "SEQUENCE" && <fieldset disabled={busy || disabled} style={{ minWidth: 0 }}><legend>Review HOME forms</legend>
@@ -200,7 +205,7 @@ export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityFo
         {sequence.members.map((member, index) => <label key={member.key} style={{ display: "block", marginTop: 8 }}>HOME {member.key}<select aria-label={`HOME ${member.key}`} style={{ width: "100%" }} value={homeIds[index]} onChange={(event) => setHomeIds((old) => { const next = [...old] as [string, string, string]; next[index] = event.target.value; return next; })}><option value="">Choose a bodyweight workout</option>{data.customTemplates.filter((template) => template.exercises.every((exercise) => exercise.exerciseId.startsWith("home-"))).map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>)}
         {homeIds.map((id, index) => { const template = data.customTemplates.find((item) => item.id === id); return template ? <div key={id} className="quiet-fact"><h3>{sequence.members[index]!.key} · {template.name}</h3><ol>{template.exercises.map((exercise) => <li key={exercise.exerciseId}>{exercise.name} · {exercise.sets} × {exercise.repRangeLow}–{exercise.repRangeHigh}</li>)}</ol></div> : null; })}
         {data.customTemplates.filter((template) => template.exercises.every((exercise) => exercise.exerciseId.startsWith("home-"))).length < 3 && <button type="button" className="btn-secondary" onClick={() => void (async () => { try { setBusy(true); const created = await ensureExactCustomTemplateSet(GRAYSON_HOME_TEMPLATE_INPUTS); setHomeIds(created.map((template) => template.id) as [string, string, string]); setReceipt("Bodyweight HOME options are ready for review. They are not linked yet."); setKey((value) => value + 1); } catch (cause) { setError(cause instanceof Error ? cause.message : "HOME options couldn't be created."); } finally { setBusy(false); } })()}>CREATE BODYWEIGHT HOME OPTIONS</button>}
-        <button type="button" className="btn-primary" disabled={homeIds.some((id) => !id) || new Set(homeIds).size !== 3 || !sequence.nextMember} onClick={() => void saveHomeLinks(sequence)}>CONFIRM HOME LINKS</button>
+        <button type="button" className="btn-secondary" disabled={homeIds.some((id) => !id) || new Set(homeIds).size !== 3 || !sequence.nextMember} onClick={() => void saveHomeLinks(sequence)}>CONFIRM HOME LINKS</button>
         <button type="button" className="btn-secondary" onClick={() => setHomeEditing(false)}>CANCEL</button>
       </fieldset>}
 
@@ -210,13 +215,13 @@ export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityFo
         {!activationReady && <p className="meta">Choose three different, available custom workouts.</p>}
         {selectedTemplates.map((template, index) => template && <div key={`${template.id}-${index}`} className="quiet-fact"><h3>{(["A", "B", "C"] as const)[index]} · {template.name}</h3><ol>{template.exercises.map((exercise) => <li key={exercise.exerciseId}>{exercise.name} · {exercise.sets} × {exercise.repRangeLow}–{exercise.repRangeHigh}</li>)}</ol></div>)}
         <p className="meta">CONFIRM stores these exact reviewed templates. STANDARD complete with a working set advances; STANDARD partial holds. REDUCED complete or partial with a working set advances. Recovery, abandoned, zero-set and non-member sessions hold.</p>
-        <button type="button" className="btn-primary" disabled={!activationReady} onClick={() => { editingVersion.current = data.revision.id; void save(buildSequenceProgramme(memberIds, data.customTemplates, startId), "A → B → C activated. No workout was started."); }}>CONFIRM ACTIVATION</button>
+        <button type="button" className="btn-secondary" disabled={!activationReady} onClick={() => { editingVersion.current = data.revision.id; void save(buildSequenceProgramme(memberIds, data.customTemplates, startId), "A → B → C activated. No workout was started."); }}>CONFIRM ACTIVATION</button>
         <button type="button" className="btn-secondary" onClick={() => setActivating(false)}>CANCEL</button>
       </fieldset>}
 
       {editing && <fieldset disabled={busy || disabled} style={{ minWidth: 0 }}><legend>Programme assignments</legend><label>Follow<select aria-label="Programme mode" value={draft.mode} onChange={(event) => setDraft({ mode: event.target.value as AssignedTrainingProgramme["mode"], slots: {} })}><option value="ROTATION">Work day / day off rotation</option><option value="WEEKDAYS">Weekdays</option></select></label>
         {(draft.mode === "WEEKDAYS" ? WEEKDAY_SLOTS : ROTATION_SLOTS).map((slot) => <label key={slot} style={{ display: "block", marginTop: 8 }}>{slotLabel(slot)}<select aria-label={slotLabel(slot)} style={{ width: "100%" }} value={draft.slots[slot] ?? ""} onChange={(event) => setDraft((old) => { const slots = { ...old.slots }; if (event.target.value) slots[slot] = event.target.value; else delete slots[slot]; return { ...old, slots }; })}><option value="">No assigned session</option>{draft.slots[slot] && !data.templates.some((template) => template.id === draft.slots[slot]) && <option value={draft.slots[slot]}>Unavailable template</option>}{data.templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}</select></label>)}
-        <p className="meta">SAVE confirms these assignments. Days beyond a third consecutive work/off day remain unassigned.</p><button type="button" className="btn-primary" onClick={() => void save(draft, "Programme saved. No workout was started.")}>SAVE PROGRAMME</button><button type="button" className="btn-secondary" onClick={() => setEditing(false)}>CANCEL</button>
+        <p className="meta">SAVE confirms these assignments. Days beyond a third consecutive work/off day remain unassigned.</p><button type="button" className="btn-secondary" onClick={() => void save(draft, "Programme saved. No workout was started.")}>SAVE PROGRAMME</button><button type="button" className="btn-secondary" onClick={() => setEditing(false)}>CANCEL</button>
         {data.revision.programme && <button type="button" className="btn-secondary" onClick={() => void save(null, "Programme cleared. Past workouts are unchanged.")}>CONFIRM CLEAR PROGRAMME</button>}
       </fieldset>}
       {receipt && <p role="status">{receipt}</p>}

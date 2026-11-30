@@ -31,10 +31,11 @@ type OperatorHeaderProps = {
   headingId?: string;
   headingRef?: Ref<HTMLHeadingElement>;
   focusable?: boolean;
+  compactOnShift?: boolean;
 };
 
 /** Shared presentation-only identity frame for a primary operating surface. */
-export function OperatorHeader({ destination: _destination, children, headingId, headingRef, focusable = false }: OperatorHeaderProps) {
+export function OperatorHeader({ destination: _destination, children, headingId, headingRef, focusable = false, compactOnShift = false }: OperatorHeaderProps) {
   const goHome = useContext(EmblemContext);
   const toggleStealth = useContext(StealthToggleContext);
   const press = useLongPress(() => toggleStealth?.());
@@ -43,6 +44,9 @@ export function OperatorHeader({ destination: _destination, children, headingId,
   const search = useContext(HeaderSearchContext);
   const alfred = useContext(HeaderAlfredContext);
   const presence = useContext(PresenceContext);
+  const onShift = compactOnShift && presence?.presence?.mode === "ON SHIFT" ? presence.presence : null;
+  const scheduledEnd = onShift?.when?.match(/^scheduled to (\d{2}:\d{2})$/)?.[1];
+  const shiftNight = onShift?.run?.match(/night \d+ of \d+/)?.[0];
   // POLISH-002: the prototype's header row — emblem, BEYOND // WHERE, the clock on the right.
   const split = children.indexOf(" // ");
   const lead = split < 0 ? children : children.slice(0, split);
@@ -73,7 +77,10 @@ export function OperatorHeader({ destination: _destination, children, headingId,
         {/* Decorative: it repeats the phone's own clock, so it stays out of text and the a11y tree. */}
         <span className="cc-clock" aria-hidden="true" data-clock={clock} />
       </div>
-      {presence?.presence && <p className="cc-presence">
+      {onShift ? <p className="cc-presence train-shift-line">
+        <span className="cc-presence__mode">ON SHIFT</span>
+        <span>{scheduledEnd ? `to ${scheduledEnd}` : ""}{shiftNight ? `${scheduledEnd ? ", " : ""}${shiftNight}` : ""}</span>
+      </p> : presence?.presence && <p className="cc-presence">
         <span className="cc-presence__mode">{presence.presence.mode}</span>
         {presence.presence.when && <span className="cc-presence__when">{presence.presence.when}</span>}
         {presence.presence.run && <span className="cc-presence__when">{presence.presence.run}</span>}

@@ -116,17 +116,17 @@
 .train-count[aria-expanded="true"] .train-count__chev { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .train-count__chev { transition: none; } }
 /* Keep START readable from the first frame of a tab visit or a newly mounted card. */
-#workspace-TRAIN.tab-enter:has(.train-start),
-.train-operator.fade-in:has(.train-start),
-.train-operator .command-surface.fade-in:has(.train-start) { animation: none; }
+#workspace-TRAIN.tab-enter:has(:is(.train-start, .train-launch)),
+.train-operator.fade-in:has(:is(.train-start, .train-launch)),
+.train-operator .command-surface.fade-in:has(:is(.train-start, .train-launch)) { animation: none; }
 
 .train-start { min-height: 64px; font-size: 20px; letter-spacing: .08em; }
-.train-start:not(:disabled):active { filter: none; }
-.train-start:disabled { color: var(--text-2); }
+:is(.train-start, .train-launch):not(:disabled):active { filter: none; }
+:is(.train-start, .train-launch):disabled { color: var(--text-2); }
 .train-start-row { margin: 16px 0 0; }
 .train-start-row__label { margin: 0 0 6px; font-size: 16px; color: var(--text-2); }
 .train-start-row__acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
-.train-operator .train-start-row__acts > .btn-secondary { min-height: 48px; padding: 0 2px; font-size: 16px; letter-spacing: 0; min-width: 0; }
+.train-operator .train-start-row__acts > .train-launch { min-height: 48px; padding: 0 2px; font-size: 16px; letter-spacing: 0; min-width: 0; }
 .train-start-row__why { margin: 6px 0 0; font-size: 16px; }
 .train-operator .train-check-in-gate { margin: 16px 0 0; }
 
@@ -173,3 +173,28 @@
 .train-end .quick-tags > .meta { margin: 0 0 6px; }
 .train-end__garmin { display: flex; align-items: center; gap: 8px; font-size: 16px; }
 .train-end__source { font-family: var(--font-mono, monospace); font-size: 14px; letter-spacing: .08em; padding: 2px 6px; border: 1px solid var(--bf-garmin, #3987e5); color: var(--bf-garmin, #3987e5); }
+
+
+.train-operator .train-options__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+.train-options__toggle > span { font-size: 22px; }
+.train-options__toggle[aria-expanded="true"] > span { transform: rotate(90deg); }
+
+.train-operator .train-routine-line {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.train-operator .train-shift-line { flex-wrap: nowrap; column-gap: 0.35em; }
+.train-operator .train-last-routine {
+  display: flex;
+  gap: 0.35em;
+  margin: 0;
+  white-space: nowrap;
+}
+.train-last-routine > span:nth-child(2) { flex-shrink: 0; }

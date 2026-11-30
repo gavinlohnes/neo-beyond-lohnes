@@ -1,3 +1,4 @@
+import { openTrainOptions } from "./helpers/trainLayout";
 import { openCommandPanel } from "./helpers/command";
 import { afterEach, describe, expect, it } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
@@ -89,6 +90,7 @@ describe("Launch polish (real browser)", () => {
     await expect.element(start).toBeVisible();
     const question = screen.getByText("Planning to train today?", { exact: true });
     expect(question.elements()).toHaveLength(0);
+    await openTrainOptions(screen);
     const planned = screen.getByRole("button", { name: /^Planned work/i });
     await expect.element(planned).toBeVisible();
     expect(start.element().compareDocumentPosition(planned.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

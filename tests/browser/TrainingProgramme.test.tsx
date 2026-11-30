@@ -59,6 +59,8 @@ it("a planned STANDARD session still requires the existing RED override confirma
 it("reviews and activates three saved workouts, shows evidence, and starts the next member at 360px", async () => {
   vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 10, 2, 17));
   await page.viewport(360, 900);
+  const day = await startDay();
+  await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
   const templates = await createCustomTemplateSet((["Grayson A", "Grayson B", "Grayson C"] as const).map((name, index) => ({
     name,
     exercises: WORKOUT_TEMPLATES[["A", "B", "C"][index] as "A" | "B" | "C"]!.exercises,
@@ -83,18 +85,18 @@ it("reviews and activates three saved workouts, shows evidence, and starts the n
   const panel = screen.getByRole("region", { name: "My programme", exact: true });
   expect((await axe.run(panel.element())).violations).toEqual([]);
   await screen.getByRole("button", { name: "BACK", exact: true }).click();
-  await screen.getByRole("button", { name: "Workout Grayson B", exact: true }).click();
+  await screen.getByRole("button", { name: "Workout B · Grayson B", exact: true }).click();
   await openTrainRow(screen, "Variant and why");
-  await expect.element(screen.getByText(/You chose sequence member B · Grayson B out of order/)).toBeVisible();
+  await expect.element(screen.getByText(/You picked B · Grayson B out of order/)).toBeVisible();
   await screen.getByRole("combobox", { name: "Routine", exact: true }).selectOptions("A");
-  await expect.element(screen.getByText(/It is not a member of the active A → B → C sequence, so completing it will not advance that sequence/)).toBeVisible();
+  await expect.element(screen.getByText(/You picked A outside A → B → C/)).toBeVisible();
   await screen.getByRole("button", { name: "REDUCED", exact: true }).click();
   await screen.getByRole("button", { name: "Back to TRAIN" }).click();
   await openTrainRow(screen, "Routines");
-  await expect.element(screen.getByText(/Capacity guidance:\s*STANDARD\.\s*Selected start form:\s*REDUCED/)).toBeVisible();
+  await expect.element(screen.getByText(/Today's suggestion is STANDARD\. You picked REDUCED/)).toBeVisible();
 
   await screen.getByRole("button", { name: "BACK", exact: true }).click();
-  await screen.getByRole("button", { name: "Workout Grayson A", exact: true }).click();
+  await screen.getByRole("button", { name: "Workout A · Grayson A", exact: true }).click();
   await openTrainRow(screen, "Variant and why");
   await screen.getByRole("button", { name: "STANDARD", exact: true }).click();
   await screen.getByRole("button", { name: "Back to TRAIN" }).click();

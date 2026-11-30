@@ -1,4 +1,4 @@
-import { openTrainRow } from "./helpers/trainLayout";
+import { openTrainOptions, openTrainRow } from "./helpers/trainLayout";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -66,6 +66,7 @@ async function openTrain() {
   await page.viewport(360, 800);
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
+  await openTrainOptions(screen);
   await expect.element(screen.getByRole("navigation", { name: "Training" })).toBeVisible();
   return screen;
 }
