@@ -49,6 +49,7 @@ export function describeDeltaNow(context: DeltaDateContext): string {
   const lived = context.livedDayStart ? local(new Date(context.livedDayStart), context.timeZone).date : date;
   const zone = context.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   const words = ["today", "tonight", "tomorrow", "the day after tomorrow"];
-  const next = Array.from({ length: 7 }, (_, i) => named(addDays(date, i + 1))).join(", ");
+  const base = resolveDeltaDate("today", context)!;
+  const next = Array.from({ length: 7 }, (_, i) => named(addDays(base, i + 1))).join(", ");
   return `NOW: ${named(date)} ${time} (${zone}). Lived day: ${named(lived)}. Day words: ${words.map((word) => `${word} = ${named(resolveDeltaDate(word, context)!)}`).join(", ")}. Next 7 days: ${next}.`;
 }

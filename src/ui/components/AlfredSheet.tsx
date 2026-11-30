@@ -49,7 +49,7 @@ export const PLAN_MY_WEEK_ASK = "Plan my next 7 days. Use my shifts and sleep, m
 export const PLAN_MY_DAY_OFF_ASK = "Plan my next day off. Use my sleep and recovery, open tasks and project steps, routines, people's dates, home jobs that are due, my calendar and recent daily notes if I've shared them. Leave room to rest after nights. Offer each item as a card for a specific time of that day; I'll save the ones I want. Treat unknown time as unknown, not free, and say what you left out and why.";
 /** ALFRED-COACH-001: three bounded jobs, grounded in existing BEYOND authority and records. */
 export const COACH_NOW_ASK = "Explain today's situation from BEYOND's current records and existing Engine recommendation. Separate what is recorded, what BEYOND already recommends, and what is still unknown. Tell me what is already handled and what choice is actually mine. Do not create or rank a new recommendation.";
-export const COACH_REVIEW_ASK = "Review my last 7 lived days against the 7 before. Use get_days, cite the recorded numbers and sample sizes, name uncertainty, and distinguish observation from interpretation. End with one optional question for me to consider, not a new BEYOND recommendation.";
+export const COACH_REVIEW_ASK = "Review my last 7 lived days against the 7 before. Use get_days, cite the recorded numbers and sample sizes, name uncertainty, and distinguish observation from interpretation. Do not create a new BEYOND recommendation.";
 // LIFE-HUB-001: grouped Plan · Remember · Review so the message box stays in view.
 type StarterGroup = "Plan" | "Remember" | "Review";
 const STARTER_GROUPS: StarterGroup[] = ["Plan", "Remember", "Review"];
@@ -118,8 +118,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
   const [cap, setCap] = useState<number | null>(() => getMonthlyCap());
   const [capDraft, setCapDraft] = useState("");
   const [auto, setAuto] = useState(() => automaticAlfredOn());
-  const heard = useRef("");
-  const prefix = useRef("");
+  const dictationRun = useRef(0);
   const session = useRef<AlfredSession | null>(null);
   const recordsRefreshed = useRef(false);
   const end = useRef<HTMLDivElement>(null);
@@ -272,7 +271,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
       }
       const reason = e instanceof Error && e.message === "ALFRED_OFFLINE"
         ? "Alfred needs a connection. Your local records and draft are still here."
-        : (await loadClient()).describeAlfredError(e);
+        : await loadClient().then(({ describeAlfredError }) => describeAlfredError(e), () => "Alfred could not load. Your draft is still here.");
       const fresh = e instanceof Error && e.message === "CONTEXT_TOO_LARGE";
       setTurns((all) => all.map((turn) => turn === userTurn ? { ...turn, failed: { reason, fresh } } : turn));
       setText(q);
@@ -380,17 +379,21 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
   function talk(lead = "") {
     if (!dictation.supported) { setError("Voice isn't available in this browser. Type instead."); return; }
     if (listening) { dictation.stop(); return; }
-    prefix.current = lead; heard.current = "";
+    const run = ++dictationRun.current;
     dictation.start({
       interim: true,
-      onWords: (words) => { heard.current = words; setText(lead + heard.current); },
+      onWords: (words) => { if (dictationRun.current === run) setText(lead + words); },
       // A shift debrief is a conversation, so it goes straight to Alfred; plain talk tries the free helper first.
-      onDone: () => { if ((speak || lead) && heard.current.trim()) void (lead ? sendToAlfred(prefix.current + heard.current) : ask(heard.current)); },
+      onDone: (words) => {
+        if (dictationRun.current === run && (speak || lead) && words.trim()) void (lead ? sendToAlfred(lead + words) : ask(words));
+      },
     });
   }
 
   function startFresh(resetMeter = true) {
-    dictation.stop();
+    dictationRun.current++;
+    dictation.abort();
+    setText("");
     session.current = null;
     lastContext.current = null;
     recordsRefreshed.current = false;
@@ -482,8 +485,9 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
                 onClick={() => setEditingReminder(editingReminder === p.id ? null : p.id)}>CHANGE</button>
               {editingReminder === p.id && <div className="alfred-reminder-fields">
                 <label className="field">Reminder date<input className="input" type="date" value={p.proposal.due_date ?? ""} disabled={busy}
-                  onChange={(e) => editReminder(i, p.id, { due_date: e.target.value || undefined })} /></label>
-                <label className="field">Reminder time (optional)<input className="input" type="time" disabled={busy}
+                  onChange={(e) => editReminder(i, p.id, e.target.value
+                    ? { due_date: e.target.value } : { due_date: undefined, when_note: undefined })} /></label>
+                <label className="field">Reminder time (optional)<input className="input" type="time" disabled={busy || !p.proposal.due_date}
                   value={/^\d{2}:\d{2}$/.test(p.proposal.when_note ?? "") ? p.proposal.when_note ?? "" : ""}
                   onChange={(e) => editReminder(i, p.id, { when_note: e.target.value || undefined })} /></label>
               </div>}

@@ -14,6 +14,9 @@ it("uses the local lived night and keeps tonight on the next shift date", () => 
   expect(resolveDeltaDate("today", calendar)).toBe("2026-12-01");
   expect(resolveDeltaDate("tomorrow", calendar)).toBe("2026-12-02");
   expect(describeDeltaNow(night)).toContain("NOW: Tue 2026-12-01 02:00 (America/Chicago).");
+  expect(describeDeltaNow(night)).toContain("Next 7 days: Tue 2026-12-01, Wed 2026-12-02");
+  expect(resolveDeltaDate("this Tuesday", night)).toBe("2026-12-01");
+  expect(resolveDeltaDate("next Tuesday", night)).toBe("2026-12-08");
 });
 
 it("handles next occurrences, DST and year rollover", () => {

@@ -55,14 +55,21 @@ export async function readPersonalSources(): Promise<ContextSource[]> {
 
 /** CONNECTED-001: what the personal opt-in also shares, counted the same way the context selects it. */
 export async function readPersonalExtras(): Promise<{ dailyNotes: number; calendarEvents: number }> {
-  const notes = (await db.dailyNotes.orderBy("updatedAt").reverse().limit(7).toArray()).filter((n) => n.text.trim()).length;
+  const notes = (await readContextDailyNotes()).length;
   const calendar = readCalendarWithDay();
   return { dailyNotes: notes, calendarEvents: calendar.connected ? calendar.events.length : 0 };
 }
 
+async function readContextDailyNotes() {
+  return (await db.dailyNotes.orderBy("updatedAt").reverse().limit(7).toArray()).filter((note) => note.text.trim());
+}
+
 export async function personalContextVersion(includePersonal: boolean): Promise<string> {
-  const [personal, legacy] = await Promise.all([includePersonal ? readPersonalSources() : Promise.resolve([]), getMemories()]);
-  return JSON.stringify([includePersonal, personal, legacy]);
+  const [personal, legacy, notes] = await Promise.all([
+    includePersonal ? readPersonalSources() : [], getMemories(), includePersonal ? readContextDailyNotes() : [],
+  ]);
+  const calendar = includePersonal ? readCalendarWithDay() : null;
+  return JSON.stringify([includePersonal, personal, legacy, notes, calendar?.connected ? calendar.events : []]);
 }
 
 type Options = { purpose: OperatorContext["purpose"]; includePersonal: boolean; includePreparationMemory?: boolean };
@@ -123,7 +130,7 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
     else coverage.push({ category: "Personal statements", state: "excluded", count: 0, supplied: 0 });
     // CONNECTED-001 slice 4: daily notes and calendar events are personal, so they share the same opt-in.
     if (options.includePersonal || options.purpose === "local") {
-      await read("Daily notes", async () => (await db.dailyNotes.orderBy("updatedAt").reverse().limit(7).toArray()).filter((n) => n.text.trim()),
+      await read("Daily notes", readContextDailyNotes,
         (v) => v.map((n) => s("DAILY_NOTE", n.dayId, n.updatedAt, "Daily note", `DAILY NOTE (lived day ${n.dayId}, updated ${date(n.updatedAt)}): ${n.text}`, "Operator statement", { at: n.updatedAt })));
       await read("Calendar", async () => readCalendarWithDay(), (c) => c.connected ? c.events.map((e) => s("CALENDAR", e.id, JSON.stringify(e), e.title,
         `GOOGLE CALENDAR: "${e.title}" ${e.allDay ? `all day ${e.start}` : `${date(e.start)} → ${date(e.end)}`}. From his last sync${c.lastSyncAt ? ` (${date(c.lastSyncAt)})` : ""}; read-only, may be out of date.`, "Recorded event", { at: e.start })) : []);

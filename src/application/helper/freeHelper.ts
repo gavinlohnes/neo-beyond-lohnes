@@ -71,7 +71,7 @@ const NUMBER_WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, thre
 const WEEKDAYS: Record<string, string> = { monday: "MO", tuesday: "TU", wednesday: "WE", thursday: "TH", friday: "FR", saturday: "SA", sunday: "SU" };
 
 /** A single forward date chrono is sure about, and the text it matched. */
-function oneDate(text: string, now: Date, context: DeltaDateContext = { now }): { date: string; matched: string; hour?: number; minute?: number; ambiguousTime?: true } | null {
+function oneDate(text: string, now: Date, context: DeltaDateContext = { now }, use24HourClock = false): { date: string; matched: string; hour?: number; minute?: number; ambiguousTime?: true } | null {
   const results = chrono.parse(text, now, { forwardDate: true });
   const dayWord = text.match(DAY_WORDS)?.[0];
   if (results.length === 0 && dayWord) {
@@ -80,10 +80,11 @@ function oneDate(text: string, now: Date, context: DeltaDateContext = { now }): 
   }
   if (results.length !== 1) return null;
   const r = results[0]!;
+  if (use24HourClock && r.end) return null;
   const d = r.start.date();
   // Review of #366 (M3): "at 5" doesn't say morning or evening; only am/pm or a 24-hour time is certain.
   const timeSaid = r.start.isCertain("hour");
-  const meridiemKnown = r.start.isCertain("meridiem") || /\b\d{1,2}\s*(am|pm|a\.m\.|p\.m\.)\b/i.test(r.text) || d.getHours() >= 13 || /\b(noon|midnight)\b/i.test(r.text) || /\b(0\d|1[3-9]|2[0-3]):\d{2}\b/.test(r.text);
+  const meridiemKnown = r.start.isCertain("meridiem") || /\b\d{1,2}\s*(am|pm|a\.m\.|p\.m\.)\b/i.test(r.text) || d.getHours() >= 13 || /\b(noon|midnight)\b/i.test(r.text) || (use24HourClock ? /\b(?:[01]\d|2[0-3]):[0-5]\d\b/ : /\b(?:0\d|1[3-9]|2[0-3]):[0-5]\d\b/).test(r.text);
   const clock = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   const relativeDay = dayWord && !(r.start.isCertain("weekday") && r.start.isCertain("month") && /(?:sun|mon|tues|wednes|thurs|fri|satur)day$/i.test(dayWord));
   const date = relativeDay ? resolveDeltaDate(dayWord, context) : timeSaid && !r.start.isCertain("day") && meridiemKnown ? resolveDeltaDate(clock, context) : null;
@@ -185,12 +186,12 @@ function meal(c: string, ctx: HelperContext): AlfredProposal | null | "unclear" 
 
 function remind(raw: string, ctx: HelperContext): AlfredProposal | null {
   const appointment = raw.match(/^(?:add|put) (.+?) (?:to|on) my calendar[.!]?$/i)
-    ?? raw.match(/^((?:.+? )?appointment .+)$/i);
+    ?? raw.match(/^(?:I have (?:an? )?)?((?:.+? )?appointment .+)$/i);
   const m = raw.match(/^remind me (?:to |about |that )?(.+)$/i) ?? appointment;
   if (!m) return null;
   let rest = m[1]!.trim();
-  const place = appointment ? rest.match(/\s+in (?!\d+ days?\b)([\p{L}][\p{L} .'-]*?)\s*$/u) : null;
-  if (place) rest = rest.slice(0, place.index).trim();
+  const place = appointment ? rest.match(/\s+in ([\p{L}][\p{L} .'-]*?)(?=\s+(?:on|at|for|today|tonight|tomorrow|next|this)\b|$)/iu) : null;
+  if (place) rest = rest.replace(place[0], "").trim();
   rest = rest.replace(/\b(at|for) ([01]\d|2[0-3])([0-5]\d)\b/gi, "$1 $2:$3");
   let rrule: string | undefined, due: string | undefined, when: string | undefined;
   const rep = rest.match(/\bevery\s+(day|week|month|(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|(\d{1,2})(?:st|nd|rd|th)?(?:\s+of\s+(?:the|each|every)\s+month)?)\b/i);
@@ -211,7 +212,7 @@ function remind(raw: string, ctx: HelperContext): AlfredProposal | null {
     }
     rest = strip(rest, rep[0]);
   }
-  const date = oneDate(rest, ctx.now, ctx.dates);
+  const date = oneDate(rest, ctx.now, ctx.dates, !!appointment);
   if (date?.ambiguousTime) return null;
   if (date) {
     due = due ?? date.date;

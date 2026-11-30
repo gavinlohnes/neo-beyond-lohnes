@@ -5,6 +5,8 @@ import axe from "axe-core";
 import { AlfredSheet } from "../../src/ui/components/AlfredSheet";
 import { startDay, logWater, setWorkContext } from "../../src/application/commands";
 import { getObligations } from "../../src/application/intentQueries";
+import { db } from "../../src/persistence/db";
+import { disconnectGoogleCalendar } from "../../src/application/googleCalendar";
 import "../../src/ui/styles/global.css";
 
 const shots = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
@@ -83,6 +85,7 @@ it("keeps the Sleep Doctor exchange when a send fails, then edits and saves what
 }, 30_000);
 
 it("uses the offline appointment card and the editable lived-night preference", async () => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   const day = await startDay();
   await setWorkContext(day.id, "WORK", "MANUAL");
   const sheet = await renderSheet();
@@ -144,4 +147,68 @@ it("clears model and visible history on the personal-context toggle and on New C
   await send(sheet, "Discuss the third appointment.");
   await expect.element(sheet.getByText("Fresh on request.")).toBeVisible();
   expect(JSON.stringify(requests[2]?.messages)).not.toContain("Fresh after changing sharing.");
+});
+
+it("drops past replies when a shared note is removed or Calendar is disconnected", async () => {
+  const day = await startDay();
+  await db.dailyNotes.put({ dayId: day.id, text: "Private note details.", createdAt: day.startedAt, updatedAt: day.startedAt });
+  localStorage.setItem(key, "sk-ant-synthetic");
+  localStorage.setItem("beyond.googleCalendar", JSON.stringify({ accessToken: "synthetic" }));
+  localStorage.setItem("beyond.googleCalendar.events", JSON.stringify([
+    { id: "private-event", title: "Private event details", start: "2026-12-01", end: "2026-12-02", allDay: true, calendar: "primary" },
+  ]));
+  const requests = mockClaude([
+    () => reply([text("I read the private note details.")]),
+    () => reply([text("I read the private event details.")]),
+    () => reply([text("Calendar disconnected.")]),
+  ]);
+  const sheet = await renderSheet();
+  await sheet.getByText("CONTEXT & SOURCES", { exact: true }).click();
+  await sheet.getByRole("checkbox", { name: /^Include my Missions/ }).click();
+  await send(sheet, "Discuss the uploaded information.");
+  await expect.element(sheet.getByText("I read the private note details.")).toBeVisible();
+  expect(JSON.stringify(requests[0]?.system)).toContain("Private note details.");
+  await db.dailyNotes.delete(day.id);
+  await send(sheet, "Discuss the other information.");
+  await expect.element(sheet.getByText("I read the private event details.")).toBeVisible();
+  expect(JSON.stringify(requests[1])).not.toMatch(/private note details/i);
+  disconnectGoogleCalendar();
+  await send(sheet, "Discuss what you can see now.");
+  await expect.element(sheet.getByText("Calendar disconnected.")).toBeVisible();
+  expect(JSON.stringify(requests[2])).not.toMatch(/private event details/i);
+});
+
+it("ignores late voice callbacks when sharing is disabled or a new conversation starts", async () => {
+  await startDay();
+  localStorage.setItem(key, "sk-ant-synthetic");
+  localStorage.setItem("beyond.alfredSpeak", "1");
+  const requests = mockClaude([]);
+  const instances: FakeRecognition[] = [];
+  class FakeRecognition {
+    onresult?: (event: { results: { transcript: string }[][] }) => void;
+    onend?: () => void;
+    constructor() { instances.push(this); }
+    start() {}
+    stop() { this.onend?.(); }
+    abort() {}
+  }
+  vi.stubGlobal("SpeechRecognition", FakeRecognition);
+  try {
+    const sheet = await renderSheet();
+    await sheet.getByText("CONTEXT & SOURCES", { exact: true }).click();
+    const sharing = sheet.getByRole("checkbox", { name: /^Include my Missions/ });
+    await sharing.click();
+    for (const reset of [sharing, sheet.getByRole("button", { name: "NEW CONVERSATION" })]) {
+      await sheet.getByRole("button", { name: "TALK", exact: true }).click();
+      const recognition = instances.at(-1)!;
+      recognition.onresult?.({ results: [[{ transcript: "Private voice draft." }]] });
+      const draft = sheet.getByRole("textbox", { name: "Message Alfred" });
+      await expect.element(draft).toHaveValue("Private voice draft.");
+      await reset.click();
+      recognition.onresult?.({ results: [[{ transcript: "Late private voice draft." }]] });
+      recognition.onend?.();
+      await expect.element(draft).toHaveValue("");
+      expect(requests).toHaveLength(0);
+    }
+  } finally { vi.unstubAllGlobals(); }
 });

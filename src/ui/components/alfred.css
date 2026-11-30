@@ -25,3 +25,5 @@
 .alfred-new,
 .alfred-limits select { min-height: 48px; }
 .alfred-reminder-fields .input { max-width: 100%; min-width: 0; }
+.btn-secondary.alfred-new,
+.btn-secondary.alfred-reminder-change { width: auto; }
