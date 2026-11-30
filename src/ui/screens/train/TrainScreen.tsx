@@ -248,7 +248,6 @@ export function TrainScreen({
   const [lastAdvancingTemplate, setLastAdvancingTemplate] = useState<WorkoutTemplateId | null>(null);
   const [chosenTemplate, setChosenTemplate] = useState<WorkoutTemplateId>("A");
   const [chosenVariant, setChosenVariant] = useState<SessionType>("STANDARD");
-  const [capacityForm, setCapacityForm] = useState<SessionType>("STANDARD");
   // DECLUTTER-001: the template/variant override chips sit behind one
   // CHANGE tap so START WORKOUT stays on the first screen. Opens itself for
   // the TODAY → RECOVERY handoff, whose focus target is the RECOVERY chip.
@@ -573,7 +572,6 @@ export function TrainScreen({
 
     const suggestion = suggestSessionVariant(cap, sleepShort);
     setNoCheckIn(suggestion.noCheckIn);
-    setCapacityForm(suggestion.variant === "RESET" ? "STANDARD" : suggestion.variant);
 
     const programmeView = await getProgrammeView();
     setSequenceProgramme(programmeView.sequence);
@@ -1489,7 +1487,7 @@ export function TrainScreen({
     </details>
   );
   const programmePanel = (
-    <TrainingProgrammePanel active={active && trainView === "WORKOUT"} refreshKey={programmeRefreshKey} disabled={busy} startDisabled={!!session} capacityForm={noCheckIn ? null : capacityForm} selectedForm={chosenVariant} explicitlyPicked={variantChosenRef.current} onProgrammeChanged={() => void refresh(true)} onStart={(templateId, requestedForm, programmeContext) => {
+    <TrainingProgrammePanel active={active && trainView === "WORKOUT"} refreshKey={programmeRefreshKey} disabled={busy} startDisabled={!!session} suggestedForm={variantSuggestion.noCheckIn ? null : variantSuggestion.variant} selectedForm={chosenVariant} explicitlyPicked={variantChosenRef.current} onProgrammeChanged={() => void refresh(true)} onStart={(templateId, requestedForm, programmeContext) => {
         const requested = requestedForm ?? chosenVariant;
         const variant = requestedForm ? requested : requested === "RECOVERY" ? "STANDARD" : requested;
         templateChosenRef.current = true; variantChosenRef.current = true;

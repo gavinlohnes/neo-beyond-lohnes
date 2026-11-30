@@ -78,6 +78,17 @@ it("fits a real sequence and the check-in and Options above the fold, estimates 
   await shot("resume");
 }, 30_000);
 
+it("states the RESET suggestion when a checked-in day recommends against training", async () => {
+  const routines = await seedRoutines();
+  const ids = routines.map((routine) => routine.id) as [string, string, string];
+  await saveTrainingProgramme(buildSequenceProgramme(ids, routines, ids[1]), null);
+  const day = await startDay();
+  await submitCheckIn(day.id, { ...checkIn, energy: 1 });
+  const screen = await render(<TrainScreen />);
+  await openTrainRow(screen, "Routines");
+  await expect.element(screen.getByText(/Today's suggestion is RESET\. Start form: STANDARD\./)).toBeVisible();
+});
+
 it("keeps activation neutral before a programme exists", async () => {
   await seedRoutines();
   const screen = await render(<TrainScreen />);

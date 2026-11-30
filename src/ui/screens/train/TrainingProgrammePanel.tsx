@@ -26,10 +26,10 @@ function RestorationDetail({ programme, templates }: { programme: TrainingProgra
   </>;
 }
 
-export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityForm, selectedForm, explicitlyPicked, disabled = false, startDisabled = false, active = true, refreshKey = 0, now }: {
+export function TrainingProgrammePanel({ onStart, onProgrammeChanged, suggestedForm, selectedForm, explicitlyPicked, disabled = false, startDisabled = false, active = true, refreshKey = 0, now }: {
   onStart: (templateId: string, capacityForm?: SessionType, programmeContext?: WorkoutSession["programmeContext"]) => void;
   onProgrammeChanged?: () => void;
-  capacityForm: SessionType | null;
+  suggestedForm: "STANDARD" | "REDUCED" | "RESET" | null;
   selectedForm: SessionType;
   explicitlyPicked: boolean;
   disabled?: boolean;
@@ -154,7 +154,7 @@ export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityFo
             <span className="meta">{member.issue ? member.issue.toLowerCase() : member.templateId === sequence.nextMember?.templateId ? "NEXT" : "READY"}</span></li>)}
         </ol>
         <p className="meta">
-          {capacityForm ? `Today's check-in suggests ${capacityForm}.` : "Check in for a suggested session."}{" "}
+          {suggestedForm ? `Today's suggestion is ${suggestedForm}.` : "Check in for a suggested session."}{" "}
           {explicitlyPicked ? `You picked ${selectedForm}.` : `Start form: ${selectedForm}.`}{" "}
           A → B → C picks the workout. You and your check-in pick how hard.
         </p>

@@ -93,7 +93,7 @@ it("reviews and activates three saved workouts, shows evidence, and starts the n
   await screen.getByRole("button", { name: "REDUCED", exact: true }).click();
   await screen.getByRole("button", { name: "Back to TRAIN" }).click();
   await openTrainRow(screen, "Routines");
-  await expect.element(screen.getByText(/Today's check-in suggests STANDARD\. You picked REDUCED/)).toBeVisible();
+  await expect.element(screen.getByText(/Today's suggestion is STANDARD\. You picked REDUCED/)).toBeVisible();
 
   await screen.getByRole("button", { name: "BACK", exact: true }).click();
   await screen.getByRole("button", { name: "Workout A · Grayson A", exact: true }).click();
