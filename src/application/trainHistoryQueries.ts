@@ -39,6 +39,7 @@ export interface TrainingHistoryEntry {
   startedAt: string;
   /** null when endedAt is missing; never derived from "now". */
   durationMinutes: number | null;
+  displayDurationMinutes?: number | null;
   workingSetCount: number;
   skippedSetCount: number;
   volumeLbs: number;
@@ -72,7 +73,10 @@ function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; s
     sessionType: session.sessionType,
     status: session.status,
     startedAt: session.startedAt,
-    durationMinutes: plausibleWorkoutMinutes(session.startedAt, session.endedAt, workingSetCount),
+    durationMinutes: session.endedAt
+      ? Math.max(0, Math.round((Date.parse(session.endedAt) - Date.parse(session.startedAt)) / 60_000))
+      : null,
+    displayDurationMinutes: plausibleWorkoutMinutes(session.startedAt, session.endedAt, workingSetCount),
     workingSetCount,
     skippedSetCount: sets.filter((s) => s.skipped).length,
     volumeLbs: workoutVolumeLbs(sets),

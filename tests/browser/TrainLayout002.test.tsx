@@ -7,6 +7,7 @@ import { startDay, submitCheckIn } from "../../src/application/commands";
 import { createCustomTemplateSet } from "../../src/application/customTemplateCommands";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
 import { getPerformedSets } from "../../src/application/trainQueries";
+import { getTrainingHistory } from "../../src/application/trainHistoryQueries";
 import { saveTrainingProgramme } from "../../src/application/trainingProgramme";
 import { buildSequenceProgramme } from "../../src/application/trainingProgrammeQueries";
 import { saveRoutineEdit } from "../../src/application/routineEditCommands";
@@ -103,5 +104,6 @@ it("shows the date and keeps eleven sets in a one-minute session with unrecorded
   await openTrainRow(screen, "History");
   await expect.element(screen.getByText(/time not recorded · 11 working sets/)).toBeVisible();
   expect(await getPerformedSets(session.id)).toHaveLength(11);
+  expect((await getTrainingHistory()).find((entry) => entry.id === session.id)?.durationMinutes).toBe(1);
   await shot("history");
 });

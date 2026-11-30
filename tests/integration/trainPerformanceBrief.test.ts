@@ -45,6 +45,7 @@ describe("getLastStrengthSession — eligibility", () => {
     const session = await startWorkout(day.id, "A", "STANDARD");
     await logSet(day.id, session.id, "machine-chest-press", 1, 135, 10);
     await logSet(day.id, session.id, "machine-chest-press", 2, 135, 10);
+    await db.workoutSessions.update(session.id, { startedAt: new Date(Date.now() - 30 * 60_000).toISOString() });
     await completeWorkout(day.id, session.id, "STANDARD", "COMPLETED", 30);
 
     const last = await getLastStrengthSession();
@@ -53,7 +54,7 @@ describe("getLastStrengthSession — eligibility", () => {
     expect(last!.sessionType).toBe("STANDARD");
     expect(last!.status).toBe("COMPLETED");
     expect(last!.workingSetCount).toBe(2);
-    expect(last!.durationMinutes).not.toBeNull();
+    expect(last!.durationMinutes).toBe(30);
   });
 
   it("skipped sets are never counted as performed working sets", async () => {

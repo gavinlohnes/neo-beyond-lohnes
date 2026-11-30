@@ -359,7 +359,8 @@ export function describeHistoryTitle(entry: Pick<TrainingHistoryEntry, "template
 /** ULTIMATE-FOUNDATION-002: one history row's facts — real status, then only what was recorded. */
 export function describeHistoryFacts(entry: TrainingHistoryEntry): string {
   const parts = [describeSessionStatusLabel(entry.status)];
-  parts.push(entry.durationMinutes !== null ? `${entry.durationMinutes} min` : "time not recorded");
+  const minutes = entry.displayDurationMinutes === undefined ? entry.durationMinutes : entry.displayDurationMinutes;
+  parts.push(minutes !== null ? `${minutes} min` : "time not recorded");
   parts.push(`${entry.workingSetCount} working ${entry.workingSetCount === 1 ? "set" : "sets"}`);
   if (entry.volumeLbs > 0) parts.push(`${entry.volumeLbs.toLocaleString("en-US")} lb volume`);
   if (entry.recordCount > 0) parts.push(`${entry.recordCount} ${entry.recordCount === 1 ? "record" : "records"}`);

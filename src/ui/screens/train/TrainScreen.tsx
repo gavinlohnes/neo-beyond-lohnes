@@ -1453,7 +1453,7 @@ export function TrainScreen({
   const lastWorkoutDate = lastStrengthSession?.startedAt ? new Date(lastStrengthSession.startedAt) : null;
   const lastWorkoutDateLabel = lastWorkoutDate?.toLocaleDateString("en-US",
     Date.now() - lastWorkoutDate.getTime() > 6 * 86_400_000 ? { month: "short", day: "numeric" } : { weekday: "short" });
-  const selectedRoutineName = sequenceKeys?.get(chosenTemplate) ?? templateLabel(chosenTemplate, customTemplates);
+  const selectedRoutineName = chosenTemplate ? sequenceKeys?.get(chosenTemplate) ?? templateLabel(chosenTemplate, customTemplates) : null;
   const currentWeek = trainHome?.weeks?.at(-1);
   const trainPanelOpen = Boolean(routinesOpen || libraryOpen || weekOpen || trainPanel || runPlanOpen);
   // TRAIN-003 (Performance Brief), folded into History: read only, derived from what TRAIN already records.
@@ -1761,16 +1761,16 @@ export function TrainScreen({
           {/* REAL-DATA-001: see the workout before starting it. */}
           {chosenVariant !== "RECOVERY" && previewOpen && (
             <div id="train-preview">
-            {suggestedSummary.bodyAreas && <p className="meta">{sentenceCase(suggestedSummary.bodyAreas)}</p>}
-            <ol className="train-prescription train-prescription--preview" aria-label="Today's exercises">
-              {suggestedExercises.map((exercise, index) => (
-                <li key={exercise.exerciseId}>
-                  <span className="train-prescription-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  <span>{exercise.name}</span>
-                  <span className="meta">{exercise.sets} × {exercise.repRangeLow}–{exercise.repRangeHigh}</span>
-                </li>
-              ))}
-            </ol>
+              {suggestedSummary.bodyAreas && <p className="meta">{sentenceCase(suggestedSummary.bodyAreas)}</p>}
+              <ol className="train-prescription train-prescription--preview" aria-label="Today's exercises">
+                {suggestedExercises.map((exercise, index) => (
+                  <li key={exercise.exerciseId}>
+                    <span className="train-prescription-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    <span>{exercise.name}</span>
+                    <span className="meta">{exercise.sets} × {exercise.repRangeLow}–{exercise.repRangeHigh}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
           <button className={`${sequenceNeedsReview ? "btn-secondary" : "btn-primary"} train-start`} disabled={busy || sequenceNeedsReview} aria-label={startLabel} onClick={() => void handleStart()}>
@@ -1799,28 +1799,28 @@ export function TrainScreen({
           <button type="button" className="btn-secondary train-options__toggle" aria-expanded={optionsOpen} aria-controls="train-options-list"
             onClick={() => setOptionsOpen((open) => !open)}>OPTIONS <span aria-hidden="true">›</span></button>
           <div id="train-options-list" hidden={!optionsOpen}>
-        <TrainList groups={[
-          { label: "PLAN", rows: [
-            { label: "Routines", detail: sequenceProgramme?.status === "READY" ? sequenceProgramme.members.map((m) => m.key).join(" → ") : null, onOpen: () => { rememberListRow(); setRoutinesOpen({ templateId: null }); } },
-            ...(!session ? [
-              { label: "This week", detail: weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
-              { label: "Variant and why", detail: chosenVariant, onOpen: () => setTrainPanel("VARIANT") },
-              ...(!workoutFinishedToday ? [{ label: "Planned work", detail: plannedWorkDeclaration === undefined ? null : plannedWorkDeclaration ? "Yes" : "No", onOpen: () => setTrainPanel("PLANNED") }] : []),
-              { label: "Draft my 3-day plan", onOpen: () => { rememberListRow(); setPlanDraftOpen(true); } },
-              ...(chosenVariant !== "RECOVERY" ? [{ label: "Walk through the first exercise", onOpen: () => { rememberListRow(); void openCalibrationPreview(); } }] : []),
-              ...(runInfo ? [{ label: "Running plan", detail: runInfo.detail, onOpen: () => { rememberListRow(); runningControl.current?.openPlan(); } }] : []),
-              { label: "Stretch routines", onOpen: () => setTrainPanel("STRETCH") },
-            ] : []),
-          ] },
-          { label: "LOOK BACK", rows: [
-            { label: "History", detail: lastStrengthSession ? `${templateLabel(lastStrengthSession.templateId, customTemplates)}${lastWorkoutDateLabel ? ` · ${lastWorkoutDateLabel}` : ""}` : null, onOpen: () => openTrainView("HISTORY") },
-            { label: "Records", detail: trainHome?.newestRecord ? `${trainHome.newestRecord.exerciseName} ${trainHome.newestRecord.record.weight} × ${trainHome.newestRecord.record.reps}` : null, onOpen: () => openTrainView("RECORDS") },
-            { label: "Progress", detail: currentWeek ? currentWeek.sets > 0 ? `${currentWeek.sets} strength sets this week` : "No strength sets this week" : null, onOpen: () => openTrainView("PROGRESS") },
-          ] },
-          { label: "LEARN", rows: [
-            { label: "Library", onOpen: () => { rememberListRow(); setLibraryOpen(true); } },
-          ] },
-        ]} />
+            <TrainList groups={[
+              { label: "PLAN", rows: [
+                { label: "Routines", detail: sequenceProgramme?.status === "READY" ? sequenceProgramme.members.map((m) => m.key).join(" → ") : null, onOpen: () => { rememberListRow(); setRoutinesOpen({ templateId: null }); } },
+                ...(!session ? [
+                  { label: "This week", detail: weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
+                  { label: "Variant and why", detail: chosenVariant, onOpen: () => setTrainPanel("VARIANT") },
+                  ...(!workoutFinishedToday ? [{ label: "Planned work", detail: plannedWorkDeclaration === undefined ? null : plannedWorkDeclaration ? "Yes" : "No", onOpen: () => setTrainPanel("PLANNED") }] : []),
+                  { label: "Draft my 3-day plan", onOpen: () => { rememberListRow(); setPlanDraftOpen(true); } },
+                  ...(chosenVariant !== "RECOVERY" ? [{ label: "Walk through the first exercise", onOpen: () => { rememberListRow(); void openCalibrationPreview(); } }] : []),
+                  ...(runInfo ? [{ label: "Running plan", detail: runInfo.detail, onOpen: () => { rememberListRow(); runningControl.current?.openPlan(); } }] : []),
+                  { label: "Stretch routines", onOpen: () => setTrainPanel("STRETCH") },
+                ] : []),
+              ] },
+              { label: "LOOK BACK", rows: [
+                { label: "History", detail: lastStrengthSession ? `${templateLabel(lastStrengthSession.templateId, customTemplates)}${lastWorkoutDateLabel ? ` · ${lastWorkoutDateLabel}` : ""}` : null, onOpen: () => openTrainView("HISTORY") },
+                { label: "Records", detail: trainHome?.newestRecord ? `${trainHome.newestRecord.exerciseName} ${trainHome.newestRecord.record.weight} × ${trainHome.newestRecord.record.reps}` : null, onOpen: () => openTrainView("RECORDS") },
+                { label: "Progress", detail: currentWeek ? currentWeek.sets > 0 ? `${currentWeek.sets} strength sets this week` : "No strength sets this week" : null, onOpen: () => openTrainView("PROGRESS") },
+              ] },
+              { label: "LEARN", rows: [
+                { label: "Library", onOpen: () => { rememberListRow(); setLibraryOpen(true); } },
+              ] },
+            ]} />
           </div>
         </div>
       )}
