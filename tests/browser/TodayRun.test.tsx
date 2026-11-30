@@ -23,7 +23,16 @@ it("on a Week B Wednesday night the band carries the run once; the hero's line r
   await cleanup();
   await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
   screen = await render(<App />);
+  // GRAYSON-TRAIN-LAYOUT-002 (#772): startup opens the workout in use; TRAIN's header is the approved one-line shift
+  // header, from the same saved schedule.
+  const workout = screen.getByRole("dialog", { name: "Workout" });
+  await expect.element(workout).toBeVisible();
+  await expect.poll(() => [...document.querySelectorAll(".train-shift-line")].map((el) => el.textContent)).toEqual(["ON SHIFTto 06:00, night 1 of 2"]);
+  // TODAY's hero line is back in full while the band steps aside.
+  await workout.getByRole("button", { name: "EXIT", exact: true }).click();
+  await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await expect.element(screen.getByText("scheduled: night 1 of 2 · next day off Fri", { exact: true })).toBeVisible();
+  expect([...document.querySelectorAll(".mode-header__run")].map((el) => el.textContent)).toEqual(["scheduled: night 1 of 2 · next day off Fri"]);
 });
 
 it("says nothing when he declared the scheduled night OFF", async () => {
