@@ -18,7 +18,7 @@ import { describeRestoreCheck } from "./restoreCheckCopy";
  * TODAY opens ("due on open"); renders nothing otherwise, so with the
  * setting off TODAY is unchanged.
  */
-export function BackupDueLine() {
+export function BackupDueLine({ onDriveBackedUp }: { onDriveBackedUp?: () => void } = {}) {
   const [prompt, setPrompt] = useState<BackupPrompt>(() => getBackupPrompt());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,6 +37,7 @@ export function BackupDueLine() {
   if (!prompt && !message) return null;
 
   function settleDrive(result: DriveBackupResult) {
+    if (result.kind === "OK") onDriveBackedUp?.();
     setPrompt(getBackupPrompt());
     setMessage(result.kind === "OK" ? "Backed up to Drive." : "message" in result ? result.message : null);
   }

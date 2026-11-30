@@ -3,10 +3,13 @@ import { db } from "../../src/persistence/db";
 import { applyAnyRestore } from "../../src/persistence/restore";
 import { startDay, logWater } from "../../src/application/commands";
 import {
+  AUTO_BACKUP_INTERVALS,
   checkBackupFile,
   compareTableCounts,
   decideBackupPrompt,
   getBackupPrompt,
+  getBackupStatus,
+  isDriveBackupStale,
   setAutoBackupPreferenceAndReset,
   snoozeBackupPrompt,
 } from "../../src/application/autoBackupQueries";
@@ -136,5 +139,34 @@ describe("restore check (read-only)", () => {
     const before = await countLiveRows();
     await expect(checkBackupFile(new File(["not json"], "x.json"))).rejects.toThrow(/INVALID_BACKUP_FILE/);
     expect(await countLiveRows()).toEqual(before);
+  });
+});
+
+describe("Drive stale warning", () => {
+  const drive = { on: true, folderId: "fake", lastSuccessAt: null, failure: null };
+
+  it("uses the editable interval plus one day, independently of attempts", () => {
+    for (const days of AUTO_BACKUP_INTERVALS) {
+      const lastSuccessAt = new Date(NOW - (days + 1) * DAY).toISOString();
+      for (const failure of [null, "PAUSED", "FAILED"] as const) {
+        const state = { ...drive, lastSuccessAt, failure };
+        expect(isDriveBackupStale(state, days, new Date(NOW - 60_000))).toBe(false);
+        expect(isDriveBackupStale(state, days, new Date(NOW))).toBe(true);
+      }
+    }
+    expect(isDriveBackupStale(drive, 1, new Date(NOW))).toBe(true);
+    expect(isDriveBackupStale({ ...drive, on: false }, 1, new Date(NOW))).toBe(false);
+  });
+
+  it("shows no success or a paused attempt without changing stale eligibility", () => {
+    const key = "beyond:driveBackupState";
+    try {
+      localStorage.setItem(key, JSON.stringify(drive));
+      expect(getBackupStatus(new Date(NOW)).driveWarning).toBe("No Drive backup yet.");
+      localStorage.setItem(key, JSON.stringify({ ...drive, failure: "PAUSED" }));
+      expect(getBackupStatus(new Date(NOW)).driveWarning).toBe("Drive backup paused.");
+      localStorage.setItem(key, JSON.stringify({ ...drive, failure: "FAILED", lastSuccessAt: new Date(NOW - 35 * DAY).toISOString() }));
+      expect(getBackupStatus(new Date(NOW)).driveWarning).toBe("Drive backup 35 days old.");
+    } finally { localStorage.removeItem(key); }
   });
 });

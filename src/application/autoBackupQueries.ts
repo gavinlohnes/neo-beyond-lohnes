@@ -60,6 +60,25 @@ export function isDriveBackupDue(state: DriveBackupState, now: Date): boolean {
   return new Date(state.lastSuccessAt) < mostRecentBoundaryAtOrBefore(now);
 }
 
+/** A successful phone export never counts toward the off-device copy. */
+export function isDriveBackupStale(state: DriveBackupState, everyDays: number, now: Date): boolean {
+  return state.on && (state.lastSuccessAt === null || now.getTime() - Date.parse(state.lastSuccessAt) >= (everyDays + 1) * DAY_MS);
+}
+
+export function getBackupStatus(now = new Date()) {
+  const drive = getDriveBackupState();
+  const daysSinceLastBackup = getDaysSinceLastBackup();
+  const stale = isDriveBackupStale(drive, getAutoBackupPreference().everyDays, now);
+  const days = drive.lastSuccessAt === null ? null : Math.max(0, Math.floor((now.getTime() - Date.parse(drive.lastSuccessAt)) / DAY_MS));
+  const driveWarning = !stale ? null : drive.failure === "PAUSED" ? "Drive backup paused."
+    : days === null ? "No Drive backup yet." : `Drive backup ${days} days old.`;
+  return { drive, stale, driveWarning, daysSinceLastBackup };
+}
+
+export function formatDriveBackupAt(at: string, withDate = false): string {
+  return new Date(at).toLocaleString(undefined, { ...(withDate ? { month: "short", day: "numeric" } : {}), hour: "numeric", minute: "2-digit", hour12: true });
+}
+
 /**
  * Pure: which line, if any, TODAY shows. Nothing unless the setting is on.
  * A backup never made counts as due. LATER hides the line until the snooze

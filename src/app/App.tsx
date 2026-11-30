@@ -812,6 +812,7 @@ function AppWorkspaces() {
                 else { openMore(destination === "JOURNAL" ? "JOURNAL" : destination === "WEEKLY" ? "WEEKLY" : "REVIEW"); if (destination === "DELTA") setCoachDeltaRequest((n) => n + 1); }
               }}
               onOpenSystems={() => { openMore("SYSTEMS"); }}
+              onOpenBackup={() => { openMore("MENU"); }}
               onOpenCave={(tab) => { openCave(tab); }}
               toolsRequest={toolsRequest}
               brief={<AlfredBrief recessed active={tab === "TODAY" && !alfredOpen} refreshKey={`${todayRefreshKey}|${workEndedKey}`} onOpen={() => setAlfredOpen(true)} />}
@@ -838,7 +839,7 @@ function AppWorkspaces() {
             historyDestination={healthHistory} onHistoryExit={() => setHealthHistoryOrigin(false)}
             onReturnToHealth={healthHistoryOrigin ? () => { setHealthHistoryOrigin(false); showTab("BODY"); } : undefined}
             onOpenCapture={openCapture} captureRequest={captureRequest} dailyRefreshKey={workEndedKey} onDailyContextChanged={() => setWorkEndedKey((key) => key + 1)} dailyBanners={<>
-                <BackupDueLine />
+                <BackupDueLine onDriveBackedUp={() => setTodayRefreshKey((k) => k + 1)} />
                 <NotesSweep refreshKey={workEndedKey} onSwept={() => setTodayRefreshKey((k) => k + 1)} />
                 <TimeCapsuleOpened />
                 <ReportReadyLine />

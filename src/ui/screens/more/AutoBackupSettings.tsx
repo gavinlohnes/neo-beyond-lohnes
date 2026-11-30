@@ -18,7 +18,7 @@ import { getDriveBackupState } from "../../../application/driveBackup/driveBacku
  * destination (Drive, Files, a file share) is picked. CHECK A BACKUP runs
  * the restore check on demand; TODAY also asks for it once a month.
  */
-export function AutoBackupSettings() {
+export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {}) {
   const [preference, setPreference] = useState<AutoBackupPreference>(() => getAutoBackupPreference());
   const [driveOn, setDriveOn] = useState(() => getDriveBackupState().on);
   const [checkMessage, setCheckMessage] = useState<string | null>(null);
@@ -28,6 +28,7 @@ export function AutoBackupSettings() {
   function save(next: AutoBackupPreference) {
     setAutoBackupPreferenceAndReset(next);
     setPreference(next);
+    onChanged?.();
   }
 
   async function handleCheck(file: File | undefined) {
@@ -72,6 +73,12 @@ export function AutoBackupSettings() {
           </select>
         )}
       </div>
+      {driveOn && <label className="field" style={{ marginTop: 12 }}>
+        Show stale Drive backup warning after
+        <select className="input" value={preference.everyDays} onChange={(e) => save({ ...preference, everyDays: Number(e.target.value) })}>
+          {AUTO_BACKUP_INTERVALS.map((days) => <option key={days} value={days}>{days + 1} days</option>)}
+        </select>
+      </label>}
       <p className="meta" style={{ marginTop: 12, marginBottom: 8 }}>
         Check a backup file reads back correctly. Nothing on this device changes.
       </p>
@@ -90,7 +97,7 @@ export function AutoBackupSettings() {
           {checkMessage}
         </p>
       )}
-      <DriveBackupSettings onChanged={() => { setPreference(getAutoBackupPreference()); setDriveOn(getDriveBackupState().on); }} />
+      <DriveBackupSettings onChanged={() => { setPreference(getAutoBackupPreference()); setDriveOn(getDriveBackupState().on); onChanged?.(); }} />
     </div>
   );
 }

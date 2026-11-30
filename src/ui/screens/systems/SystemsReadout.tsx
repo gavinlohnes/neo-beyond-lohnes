@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { getSystemsReadout, SESSIONS_WINDOW_DAYS, type SystemsReadout as Readout } from "../../../application/systemsReadoutQueries";
 import { getCustomTemplates } from "../../../application/customTemplateQueries";
 import { getModePin } from "../../../application/modePinQueries";
-import { getBackupPrompt } from "../../../application/autoBackupQueries";
+import { formatDriveBackupAt, getBackupPrompt, getBackupStatus } from "../../../application/autoBackupQueries";
 import { Signal } from "../../components/Signal";
 import type { InsightMetric } from "../../../application/bodyInsightsQueries";
 import type { WorkoutTemplateId } from "../../../domain/workout/types";
@@ -50,7 +50,7 @@ export function SystemsReadout({ active, refreshKey = 0, onOpenMetric, onOpenCav
   onOpenCave?: ((vital: CaveVitalId) => void) | undefined;
 }) {
   const online = useOnline();
-  const [state, setState] = useState<{ readout: Readout; mode: ShiftClockPhase | null; pinned: boolean; templates: CustomWorkoutTemplate[]; now: Date; backupDue: boolean } | null>(null);
+  const [state, setState] = useState<{ readout: Readout; mode: ShiftClockPhase | null; pinned: boolean; templates: CustomWorkoutTemplate[]; now: Date; backupDue: boolean; backup: ReturnType<typeof getBackupStatus> } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sequence = useRef(0);
   const openCave = (id: CaveVitalId) => onOpenCave ? () => onOpenCave(id) : onOpenMetric;
@@ -62,7 +62,7 @@ export function SystemsReadout({ active, refreshKey = 0, onOpenMetric, onOpenCav
       const [readout, mode, templates] = await Promise.all([getSystemsReadout(now), readBootPhase(now), getCustomTemplates({ includeArchived: true })]);
       if (request !== sequence.current) return;
       const pinned = !!readout.day && getModePin(readout.day.id, readout.day.startedAt, now) !== null;
-      setState({ readout, mode, pinned, templates, now, backupDue: getBackupPrompt(now)?.kind === "BACKUP_DUE" });
+      setState({ readout, mode, pinned, templates, now, backupDue: getBackupPrompt(now)?.kind === "BACKUP_DUE", backup: getBackupStatus(now) });
       setError(null);
     } catch (e) {
       if (request !== sequence.current) return;
@@ -83,7 +83,11 @@ export function SystemsReadout({ active, refreshKey = 0, onOpenMetric, onOpenCav
       {error && <p className="meta meta--error" role="alert">{error}</p>}
       {!state && !error && <p className="meta" role="status">Reading…</p>}
       {state && (() => {
-        const { readout: r, now } = state;
+        const { readout: r, now, backup } = state;
+        const backupWarning = backup.stale || state.backupDue;
+        const backupValue = backup.drive.on
+          ? backup.drive.lastSuccessAt ? formatDriveBackupAt(backup.drive.lastSuccessAt, true) : "None yet"
+          : describeBackupAge(r.daysSinceLastBackup);
         const noDay = "No day started";
         return <>
           <Group title="BODY">
@@ -117,8 +121,8 @@ export function SystemsReadout({ active, refreshKey = 0, onOpenMetric, onOpenCav
           <SuitSystems />
           <Group title="DEVICE">
             <Reading label="Connection" value={online ? "Online" : <Signal data-signal="offline">Offline</Signal>} tone={online ? undefined : "warn"} detail={online ? "" : "Offline. Logging still saves on this phone."} />
-            <Reading label="Last backup" value={state.backupDue ? <Signal data-signal="backup">{describeBackupAge(r.daysSinceLastBackup)}</Signal> : describeBackupAge(r.daysSinceLastBackup)}
-              tone={state.backupDue ? "warn" : undefined} detail={state.backupDue ? "Backup due. Export or share one from MORE." : "Export or share a backup from MORE."} />
+            <Reading label="Last backup" value={backupWarning ? <Signal data-signal="backup">{backupValue}</Signal> : backupValue}
+              tone={backupWarning ? "warn" : undefined} detail={backup.drive.on ? backup.driveWarning ?? "Google Drive." : state.backupDue ? "Backup due. Export or share one from MORE." : "Export or share a backup from MORE."} />
             <Reading label="Records" value="On this phone" detail="No account. Nothing leaves unless you share a backup." />
             <AiCheck />
           </Group>
