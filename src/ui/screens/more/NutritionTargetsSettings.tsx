@@ -9,6 +9,7 @@ import type { NutritionTargets } from "../../../domain/common/types";
 import { getNutritionTargets, getTwoWeekDayTargetProjection } from "../../../application/nutritionTargetQueries";
 import { saveNutritionTargets } from "../../../application/nutritionTargetCommands";
 import { readFitsNowOn, writeFitsNowOn } from "../../../application/fitsNowQueries";
+import { FoodLookupSettingsCard } from "./FoodLookupSettings";
 import { saveProteinHeadsUpSettings } from "../../../application/proteinPatternQueries";
 import { DEFAULT_PROTEIN_HEADSUP } from "../../../engine/proteinPattern";
 import { averageDayTargets, balancedOffAdjustment } from "../../../engine/dayTarget";
@@ -275,6 +276,8 @@ export function NutritionTargetsSettings() {
           <input type="checkbox" checked={fitsNowOn} onChange={(e) => { writeFitsNowOn(e.target.checked); setFitsNowOn(e.target.checked); }} />
           Show Fits now: your saved meals that fit what's left of today
         </label>
+        {/* GRAYSON-MEAL-LOOKUP-001: where Delta and the free helper look foods up. */}
+        <FoodLookupSettingsCard />
         <fieldset style={{ border: "1px solid var(--border-subtle)", padding: 12 }}>
           <legend className="tool-label">TARGETS BY KIND OF DAY</legend>
           <label className="meta" style={{ display: "flex", gap: 10, alignItems: "center" }}>

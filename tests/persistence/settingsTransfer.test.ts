@@ -197,7 +197,7 @@ describe("C8.1 settings travel with the backup", () => {
       // GRAYSON-LIGHTER-NIGHT-001: NOT TONIGHT and what each part's UNDO needs, one lived day's state (like LATER).
       "beyond.lighterNight.day.": "one lived day's state",
     };
-    const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:find-food", "beyond:hidden-features",
+    const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
       "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved"]);
     const files: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(p)) files.push(p); } };

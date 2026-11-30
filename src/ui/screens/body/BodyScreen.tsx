@@ -138,6 +138,7 @@ import {
   SAVED_MEALS_EMPTY,
 } from "./nutritionCopy";
 import { describeError, NO_CHANGES_MESSAGE } from "../../errorMessage";
+import { entrySourceLabel } from "../../../application/mealSourceCopy";
 
 /** A just-logged entry: UNDO for the first UNDO_WINDOW_MS (voids it), then CORRECT. */
 type Confirmation = { message: string; headEventId: string; dayId: string } | null;
@@ -1794,6 +1795,7 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
                         <span className="meta" style={{ display: "block" }}>
                           {new Date(entry.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
                           {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                          {entrySourceLabel(entry.source) ? ` · ${entrySourceLabel(entry.source)}` : ""}
                         </span>
                       </span>
                       <svg

@@ -20,6 +20,9 @@ import { heldNotes, helperSummary, planAct, pauseWindow, resumeWindow, runImmedi
 import type { ProposalSource } from "../../application/alfred/alfredTools";
 import type { ProposalContext } from "../../application/alfred/contextActions";
 import type { AlfredProposal } from "../../application/alfred/alfredActions";
+import { MealCardExtras } from "./MealCardExtras";
+import { lookupFood, readFoodLookupSettings } from "../../application/foodLookup";
+import { cardFromMatch } from "../../application/alfred/mealLookupCards";
 import "./alfred.css";
 
 /**
@@ -309,6 +312,31 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
   }
 
   // CARD-UNDO-001: a saved log card can be taken back once, with the same void the LOG sheet's UNDO uses.
+  /**
+   * GRAYSON-MEAL-LOOKUP-001 default 6: FIND "x" FREE looks it up inline (saved meals, USDA, Open Food Facts) and shows
+   * the top match as a card, with no Alfred call and no cost; the full search sheet stays one tap away (SEARCH ALL
+   * FOODS). With inline lookup off in FOOD LOOKUP, it opens the search sheet as before.
+   */
+  async function findFree(turnIndex: number, food: string) {
+    if (!readFoodLookupSettings().helperInline) { findFood(food); return; }
+    if (busy || working.current) return;
+    working.current = true; setBusy(true); setError(null);
+    try {
+      const found = await lookupFood(food);
+      const top = found.matches[0];
+      if (!top) { setTurns((all) => all.map((t, i) => i !== turnIndex ? t : { ...t, notice: `No match for “${food}”. SEARCH ALL FOODS, or ask Alfred to estimate it.` })); return; }
+      const ctx = await buildPlanningContext(included);
+      const context = { recordVersion: ctx.recordVersion, personalVersion: ctx.personalVersion, actionVersion: ctx.actionVersion, taskVersions: ctx.taskVersions, routineVersions: ctx.routineVersions };
+      const card = { id: `find-${Date.now()}`, proposal: cardFromMatch(top, { name: food, amountGuessed: true }) as AlfredProposal, state: "pending" as const };
+      setTurns((all) => all.map((t, i) => i !== turnIndex ? t : { ...t, context: t.context ?? context, foods: t.foods!.filter((f) => f !== food), proposals: [...(t.proposals ?? []), card] }));
+    } catch {
+      setError("The food lookup couldn't finish. Nothing changed. Try again, or SEARCH ALL FOODS.");
+    } finally { working.current = false; setBusy(false); }
+  }
+  /** GRAYSON-MEAL-LOOKUP-001: a pending card fixed in place (amount, another match, an estimate's lines). */
+  function updateCard(turnIndex: number, id: string, proposal: AlfredProposal) {
+    setTurns((all) => all.map((t, i) => i !== turnIndex || !t.proposals ? t : { ...t, proposals: t.proposals.map((c) => c.id === id && c.state === "pending" ? { ...c, proposal } : c) }));
+  }
   async function undoCard(turnIndex: number, id: string) {
     const card = turns[turnIndex]?.proposals?.find((p) => p.id === id);
     if (!card?.undo || card.state !== "saved" || working.current) return;
@@ -400,13 +428,20 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
           {t.text && <AlfredText text={t.text} sources={t.sources} onSource={setSelectedSource} />}
           {t.notice && <p className="meta">{t.notice}</p>}
           {t.foods && <div className="alfred-card__row alfred-find">
-            {t.foods.map((f) => <button key={f} type="button" className="btn-secondary" disabled={busy || !navigator.onLine} onClick={() => findFood(f)}>FIND “{f}” FREE</button>)}
+            {t.foods.map((f) => <button key={f} type="button" className="btn-secondary" disabled={busy || !navigator.onLine} onClick={() => void findFree(i, f)}>FIND “{f}” FREE</button>)}
+            {readFoodLookupSettings().helperInline && (() => {
+              const looked = [...(t.proposals ?? [])].reverse().find((c) => c.proposal.kind === "log_meal" && c.id.startsWith("find-"));
+              const q = t.foods[0] ?? (looked?.proposal.kind === "log_meal" ? looked.proposal.name : undefined);
+              return q ? <button type="button" className="btn-secondary" disabled={busy || !navigator.onLine} onClick={() => findFood(q)}>SEARCH ALL FOODS</button> : null;
+            })()}
             {t.estimate && key && <button type="button" className="btn-secondary" disabled={busy || capReached()} onClick={() => void sendToAlfred(t.estimate!, "everyday")}>ASK ALFRED TO ESTIMATE</button>}
           </div>}
           {t.proposals?.map((p) => <div key={p.id} className="alfred-card" role="group" aria-label={describeProposal(p.proposal)}>
             <p>{describeProposal(p.proposal)}</p>
             {p.state === "pending" && describeProposalNote(p.proposal) && <p className="meta">{describeProposalNote(p.proposal)}</p>}
             {p.state === "pending" && p.held && <p className="meta">{p.held}</p>}
+            {p.state === "pending" && p.proposal.kind === "log_meal" && (p.proposal.per || p.proposal.items?.length || p.proposal.source) && <MealCardExtras proposal={p.proposal} busy={busy}
+              onChange={(next) => updateCard(i, p.id, next)} />}
             {p.state === "pending" && p.proposal.kind === "add_reminder" && p.proposal.due_date && p.proposal.when_note && <ReminderAlertLine dueAt={p.proposal.due_date} remindAt={p.proposal.when_note} title={p.proposal.title} />}
             {["remember", "person_date", "home_item"].includes(p.proposal.kind) && <p className="meta">Personal facts are available to Alfred by default. Corrections keep history. Stop using removes them from active context; it does not erase them. New exports require this build or newer.</p>}
             {p.state === "pending" ? <div className="alfred-card__row">

@@ -28,7 +28,10 @@ import { confirmFix, describeFix, resolveFix, hhmm, placeTime } from "./fixEntri
 import { matchOne } from "../helper/freeHelper";
 import { CLOCK_HHMM } from "../../persistence/intentValidation";
 import { db } from "../../persistence/db";
-import type { AlfredProposal, ConfirmResult } from "./alfredActions";
+import type { AlfredProposal, ConfirmResult, MealLine } from "./alfredActions";
+import { fillMealFromRecord, perOf, sumLines, totalsAt } from "./mealLookupCards";
+import { amountText, findMatch, readFoodLookupSettings } from "../foodLookup";
+import { describeSourceLine } from "../mealSourceCopy";
 import type { ProposalContext } from "./contextActions";
 
 /**
@@ -59,7 +62,7 @@ export interface ActionSpec<K extends Kind> {
   /** SHIFT-CORRECT-001: a second line shown on the card before SAVE (what it can't take back), if any. */
   note?: (p: ProposalOf<K>) => string | undefined;
   /** OPEN for a card that only opens a screen; SAVE otherwise. */
-  label?: "OPEN" | "SAVE";
+  label?: "OPEN" | "SAVE" | "LOG";
   /**
    * ALFRED-ACT-001 (Gavin, 2026-11-15, 04:26 CT: "Yes, low-risk logging runs immediately with undo"): whether a clear
    * command runs at once with a 10-second UNDO, or waits for SAVE on a card. Every kind states it; only the low-risk
@@ -98,6 +101,7 @@ const hm = (minutes: number) => `${Math.floor(minutes / 60)}h ${String(minutes %
 const at = (p: { at?: string | undefined }) => (p.at ? ` · at ${hhmm(p.at)}` : "");
 /** ALFRED-ACT-001: a log he gave a time for keeps its card (BEYOND placed the time in the lived day; he checks it). */
 const timed = (p: { at?: string | undefined; time?: string | undefined }) => (p.at || p.time ? "a time was given" : undefined);
+const round1 = (v: number) => Math.round(v * 10) / 10;
 const within = (v: number, lo: number, hi: number) => (Number.isFinite(v) && v >= lo && v <= hi ? undefined : "an unusual amount");
 
 /** RELATIONSHIPS-001 fix: anchor Alfred's bare RRULE on its due date (or today) so repeats don't drift. */
@@ -138,32 +142,75 @@ const describeMetric = (metric: "water" | "sleep" | "weight", v: number) => (met
 export const REGISTRY: Registry = {
   log_meal: {
     autonomy: "immediate-undo",
-    tool: { description: "Propose logging food the operator says he ate. Use saved_meal_id when it matches one of his saved meals; otherwise give your best macro estimate and say it is an estimate. Give time only when he said when he ate it.",
-      input_schema: obj(["name", "calories", "protein_g"], { saved_meal_id: s("id from SAVED MEALS when it matches"), name: s("what he ate"), calories: n("kcal for the amount eaten"), protein_g: n("grams of protein"), carbs_g: n("grams of carbs"), fat_g: n("grams of fat"), servings: n("servings of the saved meal, default 1"), time: TIME }) },
-    parse: (i) => { const nm = str(i.name), kcal = num(i.calories), p = num(i.protein_g); return nm && kcal !== undefined && p !== undefined ? { kind: "log_meal", name: nm, calories: kcal, protein_g: p, carbs_g: num(i.carbs_g), fat_g: num(i.fat_g), saved_meal_id: str(i.saved_meal_id), servings: num(i.servings), time: str(i.time) } : null; },
-    resolve: placeAt,
+    // GRAYSON-MEAL-LOOKUP-001 (L1): food that isn't a saved meal is looked up first (food_lookup) and logged by its
+    // source and id; BEYOND fills the numbers from the record (default 2). Delta's own estimate only when nothing
+    // matches, with one line per food and the amount it assumed (default 10).
+    tool: { description: "Propose logging food the operator says he ate. Use saved_meal_id when it matches one of his SAVED MEALS. For any other food, call food_lookup first and pass the chosen match's source and source_id with servings (how many of its serving he ate; set amount_guessed when he didn't say an amount); BEYOND fills the numbers from the record, so give none. Only when food_lookup finds nothing, give your own estimate with source \"estimate\" and items: one line per food with the amount you assumed, and when a food is usually cooked in fat and he didn't say how, a separate cooking-fat line (\"Cooking oil · 1 tbsp\", cooking_fat true) he can remove. Give time only when he said when he ate it.",
+      input_schema: obj(["name"], {
+        saved_meal_id: s("id from SAVED MEALS when it matches"), name: s("what he ate, in his words"),
+        source: { type: "string", enum: ["usda", "off", "saved", "estimate"], description: "where the numbers come from: a food_lookup match's source, or estimate" },
+        source_id: s("the food_lookup match's source_id"), servings: n("servings of the saved meal or of the match's serving, default 1"),
+        amount_guessed: { type: "boolean", description: "true when he didn't say how much and you chose the amount" },
+        calories: n("kcal for the amount eaten (estimate only)"), protein_g: n("grams of protein (estimate only)"), carbs_g: n("grams of carbs (estimate only)"), fat_g: n("grams of fat (estimate only)"),
+        items: { type: "array", description: "estimate only: one line per food you counted", items: { type: "object", additionalProperties: false, required: ["name", "amount", "calories", "protein_g", "carbs_g", "fat_g"], properties: {
+          name: s("the food"), amount: s("the amount you assumed, e.g. \"6 oz\""), calories: n("kcal"), protein_g: n("g protein"), carbs_g: n("g carbs"), fat_g: n("g fat"),
+          assumed: { type: "boolean", description: "true when you assumed the amount" }, cooking_fat: { type: "boolean", description: "true for a cooking-fat line you added" } } } },
+        time: TIME }) },
+    parse: (i) => {
+      const nm = str(i.name);
+      if (!nm) return null;
+      const source = i.source === "usda" || i.source === "off" || i.source === "saved" || i.source === "estimate" ? i.source : undefined;
+      const items = Array.isArray(i.items) ? i.items.flatMap((raw): MealLine[] => {
+        const l = (raw && typeof raw === "object" ? raw : {}) as Input;
+        const name = str(l.name), amount = str(l.amount) ?? "", kcal = num(l.calories);
+        return name && kcal !== undefined ? [{ name, amount, calories: kcal, protein_g: num(l.protein_g) ?? 0, carbs_g: num(l.carbs_g) ?? 0, fat_g: num(l.fat_g) ?? 0,
+          ...(l.assumed === true ? { assumed: true } : {}), ...(l.cooking_fat === true ? { cooking_fat: true } : {}) }] : [];
+      }).slice(0, 12) : [];
+      const lookedUp = (source === "usda" || source === "off") && !!str(i.source_id);
+      const kcal = num(i.calories), p = num(i.protein_g);
+      if (!lookedUp && !str(i.saved_meal_id) && !items.length && (kcal === undefined || p === undefined)) return null;
+      return { kind: "log_meal", name: nm, calories: kcal ?? 0, protein_g: p ?? 0, carbs_g: num(i.carbs_g), fat_g: num(i.fat_g), saved_meal_id: str(i.saved_meal_id), servings: num(i.servings), time: str(i.time),
+        ...(source ? { source } : {}), ...(str(i.source_id) ? { source_id: str(i.source_id) } : {}), ...(i.amount_guessed === true ? { amount_guessed: true } : {}), ...(items.length ? { items } : {}) };
+    },
+    resolve: async (p, now) => {
+      const placed = await placeAt(p, now);
+      return typeof placed === "string" ? placed : fillMealFromRecord(placed);
+    },
     // ALFRED-ACT-001: at once only for one of his saved meals (its numbers are his own; 0.25 to 3 servings). Alfred's
     // estimate keeps its card, so he sees the guess before it counts; so does a new food with typed numbers, which keeps
-    // SAVE + REMEMBER MEAL on offer.
+    // SAVE + REMEMBER MEAL on offer. GRAYSON-MEAL-LOOKUP-001 default 5: a looked-up food stays a card until LOG,
+    // unless FOOD LOOKUP's "log looked-up foods at once" is on.
     clear: async (p, source) => {
       if (timed(p)) return timed(p);
       if (p.remember) return "it also keeps a saved meal";
+      if (p.source === "usda" || p.source === "off") return readFoodLookupSettings().logAtOnce ? within(p.servings ?? 1, 0.25, 3) : "a looked-up food (LOG to count it)";
       if (!p.saved_meal_id) return source === "alfred" ? "the macros are Alfred's estimate" : "a new food (SAVE + REMEMBER MEAL is offered)";
       const meal = (await getSavedMeals()).find((m) => m.id === p.saved_meal_id);
       if (!meal) return "no saved meal matches";
       return within(p.servings ?? 1, 0.25, 3);
     },
-    describe: (p) => `Log ${p.name}${p.servings && p.servings !== 1 ? ` × ${p.servings}` : ""} · ${Math.round(p.calories)} kcal · ${Math.round(p.protein_g)} g protein${at(p)}`,
+    describe: (p) => `Log ${p.name}${p.servings && p.servings !== 1 && !p.source_id ? ` × ${p.servings}` : ""} · ${Math.round(p.calories)} kcal · ${Math.round(p.protein_g)} g protein${at(p)}`,
+    // Default 3: the source line under the meal.
+    note: (p) => p.source ? describeSourceLine(p.source, { recordName: p.source_name, amount: p.serving ? amountText(p.serving, p.servings ?? 1) : undefined, amountGuessed: p.amount_guessed, usual: p.usual }) : undefined,
     confirm: async (p) => {
       const day = await ensureActiveDay();
       if (p.saved_meal_id) {
         try { return { undo: { kind: "meal", dayId: day.id, eventId: (await logMeal(day.id, p.saved_meal_id, p.servings ?? 1, p.at)).eventId } }; } catch { /* unknown id: log as given */ }
       }
+      // Default 2: a looked-up food's numbers are refilled from its record at confirm, at the card's amount.
+      const record = (p.source === "usda" || p.source === "off") && p.source_id ? await findMatch(p.source, p.source_id) : null;
+      if ((p.source === "usda" || p.source === "off") && !record) throw new Error("CHANGED_SINCE_CARD: that food's record isn't available any more. Look it up again");
+      const fromRecord = record ? totalsAt(perOf(record), p.servings ?? 1) : null;
+      const totals = fromRecord ?? (p.items?.length ? sumLines(p.items) : null);
+      const numbers = { calories: Math.round(totals?.calories ?? p.calories), proteinG: round1(totals?.protein_g ?? p.protein_g), carbsG: round1(totals?.carbs_g ?? p.carbs_g ?? 0), fatG: round1(totals?.fat_g ?? p.fat_g ?? 0),
+        ...(fromRecord?.fiber_g !== undefined ? { fiberG: fromRecord.fiber_g } : {}), ...(fromRecord?.sodium_mg !== undefined ? { sodiumMg: fromRecord.sodium_mg } : {}) };
       if (p.remember) {
-        const kept = await createSavedMeal({ name: p.name.slice(0, 80), calories: Math.round(p.calories), proteinG: Math.round(p.protein_g), carbsG: Math.round(p.carbs_g ?? 0), fatG: Math.round(p.fat_g ?? 0) });
+        // Default 11: kept as his own meal, these are his numbers from now on ("saved").
+        const kept = await createSavedMeal({ name: p.name.slice(0, 80), ...numbers });
         return { undo: { kind: "meal", dayId: day.id, eventId: (await logMeal(day.id, kept.id, 1, p.at)).eventId } };
       }
-      return { undo: { kind: "meal", dayId: day.id, eventId: (await logManualMeal(day.id, { name: p.name, calories: Math.round(p.calories), proteinG: Math.round(p.protein_g), carbsG: Math.round(p.carbs_g ?? 0), fatG: Math.round(p.fat_g ?? 0) }, false, p.at)).eventId } };
+      const source = p.source === "usda" || p.source === "off" ? p.source : "estimate";
+      return { undo: { kind: "meal", dayId: day.id, eventId: (await logManualMeal(day.id, { name: p.name, ...numbers, source, ...(record ? { sourceId: record.sourceId } : {}) }, false, p.at)).eventId } };
     },
   },
   log_water: {
@@ -578,17 +625,18 @@ export const REGISTRY: Registry = {
   },
   fix_entry: {
     autonomy: "confirm",
-    tool: { description: "Propose fixing one meal, water or protein entry he logged in the current or previous lived day: move it to the time he really had it, correct its amount, or remove it. Call day_entries first for the entry's id. BEYOND checks the id and fills the card from the record; he confirms. Never use this to log something new.",
+    tool: { description: "Propose fixing one meal, water or protein entry he logged in the current or previous lived day: move it to the time he really had it, correct its amount (or rename a meal), or remove it. Call day_entries first for the entry's id. BEYOND checks the id and fills the card from the record; he confirms. Never use this to log something new.",
       input_schema: obj(["entry_id", "action"], {
         entry_id: s("the id from day_entries"), action: { type: "string", enum: ["move", "correct", "remove"] },
         time: s("move only: the new time as HH:MM, 24-hour (\"23:00\")"),
         calories: { type: "number", description: "correct, meal only" }, protein_g: { type: "number", description: "correct, meal only" },
         carbs_g: { type: "number", description: "correct, meal only" }, fat_g: { type: "number", description: "correct, meal only" },
-        oz: { type: "number", description: "correct, water only" }, grams: { type: "number", description: "correct, protein only" } }) },
+        oz: { type: "number", description: "correct, water only" }, grams: { type: "number", description: "correct, protein only" },
+        name: s("correct, meal only: the meal's new name (renaming never renames the saved meal it came from)") }) },
     parse: (i) => {
       const id = str(i.entry_id), action = i.action === "move" || i.action === "correct" || i.action === "remove" ? i.action : undefined;
       if (!id || !action) return null;
-      const values = { calories: num(i.calories), protein_g: num(i.protein_g), carbs_g: num(i.carbs_g), fat_g: num(i.fat_g), oz: num(i.oz), grams: num(i.grams) };
+      const values = { calories: num(i.calories), protein_g: num(i.protein_g), carbs_g: num(i.carbs_g), fat_g: num(i.fat_g), oz: num(i.oz), grams: num(i.grams), name: str(i.name) };
       return { kind: "fix_entry", action, entry_id: id, time: str(i.time), values: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)) };
     },
     // ALFRED-FIX-001: a fix is filled from the record before it can be a card; a wrong id or time goes back to Alfred.
@@ -737,7 +785,9 @@ export async function resolveProposal(p: AlfredProposal, now = new Date()): Prom
 export const describeKind = (p: AlfredProposal) => anySpec(p.kind).describe(p);
 export const confirmKind = (p: AlfredProposal) => anySpec(p.kind).confirm(p);
 export const guardKind = async (p: AlfredProposal, expected: ProposalContext) => { await anySpec(p.kind).guard?.(p, expected); };
-export const labelKind = (p: AlfredProposal) => anySpec(p.kind).label ?? "SAVE";
+export const labelKind = (p: AlfredProposal): "OPEN" | "SAVE" | "LOG" =>
+  // GRAYSON-MEAL-LOOKUP-001 default 5: a looked-up food or an estimate stays a card until he taps LOG.
+  p.kind === "log_meal" && (p.source === "usda" || p.source === "off" || p.source === "estimate") ? "LOG" : anySpec(p.kind).label ?? "SAVE";
 export const noteKind = (p: AlfredProposal) => anySpec(p.kind).note?.(p);
 export const autonomyOf = (kind: Kind): Autonomy => anySpec(kind).autonomy;
 /** ALFRED-ACT-001: undefined when this card may run at once; otherwise why it keeps its card. */

@@ -46,6 +46,9 @@ export async function createSavedMeal(input: SavedMealInput): Promise<SavedMeal>
     fatG: parsed.fatG,
     ...(parsed.fiberG !== undefined ? { fiberG: parsed.fiberG } : {}),
     ...(parsed.sodiumMg !== undefined ? { sodiumMg: parsed.sodiumMg } : {}),
+    // GRAYSON-MEAL-LOOKUP-001: a looked-up food he keeps remembers where its numbers came from.
+    ...(parsed.source !== undefined ? { source: parsed.source } : {}),
+    ...(parsed.sourceId !== undefined ? { sourceId: parsed.sourceId } : {}),
     createdAt: new Date().toISOString(),
   };
   await db.savedMeals.add(meal);
@@ -61,8 +64,11 @@ export async function updateSavedMeal(id: string, changes: SavedMealModifyInput)
   const parsed = savedMealModifyInputSchema.parse(changes);
   const existing = await db.savedMeals.get(id);
   if (!existing) throw notFound(id);
+  // GRAYSON-MEAL-LOOKUP-001 default 11: once he changes a kept food's numbers, they are his own ("saved").
+  const numbersChanged = (["calories", "proteinG", "carbsG", "fatG"] as const).some((k) => parsed[k] !== undefined && parsed[k] !== existing[k]);
+  const { source: _source, sourceId: _sourceId, ...own } = existing;
   const updated: SavedMeal = {
-    ...existing,
+    ...(numbersChanged ? own : existing),
     ...(parsed.name !== undefined ? { name: parsed.name } : {}),
     ...(parsed.calories !== undefined ? { calories: parsed.calories } : {}),
     ...(parsed.proteinG !== undefined ? { proteinG: parsed.proteinG } : {}),
@@ -146,6 +152,10 @@ export async function logMeal(beyondDayId: string, savedMealId: string, servings
       // NUTRIENTS-001: carried only when the saved meal has them (absent is "not recorded", never 0).
       ...(meal.fiberG !== undefined ? { fiberG: scaled(meal.fiberG, servings) } : {}),
       ...(meal.sodiumMg !== undefined ? { sodiumMg: Math.round(meal.sodiumMg * servings) } : {}),
+      // GRAYSON-MEAL-LOOKUP-001 default 7: where these numbers came from. A food kept from a lookup (MEAL's recent
+      // foods) still carries its USDA or Open Food Facts source; one he made or edited himself is "saved" (default 11).
+      source: meal.source ?? ("saved" as const),
+      ...(meal.source && meal.sourceId ? { sourceId: meal.sourceId } : {}),
     };
     const eventId = await logEvent(
       beyondDayId,
@@ -200,7 +210,7 @@ export async function logMealsAgain(beyondDayId: string, savedMealIds: readonly 
 export async function correctMealLog(
   beyondDayId: string,
   targetEventId: string,
-  newValues: { calories: number; proteinG: number; carbsG: number; fatG: number },
+  newValues: { calories: number; proteinG: number; carbsG: number; fatG: number; name?: string | undefined },
 ): Promise<void> {
   const events = await db.events.where("beyondDayId").equals(beyondDayId).toArray();
   const corrections = events.filter(
@@ -223,11 +233,18 @@ export async function correctMealLog(
     target.type === "MEAL_LOGGED"
       ? (target.payload as MealLoggedPayload)
       : (target.payload as MealLogCorrectedPayload);
+  // GRAYSON-MEAL-LOOKUP-001 default 12: a rename is a correction too. The name in force is the newest correction's
+  // name, else the logged one; a correction without a name keeps it.
+  const newName = newValues.name?.trim();
+  if (newValues.name !== undefined && !newName) throw new Error("MEAL_NAME_REQUIRED: give the meal a name.");
+  const currentName = effectiveMealName(events, target);
+  const renames = newName !== undefined && newName !== currentName;
   if (
     currentValues.calories === newValues.calories &&
     currentValues.proteinG === newValues.proteinG &&
     currentValues.carbsG === newValues.carbsG &&
-    currentValues.fatG === newValues.fatG
+    currentValues.fatG === newValues.fatG &&
+    !renames
   ) {
     throw new Error("NO_OP_CORRECTION: new values match the current effective values — no event created.");
   }
@@ -241,11 +258,27 @@ export async function correctMealLog(
   await logEvent(
     beyondDayId,
     "MEAL_LOG_CORRECTED",
-    { commandId: correlationId, originalEventId, supersedesEventId: targetEventId, ...newValues },
+    {
+      commandId: correlationId, originalEventId, supersedesEventId: targetEventId,
+      calories: newValues.calories, proteinG: newValues.proteinG, carbsG: newValues.carbsG, fatG: newValues.fatG,
+      ...(renames ? { name: newName.slice(0, 80) } : {}),
+    },
     "USER",
     correlationId,
     targetEventId,
   );
+}
+
+/** The name a meal chain shows at `head`: the newest correction up to it that renamed it, else the logged name. */
+function effectiveMealName(dayEvents: readonly DomainEvent[], head: DomainEvent): string {
+  let current: DomainEvent | undefined = head;
+  while (current) {
+    if (current.type === "MEAL_LOGGED") return (current.payload as MealLoggedPayload).name;
+    const payload = current.payload as MealLogCorrectedPayload;
+    if (payload.name) return payload.name;
+    current = dayEvents.find((e) => e.id === payload.supersedesEventId);
+  }
+  return "";
 }
 
 function isVoided(dayEvents: readonly DomainEvent[], mealEventId: string): boolean {

@@ -6,10 +6,11 @@ import { undoLastSet } from "../trainCommands";
 import type { HabitAnswer } from "../../domain/habits";
 import type { RoutineMoment } from "../../domain/routines";
 import type { MemoryTopic } from "../../domain/alfred/types";
-import type { UrgeTrigger } from "../../domain/common/types";
+import type { MealSource, UrgeTrigger } from "../../domain/common/types";
 import type { RepeatUnit } from "../homeCommands";
 import { getDays, searchRecords } from "./alfredSearch";
 import { describeRecentEntries, type FixProposal } from "./fixEntries";
+import { describeFoodLookup } from "./mealLookupCards";
 import { confirmKind, describeKind, labelKind, noteKind, parseTool, REGISTRY_TOOLS } from "./alfredTools";
 
 /**
@@ -20,9 +21,24 @@ import { confirmKind, describeKind, labelKind, noteKind, parseTool, REGISTRY_TOO
  */
 /** ALFRED-TOOLS-001: when it happened. `time` is what Alfred asked ("03:10"); BEYOND places it in the lived day as `at`. */
 type Timed = { time?: string | undefined; at?: string | undefined };
+/** GRAYSON-MEAL-LOOKUP-001: one serving's numbers, as BEYOND read them from the record. */
+export type MealPer = { calories: number; protein_g: number; carbs_g: number; fat_g: number; fiber_g?: number | undefined; sodium_mg?: number | undefined };
+/** Default 4: another match from the same lookup, offered as OTHER MATCHES. */
+export type MealMatchOption = { source: "saved" | "usda" | "off"; source_id: string; name: string; serving: string; per: MealPer };
+/** Default 10: one food Delta counted in an estimate, with the amount it assumed; the card adds them up. */
+export type MealLine = { name: string; amount: string; calories: number; protein_g: number; carbs_g: number; fat_g: number; assumed?: boolean | undefined; cooking_fat?: boolean | undefined };
+/**
+ * GRAYSON-MEAL-LOOKUP-001 (L1): a meal card's lookup. `source` says where the numbers came from; for a looked-up food
+ * BEYOND fills `per` from the record and the totals are `per` × `servings` (default 2). An estimate may list `items`.
+ */
+export type MealLookupFields = {
+  source?: MealSource | undefined; source_id?: string | undefined; source_name?: string | undefined; serving?: string | undefined;
+  per?: MealPer | undefined; amount_guessed?: boolean | undefined; usual?: boolean | undefined;
+  others?: MealMatchOption[] | undefined; items?: MealLine[] | undefined; fiber_g?: number | undefined; sodium_mg?: number | undefined;
+};
 export type ShiftFixAction = "move_start" | "move_end" | "reopen" | "remove_start";
 export type AlfredProposal =
-  | { kind: "log_meal"; saved_meal_id?: string | undefined; name: string; calories: number; protein_g: number; carbs_g?: number | undefined; fat_g?: number | undefined; servings?: number | undefined; /** FREE-HELPER-002: also keep it as a saved meal, so next time it logs free. */ remember?: boolean | undefined } & Timed
+  | { kind: "log_meal"; saved_meal_id?: string | undefined; name: string; calories: number; protein_g: number; carbs_g?: number | undefined; fat_g?: number | undefined; servings?: number | undefined; /** FREE-HELPER-002: also keep it as a saved meal, so next time it logs free. */ remember?: boolean | undefined } & MealLookupFields & Timed
   | { kind: "log_water"; oz: number } & Timed
   // ALFRED-TOOLS-001: protein on its own.
   | { kind: "log_protein"; grams: number } & Timed
@@ -114,6 +130,9 @@ export const ALFRED_READ_TOOLS: Anthropic.Beta.BetaTool[] = [
     input_schema: { type: "object", additionalProperties: false, required: ["query"], properties: { query: s("one or two words that would appear in the record, e.g. \"CPAP\", \"bench\", \"pizza\"") } } },
   { name: "day_entries", description: "List his meal, water and protein entries in the current and previous lived day, each with its id, time and amount. Use before fix_entry.",
     input_schema: { type: "object", additionalProperties: false, properties: {} } },
+  // GRAYSON-MEAL-LOOKUP-001 slice B: real numbers before a guess (saved meals, USDA, Open Food Facts).
+  { name: "food_lookup", description: "Look a food up before logging it: his saved meals first, then USDA FoodData Central, then Open Food Facts. Returns up to three matches with per-serving numbers, the serving, source and source_id. Call it once per food he names that isn't one of his SAVED MEALS (\"the usual\" or \"my usual breakfast\" finds the saved meal he logs most at this time of day), then log a match with log_meal.",
+    input_schema: { type: "object", additionalProperties: false, required: ["query"], properties: { query: s("the food as he named it, e.g. \"eggs\", \"Kodiak power cup\", \"my usual breakfast\""), amount: s("the amount he said, if any, e.g. \"2 large\"") } } },
   { name: "get_days", description: "Read his lived days between two dates (YYYY-MM-DD, inclusive): work, sleep, food, water, check-in, workouts, urges, clean days. Use for weekly reviews and to compare periods (\"did this work for me?\"); compare numbers only as they appear.",
     input_schema: { type: "object", additionalProperties: false, required: ["from", "to"], properties: { from: s("YYYY-MM-DD"), to: s("YYYY-MM-DD") } } },
 ];
@@ -124,6 +143,7 @@ export async function runReadTool(name: string, input: unknown, includePersonal 
   const date = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
   if (name === "search_records") return typeof i.query === "string" ? searchRecords(i.query, 30, includePersonal) : "Give a word to search for.";
   if (name === "day_entries") return describeRecentEntries();
+  if (name === "food_lookup") return typeof i.query === "string" ? describeFoodLookup(i.query, typeof i.amount === "string" ? i.amount : undefined) : "Give the food to look up.";
   if (name === "get_days") { const from = date(i.from), to = date(i.to); return from && to ? getDays(from, to) : "Give from and to as YYYY-MM-DD."; }
   return null;
 }

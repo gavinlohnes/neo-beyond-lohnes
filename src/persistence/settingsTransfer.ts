@@ -40,6 +40,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond:weightTrendPreference": "Weight trend",
   "beyond:whatMovesPreference": "What moves your numbers",
   "beyond.fitsNow.v1": "Fits now",
+  // GRAYSON-MEAL-LOOKUP-001: the FOOD LOOKUP card (order, branded foods, log at once, the usual, inline lookup).
+  "beyond.foodLookup.v1": "Food lookup",
   // GRAYSON-HOME-STRETCH-001: TRAIN's stretch suggestion, on or off, and its windows.
   "beyond.stretchSuggest.v1": "Stretch suggestion",
   // GRAYSON-LIGHTER-NIGHT-001: the lighter-last-night card and its three parts (each night's choices stay on the phone).

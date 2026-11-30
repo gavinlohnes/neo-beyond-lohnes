@@ -24,6 +24,9 @@ const savedMealInputFields = {
   // NUTRIENTS-001: optional; absent means not recorded (older meals and foods without them), never 0.
   fiberG: z.number().min(0, "Fiber must be zero or more").optional(),
   sodiumMg: z.number().min(0, "Sodium must be zero or more").optional(),
+  // GRAYSON-MEAL-LOOKUP-001: where the numbers came from, and the record's id (FDC id or barcode) when there is one.
+  source: z.enum(["saved", "usda", "off", "label", "estimate"]).optional(),
+  sourceId: z.string().trim().min(1).max(64).optional(),
 };
 
 /** Input to createSavedMeal. id/createdAt/archivedAt are assigned by the command, not the caller. */
@@ -51,6 +54,8 @@ export const savedMealSchema = z.object({
   fatG: savedMealInputFields.fatG,
   fiberG: savedMealInputFields.fiberG,
   sodiumMg: savedMealInputFields.sodiumMg,
+  source: savedMealInputFields.source,
+  sourceId: savedMealInputFields.sourceId,
   createdAt: z.string(),
   archivedAt: z.string().optional(),
 });

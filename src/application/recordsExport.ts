@@ -55,12 +55,15 @@ export async function getRecordsExport(area: ExportArea, now = Date.now()): Prom
     header = ["lived_day", "time", "weight", "unit", "source"];
     rows = (await getBodyweightHistoryWithSources()).map((w) => [w.beyondDayId ? livedOf.get(w.beyondDayId) ?? ymd(w.recordedAt) : ymd(w.recordedAt), clock(w.recordedAt), w.weightLbs, "lb", "you"]);
   } else if (area === "meals") {
-    header = ["lived_day", "time", "name", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "sodium_mg", "source"];
+    // GRAYSON-MEAL-LOOKUP-001 default 7: `source` stays who entered it; `numbers_from` is where the numbers came from
+    // (saved, usda, off, label, estimate; blank on older logs) and `record_id` the FDC id or barcode. `edited` marks a
+    // corrected or renamed entry; `name` is the name in force.
+    header = ["lived_day", "time", "name", "calories", "protein_g", "carbs_g", "fat_g", "fiber_g", "sodium_mg", "source", "numbers_from", "record_id", "edited"];
     rows = [];
     for (const day of sorted) {
       const lived = ymd(day.livedDayStart);
       for (const m of [...(await getMealEntries(day.beyondDayId))].sort((a, b) => a.at.localeCompare(b.at))) {
-        rows.push([lived, clock(m.at), m.name, Math.round(m.effectiveCalories), round1(m.effectiveProteinG), round1(m.effectiveCarbsG), round1(m.effectiveFatG), m.fiberG, m.sodiumMg, "you"]);
+        rows.push([lived, clock(m.at), m.name, Math.round(m.effectiveCalories), round1(m.effectiveProteinG), round1(m.effectiveCarbsG), round1(m.effectiveFatG), m.fiberG, m.sodiumMg, "you", m.source, m.sourceId, m.correctionCount > 0 ? "yes" : ""]);
       }
     }
   } else if (area === "workouts") {

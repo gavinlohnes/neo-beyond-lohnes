@@ -140,7 +140,7 @@ function toSearchResult(raw: RawFood): FoodSearchResult | null {
  * `fetchImpl` exists only so tests can inject a fake without touching the
  * real network.
  */
-export async function searchFoods(query: string, options?: { fetchImpl?: typeof fetch }): Promise<FoodSearchResult[]> {
+export async function searchFoods(query: string, options?: { fetchImpl?: typeof fetch; branded?: boolean }): Promise<FoodSearchResult[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
   const doFetch = options?.fetchImpl ?? fetch;
@@ -153,7 +153,8 @@ export async function searchFoods(query: string, options?: { fetchImpl?: typeof 
     const response = await doFetch(url.toString(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: trimmed, pageSize: 10, dataType: USDA_SEARCH_DATA_TYPES }),
+      // GRAYSON-MEAL-LOOKUP-001: FOOD LOOKUP can leave USDA's branded foods out.
+      body: JSON.stringify({ query: trimmed, pageSize: 10, dataType: options?.branded === false ? USDA_SEARCH_DATA_TYPES.filter((t) => t !== "Branded") : USDA_SEARCH_DATA_TYPES }),
     });
     if (!response.ok) return [];
     const data = (await response.json()) as RawSearchResponse;

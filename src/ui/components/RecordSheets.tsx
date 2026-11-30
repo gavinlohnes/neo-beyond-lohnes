@@ -29,6 +29,7 @@ import { getFoodDiary, type FoodDiary } from "../../application/foodDiaryQueries
 import { LogEntrySheet, type LogEntryTarget } from "./LogEntrySheet";
 import { searchFoods, type FoodSearchResult } from "../../application/foodLookupQueries";
 import { lookupBarcode } from "../../application/barcodeLookup";
+import { entrySourceLabel, OFF_COMMUNITY_LINE } from "../../application/mealSourceCopy";
 import { BarcodeScanner } from "./BarcodeScanner";
 import { useDayRolloverRefresh } from "../hooks/useDayRolloverRefresh";
 import { useSessionDraft } from "../sessionDrafts";
@@ -48,7 +49,7 @@ function ReceiptItem({ receipt, dismiss }: { receipt: Receipt; dismiss: () => vo
 type MealForm = { name: string; calories: string; proteinG: string; carbsG: string; fatG: string };
 const EMPTY: MealForm = { name: "", calories: "", proteinG: "", carbsG: "", fatG: "" };
 /** FOOD-001: a food from the USDA search or an Open Food Facts barcode, before it is logged. */
-type FoundFood = FoodSearchResult & { source: "USDA" | "OFF" };
+type FoundFood = FoodSearchResult & { source: "USDA" | "OFF"; /** GRAYSON-MEAL-LOOKUP-001: the barcode as a string (leading zeros kept). */ code?: string };
 const SOURCE_CREDIT = { USDA: "Food data: USDA FoodData Central.", OFF: "Product data © Open Food Facts contributors (ODbL)." } as const;
 /** "100 g" → 100: a per-weight food is logged by grams, anything else by servings. */
 const gramsOf = (serving: string) => { const m = /^(\d+(?:\.\d+)?)\s*g$/i.exec(serving.trim()); return m ? Number(m[1]) : null; };
@@ -64,7 +65,7 @@ function parse(form: MealForm) {
 
 /** The shell owns one stable modal. Drafts live here, never in persistent storage. */
 export function RecordSheets({ mealRequest, correctionRequest, target, open, close, onSaved, onBusy, onHistory, onWorkout, onNotes, onAlfred }: {
-  mealRequest?: { id?: string; query?: string; key: number } | null;
+  mealRequest?: { id?: string; query?: string; form?: { name: string; calories: number; proteinG: number; carbsG: number; fatG: number }; key: number } | null;
   correctionRequest?: RecordCorrectionRequest | null;
   target: RecordSheetTarget | null; open: (target: RecordSheetTarget) => void; close: () => void;
   onSaved: () => void; onBusy: (busy: boolean) => void; onHistory: (metric: "water" | "protein") => void; onWorkout: () => void; onNotes: () => void;
@@ -218,6 +219,8 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
     appliedMeal.current = mealRequest.key;
     // FREE-HELPER-002: "find this food free" from Alfred's sheet runs the same SEARCH ALL FOODS.
     if (mealRequest.query) { setPage("list"); setQuery(mealRequest.query); void searchAllFoods(mealRequest.query); return; }
+    // GRAYSON-MEAL-LOOKUP-001 default 4: a Delta card's EDIT opens NEW MEAL with the card's numbers.
+    if (mealRequest.form) { const f = mealRequest.form; setForm({ name: f.name, calories: String(f.calories), proteinG: String(f.proteinG), carbsG: String(f.carbsG), fatG: String(f.fatG) }); setPage("new"); return; }
     if (mealRequest.id && meals.some((meal) => meal.id === mealRequest.id)) { setMealId(mealRequest.id); setServings(1); setPage("portion"); }
     else setError("That saved meal is unavailable. Choose another meal or retry.");
   }, [target, mealRequest, readState, meals]);
@@ -245,7 +248,7 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
   async function readBarcode(code: string) {
     setScanNote("Looking it up…");
     const found = await lookupBarcode(code);
-    if (found) { setScanNote(null); chooseFood({ ...found, source: "OFF" }); }
+    if (found) { setScanNote(null); chooseFood({ ...found, source: "OFF", code: code.replace(/\D/g, "") }); }
     else setScanNote("Not found in Open Food Facts. Search by name, or add it with NEW MEAL.");
   }
   /** Servings of the food's own serving that this amount is: grams ÷ base grams, or the number itself. */
@@ -257,7 +260,9 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
     const name = `${found.description}${found.brandOwner ? ` (${found.brandOwner})` : ""} · ${found.servingDescription}`;
     const input = { name, calories: round1(found.calories), proteinG: round1(found.proteinG), carbsG: round1(found.carbsG), fatG: round1(found.fatG),
       // NUTRIENTS-001: kept when the database gives them, so the log carries them, scaled by the amount.
-      ...(found.fiberG !== undefined ? { fiberG: round1(found.fiberG) } : {}), ...(found.sodiumMg !== undefined ? { sodiumMg: Math.round(found.sodiumMg) } : {}) };
+      ...(found.fiberG !== undefined ? { fiberG: round1(found.fiberG) } : {}), ...(found.sodiumMg !== undefined ? { sodiumMg: Math.round(found.sodiumMg) } : {}),
+      // GRAYSON-MEAL-LOOKUP-001 default 7: the kept food remembers where its numbers came from, so its logs say so.
+      source: found.source === "USDA" ? "usda" as const : "off" as const, sourceId: found.source === "USDA" ? String(found.fdcId) : found.code ?? String(found.fdcId) };
     const existing = meals.find((m) => m.name === input.name && m.calories === input.calories && m.proteinG === input.proteinG);
     const meal = existing ?? await createSavedMeal(input);
     const result = await logMeal(day.id, meal.id, servingsOfFood, day.at); resetWhen();
@@ -364,6 +369,8 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
           <label className="field">{gramsOf(food.servingDescription) !== null ? "Amount (g)" : "Servings"}<input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label={gramsOf(food.servingDescription) !== null ? "Amount in grams" : "Number of servings"} value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
           {foodAmountOk ? <p>{Math.round(food.calories * foodServings)} kcal · {round1(food.proteinG * foodServings)} g protein</p> : <p role="alert">Enter an amount above 0.</p>}
           <button type="button" className="btn-primary" disabled={busy || !foodAmountOk} onClick={() => void commit(() => logFood(food, foodServings))}>LOG</button>
+          {/* GRAYSON-MEAL-LOOKUP-001 default 11: Open Food Facts is community data. */}
+          {food.source === "OFF" && <p className="meta" data-off-community>Open Food Facts · {OFF_COMMUNITY_LINE}</p>}
           <p className="meta">{SOURCE_CREDIT[food.source]}</p>
         </>}
         {page === "portion" && selected && <>
@@ -474,7 +481,8 @@ function FoodDiaryHeader({ diary, onEdit }: { diary: FoodDiary; onEdit?: ((rootE
       <summary>TODAY'S FOOD ({diary.entries.length})</summary>
       {/* TIMELINE-EDIT-001: a row opens its fixes (change time, amount, remove). */}
       <ol>{diary.entries.map((e, i) => {
-        const text = <><span className="food-diary__time">{clockOf(e.at)}</span> {e.name} · {round1(e.proteinG)} g{e.calories !== null ? ` · ${Math.round(e.calories)} kcal` : ""}</>;
+        const from = [entrySourceLabel(e.source), e.edited ? "edited" : null].filter(Boolean).join(" · ");
+        const text = <><span className="food-diary__time">{clockOf(e.at)}</span> {e.name} · {round1(e.proteinG)} g{e.calories !== null ? ` · ${Math.round(e.calories)} kcal` : ""}{from && <span className="meta food-diary__source"> · {from}</span>}</>;
         return <li key={`${e.at}-${i}`}>{onEdit ? <button type="button" className="food-diary__row" aria-label={`Edit ${e.name} at ${clockOf(e.at)}`} onClick={() => onEdit(e.rootEventId)}>{text}<span className="food-diary__edit" aria-hidden="true">EDIT ›</span></button> : text}</li>;
       })}</ol>
     </details>}
