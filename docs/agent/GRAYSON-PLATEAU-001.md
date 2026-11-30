@@ -21,9 +21,10 @@
   and record the exact start SHA in each PR.
 - **Builder:** Claude Code, Delta-track chat ("Project Grayson codex notes"). Branches `claude/grayson-plateau-001a`
   then `claude/grayson-plateau-001b`. **Reviewer:** a fresh-context reviewer, not the builder. One builder at a time.
-- **Order:** row **L6** of Launch 1.1 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L5 merges. Two PRs:
-  **L6a** = Part 1, **L6b** = Part 2 after L6a merges. L6a reuses the usual-day median that L5 exports from
-  `engine/monthlyReview.ts`.
+- **Order:** two rows in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md). **L6a** = Part 1, right after L0 and before
+  L1 (Gavin, 2026-11-30 01:25 CT, "Yes" to moving it up so it lands near block start Dec 7). **L6b** = Part 2, after
+  L5 merges. L6a exports the usual-day median from `engine/monthlyReview.ts` (no behaviour change there); L5
+  (GRAYSON-COMEBACK-001) then reuses that export instead of adding its own.
 - **Keep clear of TRAIN UI:** read lift data only through `engine/stall.ts` and `application/trainingBlock.ts`. Touch
   nothing under `src/ui/screens/train/` or `src/domain/workout/`.
 
@@ -116,7 +117,8 @@ Most of the machinery is built. This brief connects and deepens it; it replaces 
   - Not enough (under **5 of 7**, counting a day marked "Not fully logged" as not logged, or 2 or more short days
     he hasn't answered): "Food is logged on 4 of the last 7 days, so the burn estimate is working from less. Fill in
     or mark the short days and it firms up." with **SHOW THE DAYS** (the existing short-days row).
-- Short days use L5's exported usual-day median and `SHORT_DAY_SHARE`; reuse, don't copy. 5 of 7 is **my default, no
+- Short days use the usual-day median (exported here from `engine/monthlyReview.ts`) and `SHORT_DAY_SHARE`; reuse,
+  don't copy. 5 of 7 is **my default, no
   source**.
 
 ### Part 1 settings
@@ -238,6 +240,7 @@ The calorie floor stays his existing setting. Maintenance week: not built, and n
 - `src/application/weightTrend.ts`, `persistence/weightTrendPreference.ts`: window choices, water line setting, read
   of old values.
 - `src/engine/waterExplainer.ts` (new, pure): band and first reason.
+- `src/engine/monthlyReview.ts`: export the usual-day median (no behaviour change).
 - `src/application/weeklyQueries.ts` + `ui/screens/weekly/`: the logging line.
 - `ui/screens/body/WeightTrend.tsx`, BODY's weigh-in list: explainer, DOESN'T COUNT, tags.
 - `ui/screens/history/historyCopy.ts`: the event's History line.
@@ -266,7 +269,7 @@ step goals; any TRAIN screen change; Dexie version or new table; Health Bridge.
 
 ## REUSE / OWN / BUILD FROM SCRATCH
 - **REUSE:** the trend smoothing, burn estimate and calorie proposal; the `FOOD_DAY_PARTIAL_SET` event pattern for the
-  weigh-in mark; `dailySwing`, `weighInTiming`, `kindsOf`, L5's usual-day median and `SHORT_DAY_SHARE`; `stall.ts`
+  weigh-in mark; `dailySwing`, `weighInTiming`, `kindsOf`, the monthly review's usual-day median and `SHORT_DAY_SHARE`; `stall.ts`
   histories and `strengthReview.ts`'s estimated max; personal-baseline step windows; the `proteinHeadsUp` settings
   precedent; `saveNutritionTargets` with UNDO; the block review's suggestion list. Patterns from MacroFactor, RP Diet
   Coach, Carbon and Libra (Round 6 research).
