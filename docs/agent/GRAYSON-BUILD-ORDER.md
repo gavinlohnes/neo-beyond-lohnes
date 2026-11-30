@@ -18,6 +18,7 @@ A fresh-context reviewer on every PR; Gavin merges every PROTECTED row.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
+| L0 | One backup button that goes to Drive; a stale Drive backup shows on TODAY | [GRAYSON-BACKUP-FIX-001](GRAYSON-BACKUP-FIX-001.md) (Gavin, 2026-11-30: "Write the backup brief") | Claude Code, the chat that finished X8 | X8 (Delta fix) merged; a TODAY change | PROTECTED |
 | L1 | Delta logs meals from real numbers | [GRAYSON-MEAL-LOOKUP-001](GRAYSON-MEAL-LOOKUP-001.md), slices B and C (slice A is A1 in 1.0) | Delta-track ("Project Grayson codex notes") | X5 merged | PROTECTED |
 | L2 | Rest alert with the phone locked | [GRAYSON-REST-ALERT-001](GRAYSON-REST-ALERT-001.md) | TRAIN builder ("Project GRAYSON TRAIN builder") | L1 merged; the only Health Bridge change open | PROTECTED |
 | L3 | Photo of a nutrition label fills a food | [GRAYSON-LABEL-SCAN-001](GRAYSON-LABEL-SCAN-001.md) | Delta-track ("Project Grayson codex notes") | L2 merged; uses L1's source field; Dexie v30 | PROTECTED |
