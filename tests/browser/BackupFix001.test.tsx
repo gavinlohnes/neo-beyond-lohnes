@@ -64,7 +64,13 @@ it("gets to a fresh Drive backup in two taps even after a phone file was saved t
   expect(stale.element().getAttribute("data-signal")).toBe("backup-line");
   const signal = stale.element().closest("button")!;
   await verifyPanel(signal);
-  if (shots) { await page.viewport(360, 800); await page.screenshot({ path: `${shots}/360-today-stale.png` }); await page.viewport(320, 800); }
+  if (shots) {
+    await page.viewport(360, 800);
+    stale.element().scrollIntoView({ block: "center", behavior: "instant" });
+    await expect.poll(() => stale.element().getBoundingClientRect().bottom).toBeLessThan(700);
+    await page.screenshot({ path: `${shots}/360-today-stale.png`, element: signal.closest("section")! });
+    await page.viewport(320, 800);
+  }
   await stale.click();
   await view.getByRole("button", { name: "Back up to Drive", exact: true }).click();
   const caption = view.getByText("Backed up to Drive · 8:42 PM.", { exact: true });
@@ -124,7 +130,7 @@ it("changes the stale threshold with the existing interval setting while Drive i
   await expect.element(card.getByRole("button", { name: "Back up now", exact: true })).toBeVisible();
   await view.getByRole("navigation", { name: "MORE areas" }).getByRole("button", { name: "Backup & recovery" }).click();
   await view.getByText("Automatic backups & file check", { exact: true }).click();
-  await view.getByLabelText("Show stale Drive backup warning after").selectOptions("3");
+  await view.getByRole("combobox", { name: "Show stale Drive backup warning after" }).selectOptions("3");
   await expect.element(card.getByRole("button", { name: "Back up now", exact: true })).not.toBeInTheDocument();
   await expect.element(view.getByText("On, once a day to Google Drive.", { exact: true })).toBeVisible();
 });

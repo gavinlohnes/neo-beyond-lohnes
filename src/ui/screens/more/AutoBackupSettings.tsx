@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   AUTO_BACKUP_INTERVALS,
   checkBackupFile,
@@ -24,6 +24,7 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
   const [checkMessage, setCheckMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const driveIntervalId = useId();
 
   function save(next: AutoBackupPreference) {
     setAutoBackupPreferenceAndReset(next);
@@ -73,12 +74,12 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
           </select>
         )}
       </div>
-      {driveOn && <label className="field" style={{ marginTop: 12 }}>
-        Show stale Drive backup warning after
-        <select className="input" value={preference.everyDays} onChange={(e) => save({ ...preference, everyDays: Number(e.target.value) })}>
+      {driveOn && <div className="field" style={{ marginTop: 12 }}>
+        <label htmlFor={driveIntervalId}>Show stale Drive backup warning after</label>
+        <select className="input" id={driveIntervalId} value={preference.everyDays} onChange={(e) => save({ ...preference, everyDays: Number(e.target.value) })}>
           {AUTO_BACKUP_INTERVALS.map((days) => <option key={days} value={days}>{days + 1} days</option>)}
         </select>
-      </label>}
+      </div>}
       <p className="meta" style={{ marginTop: 12, marginBottom: 8 }}>
         Check a backup file reads back correctly. Nothing on this device changes.
       </p>

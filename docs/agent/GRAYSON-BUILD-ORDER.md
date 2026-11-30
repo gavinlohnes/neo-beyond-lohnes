@@ -18,7 +18,6 @@ A fresh-context reviewer on every PR; Gavin merges every PROTECTED row.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
-| L0 | One backup button that goes to Drive; a stale Drive backup shows on TODAY | [GRAYSON-BACKUP-FIX-001](GRAYSON-BACKUP-FIX-001.md) (Gavin, 2026-11-30: "Write the backup brief") | Claude Code, the chat that finished X8 | X8 (Delta fix) merged; a TODAY change | PROTECTED |
 | L6a | A calm scale: trend window he sets, "doesn't count" on a weigh-in, a water line, after-sleep and shift tags, a logging check without blame, and the strength guardrail (a main lift falling 2 sessions while losing fast offers a slower pace, his yes first) | [GRAYSON-PLATEAU-001](GRAYSON-PLATEAU-001.md) Part 1 (Gavin, 2026-11-30: "Brief it as L6"; "Yes" to moving it up to right after L0, so it lands near block start Dec 7; "Do both" moved the strength guardrail here from L6b, section 5a) | Delta-track ("Project Grayson codex notes") | L0 merged; no TODAY, TRAIN UI or Health Bridge change | PROTECTED |
 | L9 | Fix old records: any past meal, water or protein log can be fixed, moved or removed; a whole workout can be removed or re-timed; a missed workout can be logged after the fact. All with UNDO | [GRAYSON-OLD-RECORDS-001](GRAYSON-OLD-RECORDS-001.md) (Gavin, 2026-11-30 02:09 CT: "Do both"). Three PRs: L9a meals (FEATURE), L9b remove and re-time a workout, L9c log a past workout | L9a Delta-track ("Project Grayson codex notes"); L9b and L9c TRAIN builder ("Project GRAYSON TRAIN builder") | L6a merged; L9b after L9a, L9c after L9b; no TODAY, Dexie or Health Bridge change | L9a FEATURE; L9b, L9c PROTECTED |
 | L1 | Delta logs meals from real numbers | [GRAYSON-MEAL-LOOKUP-001](GRAYSON-MEAL-LOOKUP-001.md), slices B and C (slice A is A1 in 1.0) | Delta-track ("Project Grayson codex notes") | X5 and L9 (all three PRs) merged; rebases on L9a's fix sheet | PROTECTED |
@@ -189,6 +188,8 @@ OPEN-LIBRARY-001 (2026-11-26). Then, for Launch 1.0, FLAKES-003 and LIGHTER-NIGH
 session gets a fresh-context reviewer, never the session that built it.
 
 ## Done
+
+- L0 · [GRAYSON-BACKUP-FIX-001](GRAYSON-BACKUP-FIX-001.md) · Drive backup action and stale-copy warning ([#788](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/788)).
 
 Built and merged on 2026-11-24: TRAIN-RUN-001 (#666), TRAIN-REST-001 (#668), CLOSE-GAPS-001 (#667), LOG-NUDGE-001
 (#664), WINDOW-ALERT-001 (#672), CHECKIN-EDIT-001 (#651), FIX-UNDO-001 slice 1 (#653), WEIGHT-TREND-001 (#652), TRAIN-HOWTO-001 (#681), master fix for REST-001's select (#682), TRAIN-EDIT-001 (#675), TRAIN-RUN-CUES-001 (#683),
