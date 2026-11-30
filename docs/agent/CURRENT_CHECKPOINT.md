@@ -1,4 +1,16 @@
-# Current state — after #699 (2026-11-24)
+# Current state — 2026-11-30 (Launch 1.1 queue)
+
+- **Builder:** Claude Code alone (Gavin, 2026-11-30: Codex is out; one builder). X6 shipped as #767; master's red Pages
+  build fixed (#777, #778); TRAIN shows HOME A/B/C (#780).
+- **Queue (Gavin, 2026-11-30), one at a time, each merged before the next:** L1 MEAL-LOOKUP slices B+C → L2 REST-ALERT
+  → L3 LABEL-SCAN → L4 SHIFT-PLAN (L4a, then L4b) → L5 COMEBACK. All PROTECTED: Gavin merges each.
+- **Now:** L1, branch `claude/grayson-meal-lookup-001`. Open Food Facts' name search couldn't be verified from this
+  environment (its hosts are blocked here); Gavin chose (2026-11-30) to build it as written with a safe fallback: any
+  failure, CORS included, reads as "no match". His phone check settles it ("Kodiak Power Cup" to Delta).
+- **Known flake on master:** `CommandCatalog` "resumes the existing active workout" races the workout opening at startup
+  (fixed on the closed #768 branch, not on master). Not caused by L1.
+
+# Earlier state — after #699 (2026-11-24)
 
 - **Master** includes, among much else:
   - Delta's learning lifecycle and weekly "What I think I'm learning" (C6.1 + C6.2, #639);
