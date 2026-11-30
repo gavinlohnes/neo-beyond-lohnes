@@ -1470,7 +1470,9 @@ export function TrainScreen({
   const previousRoutine = lastRoutine?.entry.templateId === chosenTemplate ? lastRoutine : null;
   const lastRoutineDays = previousRoutine ? Math.max(0, daysBetween(dayKey(new Date(previousRoutine.entry.startedAt)), dayKey(new Date()))) : null;
   const topSet = previousRoutine?.exercises.flatMap((exercise) => exercise.sets
-    .filter(isWorkingSet)
+    // isWorkingSet's own rule; a record set's setKind may be undefined, which exactOptionalPropertyTypes keeps apart
+    // from an absent key, so pass it only when present.
+    .filter((set) => isWorkingSet({ skipped: set.skipped, ...(set.setKind === undefined ? {} : { setKind: set.setKind }) }))
     .map((set) => ({ ...set, name: set.substitutedName ?? exercise.name })))
     .sort((a, b) => b.weight - a.weight || b.reps - a.reps || (b.durationSec ?? 0) - (a.durationSec ?? 0))[0];
 
