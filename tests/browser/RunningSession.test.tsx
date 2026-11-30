@@ -214,7 +214,9 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await screen.getByRole("button", { name: "Interval 2: 1 minute longer" }).click();
     await screen.getByRole("button", { name: "SAVE MY VERSION" }).click();
     await expect.element(screen.getByText(/Week 1, run 1 saved\./)).toBeVisible();
-    await screen.getByRole("button", { name: "Start week 1, run 1" }).click();
+    const start = screen.getByRole("button", { name: "Start week 1, run 1" });
+    await expect.element(start).toHaveClass("btn-primary");
+    await start.click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     advance(300);
     await expect.poll(kind).toBe("RUN");

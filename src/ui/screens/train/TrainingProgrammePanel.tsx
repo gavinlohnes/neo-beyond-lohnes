@@ -26,11 +26,12 @@ function RestorationDetail({ programme, templates }: { programme: TrainingProgra
   </>;
 }
 
-export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityForm, selectedForm, disabled = false, startDisabled = false, active = true, refreshKey = 0, now }: {
+export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityForm, selectedForm, explicitlyPicked, disabled = false, startDisabled = false, active = true, refreshKey = 0, now }: {
   onStart: (templateId: string, capacityForm?: SessionType, programmeContext?: WorkoutSession["programmeContext"]) => void;
   onProgrammeChanged?: () => void;
-  capacityForm: SessionType;
+  capacityForm: SessionType | null;
   selectedForm: SessionType;
+  explicitlyPicked: boolean;
   disabled?: boolean;
   startDisabled?: boolean;
   active?: boolean;
@@ -152,7 +153,11 @@ export function TrainingProgrammePanel({ onStart, onProgrammeChanged, capacityFo
             <span className="meta train-forms-line" data-forms={member.key}>FULL · {member.short ? `SHORT${member.short.issue ? ` (${member.short.issue.toLowerCase()})` : ""}` : "SHORT not set"} · MINIMUM · {member.home ? `HOME${member.home.issue ? ` (${member.home.issue.toLowerCase()})` : ""}` : "HOME not set"} · RECOVERY</span></span>
             <span className="meta">{member.issue ? member.issue.toLowerCase() : member.templateId === sequence.nextMember?.templateId ? "NEXT" : "READY"}</span></li>)}
         </ol>
-        <p className="meta">Today's check-in suggests {capacityForm}. You picked {selectedForm}. A → B → C picks the workout. You and your check-in pick how hard.</p>
+        <p className="meta">
+          {capacityForm ? `Today's check-in suggests ${capacityForm}.` : "Check in for a suggested session."}{" "}
+          {explicitlyPicked ? `You picked ${selectedForm}.` : `Start form: ${selectedForm}.`}{" "}
+          A → B → C picks the workout. You and your check-in pick how hard.
+        </p>
         <p className="meta"><b>WHY:</b> {sequence.why}</p>
         {sequence.nextMember?.short && !sequence.nextMember.issue && !sequence.nextMember.short.issue && data.revision.id && <button type="button" className="btn-primary train-launch" disabled={disabled || startDisabled || busy} onClick={() => onStart(sequence.nextMember!.short!.templateId, "STANDARD", { programmeRevisionId: data.revision.id!, memberKey: sequence.nextMember!.key, parentTemplateId: sequence.nextMember!.templateId, form: "SHORT" })}>START SHORT · {sequence.nextMember.key}</button>}
         {sequence.nextMember?.home && !sequence.nextMember.issue && !sequence.nextMember.home.issue && data.revision.id && <button type="button" className="btn-primary train-launch" disabled={disabled || startDisabled || busy} onClick={() => onStart(sequence.nextMember!.home!.templateId, "STANDARD", { programmeRevisionId: data.revision.id!, memberKey: sequence.nextMember!.key, parentTemplateId: sequence.nextMember!.templateId, form: "HOME" })}>START HOME · {sequence.nextMember.key}</button>}

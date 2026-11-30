@@ -47,10 +47,11 @@ describe("TrainScreen (real browser) — no active session", () => {
     // GRAYSON-TRAIN-LAYOUT-001: the default routine is picked in A · B · C; START is reachable.
     await expect.element(screen.getByRole("group", { name: "Routine" }).getByRole("button", { name: "Workout A" })).toHaveAttribute("aria-pressed", "true");
     await expect.element(screen.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
-    // FRICTION-001: sentence case, so a list reads "Chest, legs, and triceps", not "Chest, Legs, And Triceps".
-    const title = document.querySelector(".command-title")!;
-    expect(title.textContent).toMatch(/^[A-Z][^A-Z]*$/);
-    expect(getComputedStyle(title).textTransform).not.toBe("capitalize");
+    await expect.element(screen.getByRole("heading", { name: "Workout A", exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: /exercises · about .* min/ }).click();
+    const bodyAreas = document.querySelector("#train-preview > p")!;
+    expect(bodyAreas.textContent).toMatch(/^[A-Z][^A-Z]*$/);
+    expect(getComputedStyle(bodyAreas).textTransform).not.toBe("capitalize");
   });
 
   it("quick check-in clears the NO CHECK-IN banner", async () => {

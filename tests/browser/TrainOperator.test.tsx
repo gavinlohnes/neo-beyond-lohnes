@@ -75,7 +75,7 @@ describe("TRAIN-OPERATOR-001", () => {
     const before = await db.events.count();
     const list = screen.getByRole("list", { name: "Today's exercises" });
     expect(list.elements()).toHaveLength(0);
-    const counts = screen.getByRole("button", { name: /exercises.*sets/i });
+    const counts = screen.getByRole("button", { name: /exercises · about .* min/i });
     (counts.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(list.getByText("Machine Chest Press", { exact: true })).toBeVisible();

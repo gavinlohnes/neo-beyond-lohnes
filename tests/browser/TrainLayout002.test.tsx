@@ -16,7 +16,7 @@ import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { openTrainRow } from "./helpers/trainLayout";
 
 const shots = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
-const checkIn = { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 };
+const checkIn = { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 } as const;
 const date = (day: number, minute = 0) => new Date(2026, 8, day, 17, minute);
 const exercises = WORKOUT_TEMPLATES.A!.exercises.slice(0, 4).map((exercise) => ({ ...exercise, sets: 5, restSeconds: 90 }));
 const seedRoutines = () => createCustomTemplateSet(["Upper A", "Upper B", "Upper C"].map((name) => ({ name, exercises })));
@@ -54,9 +54,12 @@ it("fits a real sequence and the check-in and Options above the fold, estimates 
   for (const width of [320, 360, 412]) {
     await page.viewport(width, 740);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
-    expect((await axe.run(document.getElementById("workspace-TRAIN")!, { runOnly: ["wcag2a", "wcag2aa"] })).violations).toEqual([]);
+    expect((await axe.run(document.getElementById("workspace-TRAIN")!, { runOnly: ["wcag2a", "wcag2aa", "wcag21a"] })).violations).toEqual([]);
   }
   await page.viewport(360, 740);
+  await openTrainRow(screen, "Routines");
+  const programme = screen.getByRole("region", { name: "My programme" });
+  await expect.element(programme.getByText(/Check in for a suggested session.*Start form: STANDARD/)).toBeVisible();
   await cleanup();
   await submitCheckIn(day.id, checkIn);
   const checked = await render(<TrainScreen />);

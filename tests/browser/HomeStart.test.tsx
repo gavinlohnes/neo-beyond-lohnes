@@ -91,7 +91,7 @@ describe("HOME on TRAIN", () => {
     await screen.getByRole("button", { name: "USE THESE", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "START AT HOME · B", exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "Back to TRAIN" }).click();
-    await screen.getByRole("button", { name: "Workout Gym A", exact: true }).click();
+    await screen.getByRole("button", { name: "Workout A · Gym A", exact: true }).click();
     await screen.getByRole("button", { name: "Start at home", exact: true }).click();
     await expect.poll(() => db.workoutSessions.count()).toBe(1);
     const [started] = await db.workoutSessions.toArray();

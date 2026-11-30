@@ -1489,7 +1489,7 @@ export function TrainScreen({
     </details>
   );
   const programmePanel = (
-    <TrainingProgrammePanel active={active && trainView === "WORKOUT"} refreshKey={programmeRefreshKey} disabled={busy} startDisabled={!!session} capacityForm={capacityForm} selectedForm={chosenVariant} onProgrammeChanged={() => void refresh(true)} onStart={(templateId, requestedForm, programmeContext) => {
+    <TrainingProgrammePanel active={active && trainView === "WORKOUT"} refreshKey={programmeRefreshKey} disabled={busy} startDisabled={!!session} capacityForm={noCheckIn ? null : capacityForm} selectedForm={chosenVariant} explicitlyPicked={variantChosenRef.current} onProgrammeChanged={() => void refresh(true)} onStart={(templateId, requestedForm, programmeContext) => {
         const requested = requestedForm ?? chosenVariant;
         const variant = requestedForm ? requested : requested === "RECOVERY" ? "STANDARD" : requested;
         templateChosenRef.current = true; variantChosenRef.current = true;
@@ -1735,7 +1735,7 @@ export function TrainScreen({
             <div className="train-pick" role="group" aria-label="Routine">
               {pickOptions.map((t) => (
                 <button key={t} type="button" className="train-pick__opt" aria-pressed={chosenTemplate === t} disabled={busy}
-                  aria-label={`Workout ${templateLabel(t, customTemplates)}`}
+                  aria-label={`Workout ${sequenceKeys?.has(t) ? `${sequenceKeys.get(t)} · ` : ""}${templateLabel(t, customTemplates)}`}
                   onClick={() => { templateChosenRef.current = true; setChosenTemplate(t); setPreviewOpen(false); }}>
                   {pickLabel(t)}
                 </button>
