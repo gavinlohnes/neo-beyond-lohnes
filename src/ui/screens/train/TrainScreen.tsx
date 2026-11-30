@@ -1,3 +1,5 @@
+import { PresenceContext } from "../../presence";
+import { dayKey, daysBetween } from "../../../domain/workRecords";
 import { estimateWorkoutMinutes, plausibleWorkoutMinutes } from "../../../domain/workout/workoutTime";
 import { LockScreenSwitch, useLockScreenSets } from "./LockScreenSets";
 import type { PlannedSet } from "../../../application/lockScreenSets";
@@ -24,7 +26,7 @@ import { captureCommitFeedback, feedback } from "../../feel/feedback";
 import { useSessionDraft } from "../../sessionDrafts";
 import { MemoryPanel } from "../../components/MemoryPanel";
 import { askAlfred } from "../../components/AlfredSheet";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { haptic } from "../../feel/haptics";
 import { describeError } from "../../errorMessage";
 import { ConfirmIcon } from "../../icons/Icon";
@@ -41,7 +43,7 @@ import { describeDayContext } from "../../../application/dayContext";
 import { RecordsList } from "./RecordsList";
 import { TrainingHistory } from "./TrainingHistory";
 import { LiftHistoryControl } from "./LiftHistory";
-import { workoutVolumeLbs } from "../../../application/trainHistoryQueries";
+import { getLastRoutineSession, workoutVolumeLbs, type WorkoutSessionRecord } from "../../../application/trainHistoryQueries";
 import { rememberRestAdjustment, restSecondsFor, restStartSeconds } from "../../../application/restMemory";
 import { SetFixSheet, useSetFixUndo } from "./SetFixSheet";
 import { restEndBuzz, shouldBuzzRestEnd } from "../../feel/restEndBuzz";
@@ -1452,6 +1454,26 @@ export function TrainScreen({
   const lastWorkoutDateLabel = lastWorkoutDate?.toLocaleDateString("en-US",
     Date.now() - lastWorkoutDate.getTime() > 6 * 86_400_000 ? { month: "short", day: "numeric" } : { weekday: "short" });
   const selectedRoutineName = chosenTemplate ? sequenceKeys?.get(chosenTemplate) ?? templateLabel(chosenTemplate, customTemplates) : null;
+  const onShift = useContext(PresenceContext)?.presence?.mode === "ON SHIFT";
+  const [lastRoutine, setLastRoutine] = useState<WorkoutSessionRecord | null>(null);
+  useEffect(() => {
+    let current = true;
+    if (active && !session && chosenTemplate && chosenVariant !== "RECOVERY") {
+      void getLastRoutineSession(chosenTemplate).then(
+        (record) => { if (current) setLastRoutine(record); },
+        () => { if (current) setLastRoutine(null); },
+      );
+    }
+    return () => { current = false; };
+  }, [active, session, chosenTemplate, chosenVariant, trainHome]);
+
+  const previousRoutine = lastRoutine?.entry.templateId === chosenTemplate ? lastRoutine : null;
+  const lastRoutineDays = previousRoutine ? Math.max(0, daysBetween(dayKey(new Date(previousRoutine.entry.startedAt)), dayKey(new Date()))) : null;
+  const topSet = previousRoutine?.exercises.flatMap((exercise) => exercise.sets
+    .filter(isWorkingSet)
+    .map((set) => ({ ...set, name: set.substitutedName ?? exercise.name })))
+    .sort((a, b) => b.weight - a.weight || b.reps - a.reps || (b.durationSec ?? 0) - (a.durationSec ?? 0))[0];
+
   const currentWeek = trainHome?.weeks?.at(-1);
   const trainPanelOpen = Boolean(routinesOpen || libraryOpen || weekOpen || trainPanel || runPlanOpen);
   // TRAIN-003 (Performance Brief), folded into History: read only, derived from what TRAIN already records.
@@ -1523,7 +1545,7 @@ export function TrainScreen({
           tagline follows — TRAIN's identity is stable across sessions
           (unlike TODAY's own moment-to-moment Engine truth), so a fixed
           statement of what TRAIN is fits here without inventing data. */}
-      <OperatorHeader destination="train" headingRef={headingRef} focusable>BEYOND // TRAIN</OperatorHeader>
+      <OperatorHeader destination="train" headingRef={headingRef} focusable compactOnShift>BEYOND // TRAIN</OperatorHeader>
       {/* GRAYSON-TRAIN-LAYOUT-001 (amends TRAIN-HOME-001): the header, then ONE line, the date and day context. The
           purpose line goes; YOUR TRAINING. stays for screen readers; the eating-window line shows only while a window
           is active (TrainWindowLine renders nothing otherwise). */}
@@ -1532,7 +1554,7 @@ export function TrainScreen({
         : <section className="bf train-home" aria-labelledby="train-home-title">
             <h2 id="train-home-title" className="visually-hidden">YOUR TRAINING.</h2>
             <p className="train-home__day" data-train-day><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span>
-              {trainHome && (() => { const c = describeDayContext(trainHome.day, trainHome.schedule); return <span className="bf-bar__ctx"> · {c.text}{c.basis === "schedule" ? <em> · schedule</em> : null}</span>; })()}</p>
+              {trainHome && !onShift && (() => { const c = describeDayContext(trainHome.day, trainHome.schedule); return <span className="bf-bar__ctx"> · {c.text}{c.basis === "schedule" ? <em> · schedule</em> : null}</span>; })()}</p>
             {/* C4.4: read only after TRAIN's own day read has succeeded, so it never competes with it. */}
             {trainHome && <TrainWindowLine active={active} />}
           </section>)}
@@ -1748,8 +1770,20 @@ export function TrainScreen({
               onClick={() => void setNormalThisWeek().then(() => refresh(true)).catch((e) => setReadError(describeError(e, "That didn't save.")))}>NORMAL THIS WEEK</button>
           </p>}
           <h2 className="command-title train-start-title">
-            {chosenVariant === "RECOVERY" ? "Recovery session" : selectedRoutineName ? `Workout ${selectedRoutineName}` : "Workout"}
+            {chosenVariant === "RECOVERY" ? "Recovery session" : selectedRoutineName ? `Workout ${selectedRoutineName}${onShift ? ", after shift" : ""}` : "Workout"}
           </h2>
+          {chosenVariant !== "RECOVERY" && suggestedExercises.length > 0 && (
+            <p className="meta train-routine-line">{suggestedExercises.map((exercise) => exercise.name).join(", ")}</p>
+          )}
+          {chosenVariant !== "RECOVERY" && lastRoutineDays !== null && (
+            <p className="meta train-last-routine">
+              <span className="train-routine-line">
+                Last {selectedRoutineName}: {lastRoutineDays === 0 ? "today" : `${lastRoutineDays} day${lastRoutineDays === 1 ? "" : "s"} ago`}
+                {topSet && `, ${topSet.name}`}
+              </span>
+              {topSet && <span>{topSet.durationSec === undefined ? `${topSet.weight} x ${topSet.reps}` : `held ${formatHold(topSet.durationSec)}`}</span>}
+            </p>
+          )}
           {chosenVariant !== "RECOVERY" && (
             <button type="button" className="train-count" aria-expanded={previewOpen} aria-controls="train-preview" onClick={() => setPreviewOpen((v) => !v)}>
               <span><b className="bf-value">{suggestedExercises.length}</b> {suggestedExercises.length === 1 ? "exercise" : "exercises"}{estimatedMinutes !== null ? ` · about ${estimatedMinutes} min` : ""}{chosenVariant === "STANDARD" ? "" : ` · ${chosenVariant}`}</span>

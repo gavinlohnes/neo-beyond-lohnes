@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
+import { PresenceContext } from "../../src/ui/presence";
 import { App } from "../../src/app/App";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { createCustomTemplateSet } from "../../src/application/customTemplateCommands";
@@ -120,4 +121,39 @@ it("shows the date and keeps eleven sets in a one-minute session with unrecorded
   expect(await getPerformedSets(session.id)).toHaveLength(11);
   expect((await getTrainingHistory()).find((entry) => entry.id === session.id)?.durationMinutes).toBe(1);
   await shot("history");
+});
+
+it("shows only the picked routine's saved lift and presents one shift line", async () => {
+  const routines = await seedRoutines();
+  const ids = routines.map((routine) => routine.id) as [string, string, string];
+  vi.setSystemTime(date(17));
+  const day = await startDay();
+  await submitCheckIn(day.id, checkIn);
+  const session = await startWorkout(day.id, ids[1], "STANDARD");
+  await logSet(day.id, session.id, exercises[0]!.exerciseId, 1, 120, 10);
+  await logSet(day.id, session.id, exercises[0]!.exerciseId, 2, 135, 8);
+  await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+  await saveTrainingProgramme(buildSequenceProgramme(ids, routines, ids[1]), null);
+  vi.setSystemTime(date(20));
+  const screen = await render(
+    <PresenceContext.Provider value={{
+      presence: { mode: "ON SHIFT", when: "scheduled to 06:00", run: "scheduled: night 3 of 3 · next day off Mon", next: null },
+      openToday: () => {},
+    }}>
+      <TrainScreen />
+    </PresenceContext.Provider>,
+  );
+  await expect.element(screen.getByRole("heading", { name: "Workout B, after shift" })).toBeVisible();
+  await expect.element(screen.getByText("Last B: 3 days ago, Machine Chest Press")).toBeVisible();
+  await expect.element(screen.getByText("135 x 8", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText(exercises.map((exercise) => exercise.name).join(", "))).toBeVisible();
+  expect(document.querySelector(".train-shift-line")?.textContent).toMatch(/ON SHIFT.*to 06:00, night 3 of 3/);
+  expect(screen.getByText("ON SHIFT", { exact: true }).elements()).toHaveLength(1);
+  const start = screen.getByRole("button", { name: "START NEXT · B" });
+  await expect.element(start).toHaveClass("btn-primary");
+  await expect.element(start).toBeEnabled();
+  await shot("on-shift");
+  await screen.getByRole("button", { name: "Workout A · Upper A" }).click();
+  await expect.element(screen.getByRole("heading", { name: "Workout A, after shift" })).toBeVisible();
+  expect(screen.getByText(/^Last [AB]:/).elements()).toHaveLength(0);
 });

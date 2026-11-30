@@ -96,6 +96,15 @@ export async function getTrainingHistory(): Promise<TrainingHistoryEntry[]> {
     .map((s) => toEntry(s, setsBySession.get(s.id) ?? [], recordCounts.get(s.id) ?? 0));
 }
 
+/** The latest saved strength workout for exactly this routine. */
+export async function getLastRoutineSession(templateId: WorkoutTemplateId): Promise<WorkoutSessionRecord | null> {
+  const sessions = await db.workoutSessions.where("templateId").equals(templateId).toArray();
+  const latest = sessions
+    .filter((session) => isHistorySession(session) && (session.status === "COMPLETED" || session.status === "PARTIAL"))
+    .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))[0];
+  return latest ? getWorkoutSessionRecord(latest.id) : null;
+}
+
 export interface SessionRecordSet {
   id: string;
   setNumber: number;

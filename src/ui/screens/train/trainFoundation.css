@@ -183,3 +183,18 @@
 }
 .train-options__toggle > span { font-size: 22px; }
 .train-options__toggle[aria-expanded="true"] > span { transform: rotate(90deg); }
+
+.train-operator .train-routine-line {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.train-operator .train-shift-line { flex-wrap: nowrap; column-gap: 0.35em; }
+.train-operator .train-last-routine {
+  display: flex;
+  gap: 0.35em;
+  margin: 0;
+  white-space: nowrap;
+}
+.train-last-routine > span:nth-child(2) { flex-shrink: 0; }
