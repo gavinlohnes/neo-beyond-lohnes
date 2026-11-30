@@ -72,7 +72,8 @@ or in the monthly review.
 
 ## Scope
 - `src/engine/comeback.ts` (new, pure): the quiet-day rule and the return, from day summaries, answered days and now.
-- `src/engine/monthlyReview.ts`: export the usual-day median so both use one rule (no behaviour change there).
+- `src/engine/monthlyReview.ts`: export the usual-day median so both use one rule (no behaviour change there). If L6a (GRAYSON-PLATEAU-001) has
+  already exported it, reuse that export.
 - `src/application/comebackQueries.ts` (new): reads `getDaySummaries` and `getAnsweredDayIds`.
 - `src/ui/screens/today/ComebackLine.tsx` (new) + css; `TodayScreen.tsx` wiring; `attentionPolicy.ts` (`COMEBACK`
   id, first in `QUIET_LINE_DEFAULT_ORDER`); `todayQuietStore.ts` (the days setting and per-return state);
