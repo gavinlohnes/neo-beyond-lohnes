@@ -253,7 +253,7 @@ export function describeLastStrengthSession(summary: LastStrengthSessionSummary 
  * REDUCED when it was, the real status, the duration when known and the date. The count is the numeral, not repeated.
  */
 export function describeLastSessionLine(summary: LastStrengthSessionSummary, customTemplates: readonly CustomWorkoutTemplate[]): string {
-  const name = WORKOUT_TEMPLATES[summary.templateId] ? `Template ${summary.templateId}` : templateLabel(summary.templateId, customTemplates);
+  const name = WORKOUT_TEMPLATES[summary.templateId] ? `Template ${summary.templateId}` : trainTemplateLabel(summary.templateId, customTemplates);
   const parts = [`${name}${summary.sessionType === "REDUCED" ? " · REDUCED" : ""}`, summary.status === "COMPLETED" ? "Completed" : "Partial"];
   parts.push(summary.durationMinutes !== null ? `${summary.durationMinutes} min` : "time not recorded");
   if (summary.startedAt) parts.push(new Date(summary.startedAt).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }));
@@ -349,9 +349,23 @@ export function templateLabel(templateId: WorkoutTemplateId, customTemplates: re
   return customTemplates.find((t) => t.id === templateId)?.name ?? templateId;
 }
 
+/**
+ * GRAYSON-TRAIN-LAYOUT-002 add-on (Gavin, 2026-11-30): his three home routines read "HOME A", "HOME B" and "HOME C"
+ * wherever TRAIN names them. Display only: the saved names stay "Grayson HOME A/B/C" and nothing stored changes. Only
+ * those exact saved names are shortened, so a routine he renames himself shows as he typed it.
+ */
+export function trainRoutineName(name: string): string {
+  return /^Grayson (HOME [ABC])$/.exec(name)?.[1] ?? name;
+}
+
+/** templateLabel for TRAIN's own screens: the same label, with the home routines shown as HOME A/B/C. */
+export function trainTemplateLabel(templateId: WorkoutTemplateId, customTemplates: readonly CustomWorkoutTemplate[]): string {
+  return trainRoutineName(templateLabel(templateId, customTemplates));
+}
+
 /** ULTIMATE-FOUNDATION-002: "Template A · REDUCED" — the variant only when REDUCED, as RECENT words it. */
 export function describeHistoryTitle(entry: Pick<TrainingHistoryEntry, "templateId" | "sessionType" | "programmeForm">, customTemplates: readonly CustomWorkoutTemplate[]): string {
-  const label = templateLabel(entry.templateId, customTemplates);
+  const label = trainTemplateLabel(entry.templateId, customTemplates);
   // A linked form is named once: "Bench A · SHORT", never "Bench A · SHORT · SHORT".
   return `WORKOUT ${label}${entry.programmeForm ? (label.toUpperCase().includes(entry.programmeForm) ? "" : ` · ${entry.programmeForm}`) : entry.sessionType === "REDUCED" ? " · REDUCED" : ""}`;
 }

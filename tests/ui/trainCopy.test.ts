@@ -23,6 +23,7 @@ import {
   summarizeProgressionSuggestions,
   TRAINING_HISTORY_EMPTY,
   VARIANT_MEANINGS,
+  trainRoutineName,
 } from "../../src/ui/screens/train/trainCopy";
 import { evaluateProgression } from "../../src/engine/progression";
 import type { ExercisePrescription } from "../../src/domain/workout/types";
@@ -444,5 +445,16 @@ describe("SLEEP-ENGINE-001 — why a reduced session under GREEN", () => {
     expect(describeVariantSuggestion({ variant: "REDUCED", reason: "x", noCheckIn: false, shortSleep: true }))
       .toBe("Capacity is GREEN, but your last two main sleeps were below your usual range, so a REDUCED session is suggested — the same exercises, fewer sets. STANDARD is still yours to choose.");
     expect(describeVariantSuggestion({ variant: "REDUCED", reason: "x", noCheckIn: false })).toMatch(/^Capacity is YELLOW/);
+  });
+});
+
+describe("trainRoutineName (GRAYSON-TRAIN-LAYOUT-002 add-on: HOME A/B/C on TRAIN)", () => {
+  it("shows the three saved home routines as HOME A, HOME B and HOME C", () => {
+    expect(["Grayson HOME A", "Grayson HOME B", "Grayson HOME C"].map(trainRoutineName)).toEqual(["HOME A", "HOME B", "HOME C"]);
+  });
+  it("shows any other name exactly as typed", () => {
+    for (const name of ["Garage A", "grayson home a", "Grayson HOME A ", "Grayson HOME D", "Grayson Upper A", "My Grayson HOME A", "A", "Workout (one-off)"]) {
+      expect(trainRoutineName(name)).toBe(name);
+    }
   });
 });

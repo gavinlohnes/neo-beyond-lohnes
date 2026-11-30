@@ -11,6 +11,7 @@ import type { TrainProgress as Progress, EvidenceClass } from "../../../applicat
 import { Activity, Compass, Dumbbell, Target } from "lucide-react";
 import { Panel } from "../../foundation/primitives";
 import "../../foundation/foundation.css";
+import { trainRoutineName } from "./trainCopy";
 
 const EVIDENCE: Record<EvidenceClass, string> = { OBSERVED: "RECORDED", ESTIMATE: "ESTIMATE", PROXY: "PROXY", UNKNOWN: "NOT YET KNOWN" };
 
@@ -50,7 +51,7 @@ export function TrainProgress({ active }: { active: boolean }) {
   if (data === "ERROR") return <section className="train-progress" aria-label="Progress"><p role="alert" className="train-progress__note">Progress couldn't be read. Your records are unchanged.</p></section>;
   const { assessment: a, where, standards, lifts, bodyweight } = data;
   const forms = (Object.entries(where.byForm) as [string, number][]).map(([form, n]) => `${form} ${n}`).join(" · ");
-  const next = where.next.kind === "KNOWN" ? `Next in your A → B → C: ${where.next.label}.` : where.next.kind === "UNKNOWN" ? `Next in your A → B → C is unknown: ${where.next.why}` : "No A → B → C sequence active.";
+  const next = where.next.kind === "KNOWN" ? `Next in your A → B → C: ${trainRoutineName(where.next.label)}.` : where.next.kind === "UNKNOWN" ? `Next in your A → B → C is unknown: ${where.next.why}` : "No A → B → C sequence active.";
   // C9.2 (TRAIN finish 3): the Orientation grammar: framed panels, mono keys, one rule between rows, tokens only.
   return <section className="train-progress" aria-label="Progress">
     <Panel headingId="train-progress-verdict" headingLevel={2} icon={<Activity size={18} />} label="PROGRESS & DIRECTION" wide

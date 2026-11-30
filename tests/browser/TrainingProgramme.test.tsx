@@ -128,14 +128,14 @@ it("creates, reviews, links and starts the next exact HOME form at 360px", async
   await expect.element(screen.getByRole("heading", { name: "Next: A · Home Test A", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "SET UP HOME FORMS", exact: true }).click();
   await screen.getByRole("button", { name: "CREATE BODYWEIGHT HOME OPTIONS", exact: true }).click();
-  await expect.element(screen.getByText("A · Grayson HOME A", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("A · HOME A", { exact: true })).toBeVisible();
   await expect.element(screen.getByText("Incline Push-Up · 3 × 6–15", { exact: true })).toBeVisible();
   expect((await axe.run(screen.getByRole("region", { name: "My programme", exact: true }).element())).violations).toEqual([]);
   await screen.getByRole("button", { name: "CONFIRM HOME LINKS", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "START HOME · A", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "START HOME · A", exact: true }).click();
   await expect.poll(() => db.workoutSessions.count()).toBe(1);
-  await expect.element(screen.getByText("WORKOUT Grayson HOME A", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("WORKOUT HOME A", { exact: true })).toBeVisible();
   const started = (await db.workoutSessions.toArray())[0]!;
   expect(started.templateId).not.toBe(templates[0]!.id);
   expect(started.programmeContext).toMatchObject({ memberKey: "A", parentTemplateId: templates[0]!.id, form: "HOME" });

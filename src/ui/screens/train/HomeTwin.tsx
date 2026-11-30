@@ -3,6 +3,7 @@ import { getHomeMoveChoices, getHomeTwinView, proposeHomeTwin, saveHomeTwin, typ
 import { gapLine, type TwinRow } from "../../../domain/workout/homeTwin";
 import type { SwapCandidate } from "../../../domain/workout/workoutChanges";
 import "./homeTwin.css";
+import { trainRoutineName } from "./trainCopy";
 
 /**
  * GRAYSON-HOME-STRETCH-001 slice C: a gym routine's HOME TWIN, in the routine editor. The line shows the twin it has;
@@ -66,7 +67,7 @@ export function HomeTwin({ templateId, busy, refreshKey, openReview = false, onS
     const kept = rows.filter((r) => !r.dropped && r.to);
     return (
       <section className="home-twin home-twin--review" aria-labelledby={`home-twin-${templateId}`}>
-        <h4 id={`home-twin-${templateId}`} ref={headRef} tabIndex={-1} className="card-title">Home twin of {view.routine.label}</h4>
+        <h4 id={`home-twin-${templateId}`} ref={headRef} tabIndex={-1} className="card-title">Home twin of {trainRoutineName(view.routine.label)}</h4>
         <p className="meta">One bodyweight move per lift, for the same muscles. Sets carry over. Change or drop any; nothing saves until SAVE TWIN.</p>
         <ol className="home-twin__rows">
           {rows.map((row, i) => (

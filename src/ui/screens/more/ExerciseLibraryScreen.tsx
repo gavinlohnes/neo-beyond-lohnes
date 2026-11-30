@@ -22,6 +22,7 @@ import { getRoutineViews, type RoutineView } from "../../../application/routineE
 import { saveRoutineEdit } from "../../../application/routineEditCommands";
 import { LogSheet } from "../../components/LogSheet";
 import { describeError } from "../../errorMessage";
+import { trainRoutineName } from "../train/trainCopy";
 
 /**
  * TRAIN-CREATE-001 (Personal Exercise Library). The one dedicated
@@ -118,7 +119,7 @@ function AddToRoutine({ entry, disabled }: { entry: Entry; disabled: boolean }) 
       const choice = choiceOf(entry);
       const exercises = applyRoutineEdit(routine.exercises, { kind: "ADD", exercise: choice });
       await saveRoutineEdit(routine.templateId, { exercises, ...(routine.builtIn ? {} : { name: routine.name ?? routine.label }) });
-      setNote(`${entry.name} added to ${routine.label}.`);
+      setNote(`${entry.name} added to ${trainRoutineName(routine.label)}.`);
     } catch (e) {
       setNote(describeError(e, "That didn't save. Nothing changed."));
     } finally { setWorking(false); }
@@ -128,7 +129,7 @@ function AddToRoutine({ entry, disabled }: { entry: Entry; disabled: boolean }) 
       <label className="meta" htmlFor="library-add-routine">Add to routine</label>
       <div className="library-sheet__routine-row">
         <select id="library-add-routine" className="input" value={target} disabled={working} onChange={(e) => setTarget(e.target.value)}>
-          {routines.map((r) => <option key={r.templateId} value={r.templateId}>{r.label}</option>)}
+          {routines.map((r) => <option key={r.templateId} value={r.templateId}>{trainRoutineName(r.label)}</option>)}
         </select>
         <button type="button" className="btn-secondary" disabled={disabled || working || !target} onClick={() => void add()}>ADD TO ROUTINE</button>
       </div>
