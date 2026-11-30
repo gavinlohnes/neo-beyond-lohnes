@@ -19,11 +19,11 @@ token and after-pass slices are kept here; its CLASSIC TABS switch and red-text 
   - Standing rule: "I should be able to edit and tweak or correct everything in this app."
   - **Merging this brief approves the slices below and the amendments they name to NAV-001 and FIELD-AUTHORITY-001.**
 - **Order:** row D1 in [GRAYSON-BUILD-ORDER.md](GRAYSON-BUILD-ORDER.md), after the Launch 1.1 rows. **No slice
-  starts until L5 has merged.** One Design PR open at a time; no Design PR while a 1.1 PR is open.
+  starts until every 1.1 row has merged** (the last is L6b today). One Design PR open at a time; no Design PR while a 1.1 PR is open.
 - **Builder:** Claude Code (Gavin names the chat when he starts it).
 - **Lane: PROTECTED.** It changes the primary tabs (NAV-001), adds palette tokens (BRAND-MARK-003) and touches every
   screen. Every slice: green CI, a fresh-context reviewer's exact-head PASS on the PR, **Gavin merges**.
-- **Starting commit:** latest `origin/master` after L5 merges. Written against `823545b`.
+- **Starting commit:** latest `origin/master` after the last 1.1 row merges. Written against `823545b`.
 
 ## What exists on master today (`823545b`, checked in code)
 - **Bottom bar** (`src/app/App.tsx:880`): TODAY · TRAIN · LOG (+, opens the LOG sheet) · DATA · MORE. Internal keys
