@@ -106,6 +106,10 @@ Today on master (`823545b`), the pieces exist but nothing joins them:
    edges. A proposal that would is refused by the command, not only by Delta's prompt.
 3. **Optional pre-shift nap, 20 to 30 min (default, his to change), off by default.** When he turns it on, it uses the
    shift plan's NAP window.
+4. **A day off puts sleep first (amended by [GRAYSON-CPAP-IMPORT-001](GRAYSON-CPAP-IMPORT-001.md), row L10, Dec 1,
+   2026).** On a day off the draft places the sleep block before anything else is fitted. When L10's day-off sleep
+   note has a line, the card shows it as the reason, in its own plain words with no numbers. He can still move or
+   shorten the block himself. If L10 has not merged when L7a is built, this item waits and L7a ships without it.
 
 ## Part 4 — Meals as flexible windows, and the fasting tie (L7b)
 1. **Meal blocks are windows,** each with an ideal time and a minimum length, flexible unless he locks one.
