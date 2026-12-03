@@ -164,6 +164,18 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await clean();
   });
 
+  it("refuses a drop set and reps left outside 0 to 10; a draft with no last time leaves the weight blank", async () => {
+    const day = await pastDay(16);
+    go(at(17, 20));
+    const one = (extra: object) => ({ ...chestA(day.id, at(16, 19), at(16, 19, 30), []), exercises: [{ exerciseId: CHEST, name: "Machine Chest Press", sets: [{ weight: 100, reps: 10, ...extra }] }] });
+    await expect(logPastWorkout(one({ setKind: "DROP" }))).rejects.toThrow(/^SET_KIND_INVALID:/);
+    await expect(logPastWorkout(one({ repsInReserve: 11 }))).rejects.toThrow(/^SET_EFFORT_INVALID:/);
+    await expect(logPastWorkout(one({ repsInReserve: 1.5 }))).rejects.toThrow(/^SET_EFFORT_INVALID:/);
+    expect(await db.workoutSessions.count()).toBe(0);
+    const draft = await getPastWorkoutDraft("A");
+    expect(draft.every((ex) => ex.sets.every((x) => x.weight === null))).toBe(true);
+  });
+
   it("refuses a day older than the last 30, as the sheet offers", async () => {
     const old = await pastDay(1);
     go(at(40, 12));

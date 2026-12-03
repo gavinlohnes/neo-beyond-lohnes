@@ -23,10 +23,14 @@ const CHEST = "machine-chest-press";
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 10, day, hour, minute);
 
 async function settle(ms = 120) { await new Promise<void>((r) => setTimeout(r, ms)); }
+/** Tall enough for the whole sheet: an element capture is cut at the frame's height. */
 async function shot(name: string, el: Element | null) {
   if (!SHOTS || !el) return;
-  await settle();
+  const width = Number(name.split("-")[0]) || 360;
+  await page.viewport(width, 3200);
+  await settle(250);
   await page.screenshot({ path: `${SHOTS}/${name}.png`, element: el as HTMLElement });
+  await page.viewport(width, 900);
 }
 async function axeClean(label: string, root: Element | null) {
   expect(root, label).not.toBeNull();

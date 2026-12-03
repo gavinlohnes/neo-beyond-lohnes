@@ -35,12 +35,13 @@ export interface PastWorkoutDraftExercise {
   exerciseId: string;
   name: string;
   timed: boolean;
-  sets: { weight: number; reps: number; durationSec?: number }[];
+  /** weight null: no last time to prefill from (0 is a bodyweight set). */
+  sets: { weight: number | null; reps: number; durationSec?: number }[];
 }
 
 /**
  * A routine's exercises, each prefilled with last time's numbers (his newest working set of it, from any finished
- * workout), as many sets as the routine prescribes. With no last time, the weight is blank (0) and reps the range's low.
+ * workout), as many sets as the routine prescribes. With no last time, the weight is blank (null) and reps the range's low.
  */
 export async function getPastWorkoutDraft(templateId: WorkoutTemplateId): Promise<PastWorkoutDraftExercise[]> {
   const [exercises, last] = await Promise.all([resolveTemplateExercises(templateId, "STANDARD"), lastWorkingSets()]);
@@ -49,7 +50,7 @@ export async function getPastWorkoutDraft(templateId: WorkoutTemplateId): Promis
     const prior = last.get(ex.exerciseId);
     const set = prior
       ? { weight: prior.weight, reps: prior.reps, ...(timed && prior.durationSec !== undefined ? { durationSec: prior.durationSec } : {}) }
-      : { weight: 0, reps: timed ? 0 : ex.repRangeLow, ...(timed ? { durationSec: ex.targetSec ?? 30 } : {}) };
+      : { weight: null, reps: timed ? 0 : ex.repRangeLow, ...(timed ? { durationSec: ex.targetSec ?? 30 } : {}) };
     return { exerciseId: ex.exerciseId, name: ex.name, timed, sets: Array.from({ length: Math.max(1, ex.sets) }, () => ({ ...set })) };
   });
 }

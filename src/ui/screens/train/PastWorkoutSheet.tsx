@@ -71,15 +71,18 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
       const typed = before.find((b) => b.exerciseId === ex.exerciseId);
       return typed ? { ...typed, key: nextKey() } : {
         key: nextKey(), exerciseId: ex.exerciseId, name: ex.name, timed: ex.timed,
-        sets: ex.sets.map((s) => ({ weight: s.weight > 0 ? String(s.weight) : "", reps: String(ex.timed ? s.durationSec ?? "" : s.reps), kind: "WORKING" as SetKind, rir: "" })),
+        sets: ex.sets.map((s) => ({ weight: s.weight === null ? "" : String(s.weight), reps: String(ex.timed ? s.durationSec ?? "" : s.reps), kind: "WORKING" as SetKind, rir: "" })),
       };
     })), (e) => current && setError(describeError(e, "That routine couldn't be read.")));
     return () => { current = false; };
   }, [templateId]);
 
   const moves = preview?.now && preview.after && preview.now !== preview.after && preview.nowKey && preview.afterKey ? preview : null;
-  const update = (key: string, change: (ex: DraftExercise) => DraftExercise | null) =>
+  // An edit clears the last refusal; SAVE checks again.
+  const update = (key: string, change: (ex: DraftExercise) => DraftExercise | null) => {
+    setError(null);
     setExercises((list) => list.flatMap((ex) => { if (ex.key !== key) return [ex]; const next = change(ex); return next ? [next] : []; }));
+  };
 
   const save = async () => {
     const day = choices?.days.find((d) => d.id === dayId);
@@ -145,24 +148,29 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
       : exercises.map((ex) => <div key={ex.key} className="past-workout__exercise" role="group" aria-label={ex.name}>
           <h4 className="tool-label">{ex.name}</h4>
           {ex.sets.map((s, i) => <div key={i} className="past-workout__set">
-            <span className="meta past-workout__n">Set {i + 1}</span>
+            <div className="past-workout__set-head">
+              <span className="meta">Set {i + 1}</span>
+              <button type="button" className="btn-secondary past-workout__remove-set" aria-label={`Remove set ${i + 1} of ${ex.name}`}
+                onClick={() => update(ex.key, (x) => ({ ...x, sets: x.sets.filter((_, j) => j !== i) }))}>REMOVE</button>
+            </div>
+            <div className="past-workout__values">
             <label className="set-fix__field">Weight (lb)<input type="number" inputMode="decimal" min={0} step="any" value={s.weight}
               aria-label={`${ex.name}, set ${i + 1}, weight in pounds`}
               onChange={(e) => update(ex.key, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, weight: e.target.value } : y)) }))} /></label>
             <label className="set-fix__field">{ex.timed ? "Seconds held" : "Reps"}<input type="number" inputMode="numeric" min={1} step={1} value={s.reps}
               aria-label={`${ex.name}, set ${i + 1}, ${ex.timed ? "seconds held" : "reps"}`}
               onChange={(e) => update(ex.key, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, reps: e.target.value } : y)) }))} /></label>
-            {s.kind !== "FAILURE" && <label className="set-fix__field">Reps left (optional)<input type="number" inputMode="numeric" min={0} max={10} step={1} value={s.rir}
+            {s.kind !== "FAILURE" && <label className="set-fix__field">Reps left<input type="number" inputMode="numeric" min={0} max={10} step={1} value={s.rir}
               aria-label={`${ex.name}, set ${i + 1}, reps left (optional)`}
               onChange={(e) => update(ex.key, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, rir: e.target.value } : y)) }))} /></label>}
+            </div>
+            {/* Compact: the kind's one-line effect stays for screen readers only (trainLive.css). */}
             <div className="past-workout__kind"><SetKindPicker value={s.kind} allowDrop={false} name={`${ex.name}, set ${i + 1}`}
               onChange={(kind) => update(ex.key, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, kind } : y)) }))} /></div>
-            <button type="button" className="btn-secondary past-workout__remove-set" aria-label={`Remove set ${i + 1} of ${ex.name}`}
-              onClick={() => update(ex.key, (x) => ({ ...x, sets: x.sets.filter((_, j) => j !== i) }))}>REMOVE</button>
           </div>)}
           <div className="set-fix__acts">
             <button type="button" className="btn-secondary" aria-label={`Add a set to ${ex.name}`}
-              onClick={() => update(ex.key, (x) => ({ ...x, sets: [...x.sets, { ...(x.sets.at(-1) ?? { weight: "", reps: "", kind: "WORKING" as SetKind, rir: "" }) }] }))}>ADD SET</button>
+              onClick={() => update(ex.key, (x) => ({ ...x, sets: [...x.sets, { ...(x.sets.at(-1) ?? { weight: "", reps: "", rir: "" }), kind: "WORKING" as SetKind, rir: "" }] }))}>ADD SET</button>
             <button type="button" className="btn-secondary" aria-label={`Remove ${ex.name}`} onClick={() => update(ex.key, () => null)}>REMOVE EXERCISE</button>
           </div>
         </div>)}
