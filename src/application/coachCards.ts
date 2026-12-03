@@ -14,7 +14,7 @@ import { countsTowardBest } from "../domain/workout/types";
 import type { WhyTrace } from "../domain/intelligence/types";
 import { DELOAD_FRACTION, RE_ENTRY_DAYS, RE_ENTRY_FRACTION } from "../engine/progression";
 import { STALL_SESSIONS } from "../engine/stall";
-import { getEffectiveWorkoutSessions } from "./effectiveSessions";
+import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 
 export type CoachDestination = "TRAIN" | "JOURNAL" | "WEEKLY" | "DELTA";
 /** GRAYSON C6.4: every card carries why it exists (its rule and the dated facts it read). */
@@ -41,7 +41,8 @@ export async function getCoachCards(now = new Date(), suggestedVariant: "STANDAR
     for (const ex of exercises) {
       const advice = await getProgressionSuggestion(template, variant, ex.exerciseId, now);
       if (!["DELOAD", "RE_ENTRY", "REDUCE"].includes(advice.recommendation)) continue;
-      const sets = (await db.performedSets.where("exerciseId").equals(ex.exerciseId).toArray() as unknown as PerformedSet[])
+      // GRAYSON-OLD-RECORDS-001 L9b: a moved workout's sets show its new day.
+      const sets = (await shiftMovedSets(await db.performedSets.where("exerciseId").equals(ex.exerciseId).toArray() as unknown as PerformedSet[]))
         .filter((s) => finished.has(s.sessionId) && !undone.has(s.id) && countsTowardBest(s) && !s.substitutedName && s.reps > 0)
         .sort((a, b) => a.recordedAt.localeCompare(b.recordedAt) || a.id.localeCompare(b.id));
       const last = sets.slice(-3).reverse();

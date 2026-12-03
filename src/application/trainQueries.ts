@@ -102,7 +102,9 @@ export async function getLastAdvancingTemplate(): Promise<WorkoutTemplateId | nu
  * not invent any exercise-equivalence list or new substitution data.
  */
 export async function getRecentSubstitutions(exerciseId: string, limit = 3): Promise<string[]> {
-  const sets = (await db.performedSets.where("exerciseId").equals(exerciseId).toArray()) as unknown as PerformedSet[];
+  // GRAYSON-OLD-RECORDS-001 L9b: a removed workout's sets (and undone ones) leave; a moved one's sets carry its new times.
+  const undone = await getUndoneSetIds();
+  const sets = await shiftMovedSets(((await db.performedSets.where("exerciseId").equals(exerciseId).toArray()) as unknown as PerformedSet[]).filter((s) => !undone.has(s.id)));
   // Tiebreak on setNumber when recordedAt collides (millisecond resolution,
   // same session logged in quick succession) — a higher setNumber within
   // the same burst is still the more recent action.

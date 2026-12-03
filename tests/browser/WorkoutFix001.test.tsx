@@ -111,7 +111,7 @@ describe("GRAYSON-OLD-RECORDS-001 L9b edit or remove a workout", () => {
     await expect.element(screen.getByText("This workout is no longer in your history.")).toBeVisible();
     await screen.getByRole("button", { name: "BACK TO HISTORY" }).click();
     await expect.element(screen.getByText("Finished and stopped strength sessions will appear here.")).toBeVisible();
-    await screen.getByText("1 removed workout").click();
+    await screen.getByText("Removed workouts", { exact: true }).click();
     await shot("360-removed-workouts", document.querySelector(".workout-fix-removed"));
     await axeClean("removed workouts", document.querySelector(".workout-fix-removed"));
     await screen.getByRole("button", { name: /^Put back the workout of / }).click();

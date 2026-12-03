@@ -127,7 +127,7 @@ export function TrainingHistory({
         <button type="button" className="btn-secondary" onClick={() => setLimit((n) => n + 10)}>SHOW MORE SESSIONS</button>
       )}
       {removed.length > 0 && <details className="set-fix-history workout-fix-removed">
-        <summary>{removed.length} removed {removed.length === 1 ? "workout" : "workouts"}</summary>
+        <summary>Removed workouts</summary>
         <ul>
           {removed.map((w) => <li key={w.id} className="meta set-fix-removed">
             <span>{describeHistoryTitle({ templateId: w.templateId, sessionType: w.sessionType as TrainingHistoryEntry["sessionType"] }, customTemplates)} · {formatSessionDate(w.startedAt)}</span>
@@ -226,7 +226,7 @@ function SessionRecordView({
             </p>
           )}
           {(record.entry.status === "COMPLETED" || record.entry.status === "PARTIAL") &&
-            <WorkoutFixPanel key={`workout-fix-${reload}`} sessionId={sessionId} onDone={(done) => { workoutUndo.show(done); refreshRecord(); }} />}
+            <WorkoutFixPanel key={`workout-fix-${reload}`} sessionId={sessionId} onDone={(done) => { workoutUndo.show(done); refreshRecord(); headingRef.current?.focus(); }} />}
           <WorkoutRecap key={reload} sessionId={sessionId} />
           {undo.node}
           {fixError && <p className="meta" role="alert">{fixError}</p>}
