@@ -199,7 +199,7 @@ describe("GRAYSON-OLD-RECORDS-001 L9b whole-workout fixes", () => {
 
     it("removing the newest A offers a change; KEEP B NEXT keeps B, and its UNDO leaves him at B", async () => {
       const { templates, a } = await sequenceAfterA();
-      expect(await previewWorkoutRemoval(a.id)).toEqual({ now: templates[1]!.id, after: templates[0]!.id });
+      expect(await previewWorkoutRemoval(a.id)).toEqual({ now: templates[1]!.id, after: templates[0]!.id, nowKey: "B", afterKey: "A" });
       const removal = await removeWorkout(a.id, { keepNext: true });
       expect(removal.keptNext).toBe(true);
       expect((await getProgrammeView()).sequence?.nextMember?.key).toBe("B");
