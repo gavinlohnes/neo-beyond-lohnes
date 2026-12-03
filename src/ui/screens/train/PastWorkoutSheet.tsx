@@ -9,7 +9,8 @@ import {
 } from "../../../application/pastWorkoutQueries";
 import { workoutTimesAt } from "../../../application/workoutFixCommands";
 import type { CustomWorkoutTemplate } from "../../../domain/workout/customTemplate";
-import type { WorkoutTemplateId } from "../../../domain/workout/types";
+import type { SetKind, WorkoutTemplateId } from "../../../domain/workout/types";
+import { SetKindPicker } from "./SetDetails";
 import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import { ExercisePicker } from "./RoutineEditor";
@@ -21,7 +22,7 @@ import { trainTemplateLabel } from "./trainCopy";
  * last time's numbers) or EMPTY, a lived day he has, a start and an end; sets entered the way he fixes a set. Nothing
  * is written until SAVE. Calm: SAVE is the one red action.
  */
-interface DraftSet { weight: string; reps: string }
+interface DraftSet { weight: string; reps: string; kind: SetKind; rir: string }
 interface DraftExercise { key: string; exerciseId: string; name: string; timed: boolean; sets: DraftSet[] }
 
 export type PastWorkoutDone = { sessionId: string; text: string };
@@ -70,7 +71,7 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
       const typed = before.find((b) => b.exerciseId === ex.exerciseId);
       return typed ? { ...typed, key: nextKey() } : {
         key: nextKey(), exerciseId: ex.exerciseId, name: ex.name, timed: ex.timed,
-        sets: ex.sets.map((s) => ({ weight: s.weight > 0 ? String(s.weight) : "", reps: String(ex.timed ? s.durationSec ?? "" : s.reps) })),
+        sets: ex.sets.map((s) => ({ weight: s.weight > 0 ? String(s.weight) : "", reps: String(ex.timed ? s.durationSec ?? "" : s.reps), kind: "WORKING" as SetKind, rir: "" })),
       };
     })), (e) => current && setError(describeError(e, "That routine couldn't be read.")));
     return () => { current = false; };
@@ -88,11 +89,15 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
     for (const ex of exercises) {
       const sets = [];
       for (const [i, s] of ex.sets.entries()) {
-        const weight = s.weight.trim() === "" ? 0 : Number(s.weight);
+        // As the set fix: a blank weight is refused, never saved as 0 (0 is for bodyweight).
+        const weight = Number(s.weight);
         const value = Number(s.reps);
-        if (!Number.isFinite(weight) || weight < 0) { setError(`${ex.name}, set ${i + 1}: weight must be 0 or more.`); return; }
+        if (s.weight.trim() === "" || !Number.isFinite(weight) || weight < 0) { setError(`${ex.name}, set ${i + 1}: enter the weight (0 for bodyweight).`); return; }
         if (!Number.isInteger(value) || value < 1) { setError(`${ex.name}, set ${i + 1}: enter ${ex.timed ? "the seconds held" : "at least 1 rep"}.`); return; }
-        sets.push(ex.timed ? { weight, reps: 0, durationSec: value } : { weight, reps: value });
+        const effort = s.kind === "FAILURE" || s.rir.trim() === "" ? undefined : Number(s.rir);
+        if (effort !== undefined && (!Number.isInteger(effort) || effort < 0 || effort > 10)) { setError(`${ex.name}, set ${i + 1}: reps left is a whole number from 0 to 10, or blank.`); return; }
+        const detail = { setKind: s.kind, ...(effort !== undefined ? { repsInReserve: effort } : {}) };
+        sets.push(ex.timed ? { weight, reps: 0, durationSec: value, ...detail } : { weight, reps: value, ...detail });
       }
       parsed.push({ exerciseId: ex.exerciseId, name: ex.name, sets });
     }
@@ -110,7 +115,7 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
       onCancel={() => { setPicking(false); setReturnFocus(true); }}
       onPick={(choice) => {
         setExercises((list) => [...list, { key: nextKey(), exerciseId: choice.exerciseId, name: choice.name, timed: choice.measure === "TIME",
-          sets: [{ weight: "", reps: choice.measure === "TIME" ? String(choice.targetSec ?? 30) : String(choice.repRangeLow) }] }]);
+          sets: [{ weight: "", reps: choice.measure === "TIME" ? String(choice.targetSec ?? 30) : String(choice.repRangeLow), kind: "WORKING", rir: "" }] }]);
         setPicking(false); setReturnFocus(true);
       }} />;
   }
@@ -147,12 +152,17 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
             <label className="set-fix__field">{ex.timed ? "Seconds held" : "Reps"}<input type="number" inputMode="numeric" min={1} step={1} value={s.reps}
               aria-label={`${ex.name}, set ${i + 1}, ${ex.timed ? "seconds held" : "reps"}`}
               onChange={(e) => update(ex.key, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, reps: e.target.value } : y)) }))} /></label>
+            {s.kind !== "FAILURE" && <label className="set-fix__field">Reps left (optional)<input type="number" inputMode="numeric" min={0} max={10} step={1} value={s.rir}
+              aria-label={`${ex.name}, set ${i + 1}, reps left (optional)`}
+              onChange={(e) => update(ex.key, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, rir: e.target.value } : y)) }))} /></label>}
+            <div className="past-workout__kind"><SetKindPicker value={s.kind} allowDrop={false} name={`${ex.name}, set ${i + 1}`}
+              onChange={(kind) => update(ex.key, (x) => ({ ...x, sets: x.sets.map((y, j) => (j === i ? { ...y, kind } : y)) }))} /></div>
             <button type="button" className="btn-secondary past-workout__remove-set" aria-label={`Remove set ${i + 1} of ${ex.name}`}
               onClick={() => update(ex.key, (x) => ({ ...x, sets: x.sets.filter((_, j) => j !== i) }))}>REMOVE</button>
           </div>)}
           <div className="set-fix__acts">
             <button type="button" className="btn-secondary" aria-label={`Add a set to ${ex.name}`}
-              onClick={() => update(ex.key, (x) => ({ ...x, sets: [...x.sets, { ...(x.sets.at(-1) ?? { weight: "", reps: "" }) }] }))}>ADD SET</button>
+              onClick={() => update(ex.key, (x) => ({ ...x, sets: [...x.sets, { ...(x.sets.at(-1) ?? { weight: "", reps: "", kind: "WORKING" as SetKind, rir: "" }) }] }))}>ADD SET</button>
             <button type="button" className="btn-secondary" aria-label={`Remove ${ex.name}`} onClick={() => update(ex.key, () => null)}>REMOVE EXERCISE</button>
           </div>
         </div>)}

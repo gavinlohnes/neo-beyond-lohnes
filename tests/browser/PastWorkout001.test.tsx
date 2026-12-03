@@ -10,6 +10,7 @@ import { createCustomTemplateSet } from "../../src/application/customTemplateCom
 import { saveTrainingProgramme } from "../../src/application/trainingProgramme";
 import { buildSequenceProgramme, getProgrammeView } from "../../src/application/trainingProgrammeQueries";
 import { getTrainingHistory } from "../../src/application/trainHistoryQueries";
+import { getPerformedSets } from "../../src/application/trainQueries";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 
@@ -46,6 +47,15 @@ async function noOverflow(label: string, root: () => Element | null, name?: stri
   await page.viewport(360, 900);
 }
 const sheet = () => document.querySelector("[data-past-workout-sheet]");
+/** Every blank weight in the sheet gets one (a blank weight is refused, as in the set fix). */
+function fillWeights(weight = "100") {
+  for (const input of sheet()?.querySelectorAll<HTMLInputElement>('input[aria-label$="weight in pounds"]') ?? []) {
+    if (input.value !== "") continue;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setter.call(input, weight);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
 const record = () => document.querySelector('[aria-labelledby="session-record-heading"]');
 
 /** Monday's lived day ended; Tuesday's open; now Tuesday 22:00. With `workout`, a finished A on Monday 18:00–18:30. */
@@ -104,9 +114,18 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     for (const ex of WORKOUT_TEMPLATES.A!.exercises.filter((e) => e.exerciseId !== CHEST)) {
       await screen.getByRole("button", { name: `Remove ${ex.name}` }).click();
     }
+    // A blank weight is refused, never saved as 0.
+    await screen.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Machine Chest Press, set 2: enter the weight (0 for bodyweight).");
+    fillWeights();
+    // Set 1 was a warm-up.
+    await screen.getByRole("group", { name: "Machine Chest Press, set 1: set type" }).getByRole("radio", { name: "Warm-up" }).click();
     await shot("360-past-workout-filled", sheet());
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByText("Workout logged for Mon, Nov 16.")).toBeVisible();
+    const sets = (await getPerformedSets((await getTrainingHistory())[0]!.id)).sort((a, b) => a.setNumber - b.setNumber);
+    expect(sets.length).toBeGreaterThan(1);
+    expect(sets.map((x) => [x.weight, x.setKind ?? "WORKING"])).toEqual([[140, "WARMUP"], ...sets.slice(1).map(() => [100, "WORKING"])]);
     await expect.element(screen.getByText(/· logged later$/)).toBeVisible();
     expect((await getTrainingHistory())[0]).toMatchObject({ loggedLater: true, startedAt: at(16, 19).toISOString() });
     await shot("360-past-workout-logged", document.querySelector('[aria-labelledby="training-history-heading"]'));
@@ -123,6 +142,7 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await screen.getByRole("combobox", { name: "Day" }).selectOptions("Mon, Nov 16");
     await screen.getByLabelText("Start").fill("18:15");
     await screen.getByLabelText("End").fill("19:00");
+    fillWeights();
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByRole("alert")).toHaveTextContent("It overlaps your workout from 6:00 PM to 6:30 PM. Choose other times.");
     expect((await getTrainingHistory()).length).toBe(1);
@@ -163,6 +183,7 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await screen.getByRole("combobox", { name: "Day" }).selectOptions("Mon, Nov 16");
     await screen.getByLabelText("Start").fill("19:00");
     await screen.getByLabelText("End").fill("19:50");
+    fillWeights();
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByText("Workout logged for Mon, Nov 16. A is still next.")).toBeVisible();
     expect((await getProgrammeView()).sequence?.nextMember?.key).toBe("A");

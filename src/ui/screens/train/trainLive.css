@@ -185,12 +185,9 @@
 .past-workout__open, .past-workout__add-exercise { min-height: 44px; font-size: 16px; margin: 4px 0 12px; }
 .past-workout > .btn-secondary { min-height: 44px; font-size: 16px; }
 .past-workout__exercise { display: grid; gap: 8px; padding: 8px 0; border-top: 1px solid var(--p-line-2, #3a3a3a); }
-.past-workout__set { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
-.past-workout__n { align-self: center; padding-top: 20px; white-space: nowrap; }
+.past-workout__set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: end;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 12px; }
+.past-workout__n { grid-column: 1 / -1; }
+.past-workout__kind, .past-workout__remove-set { grid-column: 1 / -1; }
 .past-workout__remove-set { min-height: 44px; font-size: 16px; padding: 0 10px; }
 .past-workout__exercise .set-fix__acts button { min-height: 44px; font-size: 16px; }
-@media (max-width: 360px) {
-  .past-workout__set { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .past-workout__n { grid-column: 1 / -1; padding-top: 0; }
-  .past-workout__remove-set { grid-column: 1 / -1; }
-}
