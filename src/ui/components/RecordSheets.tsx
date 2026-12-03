@@ -304,7 +304,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
       </>}
       {!handedDayUnavailable && (target === "meal" || target === "myMeals") && <>
         {target === "meal" && page === "list" && diary && !queuedDay && <FoodDiaryHeader diary={diary} onEdit={diaryDayId ? (rootEventId) => setEditTarget({ beyondDayId: diaryDayId, rootEventId }) : undefined} />}
-        {target === "meal" && page === "list" && windowLine && <p className="meta food-diary__window" data-eating-window-line>{windowLine}</p>}
+        {target === "meal" && page === "list" && !queuedDay && windowLine && <p className="meta food-diary__window" data-eating-window-line>{windowLine}</p>}
         <LogEntrySheet target={editTarget} onClose={() => setEditTarget(null)} onChanged={async () => { if (diaryDayId) setDiary(await getFoodDiary(diaryDayId)); }} />
         {(page === "list" || page === "new" || page === "quick" || page === "portion" || page === "food") && <WhenRow when={when} onChange={(choice) => { setWhen(choice); setClockDate(null); }} disabled={busy} days={loggableDays} dayId={logDayId} onDay={(id) => { setLogDayId(id); setWhen({ kind: "NOW" }); setClockDate(null); }} shift={chosenDay ? chosenDay.shift : todayShift}
           clockDatePicker={pastClock?.first && pastClock.later && when.kind === "AT" && logDayId ? <LogClockDate first={pastClock.first} later={pastClock.later} useLater={pickLater} disabled={busy}

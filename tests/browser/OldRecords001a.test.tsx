@@ -54,7 +54,10 @@ async function capture(name: string, element: HTMLElement) {
   await settleVisuals(element);
   expect((await axe.run(element, { runOnly: ["wcag2a", "wcag2aa"] })).violations).toEqual([]);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
-  if (shots) await page.screenshot({ path: `${shots}/360-${name}.png`, element });
+  if (shots) {
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+    await page.screenshot({ path: `${shots}/360-${name}.png`, element });
+  }
 }
 async function estimate() { return (await getWeeklySummary()).expenditure; }
 
