@@ -42,7 +42,14 @@
   (`domain/workout/sessionFixes.ts`), one gateway (`application/effectiveSessions.ts`) that every workout reader uses;
   the Day Ledger applies the same projection. Built ahead of L11 at Gavin's word (L9b needs only L9a). Open for
   Gavin: KEEP B NEXT pins his place with a programme revision, so after UNDO B stays next (as a routine edit's UNDO
-  does); a programme that isn't an A, B, C sequence has nothing to keep. Next: L9c only when Gavin says so.
+  does); a programme that isn't an A, B, C sequence has nothing to keep. Merged as #796.
+- **L9c, GRAYSON-OLD-RECORDS-001 part c** (2026-12-03, branch `claude/grayson-old-records-001c`, PROTECTED, Gavin
+  merges): LOG A PAST WORKOUT in History (a routine prefilled with last time's numbers, or EMPTY; a lived day from the
+  last 30; start and end; sets), and ADD EXERCISE on a finished workout's record. A past workout writes the same events
+  a live one does, at their past times, plus WORKOUT_BACKLOGGED ("logged later"); overlaps and future times are
+  refused. UNDO after logging is L9b's REMOVE WORKOUT (it lands in Removed workouts with PUT IT BACK). A past A, B or
+  C moves his next unless he keeps it (KEEP A NEXT, the default; same pin as L9b). Open for Gavin: the 30-day window,
+  sets spread evenly through the workout's times. Next: nothing until Gavin says so (L15 is next in the build order).
 - **Field check pending:** logger (WHEN, catch-up), eating window, water target, SHORT, PROGRESS, Delta and the train
   window on real shifts.
 

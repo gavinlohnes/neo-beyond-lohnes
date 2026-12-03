@@ -29,7 +29,7 @@ export type SetFixDone = { result: SetFixResult; text: string };
 
 export function SetFixSheet({ target, exerciseName, onDone, onCancel }: {
   /** A set to fix, or `{ add: … }` to add one to a finished session. */
-  target: { set: FixableSet } | { add: { sessionId: string; exerciseId: string; weight: number; reps: number; timed?: boolean } };
+  target: { set: FixableSet } | { add: { sessionId: string; exerciseId: string; weight: number; reps: number; timed?: boolean; exerciseName?: string } };
   exerciseName: string;
   onDone: (done: SetFixDone) => void;
   onCancel: () => void;
@@ -64,7 +64,9 @@ export function SetFixSheet({ target, exerciseName, onDone, onCancel }: {
     try {
       const input = { weight: w, reps: timed ? (set?.reps ?? 0) : r, setKind: kind, ...(timed ? { durationSec: h } : {}),
         ...(effort !== undefined && kind !== "FAILURE" ? { repsInReserve: effort } : {}) };
-      const result = set ? await correctSet(set.id, input) : await addSetToSession((target as { add: { sessionId: string } }).add.sessionId, (target as { add: { exerciseId: string } }).add.exerciseId, input);
+      const result = set ? await correctSet(set.id, input) : await addSetToSession((target as { add: { sessionId: string } }).add.sessionId, (target as { add: { exerciseId: string } }).add.exerciseId, input,
+        // GRAYSON-OLD-RECORDS-001 L9c: ADD EXERCISE names the exercise it adds.
+        (target as { add: { exerciseName?: string } }).add.exerciseName ? { exerciseName: (target as { add: { exerciseName: string } }).add.exerciseName } : {});
       feedback("MEDIUM");
       const what = timed ? `${w > 0 ? `${w} lb, ` : ""}held ${formatHold(h)}` : `${w} lb × ${r}`;
       onDone({ result, text: set ? `${set.skipped ? "Filled in" : "Fixed"}: set ${set.setNumber}, ${what}.` : `Added: ${what}.` });

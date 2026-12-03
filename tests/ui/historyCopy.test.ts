@@ -26,6 +26,8 @@ describe("describeEvent — human-readable summary per real event type", () => {
     const retimed = describeEvent(event("WORKOUT_RETIMED", { commandId: "c", sessionId: "s", before: { beyondDayId: "d1" }, after: { beyondDayId: "d1" } }));
     expect(retimed).toBe("Workout times changed: now ? to ?.");
     expect(describeEvent(event("WORKOUT_FIX_UNDONE", { commandId: "c", fixEventId: "f" }))).toBe("Workout change undone.");
+    expect(describeEvent(event("WORKOUT_BACKLOGGED", { commandId: "c", sessionId: "s", exercises: [] }))).toBe("Workout logged later.");
+    expect(describeEvent(event("WORKOUT_BACKLOGGED", { commandId: "c", sessionId: "s", exercises: [], keptNextRevisionId: "r" }))).toBe("Workout logged later. Your next workout stayed the same.");
   });
   it("summarizes memory revisions with actual source, including an unreadable imported payload", () => {
     expect(describeEvent(event("MEMORY_RECORDED", { action: "IRRELEVANT", statement: "Frozen meals work for me.", status: "IRRELEVANT" }))).toBe("Memory · irrelevant · Frozen meals work for me. · IRRELEVANT · OPERATOR.");

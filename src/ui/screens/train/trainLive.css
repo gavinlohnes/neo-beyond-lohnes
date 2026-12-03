@@ -181,3 +181,16 @@
 .workout-fix__choice > .chip { flex: 1 1 120px; min-height: 44px; font-size: 16px; }
 .set-fix__field select { min-height: 44px; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--p-line-2, #3a3a3a); border-radius: 0; background: var(--p-bg, #000); color: var(--text-1); min-width: 0; }
 .workout-fix__day { grid-column: 1 / -1; }
+/* GRAYSON-OLD-RECORDS-001 L9c: LOG A PAST WORKOUT and ADD EXERCISE. Calm: SAVE is the one red action. */
+.past-workout__open, .past-workout__add-exercise { min-height: 44px; font-size: 16px; margin: 4px 0 12px; }
+.past-workout > .btn-secondary { min-height: 44px; font-size: 16px; }
+.past-workout__exercise { display: grid; gap: 8px; padding: 8px 0; border-top: 1px solid var(--p-line-2, #3a3a3a); }
+.past-workout__set { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.past-workout__n { align-self: center; padding-top: 20px; white-space: nowrap; }
+.past-workout__remove-set { min-height: 44px; font-size: 16px; padding: 0 10px; }
+.past-workout__exercise .set-fix__acts button { min-height: 44px; font-size: 16px; }
+@media (max-width: 360px) {
+  .past-workout__set { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .past-workout__n { grid-column: 1 / -1; padding-top: 0; }
+  .past-workout__remove-set { grid-column: 1 / -1; }
+}
