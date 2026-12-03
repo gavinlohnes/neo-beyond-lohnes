@@ -40,6 +40,9 @@ export const WORKOUT_EVENT_TYPES = [
   // GRAYSON-TRAIN-EDIT-001: a correction and an added set each record one new row.
   "SET_CORRECTED",
   "SET_ADDED",
+  // GRAYSON-OLD-RECORDS-001 L9c: a workout logged later is recorded by the same events a live one writes; this fact
+  // only marks it, and must name a saved workout.
+  "WORKOUT_BACKLOGGED",
 ] as const satisfies readonly DomainEvent["type"][];
 
 export interface WorkoutRecordSnapshot {
@@ -130,6 +133,17 @@ export function findWorkoutMismatches({ sessions, sets, events }: WorkoutRecordS
         message: session
           ? `Workout from ${localDay(session.startedAt)} has a ${status ?? "missing"} end event but is saved as ${session.status}.`
           : `Workout end event from ${localDay(event.occurredAt)} has no saved workout.`,
+      });
+    }
+  }
+
+  for (const event of eventsOfType("WORKOUT_BACKLOGGED")) {
+    const sessionId = sessionIdOf(event);
+    if (!sessionId || !sessionsById.has(sessionId)) {
+      mismatches.push({
+        kind: "START_EVENT_WITHOUT_SESSION",
+        sessionId: sessionId ?? "",
+        message: `A workout logged later on ${localDay(event.occurredAt)} has no saved workout.`,
       });
     }
   }

@@ -312,6 +312,7 @@ export type DomainEventType =
   | "WORKOUT_REMOVED"
   | "WORKOUT_RETIMED"
   | "WORKOUT_FIX_UNDONE"
+  | "WORKOUT_BACKLOGGED"
   // GRAYSON-TRAIN-RUN-001 (Gavin, 2026-11-24): running sessions and his editable run/walk plan. "RUNNING", never
   // "RUN": a run is a work run in this codebase. Session events are day-scoped to the session's lived day; plan
   // edits and position jumps are global configuration (like TRAIN_PROGRAM_SET). Payloads in the block at the end.
@@ -1291,6 +1292,8 @@ export interface SetAddedPayload {
   setKind?: import("../workout/types").SetKind;
   repsInReserve?: number;
   durationSec?: number;
+  /** GRAYSON-OLD-RECORDS-001 L9c: the exercise's name when this set adds an exercise the workout didn't have. */
+  exerciseName?: string;
 }
 
 /** Cancels one fix (the newest on its set): its retraction is lifted, and a row it created is retracted. */
@@ -1401,3 +1404,15 @@ export interface WorkoutRemovedPayload {
 }
 export interface WorkoutRetimedPayload { commandId: string; sessionId: string; before: WorkoutTimes; after: WorkoutTimes }
 export interface WorkoutFixUndonePayload { commandId: string; fixEventId: string }
+
+/**
+ * GRAYSON-OLD-RECORDS-001 L9c: a workout logged after the fact. Its session row and its WORKOUT_STARTED, SET_LOGGED and
+ * WORKOUT_COMPLETED events are the ones a live workout writes, at the past times; this one fact says it was logged
+ * later. `exercises` names what it held, so an exercise from the bundled library stays named in history.
+ */
+export interface WorkoutBackloggedPayload {
+  commandId: string;
+  sessionId: string;
+  exercises: { exerciseId: string; name: string }[];
+  keptNextRevisionId?: string;
+}

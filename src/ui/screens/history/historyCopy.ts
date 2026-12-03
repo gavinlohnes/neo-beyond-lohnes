@@ -171,6 +171,8 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
     }
     case "WORKOUT_FIX_UNDONE":
       return "Workout change undone.";
+    case "WORKOUT_BACKLOGGED":
+      return `Workout logged later.${p.keptNextRevisionId ? " Your next workout stayed the same." : ""}`;
     case "SET_LOGGED":
       return `Set logged: ${exercise(p.exerciseId)}${p.substitutedName ? ` (as ${p.substitutedName})` : ""} #${p.setNumber} — ${p.weight} lb x ${p.reps}.`;
     case "SET_SKIPPED":

@@ -156,7 +156,7 @@ export async function removeSet(performedSetId: string): Promise<SetFixResult> {
  * Adds a set he forgot to a finished (COMPLETED or PARTIAL) session: the next free set number for that exercise, and
  * a time just after that exercise's last set, always inside the session's start and end.
  */
-export async function addSetToSession(sessionId: string, exerciseId: string, input: SetFixInput): Promise<SetFixResult> {
+export async function addSetToSession(sessionId: string, exerciseId: string, input: SetFixInput, options: { exerciseName?: string } = {}): Promise<SetFixResult> {
   validate(input);
   // A drop set needs the set it follows (review notes on #748): add the set, then change its kind with FIX.
   if (input.setKind === "DROP") throw new Error("SET_DROP_INVALID: Add the set first, then mark it as a drop with FIX.");
@@ -189,6 +189,8 @@ export async function addSetToSession(sessionId: string, exerciseId: string, inp
       commandId, sessionId, exerciseId, setNumber, performedSetId: row.id, weight: row.weight, reps: row.reps,
       ...(row.setKind ? { setKind: row.setKind } : {}), ...(row.repsInReserve !== undefined ? { repsInReserve: row.repsInReserve } : {}),
       ...(row.durationSec !== undefined ? { durationSec: row.durationSec } : {}),
+      // GRAYSON-OLD-RECORDS-001 L9c: ADD EXERCISE on a past workout; the first set of an exercise it didn't have names it.
+      ...(forExercise.length === 0 && options.exerciseName?.trim() ? { exerciseName: options.exerciseName.trim() } : {}),
     };
     const fixEventId = await logEvent(session.beyondDayId, "SET_ADDED", payload, "USER", commandId);
     const event = await db.events.get(fixEventId);

@@ -18,7 +18,14 @@ import type {
   WorkoutTemplateId,
 } from "../domain/workout/types";
 import type { WorkoutSession } from "../domain/common/types";
-import { assertLinkedFormStart } from "./trainingProgramme";
+import { assertLinkedFormStart, getTrainingProgramme } from "./trainingProgramme";
+import { getSequenceNextTemplateId } from "./trainingProgrammeQueries";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
+import { logIntentEvent } from "./intentCommands";
+import { logWindow } from "./logTimes";
+import { trainingProgrammeSchema } from "../persistence/trainingProgrammeValidation";
+import type { SequenceTrainingProgramme } from "../domain/workout/trainingProgramme";
+import type { WorkoutBackloggedPayload } from "../domain/common/types";
 
 function newId(): string {
   return crypto.randomUUID();
@@ -442,4 +449,112 @@ export async function setExerciseCue(beyondDayId: string, exerciseId: string, cu
   const commandId = newId();
   const payload: ExerciseCueSetPayload = { commandId, exerciseId, cue: trimmed };
   return logEvent(beyondDayId, "EXERCISE_CUE_SET", payload, "USER", commandId);
+}
+
+/**
+ * GRAYSON-OLD-RECORDS-001 L9c (Gavin, 2026-11-30 "Do both"): a workout he did but didn't log. One finished STANDARD
+ * session on a lived day he has, with the same WORKOUT_STARTED, SET_LOGGED and WORKOUT_COMPLETED events a live workout
+ * writes, at the past times (logEvent's occurredAt), plus one WORKOUT_BACKLOGGED fact. Nothing is written until SAVE,
+ * and SAVE writes all of it or none. It counts everywhere a finished workout counts; REMOVE WORKOUT (L9b) takes it back.
+ */
+export interface PastWorkoutSetInput { weight: number; reps: number; setKind?: SetKind; repsInReserve?: number; durationSec?: number }
+export interface PastWorkoutExerciseInput { exerciseId: string; name: string; sets: PastWorkoutSetInput[] }
+export interface PastWorkoutInput {
+  beyondDayId: string;
+  /** A routine's template id, or "" for EMPTY. */
+  templateId: WorkoutTemplateId | "";
+  startedAt: string;
+  endedAt: string;
+  exercises: PastWorkoutExerciseInput[];
+  /** KEEP B NEXT: when this workout would move his next A, B or C, keep the next where it is. */
+  keepNext?: boolean;
+}
+
+const pastFail = (code: string, words: string) => new Error(`${code}: ${words}`);
+
+export async function logPastWorkout(input: PastWorkoutInput, now = new Date()): Promise<{ sessionId: string; keptNext: boolean }> {
+  const start = Date.parse(input.startedAt);
+  const end = Date.parse(input.endedAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) throw pastFail("PAST_WORKOUT_TIME_INVALID", "Choose a real start and end.");
+  if (end <= start) throw pastFail("PAST_WORKOUT_TIME_ORDER", "The end has to be after the start.");
+  if (end > now.getTime()) throw pastFail("PAST_WORKOUT_TIME_FUTURE", "A past workout can't end in the future.");
+  const exercises = input.exercises.filter((ex) => ex.sets.length > 0);
+  if (exercises.length === 0) throw pastFail("PAST_WORKOUT_EMPTY", "Add at least one set.");
+  if (new Set(exercises.map((ex) => ex.exerciseId)).size !== exercises.length) throw pastFail("PAST_WORKOUT_DUPLICATE_EXERCISE", "Each exercise can be listed once.");
+  for (const ex of exercises) {
+    if (!ex.exerciseId || !ex.name.trim()) throw pastFail("PAST_WORKOUT_EXERCISE_INVALID", "Every exercise needs a name.");
+    for (const set of ex.sets) {
+      const timed = set.durationSec !== undefined;
+      if (timed && (!Number.isInteger(set.durationSec) || set.durationSec! < 1 || set.durationSec! > 3600)) throw pastFail("SET_TIME_INVALID", "Enter the time held, 1 second to 60 minutes.");
+      if (!Number.isInteger(set.reps) || set.reps < (timed ? 0 : 1)) throw pastFail("SET_REPS_REQUIRED", `Enter at least 1 rep for each set of ${ex.name}.`);
+      if (!Number.isFinite(set.weight) || set.weight < 0) throw pastFail("SET_WEIGHT_INVALID", "Weight must be 0 or more.");
+      if (set.setKind !== undefined && (!SET_KINDS.includes(set.setKind) || set.setKind === "DROP")) throw pastFail("SET_KIND_INVALID", "A past workout's sets are warm-up, working or to failure.");
+      if (set.repsInReserve !== undefined && (!Number.isInteger(set.repsInReserve) || set.repsInReserve < 0 || set.repsInReserve > 10)) throw pastFail("SET_EFFORT_INVALID", "Enter whole reps left from 0 to 10, or leave blank.");
+    }
+  }
+
+  return writeAtomically([...WORKOUT_WRITE_TABLES, "beyondDays", "customWorkoutTemplates"], async () => {
+    const day = await db.beyondDays.get(input.beyondDayId);
+    if (!day) throw pastFail("PAST_WORKOUT_DAY_MISSING", "That day isn't in your records.");
+    const window = logWindow(day.startedAt, day.createdAt);
+    if (start < window.start.getTime() || start >= window.end.getTime()) throw pastFail("PAST_WORKOUT_TIME_OUTSIDE_DAY", "The start has to fall inside the day you chose.");
+    // Overlap with any workout of his, as every reader sees it (a live one runs until now).
+    for (const other of await getEffectiveWorkoutSessions()) {
+      if (other.status === "ABANDONED") continue;
+      const from = Date.parse(other.startedAt);
+      const to = other.endedAt ? Date.parse(other.endedAt) : other.status === "ACTIVE" ? now.getTime() : from;
+      if (start < to && from < end) {
+        throw pastFail("PAST_WORKOUT_OVERLAP", `It overlaps your workout from ${new Date(from).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} to ${new Date(to).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. Choose other times.`);
+      }
+    }
+    const revision = input.keepNext ? await getTrainingProgramme() : null;
+    const nextBefore = revision?.programme?.mode === "SEQUENCE" ? await getSequenceNextTemplateId(revision) : null;
+
+    const sessionId = newId();
+    const startedAt = new Date(start).toISOString();
+    const endedAt = new Date(end).toISOString();
+    const session: WorkoutSession = { id: sessionId, schemaVersion: 1, beyondDayId: day.id, templateId: input.templateId, sessionType: "STANDARD", status: "COMPLETED", startedAt, endedAt };
+    await db.workoutSessions.add(session);
+    const started = newId();
+    await logEvent(day.id, "WORKOUT_STARTED", { commandId: started, sessionId, templateId: input.templateId, sessionType: "STANDARD" }, "USER", started, undefined, startedAt);
+    // Sets spread evenly through the workout, in the order he entered them.
+    const total = exercises.reduce((n, ex) => n + ex.sets.length, 0);
+    let index = 0;
+    for (const ex of exercises) {
+      let setNumber = 0;
+      for (const input of ex.sets) {
+        index += 1;
+        const recordedAt = new Date(start + Math.round(((end - start) * index) / (total + 1))).toISOString();
+        setNumber += 1;
+        const metadata = {
+          ...(input.setKind ? { setKind: input.setKind } : {}),
+          ...(input.setKind === "FAILURE" ? { repsInReserve: 0 } : input.repsInReserve !== undefined ? { repsInReserve: input.repsInReserve } : {}),
+          ...(input.durationSec !== undefined ? { durationSec: input.durationSec } : {}),
+        };
+        const set: PerformedSet = { id: newId(), beyondDayId: day.id, sessionId, exerciseId: ex.exerciseId, setNumber, weight: input.weight, reps: input.reps, skipped: false, recordedAt, ...metadata };
+        const logged = newId();
+        const eventId = await logEvent(day.id, "SET_LOGGED", { commandId: logged, performedSetId: set.id, sessionId, exerciseId: ex.exerciseId, setNumber, weight: input.weight, reps: input.reps, ...metadata }, "USER", logged, undefined, recordedAt);
+        const event = await db.events.get(eventId);
+        await db.performedSets.add({ ...set, seq: event!.seq } as unknown as PerformedSetRaw);
+      }
+    }
+    const completed = newId();
+    await logEvent(day.id, "WORKOUT_COMPLETED", { commandId: completed, sessionId, status: "COMPLETED", sessionType: "STANDARD", durationMinutes: Math.round((end - start) / 60_000) }, "USER", completed, undefined, endedAt);
+
+    // KEEP B NEXT: pin the member that was next before this workout, the way a routine edit keeps his place.
+    let keptNextRevisionId: string | undefined;
+    if (revision?.programme?.mode === "SEQUENCE" && nextBefore) {
+      const nextAfter = await getSequenceNextTemplateId(revision);
+      if (nextAfter !== nextBefore) {
+        const programme: SequenceTrainingProgramme = { ...revision.programme, startTemplateId: nextBefore };
+        trainingProgrammeSchema.parse(programme);
+        const commandId = newId();
+        keptNextRevisionId = await logIntentEvent("TRAIN_PROGRAM_SET", { commandId, previousId: revision.id, programme }, "USER", commandId, {}, revision.id ?? undefined);
+      }
+    }
+    const commandId = newId();
+    const payload: WorkoutBackloggedPayload = { commandId, sessionId, exercises: exercises.map((ex) => ({ exerciseId: ex.exerciseId, name: ex.name.trim() })), ...(keptNextRevisionId ? { keptNextRevisionId } : {}) };
+    await logEvent(day.id, "WORKOUT_BACKLOGGED", payload, "USER", commandId);
+    return { sessionId, keptNext: keptNextRevisionId !== undefined };
+  });
 }
