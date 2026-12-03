@@ -49,7 +49,13 @@
   a live one does, at their past times, plus WORKOUT_BACKLOGGED ("logged later"); overlaps and future times are
   refused. UNDO after logging is L9b's REMOVE WORKOUT (it lands in Removed workouts with PUT IT BACK). A past A, B or
   C moves his next unless he keeps it (KEEP A NEXT, the default; same pin as L9b). Open for Gavin: the 30-day window,
-  sets spread evenly through the workout's times. Next: nothing until Gavin says so (L15 is next in the build order).
+  sets spread evenly through the workout's times. Merged as #798.
+- **L9d, GRAYSON-REMOVED-COUNTS-001** (2026-12-03, branch `claude/grayson-removed-counts-001`, PROTECTED, Gavin
+  merges): TODAY's two checks (`hasActivePlannedWork`, `getRecommendationHandoff`) read a day's workout starts and
+  ends through L9b's projection (`workoutEventsAsCounted` in `domain/workout/sessionFixes.ts`, read by
+  `getWorkoutEventsAsCounted`). A removed workout no longer resolves planned work or counts as following an accepted
+  recommendation, so OPEN WORKOUT ON TRAIN comes back; a moved one counts on its new day; UNDO restores it. No Engine
+  or UI change. Minimum Day left as it is (Gavin: "Keep it to TODAY"). Next: nothing until Gavin says so (L15 is next).
 - **Field check pending:** logger (WHEN, catch-up), eating window, water target, SHORT, PROGRESS, Delta and the train
   window on real shifts.
 

@@ -127,3 +127,42 @@ export function effectiveSets<S extends { sessionId: string; beyondDayId: string
   const rawStart = new Map(sessions.filter((s) => projection.moved.has(s.id)).map((s) => [s.id, s.startedAt]));
   return sets.map((s) => effectiveSet(s, projection, rawStart));
 }
+
+/**
+ * GRAYSON-REMOVED-COUNTS-001 (L9d): the workout start and end events of one lived day as TODAY's two checks count them
+ * (planned work resolved, an accepted recommendation followed), by the same projection every workout reader uses.
+ * - No standing fix: the day's events, unchanged.
+ * - A removed workout's WORKOUT_STARTED, WORKOUT_COMPLETED and WORKOUT_ABANDONED are dropped.
+ * - A moved workout's stored ones are dropped; if it now lives on this day, a start and an end are put back at its
+ *   effective times, with its stored session type and status. They carry no seq (nothing to compare it with) and an id
+ *   that starts with MOVED_WORKOUT_EVENT_PREFIX, so a caller can apply its own rule to an exact tie.
+ * `movedRows` are the stored rows of the sessions moved onto this day (others are ignored).
+ */
+export const MOVED_WORKOUT_EVENT_PREFIX = "moved-workout:";
+const COUNTED_WORKOUT_TYPES: readonly string[] = ["WORKOUT_STARTED", "WORKOUT_COMPLETED", "WORKOUT_ABANDONED"];
+
+export function isMovedWorkoutEvent(event: Pick<DomainEvent, "id">): boolean {
+  return event.id.startsWith(MOVED_WORKOUT_EVENT_PREFIX);
+}
+
+export function workoutEventsAsCounted(
+  beyondDayId: string,
+  dayEvents: readonly DomainEvent[],
+  projection: SessionFixProjection,
+  movedRows: readonly WorkoutSession[],
+): DomainEvent[] {
+  if (projection.removedSessionIds.size === 0 && projection.moved.size === 0) return [...dayEvents];
+  const fixed = (sessionId: string | undefined) => !!sessionId && (projection.removedSessionIds.has(sessionId) || projection.moved.has(sessionId));
+  const kept = dayEvents.filter((e) => !(COUNTED_WORKOUT_TYPES.includes(e.type) && fixed(str(fields(e).sessionId))));
+  const added: DomainEvent[] = [];
+  for (const row of movedRows) {
+    const to = projection.moved.get(row.id);
+    if (!to || to.beyondDayId !== beyondDayId) continue;
+    const base = { beyondDayId, recordedAt: to.startedAt, source: "USER" as const, correlationId: row.id };
+    added.push({ ...base, id: `${MOVED_WORKOUT_EVENT_PREFIX}${row.id}:start`, type: "WORKOUT_STARTED", occurredAt: to.startedAt,
+      payload: { sessionId: row.id, templateId: row.templateId, sessionType: row.sessionType } });
+    added.push({ ...base, id: `${MOVED_WORKOUT_EVENT_PREFIX}${row.id}:end`, type: row.status === "ABANDONED" ? "WORKOUT_ABANDONED" : "WORKOUT_COMPLETED",
+      occurredAt: to.endedAt, recordedAt: to.endedAt, payload: { sessionId: row.id, status: row.status, sessionType: row.sessionType } });
+  }
+  return [...kept, ...added].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+}
