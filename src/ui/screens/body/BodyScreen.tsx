@@ -272,7 +272,7 @@ function MealSection({ direct, summary, open, onToggle, children }: {
   );
 }
 
-export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onOpenTrainingRecords, onOpenReview, onEditRecord, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
+export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
   overviewOnly?: boolean;
   /** FRICTION-001: BODY home's WEIGHT card opens the weight log directly. */
   onLogWeight?: () => void;
@@ -287,6 +287,7 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
   correctionRequest?: RecordCorrectionRequest | null | undefined;
   sheetFocus?: "protein" | "water" | "sleep" | "weight" | "urge" | "meal";
   evidenceRequest?: HealthEvidenceRequest | null;
+  onAddMealToDay?: ((id: string) => void) | undefined;
   onHealthHistory?: ((destination: HealthHistoryDestination) => void) | undefined;
   focus?: BodyFocus | null;
   focusRequest?: number;
@@ -2602,7 +2603,7 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
         {/* GRAYSON-MISSION-REVIEW-001 slice A: "Not fully logged" under the day's food. */}
         {!healthDay && readingsReady && day && <NotFullyLoggedRow dayId={day.id} disabled={busy} />}
         <HealthHistory open={healthHistoryOpen} onOpenChange={setHealthHistoryOpen} active={visible && !progressOpen}
-          days={{ selected: healthDay, disabled: busy, refreshKey: dataRevision, onHistory: onHealthHistory, onSelect: setHealthDay, onExplore: showProgress, onInspect: (selection) => openSources(selection, true) }} />
+          days={{ onAddMeal: onAddMealToDay, onRecordsChanged: refresh, selected: healthDay, disabled: busy, refreshKey: dataRevision, onHistory: onHealthHistory, onSelect: setHealthDay, onExplore: showProgress, onInspect: (selection) => openSources(selection, true) }} />
       </section>
     </> }} /></div>
     <div hidden={!pictureOpen}>
@@ -2635,7 +2636,7 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
       </OperatorHeader>
       <div hidden={waterFocused || mealsVisible || progressOpen}>
         <HealthHistory open={healthHistoryOpen} onOpenChange={setHealthHistoryOpen} active={visible && !waterFocused && !mealsVisible && !progressOpen}
-          days={{ selected: healthDay, disabled: busy || foodSearchBusy, refreshKey: dataRevision, onHistory: onHealthHistory,
+          days={{ onAddMeal: onAddMealToDay, onRecordsChanged: refresh, selected: healthDay, disabled: busy || foodSearchBusy, refreshKey: dataRevision, onHistory: onHealthHistory,
             // Clearing the selection only changes the view, so it is allowed even while BODY is busy
             // (closing history then never leaves a past day selected out of sight).
             onSelect: (start) => { if (start === null || (!busyRef.current && !foodSearchBusyRef.current)) setHealthDay(start); }, onExplore: showProgress, onInspect: (selection) => openSources(selection, true) }} />

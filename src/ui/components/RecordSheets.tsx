@@ -26,6 +26,7 @@ import { FitsNowBlock } from "./FitsNowBlock";
 import { getSavedMeals, getLikelySavedMeals } from "../../application/nutritionQueries";
 import { logMeal, logManualMeal, updateSavedMeal, archiveSavedMeal, voidMealLog, createSavedMeal, MAX_SERVINGS } from "../../application/nutritionCommands";
 import { getFoodDiary, type FoodDiary } from "../../application/foodDiaryQueries";
+import { datesForClock, LogClockDate } from "./LogTimeEditor";
 import { LogEntrySheet, type LogEntryTarget } from "./LogEntrySheet";
 import { searchFoods, type FoodSearchResult } from "../../application/foodLookupQueries";
 import { lookupBarcode } from "../../application/barcodeLookup";
@@ -63,7 +64,8 @@ function parse(form: MealForm) {
 }
 
 /** The shell owns one stable modal. Drafts live here, never in persistent storage. */
-export function RecordSheets({ mealRequest, correctionRequest, target, open, close, onSaved, onBusy, onHistory, onWorkout, onNotes, onAlfred }: {
+export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, target, open, close, onSaved, onBusy, onHistory, onWorkout, onNotes, onAlfred }: {
+  pastMealDayId?: string | undefined;
   mealRequest?: { id?: string; query?: string; key: number } | null;
   correctionRequest?: RecordCorrectionRequest | null;
   target: RecordSheetTarget | null; open: (target: RecordSheetTarget) => void; close: () => void;
@@ -77,14 +79,22 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
   const [when, setWhen] = useState<WhenChoice>({ kind: "NOW" });
   // GRAYSON WHEN upgrade: which lived day it lands on (null = today) and the recent days he can choose.
   const [logDayId, setLogDayId] = useState<string | null>(null);
-  const [loggableDays, setLoggableDays] = useState<LoggableDay[]>([]);
+  const [clockDate, setClockDate] = useState<{ dayId: string; hhmm: string; later: boolean } | null>(null);
+  const queuedDay = target === "meal" ? pastMealDayId : undefined;
+  const [dayRead, setDayRead] = useState<{ requested?: string | undefined; days: LoggableDay[] }>({ days: [] });
+  const loggableDays = dayRead.requested === queuedDay ? dayRead.days : [];
+  const handedDayUnavailable = !!queuedDay && !loggableDays.some((d) => d.id === queuedDay && !d.isToday);
   const chosenDay = logDayId ? loggableDays.find((d) => d.id === logDayId) ?? null : null;
+  const pastClock = queuedDay && chosenDay && when.kind === "AT"
+    ? datesForClock(when.hhmm, chosenDay.startedAt, chosenDay.createdAt) : null;
+  const pickLater = when.kind === "AT" && clockDate?.dayId === logDayId && clockDate.hhmm === when.hhmm && clockDate.later;
   const todayShift = loggableDays.find((d) => d.isToday)?.shift ?? null;
   /** Where the next log lands: the chosen earlier day, or today's (opened if needed), and when on it. */
   async function place(): Promise<{ id: string; at: string | undefined; on: string }> {
+    if (handedDayUnavailable || (logDayId && !chosenDay)) throw new Error("DAY_NOT_FOUND: that recorded day is unavailable. Reopen it from DATA.");
     const day = chosenDay ?? await ensureActiveDay();
     const shift = chosenDay ? chosenDay.shift : todayShift;
-    const at = resolveWhen(when, day.startedAt, new Date(), day.createdAt, shift);
+    const at = (pickLater ? pastClock?.later : undefined) ?? resolveWhen(when, day.startedAt, new Date(), day.createdAt, shift);
     if (chosenDay && at === undefined) throw new Error(`LOG_TIME_NEEDED: pick when on ${dayWords(chosenDay)}.`);
     return { id: day.id, at, on: chosenDay ? (chosenDay.label === "Yesterday" ? " yesterday" : ` on ${chosenDay.label}`) : "" };
   }
@@ -154,21 +164,21 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
   // Opening a sheet always starts on TODAY. A reload of the list (a saved-meal edit, a rollover) keeps the chosen day
   // while it's still offered; if it isn't, DAY and WHEN return to TODAY/NOW together, so a time picked for an earlier
   // day never lands on today (review note on #621).
-  useEffect(() => { setLogDayId(null); setWhen({ kind: "NOW" }); }, [target]);
+  useLayoutEffect(() => { setLogDayId(queuedDay ?? null); setWhen({ kind: "NOW" }); }, [target, queuedDay]);
   useEffect(() => {
     if (target !== "water" && target !== "meal" && target !== "myMeals") return;
     let live = true;
     const keep = (days: LoggableDay[]) => {
-      setLoggableDays(days);
+      setDayRead({ requested: queuedDay, days });
       setLogDayId((id) => {
-        if (id === null || days.some((d) => d.id === id)) return id;
+        if (id === null || id === queuedDay || days.some((d) => d.id === id)) return id;
         setWhen({ kind: "NOW" });
         return null;
       });
     };
-    getLoggableDays().then((days) => { if (live) keep(days); }, () => { if (live) keep([]); });
+    getLoggableDays(new Date(), queuedDay).then((days) => { if (live) keep(days); }, () => { if (live) keep([]); });
     return () => { live = false; };
-  }, [target, retry]);
+  }, [target, queuedDay, retry]);
   useLayoutEffect(() => {
     if (!target) return;
     setError(null); setPage("list");
@@ -214,13 +224,13 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
   }, [target, retry]);
   const appliedMeal = useRef<number | null>(null);
   useEffect(() => {
-    if (target !== "meal" || !mealRequest || readState !== "ready" || appliedMeal.current === mealRequest.key) return;
+    if (target !== "meal" || queuedDay || !mealRequest || readState !== "ready" || appliedMeal.current === mealRequest.key) return;
     appliedMeal.current = mealRequest.key;
     // FREE-HELPER-002: "find this food free" from Alfred's sheet runs the same SEARCH ALL FOODS.
     if (mealRequest.query) { setPage("list"); setQuery(mealRequest.query); void searchAllFoods(mealRequest.query); return; }
     if (mealRequest.id && meals.some((meal) => meal.id === mealRequest.id)) { setMealId(mealRequest.id); setServings(1); setPage("portion"); }
     else setError("That saved meal is unavailable. Choose another meal or retry.");
-  }, [target, mealRequest, readState, meals]);
+  }, [target, queuedDay, mealRequest, readState, meals]);
   async function commit(action: () => Promise<Receipt>) {
     const acknowledge = captureCommitFeedback();
     if (busyRef.current) return;
@@ -273,13 +283,16 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
   const bodyVisible = target === "protein" || target === "sleep" || target === "weight" || target === "urge" || (target === "water" && page === "waterDetails") || target === "foodLookup" && hiddenFeatures.foodLookup
     // Meal tools only inside a meal sheet: opening LOG renders once with the old page before it resets, and that stale
     // render woke the hidden meal tools' recovery read, whose "meal in flight" made App ignore the MEAL tap.
-    || (target === "meal" || target === "myMeals") && page === "mealTools" || target === "record" && !!correctionRequest;
+    || !queuedDay && (target === "meal" || target === "myMeals") && page === "mealTools" || target === "record" && !!correctionRequest;
   let title: string = target ? TITLE[target] : "LOG";
   if (target === "meal" || target === "myMeals") title = target === "myMeals" && page === "list" ? "MY MEALS" : { list: "MEAL", new: "NEW MEAL", quick: "QUICK ADD", portion: "SERVINGS", edit: "EDIT SAVED MEAL", waterDetails: "MEAL", mealTools: "MEAL TOOLS", food: "FOOD", scan: "SCAN BARCODE" }[page];
   return <>
     <LogSheet open={target !== null} title={title} onClose={close} canClose={() => !busyRef.current}>
       {target === "foodLookup" && !hiddenFeatures.foodLookup && <p className="meta">Show online food lookup in MORE → Hidden features.</p>}
       {busy && <p role="status">Saving…</p>}
+      {queuedDay && (handedDayUnavailable
+        ? <p className="meta" role={dayRead.requested === queuedDay ? "alert" : "status"}>{dayRead.requested === queuedDay ? "This recorded day is unavailable. Reopen it from DATA." : "Reading the recorded day…"}</p>
+        : <p className="meta">Adding a meal{chosenDay ? ` on ${dayWords(chosenDay)}` : " today"}.</p>)}
       {error && <p role="alert">{error}</p>}
       {target === "water" && page !== "waterDetails" && <>
         {waterTarget && <p className="meta log-water-target" data-water-target>{waterTarget}</p>}
@@ -289,11 +302,13 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
         <button type="button" className="btn-secondary" onClick={() => { setBodyFocus("water"); setBodyRequest((key) => key + 1); setPage("waterDetails"); }}>Custom amount & entries</button>
         <button type="button" className="btn-secondary" onClick={() => onHistory("water")}>WATER HISTORY</button>
       </>}
-      {(target === "meal" || target === "myMeals") && <>
-        {target === "meal" && page === "list" && diary && <FoodDiaryHeader diary={diary} onEdit={diaryDayId ? (rootEventId) => setEditTarget({ beyondDayId: diaryDayId, rootEventId }) : undefined} />}
-        {target === "meal" && page === "list" && windowLine && <p className="meta food-diary__window" data-eating-window-line>{windowLine}</p>}
+      {!handedDayUnavailable && (target === "meal" || target === "myMeals") && <>
+        {target === "meal" && page === "list" && diary && !queuedDay && <FoodDiaryHeader diary={diary} onEdit={diaryDayId ? (rootEventId) => setEditTarget({ beyondDayId: diaryDayId, rootEventId }) : undefined} />}
+        {target === "meal" && page === "list" && !queuedDay && windowLine && <p className="meta food-diary__window" data-eating-window-line>{windowLine}</p>}
         <LogEntrySheet target={editTarget} onClose={() => setEditTarget(null)} onChanged={async () => { if (diaryDayId) setDiary(await getFoodDiary(diaryDayId)); }} />
-        {(page === "list" || page === "new" || page === "quick" || page === "portion" || page === "food") && <WhenRow when={when} onChange={setWhen} disabled={busy} days={loggableDays} dayId={logDayId} onDay={(id) => { setLogDayId(id); setWhen({ kind: "NOW" }); }} shift={chosenDay ? chosenDay.shift : todayShift} />}
+        {(page === "list" || page === "new" || page === "quick" || page === "portion" || page === "food") && <WhenRow when={when} onChange={(choice) => { setWhen(choice); setClockDate(null); }} disabled={busy} days={loggableDays} dayId={logDayId} onDay={(id) => { setLogDayId(id); setWhen({ kind: "NOW" }); setClockDate(null); }} shift={chosenDay ? chosenDay.shift : todayShift}
+          clockDatePicker={pastClock?.first && pastClock.later && when.kind === "AT" && logDayId ? <LogClockDate first={pastClock.first} later={pastClock.later} useLater={pickLater} disabled={busy}
+            onChange={(later) => setClockDate({ dayId: logDayId, hhmm: when.hhmm, later })} /> : undefined} />}
         {page !== "list" && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPage("list")}>BACK TO MY MEALS</button>}
         {page === "list" && <>
           {/* NAV-001: starting a new meal comes first, not after the whole list. */}
@@ -304,7 +319,7 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
           </div>
           <div className="record-meal-search">
             <label className="field">Search your meals and foods<input className="input" type="search" aria-label="Search your meals and foods" value={query} onChange={(event) => { setQuery(event.target.value); setOnline(null); }} /></label>
-            {target === "meal" && !chosenDay && <TalkButton disabled={busy} label="TALK to log meals" onHeard={(words) => void heardMeal(words)} />}
+            {target === "meal" && !queuedDay && !chosenDay && <TalkButton disabled={busy} label="TALK to log meals" onHeard={(words) => void heardMeal(words)} />}
           </div>
           {target === "meal" && mealHeard && <HeardPreview key={mealHeard.words} cards={mealHeard.cards} context={mealHeard.context} busy={busy} onBusy={setBusy} prepare={placeHeard}
             onSaved={(n) => { setMealHeard(null); resetWhen(); setMealTalkSaved(`Saved ${n}.`); onSaved(); }}
@@ -313,7 +328,7 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
           {target === "meal" && mealMissed.length > 0 && <p className="meta" data-didnt-catch>Didn't catch: {mealMissed.join("; ")}</p>}
           {readState === "loading" ? <p role="status">Reading meals…</p> : readState === "error" ? <p role="alert">Could not read your meals.<button type="button" className="btn-secondary" onClick={() => setRetry((key) => key + 1)}>RETRY MEALS</button></p> : <>
             {/* GRAYSON-FITS-NOW-001: his own meals that fit what's left of today, above LIKELY NOW; LOG logs one serving now. */}
-            {target === "meal" && !query.trim() && !chosenDay && <FitsNowBlock busy={busy} refreshKey={retry} onLog={(mealId) => void commit(async () => {
+            {target === "meal" && !queuedDay && !query.trim() && !chosenDay && <FitsNowBlock busy={busy} refreshKey={retry} onLog={(mealId) => void commit(async () => {
               const day = await getActiveDay();
               if (!day) throw new Error("Start your day first.");
               const result = await logMeal(day.id, mealId, 1); resetWhen();
@@ -339,8 +354,8 @@ export function RecordSheets({ mealRequest, correctionRequest, target, open, clo
               </>}
             </>}
           </>}
-          <button type="button" className="btn-secondary" onClick={() => { setBodyFocus("meal"); setBodyRequest((key) => key + 1); setPage("mealTools"); }}>More meal tools & corrections</button>
-          {target === "meal" && <MealPlanPanel />}
+          {!queuedDay && <button type="button" className="btn-secondary" onClick={() => { setBodyFocus("meal"); setBodyRequest((key) => key + 1); setPage("mealTools"); }}>More meal tools & corrections</button>}
+          {target === "meal" && !queuedDay && <MealPlanPanel />}
         </>}
         {(page === "new" || page === "quick") && <>
           <p className="meta">Carbs and fat default to 0 when not entered.</p>
@@ -417,7 +432,8 @@ const dayWords = (day: LoggableDay) => day.label === "Yesterday" ? "yesterday" :
 const SHIFT_POINTS: { point: ShiftPoint; label: string }[] = [
   { point: "START", label: "START" }, { point: "MID", label: "MID" }, { point: "END", label: "END" }, { point: "AFTER", label: "AFTER" },
 ];
-function WhenRow({ when, onChange, disabled, days, dayId, onDay, shift }: {
+function WhenRow({ when, onChange, disabled, days, dayId, onDay, shift, clockDatePicker }: {
+  clockDatePicker?: React.ReactNode;
   when: WhenChoice; onChange: (w: WhenChoice) => void; disabled: boolean;
   days: readonly LoggableDay[]; dayId: string | null; onDay: (id: string | null) => void; shift: { start: Date; end: Date } | null;
 }) {
@@ -444,6 +460,7 @@ function WhenRow({ when, onChange, disabled, days, dayId, onDay, shift }: {
       {!past && <button type="button" className="chip" aria-pressed={when.kind === "NOW"} disabled={disabled} onClick={() => onChange({ kind: "NOW" })}>NOW</button>}
       {!past && [30, 60, 120].map((m) => <button type="button" key={m} className="chip" aria-pressed={ago(m)} disabled={disabled} onClick={() => onChange({ kind: "AGO", minutes: m })}>{m < 60 ? `${m} MIN` : `${m / 60} H`} AGO</button>)}
       <input type="time" className="input log-when__at" aria-label="Pick a time" disabled={disabled} value={when.kind === "AT" ? when.hhmm : ""} onChange={(e) => onChange(e.target.value ? { kind: "AT", hhmm: e.target.value } : { kind: "NOW" })} />
+      {clockDatePicker}
     </div>
     {shift && <div className="log-when" role="group" aria-label="Shift">
       <span className="log-when__key">SHIFT</span>
