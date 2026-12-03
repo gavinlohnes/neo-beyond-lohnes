@@ -1,3 +1,6 @@
+import { formatDriveBackupAt, getBackupStatus } from "../../../application/autoBackupQueries";
+import { backUpToDrive } from "../../../application/driveBackup/driveBackupService";
+import { loadGoogleIdentity } from "../../../application/driveBackup/googleAuth";
 import { getDropStepPercent, setDropStepPercent } from "../../../application/dropStep";
 import type { CaveVitalId } from "../../../application/caveVitals";
 import { useHiddenFeatures, setHiddenFeature, type HiddenFeature } from "../../hiddenFeatures";
@@ -181,7 +184,7 @@ export function MoreScreen({
   onViewChange,
   onOpenCapture,
   captureRequest = 0,
-  dailyBanners, dailyRefreshKey = 0, onDailyContextChanged,
+  dailyBanners, dailyRefreshKey = 0, onDailyContextChanged, onBackupChanged,
   active = true,
   navigationRequest = 0,
   coachDeltaRequest = 0,
@@ -216,6 +219,7 @@ export function MoreScreen({
   dailyBanners?: import("react").ReactNode;
   dailyRefreshKey?: number;
   onDailyContextChanged?: () => void;
+  onBackupChanged?: () => void;
   active?: boolean;
   navigationRequest?: number;
   coachDeltaRequest?: number;
@@ -396,6 +400,12 @@ export function MoreScreen({
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [archiveStatus, setArchiveStatus] = useState<string | null>(null);
+  const [fileFallback, setFileFallback] = useState(false);
+  const [, refreshBackupStatus] = useState(0);
+  const backup = getBackupStatus();
+  useEffect(() => {
+    if (active && view === "MENU" && backup.drive.on) void loadGoogleIdentity().catch(() => {});
+  }, [active, view, backup.drive.on]);
   const [busy, setBusy] = useState(false);
   const operationInFlight = useRef(false);
   const readSequence = useRef(0);
@@ -456,16 +466,43 @@ export function MoreScreen({
     }
   }
 
-  async function handleExportBackup() {
+  async function handleExportBackup(fromTop = false) {
     if (operationInFlight.current) return;
     operationInFlight.current = true;
     setBusy(true);
     setArchiveStatus(null);
     try {
       await exportBackup();
-      setArchiveStatus("Backup file downloaded. Keep it somewhere safe.");
+      setFileFallback(false);
+      setArchiveStatus(fromTop ? "Saved to this phone. Set up Google Drive in Backup & recovery for a copy off the phone." : "Backup file downloaded. Keep it somewhere safe.");
     } catch (error) {
       setArchiveStatus(describeError(error, "Could not export backup. Try again."));
+    } finally {
+      setDaysSinceBackup(getDaysSinceLastBackup());
+      operationInFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function handleTopBackup() {
+    if (operationInFlight.current) return;
+    if (!getBackupStatus().drive.on) return handleExportBackup(true);
+    operationInFlight.current = true;
+    setBusy(true);
+    setArchiveStatus(null);
+    setFileFallback(false);
+    try {
+      const result = await backUpToDrive({ interactive: true });
+      onBackupChanged?.();
+      if (result.kind === "OK") setArchiveStatus(`Backed up to Drive · ${formatDriveBackupAt(result.at)}.`);
+      else {
+        setArchiveStatus(result.kind === "PAUSED" ? "Paused, tap to reconnect."
+          : "message" in result ? result.message : "Drive backup didn't finish.");
+        setFileFallback(true);
+      }
+    } catch (error) {
+      setArchiveStatus(describeError(error, "Drive backup didn't finish."));
+      setFileFallback(true);
     } finally {
       setDaysSinceBackup(getDaysSinceLastBackup());
       operationInFlight.current = false;
@@ -747,14 +784,16 @@ export function MoreScreen({
       <OperatorHeader destination="command" focusable>MORE</OperatorHeader>
       {returnToUnderstanding && <button type="button" className="btn-secondary" onClick={() => setView("REVIEW")}>BACK TO REVIEW</button>}
       {/* MORE-HOME-001: MORE opens like YOUR LIFE — date, YOUR SYSTEMS., status cards, areas. NAV-001's
-          two taps to a real backup stay: "Back up my data" is the first action, same export command. */}
+          Backup stays the first action. */}
       <SystemsHome
         active={active && view === "MENU"}
         refreshKey={daysSinceBackup ?? -1}
         areas={menuAreas}
         busy={busy}
+        backup={backup}
         backupStatus={archiveStatus}
-        onBackUp={() => void handleExportBackup()}
+        onFileFallback={fileFallback ? () => void handleExportBackup() : undefined}
+        onBackUp={() => void handleTopBackup()}
         onSearch={() => { const input = document.getElementById("command-query"); input?.scrollIntoView({ block: "center" }); input?.focus(); }}
         onArea={openArea}
         onGarmin={() => setView("HEALTH_IMPORT")}
@@ -832,7 +871,7 @@ export function MoreScreen({
             SHARE BACKUP
           </button>
         </div>
-        <p className="meta" style={{ marginTop: 8, marginBottom: 0 }}>{describeLastBackup(daysSinceBackup)}</p>
+        {!backup.drive.on && <p className="meta" style={{ marginTop: 8, marginBottom: 0 }}>{describeLastBackup(daysSinceBackup)}</p>}
         </div>
 
         {/* EXPORT-001: a readable copy of one area for a spreadsheet, beside the backup it is not. */}
@@ -843,7 +882,7 @@ export function MoreScreen({
 
         <details className="more-inspection" data-panel="automatic-backups">
           <summary>Automatic backups & file check</summary>
-          <AutoBackupSettings />
+          <AutoBackupSettings onChanged={() => { refreshBackupStatus((n) => n + 1); onBackupChanged?.(); }} />
         </details>
 
       {/* Restore is the one genuinely dangerous, rare action on this

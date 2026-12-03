@@ -733,7 +733,8 @@ tap for the readout. COMMAND-CENTER-001's effects rule and Bruce-voice rules bin
 - **Glitch is a signal vocabulary of exactly four:** stale reading (the shown day outlived its
   16:30 boundary; REFRESH runs the existing rollover and re-read), offline (`navigator.onLine`;
   "Offline. Logging still saves on this phone."), backup overdue (the existing BACKUP_DUE rule and
-  threshold) and save failed (existing command failure messages). Each always has plain words. The
+  threshold, or with Drive on, no confirmed Drive backup or one at least his chosen interval plus one day old,
+  as approved in GRAYSON-BACKUP-FIX-001) and save failed (existing command failure messages). Each always has plain words. The
   glitch plays once when the signal first appears (about 2 × 0.36 s), never on a healthy screen,
   never on the control being operated, never again on re-render, and not at all under reduced
   motion. No new signal type without a new owner ruling.

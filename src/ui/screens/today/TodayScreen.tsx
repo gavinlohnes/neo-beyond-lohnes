@@ -180,6 +180,7 @@ export function TodayScreen({
   onOpenWeeklyReview,
   onOpenCoach,
   onOpenSystems,
+  onOpenBackup,
   onOpenCave,
   operationsOnly = false,
   commandFocus, onReturnToFullTools,
@@ -206,6 +207,7 @@ export function TodayScreen({
   onOpenCoach?: (destination: CoachDestination) => void;
   /** SUIT-001: the SYSTEMS line opens the readout in COMMAND. */
   onOpenSystems?: () => void;
+  onOpenBackup?: () => void;
   /** SUIT-ALIVE S3/S4: the route and comms lines open the cave on that view. Absent, neither line shows. */
   onOpenCave?: (tab: "tonight" | "route" | "brief") => void;
   onOpenHealthEvidence?: (metric: "water" | "protein" | "weight" | "sleep") => void;
@@ -1435,11 +1437,11 @@ export function TodayScreen({
         : staleRefresh === "FAILED" ? "These are yesterday’s numbers. Today didn’t load. Try again." : "These are yesterday’s numbers."}</Signal><button type="button" className="btn-secondary" disabled={busy || staleRefresh === "RUNNING"} onClick={() => void handleStaleRefresh()}>REFRESH</button></p>}
       {/* FIELD-AUTHORITY-001: one compact signal line. System Status joins it only when the next card
           isn't already speaking (no real recommendation) — never NOT CHECKED IN, which the card owns. */}
-      {(!online || backupDue || undoFailure || checkInError || statusSignal) && <button type="button" className="btn-secondary today-system-signal" onClick={onOpenSystems}>
+      {(!online || backupDue || undoFailure || checkInError || statusSignal) && <button type="button" className="btn-secondary today-system-signal" onClick={backupDue?.driveWarning ? onOpenBackup ?? onOpenSystems : onOpenSystems}>
         {(undoFailure || checkInError) && <><Signal data-signal="save-failed">{undoFailure ?? checkInError}</Signal>{" "}</>}
         {!online && <><Signal data-signal="offline-line">Offline. Logging still saves on this phone.</Signal>{" "}</>}
         {statusSignal && systemStatus && <><span data-system-status={systemStatus.level}>STATUS · {describeSystemStatus(systemStatus)}</span>{" "}</>}
-        {backupDue && <Signal data-signal="backup-line">{backupDue.days === null ? "No backup yet." : "Backup overdue."}</Signal>}
+        {backupDue && <Signal className={backupDue.driveWarning ? "today-drive-backup-warning" : ""} data-signal="backup-line">{backupDue.driveWarning ?? (backupDue.days === null ? "No backup yet." : "Backup overdue.")}</Signal>}
       </button>}
 
     </section>}
@@ -1587,7 +1589,7 @@ export function TodayScreen({
                 }}
                 warnings={[
                   ...(stale ? [{ key: "stale", text: "Yesterday’s numbers", node: <Signal data-signal="stale">Yesterday’s numbers</Signal> }] : []),
-                  ...(backupDue ? [{ key: "backup", text: backupDue.days === null ? "No backup yet" : `Backup ${backupDue.days}d`, node: <Signal data-signal="backup">{backupDue.days === null ? "No backup yet" : `Backup ${backupDue.days}d`}</Signal> }] : []),
+                  ...(backupDue && !backupDue.driveWarning ? [{ key: "backup", text: backupDue.days === null ? "No backup yet" : `Backup ${backupDue.days}d`, node: <Signal data-signal="backup">{backupDue.days === null ? "No backup yet" : `Backup ${backupDue.days}d`}</Signal> }] : []),
                   ...(!online ? [{ key: "offline", text: "Offline", node: <Signal data-signal="offline">Offline</Signal> }] : []),
                 ]}
                 onOpen={onOpenSystems ? () => { if (!busyRef.current) onOpenSystems(); } : undefined}

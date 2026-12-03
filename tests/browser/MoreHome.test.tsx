@@ -49,17 +49,17 @@ describe("MORE-HOME-001", () => {
   });
 
   it("with Drive connected the Backup card says so, with the last confirmed time", async () => {
-    localStorage.setItem("beyond:driveBackupState", JSON.stringify({ on: true, folderId: "f", lastSuccessAt: "2026-11-08T19:52:00.000Z", failure: null }));
+    localStorage.setItem("beyond:driveBackupState", JSON.stringify({ on: true, folderId: "f", lastSuccessAt: new Date().toISOString(), failure: null }));
     const screen = await render(<MoreScreen />);
     await expect.element(screen.getByRole("article", { name: "Backup" }).getByText(/^Google Drive, locked · last backup /)).toBeVisible();
     await expect.element(screen.getByRole("article", { name: "Backup" }).getByRole("button")).not.toBeInTheDocument();
   });
 
   it("a paused Drive backup offers Reconnect Drive, which opens automatic backups", async () => {
-    localStorage.setItem("beyond:driveBackupState", JSON.stringify({ on: true, folderId: "f", lastSuccessAt: null, failure: "PAUSED" }));
+    localStorage.setItem("beyond:driveBackupState", JSON.stringify({ on: true, folderId: "f", lastSuccessAt: new Date().toISOString(), failure: "PAUSED" }));
     const screen = await render(<MoreScreen />);
     const card = screen.getByRole("article", { name: "Backup" });
-    await expect.element(card.getByText("Google Drive · paused until you reconnect.")).toBeVisible();
+    await expect.element(card.getByText(/last backup .*paused until you reconnect/)).toBeVisible();
     await card.getByRole("button", { name: "Reconnect Drive" }).click();
     expect(document.querySelector<HTMLDetailsElement>('details[data-area="Backup & recovery"]')!.open).toBe(true);
     await expect.element(screen.getByRole("button", { name: "RECONNECT" }).first()).toBeVisible();

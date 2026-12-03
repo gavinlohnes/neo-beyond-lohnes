@@ -1,5 +1,3 @@
-import { getDaysSinceLastBackup } from "./autoBackupQueries";
-import { getDriveBackupState, type DriveBackupState } from "./driveBackup/driveBackupService";
 import { readGoogleCalendarConnection } from "./googleCalendar";
 import { getMeasuredSnapshot } from "./measuredQueries";
 import { getSchedulePattern } from "./queries";
@@ -10,7 +8,6 @@ import { isOperatorSavedSchedule } from "../engine/scheduledContext";
  * owns it. Read only. A fact that can't be read is null and shows as unknown, never as fine.
  */
 export interface SystemsOverview {
-  backup: { drive: DriveBackupState; daysSinceLastBackup: number | null };
   /** When the newest Garmin export BEYOND imported was made; null when none, undefined when unreadable. */
   garminAsOf: number | null | undefined;
   calendar: { connected: boolean; lastSyncAt: string | null };
@@ -26,7 +23,6 @@ export async function getSystemsOverview(): Promise<SystemsOverview> {
   try { scheduleSaved = isOperatorSavedSchedule(await getSchedulePattern()); } catch { scheduleSaved = undefined; }
   return {
     scheduleSaved,
-    backup: { drive: getDriveBackupState(), daysSinceLastBackup: getDaysSinceLastBackup() },
     garminAsOf,
     calendar: { connected: Boolean(calendar.calendarId), lastSyncAt: calendar.lastSyncAt },
   };

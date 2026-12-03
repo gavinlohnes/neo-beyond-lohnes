@@ -110,7 +110,7 @@ describe("NAV-001 top tasks from TODAY", () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     try {
       await backup.click();
-      await expect.element(screen.getByRole("status")).toHaveTextContent("Backup file downloaded.");
+      await expect.element(screen.getByRole("status")).toHaveTextContent("Saved to this phone. Set up Google Drive in Backup & recovery for a copy off the phone.");
       expect(file?.type).toBe("application/json"); expect(click).toHaveBeenCalledTimes(1);
       expect((await previewAnyRestore(file!)).format).toBe("NATIVE");
       expect(await db.events.toArray()).toEqual(before);

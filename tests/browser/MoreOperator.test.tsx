@@ -272,7 +272,7 @@ describe("MORE-OPERATOR-001", () => {
     await expect.element(screen.getByRole("status")).toHaveTextContent("Export interrupted");
     await expect.element(screen.getByRole("button", { name: label })).toBeEnabled();
     await screen.getByRole("button", { name: label }).click();
-    await expect.element(screen.getByRole("status")).toHaveTextContent("Backup file downloaded.");
+    await expect.element(screen.getByRole("status")).toHaveTextContent(label === "EXPORT BACKUP" ? "Backup file downloaded." : "Saved to this phone.");
     expect(exportBackup).toHaveBeenCalledTimes(2);
     expect(await db.events.toArray()).toEqual(before);
   });

@@ -333,7 +333,7 @@ describe("MoreScreen (real browser) — MENU / SYSTEM surface", () => {
     const screen = await render(<MoreScreen />);
     await openCommandPanel(screen, "backup");
     await openCommandPanel(screen, "settings");
-    await expect.element(screen.getByText("No backup on record yet.", { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("region", { name: "Data safety" }).getByText("No backup on record yet.", { exact: true })).toBeVisible();
   });
 
   it("DECLUTTER Drop 3: backup status sits beside EXPORT BACKUP — days since the last one", async () => {
@@ -342,7 +342,7 @@ describe("MoreScreen (real browser) — MENU / SYSTEM surface", () => {
       const screen = await render(<MoreScreen />);
     await openCommandPanel(screen, "backup");
     await openCommandPanel(screen, "settings");
-      await expect.element(screen.getByText("Last backup: 3 days ago.", { exact: true })).toBeVisible();
+      await expect.element(screen.getByRole("region", { name: "Data safety" }).getByText("Last backup: 3 days ago.", { exact: true })).toBeVisible();
     } finally {
       localStorage.removeItem("beyond:lastBackupAt");
     }
