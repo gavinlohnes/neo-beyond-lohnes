@@ -19,7 +19,7 @@ A fresh-context reviewer on every PR; Gavin merges every PROTECTED row.
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
 | L6a | A calm scale: trend window he sets, "doesn't count" on a weigh-in, a water line, after-sleep and shift tags, a logging check without blame, and the strength guardrail (a main lift falling 2 sessions while losing fast offers a slower pace, his yes first) | [GRAYSON-PLATEAU-001](GRAYSON-PLATEAU-001.md) Part 1 (Gavin, 2026-11-30: "Brief it as L6"; "Yes" to moving it up to right after L0, so it lands near block start Dec 7; "Do both" moved the strength guardrail here from L6b, section 5a) | Delta-track ("Project Grayson codex notes") | L0 merged; no TODAY, TRAIN UI or Health Bridge change | PROTECTED |
-| L9 | Fix old records: any past meal, water or protein log can be fixed, moved or removed; a whole workout can be removed or re-timed; a missed workout can be logged after the fact. All with UNDO | [GRAYSON-OLD-RECORDS-001](GRAYSON-OLD-RECORDS-001.md) (Gavin, 2026-11-30 02:09 CT: "Do both"). Three PRs: L9a meals (FEATURE), L9b remove and re-time a workout, L9c log a past workout | L9a Delta-track ("Project Grayson codex notes"); L9b and L9c TRAIN builder ("Project GRAYSON TRAIN builder") | L6a merged; L9b after L9a, L9c after L9b; no TODAY, Dexie or Health Bridge change | L9a FEATURE; L9b, L9c PROTECTED |
+| L9 | Fix old records: any past meal, water or protein log can be fixed, moved or removed; a whole workout can be removed or re-timed; a missed workout can be logged after the fact. All with UNDO | [GRAYSON-OLD-RECORDS-001](GRAYSON-OLD-RECORDS-001.md) (Gavin, 2026-11-30 02:09 CT: "Do both"). Three PRs: L9a meals (FEATURE, merged #793), L9b remove and re-time a workout (merged #796), L9c log a past workout. Then L9d, below | L9a Delta-track ("Project Grayson codex notes"); L9b and L9c TRAIN builder ("Project GRAYSON TRAIN builder") | L6a merged; L9b after L9a, L9c after L9b; no TODAY, Dexie or Health Bridge change | L9a FEATURE; L9b, L9c PROTECTED |
 | L8 | The block review, finished: two quick taps (a lift that bothered a joint, one he'd rather not do), lifts up, held or down from week 1 to the last full week with a noise band, weight loss a week against his pace, sleep, then at most 3 changes with ACCEPT, EDIT or KEEP AS IS (the pace is one: slower when lifts fell while losing faster than planned, faster when lifts held and protein was met, never above 1% a week or a maintenance week), next block in one tap, every review saved and reopenable, Delta reads it | [GRAYSON-BLOCK-REVIEW-001](GRAYSON-BLOCK-REVIEW-001.md) (Gavin, 2026-12-02 21:41 CT: "Build it before Jan 2"; 21:48 CT, "2 Both ways" for the pace). One PR. **Must merge by Dec 28** for his Jan 2 review; if L9c isn't merged by Dec 18, L8 goes next | Codex ("Audit GRAYSON Launch 1.0 Status") | L6a and L9c merged (reads L6a's guardrail and pace; counts sessions through L9's readers); no TODAY, weekly or Health Bridge change | PROTECTED |
 | L1 | Delta logs meals from real numbers | [GRAYSON-MEAL-LOOKUP-001](GRAYSON-MEAL-LOOKUP-001.md), slices B and C (slice A is A1 in 1.0) | Delta-track ("Project Grayson codex notes") | X5, L9 (all three PRs) and L8 merged; rebases on L9a's fix sheet | PROTECTED |
 | L2 | Rest alert with the phone locked | [GRAYSON-REST-ALERT-001](GRAYSON-REST-ALERT-001.md) | TRAIN builder ("Project GRAYSON TRAIN builder") | L1 merged; the only Health Bridge change open | PROTECTED |
@@ -56,16 +56,28 @@ as such and compares lifts from full weeks only, and can list the block's workou
 COMEBACK (L5) says "Rough week done" when a planned rough week covered the gap. L6b doesn't count a rough week as a
 stalled week.
 
-## Shot log (Gavin, 2026-12-02: "Yes, write L15")
+## Removed workouts stop counting on TODAY (Gavin, 2026-12-03: "Yes, that all sounds good")
 
-From Grok Round 10 (medication companion apps). Gavin, 22:26 CT, shown the six parts and the slot: **"Yes, write L15"**.
-It goes after L9b and L9c and ahead of L12, so the order reads L6a > L9a > L11 > L9b > L9c > **L15** > L12 > L8 >
-L13 > L14 > L1 onward. **L8 keeps its Dec 28 deadline:** if L15 hasn't merged by Dec 18, L8 goes ahead of whatever is
-left of L15 and L12.
+From the L9b PR (#796): two TODAY checks still counted a removed workout. Gavin, 00:57 CT, to "a removed workout
+shouldn't count as done or as followed ... a small separate fix after L9c": **"Yes, that all sounds good."** It goes
+right after L9c and before L15: L6a > L9a > L11 > L9b > L9c > **L9d** > L15 > L12 > L8 > L13 > L14 > L1 onward. It is
+small, so L8's Dec 18 rule is unchanged: if L15 hasn't merged by Dec 18, L8 goes ahead of whatever is left of L15 and
+L12.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
-| L15 | Shot log: one-tap dose, site and time with the next site suggested and one shot-day alert; side effects 0–10 against days since the shot; an optional food-noise slider; dose changes marked on the weight trend (never a dose suggestion); a shot-day mover that checks the 72-hour gap and moves only on his yes; an editable doctor page. Delta reads it only with his yes | [GRAYSON-SHOT-LOG-001](GRAYSON-SHOT-LOG-001.md). Two PRs: L15a Parts 1 to 3, setup, alert and export; L15b Parts 4 to 6, weekly and Delta. No drug-level chart | The builder free after L9c (default Claude Code "Project GRAYSON TRAIN builder"; Gavin may name another) | L9c merged; L15b after L15a; no TODAY, TRAIN UI, Dexie or Health Bridge change; alert cap stays 3 until L4 | PROTECTED |
+| L9d | A removed workout no longer marks today's planned work done or an accepted recommendation followed (OPEN WORKOUT ON TRAIN comes back); a moved one counts on its new day; UNDO restores the old counting. No visual change | [GRAYSON-REMOVED-COUNTS-001](GRAYSON-REMOVED-COUNTS-001.md). One PR. Minimum Day's move check is left out | TRAIN builder ("Project GRAYSON TRAIN builder") | L9c merged; no Engine file, TODAY UI, Dexie or Health Bridge change | PROTECTED |
+
+## Shot log (Gavin, 2026-12-02: "Yes, write L15")
+
+From Grok Round 10 (medication companion apps). Gavin, 22:26 CT, shown the six parts and the slot: **"Yes, write L15"**.
+It goes after L9b, L9c and L9d and ahead of L12, so the order reads L6a > L9a > L11 > L9b > L9c > L9d > **L15** >
+L12 > L8 > L13 > L14 > L1 onward. **L8 keeps its Dec 28 deadline:** if L15 hasn't merged by Dec 18, L8 goes ahead of
+whatever is left of L15 and L12.
+
+| # | Piece | Brief | Builder | Waits on | Lane |
+|---|---|---|---|---|---|
+| L15 | Shot log: one-tap dose, site and time with the next site suggested and one shot-day alert; side effects 0–10 against days since the shot; an optional food-noise slider; dose changes marked on the weight trend (never a dose suggestion); a shot-day mover that checks the 72-hour gap and moves only on his yes; an editable doctor page. Delta reads it only with his yes | [GRAYSON-SHOT-LOG-001](GRAYSON-SHOT-LOG-001.md). Two PRs: L15a Parts 1 to 3, setup, alert and export; L15b Parts 4 to 6, weekly and Delta. No drug-level chart | The builder free after L9d (default Claude Code "Project GRAYSON TRAIN builder"; Gavin may name another) | L9d merged; L15b after L15a; no TODAY, TRAIN UI, Dexie or Health Bridge change; alert cap stays 3 until L4 | PROTECTED |
 
 ## Launch 1.0 first (Gavin, 2026-11-26)
 
