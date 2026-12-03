@@ -6,12 +6,13 @@ import { getSessionFixes } from "./effectiveSessions";
 import { getUndoneSetIds } from "./trainQueries";
 import { getTrainingProgramme } from "./trainingProgramme";
 import { getSequenceNextTemplateId } from "./trainingProgrammeQueries";
-import { logWindow } from "./logTimes";
+import { logWindow, resolveWhen } from "./logTimes";
 import { effectiveSession, findSessionFix, newestStandingSessionFix } from "../domain/workout/sessionFixes";
 import { trainingProgrammeSchema } from "../persistence/trainingProgrammeValidation";
 import type { SequenceTrainingProgramme } from "../domain/workout/trainingProgramme";
 import type { PerformedSet } from "../domain/workout/types";
 import type {
+  BeyondDay,
   WorkoutFixUndonePayload,
   WorkoutRemovedPayload,
   WorkoutRetimedPayload,
@@ -45,6 +46,9 @@ export interface NextWorkoutPreview {
   /** The sequence's next member's template now, and after the removal; null when there's no A, B, C sequence. */
   now: string | null;
   after: string | null;
+  /** Its letter as he knows it ("A", "B" or "C"), when the template is a member. */
+  nowKey?: string;
+  afterKey?: string;
 }
 
 /**
@@ -58,7 +62,42 @@ export async function previewWorkoutRemoval(sessionId: string): Promise<NextWork
     getSequenceNextTemplateId(revision),
     getSequenceNextTemplateId(revision, { assumeRemoved: new Set([sessionId]) }),
   ]);
-  return { now, after };
+  const ids = revision.programme.members.map((m) => m.templateId);
+  const key = (id: string | null) => { const i = id ? ids.indexOf(id) : -1; return i >= 0 ? "ABC"[i] : undefined; };
+  const nowKey = key(now), afterKey = key(after);
+  return { now, after, ...(nowKey ? { nowKey } : {}), ...(afterKey ? { afterKey } : {}) };
+}
+
+export interface WorkoutEditChoices {
+  times: WorkoutTimes;
+  /** Lived days within a week either side of the workout, oldest first, to move it to. */
+  days: Pick<BeyondDay, "id" | "startedAt" | "createdAt" | "workContext">[];
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** What EDIT WORKOUT opens with: the workout's times as every reader sees them, and the days it may move to. */
+export async function getWorkoutEditChoices(sessionId: string): Promise<WorkoutEditChoices> {
+  const { current } = await loadFinished(sessionId);
+  const anchor = Date.parse(current.startedAt);
+  const days = (await db.beyondDays.toArray())
+    .filter((d) => Math.abs(Date.parse(d.startedAt) - anchor) <= WEEK_MS || d.id === current.beyondDayId)
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
+    .map(({ id, startedAt, createdAt, workContext }) => ({ id, startedAt, createdAt, workContext }));
+  return { times: { beyondDayId: current.beyondDayId, startedAt: current.startedAt, endedAt: current.endedAt ?? current.startedAt }, days };
+}
+
+/**
+ * Pure: the start and end a clock pair names inside one lived day. "02:00" on a day that began at 16:30 is the 02:00
+ * after midnight; an end at or before the start is the next time that clock comes round.
+ */
+export function workoutTimesAt(day: Pick<BeyondDay, "id" | "startedAt" | "createdAt">, startHHMM: string, endHHMM: string): WorkoutTimes | null {
+  const start = resolveWhen({ kind: "AT", hhmm: startHHMM }, day.startedAt, new Date(), day.createdAt);
+  const [h, m] = endHHMM.split(":").map(Number);
+  if (!start || !Number.isFinite(h) || !Number.isFinite(m)) return null;
+  const end = new Date(start); end.setHours(h!, m!, 0, 0);
+  if (end.getTime() <= Date.parse(start)) end.setDate(end.getDate() + 1);
+  return { beyondDayId: day.id, startedAt: start, endedAt: end.toISOString() };
 }
 
 export interface WorkoutFixResult { fixEventId: string; keptNext: boolean }

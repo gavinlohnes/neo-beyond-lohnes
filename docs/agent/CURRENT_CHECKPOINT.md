@@ -35,7 +35,14 @@
     Gavin approved the app change): TRAIN-OPERATOR-001's finish test caught a real race. A DONE tapped before the
     post-finish read settled brought the finished workout back and dropped focus; TRAIN now drops the saved session
     with the end card, and a test holds that read open. Tonight001's TODAY tap raced the Workout BEYOND opens at launch
-    for a workout in use; the test now waits for it and EXITs. Next: L9b only when Gavin says so.
+    for a workout in use; the test now waits for it and EXITs.
+- **L9b, GRAYSON-OLD-RECORDS-001 part b** (2026-12-03, branch `claude/grayson-old-records-001b`, PROTECTED, Gavin
+  merges): REMOVE WORKOUT (hold) and EDIT WORKOUT (start, end, lived day) on a finished workout's History record, each
+  with an 8-second UNDO and PUT IT BACK after. Append-only: three events, one projection
+  (`domain/workout/sessionFixes.ts`), one gateway (`application/effectiveSessions.ts`) that every workout reader uses;
+  the Day Ledger applies the same projection. Built ahead of L11 at Gavin's word (L9b needs only L9a). Open for
+  Gavin: KEEP B NEXT pins his place with a programme revision, so after UNDO B stays next (as a routine edit's UNDO
+  does); a programme that isn't an A, B, C sequence has nothing to keep. Next: L9c only when Gavin says so.
 - **Field check pending:** logger (WHEN, catch-up), eating window, water target, SHORT, PROGRESS, Delta and the train
   window on real shifts.
 

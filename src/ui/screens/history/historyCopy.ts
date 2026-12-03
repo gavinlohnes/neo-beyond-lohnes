@@ -3,6 +3,7 @@ import { formatStandardValue, isStandardTestKind, STANDARD_TEST } from "../../..
 import type { CheckInCorrectedPayload, DomainEvent, StateCheckIn, UrgeTrigger } from "../../../domain/common/types";
 import { URGE_TRIGGER_LABELS } from "../body/quitCopy";
 import { formatDuration } from "../body/bodyScreenCopy";
+import { formatDate } from "../../formatDate";
 
 /** Drop 1.6a: plain names for recommendation kinds — the same titles TODAY shows. */
 const RECOMMENDATION_KIND_LABELS: Record<string, string> = {
@@ -158,6 +159,18 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return `Workout ${p.status}: ${p.sessionType}${p.durationMinutes !== undefined ? ` (${p.durationMinutes} min)` : ""}.`;
     case "WORKOUT_ABANDONED":
       return `Workout stopped: ${p.sessionType}${p.durationMinutes !== undefined ? ` (${p.durationMinutes} min)` : ""}.`;
+    // GRAYSON-OLD-RECORDS-001 L9b: whole-workout fixes.
+    case "WORKOUT_REMOVED":
+      return `Workout removed from your records.${p.keptNextRevisionId ? " Your next workout stayed the same." : ""}`;
+    case "WORKOUT_RETIMED": {
+      const after = (p.after ?? {}) as { beyondDayId?: unknown; startedAt?: unknown; endedAt?: unknown };
+      const before = (p.before ?? {}) as { beyondDayId?: unknown };
+      const clock = (v: unknown) => typeof v === "string" && Number.isFinite(Date.parse(v))
+        ? formatDate(v, "en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "?";
+      return `Workout ${before.beyondDayId !== after.beyondDayId ? "moved" : "times changed"}: now ${clock(after.startedAt)} to ${clock(after.endedAt)}.`;
+    }
+    case "WORKOUT_FIX_UNDONE":
+      return "Workout change undone.";
     case "SET_LOGGED":
       return `Set logged: ${exercise(p.exerciseId)}${p.substitutedName ? ` (as ${p.substitutedName})` : ""} #${p.setNumber} — ${p.weight} lb x ${p.reps}.`;
     case "SET_SKIPPED":

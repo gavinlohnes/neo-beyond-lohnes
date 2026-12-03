@@ -290,3 +290,28 @@ export async function getWorkoutRecap(sessionId: string): Promise<WorkoutRecap |
     currentVolume: workoutVolumeLbs(currentMatched), previousVolume: workoutVolumeLbs(priorMatched),
   };
 }
+
+export interface RemovedWorkout {
+  id: string;
+  templateId: WorkoutTemplateId;
+  sessionType: WorkoutSession["sessionType"];
+  startedAt: string;
+  /** The WORKOUT_REMOVED event, which PUT IT BACK undoes. */
+  removalEventId: string;
+}
+
+/**
+ * GRAYSON-OLD-RECORDS-001 L9b: workouts whose removal still stands, newest removal first, so History can put one
+ * back after its 8-second UNDO has gone. Reads the stored rows on purpose: every other reader leaves these out.
+ */
+export async function getRemovedWorkouts(): Promise<RemovedWorkout[]> {
+  const fixes = await getSessionFixes();
+  if (fixes.removedSessionIds.size === 0) return [];
+  const rows = (await db.workoutSessions.bulkGet([...fixes.removedSessionIds])).filter((s): s is WorkoutSession => s !== undefined);
+  return rows.flatMap((s) => {
+    const fix = newestStandingSessionFix(fixes, s.id);
+    return fix?.kind === "REMOVED"
+      ? [{ id: s.id, templateId: s.templateId as WorkoutTemplateId, sessionType: s.sessionType, startedAt: s.startedAt, removalEventId: fix.eventId, seq: fix.seq }]
+      : [];
+  }).sort((a, b) => b.seq - a.seq).map(({ seq: _seq, ...rest }) => rest);
+}

@@ -172,3 +172,12 @@
 
 .gym-mode:has(.gym-mode__content) { overflow: hidden; }
 .gym-mode__content { flex: 1; min-height: 0; overflow-y: auto; }
+/* GRAYSON-OLD-RECORDS-001 L9b: EDIT WORKOUT / REMOVE WORKOUT on a finished workout's record. Calm: no red here. */
+.workout-fix { display: grid; gap: 8px; margin: 0 0 12px; }
+.workout-fix .hold-button__label, .workout-fix .set-fix__acts button { font-size: 16px; }
+.workout-fix .set-fix__acts button { min-height: 44px; width: 100%; }
+.workout-fix__next { display: grid; gap: 8px; }
+.workout-fix__choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.workout-fix__choice > .chip { flex: 1 1 120px; min-height: 44px; font-size: 16px; }
+.set-fix__field select { min-height: 44px; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--p-line-2, #3a3a3a); border-radius: 0; background: var(--p-bg, #000); color: var(--text-1); min-width: 0; }
+.workout-fix__day { grid-column: 1 / -1; }
