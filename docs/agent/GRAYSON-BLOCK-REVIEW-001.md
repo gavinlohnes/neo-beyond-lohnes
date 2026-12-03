@@ -40,7 +40,8 @@ After this, the review is one screen he finishes in under 5 minutes:
 - **What happened:** his sessions, each main lift **up, held or down** (with a noise band), weight loss **per week
   against his pace**, sleep, stalls and focus, each with its numbers.
 - **What I'd change:** at most 3 suggestions, each with a one-line reason and **ACCEPT**, **EDIT** or **KEEP AS IS**.
-  The pace is one of them when his lifts fell while he lost faster than planned.
+  The pace is one of them: slower when his lifts fell while he lost faster than planned, faster when his lifts held,
+  protein was met and he was on pace (never above 1% a week).
 - **Next block:** length, lighter last week, focus and start date, prefilled, changed in one tap.
 - **Saved:** every answer and decision is kept as he taps, reopens from TRAIN as a past review, and Delta reads it.
 
@@ -103,6 +104,7 @@ Then at most one closing line, from the facts, never a grade:
 |---|---|---|---|---|
 | 1 | `JOINT` | He marked a lift for a joint | Swap it for a same-muscle move (or, with none, start it 10% lighter). Why: "You said it bothered a joint." | Pick from up to 3 same-muscle moves, or a lighter %, or keep it |
 | 2 | `PACE` | At least **2** main lifts **down** (or every main lift down when fewer than 2 have data) **and** the block lost faster than his pace | Slow the pace by L6a's step (0.25 points), never below L6a's floor (0.5%). Why: "Bench and squat fell while you lost 1.1% a week, faster than your 0.75%. Slowing keeps the muscle." | The pace, 0.5–1.0%, prefilled |
+| 2 | `PACE` (faster) | No main lift **down**, protein met its target on at least 5 of 7 logged days across the block (F3's reads), the block lost between half his pace and his pace, the pace is under 1.0%, **and** L6a's strength guardrail didn't fire in the block's last 2 weeks | Speed up by L6a's step (0.25 points), **never above 1.0%**. Why: "Lifts held and protein was on target while you lost 0.6% a week. You can go to 0.75% if you want." | The pace, 0.5–1.0%, prefilled |
 | 3 | `SWAP` / `DROP` | A stall (today's rule) | As today | Pick from up to 3 moves; or the drop, 5–20% |
 | 4 | `FEWER_DAYS` | Sessions under 75% (today's rule and evidence floor) | As today | Pick which day becomes rest |
 | 5 | `DISLIKE` | He marked a lift he'd rather not do, and a same-muscle move exists | Swap it. Why: "You said you'd rather not do it." | Pick from up to 3 moves, or keep it |
@@ -116,8 +118,9 @@ Then at most one closing line, from the facts, never a grade:
   that change in chat during the next block.
 - No answer changes nothing.
 - **PACE** follows L6a's guardrail settings: when the guardrail is Off, no `PACE` suggestion. No pace set: compare
-  against 1.0% and offer "Set your pace to 0.75%" (L6a's rule). It never suggests a calorie cut, a faster pace, a
-  maintenance week or a refeed (see "Gavin's choice" below). Calories follow the pace through the existing weekly
+  against 1.0% and offer "Set your pace to 0.75%" (L6a's rule). The slower and faster rows can't both fire; at most one
+  `PACE` row shows. It never suggests a pace above 1.0%, a calorie cut beyond what the pace sets, a maintenance week or
+  a refeed. Calories follow the pace through the existing weekly
   proposal.
 - **Evidence floor:** no suggestion rests on one session. `PACE` needs weigh-ins in week 1 and the last week and at
   least 3 finished weeks. A lift's "down" needs a best set in both windows.
@@ -143,14 +146,15 @@ Then at most one closing line, from the facts, never a grade:
 - The last-day card stays, its copy updated: "The review shows what happened, your pace, and up to three changes you
   accept, edit or keep."
 - Delta's weekly review (`alfred/alfredReview.ts` `reviewContext`) gets one fact line from the latest saved review:
-  the decisions and his note. Delta may explain them, never re-suggest a kept change, a bigger cut, a faster pace or a
+  the decisions and his note. Delta may explain them, never re-suggest a kept change, a pace above 1.0% or a
   maintenance week, and never applies anything.
 
-## Gavin's choice (one, asked with this brief)
+## Gavin's choice: the pace goes both ways
 
-Should the review ever suggest a **faster** pace? Default in this brief: **slower only**. If he picks "both ways",
-`PACE` also fires when every main lift held or rose, protein met its target on most logged days (F3's reads), and the
-trend was on pace: "Speed up by 0.25 points", never above 1.0%, his yes first.
+Asked with this brief whether the review should ever suggest a faster pace, Gavin answered **"2 Both ways"**
+(2026-12-02 21:48 CT), the option worded "Both ways, never above 1% a week". So `PACE` offers slower or faster (table
+above). A faster pace needs held lifts, protein on target and an on-pace block, is blocked whenever L6a's strength
+guardrail fired late in the block, never goes above 1.0%, and always waits for his ACCEPT or EDIT.
 
 ## Why this slot (after L9c, ahead of L1)
 
@@ -194,7 +198,7 @@ trend was on pace: "Speed up by 0.25 points", never above 1.0%, his yes first.
 
 ## Excluded
 
-A maintenance week, refeed, diet break or any calorie cut from the review; a faster pace unless Gavin picks it; editable
+A maintenance week, refeed, diet break or any calorie cut from the review; a pace above 1.0% a week; editable
 progression rules as sentences (Round 1 proposal, separate); an AMRAP or max-test day; charts beyond the numbers;
 comparing him to other people; running blocks; TODAY lines or phone alerts; Garmin HRV or Body Battery (they don't
 reach Health Connect); Design 1's look (D1 restyles this screen later; use today's TRAIN styles).
@@ -238,7 +242,9 @@ reach Health Connect); Design 1's look (D1 restyles this screen later; use today
 - Noise band: +2.4% reads held, +2.6% up, −2.6% down; his band edited and reset.
 - Pace: 2 lifts down and loss faster than pace gives `PACE` at pace − 0.25, never below the floor; 1 lift down, or loss
   at pace, gives none; guardrail Off gives none; no pace gives "Set your pace to 0.75%"; under 3 weeks or a missing
-  weigh-in week gives none; no faster suggestion (unless Gavin picks it).
+  weigh-in week gives none. Faster: lifts held, protein on 5 of 7 days and loss between half pace and pace gives pace
+  + 0.25, never above 1.0%; a lift down, protein short, loss under half pace or over pace, the pace already 1.0%, or
+  the guardrail firing in the last 2 weeks gives none; slower and faster never show together.
 - Ranking: `JOINT` > `PACE` > stall > fewer days > `DISLIKE` > add set; at most 3; `KEEP` shows as the closing line,
   never as a row.
 - Answers: a joint lift whose e1RM rose still gets `JOINT`; SKIP QUESTIONS gives no answer-based rows; each question
@@ -270,5 +276,5 @@ reach Health Connect); Design 1's look (D1 restyles this screen later; use today
 ## Risks
 
 - **Too many taps:** two questions with one-tap NONE, three rows; target 6 taps, under 5 minutes.
-- **The pace is a health number:** bounded 0.5–1.0%, slower only by default, his yes on every change, UNDO.
+- **The pace is a health number:** bounded 0.5–1.0%, faster only with held lifts and protein met, his yes on every change, UNDO.
 - **L6b overlap:** L6b no longer builds the block review's `PACE`; its row says so.
