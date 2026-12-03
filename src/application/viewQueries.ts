@@ -4,6 +4,7 @@ import type { PerformedSet } from "../domain/workout/types";
 import { formatLocalDate } from "../engine/scheduledContext";
 import { getUndoneSetIds } from "./trainQueries";
 import { getAllRecords } from "./personalRecordQueries";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 /**
  * VIEWS-001 (owner brief 2026-10-05): read-only data views that open from a
@@ -22,7 +23,7 @@ export interface StrengthPoint {
 }
 
 async function finishedSessions() {
-  return (await db.workoutSessions.toArray())
+  return (await getEffectiveWorkoutSessions())
     .filter((s) => s.status === "COMPLETED" || s.status === "PARTIAL")
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
 }

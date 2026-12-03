@@ -12,6 +12,7 @@ import { getActiveDay, getSchedulePattern, getWorkPeriodEnded } from "./queries"
 import { getImportedSleep } from "./externalSleepQueries";
 import { getDaySummaries } from "./dayLedgerQueries";
 import { getConfirmedKinds } from "./scheduleExceptions";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 export { readStretchSuggestSettings, writeStretchSuggestSettings, DEFAULT_STRETCH_SUGGEST, type StretchSuggestSettings } from "../persistence/stretchSuggestPreference";
 
@@ -124,7 +125,7 @@ export async function getStretchSuggestion(now: Date = new Date()): Promise<Stre
   if (!settings.on) return null;
   const [{ routines }, pattern, confirmed, day, sleeps, summaries, sessions] = await Promise.all([
     getStretchRoutines(), getSchedulePattern(), getConfirmedKinds().catch(() => new Map<string, "WORK" | "OFF">()), getActiveDay(),
-    getImportedSleep().catch(() => []), getDaySummaries().catch(() => []), db.workoutSessions.toArray(),
+    getImportedSleep().catch(() => []), getDaySummaries().catch(() => []), getEffectiveWorkoutSessions(),
   ]);
 
   // The last shift's end: recorded MARK WORK ENDED on the active day, else the schedule's end for this lived day or

@@ -24,6 +24,7 @@ import { burnedByPeriod, recentPeriods } from "../domain/health/measuredSeries";
 import { finishedLivedDays, groupLivedDays, inLivedDayWindow } from "../engine/livedDaySeries";
 import { SHORT_DAY_SHARE, usualDayMedian, type ShortDay } from "../engine/monthlyReview";
 import { getStrengthGuardrail, type StrengthGuardrail } from "./strengthGuardrailQueries";
+import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 
 export function weeklyLogging(summaries: Parameters<typeof groupLivedDays>[0], partial: ReadonlySet<string>, answered: ReadonlySet<string>, now: Date) {
   const week = finishedLivedDays(now, 0, 7);
@@ -141,12 +142,12 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
 
   // Training: sessions finished in the window, and the records they set,
   // judged against everything logged in earlier sessions only.
-  const allSessions = await db.workoutSessions.toArray();
+  const allSessions = await getEffectiveWorkoutSessions();
   const sessions = allSessions
     .filter((s) => s.status === "COMPLETED" || s.status === "PARTIAL")
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const undone = await getUndoneSetIds();
-  const allSets = ((await db.performedSets.toArray()) as unknown as PerformedSet[]).filter((s) => !undone.has(s.id) && s.setKind !== "WARMUP");
+  const allSets = await shiftMovedSets(((await db.performedSets.toArray()) as unknown as PerformedSet[]).filter((s) => !undone.has(s.id) && s.setKind !== "WARMUP"));
   const setsBySession = new Map<string, PerformedSet[]>();
   for (const set of allSets) {
     const list = setsBySession.get(set.sessionId) ?? [];

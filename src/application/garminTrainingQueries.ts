@@ -4,11 +4,12 @@ import { formatLocalDate } from "../engine/scheduledContext";
 import { livedDayStartOf } from "./reflect";
 import { getRunningHome } from "./runningQueries";
 import { readGarminWorkoutSettings } from "./externalWorkouts";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 export async function getGarminTraining() {
   const settings = readGarminWorkoutSettings();
   const [rows, running, strength] = await Promise.all([
-    db.externalWorkouts.toArray(), getRunningHome(), db.workoutSessions.toArray(),
+    db.externalWorkouts.toArray(), getRunningHome(), getEffectiveWorkoutSessions(),
   ]);
   const workouts = rows.filter((row) => !row.edit?.removed && settings.kinds.includes(row.edit?.kind ?? row.kind))
     .sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime));

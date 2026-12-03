@@ -2,6 +2,7 @@ import { db } from "../persistence/db";
 import { parseTrainingBlockSetPayload } from "../persistence/trainingBlockValidation";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import { blockWeekOf, DEFAULT_BLOCK_SETTINGS, isLightWeek, type BlockSettings, type TrainingBlock, type TrainingBlockSetPayload } from "../domain/workout/trainingBlock";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 /**
  * GRAYSON-BLOCK-CYCLE-001: the block in force (latest TRAINING_BLOCK_SET wins) and which sessions fell in a light week.
@@ -59,7 +60,7 @@ export async function lightWeekSessionIds(): Promise<Set<string>> {
   const { history } = await getBlockState();
   const blocks = effectiveBlocks(history).filter((b) => b.lightLastWeek);
   if (!blocks.length) return new Set();
-  const sessions = await db.workoutSessions.toArray();
+  const sessions = await getEffectiveWorkoutSessions();
   return new Set(sessions.filter((s) => lightBlockFor(blocks, s.startedAt)).map((s) => s.id));
 }
 

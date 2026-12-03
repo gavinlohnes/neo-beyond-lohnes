@@ -34,6 +34,7 @@ import {
   type TrainingBlock,
   type TrainingBlockSetPayload,
 } from "../domain/workout/trainingBlock";
+import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 
 /**
  * GRAYSON-BLOCK-CYCLE-001 (Gavin, 2026-11-25). A block he starts, its lighter last week, and the block review. Every
@@ -186,7 +187,7 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
   const inBlock = (iso: string) => { const d = livedDate(iso); return d >= block.startDate && d <= formatLocalDate(end); };
 
   const [sessions, rawSets, undone, light, custom, programme, schedule, weights] = await Promise.all([
-    db.workoutSessions.toArray(), db.performedSets.toArray() as unknown as Promise<PerformedSet[]>, getUndoneSetIds(), lightWeekSessionIds(),
+    getEffectiveWorkoutSessions(), db.performedSets.toArray().then((rows) => shiftMovedSets(rows as unknown as PerformedSet[])), getUndoneSetIds(), lightWeekSessionIds(),
     getCustomTemplates({ includeArchived: true }), getTrainingProgramme(), getSchedulePattern(), getBodyweightHistory(),
   ]);
   const sets = rawSets.filter((s) => !undone.has(s.id) && isWorkingSet(s) && !s.substitutedName);
@@ -315,7 +316,8 @@ export async function blockStartWeight(exerciseId: string, lastWeight: number, i
   const { block } = await getBlockState();
   const percent = block?.weightDrops?.[exerciseId];
   if (!block || !percent || blockWeekOf(block, mostRecentBoundaryAtOrBefore(now)) === null) return null;
-  const logged = ((await db.performedSets.where("exerciseId").equals(exerciseId).toArray()) as unknown as PerformedSet[]).some((s) => livedDate(s.recordedAt) >= block.startDate);
+  const [rows, undone] = await Promise.all([db.performedSets.where("exerciseId").equals(exerciseId).toArray(), getUndoneSetIds()]);
+  const logged = (await shiftMovedSets((rows as unknown as PerformedSet[]).filter((s) => !undone.has(s.id)))).some((s) => livedDate(s.recordedAt) >= block.startDate);
   if (logged) return null;
   const step = incrementLbs > 0 ? incrementLbs : 5;
   return Math.max(0, Math.floor((lastWeight * (1 - percent / 100)) / step) * step);

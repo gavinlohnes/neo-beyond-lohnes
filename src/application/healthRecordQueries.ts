@@ -5,6 +5,7 @@ import { getMealEntries, type NutritionEntry } from "./nutritionQueries";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import { livedDayBoundary } from "../engine/livedDaySeries";
 import type { InsightMetric, InsightPoint } from "./bodyInsightsQueries";
+import { getEffectiveSessionsOnDay } from "./effectiveSessions";
 
 export type HealthRecord =
   | { kind: "WATER"; entry: HydrationEntry }
@@ -77,7 +78,7 @@ export async function getHealthSources(point: InsightPoint, metric: InsightMetri
         case "workouts": return false;
       }
     });
-    const workouts = metric === "workouts" ? (await db.workoutSessions.where("beyondDayId").equals(day.id).toArray()).filter((session) => session.status === "COMPLETED" || session.status === "PARTIAL") : [];
+    const workouts = metric === "workouts" ? (await getEffectiveSessionsOnDay(day.id)).filter((session) => session.status === "COMPLETED" || session.status === "PARTIAL") : [];
     return { records: sortSources(records), workouts, days: [day] };
   });
 }

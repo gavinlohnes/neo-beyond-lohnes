@@ -16,6 +16,17 @@ function event(type: DomainEventType, payload: unknown): DomainEvent {
 }
 
 describe("describeEvent — human-readable summary per real event type", () => {
+  it("names GRAYSON-OLD-RECORDS-001 L9b's whole-workout fixes", () => {
+    expect(describeEvent(event("WORKOUT_REMOVED", { commandId: "c", sessionId: "s" }))).toBe("Workout removed from your records.");
+    expect(describeEvent(event("WORKOUT_REMOVED", { commandId: "c", sessionId: "s", keptNextRevisionId: "r" }))).toBe("Workout removed from your records. Your next workout stayed the same.");
+    const moved = describeEvent(event("WORKOUT_RETIMED", { commandId: "c", sessionId: "s",
+      before: { beyondDayId: "d1", startedAt: "2026-11-17T00:00:00.000Z", endedAt: "2026-11-17T00:30:00.000Z" },
+      after: { beyondDayId: "d2", startedAt: "2026-11-18T01:00:00.000Z", endedAt: "2026-11-18T01:40:00.000Z" } }));
+    expect(moved).toMatch(/^Workout moved: now .+ to .+\.$/);
+    const retimed = describeEvent(event("WORKOUT_RETIMED", { commandId: "c", sessionId: "s", before: { beyondDayId: "d1" }, after: { beyondDayId: "d1" } }));
+    expect(retimed).toBe("Workout times changed: now ? to ?.");
+    expect(describeEvent(event("WORKOUT_FIX_UNDONE", { commandId: "c", fixEventId: "f" }))).toBe("Workout change undone.");
+  });
   it("summarizes memory revisions with actual source, including an unreadable imported payload", () => {
     expect(describeEvent(event("MEMORY_RECORDED", { action: "IRRELEVANT", statement: "Frozen meals work for me.", status: "IRRELEVANT" }))).toBe("Memory · irrelevant · Frozen meals work for me. · IRRELEVANT · OPERATOR.");
     expect(describeEvent({ ...event("MEMORY_RECORDED", null), source: "ENGINE" })).toContain("Unreadable statement · unknown status · ENGINE");

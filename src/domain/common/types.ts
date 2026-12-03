@@ -306,6 +306,12 @@ export type DomainEventType =
   | "SET_REMOVED"
   | "SET_ADDED"
   | "SET_FIX_UNDONE"
+  // GRAYSON-OLD-RECORDS-001 L9b (Gavin, 2026-11-30 "Do both"): a finished workout removed, or its start, end or lived
+  // day changed, and the newest such fix undone. USER-sourced. Append-only: no workoutSessions row is edited or
+  // deleted; domain/workout/sessionFixes.ts projects them on read. Payloads in the block at the end.
+  | "WORKOUT_REMOVED"
+  | "WORKOUT_RETIMED"
+  | "WORKOUT_FIX_UNDONE"
   // GRAYSON-TRAIN-RUN-001 (Gavin, 2026-11-24): running sessions and his editable run/walk plan. "RUNNING", never
   // "RUN": a run is a work run in this codebase. Session events are day-scoped to the session's lived day; plan
   // edits and position jumps are global configuration (like TRAIN_PROGRAM_SET). Payloads in the block at the end.
@@ -1383,3 +1389,15 @@ export interface StandardTestRecordedPayload {
   /** Set when this result is a fix: the result it replaced (voided in the same write). */
   correctsEventId?: string;
 }
+
+// GRAYSON-OLD-RECORDS-001 L9b: whole-workout fixes. WORKOUT_REMOVED is logged under the session's own lived day,
+// WORKOUT_RETIMED under the lived day it moves to, WORKOUT_FIX_UNDONE under the cancelled fix's own day.
+export interface WorkoutTimes { beyondDayId: string; startedAt: string; endedAt: string }
+export interface WorkoutRemovedPayload {
+  commandId: string;
+  sessionId: string;
+  /** Set when he chose KEEP <next> NEXT: the programme revision written with the removal, so the event log says so. */
+  keptNextRevisionId?: string;
+}
+export interface WorkoutRetimedPayload { commandId: string; sessionId: string; before: WorkoutTimes; after: WorkoutTimes }
+export interface WorkoutFixUndonePayload { commandId: string; fixEventId: string }

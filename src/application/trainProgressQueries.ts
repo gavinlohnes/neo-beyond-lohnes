@@ -6,13 +6,14 @@ import { getCountedBodyweightSources } from "./bodyTrendQueries";
 import { getUndoneSetIds } from "./trainQueries";
 import { getStandardResults, readStandardTargets } from "./standardTestQueries";
 import { deriveTrainProgress, type FinishedSession, type Form, type NextState, type TrainProgress } from "./trainProgress";
+import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 
 const SIT_UPS = new Set(["one-minute-sit-up-practice", "sit-up-practice"]);
 
 /** Read only. TRAIN → PROGRESS. */
 export async function getTrainProgress(now: Date = new Date()): Promise<TrainProgress> {
   const [review, view, sessions, sets, undone, weights, standardResults] = await Promise.all([
-    getStrengthReview(now), getProgrammeView(now).catch(() => null), db.workoutSessions.toArray(), db.performedSets.toArray(),
+    getStrengthReview(now), getProgrammeView(now).catch(() => null), getEffectiveWorkoutSessions(), db.performedSets.toArray().then((rows) => shiftMovedSets(rows as unknown as PerformedSet[])),
     getUndoneSetIds(), getCountedBodyweightSources(), getStandardResults(),
   ]);
   const formOf = (s: (typeof sessions)[number]): Form =>
