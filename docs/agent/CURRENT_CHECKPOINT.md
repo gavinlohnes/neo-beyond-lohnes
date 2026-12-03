@@ -31,6 +31,11 @@
     regression test now holds that read open.
   - SleepMetric (#635 CI, fixed in #637): the test now waits for `todaySettled()` before tapping (#624 rule). The exact focus thief
     is unconfirmed; the failure did not reproduce locally.
+  - TRAIN finish and workout timer (2026-12-03, Pages run 47032569455, branch `claude/train-timer-flake-fix`, ROUTINE,
+    Gavin approved the app change): TRAIN-OPERATOR-001's finish test caught a real race. A DONE tapped before the
+    post-finish read settled brought the finished workout back and dropped focus; TRAIN now drops the saved session
+    with the end card, and a test holds that read open. Tonight001's TODAY tap raced the Workout BEYOND opens at launch
+    for a workout in use; the test now waits for it and EXITs. Next: L9b only when Gavin says so.
 - **Field check pending:** logger (WHEN, catch-up), eating window, water target, SHORT, PROGRESS, Delta and the train
   window on real shifts.
 

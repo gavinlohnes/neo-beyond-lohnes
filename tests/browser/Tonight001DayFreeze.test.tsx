@@ -74,6 +74,12 @@ for (const newActivity of [false, true]) it(`rechecks an idle deadline while App
 
   vi.setSystemTime(at(16, 29, 59));
   const screen = await render(<App />);
+  // The workout started at 16:00 is still in use, so BEYOND opens on it (REAL-DATA-001) and the full-screen
+  // Workout covers the tabs once TRAIN's own read lands. Tapping TODAY before then raced that read; wait for it,
+  // EXIT (the workout keeps running), then go to TODAY.
+  const workoutScreen = screen.getByRole("dialog", { name: "Workout" });
+  await expect.element(workoutScreen).toBeVisible();
+  await workoutScreen.getByRole("button", { name: "EXIT", exact: true }).click();
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await fireAt(at(16, 30, 1));
   await expect.poll(() => scheduled.some((entry) => entry.at === at(18, 0, 1).getTime())).toBe(true);
