@@ -34,6 +34,27 @@ A fresh-context reviewer on every PR; Gavin merges every PROTECTED row.
 Also on the 1.1 list, not briefed yet: sets per muscle, the stall with its reason and the shift-shaped session. The
 muscle-keeper is now the strength guardrail in L6a (Gavin, 2026-11-30: "Do both"). Recipes and micronutrients come later, not in 1.1. Design 1 (row D1) waits until after 1.1, then L10 (CPAP nights, Gavin 2026-12-01), then L7 (the night plan).
 
+## Training block additions (Gavin, 2026-12-02: "All four")
+
+From the weekly GRAYSON scout's four training and running ideas (Dec 2). Gavin, 21:48 CT, asked which to brief:
+**"All four"**. Ideas 1 and 2 matter most during the training block (Dec 7 to Jan 3), so they slot in early; 3 and 4
+follow L8. **This section places these four rows in the 1.1 order above**, which stays as written: read it as
+L6a > L9a > **L11** > L9b > L9c > **L12** > L8 > **L13** > **L14** > L1 onward. **L8 keeps its Dec 28 deadline:** if
+L12 hasn't started by Dec 18, L8 goes first and L12 follows it. One builder at a time, as always. When the table above
+is next edited (for example after PR #790 merges), these rows can move into it.
+
+| # | Piece | Brief | Builder | Waits on | Lane |
+|---|---|---|---|---|---|
+| L11 | Swap for today only or from now on, chosen at the swap; "also in B?" when the move is in another routine; the end card asks only about changes not yet decided | [GRAYSON-SWAP-SCOPE-001](GRAYSON-SWAP-SCOPE-001.md) (scout idea 2) | TRAIN builder ("Project GRAYSON TRAIN builder") | L9a merged; no TODAY, Engine or Health Bridge change | FEATURE |
+| L12 | Plan a rough week: why (sick, sore or hurt, slammed, away, rough), which days, how to keep lifts (rest, short forms, home, around the sore area, always at full weight), how to come back, and whether the block end moves. L6a's guardrail skips those days | [GRAYSON-COMEBACK-001](GRAYSON-COMEBACK-001.md) **Part B** (scout idea 1, added to the L5 brief; Part A stays row L5) | TRAIN builder ("Project GRAYSON TRAIN builder") | L6a and L9c merged; no TODAY component or Health Bridge change | PROTECTED |
+| L13 | Start the 9-week run plan at your level: one question before the first run, a Garmin hint, and STEP BACK a week after two stopped runs | [GRAYSON-RUN-LEVEL-001](GRAYSON-RUN-LEVEL-001.md) (scout idea 3, add-on to B1) | TRAIN builder ("Project GRAYSON TRAIN builder") | L8 merged; no Health Bridge change | FEATURE |
+| L14 | A note on a whole routine, and notes for today only on an exercise or the workout, kept in History and readable by Delta and the block review | [GRAYSON-WORKOUT-NOTES-001](GRAYSON-WORKOUT-NOTES-001.md) (scout idea 4, extends B10) | TRAIN builder ("Project GRAYSON TRAIN builder") | L13 merged; no TODAY, Engine or Health Bridge change | PROTECTED |
+
+Ties to rows above: L8 compares a lift swapped "from now on" (L11) from its first session, shows a rough week (L12)
+as such and compares lifts from full weeks only, and can list the block's workout notes (L14) in a fold. Part A of
+COMEBACK (L5) says "Rough week done" when a planned rough week covered the gap. L6b doesn't count a rough week as a
+stalled week.
+
 ## Launch 1.0 first (Gavin, 2026-11-26)
 
 Gavin, 05:39 CT: **"I like the idea of the smaller launch. I think we shift into that mode."** 05:51 CT, **"Yes"** to
