@@ -229,6 +229,7 @@ reach Health Connect); Design 1's look (D1 restyles this screen later; use today
 | Suggestions | at most 3 | Gavin (Nov 30) |
 | Pace bounds | 0.5–1.0% a week | Helms et al. 2014; Gavin, "Let Delta set it" |
 | Pace step and floor | 0.25 points, 0.5% | L6a (his settings in TARGETS) |
+| Faster pace gate | protein 5 of 7 logged days; loss between half pace and pace | **mine, no source**; Gavin, "2 Both ways" |
 | Noise band | ±2.5% | **mine, no source** (Round 9) |
 | Lifts down for PACE | 2 | Round 9 (**mine**) |
 | Short sleep | 6.5 h | PLATEAU-001's floor (Nedeltcheva 2010; Tasali 2022) |
