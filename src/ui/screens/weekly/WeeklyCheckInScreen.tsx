@@ -1,3 +1,5 @@
+import { StrengthGuardrailCard } from "./StrengthGuardrailCard";
+import { ShortDaysRow } from "../review/ShortDaysRow";
 import { RecoveryComparison } from "./RecoveryComparison";
 import { useEffect, useState } from "react";
 import { describeError } from "../../errorMessage";
@@ -30,6 +32,8 @@ const MAX_RECORD_LINES = 5;
 /** REFLECT-001: openInterviewKey opens the interview straight away (a new key opens it again); onOpenDelta shows all of DELTA. */
 export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpenPatterns, onOpenPlanItem, onOpenPlans, onOpenWeekPlanner }: { now?: Date; openInterviewKey?: number | undefined; onOpenDelta?: () => void; onOpenPatterns?: () => void; onOpenPlanItem?: (obligationId: string) => void; onOpenPlans?: () => void; onOpenWeekPlanner?: () => void } = {}) {
   const [summary, setSummary] = useState<WeeklySummary | null>(null);
+  const [showDays, setShowDays] = useState(false);
+  const [shownDays, setShownDays] = useState<WeeklySummary["logging"]["short"]>([]);
   const [readError, setReadError] = useState<string | null>(null);
   const [readKey, setReadKey] = useState(0);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
@@ -66,6 +70,16 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
         !readError && <p className="empty-state" role="status">Loading…</p>
       ) : (
         <>
+          <Section label="FOOD LOGGING">
+            <p className="meta">Food is logged on {summary.logging.logged} of the last 7 days{summary.logging.enough
+              ? ". That's enough for the numbers."
+              : ", so the burn estimate is working from less. Fill in or mark the short days and it firms up."}</p>
+            {(!summary.logging.enough || showDays) && <FieldDisclosure summary={showDays ? "HIDE THE DAYS" : "SHOW THE DAYS"} open={showDays} onToggle={(open) => { setShowDays(open); if (open) setShownDays(summary.logging.short); }}>
+              {showDays && (shownDays.length
+                ? <ShortDaysRow days={shownDays} onChanged={() => { void getWeeklySummary(now).then(setSummary).catch(() => {}); }} />
+                : <p className="meta">No short logged days to mark here. Days with no food recorded do not count.</p>)}
+            </FieldDisclosure>}
+          </Section>
           {/* BIG-IDEAS-001 item 5: the week as recorded and a short interview; saves only on CONFIRM. */}
           <Section label="WEEKLY INTERVIEW">
             <p className="meta" style={{ margin: "0 0 8px" }}>Your week as recorded, then a few short questions. Nothing saves until you confirm.</p>
@@ -219,7 +233,7 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
 
           {/* TARGET-PROPOSAL-001: a calorie target BEYOND offers; nothing changes until you save. */}
           <Section label="CALORIES FOR THIS WEEK">
-            <CalorieProposal proposal={summary.calorieProposal} />
+            {summary.strengthGuardrail ? <StrengthGuardrailCard offer={summary.strengthGuardrail} /> : <CalorieProposal proposal={summary.calorieProposal} />}
           </Section>
 
           {/* Drop 1 (Burden Meter): one neutral, read-only line. */}

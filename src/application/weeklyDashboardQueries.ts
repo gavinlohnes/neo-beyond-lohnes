@@ -1,11 +1,12 @@
 import { db } from "../persistence/db";
 import { getDaySummaries } from "./dayLedgerQueries";
-import { getBodyweightEntries, getSchedulePattern } from "./queries";
+import { getSchedulePattern } from "./queries";
+import { getCountedBodyweightSources } from "./bodyTrendQueries";
 import { getUndoneSetIds } from "./trainQueries";
 import { getAllRecords, type RecordCard } from "./personalRecordQueries";
 import { getExerciseNames } from "./exerciseLibraryQueries";
 import { findWeekReview, getWeeklyReviewRecords } from "./weeklyReviewQueries";
-import { projectReviewRows, type ReviewRow, type ReviewWeight } from "../engine/reviewOverview";
+import { projectReviewRows, type ReviewRow } from "../engine/reviewOverview";
 import { reviewWeekBack, weekHeadline, type WeekHeadline } from "../engine/weeklyDashboard";
 import { projectFindings, type FindingsResult } from "../engine/findings";
 import { lightWeekSessionIds } from "./trainingBlockState";
@@ -44,18 +45,9 @@ export async function getWeeklyDashboard(weeksBack: number, now: Date = new Date
 
   const summaries = await getDaySummaries();
   const weekDays = summaries.filter((day) => day.endedAt !== undefined && inWeek(day.livedDayStart));
-  const weights: ReviewWeight[] = (
-    await Promise.all(
-      weekDays.map(async (day) =>
-        (await getBodyweightEntries(day.beyondDayId)).map((entry) => ({
-          dayId: day.beyondDayId,
-          lbs: entry.effectiveWeightLbs,
-          at: entry.recordedAt,
-          rootId: entry.rootEventId,
-        })),
-      ),
-    )
-  ).flat();
+  const included = new Set(weekDays.map((day) => day.beyondDayId));
+  const weights = (await getCountedBodyweightSources()).flatMap((row) => row.beyondDayId && included.has(row.beyondDayId)
+    ? [{ dayId: row.beyondDayId, lbs: row.weightLbs, at: row.recordedAt, rootId: row.rootEventId }] : []);
   const rows = projectReviewRows(summaries, weights, new Date(week.start), 7);
 
   const [allRecords, undone, setRows, names, schedule, reviews] = await Promise.all([

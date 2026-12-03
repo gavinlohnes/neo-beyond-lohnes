@@ -1,3 +1,4 @@
+import { DEFAULT_STRENGTH_GUARDRAIL } from "../../../application/strengthGuardrailQueries";
 import { captureCommitFeedback } from "../../feel/feedback";
 import { useEffect, useRef, useState } from "react";
 import { Target } from "lucide-react";
@@ -81,6 +82,21 @@ export function NutritionTargetsSettings() {
     } catch (e) { if (!disposedRef.current) setError(describeError(e, "Could not save the heads-up.")); }
     finally { if (!disposedRef.current) setBusy(false); }
   }
+  const guardrail = targets?.plateau ?? DEFAULT_STRENGTH_GUARDRAIL;
+  const guardrailBusy = useRef(false);
+  async function saveGuardrail(next: typeof guardrail) {
+    if (busy || guardrailBusy.current) return;
+    guardrailBusy.current = true;
+    setBusy(true); setError(null);
+    try {
+      const { saved, undo } = await saveNutritionTargets({ plateau: next });
+      if (disposedRef.current) return;
+      setTargets(saved);
+      setConfirmation({ message: "Strength guardrail settings saved.", undo });
+    } catch { setError("Could not save the strength guardrail settings."); }
+    finally { guardrailBusy.current = false; setBusy(false); }
+  }
+
   const [projection, setProjection] = useState<Awaited<ReturnType<typeof getTwoWeekDayTargetProjection>> | null>(null);
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [busy, setBusy] = useState(false);
@@ -269,6 +285,29 @@ export function NutritionTargetsSettings() {
                 {[2, 3, 4, 5, 6, 7].map((n) => <option key={n} value={n}>{n} logged days</option>)}
               </select></label>
           </div>}
+        </fieldset>
+        <fieldset style={{ border: "1px solid var(--border-subtle)", padding: 12, minWidth: 0 }}>
+          <legend className="tool-label">STRENGTH GUARDRAIL</legend>
+          <label className="field"><span>Offer a slower pace when strength falls</span>
+            <input type="checkbox" role="switch" checked={guardrail.strengthGuardrailOn} disabled={busy}
+              onChange={(e) => void saveGuardrail({ ...guardrail, strengthGuardrailOn: e.target.checked })} />
+          </label>
+          <label className="field">Sessions falling
+            <select aria-label="Sessions falling" className="input" value={guardrail.fallingSessions} disabled={busy} onChange={(e) => void saveGuardrail({ ...guardrail, fallingSessions: Number(e.target.value) })}>
+              {[2, 3, 4].map((n) => <option key={n} value={n}>{n} sessions</option>)}
+            </select>
+          </label>
+          <label className="field">Slow by (percentage points)
+            <select aria-label="Slow by (percentage points)" className="input" value={guardrail.slowByPoints} disabled={busy} onChange={(e) => void saveGuardrail({ ...guardrail, slowByPoints: Number(e.target.value) })}>
+              {[0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label className="field">Slowest suggested pace
+            <select aria-label="Slowest suggested pace" className="input" value={guardrail.minimumPacePercent} disabled={busy} onChange={(e) => void saveGuardrail({ ...guardrail, minimumPacePercent: Number(e.target.value) })}>
+              {[0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1].map((n) => <option key={n} value={n}>{n}% a week</option>)}
+            </select>
+          </label>
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => void saveGuardrail(DEFAULT_STRENGTH_GUARDRAIL)}>RESET STRENGTH GUARDRAIL</button>
         </fieldset>
         {/* GRAYSON-FITS-NOW-001: on by default; this phone's choice, saved as soon as it's ticked (travels with backups). */}
         <label className="meta" style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44 }}>

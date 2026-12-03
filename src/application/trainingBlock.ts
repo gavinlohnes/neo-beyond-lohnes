@@ -1,4 +1,5 @@
 import { db } from "../persistence/db";
+import type { WorkoutSession } from "../domain/common/types";
 import { newId } from "./commands";
 import { logIntentEvent } from "./intentCommands";
 import { writeAtomically } from "./atomicWrite";
@@ -10,7 +11,7 @@ import { getUndoneSetIds } from "./trainQueries";
 import { saveRoutineEdit, undoRoutineEdit } from "./routineEditCommands";
 import { getRoutineExerciseChoices } from "./routineEditQueries";
 import { setWeekPlanDay, undoWeekPlanChange, type WeekPlanChange } from "./weekPlan";
-import { getSameMuscleMove, muscleGroupOf } from "./workoutChanges";
+import { getSameMuscleMove, getWorkoutPlan, muscleGroupOf } from "./workoutChanges";
 import { getBlockState, lightWeekSessionIds } from "./trainingBlockState";
 export { getBlockState, lightWeekSessionIds, isLightSession, type BlockState } from "./trainingBlockState";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
@@ -160,6 +161,17 @@ function countsFor(area: string, name: string, group: string | null): boolean {
   if (area === "Traps") return TRAPS.test(name);
   if (area === "Legs") return group === "Legs" || group === "Glutes";
   return group === area;
+}
+
+/** The same first-exercise rule used in the block review, across routines actually trained. */
+export async function getMainLiftPrescriptions(routineIds: readonly string[]): Promise<ExercisePrescription[]> {
+  const entries = await Promise.all([...new Set(routineIds)].map((id) => resolveTemplateExercises(id, "STANDARD")));
+  return [...new Map(entries.flatMap((exercises) => exercises[0] ? [[exercises[0].exerciseId, exercises[0]] as const] : [])).values()];
+}
+
+/** The prescription in force in this historical workout, including a light week's planned sets. */
+export async function getGuardrailSessionPrescription(session: WorkoutSession, exerciseId: string): Promise<ExercisePrescription | undefined> {
+  return (await getWorkoutPlan(session)).today.find((exercise) => exercise.exerciseId === exerciseId);
 }
 
 export interface BlockReviewView extends BlockReview { block: TrainingBlock; through: string }

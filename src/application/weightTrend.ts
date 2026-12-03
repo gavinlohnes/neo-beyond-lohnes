@@ -3,7 +3,7 @@ import {
   readWeightTrendPreference as readPreference,
   writeWeightTrendPreference as writePreference,
   type WeightTrendPreference,
-  type WeightTrendSmoothing,
+  type WeightTrendWindow,
 } from "../persistence/weightTrendPreference";
 
 /**
@@ -17,7 +17,7 @@ import {
  * new weigh-in counts 1 − (1 − alpha)^g. When he weighs more than once in a local day, the last one counts.
  */
 
-export const TREND_ALPHA: Record<WeightTrendSmoothing, number> = { STEADY: 0.1, QUICKER: 0.2 };
+export const TREND_ALPHA: Record<WeightTrendWindow, number> = { 5: 0.2, 7: 0.14, 10: 0.1, 14: 0.07 };
 export const TREND_MIN_WEIGH_INS = 5;
 export const TREND_MIN_SPAN_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -84,6 +84,7 @@ export function latestTrend(history: readonly WeighIn[], alpha: number): LatestT
 }
 
 // The display preference, read and written through the application layer (the UI never imports persistence).
-export type { WeightTrendPreference, WeightTrendSmoothing };
+export type { WeightTrendPreference, WeightTrendWindow };
+export { WEIGHT_TREND_WINDOWS, WATER_BANDS } from "../persistence/weightTrendPreference";
 export function readWeightTrendPreference(): WeightTrendPreference { return readPreference(); }
 export function writeWeightTrendPreference(preference: WeightTrendPreference): void { writePreference(preference); }

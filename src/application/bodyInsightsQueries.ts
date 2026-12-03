@@ -1,7 +1,7 @@
 import { getDaySummaries } from "./dayLedgerQueries";
 import { getMealEntries } from "./nutritionQueries";
 import type { DaySummary } from "../engine/dayLedger";
-import { getBodyweightHistoryWithSources, type SourceWeighIn, type WeighIn } from "./bodyTrendQueries";
+import { getCountedBodyweightSources, type SourceWeighIn, type WeighIn } from "./bodyTrendQueries";
 
 export const INSIGHT_DAY_MS = 24 * 60 * 60 * 1000;
 export type InsightMetric = "weight" | "calories" | "protein" | "sleep" | "water" | "workouts";
@@ -44,7 +44,7 @@ export function insightDay(day: DaySummary, macros?: { carbs: number; fat: numbe
 export async function getBodyInsights(now: Date = new Date()): Promise<BodyInsights> {
   const end = now.getTime();
   const start = end - 180 * INSIGHT_DAY_MS;
-  const [summaries, weightSources] = await Promise.all([getDaySummaries(), getBodyweightHistoryWithSources()]);
+  const [summaries, weightSources] = await Promise.all([getDaySummaries(), getCountedBodyweightSources()]);
   const ledger = summaries.filter((day) => {
     const t = Date.parse(day.startedAt);
     return t > start && t <= end;
