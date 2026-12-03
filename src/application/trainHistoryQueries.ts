@@ -53,6 +53,8 @@ export interface TrainingHistoryEntry {
   moved?: boolean;
   /** GRAYSON-OLD-RECORDS-001 L9b: the newest standing whole-workout fix, which UNDO cancels. */
   newestSessionFixEventId?: string;
+  /** GRAYSON-OLD-RECORDS-001 L9c: logged after the fact. */
+  loggedLater?: boolean;
 }
 
 function isHistorySession(s: WorkoutSession): s is WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus } {
@@ -72,7 +74,13 @@ async function countedSetsBySession(): Promise<Map<string, PerformedSet[]>> {
   return bySession;
 }
 
-function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus }, sets: readonly PerformedSet[], recordCount: number, fixes?: SessionFixProjection): TrainingHistoryEntry {
+/** GRAYSON-OLD-RECORDS-001 L9c: workouts logged after the fact (each has one WORKOUT_BACKLOGGED fact). */
+export async function getBackloggedSessionIds(): Promise<Set<string>> {
+  const events = await db.events.where("type").equals("WORKOUT_BACKLOGGED").toArray();
+  return new Set(events.flatMap((e) => { const id = (e.payload as { sessionId?: unknown } | null)?.sessionId; return typeof id === "string" ? [id] : []; }));
+}
+
+function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus }, sets: readonly PerformedSet[], recordCount: number, fixes?: SessionFixProjection, backlogged?: ReadonlySet<string>): TrainingHistoryEntry {
   const newestFix = fixes ? newestStandingSessionFix(fixes, session.id) : null;
   const workingSetCount = sets.filter(isWorkingSet).length;
   return {
@@ -94,18 +102,19 @@ function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; s
     ...(session.endedAt ? { endedAt: session.endedAt } : {}),
     ...(fixes?.moved.has(session.id) ? { moved: true } : {}),
     ...(newestFix ? { newestSessionFixEventId: newestFix.eventId } : {}),
+    ...(backlogged?.has(session.id) ? { loggedLater: true } : {}),
   };
 }
 
 /** Every strength session that is no longer in progress, newest first. */
 export async function getTrainingHistory(): Promise<TrainingHistoryEntry[]> {
-  const [sessions, setsBySession, records, fixes] = await Promise.all([getEffectiveWorkoutSessions(), countedSetsBySession(), getAllRecords(), getSessionFixes()]);
+  const [sessions, setsBySession, records, fixes, backlogged] = await Promise.all([getEffectiveWorkoutSessions(), countedSetsBySession(), getAllRecords(), getSessionFixes(), getBackloggedSessionIds()]);
   const recordCounts = new Map<string, number>();
   for (const r of records) recordCounts.set(r.sessionId, (recordCounts.get(r.sessionId) ?? 0) + 1);
   return sessions
     .filter(isHistorySession)
     .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))
-    .map((s) => toEntry(s, setsBySession.get(s.id) ?? [], recordCounts.get(s.id) ?? 0, fixes));
+    .map((s) => toEntry(s, setsBySession.get(s.id) ?? [], recordCounts.get(s.id) ?? 0, fixes, backlogged));
 }
 
 /** The latest saved strength workout for exactly this routine. */
@@ -209,7 +218,7 @@ export async function getWorkoutSessionRecord(sessionId: string): Promise<Workou
     exercises.set(raw.exerciseId, exercise);
   }
 
-  return { entry: toEntry(session, sets, recordBySet.size, sessionFixes), exercises: [...exercises.values()] };
+  return { entry: toEntry(session, sets, recordBySet.size, sessionFixes, await getBackloggedSessionIds()), exercises: [...exercises.values()] };
 }
 
 export interface LiftSession {

@@ -4,7 +4,11 @@ import { SetFixHistory, SetFixSheet, useSetFixUndo } from "./SetFixSheet";
 import { undoSetFix } from "../../../application/trainFixCommands";
 import { RunningHistory } from "./RunningSession";
 import { WorkoutFixPanel, useWorkoutFixUndo } from "./WorkoutFixSheet";
-import { undoWorkoutFix } from "../../../application/workoutFixCommands";
+import { removeWorkout, undoWorkoutFix } from "../../../application/workoutFixCommands";
+import { PastWorkoutSheet, type PastWorkoutDone } from "./PastWorkoutSheet";
+import { ExercisePicker } from "./RoutineEditor";
+import { FIX_UNDO_MS, useUndoWindow } from "../../hooks/useUndoWindow";
+import type { RoutineExerciseChoice } from "../../../application/routineEditQueries";
 import { useEffect, useRef, useState } from "react";
 import type { CustomWorkoutTemplate } from "../../../domain/workout/customTemplate";
 import {
@@ -49,6 +53,16 @@ export function TrainingHistory({
   const [removed, setRemoved] = useState<RemovedWorkout[]>([]);
   const [putBackError, setPutBackError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  // GRAYSON-OLD-RECORDS-001 L9c: LOG A PAST WORKOUT, with an 8-second UNDO (it removes the workout, as L9b does).
+  const [logging, setLogging] = useState(false);
+  const [logged, setLogged] = useUndoWindow<PastWorkoutDone>(FIX_UNDO_MS);
+  const [loggedError, setLoggedError] = useState<string | null>(null);
+  const logButtonRef = useRef<HTMLButtonElement>(null);
+  const undoLogged = async () => {
+    if (!logged) return;
+    try { await removeWorkout(logged.sessionId); setLogged(null); setLoggedError(null); setReload((n) => n + 1); }
+    catch (e) { setLogged(null); setLoggedError(describeError(e, "That couldn't be undone. Nothing changed.")); }
+  };
 
   useEffect(() => {
     if (!active) return;
@@ -91,9 +105,24 @@ export function TrainingHistory({
     );
   }
 
+  if (logging) {
+    return (
+      <PastWorkoutSheet
+        customTemplates={customTemplates}
+        onCancel={() => { setLogging(false); requestAnimationFrame(() => logButtonRef.current?.focus()); }}
+        onDone={(done) => { setLogging(false); setLoggedError(null); setLogged(done); setReload((n) => n + 1); requestAnimationFrame(() => logButtonRef.current?.focus()); }}
+      />
+    );
+  }
+
   return (
     <section aria-labelledby="training-history-heading">
       <h2 id="training-history-heading" className="section-label">History</h2>
+      {(logged || loggedError)
+        ? <p className="set-fix-undo" role="status"><span>{logged ? logged.text : loggedError}</span>
+            {logged && <button type="button" className="btn-secondary set-fix-undo__btn" onClick={() => void undoLogged()}>UNDO</button>}</p>
+        : <p className="set-fix-undo set-fix-undo--empty" role="status" />}
+      <button ref={logButtonRef} type="button" className="btn-secondary past-workout__open" onClick={() => setLogging(true)}>LOG A PAST WORKOUT</button>
       {readError ? (
         <p className="meta" role="alert">{readError}</p>
       ) : entries === null ? (
@@ -171,6 +200,14 @@ function SessionRecordView({
   // GRAYSON-TRAIN-EDIT-001: `reload` re-reads after a fix; the fix sheet and its Undo live here.
   const [reload, setReload] = useState(0);
   const [fixing, setFixing] = useState<{ setId: string } | { addTo: string } | null>(null);
+  // GRAYSON-OLD-RECORDS-001 L9c: ADD EXERCISE on a past workout: pick one, then its first set through the add sheet.
+  const [addingExercise, setAddingExercise] = useState<"PICK" | RoutineExerciseChoice | null>(null);
+  const addExerciseRef = useRef<HTMLButtonElement>(null);
+  const [focusAddExercise, setFocusAddExercise] = useState(false);
+  const closeAddExercise = () => { setAddingExercise(null); setFocusAddExercise(true); };
+  useEffect(() => {
+    if (focusAddExercise && addingExercise === null) { addExerciseRef.current?.focus(); setFocusAddExercise(false); }
+  }, [focusAddExercise, addingExercise]);
   const [fixError, setFixError] = useState<string | null>(null);
   const refreshRecord = () => setReload((n) => n + 1);
   const undo = useSetFixUndo(refreshRecord);
@@ -273,6 +310,17 @@ function SessionRecordView({
             ))
           )}
         </>
+      )}
+      {record && (record.entry.status === "COMPLETED" || record.entry.status === "PARTIAL") && (
+        addingExercise === "PICK"
+          ? <ExercisePicker title="Add an exercise" taken={new Set(record.exercises.filter((x) => x.sets.length > 0).map((x) => x.exerciseId))}
+              onCancel={closeAddExercise} onPick={(choice) => setAddingExercise(choice)} />
+          : addingExercise
+            ? <SetFixSheet target={{ add: { sessionId, exerciseId: addingExercise.exerciseId, exerciseName: addingExercise.name, weight: null,
+                reps: addingExercise.measure === "TIME" ? 0 : addingExercise.repRangeLow, timed: addingExercise.measure === "TIME" } }}
+                exerciseName={addingExercise.name}
+                onDone={(done) => { closeAddExercise(); undo.show(done); refreshRecord(); }} onCancel={closeAddExercise} />
+            : <button ref={addExerciseRef} type="button" className="btn-secondary past-workout__add-exercise" onClick={() => setAddingExercise("PICK")}>ADD EXERCISE</button>
       )}
       <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px", marginTop: 12 }} onClick={onBack}>
         BACK TO HISTORY
