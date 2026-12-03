@@ -31,7 +31,7 @@ export interface ExerciseSession {
 export function buildExerciseHistories(
   sessions: readonly { sessionId: string; startedAt: string }[],
   sets: readonly PerformedSet[],
-  onExerciseSession?: (exerciseId: string, sessionId: string, row: ExerciseSession, counted: readonly PerformedSet[], all: PerformedSet[]) => void,
+  onExerciseSession?: (exerciseId: string, sessionId: string, row: ExerciseSession, counted: readonly PerformedSet[]) => void,
 ): Map<string, ExerciseSession[]> {
   const ordered = [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const setsBySession = new Map<string, PerformedSet[]>();
@@ -62,7 +62,7 @@ export function buildExerciseHistories(
         record: exSets.some((s) => records.has(s.id)),
       };
       list.push(row);
-      onExerciseSession?.(exerciseId, session.sessionId, row, exSets, sessionSets.filter((set) => set.exerciseId === exerciseId && !set.substitutedName));
+      onExerciseSession?.(exerciseId, session.sessionId, row, exSets);
       history.set(exerciseId, list);
     }
     prior.push(...sessionSets);

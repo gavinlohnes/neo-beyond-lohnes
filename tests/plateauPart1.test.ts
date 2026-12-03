@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { waterExplanation } from "../src/engine/waterExplainer";
 import { comparableLiftSessions, DEFAULT_STRENGTH_GUARDRAIL, strengthGuardrail, type MainLiftSession } from "../src/engine/strengthGuardrail";
-import { WORKOUT_TEMPLATES } from "../src/domain/workout/types";
+import { WORKOUT_TEMPLATES, type PerformedSet } from "../src/domain/workout/types";
 
 it("explains only a jump over the band and uses the strongest recorded reason", () => {
   const typical = [100, 110, 120, 130].map((carbs) => ({ carbs, sodium: carbs * 10 }));
@@ -27,13 +27,13 @@ it("requires fast loss and consecutive falling top sets, and proposes a bounded 
 
 const DAY = 86_400_000;
 const chest = WORKOUT_TEMPLATES.A!.exercises[0]!;
-function session(day: number, type = "STANDARD", form?: "HOME" | "SHORT", record = false): MainLiftSession {
+function session(day: number, type = "STANDARD", form?: "HOME" | "SHORT", record = false): MainLiftSession & { sets: PerformedSet[] } {
   const id = `${day}-${type}-${form ?? ""}`;
   const at = new Date(day * DAY).toISOString();
   return {
     session: { id, templateId: "A", schemaVersion: 1, sessionType: type, startedAt: at, status: "COMPLETED", beyondDayId: "day", ...(form ? { programmeContext: { form, memberKey: "A", parentTemplateId: "A", programmeRevisionId: "revision" } } : {}) },
     t: day * DAY, topWeight: 100, record, estimatedMax: 130,
-    sets: [{ id, sessionId: id, beyondDayId: "day", exerciseId: chest.exerciseId, weight: 100, reps: 10, skipped: false, recordedAt: at, setNumber: 1 }],
+    sets: [{ id, sessionId: id, beyondDayId: "day", exerciseId: chest.exerciseId, weight: record ? 120 : 100, reps: 10, skipped: false, recordedAt: at, setNumber: 1 }],
   };
 }
 
@@ -43,6 +43,15 @@ it("drops reduced, recovery, home, short, deload and re-entry while counting a l
   const reEntry = session(21);
   const history = [...baseline, deload, reEntry, session(22, "REDUCED"), session(23, "RECOVERY"), session(24, "STANDARD", "HOME"),
     session(25, "STANDARD", "SHORT", true), session(26)];
-  const result = comparableLiftSessions(chest, history, new Set([history.at(-1)!.session.id]));
+  const result = comparableLiftSessions(chest, history, history.map((row) => row.session), history.flatMap((row) => row.sets), new Set([history.at(-1)!.session.id]));
   expect(result.map((row) => row.session.id)).toEqual([...baseline.map((row) => row.session.id), history.at(-1)!.session.id]);
+});
+
+it("uses the last actual set time and does not infer progression for a new routine slot", () => {
+  const before = session(1);
+  before.sets[0]!.recordedAt = new Date(DAY + 3_600_000).toISOString();
+  const current = session(15);
+  const fresh = { ...session(32), session: { ...session(32).session, templateId: "B" } };
+  expect(comparableLiftSessions(chest, [before, current, fresh], [before.session, current.session, fresh.session], [...before.sets, ...current.sets, ...fresh.sets], new Set()))
+    .toEqual([before, current, fresh]);
 });

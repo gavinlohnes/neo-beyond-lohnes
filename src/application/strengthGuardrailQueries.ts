@@ -1,12 +1,12 @@
 import type { NutritionTargets, WorkoutSession } from "../domain/common/types";
 import type { PerformedSet } from "../domain/workout/types";
-import { getMainLiftPrescriptions, lightWeekSessionIds } from "./trainingBlock";
+import { getGuardrailSessionPrescription, getMainLiftPrescriptions, lightWeekSessionIds } from "./trainingBlock";
 import type { WeighIn } from "./bodyTrendQueries";
 import { readWeightTrendPreference, smoothWeights, TREND_ALPHA } from "./weightTrend";
 import { buildExerciseHistories } from "../engine/stall";
 import { estimatedMax } from "../engine/strengthReview";
 import { finishedLivedDays } from "../engine/livedDaySeries";
-import { comparableLiftSessions, DEFAULT_STRENGTH_GUARDRAIL, strengthGuardrail, type MainLiftSession } from "../engine/strengthGuardrail";
+import { comparableLiftSessions, DEFAULT_STRENGTH_GUARDRAIL, isComparableLiftVariant, strengthGuardrail, type MainLiftSession } from "../engine/strengthGuardrail";
 
 export { DEFAULT_STRENGTH_GUARDRAIL };
 export type { StrengthGuardrail } from "../engine/strengthGuardrail";
@@ -21,7 +21,8 @@ export async function getStrengthGuardrail(now: Date, history: readonly WeighIn[
   const end = points.at(-1);
   if (!start || !end || Date.parse(end.recordedAt) <= from || from - Date.parse(start.recordedAt) > 7 * 86_400_000) return null;
   if (start.trendLbs - end.trendLbs <= start.trendLbs * (targets.weightChangeTargetPercentPerWeek ?? 1) / 100) return null;
-  const finished = sessions.filter((row) => Date.parse(row.endedAt ?? row.startedAt) < to);
+  const previousSessions = sessions.filter((row) => Date.parse(row.endedAt ?? row.startedAt) < to);
+  const finished = previousSessions.filter((row) => row.status === "COMPLETED" || row.status === "PARTIAL");
   const [prescriptions, light] = await Promise.all([
     getMainLiftPrescriptions(finished.filter((row) => row.sessionType === "STANDARD" && !row.programmeContext?.form).map((row) => row.templateId).filter(Boolean)),
     lightWeekSessionIds(),
@@ -29,15 +30,28 @@ export async function getStrengthGuardrail(now: Date, history: readonly WeighIn[
   const ids = new Set(prescriptions.map((row) => row.exerciseId));
   const byId = new Map(finished.map((row) => [row.id, row]));
   const lifts = new Map<string, MainLiftSession[]>();
-  buildExerciseHistories(finished.map((row) => ({ sessionId: row.id, startedAt: row.startedAt })), sets.filter((row) => ids.has(row.exerciseId)), (id, session, row, counted, all) => {
+  const liftSets = sets.filter((row) => ids.has(row.exerciseId));
+  buildExerciseHistories(finished.map((row) => ({ sessionId: row.id, startedAt: row.startedAt })), liftSets, (id, session, row, counted) => {
     const list = lifts.get(id) ?? [];
     const top = [...counted].sort((a, b) => b.weight - a.weight || b.reps - a.reps)[0]!;
-    if (top.weight > 0 && top.reps <= 30) list.push({ ...row, session: byId.get(session)!, sets: all, estimatedMax: estimatedMax(top.weight, top.reps) });
+    if (top.weight > 0 && top.reps <= 30) list.push({ ...row, session: byId.get(session)!, estimatedMax: estimatedMax(top.weight, top.reps) });
     lifts.set(id, list);
   });
+  const comparable = await Promise.all(prescriptions.map(async (lift) => {
+    const exerciseSets = liftSets.filter((set) => set.exerciseId === lift.exerciseId);
+    const history: MainLiftSession[] = [];
+    for (const row of [...lifts.get(lift.exerciseId) ?? []].reverse()) {
+      if (!isComparableLiftVariant(row.session)) continue;
+      if (!history.length && row.t < from) break;
+      const prescription = await getGuardrailSessionPrescription(row.session, lift.exerciseId);
+      if (!prescription || comparableLiftSessions(prescription, [row], previousSessions, exerciseSets, light).length) history.unshift(row);
+      if (history.length > settings.fallingSessions) break;
+    }
+    return { name: lift.name, history };
+  }));
   return strengthGuardrail({
     settings, pace: targets.weightChangeTargetPercentPerWeek, startWeight: start.trendLbs, endWeight: end.trendLbs,
     daysOfTrend: (Date.parse(end.recordedAt) - Date.parse(points[0]!.recordedAt)) / 86_400_000, from,
-    lifts: prescriptions.map((row) => ({ name: row.name, history: comparableLiftSessions(row, lifts.get(row.exerciseId) ?? [], light) })),
+    lifts: comparable,
   });
 }

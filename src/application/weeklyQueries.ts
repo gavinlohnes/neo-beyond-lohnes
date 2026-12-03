@@ -141,7 +141,8 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
 
   // Training: sessions finished in the window, and the records they set,
   // judged against everything logged in earlier sessions only.
-  const sessions = (await db.workoutSessions.toArray())
+  const allSessions = await db.workoutSessions.toArray();
+  const sessions = allSessions
     .filter((s) => s.status === "COMPLETED" || s.status === "PARTIAL")
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const undone = await getUndoneSetIds();
@@ -224,7 +225,7 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
   }
 
   // GRAYSON-MISSION-REVIEW-001 slice A: days he marked not fully logged leave the burn estimate's intake.
-  const [partial, answered, strengthGuardrail] = await Promise.all([getPartialDayIds(), getAnsweredDayIds(), getStrengthGuardrail(now, history, targets, sessions, allSets)]);
+  const [partial, answered, strengthGuardrail] = await Promise.all([getPartialDayIds(), getAnsweredDayIds(), getStrengthGuardrail(now, history, targets, allSessions, allSets)]);
   const expenditure = projectExpenditure(daySummaries, history, now, partial);
   return {
     weight: {
