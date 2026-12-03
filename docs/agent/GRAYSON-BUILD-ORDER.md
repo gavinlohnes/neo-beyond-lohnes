@@ -39,7 +39,8 @@ muscle-keeper is now the strength guardrail in L6a (Gavin, 2026-11-30: "Do both"
 From the weekly GRAYSON scout's four training and running ideas (Dec 2). Gavin, 21:48 CT, asked which to brief:
 **"All four"**. Ideas 1 and 2 matter most during the training block (Dec 7 to Jan 3), so they slot in early; 3 and 4
 follow L8. **This section places these four rows in the 1.1 order above**, which stays as written: read it as
-L6a > L9a > **L11** > L9b > L9c > **L12** > L8 > **L13** > **L14** > L1 onward. **L8 keeps its Dec 28 deadline:** if
+L6a > L9a > **L11** > L9b > L9c > **L15** > **L12** > L8 > **L13** > **L14** > L1 onward (L15, the shot log, is
+placed in its own section below). **L8 keeps its Dec 28 deadline:** if
 L12 hasn't started by Dec 18, L8 goes first and L12 follows it. One builder at a time, as always. When the table above
 is next edited (for example after PR #790 merges), these rows can move into it.
 
@@ -54,6 +55,17 @@ Ties to rows above: L8 compares a lift swapped "from now on" (L11) from its firs
 as such and compares lifts from full weeks only, and can list the block's workout notes (L14) in a fold. Part A of
 COMEBACK (L5) says "Rough week done" when a planned rough week covered the gap. L6b doesn't count a rough week as a
 stalled week.
+
+## Shot log (Gavin, 2026-12-02: "Yes, write L15")
+
+From Grok Round 10 (medication companion apps). Gavin, 22:26 CT, shown the six parts and the slot: **"Yes, write L15"**.
+It goes after L9b and L9c and ahead of L12, so the order reads L6a > L9a > L11 > L9b > L9c > **L15** > L12 > L8 >
+L13 > L14 > L1 onward. **L8 keeps its Dec 28 deadline:** if L15 hasn't merged by Dec 18, L8 goes ahead of whatever is
+left of L15 and L12.
+
+| # | Piece | Brief | Builder | Waits on | Lane |
+|---|---|---|---|---|---|
+| L15 | Shot log: one-tap dose, site and time with the next site suggested and one shot-day alert; side effects 0–10 against days since the shot; an optional food-noise slider; dose changes marked on the weight trend (never a dose suggestion); a shot-day mover that checks the 72-hour gap and moves only on his yes; an editable doctor page. Delta reads it only with his yes | [GRAYSON-SHOT-LOG-001](GRAYSON-SHOT-LOG-001.md). Two PRs: L15a Parts 1 to 3, setup, alert and export; L15b Parts 4 to 6, weekly and Delta. No drug-level chart | The builder free after L9c (default Claude Code "Project GRAYSON TRAIN builder"; Gavin may name another) | L9c merged; L15b after L15a; no TODAY, TRAIN UI, Dexie or Health Bridge change; alert cap stays 3 until L4 | PROTECTED |
 
 ## Launch 1.0 first (Gavin, 2026-11-26)
 
