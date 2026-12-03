@@ -140,6 +140,7 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await screen.getByRole("spinbutton", { name: "Reps" }).fill("12");
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByText("Added: 0 lb × 12.")).toBeVisible();
+    await expect.poll(() => (document.activeElement as HTMLElement).textContent).toBe("ADD EXERCISE");
     await expect.element(screen.getByRole("heading", { name: "Chest Dip" })).toBeVisible();
     await shot("360-added-exercise", record());
     await axeClean("record with added exercise", record());

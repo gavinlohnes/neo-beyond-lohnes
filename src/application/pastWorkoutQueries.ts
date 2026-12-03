@@ -1,6 +1,5 @@
 import { db } from "../persistence/db";
-import { resolveTemplateExercises } from "./customTemplateQueries";
-import { getCustomTemplates } from "./customTemplateQueries";
+import { getCustomTemplates, resolveTemplateExercises } from "./customTemplateQueries";
 import { getTrainingProgramme } from "./trainingProgramme";
 import { getSequenceNextTemplateId } from "./trainingProgrammeQueries";
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";

@@ -202,6 +202,12 @@ function SessionRecordView({
   const [fixing, setFixing] = useState<{ setId: string } | { addTo: string } | null>(null);
   // GRAYSON-OLD-RECORDS-001 L9c: ADD EXERCISE on a past workout: pick one, then its first set through the add sheet.
   const [addingExercise, setAddingExercise] = useState<"PICK" | RoutineExerciseChoice | null>(null);
+  const addExerciseRef = useRef<HTMLButtonElement>(null);
+  const [focusAddExercise, setFocusAddExercise] = useState(false);
+  const closeAddExercise = () => { setAddingExercise(null); setFocusAddExercise(true); };
+  useEffect(() => {
+    if (focusAddExercise && addingExercise === null) { addExerciseRef.current?.focus(); setFocusAddExercise(false); }
+  }, [focusAddExercise, addingExercise]);
   const [fixError, setFixError] = useState<string | null>(null);
   const refreshRecord = () => setReload((n) => n + 1);
   const undo = useSetFixUndo(refreshRecord);
@@ -308,13 +314,13 @@ function SessionRecordView({
       {record && (record.entry.status === "COMPLETED" || record.entry.status === "PARTIAL") && (
         addingExercise === "PICK"
           ? <ExercisePicker title="Add an exercise" taken={new Set(record.exercises.filter((x) => x.sets.length > 0).map((x) => x.exerciseId))}
-              onCancel={() => setAddingExercise(null)} onPick={(choice) => setAddingExercise(choice)} />
+              onCancel={closeAddExercise} onPick={(choice) => setAddingExercise(choice)} />
           : addingExercise
             ? <SetFixSheet target={{ add: { sessionId, exerciseId: addingExercise.exerciseId, exerciseName: addingExercise.name, weight: 0,
                 reps: addingExercise.measure === "TIME" ? 0 : addingExercise.repRangeLow, timed: addingExercise.measure === "TIME" } }}
                 exerciseName={addingExercise.name}
-                onDone={(done) => { setAddingExercise(null); undo.show(done); refreshRecord(); }} onCancel={() => setAddingExercise(null)} />
-            : <button type="button" className="btn-secondary past-workout__add-exercise" onClick={() => setAddingExercise("PICK")}>ADD EXERCISE</button>
+                onDone={(done) => { closeAddExercise(); undo.show(done); refreshRecord(); }} onCancel={closeAddExercise} />
+            : <button ref={addExerciseRef} type="button" className="btn-secondary past-workout__add-exercise" onClick={() => setAddingExercise("PICK")}>ADD EXERCISE</button>
       )}
       <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px", marginTop: 12 }} onClick={onBack}>
         BACK TO HISTORY

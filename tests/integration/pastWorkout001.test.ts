@@ -164,6 +164,13 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await clean();
   });
 
+  it("refuses a day older than the last 30, as the sheet offers", async () => {
+    const old = await pastDay(1);
+    go(at(40, 12));
+    await expect(logPastWorkout(chestA(old.id, at(1, 18), at(1, 18, 30), [[100, 10]]), at(40, 12))).rejects.toThrow(/^PAST_WORKOUT_DAY_TOO_OLD:/);
+    expect(await db.workoutSessions.count()).toBe(0);
+  });
+
   it("drafts a routine with last time's numbers, and offers days from the last 30", async () => {
     await liveWorkout(10, [[150, 9], [150, 9]]);
     go(at(12, 12));
@@ -204,6 +211,23 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
       await logPastWorkout(withTemplate(templates[0]!.id, day.id));
       expect((await getProgrammeView()).sequence?.nextMember?.key).toBe("B");
       expect(await db.events.where("type").equals("TRAIN_PROGRAM_SET").count()).toBe(revisions);
+    });
+
+    it("KEEP is refused while a workout is live (the programme can't change under it), and writes nothing; MAKE IT B still saves", async () => {
+      const { templates, day } = await sequence();
+      const today = await startDay(at(17, 16, 30).toISOString());
+      go(at(17, 20));
+      await startWorkout(today.id, templates[0]!.id, "STANDARD", { overrideConfirmed: true });
+      go(at(17, 20, 5));
+      const revisions = await db.events.where("type").equals("TRAIN_PROGRAM_SET").count();
+      const sessions = await db.workoutSessions.count();
+      await expect(logPastWorkout({ ...withTemplate(templates[0]!.id, day.id), keepNext: true })).rejects.toThrow(/^WORKOUT_IN_PROGRESS:/);
+      expect(await db.events.where("type").equals("TRAIN_PROGRAM_SET").count()).toBe(revisions);
+      expect(await db.workoutSessions.count()).toBe(sessions);
+      expect(await db.events.where("type").equals("WORKOUT_BACKLOGGED").count()).toBe(0);
+      const { keptNext } = await logPastWorkout(withTemplate(templates[0]!.id, day.id));
+      expect(keptNext).toBe(false);
+      await clean();
     });
 
     it("EMPTY or a routine outside the sequence moves nothing", async () => {

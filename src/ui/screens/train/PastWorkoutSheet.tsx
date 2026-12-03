@@ -47,11 +47,14 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const [returnFocus, setReturnFocus] = useState(false);
+  useEffect(() => { if (returnFocus && !picking) { addRef.current?.focus(); setReturnFocus(false); } }, [returnFocus, picking]);
   const id = useId();
 
   useEffect(() => {
     let current = true;
-    getPastWorkoutChoices().then((c) => { if (current) { setChoices(c); setDayId(c.days[0]?.id ?? ""); } },
+    getPastWorkoutChoices().then((c) => { if (current) { setChoices(c); setDayId((c.days[1] ?? c.days[0])?.id ?? ""); } },
       (e) => current && setError(describeError(e, "Past workouts can't be logged right now.")));
     headingRef.current?.focus();
     return () => { current = false; };
@@ -62,10 +65,14 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
     setKeepNext(true);
     previewPastWorkoutNext(templateId).then((p) => current && setPreview(p), () => current && setPreview(null));
     if (templateId === EMPTY) { setExercises([]); return () => { current = false; }; }
-    getPastWorkoutDraft(templateId).then((draft) => current && setExercises(draft.map((ex) => ({
-      key: nextKey(), exerciseId: ex.exerciseId, name: ex.name, timed: ex.timed,
-      sets: ex.sets.map((s) => ({ weight: s.weight > 0 ? String(s.weight) : "", reps: String(ex.timed ? s.durationSec ?? "" : s.reps) })),
-    }))), (e) => current && setError(describeError(e, "That routine couldn't be read.")));
+    // A routine change keeps what he already entered for an exercise both routines share.
+    getPastWorkoutDraft(templateId).then((draft) => current && setExercises((before) => draft.map((ex) => {
+      const typed = before.find((b) => b.exerciseId === ex.exerciseId);
+      return typed ? { ...typed, key: nextKey() } : {
+        key: nextKey(), exerciseId: ex.exerciseId, name: ex.name, timed: ex.timed,
+        sets: ex.sets.map((s) => ({ weight: s.weight > 0 ? String(s.weight) : "", reps: String(ex.timed ? s.durationSec ?? "" : s.reps) })),
+      };
+    })), (e) => current && setError(describeError(e, "That routine couldn't be read.")));
     return () => { current = false; };
   }, [templateId]);
 
@@ -100,11 +107,11 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
 
   if (picking) {
     return <ExercisePicker title="Add an exercise" taken={new Set(exercises.map((ex) => ex.exerciseId))}
-      onCancel={() => setPicking(false)}
+      onCancel={() => { setPicking(false); setReturnFocus(true); }}
       onPick={(choice) => {
         setExercises((list) => [...list, { key: nextKey(), exerciseId: choice.exerciseId, name: choice.name, timed: choice.measure === "TIME",
           sets: [{ weight: "", reps: choice.measure === "TIME" ? String(choice.targetSec ?? 30) : String(choice.repRangeLow) }] }]);
-        setPicking(false);
+        setPicking(false); setReturnFocus(true);
       }} />;
   }
 
@@ -126,6 +133,7 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
       <label className="set-fix__field">Start<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
       <label className="set-fix__field">End<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
     </div>}
+    {choices && <p className="meta">Changing the routine keeps what you entered for exercises both routines share.</p>}
 
     {exercises.length === 0
       ? <p className="meta">No exercises yet. Add one below.</p>
@@ -148,7 +156,7 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
             <button type="button" className="btn-secondary" aria-label={`Remove ${ex.name}`} onClick={() => update(ex.key, () => null)}>REMOVE EXERCISE</button>
           </div>
         </div>)}
-    <button type="button" className="btn-secondary" onClick={() => setPicking(true)}>ADD EXERCISE</button>
+    <button ref={addRef} type="button" className="btn-secondary" onClick={() => setPicking(true)}>ADD EXERCISE</button>
 
     {moves && <div className="workout-fix__next" role="group" aria-label="Your next workout">
       <p className="card-body">Next is {moves.nowKey}. Logging this would make it {moves.afterKey}.</p>

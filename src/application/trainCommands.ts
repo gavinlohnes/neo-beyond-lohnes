@@ -20,6 +20,7 @@ import type {
 import type { WorkoutSession } from "../domain/common/types";
 import { assertLinkedFormStart, getTrainingProgramme } from "./trainingProgramme";
 import { getSequenceNextTemplateId } from "./trainingProgrammeQueries";
+import { PAST_WORKOUT_DAYS_BACK } from "./pastWorkoutQueries";
 import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 import { logIntentEvent } from "./intentCommands";
 import { logWindow } from "./logTimes";
@@ -496,6 +497,9 @@ export async function logPastWorkout(input: PastWorkoutInput, now = new Date()):
   return writeAtomically([...WORKOUT_WRITE_TABLES, "beyondDays", "customWorkoutTemplates"], async () => {
     const day = await db.beyondDays.get(input.beyondDayId);
     if (!day) throw pastFail("PAST_WORKOUT_DAY_MISSING", "That day isn't in your records.");
+    if (Date.parse(day.startedAt) < now.getTime() - PAST_WORKOUT_DAYS_BACK * 24 * 60 * 60 * 1000) {
+      throw pastFail("PAST_WORKOUT_DAY_TOO_OLD", `A past workout can be logged on a day from the last ${PAST_WORKOUT_DAYS_BACK}.`);
+    }
     const window = logWindow(day.startedAt, day.createdAt);
     if (start < window.start.getTime() || start >= window.end.getTime()) throw pastFail("PAST_WORKOUT_TIME_OUTSIDE_DAY", "The start has to fall inside the day you chose.");
     // Overlap with any workout of his, as every reader sees it (a live one runs until now).
@@ -546,6 +550,10 @@ export async function logPastWorkout(input: PastWorkoutInput, now = new Date()):
     if (revision?.programme?.mode === "SEQUENCE" && nextBefore) {
       const nextAfter = await getSequenceNextTemplateId(revision);
       if (nextAfter !== nextBefore) {
+        // As REMOVE WORKOUT and a routine edit: the programme can't change while a workout is live (it would no longer
+        // match the revision that workout started on). Throwing here rolls back everything this command wrote.
+        const live = await db.workoutSessions.where("status").equals("ACTIVE").count();
+        if (live) throw pastFail("WORKOUT_IN_PROGRESS", "Finish the workout you're in first, or choose MAKE IT instead of KEEP. Nothing changed.");
         const programme: SequenceTrainingProgramme = { ...revision.programme, startTemplateId: nextBefore };
         trainingProgrammeSchema.parse(programme);
         const commandId = newId();
