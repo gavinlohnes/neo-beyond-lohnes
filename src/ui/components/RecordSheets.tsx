@@ -26,6 +26,7 @@ import { FitsNowBlock } from "./FitsNowBlock";
 import { getSavedMeals, getLikelySavedMeals } from "../../application/nutritionQueries";
 import { logMeal, logManualMeal, updateSavedMeal, archiveSavedMeal, voidMealLog, createSavedMeal, MAX_SERVINGS } from "../../application/nutritionCommands";
 import { getFoodDiary, type FoodDiary } from "../../application/foodDiaryQueries";
+import { datesForClock, LogClockDate } from "./LogTimeEditor";
 import { LogEntrySheet, type LogEntryTarget } from "./LogEntrySheet";
 import { searchFoods, type FoodSearchResult } from "../../application/foodLookupQueries";
 import { lookupBarcode } from "../../application/barcodeLookup";
@@ -78,18 +79,22 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   const [when, setWhen] = useState<WhenChoice>({ kind: "NOW" });
   // GRAYSON WHEN upgrade: which lived day it lands on (null = today) and the recent days he can choose.
   const [logDayId, setLogDayId] = useState<string | null>(null);
+  const [clockDate, setClockDate] = useState<{ dayId: string; hhmm: string; later: boolean } | null>(null);
   const queuedDay = target === "meal" ? pastMealDayId : undefined;
   const [dayRead, setDayRead] = useState<{ requested?: string | undefined; days: LoggableDay[] }>({ days: [] });
   const loggableDays = dayRead.requested === queuedDay ? dayRead.days : [];
   const handedDayUnavailable = !!queuedDay && !loggableDays.some((d) => d.id === queuedDay && !d.isToday);
   const chosenDay = logDayId ? loggableDays.find((d) => d.id === logDayId) ?? null : null;
+  const pastClock = queuedDay && chosenDay && when.kind === "AT"
+    ? datesForClock(when.hhmm, chosenDay.startedAt, chosenDay.createdAt) : null;
+  const pickLater = when.kind === "AT" && clockDate?.dayId === logDayId && clockDate.hhmm === when.hhmm && clockDate.later;
   const todayShift = loggableDays.find((d) => d.isToday)?.shift ?? null;
   /** Where the next log lands: the chosen earlier day, or today's (opened if needed), and when on it. */
   async function place(): Promise<{ id: string; at: string | undefined; on: string }> {
     if (handedDayUnavailable || (logDayId && !chosenDay)) throw new Error("DAY_NOT_FOUND: that recorded day is unavailable. Reopen it from DATA.");
     const day = chosenDay ?? await ensureActiveDay();
     const shift = chosenDay ? chosenDay.shift : todayShift;
-    const at = resolveWhen(when, day.startedAt, new Date(), day.createdAt, shift);
+    const at = (pickLater ? pastClock?.later : undefined) ?? resolveWhen(when, day.startedAt, new Date(), day.createdAt, shift);
     if (chosenDay && at === undefined) throw new Error(`LOG_TIME_NEEDED: pick when on ${dayWords(chosenDay)}.`);
     return { id: day.id, at, on: chosenDay ? (chosenDay.label === "Yesterday" ? " yesterday" : ` on ${chosenDay.label}`) : "" };
   }
@@ -301,7 +306,9 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
         {target === "meal" && page === "list" && diary && !queuedDay && <FoodDiaryHeader diary={diary} onEdit={diaryDayId ? (rootEventId) => setEditTarget({ beyondDayId: diaryDayId, rootEventId }) : undefined} />}
         {target === "meal" && page === "list" && windowLine && <p className="meta food-diary__window" data-eating-window-line>{windowLine}</p>}
         <LogEntrySheet target={editTarget} onClose={() => setEditTarget(null)} onChanged={async () => { if (diaryDayId) setDiary(await getFoodDiary(diaryDayId)); }} />
-        {(page === "list" || page === "new" || page === "quick" || page === "portion" || page === "food") && <WhenRow when={when} onChange={setWhen} disabled={busy} days={loggableDays} dayId={logDayId} onDay={(id) => { setLogDayId(id); setWhen({ kind: "NOW" }); }} shift={chosenDay ? chosenDay.shift : todayShift} />}
+        {(page === "list" || page === "new" || page === "quick" || page === "portion" || page === "food") && <WhenRow when={when} onChange={(choice) => { setWhen(choice); setClockDate(null); }} disabled={busy} days={loggableDays} dayId={logDayId} onDay={(id) => { setLogDayId(id); setWhen({ kind: "NOW" }); setClockDate(null); }} shift={chosenDay ? chosenDay.shift : todayShift}
+          clockDatePicker={pastClock?.first && pastClock.later && when.kind === "AT" && logDayId ? <LogClockDate first={pastClock.first} later={pastClock.later} useLater={pickLater} disabled={busy}
+            onChange={(later) => setClockDate({ dayId: logDayId, hhmm: when.hhmm, later })} /> : undefined} />}
         {page !== "list" && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPage("list")}>BACK TO MY MEALS</button>}
         {page === "list" && <>
           {/* NAV-001: starting a new meal comes first, not after the whole list. */}
@@ -425,7 +432,8 @@ const dayWords = (day: LoggableDay) => day.label === "Yesterday" ? "yesterday" :
 const SHIFT_POINTS: { point: ShiftPoint; label: string }[] = [
   { point: "START", label: "START" }, { point: "MID", label: "MID" }, { point: "END", label: "END" }, { point: "AFTER", label: "AFTER" },
 ];
-function WhenRow({ when, onChange, disabled, days, dayId, onDay, shift }: {
+function WhenRow({ when, onChange, disabled, days, dayId, onDay, shift, clockDatePicker }: {
+  clockDatePicker?: React.ReactNode;
   when: WhenChoice; onChange: (w: WhenChoice) => void; disabled: boolean;
   days: readonly LoggableDay[]; dayId: string | null; onDay: (id: string | null) => void; shift: { start: Date; end: Date } | null;
 }) {
@@ -452,6 +460,7 @@ function WhenRow({ when, onChange, disabled, days, dayId, onDay, shift }: {
       {!past && <button type="button" className="chip" aria-pressed={when.kind === "NOW"} disabled={disabled} onClick={() => onChange({ kind: "NOW" })}>NOW</button>}
       {!past && [30, 60, 120].map((m) => <button type="button" key={m} className="chip" aria-pressed={ago(m)} disabled={disabled} onClick={() => onChange({ kind: "AGO", minutes: m })}>{m < 60 ? `${m} MIN` : `${m / 60} H`} AGO</button>)}
       <input type="time" className="input log-when__at" aria-label="Pick a time" disabled={disabled} value={when.kind === "AT" ? when.hhmm : ""} onChange={(e) => onChange(e.target.value ? { kind: "AT", hhmm: e.target.value } : { kind: "NOW" })} />
+      {clockDatePicker}
     </div>
     {shift && <div className="log-when" role="group" aria-label="Shift">
       <span className="log-when__key">SHIFT</span>

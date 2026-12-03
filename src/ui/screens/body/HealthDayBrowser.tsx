@@ -105,9 +105,9 @@ export function HealthDayBrowser({ selected, onSelect, onExplore, refreshKey, vi
               <strong>{label}</strong>
               <span>{new Date(recordTime(r)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}{r.entry.correctionCount > 0 ? ` · ${r.entry.correctionCount} corrections` : ""}</span>
               <div className="health-past-actions">
-                <button disabled={disabled || refreshing} type="button" className="btn-secondary" onClick={() => onInspect({ metric: r.kind === "WATER" ? "water" : r.kind === "WEIGHT" ? "weight" : r.kind === "SLEEP" ? "sleep" : r.kind === "MEAL" ? "calories" : "protein", point: { id: r.entry.rootEventId, at: r.entry.recordedAt, value: r.kind === "WATER" ? r.entry.effectiveAmountOz : r.kind === "WEIGHT" ? r.entry.effectiveWeightLbs : r.kind === "SLEEP" ? r.entry.effectiveDurationMinutes / 60 : r.kind === "MEAL" ? r.entry.effectiveCalories : r.entry.effectiveGrams, source: { beyondDayId, rootEventId: r.entry.rootEventId } } })} aria-label={`Source of ${label}`}>INSPECT SOURCE</button>
+                <button disabled={disabled} type="button" className="btn-secondary" onClick={() => onInspect({ metric: r.kind === "WATER" ? "water" : r.kind === "WEIGHT" ? "weight" : r.kind === "SLEEP" ? "sleep" : r.kind === "MEAL" ? "calories" : "protein", point: { id: r.entry.rootEventId, at: r.entry.recordedAt, value: r.kind === "WATER" ? r.entry.effectiveAmountOz : r.kind === "WEIGHT" ? r.entry.effectiveWeightLbs : r.kind === "SLEEP" ? r.entry.effectiveDurationMinutes / 60 : r.kind === "MEAL" ? r.entry.effectiveCalories : r.entry.effectiveGrams, source: { beyondDayId, rootEventId: r.entry.rootEventId } } })} aria-label={`Source of ${label}`}>INSPECT SOURCE</button>
                 {editable && <button type="button" className="btn-secondary" disabled={disabled} data-fix-root={r.entry.rootEventId} aria-label={`Fix ${label}`}
-                  onClick={() => { fixRoot.current = r.entry.rootEventId; setFix({ beyondDayId, rootEventId: r.entry.rootEventId }); }}>FIX</button>}
+                  onClick={() => { fixRoot.current = r.entry.rootEventId; setFix({ beyondDayId, rootEventId: r.entry.rootEventId, dayCreatedAt: record.days.find((day) => day.id === beyondDayId)?.createdAt }); }}>FIX</button>}
               </div>
             </li>;
           })}</ul>

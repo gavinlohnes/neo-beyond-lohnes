@@ -25,7 +25,9 @@ beforeEach(async () => {
   await page.viewport(360, 800);
   for (let n = 3; n <= 20; n++) {
     clock(n);
-    const day = await startDay();
+    if (n === 10) clock(n, 15);
+    const day = await startDay(n === 10 ? new Date(2026, 11, n, 16, 30).toISOString() : undefined);
+    if (n === 10) clock(n);
     await logBodyweight(day.id, 201 - n * 0.1);
     if (n < 20) {
       const meal = await logManualMeal(day.id, { name: n === 10 ? "Oat bowl" : "Dinner", calories: 2000, proteinG: 150, carbsG: 180, fatG: 65 });
@@ -61,7 +63,7 @@ it("fixes a ten-day-old meal, updates the burn intake, and undoes corrections an
   expect(before).toMatchObject({ kind: "ESTIMATE", avgIntakeKcal: 2000 });
   const { screen, old } = await openPast();
   await old.getByText(/Recorded entries/).click();
-  await capture("past-entries", old.element() as HTMLElement);
+  await capture("past-entries", old.getByRole("list").element() as HTMLElement);
   await old.getByRole("button", { name: "Fix Oat bowl" }).click();
   const sheet = screen.getByRole("dialog", { name: "OAT BOWL" });
   await sheet.getByRole("button", { name: "EDIT AMOUNT" }).click();
@@ -150,11 +152,13 @@ it("adds a meal directly to the old day, with a time required, and keeps the cur
   await expect.element(add.getByRole("alert")).toHaveTextContent("Pick when");
   expect((await getFoodDiary(active)).calories).toBe(0);
   expect((await getFoodDiary(past)).calories).toBe(2000);
-  await add.getByLabelText("Pick a time").fill("00:40");
+  await add.getByLabelText("Pick a time").fill("15:40");
+  const later = new Date(2026, 11, 11, 15, 40).toISOString();
+  await add.getByRole("combobox", { name: "Date for this time" }).selectOptions(later);
   await add.getByRole("button", { name: "LOG", exact: true }).click();
   await expect.element(old.getByRole("button", { name: "calories history" })).toHaveTextContent("2250 kcal");
   expect((await getFoodDiary(active)).calories).toBe(0);
-  expect((await getFoodDiary(past)).entries.find((entry) => entry.name === "Overnight snack")?.at).toBe(new Date(2026, 11, 11, 0, 40).toISOString());
+  expect((await getFoodDiary(past)).entries.find((entry) => entry.name === "Overnight snack")?.at).toBe(later);
   await screen.getByRole("button", { name: "Open LOG", exact: true }).click();
   await screen.getByRole("dialog", { name: "LOG", exact: true }).getByRole("button", { name: "MEAL", exact: true }).click();
   await expect.element(screen.getByRole("dialog", { name: "MEAL", exact: true }).getByRole("button", { name: "NOW", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -176,4 +180,24 @@ it("keeps an out-of-day legacy timestamp unchanged when the existing command cou
   expect((await getDayLogEntry(past, legacy))?.at).toBe(before);
   await expect.element(sheet.getByRole("button", { name: "EDIT AMOUNT" })).toBeEnabled();
   await expect.element(sheet.getByRole("button", { name: "REMOVE", exact: true })).toBeEnabled();
+});
+
+it("distinguishes the same clock time on both dates of an early-start day", async () => {
+  const early = new Date(2026, 11, 10, 15, 30).toISOString();
+  const late = new Date(2026, 11, 11, 15, 30).toISOString();
+  await moveLogEntry((await getDayLogEntry(past, water))!, early);
+  const { screen, old } = await openPast();
+  await old.getByText(/Recorded entries/).click();
+  await old.getByRole("button", { name: "Fix Water · 20 oz" }).click();
+  const sheet = screen.getByRole("dialog", { name: "WATER", exact: true });
+  await sheet.getByRole("button", { name: /Change the time of Water/ }).click();
+  const date = sheet.getByRole("combobox", { name: "Date for this time" });
+  await expect.element(date).toHaveValue(early);
+  await date.selectOptions(late);
+  await sheet.getByRole("button", { name: "SAVE TIME" }).click();
+  await expect.element(sheet.getByText(/Time changed/)).toBeVisible();
+  expect((await getDayLogEntry(past, water))?.at).toBe(late);
+  await sheet.getByRole("button", { name: "Undo the time change" }).click();
+  await expect.element(sheet.getByText(/Back to the time/)).toBeVisible();
+  expect((await getDayLogEntry(past, water))?.at).toBe(early);
 });

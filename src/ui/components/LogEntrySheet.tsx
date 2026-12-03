@@ -18,7 +18,7 @@ import { FIX_UNDO_MS, useUndoWindow } from "../hooks/useUndoWindow";
  * or an amount fix shows UNDO for FIX_UNDO_MS. UNDO after a removal puts the entry back (LOG_VOID_UNDONE); UNDO after
  * a fix saves the amount from before it as one more correction in the same chain.
  */
-export interface LogEntryTarget { beyondDayId: string; rootEventId: string }
+export interface LogEntryTarget { beyondDayId: string; rootEventId: string; dayCreatedAt?: string | undefined }
 const r = (n: number | undefined) => Math.round((n ?? 0) * 10) / 10;
 
 function describeAmount(e: DayLogEntry): string {
@@ -60,7 +60,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, ret
     setError(null); setSaved(null); setMode("AMOUNT");
   };
   const saveAmount = async () => {
-    if (!e || busy) return;
+    if (!e || busy || timeBusy) return;
     const parsed = Object.fromEntries(FIELDS[e.kind].map(([k]) => [k, Number(values[k as Field])]));
     if (Object.values(parsed).some((n) => !Number.isFinite(n) || n < 0) || (e.kind !== "MEAL" && Object.values(parsed).some((n) => n <= 0))) {
       setError(e.kind === "MEAL" ? "Enter numbers of 0 or more." : "Enter an amount above 0. To take it out, use REMOVE."); return;
@@ -80,7 +80,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, ret
     finally { setBusy(false); }
   };
   const remove = async () => {
-    if (!e || busy) return;
+    if (!e || busy || timeBusy) return;
     const acknowledge = captureCommitFeedback();
     setBusy(true); setError(null);
     try {
@@ -104,12 +104,15 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, ret
       const current = await getDayLogEntry(e.beyondDayId, e.rootEventId);
       if (!current || Date.parse(current.at) !== Date.parse(e.at)) throw new Error("This time changed. Reopen the entry to see the latest time.");
       const moved = await moveLogEntry(current, at);
-      if (moved) setUndo({ kind: "TIME", before: e.at, after: at });
+      if (moved) {
+        setUndo({ kind: "TIME", before: e.at, after: at });
+        await changed("Time changed. The original stays in HISTORY.");
+      }
       return moved;
     } finally { setTimeBusy(false); }
   }
   const undoLast = async () => {
-    if (!undo || busy || !target) return;
+    if (!undo || busy || timeBusy || !target) return;
     const acknowledge = captureCommitFeedback();
     setBusy(true); setError(null);
     try {
@@ -134,7 +137,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, ret
     finally { setBusy(false); }
   };
   useEffect(() => { if (mode === "REMOVED" && !busy) undoRef.current?.focus(); }, [mode, busy]);
-  const undoButton = undo ? <button ref={undoRef} type="button" className="btn-secondary" disabled={busy} onClick={() => void undoLast()}
+  const undoButton = undo ? <button ref={undoRef} type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={() => void undoLast()}
     aria-label={undo.kind === "REMOVED" ? "Undo the removal" : undo.kind === "TIME" ? "Undo the time change" : "Undo the amount fix"}>UNDO</button> : null;
 
   return <LogSheet open={target !== null} title={e ? e.name.toUpperCase() : "ENTRY"} onClose={onClose} {...(pastDay ? { canClose: () => !busy && !timeBusy } : {})} {...(returnFocusTo ? { returnFocusTo } : {})}>
@@ -148,8 +151,8 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, ret
         {pastDay && <p className="meta">{new Date(entry.dayStartedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · Recorded day</p>}
         <p className="log-entry__amount">{describeAmount(entry)}</p>
         <p className="meta">Logged at {timeUnavailable ? new Date(entry.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : <LogTimeEditor dayId={entry.beyondDayId} dayStartedAt={entry.dayStartedAt} rootEventId={entry.rootEventId} at={entry.at} label={entry.name}
-          {...(pastDay ? { retime: retimePast, primarySave: true, disabled: busy || mode === "AMOUNT" } : {})}
-          onSaved={(didChange) => !pastDay || didChange ? changed("Time changed. The original stays in HISTORY.") : undefined} />}
+          {...(pastDay ? { retime: retimePast, dayCreatedAt: target.dayCreatedAt, primarySave: true, disabled: busy || mode === "AMOUNT" } : {})}
+          onSaved={() => !pastDay ? changed("Time changed. The original stays in HISTORY.") : undefined} />}
           {timeUnavailable && <span> · This time is outside its recorded day, so it can't be changed with Undo.</span>}</p>
         {mode === "AMOUNT" ? <div className="log-entry__amounts" role="group" aria-label="Correct the amount">
           {FIELDS[entry.kind].map(([k, label]) => <label key={k} className="meta">{label}
