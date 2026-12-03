@@ -113,7 +113,8 @@ accepted recommendation, so the hand-off comes back. `SHIFT_DOWN_STARTED` is unt
 - Re-issuing or rewriting a recommendation when a workout is removed; it changes at the next check-in, as today.
 - Any TODAY or TRAIN visual change, new copy, count or badge.
 - **Minimum Day** (`getMinimumDayStatus`): a removed RECOVERY session's minutes still tick MOVE and RECOVER/CONNECT.
-  Found while writing this brief; outside Gavin's yes. Left as it is unless he adds it.
+  Found while writing this brief. Gavin, 2026-12-03 04:28 CT, asked whether to add it: **"Keep it to TODAY"**. Left
+  as it is.
 - `SHIFT_DOWN_STARTED`, outcome ratings, `getPriorOutcomeMemory`, `wasRecommendationMateriallyRepeated`.
 - Any new event, command, Dexie version, table, backup-contract change, Health Bridge change or dependency. If the
   build seems to need one, stop and ask Gavin.
