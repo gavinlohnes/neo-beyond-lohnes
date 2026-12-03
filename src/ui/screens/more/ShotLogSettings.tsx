@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from "react";
+import { Syringe } from "lucide-react";
+import { captureCommitFeedback } from "../../feel/feedback";
+import { CollapsibleRow } from "../../components/CollapsibleRow";
+import { LineIcon } from "../../icons/LineIcon";
+import { describeError } from "../../errorMessage";
+import { newId } from "../../../application/commands";
+import { getShotPlan } from "../../../application/shotLogQueries";
+import { saveShotPlan } from "../../../application/shotLogCommands";
+import { defaultShotPlan, SHOT_UNITS, type ShotPlan, type ShotSite, type ShotUnit } from "../../../domain/body/shotLog";
+import { notifyShotLogChanged } from "../body/ShotLog";
+
+/**
+ * GRAYSON-SHOT-LOG-001 L15a: MORE → Shot log. Off until he turns it on; every field prefilled and his to change. Off
+ * hides the shot log everywhere and stops its reminder; nothing is deleted. Each save offers UNDO, and RESET TO DEFAULT
+ * puts every setting back (his on/off and his Delta answer stay his).
+ */
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function ListEditor({ label, items, onChange }: { label: string; items: ShotSite[]; onChange: (next: ShotSite[]) => void }) {
+  const [adding, setAdding] = useState("");
+  const move = (i: number, by: number) => { const next = [...items]; const [it] = next.splice(i, 1); next.splice(i + by, 0, it!); onChange(next); };
+  return <fieldset className="shot-settings__list">
+    <legend className="meta">{label}</legend>
+    {items.map((it, i) => <div key={it.id} className="shot-settings__item">
+      <input className="input" type="text" maxLength={40} aria-label={`${label}: rename ${it.name}`} value={it.name} onChange={(e) => onChange(items.map((x) => (x.id === it.id ? { ...x, name: e.target.value } : x)))} />
+      <button type="button" className="chip" aria-label={`Move ${it.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+      <button type="button" className="chip" aria-label={`Move ${it.name} down`} disabled={i === items.length - 1} onClick={() => move(i, 1)}>↓</button>
+      <button type="button" className={`chip${it.hidden ? " chip--selected" : ""}`} aria-pressed={it.hidden} aria-label={`Hide ${it.name}`} onClick={() => onChange(items.map((x) => (x.id === it.id ? { ...x, hidden: !x.hidden } : x)))}>{it.hidden ? "HIDDEN" : "HIDE"}</button>
+    </div>)}
+    <div className="shot-settings__item">
+      <input className="input" type="text" maxLength={40} aria-label={`${label}: add`} placeholder="Add one" value={adding} onChange={(e) => setAdding(e.target.value)} />
+      <button type="button" className="chip" disabled={!adding.trim() || items.length >= 24} onClick={() => { onChange([...items, { id: newId(), name: adding.trim(), hidden: false }]); setAdding(""); }}>ADD</button>
+    </div>
+  </fieldset>;
+}
+
+export function ShotLogSettings() {
+  const [saved, setSaved] = useState<ShotPlan | null>(null);
+  const [form, setForm] = useState<ShotPlan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ text: string; undo: (() => Promise<boolean>) | null } | null>(null);
+  const live = useRef(true);
+  const read = () => { void getShotPlan().then((p) => { if (live.current) setSaved(p); }, () => {}); };
+  useEffect(() => { live.current = true; read(); return () => { live.current = false; }; }, []);
+
+  async function save(next: ShotPlan, done: string) {
+    const acknowledge = captureCommitFeedback();
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      const clean = { ...next, name: next.name.trim(), sites: next.sites.map((s) => ({ ...s, name: s.name.trim() })), symptoms: next.symptoms.map((s) => ({ ...s, name: s.name.trim() })) };
+      const result = await saveShotPlan(clean);
+      acknowledge("LIGHT");
+      setSaved(clean); setForm(null);
+      setReceipt({ text: done, undo: result.undo });
+      notifyShotLogChanged();
+    } catch (cause) {
+      setError(describeError(cause, "Not saved: give it a name, and give every site and symptom a name."));
+    } finally { setBusy(false); }
+  }
+
+  if (!saved) return null;
+  const undoLine = receipt && <p className="meta" role="status">{receipt.text}{receipt.undo && <> <button type="button" className="chip" onClick={() => {
+    const undo = receipt.undo!;
+    setReceipt({ text: "Undoing…", undo: null });
+    void undo().then((ok) => { setReceipt({ text: ok ? "Undone." : "Changed since; nothing undone.", undo: null }); read(); notifyShotLogChanged(); }, () => setReceipt({ text: "Nothing undone.", undo: null }));
+  }}>UNDO</button></>}</p>;
+
+  if (!form) {
+    const summary = saved.on ? `On · ${saved.name} · ${WEEKDAYS[saved.usualWeekday]}s ${saved.time}` : "Off";
+    return <div>
+      <CollapsibleRow name="SHOT LOG" icon={<LineIcon icon={Syringe} />} summary={summary} onOpen={() => { setForm(saved); setReceipt(null); setError(null); }} />
+      {undoLine}
+    </div>;
+  }
+
+  const set = <K extends keyof ShotPlan>(k: K, v: ShotPlan[K]) => setForm({ ...form, [k]: v });
+  return <div className="equipment-row shot-settings">
+    <div className="shot-settings__head">
+      <p className="tool-label">SHOT LOG</p>
+      <button type="button" className="chip" onClick={() => setForm(null)}>CLOSE</button>
+    </div>
+    <p className="meta">Records your shots, how you feel after them and, if you like, food noise. It never suggests or judges a dose, a day or a symptom. Everything stays on your phone and your backup.</p>
+    <label className="hidden-feature-choice"><input type="checkbox" checked={form.on} onChange={(e) => set("on", e.target.checked)} />Shot log on</label>
+    {!form.on && <p className="meta">Off hides it everywhere and stops the reminder. Nothing is deleted.</p>}
+    <label className="field">Name on screen<input className="input" type="text" maxLength={40} value={form.name} onChange={(e) => set("name", e.target.value)} /></label>
+    <p className="meta">You can type your medication's name; it stays on your phone.</p>
+    <label className="field">Dose unit<select className="input" value={form.unit} onChange={(e) => set("unit", e.target.value as ShotUnit)}>{SHOT_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}</select></label>
+    <label className="field">Usual day<select className="input" value={form.usualWeekday} onChange={(e) => set("usualWeekday", Number(e.target.value))}>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>
+    <label className="field">Usual time<input className="input" type="time" value={form.time} onChange={(e) => { if (e.target.value) set("time", e.target.value); }} /></label>
+    <label className="hidden-feature-choice"><input type="checkbox" checked={form.reminderOn} onChange={(e) => set("reminderOn", e.target.checked)} />Reminder on shot day, at that time (one a week; it has its own switch in Key-moment alerts)</label>
+    <ListEditor label="Sites, in rotation order" items={form.sites} onChange={(v) => set("sites", v)} />
+    <ListEditor label="Symptoms (hiding keeps every past rating)" items={form.symptoms} onChange={(v) => set("symptoms", v)} />
+    <label className="hidden-feature-choice"><input type="checkbox" checked={form.foodNoiseOn} onChange={(e) => set("foodNoiseOn", e.target.checked)} />Food noise scale (0 quiet, 10 loud; information only)</label>
+    <label className="field">Shortest gap between shots (hours)<input className="input" type="number" inputMode="numeric" min={1} max={336} step={1} value={form.shortestGapHours} onChange={(e) => set("shortestGapHours", Number(e.target.value))} /></label>
+    <p className="meta">72 hours by default; set what your prescriber or your medication's label says.</p>
+    <label className="field">Side-effects table: average over the last … shots<input className="input" type="number" inputMode="numeric" min={2} max={12} step={1} value={form.tableShots} onChange={(e) => set("tableShots", Number(e.target.value))} /></label>
+    <fieldset className="shot-settings__list">
+      <legend className="meta">Let Delta read your shot log?</legend>
+      <div className="shot-log__chips" role="radiogroup" aria-label="Let Delta read your shot log?">
+        {([true, false] as const).map((v) => <button key={String(v)} type="button" role="radio" aria-checked={form.deltaReads === v} className={`chip${form.deltaReads === v ? " chip--selected" : ""}`} onClick={() => set("deltaReads", v)}>{v ? "YES" : "NO"}</button>)}
+      </div>
+      <p className="meta">{form.deltaReads === null ? "Not answered yet. Until you say yes, Delta sees nothing about shots." : "Changeable here any time. Delta also needs your personal opt-in on."}</p>
+    </fieldset>
+    {error && <p className="meta" role="alert">{error}</p>}
+    <div className="shot-log__actions">
+      <button type="button" className="btn-primary" disabled={busy} onClick={() => void save(form, "Saved.")}>SAVE</button>
+      <button type="button" className="btn-secondary" disabled={busy} onClick={() => setForm({ ...defaultShotPlan(), on: form.on, deltaReads: form.deltaReads })}>RESET TO DEFAULT</button>
+    </div>
+    <p className="meta">RESET TO DEFAULT fills in the defaults; SAVE keeps them.</p>
+    {undoLine}
+  </div>;
+}

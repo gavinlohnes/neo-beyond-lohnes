@@ -22,6 +22,8 @@ const KINDS: { kind: KeyMomentKind; label: string; when: string }[] = [
   { kind: "WAKE", label: "Up for the shift", when: "3 hours before it starts" },
   // GRAYSON-WINDOW-ALERT-001: only fires once the Eating Window is on.
   { kind: "WINDOW_OPEN", label: "Eating window opens", when: "When your eating window opens, if the Eating Window is on. Lowest priority: on a day with three other alerts, this one waits." },
+  // GRAYSON-SHOT-LOG-001 L15a: only fires once Shot log and its reminder are on.
+  { kind: "SHOT_DAY", label: "Shot day", when: "At your shot time on shot day, if Shot log and its reminder are on, until you log the shot" },
 ];
 const DEFAULT_QUIET = { quietFrom: "08:00", quietTo: "14:00" };
 type Update = (current: KeyMomentAlertSettings) => KeyMomentAlertSettings;

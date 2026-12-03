@@ -7,6 +7,8 @@ import { getMealEntries } from "./nutritionQueries";
 import { getTrainingHistory, getWorkoutSessionRecord } from "./trainHistoryQueries";
 import { getMeasurements } from "./measurementQueries";
 import { getMeasuredSnapshot } from "./measuredQueries";
+import { getFoodNoise, getShotPlan, getShots, getSymptomRatings, livedDayStartOf as shotLivedDay } from "./shotLogQueries";
+import { siteName } from "../domain/body/shotLog";
 
 /**
  * EXPORT-001 (Gavin, 2026-11-19, approved list item 2): readable CSV files of your own records. Read only: the same
@@ -14,10 +16,17 @@ import { getMeasuredSnapshot } from "./measuredQueries";
  * day on every row, empty cells for missing values (never 0), sources kept visible. Not a backup: it never touches the
  * backup reminder and has no import.
  */
-export type ExportArea = "weight" | "workouts" | "garmin-workouts" | "meals" | "days" | "measurements";
+export type ExportArea = "weight" | "workouts" | "garmin-workouts" | "meals" | "days" | "measurements" | "shots";
 export const EXPORT_AREAS: readonly [ExportArea, string][] = [
   ["days", "Daily totals"], ["weight", "Weight"], ["meals", "Meals"], ["workouts", "Workouts"], ["garmin-workouts", "Garmin workouts"], ["measurements", "Measurements"],
+  // GRAYSON-SHOT-LOG-001 L15a: listed only while Shot log is on (exportAreas).
+  ["shots", "Shots"],
 ];
+
+/** The areas to offer: Shots only while Shot log is on (off hides it everywhere; nothing is deleted). */
+export function exportAreas(shotLogOn: boolean): readonly [ExportArea, string][] {
+  return shotLogOn ? EXPORT_AREAS : EXPORT_AREAS.filter(([id]) => id !== "shots");
+}
 type Cell = string | number | null | undefined;
 export interface RecordsExport { area: ExportArea; header: string[]; rows: Cell[][]; from: string | null; to: string | null }
 
@@ -88,6 +97,24 @@ export async function getRecordsExport(area: ExportArea, now = Date.now()): Prom
   } else if (area === "measurements") {
     header = ["lived_day", "site", "value", "unit", "source"];
     rows = [...(await getMeasurements())].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)).map((m) => [m.measuredOn.slice(0, 10), m.site.toLowerCase(), m.inches, "in", "you"]);
+  } else if (area === "shots") {
+    // GRAYSON-SHOT-LOG-001 L15a: one row per shot, then one per lived day he rated; a blank is an empty cell, never 0.
+    // Every symptom he ever had a column for, hidden ones too, so no past rating is dropped.
+    const [plan, shots, ratings, noise] = await Promise.all([getShotPlan(), getShots(), getSymptomRatings(), getFoodNoise()]);
+    const known = new Map(plan.symptoms.map((s) => [s.id, s.name]));
+    for (const { ratings: r } of ratings.values()) for (const id of Object.keys(r)) if (!known.has(id)) known.set(id, id);
+    const symptomIds = [...known.keys()];
+    header = ["lived_day", "record", "time", "dose", "unit", "site", "note", ...symptomIds.map((id) => known.get(id)!), "food_noise"];
+    const blanks = () => symptomIds.map(() => null as Cell);
+    const shotRows: Cell[][] = shots.map((s) => [ymd(shotLivedDay(new Date(s.takenAt))), "shot", clock(s.takenAt), s.dose, s.unit, siteName(plan, s.siteId), s.note ?? null, ...blanks(), null]);
+    const days = [...new Set([...ratings.keys(), ...noise.keys()])];
+    const dayRows: Cell[][] = days.flatMap((day) => {
+      const r = ratings.get(day)?.ratings ?? {};
+      const n = noise.get(day)?.rating ?? null;
+      const cells = symptomIds.map((id) => (typeof r[id] === "number" ? r[id] : null));
+      return cells.every((c) => c === null) && n === null ? [] : [[ymd(day), "ratings", null, null, null, null, null, ...cells, n]];
+    });
+    rows = [...shotRows, ...dayRows].sort((a, b) => String(a[0]).localeCompare(String(b[0])) || String(b[1]).localeCompare(String(a[1])) || String(a[2] ?? "").localeCompare(String(b[2] ?? "")));
   } else {
     header = ["lived_day", "work_or_off", "water_oz", "protein_g", "calories_eaten", "main_sleep_min", "steps", "steps_source"];
     // Steps are Garmin's watch measurements (owner entries win upstream, GARMIN-004); everything else is your logs.

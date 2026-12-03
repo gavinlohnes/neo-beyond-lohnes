@@ -56,6 +56,13 @@
   `getWorkoutEventsAsCounted`). A removed workout no longer resolves planned work or counts as following an accepted
   recommendation, so OPEN WORKOUT ON TRAIN comes back; a moved one counts on its new day; UNDO restores it. No Engine
   or UI change. Minimum Day left as it is (Gavin: "Keep it to TODAY"). Next: nothing until Gavin says so (L15 is next).
+- **L15a, GRAYSON-SHOT-LOG-001 part a** (2026-12-03, branch `claude/grayson-shot-log-001a`, PROTECTED, Gavin merges):
+  the shot log. MORE → Shot log (off by default; [defaults](../decisions/GRAYSON-SHOT-LOG.md)); DATA's SHOT LOG section
+  (last-shot line, ratings with the 8+ line, food noise, the days-since-shot table, the last 8 shots to fix or remove)
+  and SHOT in DATA's actions and the LOG sheet; the `SHOT_DAY` alert (after `SHIFT_DONE`, cap still 3); a Shots CSV.
+  Seven unscoped events (`domain/body/shotLog.ts`, `persistence/shotLogValidation.ts`), every write with UNDO, no Dexie
+  version; shot events kept out of Delta's search. Next: L15b (dose on the trend, mover, doctor page, weekly, Delta)
+  only when Gavin says so.
 - **Field check pending:** logger (WHEN, catch-up), eating window, water target, SHORT, PROGRESS, Delta and the train
   window on real shifts.
 

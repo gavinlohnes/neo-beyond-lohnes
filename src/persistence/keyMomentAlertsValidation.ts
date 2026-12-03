@@ -7,8 +7,9 @@ import type { KeyMomentAlertSettings } from "../domain/common/types";
  * validates and falls back to the defaults (every kind on, no quiet hours) on anything malformed.
  */
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "use HH:MM");
-// GRAYSON-WINDOW-ALERT-001: WINDOW_OPEN joins, so its own switch can be turned off.
-export const KEY_MOMENT_KINDS = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN"] as const;
+// GRAYSON-WINDOW-ALERT-001: WINDOW_OPEN joins, so its own switch can be turned off. GRAYSON-SHOT-LOG-001 L15a: SHOT_DAY
+// the same way; a saved row from before it parses unchanged (the kind is simply on).
+export const KEY_MOMENT_KINDS = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN", "SHOT_DAY"] as const;
 
 export const keyMomentAlertSettingsSchema = z
   .object({

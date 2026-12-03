@@ -6,6 +6,8 @@ import { dayKindFor, getEatingWindowSettings, plannedOpening } from "./eatingWin
 import { deriveLifeState, lifeStateInput } from "./lifeState";
 import { getConfirmedKinds } from "./scheduleExceptions";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
+import { shotDayAlertTimes } from "./shotLogQueries";
+import { SHOT_DAY_ALERT_TEXT, SHOT_DAY_ALERT_TITLE } from "../domain/body/shotLog";
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../domain/common/types";
 
 /**
@@ -32,8 +34,10 @@ export const HORIZON_DAYS = 28;
  * handover; a task due is a real commitment but also sits on TODAY; the wake prompt only asks for a sleep log.
  * GRAYSON-WINDOW-ALERT-001: the eating window opening comes last, so it never pushes out an alert he already gets;
  * on a day with three others it waits (TODAY's Eating Window card and the logging nudge still cover it).
+ * GRAYSON-SHOT-LOG-001 L15a: the weekly shot-day alert sits after the end of the shift and before a task due (his to
+ * change once L4 makes the list editable). On a work day it outranks only the wake prompt, so it isn't dropped.
  */
-export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN"];
+export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN"];
 
 function minutesOf(clock: string): number {
   const [h, m] = clock.split(":").map(Number) as [number, number];
@@ -118,6 +122,11 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
     moments.push({ at, kind: "TASK_DUE", title: timed ? "Reminder" : "Due today", text, go: "" });
   }
   moments.push(...await windowMoments(now, pattern));
+  // GRAYSON-SHOT-LOG-001 L15a: his time on the next shot day while Shot log and its reminder are on; it moves on once
+  // a shot is logged. The tap opens GRAYSON.
+  for (const at of await shotDayAlertTimes(now, HORIZON_DAYS).catch(() => [])) {
+    moments.push({ at, kind: "SHOT_DAY", title: SHOT_DAY_ALERT_TITLE, text: SHOT_DAY_ALERT_TEXT, go: "" });
+  }
   return { settings, shifts: [...shifts.values()], moments: moments.filter((m) => m.at > now.getTime()) };
 }
 

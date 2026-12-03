@@ -1,0 +1,32 @@
+/* GRAYSON-SHOT-LOG-001 L15a: the shot log. Neutral ink only: nothing here is ever red, green or graded. */
+.shot-log { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-subtle); min-width: 0; }
+.shot-log__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.shot-log__row .tool-label { margin: 0; }
+.shot-log__form, .shot-log__after, .shot-log__fix, .shot-log__ratings { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.shot-log__sites { border: 0; margin: 0; padding: 0; min-width: 0; }
+.shot-log__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.shot-log__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.shot-log__day { display: flex; align-items: center; gap: 6px; }
+.shot-log__day .input { width: auto; min-width: 0; }
+.shot-log__rating { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.shot-log__name { font-size: 1rem; }
+.shot-log__scale { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 2px; min-width: 0; }
+.shot-log__step { min-height: 44px; min-width: 0; padding: 0; border: 1px solid var(--border-subtle); background: transparent; color: inherit; font: inherit; font-size: 1rem; border-radius: 4px; }
+.shot-log__step--on { background: var(--text-1); color: var(--bg); border-color: transparent; }
+.shot-log__ends { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+.shot-log__table-wrap { overflow-x: auto; max-width: 100%; }
+.shot-log__table { border-collapse: collapse; font-size: 1rem; width: 100%; }
+.shot-log__table caption { text-align: left; caption-side: top; padding-bottom: 6px; }
+.shot-log__table th, .shot-log__table td { padding: 4px 6px; border-bottom: 1px solid var(--border-subtle); text-align: center; white-space: nowrap; }
+.shot-log__table th[scope="row"] { text-align: left; font-weight: normal; white-space: normal; }
+.shot-log__count { color: var(--text-2); font-size: 0.8125rem; }
+.shot-log__list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.shot-log__entry { width: 100%; min-height: 44px; text-align: left; background: transparent; color: inherit; font: inherit; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 8px 10px; overflow-wrap: anywhere; }
+.shot-log__receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shot-settings { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.shot-settings__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.shot-settings__head .tool-label { margin: 0; }
+.shot-settings__list { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.shot-settings__item { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.shot-settings__item .input { flex: 1 1 auto; min-width: 0; }
+.shot-settings__item .chip { flex: 0 0 auto; min-height: 44px; min-width: 44px; }

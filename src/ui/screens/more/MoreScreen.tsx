@@ -46,6 +46,7 @@ import { WeeklyCheckInScreen } from "../weekly/WeeklyCheckInScreen";
 import { LineIcon } from "../../icons/LineIcon";
 import { CalendarCheck } from "lucide-react";
 import { QuitHabitSettings } from "./QuitHabitSettings";
+import { ShotLogSettings } from "./ShotLogSettings";
 import { CollapsibleRow } from "../../components/CollapsibleRow";
 import { WhyDisclosure } from "../../components/WhyDisclosure";
 import { Icon, type IconName } from "../../icons/Icon";
@@ -1058,6 +1059,8 @@ export function MoreScreen({
       </details>
       <div id="command-nutrition-targets" tabIndex={-1}><NutritionTargetsSettings /></div>
       <div id="command-quit-tracker" tabIndex={-1}><QuitHabitSettings /></div>
+      {/* GRAYSON-SHOT-LOG-001 L15a: off until he turns it on. */}
+      <div id="command-shot-log" tabIndex={-1}><ShotLogSettings /></div>
       <details id="command-time-capsule" className="more-inspection"><summary>Time capsule</summary><TimeCapsuleSettings /></details>
       {/* REMIND-001: on-device only — no account, no push service. Fires
           from a live check the next time you open BEYOND after your
