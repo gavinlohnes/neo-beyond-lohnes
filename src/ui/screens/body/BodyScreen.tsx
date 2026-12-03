@@ -1,3 +1,5 @@
+import { getWeighInEvidence } from "../../../application/weighInEvidence";
+import { setWeighInExcluded } from "../../../application/weighInExclusion";
 import { MealPlanPanel } from "./MealPlanPanel";
 import { EatingWindowSetup } from "./EatingWindowSetup";
 import { NotFullyLoggedRow } from "./NotFullyLoggedRow";
@@ -633,6 +635,47 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
   const [effectiveProteinTargetG, setEffectiveProteinTargetG] = useState<number | undefined>(undefined);
   // Drop 5: every weigh-in across all days, for the trend, best-since, milestone and goal date.
   const [weightHistory, setWeightHistory] = useState<WeighIn[]>([]);
+  const [weighInEvidence, setWeighInEvidence] = useState<Awaited<ReturnType<typeof getWeighInEvidence>> | null>(null);
+  const [weightMark, setWeightMark] = useState<{ text: string; undo?: () => Promise<boolean> } | null>(null);
+  const [weighInsOpen, setWeighInsOpen] = useState(false);
+  const weightMarkWorking = useRef(false);
+  useEffect(() => {
+    if (!visible || !readingsReady) return;
+    let live = true;
+    void getWeighInEvidence().then((result) => { if (live) setWeighInEvidence(result); }).catch(() => { if (live) setWeighInEvidence(null); });
+    return () => { live = false; };
+  }, [visible, readingsReady, weightHistory]);
+
+  async function markWeight(rootId: string, excluded: boolean) {
+    if (weightMarkWorking.current) return;
+    weightMarkWorking.current = true;
+    try {
+      const { undo } = await setWeighInExcluded(rootId, excluded);
+      setWeightMark({ text: excluded ? "This weigh-in doesn't count." : "This weigh-in counts again.", undo });
+      await refresh();
+    } catch { setWeightMark({ text: "Could not update this weigh-in. Check your records and try again." }); }
+    finally { weightMarkWorking.current = false; }
+  }
+
+  async function undoWeightMark() {
+    if (!weightMark?.undo || weightMarkWorking.current) return;
+    weightMarkWorking.current = true;
+    try {
+      const undone = await weightMark.undo();
+      setWeightMark({ text: undone ? "Undone." : "This weigh-in was changed again." });
+      await refresh();
+    } catch { setWeightMark({ text: "Could not undo this change." }); }
+    finally { weightMarkWorking.current = false; }
+  }
+
+  const tagsFor = (row: NonNullable<typeof weighInEvidence>["rows"][number]) =>
+    [row.afterSleep && "after sleep", row.kind === "WORK" ? "work night" : row.kind === "RECOVERY" ? "first day off" : row.kind === "OFF" ? "day off" : null,
+      row.excluded && "Doesn't count"].filter(Boolean).join(" · ");
+  const weighInNotice = weightMark && <div>
+    <p className="meta" role="status">{weightMark.text}</p>
+    {weightMark.undo && <button type="button" className="btn-secondary" onClick={() => void undoWeightMark()}>UNDO</button>}
+  </div>;
+
   // Drop 5: the previous day's saved meals, for one-tap "same as yesterday".
   const [repeatMeals, setRepeatMeals] = useState<RepeatableMeals | undefined>(undefined);
   const [totalMealCalories, setTotalMealCalories] = useState(0);
@@ -1997,9 +2040,13 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
                 open={bodyweightHistoryOpen}
                 onToggle={setBodyweightHistoryOpen}
               >
-                  {bodyweightEntries.map((entry) => (
+                  {weighInNotice}
+                  {bodyweightEntries.map((entry) => {
+                    const source = weighInEvidence?.rows.find((row) => row.rootEventId === entry.rootEventId);
+                    return (
                     <div
                       key={entry.rootEventId}
+                      className={source?.excluded ? "weight-weigh-in--excluded" : undefined}
                       style={{ border: "1px solid var(--border-subtle)", borderRadius: "var(--radius)", padding: 12, marginBottom: 8 }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -2009,6 +2056,7 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
                             {new Date(entry.recordedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
                             {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
                           </p>
+                          {source && <p className="meta">{tagsFor(source)}</p>}
                         </div>
                         <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={() => beginCorrectBodyweight(entry)}>
                           CORRECT
@@ -2024,13 +2072,16 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
                       )}
                       {bodyweightCorrectingId === entry.headEventId && <>
                         {bodyLogNotice?.log === "BODYWEIGHT" && <p className="meta" role="status" style={{ margin: "8px 0 0" }}>{bodyLogNotice.message}</p>}
+                        {source && <button type="button" className="btn-secondary" disabled={busy}
+                          onClick={() => void markWeight(source.rootEventId, !source.excluded)}>
+                          {source.excluded ? "COUNT IT" : "DOESN'T COUNT"}</button>}
                         <HoldButton className="btn-secondary" style={{ marginTop: 8 }} disabled={busy} hint={BODY_LOG_DELETE_HINT}
                           onConfirm={() => void handleDeleteBodyLog("BODYWEIGHT", entry.rootEventId, async () => describeBodyweightDeleted(entry.effectiveWeightLbs))}>
                           DELETE
                         </HoldButton>
                       </>}
                     </div>
-                  ))}
+                  ); })}
               </FieldDisclosure>);
   const weightSheetContent = (<div className="equipment-row" id={SHORTCUT_ANCHOR_IDS.weight}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 12 }}>
@@ -2527,7 +2578,18 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
       <section aria-label="Progress" className="bx-section data-progress">
         <header className="bx-head"><div><p className="bx-eyebrow">PROGRESS</p><h2 className="bx-title">Weight</h2></div>
           <WayIn label="Weight history" ariaLabel="WEIGHT HISTORY" onClick={() => showProgress("weight")} /></header>
-        <div className="body-progress-card data-weight-instrument"><p>{weightHistory.at(-1) ? `${weightHistory.at(-1)!.weightLbs} lb${weightHistory.length < 2 ? ` · ${weighInDate(weightHistory.at(-1)!.recordedAt)}` : ""}` : "No weight recorded yet."}</p><WeightTrend history={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} />
+        <div className="body-progress-card data-weight-instrument"><p>{weightHistory.at(-1) ? `${weightHistory.at(-1)!.weightLbs} lb${weightHistory.length < 2 ? ` · ${weighInDate(weightHistory.at(-1)!.recordedAt)}` : ""}` : "No weight recorded yet."}</p><WeightTrend history={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} evidence={weighInEvidence} onExclude={(id) => void markWeight(id, true)} />
+          {weighInNotice}
+          {!!weighInEvidence?.rows.length && <FieldDisclosure summary="Weigh-ins" open={weighInsOpen} onToggle={setWeighInsOpen}>
+            {weighInsOpen && <ul className="weight-weigh-ins">
+              {[...weighInEvidence.rows].reverse().map((row) => <li key={row.rootEventId} className={row.excluded ? "weight-weigh-in--excluded" : undefined}>
+                <span>{row.weightLbs} lb · {weighInDate(row.recordedAt)}</span>
+                {tagsFor(row) && <p className="meta">{tagsFor(row)}</p>}
+                <button type="button" className="btn-secondary" onClick={() => void markWeight(row.rootEventId, !row.excluded)}>
+                  {row.excluded ? "COUNT IT" : "DOESN'T COUNT"}</button>
+              </li>)}
+            </ul>}
+          </FieldDisclosure>}
           {onLogWeight && <button type="button" className="btn-secondary" disabled={busy || foodSearchBusy} onClick={onLogWeight}>LOG WEIGHT</button>}</div>
         {/* DENSITY-001: photos, measurements, records, whole picture and rotation are DATA's shortcuts above; not listed twice. */}
       </section>

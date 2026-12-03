@@ -1,9 +1,9 @@
 import { getDaySummaries } from "./dayLedgerQueries";
-import { getBodyweightEntries } from "./queries";
+import { getCountedBodyweightSources } from "./bodyTrendQueries";
 import { getMeasurements } from "./measurementQueries";
 import { getProgressPhotos } from "./progressPhotoQueries";
 import { getWeeklyReviewRecords } from "./weeklyReviewQueries";
-import { projectReviewRows, type ReviewWeight } from "../engine/reviewOverview";
+import { projectReviewRows } from "../engine/reviewOverview";
 import {
   isMonthlyReviewWeek, measurementChanges, monthlyWindow, MONTHLY_WINDOW_DAYS, photoComparisons, shortFoodDays, weeksUntilMonthly, windowWeightChange,
 } from "../engine/monthlyReview";
@@ -42,9 +42,9 @@ export async function getMonthlyReview(week: ReviewWeek) {
 
   const summaries = await getDaySummaries();
   const inWindow = summaries.filter((day) => day.endedAt !== undefined && Date.parse(day.livedDayStart) >= from && Date.parse(day.livedDayStart) < to);
-  const weights: ReviewWeight[] = (await Promise.all(inWindow.map(async (day) =>
-    (await getBodyweightEntries(day.beyondDayId)).map((entry) => ({ dayId: day.beyondDayId, lbs: entry.effectiveWeightLbs, at: entry.recordedAt, rootId: entry.rootEventId })),
-  ))).flat();
+  const included = new Set(inWindow.map((day) => day.beyondDayId));
+  const weights = (await getCountedBodyweightSources()).flatMap((row) => row.beyondDayId && included.has(row.beyondDayId)
+    ? [{ dayId: row.beyondDayId, lbs: row.weightLbs, at: row.recordedAt, rootId: row.rootEventId }] : []);
   const rows = projectReviewRows(summaries, weights, new Date(window.start), MONTHLY_WINDOW_DAYS);
   const [measurements, photos, answered] = await Promise.all([getMeasurements(), getProgressPhotos(), getAnsweredDayIds()]);
   // GRAYSON-MISSION-REVIEW-001 slice A: days that look short, suggested for "Not fully logged" (never marked by itself).

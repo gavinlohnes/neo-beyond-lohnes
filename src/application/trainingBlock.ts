@@ -162,6 +162,12 @@ function countsFor(area: string, name: string, group: string | null): boolean {
   return group === area;
 }
 
+/** The same first-exercise rule used in the block review, across routines actually trained. */
+export async function getMainLiftPrescriptions(routineIds: readonly string[]): Promise<ExercisePrescription[]> {
+  const entries = await Promise.all([...new Set(routineIds)].map((id) => resolveTemplateExercises(id, "STANDARD")));
+  return [...new Map(entries.flatMap((exercises) => exercises[0] ? [[exercises[0].exerciseId, exercises[0]] as const] : [])).values()];
+}
+
 export interface BlockReviewView extends BlockReview { block: TrainingBlock; through: string }
 
 export async function getBlockReview(now = new Date()): Promise<BlockReviewView | null> {

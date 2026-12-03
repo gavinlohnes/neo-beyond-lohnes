@@ -58,6 +58,8 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       }).`;
     case "SLEEP_LOG_CORRECTED":
       return `Sleep corrected to ${formatDuration(Number(p.durationMinutes))}.`;
+    case "BODYWEIGHT_EXCLUDED_SET":
+      return p?.excluded === true ? "Weigh-in marked as not counting." : "Weigh-in counts again.";
     case "BODYWEIGHT_LOGGED":
       return `Bodyweight logged: ${p.weightLbs} lbs.`;
     case "BODYWEIGHT_LOG_CORRECTED":

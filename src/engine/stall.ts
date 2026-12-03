@@ -31,6 +31,7 @@ export interface ExerciseSession {
 export function buildExerciseHistories(
   sessions: readonly { sessionId: string; startedAt: string }[],
   sets: readonly PerformedSet[],
+  onExerciseSession?: (exerciseId: string, sessionId: string, row: ExerciseSession, counted: readonly PerformedSet[], all: PerformedSet[]) => void,
 ): Map<string, ExerciseSession[]> {
   const ordered = [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const setsBySession = new Map<string, PerformedSet[]>();
@@ -55,11 +56,13 @@ export function buildExerciseHistories(
     }
     for (const [exerciseId, exSets] of byExercise) {
       const list = history.get(exerciseId) ?? [];
-      list.push({
+      const row = {
         t: new Date(session.startedAt).getTime(),
         topWeight: Math.max(...exSets.map((s) => s.weight)),
         record: exSets.some((s) => records.has(s.id)),
-      });
+      };
+      list.push(row);
+      onExerciseSession?.(exerciseId, session.sessionId, row, exSets, sessionSets.filter((set) => set.exerciseId === exerciseId && !set.substitutedName));
       history.set(exerciseId, list);
     }
     prior.push(...sessionSets);

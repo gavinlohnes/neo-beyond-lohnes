@@ -8,8 +8,8 @@ import type { WeighIn } from "../src/application/bodyTrendQueries";
  */
 const at = (day: number, hour = 7, minute = 0) => new Date(2026, 9, day, hour, minute).toISOString();
 const daily = (weights: number[], firstDay = 1): WeighIn[] => weights.map((weightLbs, i) => ({ recordedAt: at(firstDay + i), weightLbs }));
-const STEADY = TREND_ALPHA.STEADY;
-const QUICKER = TREND_ALPHA.QUICKER;
+const STEADY = TREND_ALPHA[10];
+const QUICKER = TREND_ALPHA[5];
 
 describe("GRAYSON-WEIGHT-TREND-001 smoothing", () => {
   it("gives a flat trend for constant weigh-ins", () => {
@@ -78,4 +78,17 @@ describe("GRAYSON-WEIGHT-TREND-001 smoothing", () => {
     const history = [{ recordedAt: "not a date", weightLbs: 300 }, { recordedAt: at(2), weightLbs: Number.NaN }, ...daily(Array(8).fill(175))];
     expect(smoothWeights(history, { alpha: STEADY }).every((p) => p.trendLbs === 175)).toBe(true);
   });
+});
+
+
+it("maps legacy saved smoothing to the same 10-day and 5-day alphas", async () => {
+  const { readWeightTrendPreference } = await import("../src/application/weightTrend");
+  const key = "beyond:weightTrendPreference";
+  try {
+    for (const [smoothing, days, alpha] of [["STEADY", 10, 0.1], ["QUICKER", 5, 0.2]] as const) {
+      localStorage.setItem(key, JSON.stringify({ show: true, smoothing }));
+      expect(readWeightTrendPreference().windowDays).toBe(days);
+      expect(TREND_ALPHA[days]).toBe(alpha);
+    }
+  } finally { localStorage.removeItem(key); }
 });

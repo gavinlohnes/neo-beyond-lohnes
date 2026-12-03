@@ -1,3 +1,4 @@
+import { getWeighInExclusions } from "./weighInExclusion";
 import { db } from "../persistence/db";
 import { byTimeThenSeq, voidedLogIds, walkCorrectionChain } from "./queries";
 
@@ -17,19 +18,25 @@ export interface SourceWeighIn extends WeighIn {
   beyondDayId: string | undefined;
   rootEventId: string;
   headEventId: string;
+  excluded: boolean;
 }
 
 /** Keep the existing public value-only shape for established consumers. */
 export async function getBodyweightHistory(): Promise<WeighIn[]> {
-  return (await getBodyweightHistoryWithSources()).map(({ recordedAt, weightLbs }) => ({ recordedAt, weightLbs }));
+  return (await getCountedBodyweightSources()).map(({ recordedAt, weightLbs }) => ({ recordedAt, weightLbs }));
+}
+
+export async function getCountedBodyweightSources(): Promise<SourceWeighIn[]> {
+  return (await getBodyweightHistoryWithSources()).filter((row) => !row.excluded);
 }
 
 /** Every weigh-in across all days, oldest first, at its effective (corrected) value. Undone weigh-ins are left out. */
 export async function getBodyweightHistoryWithSources(): Promise<SourceWeighIn[]> {
-  const [logged, corrections, voids] = await Promise.all([
+  const [logged, corrections, voids, exclusions] = await Promise.all([
     db.events.where("type").equals("BODYWEIGHT_LOGGED").toArray(),
     db.events.where("type").equals("BODYWEIGHT_LOG_CORRECTED").toArray(),
     db.events.where("type").anyOf(["BODYWEIGHT_LOG_VOIDED", "LOG_VOID_UNDONE"]).toArray(),
+    getWeighInExclusions(),
   ]);
   const undone = voidedLogIds(voids, "BODYWEIGHT_LOG_VOIDED");
   return logged
@@ -38,7 +45,7 @@ export async function getBodyweightHistoryWithSources(): Promise<SourceWeighIn[]
     .map((root) => {
       const payload = root.payload as { weightLbs: number };
       const chain = walkCorrectionChain(corrections, root.id, payload.weightLbs, "weightLbs");
-      return { recordedAt: root.recordedAt, weightLbs: chain.effectiveValue, beyondDayId: root.beyondDayId, rootEventId: root.id, headEventId: chain.headEventId };
+      return { recordedAt: root.recordedAt, weightLbs: chain.effectiveValue, beyondDayId: root.beyondDayId, rootEventId: root.id, headEventId: chain.headEventId, excluded: exclusions.get(root.id)?.dayId === root.beyondDayId && exclusions.get(root.id)?.excluded === true };
     });
 }
 

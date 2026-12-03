@@ -5,7 +5,7 @@ import type { PerformedSet } from "../domain/workout/types";
 import { projectStrengthReview } from "../engine/strengthReview";
 import { getCustomExercises, getExerciseNames } from "./exerciseLibraryQueries";
 import { getUndoneSetIds } from "./trainQueries";
-import { getBodyweightHistoryWithSources } from "./bodyTrendQueries";
+import { getCountedBodyweightSources } from "./bodyTrendQueries";
 import { getNutritionTargets } from "./nutritionTargetQueries";
 
 const PUSH = new Set(["machine-chest-press", "pec-deck", "triceps-pressdown", "machine-shoulder-press", "barbell-bench-press", "dumbbell-bench-press", "incline-dumbbell-press", "cable-crossover", "pushup", "dip", "overhead-press", "dumbbell-shoulder-press", "skullcrusher", "overhead-triceps-extension", "dip-triceps"]);
@@ -19,7 +19,7 @@ export async function getStrengthReview(now = new Date()) {
   return db.transaction("r", db.tables, async () => {
     const [sessions, rawSets, undone, custom, names, bodyweights, targets] = await Promise.all([
       db.workoutSessions.toArray(), db.performedSets.toArray(), getUndoneSetIds(),
-      getCustomExercises({ includeArchived: true }), getExerciseNames(), getBodyweightHistoryWithSources(), getNutritionTargets(),
+      getCustomExercises({ includeArchived: true }), getExerciseNames(), getCountedBodyweightSources(), getNutritionTargets(),
     ]);
     const finished = new Map(sessions.filter((session) =>
       (session.status === "COMPLETED" || session.status === "PARTIAL") &&

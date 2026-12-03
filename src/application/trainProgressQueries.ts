@@ -2,7 +2,7 @@ import { db } from "../persistence/db";
 import { isWorkingSet, type PerformedSet } from "../domain/workout/types";
 import { getStrengthReview } from "./strengthReviewQueries";
 import { getProgrammeView } from "./trainingProgrammeQueries";
-import { getBodyweightHistoryWithSources } from "./bodyTrendQueries";
+import { getCountedBodyweightSources } from "./bodyTrendQueries";
 import { getUndoneSetIds } from "./trainQueries";
 import { getStandardResults, readStandardTargets } from "./standardTestQueries";
 import { deriveTrainProgress, type FinishedSession, type Form, type NextState, type TrainProgress } from "./trainProgress";
@@ -13,7 +13,7 @@ const SIT_UPS = new Set(["one-minute-sit-up-practice", "sit-up-practice"]);
 export async function getTrainProgress(now: Date = new Date()): Promise<TrainProgress> {
   const [review, view, sessions, sets, undone, weights, standardResults] = await Promise.all([
     getStrengthReview(now), getProgrammeView(now).catch(() => null), db.workoutSessions.toArray(), db.performedSets.toArray(),
-    getUndoneSetIds(), getBodyweightHistoryWithSources(), getStandardResults(),
+    getUndoneSetIds(), getCountedBodyweightSources(), getStandardResults(),
   ]);
   const formOf = (s: (typeof sessions)[number]): Form =>
     s.programmeContext?.form ?? (s.sessionType === "REDUCED" ? "MINIMUM" : s.sessionType === "RECOVERY" ? "RECOVERY" : "FULL");

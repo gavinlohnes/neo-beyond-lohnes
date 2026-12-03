@@ -95,11 +95,15 @@ export function photoComparisons<T extends DatedPhoto>(photos: readonly T[], fro
  */
 export const SHORT_DAY_SHARE = 0.5;
 export interface ShortDay { beyondDayId: string; livedDayStart: string; kcal: number }
-export function shortFoodDays(days: readonly { beyondDayId: string; livedDayStart: string; kcal: number }[], answered: ReadonlySet<string>): ShortDay[] {
-  if (!days.length) return [];
+export function usualDayMedian(days: readonly Pick<ShortDay, "kcal">[]): number | undefined {
+  if (!days.length) return undefined;
   const sorted = days.map((d) => d.kcal).sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  const median = sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
-  return days.filter((d) => d.kcal < median * SHORT_DAY_SHARE && !answered.has(d.beyondDayId))
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+export function shortFoodDays(days: readonly ShortDay[], answered: ReadonlySet<string>, usual = usualDayMedian(days)): ShortDay[] {
+  if (usual === undefined) return [];
+  return days.filter((d) => d.kcal < usual * SHORT_DAY_SHARE && !answered.has(d.beyondDayId))
     .sort((a, b) => a.livedDayStart.localeCompare(b.livedDayStart));
 }

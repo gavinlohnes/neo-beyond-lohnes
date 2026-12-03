@@ -331,7 +331,7 @@ export async function getWindowReviewView(now: Date = new Date()): Promise<Windo
       getTrainProgress(new Date(Math.min(now.getTime(), tryE.to.getTime()))).catch(() => null),
     ]);
     review = { kind: "DUE", id: tryE.entry.id, days: tryE.days, review: windowReview(tryE, {
-      rows, actual: allDays, weighIns, alpha: TREND_ALPHA[readWeightTrendPreference().smoothing], goalWeightLbs: targets.goalWeightLbs,
+      rows, actual: allDays, weighIns, alpha: TREND_ALPHA[readWeightTrendPreference().windowDays], goalWeightLbs: targets.goalWeightLbs,
       proteinTargetG, strength: train ? { state: train.assessment.state, missing: train.assessment.missing } : null, now,
     }) };
   }

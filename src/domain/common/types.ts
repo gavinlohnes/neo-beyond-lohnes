@@ -186,6 +186,7 @@ export type DomainEventType =
   | "SLEEP_LOGGED"
   | "SLEEP_LOG_CORRECTED"
   | "BODYWEIGHT_LOGGED"
+  | "BODYWEIGHT_EXCLUDED_SET"
   | "BODYWEIGHT_LOG_CORRECTED"
   | "PROTEIN_LOGGED"
   | "PROTEIN_LOG_CORRECTED"
@@ -637,6 +638,7 @@ export interface NutritionTargets {
    * GRAYSON-PROTEIN-HEADSUP-001 (Gavin, 2026-11-26): the protein heads-up's switch and his numbers (under `underPercent`
    * on `days` of the last `windowDays` logged days), and when he last tapped THAT'S FINE. Optional and additive.
    */
+  plateau?: { strengthGuardrailOn: boolean; fallingSessions: number; slowByPoints: number; minimumPacePercent: number };
   proteinHeadsUp?: { on: boolean; underPercent: number; days: number; windowDays: number; dismissedAt?: string | undefined };
   createdAt: string;
   updatedAt: string;
