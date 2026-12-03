@@ -316,7 +316,7 @@ function SessionRecordView({
           ? <ExercisePicker title="Add an exercise" taken={new Set(record.exercises.filter((x) => x.sets.length > 0).map((x) => x.exerciseId))}
               onCancel={closeAddExercise} onPick={(choice) => setAddingExercise(choice)} />
           : addingExercise
-            ? <SetFixSheet target={{ add: { sessionId, exerciseId: addingExercise.exerciseId, exerciseName: addingExercise.name, weight: 0,
+            ? <SetFixSheet target={{ add: { sessionId, exerciseId: addingExercise.exerciseId, exerciseName: addingExercise.name, weight: null,
                 reps: addingExercise.measure === "TIME" ? 0 : addingExercise.repRangeLow, timed: addingExercise.measure === "TIME" } }}
                 exerciseName={addingExercise.name}
                 onDone={(done) => { closeAddExercise(); undo.show(done); refreshRecord(); }} onCancel={closeAddExercise} />

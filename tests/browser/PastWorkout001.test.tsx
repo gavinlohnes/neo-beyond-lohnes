@@ -27,7 +27,7 @@ async function settle(ms = 120) { await new Promise<void>((r) => setTimeout(r, m
 async function shot(name: string, el: Element | null) {
   if (!SHOTS || !el) return;
   const width = Number(name.split("-")[0]) || 360;
-  await page.viewport(width, 3200);
+  await page.viewport(width, 5000);
   await settle(250);
   await page.screenshot({ path: `${SHOTS}/${name}.png`, element: el as HTMLElement });
   await page.viewport(width, 900);
@@ -161,7 +161,12 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await screen.getByRole("searchbox", { name: "Search" }).fill("chest dip");
     await screen.getByRole("button", { name: /^Chest Dip/ }).first().click();
     await expect.element(screen.getByRole("heading", { name: "Add a set to Chest Dip" })).toBeVisible();
+    // Nothing to prefill: the weight starts blank (0 means bodyweight), and a blank weight is refused.
+    await expect.element(screen.getByRole("spinbutton", { name: "Weight (lb)" })).toHaveValue(null);
     await screen.getByRole("spinbutton", { name: "Reps" }).fill("12");
+    await screen.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Weight must be 0 or more.");
+    await screen.getByRole("spinbutton", { name: "Weight (lb)" }).fill("0");
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByText("Added: 0 lb × 12.")).toBeVisible();
     await expect.poll(() => (document.activeElement as HTMLElement).textContent).toBe("ADD EXERCISE");

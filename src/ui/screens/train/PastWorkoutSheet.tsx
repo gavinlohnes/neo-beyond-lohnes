@@ -128,18 +128,18 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
     {choices && choices.days.length === 0 && <p className="meta">There are no days in the last 30 to log it on.</p>}
     {choices && <div className="set-fix__fields">
       <label className="set-fix__field workout-fix__day">Routine
-        <select value={templateId} onChange={(e) => setTemplateId(e.target.value as WorkoutTemplateId | "")}>
+        <select value={templateId} onChange={(e) => { setError(null); setTemplateId(e.target.value as WorkoutTemplateId | ""); }}>
           {choices.routines.map((r) => <option key={r.templateId} value={r.templateId}>{trainTemplateLabel(r.templateId, customTemplates)}</option>)}
           <option value={EMPTY}>Empty</option>
         </select>
       </label>
       <label className="set-fix__field workout-fix__day">Day
-        <select value={dayId} onChange={(e) => setDayId(e.target.value)}>
+        <select value={dayId} onChange={(e) => { setError(null); setDayId(e.target.value); }}>
           {choices.days.map((d) => <option key={d.id} value={d.id}>{describeLivedDay(d)}</option>)}
         </select>
       </label>
-      <label className="set-fix__field">Start<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-      <label className="set-fix__field">End<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+      <label className="set-fix__field">Start<input type="time" value={start} onChange={(e) => { setError(null); setStart(e.target.value); }} /></label>
+      <label className="set-fix__field">End<input type="time" value={end} onChange={(e) => { setError(null); setEnd(e.target.value); }} /></label>
     </div>}
     {choices && <p className="meta">Changing the routine keeps what you entered for exercises both routines share.</p>}
 

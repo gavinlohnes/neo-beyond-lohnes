@@ -29,13 +29,13 @@ export type SetFixDone = { result: SetFixResult; text: string };
 
 export function SetFixSheet({ target, exerciseName, onDone, onCancel }: {
   /** A set to fix, or `{ add: … }` to add one to a finished session. */
-  target: { set: FixableSet } | { add: { sessionId: string; exerciseId: string; weight: number; reps: number; timed?: boolean; exerciseName?: string } };
+  target: { set: FixableSet } | { add: { sessionId: string; exerciseId: string; /** null: nothing to prefill (blank, as 0 means bodyweight). */ weight: number | null; reps: number; timed?: boolean; exerciseName?: string } };
   exerciseName: string;
   onDone: (done: SetFixDone) => void;
   onCancel: () => void;
 }) {
   const set = "set" in target ? target.set : null;
-  const [weight, setWeight] = useState(String(set ? (set.skipped ? "" : set.weight) : "add" in target ? target.add.weight : ""));
+  const [weight, setWeight] = useState(String(set ? (set.skipped ? "" : set.weight) : "add" in target ? (target.add.weight ?? "") : ""));
   const [reps, setReps] = useState(String(set ? (set.skipped ? "" : set.reps) : "add" in target ? target.add.reps : ""));
   const [kind, setKind] = useState<SetKind>(set?.setKind ?? "WORKING");
   // GRAYSON-SET-TYPES-001: a timed set is fixed by its seconds held, not reps.
