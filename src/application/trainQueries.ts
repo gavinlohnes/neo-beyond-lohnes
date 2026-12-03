@@ -34,6 +34,10 @@ import type { DomainEvent, ExerciseCueSetPayload, SetUndonePayload, WorkoutSessi
 import { getCustomTemplates, resolvePrescription, resolveTemplateExercises } from "./customTemplateQueries";
 import { lightWeekSessionIds } from "./trainingBlockState";
 import { byTimeThenSeq } from "./queries";
+import { getEffectiveSessionsOnDay, getEffectiveWorkoutSessions, getRemovedSessionSetIds, shiftMovedSets } from "./effectiveSessions";
+
+// GRAYSON-OLD-RECORDS-001 L9b: the session gateway lives in effectiveSessions.ts (no import cycle); re-exported here.
+export { getEffectiveSessionsOnDay, getEffectiveWorkoutSession, getEffectiveWorkoutSessions, getSessionFixes, shiftMovedSets } from "./effectiveSessions";
 
 /**
  * For resuming an in-progress session across refresh/reopen. Only one
@@ -64,7 +68,7 @@ export async function suggestTemplateForNextWorkout(): Promise<WorkoutTemplateId
 
 /** Sessions that advanced the rotation, oldest first. OWNER-GO-001: an empty completion doesn't count. */
 async function advancingSessions(): Promise<WorkoutSession[]> {
-  const [sessions, sets, undone] = await Promise.all([db.workoutSessions.toArray(), db.performedSets.toArray(), getUndoneSetIds()]);
+  const [sessions, sets, undone] = await Promise.all([getEffectiveWorkoutSessions(), db.performedSets.toArray(), getUndoneSetIds()]);
   const working = new Map<string, number>();
   for (const set of sets as unknown as PerformedSet[]) if (isWorkingSet(set) && !undone.has(set.id)) working.set(set.sessionId, (working.get(set.sessionId) ?? 0) + 1);
   return (sessions as WorkoutSession[])
@@ -129,7 +133,11 @@ export async function getRecentSubstitutions(exerciseId: string, limit = 3): Pro
 export async function getUndoneSetIds(): Promise<Set<string>> {
   // GRAYSON-TRAIN-EDIT-001: every retracted set — the live last-set undo as before, plus rows a standing set fix
   // replaced or removed and rows a cancelled fix created. Same one filter, so every reader sees fixed sets.
-  return projectSetFixes(await getSetFixEvents()).retractedSetIds;
+  // GRAYSON-OLD-RECORDS-001 L9b: and every set of a removed workout, so each set reader drops it with no change.
+  const [events, removed] = await Promise.all([getSetFixEvents(), getRemovedSessionSetIds()]);
+  const retracted = projectSetFixes(events).retractedSetIds;
+  for (const id of removed) retracted.add(id);
+  return retracted;
 }
 
 /** GRAYSON-TRAIN-EDIT-001: the events projectSetFixes reads (SET_UNDONE and the four fix types). */
@@ -142,7 +150,8 @@ export async function getPerformedSets(sessionId: string): Promise<PerformedSet[
     db.performedSets.where("sessionId").equals(sessionId).toArray(),
     getUndoneSetIds(),
   ]);
-  return (sets as unknown as PerformedSet[]).filter((s) => !undoneIds.has(s.id));
+  // GRAYSON-OLD-RECORDS-001 L9b: a moved workout's sets on its new day and times.
+  return shiftMovedSets((sets as unknown as PerformedSet[]).filter((s) => !undoneIds.has(s.id)));
 }
 
 export async function hasLoggedAnySet(sessionId: string): Promise<boolean> {
@@ -176,7 +185,7 @@ export async function getProgressionSuggestion(
     return { recommendation: "NO_HISTORY", reason: "Unknown exercise for this template/variant." };
   }
 
-  const allSessions = await db.workoutSessions.toArray();
+  const allSessions = await getEffectiveWorkoutSessions();
   if (allSessions.some((session) => session.templateId === templateId && session.programmeContext?.form === "HOME")) {
     return { recommendation: "NO_HISTORY", reason: "HOME uses bodyweight work; loaded progression, re-entry and deload do not apply." };
   }
@@ -222,7 +231,7 @@ export async function getProgressionSuggestion(
  */
 export async function getDaysSinceExerciseLastPerformed(exerciseId: string, now: Date = new Date()): Promise<number | undefined> {
   const [sets, undoneIds, activeSessionIds] = await Promise.all([
-    db.performedSets.where("exerciseId").equals(exerciseId).toArray() as unknown as Promise<PerformedSet[]>,
+    db.performedSets.where("exerciseId").equals(exerciseId).toArray().then((rows) => shiftMovedSets(rows as unknown as PerformedSet[])),
     getUndoneSetIds(),
     db.workoutSessions
       .filter((s) => s.status === "ACTIVE")
@@ -317,7 +326,7 @@ export interface LastStrengthSessionSummary {
  * that should visibly grow the way an ACTIVE session's would.
  */
 export async function getLastStrengthSession(): Promise<LastStrengthSessionSummary | null> {
-  const sessions = (await db.workoutSessions.toArray())
+  const sessions = (await getEffectiveWorkoutSessions())
     .filter(
       (
         s,
@@ -365,7 +374,7 @@ export interface RecentStrengthSessionEntry {
  * status, never reworded to look like a completed one.
  */
 export async function getRecentStrengthSessions(limit = 5): Promise<RecentStrengthSessionEntry[]> {
-  const sessions = (await db.workoutSessions.toArray())
+  const sessions = (await getEffectiveWorkoutSessions())
     .filter(
       (
         s,
@@ -403,7 +412,7 @@ export async function getLastPerformedSetForExercise(
   sessionType: "STANDARD" | "REDUCED",
   exerciseId: string,
 ): Promise<LastSetInfo | undefined> {
-  const allSessions = await db.workoutSessions.toArray();
+  const allSessions = await getEffectiveWorkoutSessions();
   if (allSessions.some((session) => session.templateId === templateId && session.programmeContext?.form === "HOME")) return undefined;
   const sessions = allSessions
     .filter((s) => s.templateId === templateId && s.sessionType === sessionType && s.status !== "ACTIVE")
@@ -427,7 +436,7 @@ export async function getLastPerformedSetForExercise(
  * that there's no estimate before enough sessions exist. Display only.
  */
 export async function getSessionMinutesEstimate(templateId: WorkoutTemplateId, sessionType: string): Promise<number | undefined> {
-  const sessions = await db.workoutSessions.toArray();
+  const sessions = await getEffectiveWorkoutSessions();
   return estimateSessionMinutes(sessions, templateId, sessionType);
 }
 
@@ -449,6 +458,6 @@ export async function getExerciseCues(): Promise<Map<string, string>> {
 
 /** CLEANUP-003 (walk-through finding 10): whether a workout was finished (COMPLETED or PARTIAL) on this day. */
 export async function hasFinishedWorkoutOnDay(beyondDayId: string): Promise<boolean> {
-  const sessions = await db.workoutSessions.where("beyondDayId").equals(beyondDayId).toArray();
+  const sessions = await getEffectiveSessionsOnDay(beyondDayId);
   return sessions.some((s) => s.status === "COMPLETED" || s.status === "PARTIAL");
 }

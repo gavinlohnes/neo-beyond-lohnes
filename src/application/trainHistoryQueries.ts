@@ -1,5 +1,6 @@
 import { plausibleWorkoutMinutes } from "../domain/workout/workoutTime";
 import { newestStandingFix, projectSetFixes, type SetFixEntry } from "../domain/workout/setFixes";
+import { newestStandingSessionFix, type SessionFixProjection } from "../domain/workout/sessionFixes";
 import { isWorkingSet } from "../domain/workout/types";
 import { db } from "../persistence/db";
 import type { WorkoutSession } from "../domain/common/types";
@@ -7,6 +8,7 @@ import type { PerformedSet, WorkoutTemplateId } from "../domain/workout/types";
 import { getPerformedSets, getSetFixEvents, getUndoneSetIds } from "./trainQueries";
 import { byLoggedOrder, getAllRecords, type PersonalRecord } from "./personalRecordQueries";
 import { getExerciseNames } from "./exerciseLibraryQueries";
+import { getEffectiveWorkoutSession, getEffectiveWorkoutSessions, getSessionFixes } from "./effectiveSessions";
 
 /**
  * ULTIMATE-FOUNDATION-002 (Training Record, owner-approved 2026-10-17):
@@ -45,6 +47,12 @@ export interface TrainingHistoryEntry {
   volumeLbs: number;
   recordCount: number;
   programmeForm?: "HOME" | "SHORT";
+  /** GRAYSON-OLD-RECORDS-001 L9b: its end (null when missing), so EDIT WORKOUT can show it. */
+  endedAt?: string;
+  /** GRAYSON-OLD-RECORDS-001 L9b: its start, end or lived day was changed (and still stands). */
+  moved?: boolean;
+  /** GRAYSON-OLD-RECORDS-001 L9b: the newest standing whole-workout fix, which UNDO cancels. */
+  newestSessionFixEventId?: string;
 }
 
 function isHistorySession(s: WorkoutSession): s is WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus } {
@@ -64,7 +72,8 @@ async function countedSetsBySession(): Promise<Map<string, PerformedSet[]>> {
   return bySession;
 }
 
-function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus }, sets: readonly PerformedSet[], recordCount: number): TrainingHistoryEntry {
+function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus }, sets: readonly PerformedSet[], recordCount: number, fixes?: SessionFixProjection): TrainingHistoryEntry {
+  const newestFix = fixes ? newestStandingSessionFix(fixes, session.id) : null;
   const workingSetCount = sets.filter(isWorkingSet).length;
   return {
     id: session.id,
@@ -82,23 +91,26 @@ function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; s
     volumeLbs: workoutVolumeLbs(sets),
     recordCount,
     ...(session.programmeContext?.form ? { programmeForm: session.programmeContext.form } : {}),
+    ...(session.endedAt ? { endedAt: session.endedAt } : {}),
+    ...(fixes?.moved.has(session.id) ? { moved: true } : {}),
+    ...(newestFix ? { newestSessionFixEventId: newestFix.eventId } : {}),
   };
 }
 
 /** Every strength session that is no longer in progress, newest first. */
 export async function getTrainingHistory(): Promise<TrainingHistoryEntry[]> {
-  const [sessions, setsBySession, records] = await Promise.all([db.workoutSessions.toArray(), countedSetsBySession(), getAllRecords()]);
+  const [sessions, setsBySession, records, fixes] = await Promise.all([getEffectiveWorkoutSessions(), countedSetsBySession(), getAllRecords(), getSessionFixes()]);
   const recordCounts = new Map<string, number>();
   for (const r of records) recordCounts.set(r.sessionId, (recordCounts.get(r.sessionId) ?? 0) + 1);
   return sessions
     .filter(isHistorySession)
     .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))
-    .map((s) => toEntry(s, setsBySession.get(s.id) ?? [], recordCounts.get(s.id) ?? 0));
+    .map((s) => toEntry(s, setsBySession.get(s.id) ?? [], recordCounts.get(s.id) ?? 0, fixes));
 }
 
 /** The latest saved strength workout for exactly this routine. */
 export async function getLastRoutineSession(templateId: WorkoutTemplateId): Promise<WorkoutSessionRecord | null> {
-  const sessions = await db.workoutSessions.where("templateId").equals(templateId).toArray();
+  const sessions = (await getEffectiveWorkoutSessions()).filter((session) => session.templateId === templateId);
   const latest = sessions
     .filter((session) => isHistorySession(session) && (session.status === "COMPLETED" || session.status === "PARTIAL"))
     .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))[0];
@@ -151,11 +163,11 @@ export interface WorkoutSessionRecord {
 
 /** One history session's sets, records and volume; null when it isn't a history session. */
 export async function getWorkoutSessionRecord(sessionId: string): Promise<WorkoutSessionRecord | null> {
-  const session = await db.workoutSessions.get(sessionId);
+  const session = await getEffectiveWorkoutSession(sessionId);
   if (!session || !isHistorySession(session)) return null;
-  const [performed, records, names, fixEvents, rawRows] = await Promise.all([
+  const [performed, records, names, fixEvents, rawRows, sessionFixes] = await Promise.all([
     getPerformedSets(sessionId), getAllRecords(), getExerciseNames(), getSetFixEvents(),
-    db.performedSets.where("sessionId").equals(sessionId).toArray(),
+    db.performedSets.where("sessionId").equals(sessionId).toArray(), getSessionFixes(),
   ]);
   const sets = [...performed].sort(byLoggedOrder);
   const fixes = projectSetFixes(fixEvents);
@@ -197,7 +209,7 @@ export async function getWorkoutSessionRecord(sessionId: string): Promise<Workou
     exercises.set(raw.exerciseId, exercise);
   }
 
-  return { entry: toEntry(session, sets, recordBySet.size), exercises: [...exercises.values()] };
+  return { entry: toEntry(session, sets, recordBySet.size, sessionFixes), exercises: [...exercises.values()] };
 }
 
 export interface LiftSession {
@@ -217,7 +229,7 @@ export interface LiftSession {
  */
 export async function getLiftRecentSessions(exerciseId: string, limit = 3): Promise<LiftSession[]> {
   const [sessions, undone, sets] = await Promise.all([
-    db.workoutSessions.toArray(),
+    getEffectiveWorkoutSessions(),
     getUndoneSetIds(),
     db.performedSets.where("exerciseId").equals(exerciseId).toArray(),
   ]);
@@ -256,9 +268,9 @@ export interface WorkoutRecap {
 
 /** Compare actual matching lifts in the same template and session variant. No coaching inference. */
 export async function getWorkoutRecap(sessionId: string): Promise<WorkoutRecap | null> {
-  const session = await db.workoutSessions.get(sessionId);
+  const session = await getEffectiveWorkoutSession(sessionId);
   if (!session || (session.status !== "COMPLETED" && session.status !== "PARTIAL") || !["STANDARD", "REDUCED"].includes(session.sessionType)) return null;
-  const [sessions, current] = await Promise.all([db.workoutSessions.toArray(), getPerformedSets(sessionId)]);
+  const [sessions, current] = await Promise.all([getEffectiveWorkoutSessions(), getPerformedSets(sessionId)]);
   const previous = sessions.filter((s) => s.id !== sessionId && s.templateId === session.templateId && s.sessionType === session.sessionType &&
     (s.status === "COMPLETED" || s.status === "PARTIAL") && s.startedAt < session.startedAt)
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];

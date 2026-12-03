@@ -11,6 +11,7 @@ import { getUndoneSetIds } from "./trainQueries";
 import { getDaySummaries } from "./dayLedgerQueries";
 import { getEffectiveProteinTargetG } from "./nutritionTargetQueries";
 import { getCurrentlyEligibleUnresolvedObligations } from "./intentQueries";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 /**
  * REPORT-001 (owner brief 2026-10-05; approved merge: Briefing and After
@@ -141,7 +142,7 @@ export async function getReportTiming(now: Date = new Date()): Promise<ReportTim
 export async function getReport(now: Date = new Date()): Promise<Report> {
   const [pattern, sessions, undone, records, names, days, capsules, timeline, summaries, proteinTargetG, openTasks] = await Promise.all([
     getSchedulePattern(),
-    db.workoutSessions.toArray(),
+    getEffectiveWorkoutSessions(),
     getUndoneSetIds(),
     getAllRecords(),
     getExerciseNames(),

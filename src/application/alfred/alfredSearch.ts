@@ -1,3 +1,4 @@
+import type { PerformedSet } from "../../domain/workout/types";
 import { contextSource, readOperatorContext } from "../operatorContext";
 import { getMemories } from "./alfredMemory";
 import { db } from "../../persistence/db";
@@ -7,6 +8,7 @@ import { parseProject } from "../../persistence/intentValidation";
 import { getDaySummaries } from "../dayLedgerQueries";
 import { dayLine } from "./alfredContext";
 import { formatLocalDate } from "../../engine/scheduledContext";
+import { getEffectiveWorkoutSessions, shiftMovedSets } from "../effectiveSessions";
 
 /**
  * ALFRED-004 (#4 "When did I last…?", #5 "Did this work for me?"): Alfred's two read tools over the
@@ -28,7 +30,7 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
   };
   const [events, notes, tasks, sessions, sets, memories, projects] = await Promise.all([
     db.events.toArray(), db.captureItems.toArray(), db.obligations.toArray(),
-    db.workoutSessions.toArray(), db.performedSets.toArray(), getMemories(), db.projects.toArray(),
+    getEffectiveWorkoutSessions(), db.performedSets.toArray().then((rows) => shiftMovedSets(rows as unknown as PerformedSet[])), getMemories(), db.projects.toArray(),
   ]);
   // A historical correction is not current memory; never leak opted-out personal facts via events.
   for (const e of events) {
@@ -48,10 +50,12 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
   // GRAYSON-TRAIN-EDIT-001: search reads the sets as they stand (undone, replaced and removed sets left out);
   // the history of a fix stays findable through its events above.
   const retracted = projectSetFixes(events).retractedSetIds;
+  // GRAYSON-OLD-RECORDS-001 L9b: a removed workout's sets leave with it (its fix events stay findable above).
+  const kept = new Set(sessions.map((w) => w.id));
   // GRAYSON-SET-TYPES-001: the kind and any hold in words, so Delta says "drop", "to failure", "held 0:45".
   const kindWords: Record<string, string> = { WARMUP: "warm-up", DROP: "drop", FAILURE: "to failure" };
   for (const s of sets) {
-    if (retracted.has(String(s.id))) continue;
+    if (retracted.has(String(s.id)) || !kept.has(String(s.sessionId))) continue;
     const words = { kind: kindWords[String(s.setKind ?? "")] ?? "working", ...(typeof s.durationSec === "number" ? { held: formatHold(s.durationSec) } : {}) };
     consider(typeof s.recordedAt === "string" ? s.recordedAt : undefined, "SET", { ...words, ...s });
   }

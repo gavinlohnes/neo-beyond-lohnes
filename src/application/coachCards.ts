@@ -14,6 +14,7 @@ import { countsTowardBest } from "../domain/workout/types";
 import type { WhyTrace } from "../domain/intelligence/types";
 import { DELOAD_FRACTION, RE_ENTRY_DAYS, RE_ENTRY_FRACTION } from "../engine/progression";
 import { STALL_SESSIONS } from "../engine/stall";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 export type CoachDestination = "TRAIN" | "JOURNAL" | "WEEKLY" | "DELTA";
 /** GRAYSON C6.4: every card carries why it exists (its rule and the dated facts it read). */
@@ -35,7 +36,7 @@ export async function getCoachCards(now = new Date(), suggestedVariant: "STANDAR
   const template = active?.templateId ?? programme.planned.templateId ?? (declared ? suggestNextTemplate(await getLastAdvancingTemplate()) : null);
   if (template && active?.sessionType !== "RECOVERY" && (active || suggestedVariant !== "RESET")) {
     const variant = active ? (active.sessionType === "REDUCED" ? "REDUCED" : "STANDARD") : suggestedVariant === "REDUCED" ? "REDUCED" : "STANDARD";
-    const [exercises, undone, sessions] = await Promise.all([active ? getWorkoutPlan(active).then((plan) => plan.today) : resolveTemplateExercises(template, variant), getUndoneSetIds(), db.workoutSessions.toArray()]);
+    const [exercises, undone, sessions] = await Promise.all([active ? getWorkoutPlan(active).then((plan) => plan.today) : resolveTemplateExercises(template, variant), getUndoneSetIds(), getEffectiveWorkoutSessions()]);
     const finished = new Set(sessions.filter((s) => s.status === "COMPLETED" || s.status === "PARTIAL").map((s) => s.id));
     for (const ex of exercises) {
       const advice = await getProgressionSuggestion(template, variant, ex.exerciseId, now);

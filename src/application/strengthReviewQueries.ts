@@ -7,6 +7,7 @@ import { getCustomExercises, getExerciseNames } from "./exerciseLibraryQueries";
 import { getUndoneSetIds } from "./trainQueries";
 import { getCountedBodyweightSources } from "./bodyTrendQueries";
 import { getNutritionTargets } from "./nutritionTargetQueries";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 const PUSH = new Set(["machine-chest-press", "pec-deck", "triceps-pressdown", "machine-shoulder-press", "barbell-bench-press", "dumbbell-bench-press", "incline-dumbbell-press", "cable-crossover", "pushup", "dip", "overhead-press", "dumbbell-shoulder-press", "skullcrusher", "overhead-triceps-extension", "dip-triceps"]);
 const PULL = new Set(["lat-pulldown", "seated-cable-row", "preacher-curl", "reverse-pec-deck", "barbell-row", "pullup", "chinup", "dumbbell-row", "tbar-row", "face-pull", "barbell-curl", "dumbbell-curl", "hammer-curl"]);
@@ -18,7 +19,7 @@ export const classifyMovement = (exerciseId: string) => PUSH.has(exerciseId) ? "
 export async function getStrengthReview(now = new Date()) {
   return db.transaction("r", db.tables, async () => {
     const [sessions, rawSets, undone, custom, names, bodyweights, targets] = await Promise.all([
-      db.workoutSessions.toArray(), db.performedSets.toArray(), getUndoneSetIds(),
+      getEffectiveWorkoutSessions(), db.performedSets.toArray(), getUndoneSetIds(),
       getCustomExercises({ includeArchived: true }), getExerciseNames(), getCountedBodyweightSources(), getNutritionTargets(),
     ]);
     const finished = new Map(sessions.filter((session) =>

@@ -3,6 +3,7 @@ import { db } from "../persistence/db";
 import { getFoodDiary } from "./foodDiaryQueries";
 import { getMeasuredSnapshot } from "./measuredQueries";
 import { getHydrationEntries, getLatestCheckIn, getWorkPeriodEnded, getWorkPeriodStarted } from "./queries";
+import { getEffectiveSessionsOnDay } from "./effectiveSessions";
 
 /**
  * DAY-MAP-001 (Gavin, 2026-11-13: "massive improvements… top tier"). The day-timeline pattern of Oura, Whoop and Rise,
@@ -88,7 +89,7 @@ export function describeMap(marks: readonly (MapMark & { fresh?: true })[]): str
 export async function getLivedDayMap(day: BeyondDay, now: Date = new Date()): Promise<MapMark[]> {
   const [diary, water, checkIn, started, ended, workouts, measured] = await Promise.all([
     getFoodDiary(day.id), getHydrationEntries(day.id), getLatestCheckIn(day.id), getWorkPeriodStarted(day.id), getWorkPeriodEnded(day.id),
-    db.workoutSessions.where("beyondDayId").equals(day.id).toArray(), getMeasuredSnapshot(now.getTime()).catch(() => null),
+    getEffectiveSessionsOnDay(day.id), getMeasuredSnapshot(now.getTime()).catch(() => null),
   ]);
   return deriveMapMarks({
     sleep: measured?.lastNight ? { start: measured.lastNight.startTime, end: measured.lastNight.endTime } : null,

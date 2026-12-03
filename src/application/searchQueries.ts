@@ -11,6 +11,7 @@ import { getExerciseNames } from "./exerciseLibraryQueries";
 import { getSavedMeals } from "./nutritionQueries";
 import { getDecisionJournalEntries } from "./journalQueries";
 import { getUndoneSetIds } from "./trainQueries";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 /**
  * FIND-001 (owner brief 2026-10-05): search everything — lifts, PRs, meals,
@@ -73,7 +74,7 @@ async function trainingAndLifeDocs(): Promise<IndexedDoc[]> {
     getSavedMeals({ includeArchived: true }),
     getDecisionJournalEntries(),
     db.beyondDays.toArray(),
-    db.workoutSessions.toArray(),
+    getEffectiveWorkoutSessions(),
     getUndoneSetIds(),
     db.events.where("type").equals("SHIFT_HANDOFF_NOTED").toArray(),
     db.events.where("type").equals("MEAL_LOGGED").toArray(),

@@ -26,6 +26,7 @@ import {
   type WorkoutPlanChangedPayload,
   type WorkoutPlanState,
 } from "../domain/workout/workoutChanges";
+import { getEffectiveWorkoutSession, shiftMovedSets } from "./effectiveSessions";
 
 /**
  * GRAYSON-WORKOUT-CHANGES-001 (Gavin, 2026-11-25): add, swap and remove in a live workout. Today only: each change is a
@@ -134,7 +135,7 @@ async function swapCandidates(): Promise<SwapCandidate[]> {
 
 /** His most recent working set per exercise (any routine), skipping retracted ones. */
 async function lastByExercise(): Promise<Map<string, { weight: number; reps: number; at: string }>> {
-  const [sets, undone] = await Promise.all([db.performedSets.toArray() as unknown as Promise<PerformedSet[]>, getUndoneSetIds()]);
+  const [sets, undone] = await Promise.all([db.performedSets.toArray().then((rows) => shiftMovedSets(rows as unknown as PerformedSet[])), getUndoneSetIds()]);
   const last = new Map<string, { weight: number; reps: number; at: string }>();
   for (const s of sets) {
     if (undone.has(s.id) || !countsTowardBest(s) || s.substitutedName) continue;
@@ -182,7 +183,7 @@ export async function getLastNumbers(): Promise<Map<string, { weight: number; re
  * order done. Null when nothing differs (no question is asked).
  */
 export async function getChangesToKeep(sessionId: string): Promise<ExercisePrescription[] | null> {
-  const session = await db.workoutSessions.get(sessionId);
+  const session = await getEffectiveWorkoutSession(sessionId);
   // A one-off has no routine to keep changes in; it offers SAVE AS ROUTINE instead.
   if (!session || session.sessionType === "RECOVERY" || !session.templateId) return null;
   const plan = await getWorkoutPlan(session);
@@ -191,7 +192,7 @@ export async function getChangesToKeep(sessionId: string): Promise<ExercisePresc
 
 /** KEEP FOR NEXT TIME: saves through ROUTINE-EDIT-001's command (UNDO there; the programme stays in step). */
 export async function keepWorkoutChanges(sessionId: string): Promise<RoutineEditResult> {
-  const session = await db.workoutSessions.get(sessionId);
+  const session = await getEffectiveWorkoutSession(sessionId);
   if (!session || session.status === "ACTIVE") throw fail("WORKOUT_NOT_FINISHED", "Finish the workout first.");
   const exercises = await getChangesToKeep(sessionId);
   if (!exercises) throw fail("ROUTINE_NO_CHANGE", "Nothing changed.");
@@ -213,7 +214,7 @@ export interface OneOffRoutineDraft { name: string; exercises: ExercisePrescript
  * sets he did, its rep range, and his remembered rest. Null when nothing was logged.
  */
 export async function getOneOffRoutineDraft(sessionId: string): Promise<OneOffRoutineDraft | null> {
-  const session = await db.workoutSessions.get(sessionId);
+  const session = await getEffectiveWorkoutSession(sessionId);
   if (!session || session.templateId || session.sessionType === "RECOVERY") return null;
   const [plan, sets, candidates] = await Promise.all([getWorkoutPlan(session), liveSets(sessionId), swapCandidates()]);
   const working = sets.filter((s) => isWorkingSet(s) && s.setKind !== "DROP" && !s.substitutedName)
@@ -240,7 +241,7 @@ export async function getOneOffRoutineDraft(sessionId: string): Promise<OneOffRo
 
 /** SAVE AS ROUTINE: a new routine of his own (not added to his programme). UNDO archives it. */
 export async function saveSessionAsRoutine(sessionId: string, name: string): Promise<{ templateId: string }> {
-  const session = await db.workoutSessions.get(sessionId);
+  const session = await getEffectiveWorkoutSession(sessionId);
   if (!session || session.status === "ACTIVE") throw fail("WORKOUT_NOT_FINISHED", "Finish the workout first.");
   if (session.templateId) throw fail("ONE_OFF_HAS_ROUTINE", "This workout already has a routine. Change it with EDIT instead.");
   const draft = await getOneOffRoutineDraft(sessionId);

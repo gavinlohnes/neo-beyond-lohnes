@@ -15,6 +15,7 @@ import {
 import { getEffectiveProteinTargetG } from "./nutritionTargetQueries";
 import { suggestTemplateForNextWorkout } from "./trainQueries";
 import { getLastMainSleep, getSystemStatus, type SystemStatus } from "./systemStatus";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 /**
  * SUIT-001: the SYSTEMS readout. Read only, composed from existing queries:
@@ -47,7 +48,7 @@ export interface SystemsReadout {
 export async function getSystemsReadout(now: Date = new Date()): Promise<SystemsReadout> {
   const day = (await getActiveDay()) ?? null;
   const [sessions, bodyweightLbs, proteinTargetG, nextTemplateId, status] = await Promise.all([
-    db.workoutSessions.toArray(),
+    getEffectiveWorkoutSessions(),
     getMostRecentBodyweight(),
     getEffectiveProteinTargetG(),
     suggestTemplateForNextWorkout().catch(() => null),

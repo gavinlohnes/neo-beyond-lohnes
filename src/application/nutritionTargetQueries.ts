@@ -10,6 +10,7 @@ import { dayKindFor } from "./eatingWindow";
 import { getSchedulePattern } from "./queries";
 import { getConfirmedExceptions } from "./scheduleExceptions";
 import { getProgrammeView } from "./trainingProgrammeQueries";
+import { getEffectiveSessionsOnDay } from "./effectiveSessions";
 
 /**
  * NUTRITION-003: the settings row's I/O boundary. Reads the single stored
@@ -69,7 +70,7 @@ async function dayFactsFor(at: Date, day?: { id: string; workContext?: "WORK" | 
   const kind = dayKindFor(state?.state);
   if (!kind) return { kind: null, lift: false };
   const [programme, sessions] = await Promise.all([
-    getProgrammeView(at), day ? db.workoutSessions.where("beyondDayId").equals(day.id).toArray() : Promise.resolve([]),
+    getProgrammeView(at), day ? getEffectiveSessionsOnDay(day.id) : Promise.resolve([]),
   ]);
   // A lift day is a strength workout his programme assigns to that day, or one logged that day. A sequence (A → B → C)
   // has no day of its own, so it marks no day; runs are their own record and never count (#736 takeover fix: the

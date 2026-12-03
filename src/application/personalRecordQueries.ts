@@ -13,6 +13,7 @@ export {
   type RecordCandidateSet,
 } from "../engine/personalRecords";
 import { byLoggedOrder, findSessionRecords, type PersonalRecord } from "../engine/personalRecords";
+import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 
 /** Every counted set logged outside `sessionId` (undone sets excluded) — the history records are judged against. */
 export async function getRecordHistory(sessionId: string): Promise<PerformedSet[]> {
@@ -45,11 +46,11 @@ export interface RecordCard {
  * are left out, so an undone PR disappears. Nothing is stored.
  */
 export async function getAllRecords(): Promise<RecordCard[]> {
-  const sessions = (await db.workoutSessions.toArray())
+  const sessions = (await getEffectiveWorkoutSessions())
     .filter((s) => s.status === "COMPLETED" || s.status === "PARTIAL")
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const undone = await getUndoneSetIds();
-  const allSets = ((await db.performedSets.toArray()) as unknown as PerformedSet[]).filter((s) => !undone.has(s.id));
+  const allSets = await shiftMovedSets(((await db.performedSets.toArray()) as unknown as PerformedSet[]).filter((s) => !undone.has(s.id)));
   const setsBySession = new Map<string, PerformedSet[]>();
   for (const set of allSets) {
     const list = setsBySession.get(set.sessionId) ?? [];

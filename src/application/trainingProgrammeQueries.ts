@@ -14,6 +14,7 @@ import type { ProgrammeRevision, SequenceTrainingProgramme, TrainingProgramme } 
 import { doesSessionAdvanceRotation } from "../engine/trainSuggestion";
 import { getPerformedSets } from "./trainQueries";
 import { isWorkingSet, type SessionType, type WorkoutSessionStatus } from "../domain/workout/types";
+import { getSessionFixes } from "./effectiveSessions";
 
 export interface SequenceMemberView {
   key: "A" | "B" | "C";
@@ -50,7 +51,7 @@ function completionPayload(value: unknown): { sessionId: string; status: "COMPLE
   return { sessionId: payload.sessionId, status: payload.status, sessionType: payload.sessionType, programmeContext: formContext(payload.programmeContext) };
 }
 
-async function deriveSequenceState(revision: ProgrammeRevision, allTemplates: CustomWorkoutTemplate[], endSeq = Number.MAX_SAFE_INTEGER): Promise<Omit<SequenceProgrammeView, "previousProgramme">> {
+async function deriveSequenceState(revision: ProgrammeRevision, allTemplates: CustomWorkoutTemplate[], endSeq = Number.MAX_SAFE_INTEGER, assumeRemoved: ReadonlySet<string> = new Set()): Promise<Omit<SequenceProgrammeView, "previousProgramme">> {
   const programme = revision.programme as SequenceTrainingProgramme;
   const members = programme.members.map((member): SequenceMemberView => {
     const current = allTemplates.find((template) => template.id === member.templateId);
@@ -68,6 +69,8 @@ async function deriveSequenceState(revision: ProgrammeRevision, allTemplates: Cu
 
   let next = start;
   let why = `Sequence activated with ${start.key} selected first.`;
+  // GRAYSON-OLD-RECORDS-001 L9b: a removed workout never moved his place (and a preview can assume one removed).
+  const removed = (await getSessionFixes()).removedSessionIds;
   const completions = (await db.events.where("type").equals("WORKOUT_COMPLETED").toArray()).sort((a, b) => (a.seq ?? Number.MAX_SAFE_INTEGER) - (b.seq ?? Number.MAX_SAFE_INTEGER));
   for (const event of completions) {
     if (event.seq === undefined) {
@@ -76,6 +79,8 @@ async function deriveSequenceState(revision: ProgrammeRevision, allTemplates: Cu
     }
     if (event.seq <= revision.seq) continue;
     if (event.seq >= endSeq) continue;
+    const removedId = (event.payload as { sessionId?: unknown } | null)?.sessionId;
+    if (typeof removedId === "string" && (removed.has(removedId) || assumeRemoved.has(removedId))) continue;
     const payload = completionPayload(event.payload);
     if (!payload) return { status: "UNKNOWN", members, nextMember: null, why: "A workout outcome is incomplete. Next session is unknown.", activatedAt: revision.recordedAt };
     const session = await db.workoutSessions.get(payload.sessionId);
@@ -128,9 +133,9 @@ async function getSequenceView(revision: ProgrammeRevision, history: ProgrammeRe
  * GRAYSON-ROUTINE-EDIT-001: the member this sequence revision currently names next, or null when the evidence can't
  * say. A routine edit writes a new revision starting there, so it never moves his place in the sequence.
  */
-export async function getSequenceNextTemplateId(revision: ProgrammeRevision): Promise<string | null> {
+export async function getSequenceNextTemplateId(revision: ProgrammeRevision, options: { assumeRemoved?: ReadonlySet<string> } = {}): Promise<string | null> {
   if (revision.programme?.mode !== "SEQUENCE") return null;
-  const state = await deriveSequenceState(revision, await getCustomTemplates({ includeArchived: true }));
+  const state = await deriveSequenceState(revision, await getCustomTemplates({ includeArchived: true }), Number.MAX_SAFE_INTEGER, options.assumeRemoved);
   return state.status === "UNKNOWN" ? null : state.nextMember?.templateId ?? null;
 }
 
