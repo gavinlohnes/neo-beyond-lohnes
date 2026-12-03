@@ -306,6 +306,7 @@ function AppWorkspaces() {
   const correctionKey = useRef(0);
   const [recordMealRequest, setRecordMealRequest] = useState<{ id?: string; query?: string; key: number } | null>(null);
   const [recordCorrection, setRecordCorrection] = useState<RecordCorrectionRequest | null>(null);
+  const [pastMealDayId, setPastMealDayId] = useState<string>();
   const [recordSheet, setRecordSheet] = useState<RecordSheetTarget | null>(shortcut === "workout" ? null : shortcut);
   const [bodyRequest, setBodyRequest] = useState(0);
   const [healthEvidence, setHealthEvidence] = useState<HealthEvidenceRequest | null>(null);
@@ -584,6 +585,7 @@ function AppWorkspaces() {
       if (closingRecordSheet.current) { closingRecordSheet.current = false; return; }
       if (recordSheet || state?.recordSheet) {
         if (mealInFlight.current) { window.history.forward(); return; }
+        setPastMealDayId(state?.recordSheet === "meal" && typeof state.pastMealDayId === "string" ? state.pastMealDayId : undefined);
         setRecordSheet(state?.recordSheet ?? null);
         return;
       }
@@ -653,24 +655,28 @@ function AppWorkspaces() {
     return true;
   }
 
-  function openRecordSheet(target: RecordSheetTarget) {
+  function openRecordSheet(target: RecordSheetTarget, mealDayId?: string) {
     if (!canNavigate()) return;
     if (!recordSheet) recordOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (target !== "record") setRecordCorrection(null);
-    const next = { ...window.history.state, recordSheet: target };
+    const pastDayId = target === "meal" ? mealDayId : undefined;
+    setPastMealDayId(pastDayId);
+    const next = { ...window.history.state, recordSheet: target, pastMealDayId: pastDayId };
     if (recordSheet) window.history.replaceState(next, "");
     else window.history.pushState(next, "");
     setRecordSheet(target);
   }
   function closeRecordSheet() {
     if (!canNavigate()) return;
+    setPastMealDayId(undefined);
     setRecordSheet(null);
     if (window.history.state?.recordSheet) { closingRecordSheet.current = true; window.history.back(); }
   }
   function leaveRecordSheet(action: () => void) {
     if (!canNavigate()) return;
+    setPastMealDayId(undefined);
     setRecordSheet(null);
-    window.history.replaceState({ ...window.history.state, recordSheet: null }, "");
+    window.history.replaceState({ ...window.history.state, recordSheet: null, pastMealDayId: undefined }, "");
     action();
   }
 
@@ -828,7 +834,7 @@ function AppWorkspaces() {
             onDestinationConsumed={() => setTrainDestination(null)} /></Suspense></RootErrorBoundary>
         </div>}
         {visited.has("BODY") && <div id="workspace-BODY" className={tab === "BODY" ? "tab-enter" : undefined} hidden={tab !== "BODY"}>
-          <RootErrorBoundary active={tab === "BODY"}><BodyScreen overviewOnly onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={tab === "BODY"} refreshKey={stealthWrites}
+          <RootErrorBoundary active={tab === "BODY"}><BodyScreen overviewOnly onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={tab === "BODY"} refreshKey={stealthWrites}
             evidenceRequest={healthEvidence} onHealthHistory={openHealthHistory} onLogWeight={() => openRecordSheet("weight")} onOpenRecord={(target) => openRecordSheet(target)} onOpenLife={() => openMore("LIFE")}
             onReturnToToday={mealOrigin ? returnFromBody : undefined} returnLabel={mealOrigin ? `BACK TO ${TAB_LABEL[mealOrigin.tab]}` : "BACK TO TODAY"}
             onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
@@ -859,7 +865,7 @@ function AppWorkspaces() {
       </main>
 
       {driveOpen && <Suspense fallback={null}><DriveHome open onClose={() => setDriveOpen(false)} onSaved={() => { setTodayRefreshKey((key) => key + 1); setStealthWrites((key) => key + 1); }} /></Suspense>}
-      <RecordSheets onAlfred={() => setAlfredOpen(true)} mealRequest={recordMealRequest} correctionRequest={recordCorrection} target={recordSheet} open={openRecordSheet} close={closeRecordSheet} onBusy={updateMealInFlight}
+      <RecordSheets pastMealDayId={pastMealDayId} onAlfred={() => setAlfredOpen(true)} mealRequest={recordMealRequest} correctionRequest={recordCorrection} target={recordSheet} open={openRecordSheet} close={closeRecordSheet} onBusy={updateMealInFlight}
         onSaved={() => { setTodayRefreshKey((key) => key + 1); setStealthWrites((key) => key + 1); }}
         onHistory={(metric) => leaveRecordSheet(() => { openBodyEvidence(metric); setMealOrigin((origin) => origin ? { ...origin, trigger: recordOrigin.current } : null); })}
         onWorkout={() => leaveRecordSheet(() => openTrain("WORKOUT"))}

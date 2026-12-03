@@ -1,5 +1,8 @@
+import { getRecordedHealthDay } from "../../application/healthRecordQueries";
+import { checkLogTime } from "../../application/logTimes";
+import { HoldButton } from "./HoldButton";
 import { useEffect, useRef, useState } from "react";
-import { correctLogEntry, getDayLogEntry, removeLogEntry, type DayLogEntry } from "../../application/logEntries";
+import { correctLogEntry, getDayLogEntry, moveLogEntry, removeLogEntry, type DayLogEntry } from "../../application/logEntries";
 import { LogSheet } from "./LogSheet";
 import { LogTimeEditor } from "./LogTimeEditor";
 import { describeError } from "../errorMessage";
@@ -26,21 +29,26 @@ function describeAmount(e: DayLogEntry): string {
 const FIELDS = { MEAL: [["calories", "Calories (kcal)"], ["proteinG", "Protein (g)"], ["carbsG", "Carbs (g)"], ["fatG", "Fat (g)"]], WATER: [["oz", "Water (oz)"]], PROTEIN: [["grams", "Protein (g)"]] } as const;
 type Field = (typeof FIELDS)[keyof typeof FIELDS][number][0];
 
-export function LogEntrySheet({ target, onClose, onChanged }: { target: LogEntryTarget | null; onClose: () => void; onChanged: () => void | Promise<void> }) {
+export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, returnFocusTo }: {
+  target: LogEntryTarget | null; onClose: () => void; onChanged: () => void | Promise<void>;
+  pastDay?: boolean; returnFocusTo?: () => HTMLElement | null;
+}) {
   const [entry, setEntry] = useState<DayLogEntry | null | "MISSING" | "ERROR">(null);
   const [mode, setMode] = useState<"VIEW" | "AMOUNT" | "REMOVED">("VIEW");
-  const [undo, setUndo] = useUndoWindow<{ kind: "REMOVED" } | { kind: "FIXED"; before: Record<string, number> }>(FIX_UNDO_MS);
+  const [undo, setUndo] = useUndoWindow<{ kind: "REMOVED" } | { kind: "FIXED"; before: Record<string, number>; afterHead?: string | undefined } | { kind: "TIME"; before: string; after: string }>(FIX_UNDO_MS);
   const [values, setValues] = useState<Partial<Record<Field, string>>>({});
   const [busy, setBusy] = useState(false);
   // The REMOVE button leaves with the entry, so keyboard focus moves to UNDO rather than falling to the page.
   const undoRef = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [timeUnavailable, setTimeUnavailable] = useState(false);
+  const [timeBusy, setTimeBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const load = async (t: LogEntryTarget) => {
     try { setEntry((await getDayLogEntry(t.beyondDayId, t.rootEventId)) ?? "MISSING"); } catch { setEntry("ERROR"); }
   };
   useEffect(() => {
-    setEntry(null); setMode("VIEW"); setError(null); setSaved(null); setUndo(null);
+    setEntry(null); setTimeUnavailable(false); setMode("VIEW"); setError(null); setSaved(null); setUndo(null);
     if (target) void load(target);
   }, [target?.beyondDayId, target?.rootEventId]);
 
@@ -61,8 +69,11 @@ export function LogEntrySheet({ target, onClose, onChanged }: { target: LogEntry
     setBusy(true); setError(null);
     const before = Object.fromEntries(FIELDS[e.kind].map(([k]) => [k, e[k as keyof DayLogEntry] as number]));
     try {
-      await correctLogEntry(e, parsed); acknowledge("LIGHT"); setMode("VIEW");
-      setUndo({ kind: "FIXED", before });
+      const current = pastDay ? await getDayLogEntry(e.beyondDayId, e.rootEventId) : e;
+      if (!current || current.headEventId !== e.headEventId) throw new Error("This amount changed. Reopen the entry to see the latest value.");
+      await correctLogEntry(current, parsed); acknowledge("LIGHT"); setMode("VIEW");
+      const afterHead = pastDay ? (await getDayLogEntry(e.beyondDayId, e.rootEventId))?.headEventId : undefined;
+      setUndo({ kind: "FIXED", before, afterHead });
       await changed("Amount corrected. The original stays in HISTORY.");
     }
     catch (err) { setError(describeError(err, "The amount was not changed.")); }
@@ -72,11 +83,31 @@ export function LogEntrySheet({ target, onClose, onChanged }: { target: LogEntry
     if (!e || busy) return;
     const acknowledge = captureCommitFeedback();
     setBusy(true); setError(null);
-    try { await removeLogEntry(e); acknowledge("HEAVY"); setMode("REMOVED"); setUndo({ kind: "REMOVED" }); await onChanged(); }
+    try {
+      const removed = await removeLogEntry(e);
+      if (pastDay && !removed) throw new Error("This entry was already removed.");
+      acknowledge("HEAVY"); setMode("REMOVED"); setUndo({ kind: "REMOVED" }); await onChanged(); }
     catch (err) { setError(describeError(err, "It was not removed.")); }
     finally { setBusy(false); }
   };
 
+  async function retimePast(at: string) {
+    if (!e) return false;
+    // The canonical command cannot restore an original time outside its day. Keep those records editable
+    // for amount and removal while avoiding a time change we could not undo.
+    setTimeBusy(true);
+    try {
+      const day = await getRecordedHealthDay(e.beyondDayId);
+      if (!day) throw new Error("This recorded day is unavailable.");
+      try { checkLogTime(day.startedAt, e.at, day.createdAt); }
+      catch { setTimeUnavailable(true); throw new Error("This time is outside its recorded day, so it can't be changed with Undo."); }
+      const current = await getDayLogEntry(e.beyondDayId, e.rootEventId);
+      if (!current || Date.parse(current.at) !== Date.parse(e.at)) throw new Error("This time changed. Reopen the entry to see the latest time.");
+      const moved = await moveLogEntry(current, at);
+      if (moved) setUndo({ kind: "TIME", before: e.at, after: at });
+      return moved;
+    } finally { setTimeBusy(false); }
+  }
   const undoLast = async () => {
     if (!undo || busy || !target) return;
     const acknowledge = captureCommitFeedback();
@@ -89,17 +120,24 @@ export function LogEntrySheet({ target, onClose, onChanged }: { target: LogEntry
       } else {
         const current = await getDayLogEntry(target.beyondDayId, target.rootEventId);
         if (!current) throw new Error("LOG_NOT_FOUND: this entry was removed or can't be found.");
-        await correctLogEntry(current, undo.before); setUndo(null); acknowledge("LIGHT");
-        await changed("Back to the amount before the fix. HISTORY shows both.");
+        if (undo.kind === "TIME") {
+          if (Date.parse(current.at) !== Date.parse(undo.after)) throw new Error("This time has changed again.");
+          await moveLogEntry(current, undo.before);
+        } else {
+          if (pastDay && current.headEventId !== undo.afterHead) throw new Error("This amount changed again.");
+          await correctLogEntry(current, undo.before);
+        }
+        setUndo(null); acknowledge("LIGHT");
+        await changed(undo.kind === "TIME" ? "Back to the time before the fix." : "Back to the amount before the fix. HISTORY shows both.");
       }
     } catch (err) { setError(describeError(err, "Nothing was undone.")); }
     finally { setBusy(false); }
   };
   useEffect(() => { if (mode === "REMOVED" && !busy) undoRef.current?.focus(); }, [mode, busy]);
   const undoButton = undo ? <button ref={undoRef} type="button" className="btn-secondary" disabled={busy} onClick={() => void undoLast()}
-    aria-label={undo.kind === "REMOVED" ? "Undo the removal" : "Undo the amount fix"}>UNDO</button> : null;
+    aria-label={undo.kind === "REMOVED" ? "Undo the removal" : undo.kind === "TIME" ? "Undo the time change" : "Undo the amount fix"}>UNDO</button> : null;
 
-  return <LogSheet open={target !== null} title={e ? e.name.toUpperCase() : "ENTRY"} onClose={onClose}>
+  return <LogSheet open={target !== null} title={e ? e.name.toUpperCase() : "ENTRY"} onClose={onClose} {...(pastDay ? { canClose: () => !busy && !timeBusy } : {})} {...(returnFocusTo ? { returnFocusTo } : {})}>
     {target === null ? null : entry === null ? <p role="status" className="meta">Reading…</p>
       : entry === "ERROR" ? <p role="alert" className="meta">Couldn't read this entry. Your records are unchanged.</p>
       : mode === "REMOVED" ? <div className="log-entry"><p role="status">Removed. It stays in HISTORY as removed.</p>
@@ -107,23 +145,28 @@ export function LogEntrySheet({ target, onClose, onChanged }: { target: LogEntry
         {error && <p role="alert" className="meta meta--error">{error}</p>}</div>
       : entry === "MISSING" ? <p role="status" className="meta">This entry was removed or can't be found.</p>
       : <div className="log-entry" data-log-entry={entry.kind}>
+        {pastDay && <p className="meta">{new Date(entry.dayStartedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · Recorded day</p>}
         <p className="log-entry__amount">{describeAmount(entry)}</p>
-        <p className="meta">Logged at <LogTimeEditor dayId={entry.beyondDayId} dayStartedAt={entry.dayStartedAt} rootEventId={entry.rootEventId} at={entry.at} label={entry.name}
-          onSaved={() => changed("Time changed. The original stays in HISTORY.")} /></p>
+        <p className="meta">Logged at {timeUnavailable ? new Date(entry.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : <LogTimeEditor dayId={entry.beyondDayId} dayStartedAt={entry.dayStartedAt} rootEventId={entry.rootEventId} at={entry.at} label={entry.name}
+          {...(pastDay ? { retime: retimePast, primarySave: true, disabled: busy || mode === "AMOUNT" } : {})}
+          onSaved={(didChange) => !pastDay || didChange ? changed("Time changed. The original stays in HISTORY.") : undefined} />}
+          {timeUnavailable && <span> · This time is outside its recorded day, so it can't be changed with Undo.</span>}</p>
         {mode === "AMOUNT" ? <div className="log-entry__amounts" role="group" aria-label="Correct the amount">
           {FIELDS[entry.kind].map(([k, label]) => <label key={k} className="meta">{label}
             <input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label={label} value={values[k as Field] ?? ""} disabled={busy}
               onChange={(ev) => setValues((v) => ({ ...v, [k]: ev.target.value }))} /></label>)}
           <div className="log-entry__actions">
-            <button type="button" className="btn-secondary" disabled={busy} onClick={() => void saveAmount()}>SAVE AMOUNT</button>
+            <button type="button" className={pastDay ? "btn-primary" : "btn-secondary"} disabled={busy} onClick={() => void saveAmount()}>SAVE AMOUNT</button>
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setMode("VIEW"); setError(null); }}>CANCEL</button>
           </div>
         </div> : <div className="log-entry__actions">
-          <button type="button" className="btn-secondary" disabled={busy} onClick={startAmount}>EDIT AMOUNT</button>
-          <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setSaved(null); void remove(); }}>REMOVE</button>
+          <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startAmount}>EDIT AMOUNT</button>
+          {pastDay ? <HoldButton className="btn-secondary" disabled={busy || timeBusy} hint="Hold to remove this entry."
+            onConfirm={() => { setSaved(null); void remove(); }}>REMOVE</HoldButton>
+            : <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setSaved(null); void remove(); }}>REMOVE</button>}
         </div>}
         {error && <p role="alert" className="meta meta--error">{error}</p>}
-        {saved && <div className="log-entry__actions"><p role="status" className="meta">{saved}</p>{undo?.kind === "FIXED" && undoButton}</div>}
+        {saved && <div className="log-entry__actions"><p role="status" className="meta">{saved}</p>{undo && undo.kind !== "REMOVED" && undoButton}</div>}
         <p className="meta">Every change is kept in HISTORY; nothing is erased.</p>
       </div>}
   </LogSheet>;
