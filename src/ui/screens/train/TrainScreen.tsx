@@ -1168,6 +1168,10 @@ export function TrainScreen({
         ...((sessionType === "STANDARD" || sessionType === "REDUCED") && templateId ? { routineLabel: trainTemplateLabel(templateId, customTemplates) } : {}),
         ...((sessionType === "STANDARD" || sessionType === "REDUCED") && !templateId ? { oneOff: true } : {}),
       });
+      // The workout is finished and saved: stop showing it now, in the same render as the end card, rather than when
+      // the read below settles. A DONE tapped before then brought the finished workout and its list back for a moment
+      // and, as they went, left focus nowhere. The read below finds no active workout either way.
+      setSession(null);
 
       // DAY-ROLLOVER-001: "don't interrupt an in-progress workout, roll
       // over when it ends" — this is the "it ends" hook. Best-effort,
