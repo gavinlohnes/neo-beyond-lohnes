@@ -33,6 +33,8 @@ import { formatLocalDate } from "../engine/scheduledContext";
 import { parseSchedulePattern } from "../persistence/schedulePatternValidation";
 import { isOutcomeDismissed } from "../persistence/outcomeDismissals";
 import { getTotalMealProteinGrams } from "./nutritionQueries";
+import { getWorkoutEventsAsCounted } from "./effectiveSessions";
+import { isMovedWorkoutEvent } from "../domain/workout/sessionFixes";
 
 /**
  * Deterministic "most recent" comparator, shared by every query in this
@@ -212,7 +214,12 @@ export async function getRecommendationHandoff(
     return undefined;
   }
 
-  const events = await db.events.where("beyondDayId").equals(recommendation.beyondDayId).toArray();
+  // GRAYSON-REMOVED-COUNTS-001 (L9d): a removed workout no longer counts as starting it; a moved one counts on its new
+  // day. A moved start has no seq, so an exact tie with issuedAt fails closed below (counts as started, no hand-off).
+  const events = await getWorkoutEventsAsCounted(
+    recommendation.beyondDayId,
+    await db.events.where("beyondDayId").equals(recommendation.beyondDayId).toArray(),
+  );
   const matchingStarts = events.filter((event) => {
     if (target === "SHIFT_DOWN") return event.type === "SHIFT_DOWN_STARTED";
     if (event.type !== "WORKOUT_STARTED") return false;
@@ -1037,10 +1044,15 @@ export async function hasActivePlannedWork(beyondDayId: string): Promise<boolean
   if (!latest) return false;
   if (!(latest.payload as { planned?: boolean }).planned) return false;
 
-  const resolvedAfter = events.some(
+  // GRAYSON-REMOVED-COUNTS-001 (L9d): a removed workout's ending no longer resolves the declaration; a moved one resolves
+  // it on its new day. A moved ending has no seq: at the declaration's exact instant it counts as resolving.
+  const counted = await getWorkoutEventsAsCounted(beyondDayId, events);
+  const resolvedAfter = counted.some(
     (e) =>
       (e.type === "WORKOUT_COMPLETED" || e.type === "WORKOUT_ABANDONED") &&
-      byTimeThenSeq(e.occurredAt, e.seq, latest.occurredAt, latest.seq) > 0,
+      (isMovedWorkoutEvent(e)
+        ? e.occurredAt.localeCompare(latest.occurredAt) >= 0
+        : byTimeThenSeq(e.occurredAt, e.seq, latest.occurredAt, latest.seq) > 0),
   );
   return !resolvedAfter;
 }

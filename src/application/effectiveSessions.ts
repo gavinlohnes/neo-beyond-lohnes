@@ -8,6 +8,7 @@ import {
   projectSessionFixes,
   SESSION_FIX_TYPES,
   type SessionFixProjection,
+  workoutEventsAsCounted,
 } from "../domain/workout/sessionFixes";
 
 /**
@@ -67,4 +68,17 @@ export async function shiftMovedSets<S extends Pick<PerformedSet, "sessionId" | 
   if (projection.moved.size === 0) return [...sets];
   const moved = (await db.workoutSessions.bulkGet([...projection.moved.keys()])).filter((s): s is WorkoutSession => Boolean(s));
   return effectiveSets(sets, projection, moved);
+}
+
+/**
+ * GRAYSON-REMOVED-COUNTS-001 (L9d): one lived day's events with its workout starts and ends as TODAY counts them: a
+ * removed workout's out, a moved one's on its new day at its new times (workoutEventsAsCounted). Other events pass
+ * through. With no standing fix the events come back unchanged.
+ */
+export async function getWorkoutEventsAsCounted(beyondDayId: string, dayEvents: readonly DomainEvent[]): Promise<DomainEvent[]> {
+  const fixes = await getSessionFixes();
+  if (fixes.removedSessionIds.size === 0 && fixes.moved.size === 0) return [...dayEvents];
+  const movedHere = [...fixes.moved].filter(([, to]) => to.beyondDayId === beyondDayId).map(([id]) => id);
+  const rows = movedHere.length ? (await db.workoutSessions.bulkGet(movedHere)).filter((s): s is WorkoutSession => Boolean(s)) : [];
+  return workoutEventsAsCounted(beyondDayId, dayEvents, fixes, rows);
 }
