@@ -75,14 +75,14 @@ describe("Production Command Console", () => {
     expect(document.querySelector("[data-system-status]")).toBeNull();
     // COMMAND-CENTER-001: TRAIN and BODY through COMMAND's search, COMMAND by its tab.
     for (const destination of ["TRAIN", "FUEL", "YOU"] as const) {
-      if (destination === "MORE") await screen.getByRole("button", { name: "YOU", exact: true }).click();
+      if (destination === "YOU") await screen.getByRole("button", { name: "YOU", exact: true }).click();
       else {
         await searchCommand(screen, destination.toLowerCase());
         await screen.getByRole("button", { name: new RegExp(`^${destination} `) }).click();
       }
       await expect.element(screen.getByRole("button", { name: destination, exact: true })).toHaveAttribute("aria-current", "page");
       // COMMAND's tab returns to the search that was last used there; the others land on their heading.
-      if (destination !== "MORE") await expect.poll(() => document.activeElement?.tagName).toBe("H1");
+      if (destination !== "YOU") await expect.poll(() => document.activeElement?.tagName).toBe("H1");
       await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     }
   });

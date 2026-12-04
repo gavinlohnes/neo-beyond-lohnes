@@ -274,12 +274,13 @@ function MealSection({ direct, summary, open, onToggle, children }: {
   );
 }
 
-export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
+export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenNutritionTargets, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
   overviewOnly?: boolean;
   fuelOnly?: boolean;
   /** FRICTION-001: BODY home's WEIGHT card opens the weight log directly. */
   onLogWeight?: () => void;
   /** BODY-DASH-001: opens the app's existing LOG sheets from the dashboard. */
+  onOpenNutritionTargets?: (() => void) | undefined;
   onOpenFoodMetric?: ((metric: InsightMetric) => void) | undefined;
   onOpenRecord?: ((target: DashLog | "myMeals" | "protein" | "foodLookup") => void) | undefined;
   /** BODY-DASH-001: Lifestyle's HABITS opens YOUR LIFE, where Habits live. */
@@ -626,7 +627,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   const proteinCorrected = proteinEntries.find((entry) => entry.headEventId === proteinCorrectingId);
   const proteinCorrectionChanged = proteinCorrectingId !== null && (!proteinCorrected || proteinCorrectionInput !== String(proteinCorrected.effectiveGrams));
   const mealDirty = Boolean(foodQuery.trim() || Object.values(newMealForm).some((value) => value.trim()) || mealEditChanged || mealCorrectionChanged);
-  useSessionDraft(`${sheetFocus ? "sheet" : "body"}-body`, mealDirty || Boolean(sleepHoursInput || sleepMinutesInput || input) || waterCorrectionChanged
+  useSessionDraft(`${sheetFocus ? "sheet" : fuelOnly ? "fuel" : "body"}-body`, mealDirty || Boolean(sleepHoursInput || sleepMinutesInput || input) || waterCorrectionChanged
     || sleepCorrectionChanged || bodyweightCorrectionChanged || proteinCorrectionChanged);
   useEffect(() => {
     onMealJourneyStateChange?.({ busy: busy || foodSearchBusy, dirty: mealDirty });
@@ -1819,7 +1820,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                     <button
                       type="button"
                       aria-label={`Edit ${entry.name}`}
-                      aria-expanded={editing}
+                      aria-expanded={fuelOnly ? undefined : editing}
+                      aria-haspopup={fuelOnly ? "dialog" : undefined}
+                      disabled={fuelOnly && (busy || foodSearchBusy)}
                       onClick={() => { if (fuelOnly && day) setFuelEdit({ beyondDayId: day.id, rootEventId: entry.rootEventId }); else toggleMealEdit(entry); }}
                       style={{
                         display: "flex",
@@ -2563,12 +2566,13 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("meal")}>MEAL</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("myMeals")}>MY MEALS</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("protein")}>PROTEIN ONLY</button>
+      <button type="button" className="btn-secondary" onClick={onOpenNutritionTargets}>TARGETS</button>
       {foodLookupEnabled && <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("foodLookup")}>FOOD LOOKUP</button>}
     </div>
     {mealSheetContent}
     {dashboard("water")}
     <EatingWindowSetup active={visible} />
-    <LogEntrySheet target={fuelEdit} onClose={() => setFuelEdit(null)} onChanged={refresh} />
+    <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refresh} />
   </div>;
 
   if (overviewOnly) return <div className="screen body-field body-home">

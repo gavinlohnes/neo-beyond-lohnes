@@ -139,7 +139,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
         context={<p className="bf-bar__day" data-dash-day><span className="bf-bar__date">{dateLabel}</span><span className="bf-bar__ctx"><Moon size={14} aria-hidden="true" />{context}{contextBasis === "schedule" ? <em> · schedule</em> : null}</span></p>}
         action={p.onLog ? { text: "LOG", label: "Log a record", disabled: p.busy, onClick: () => p.onLog!("log") } : undefined} />}
 
-      <div className="bd-grid">
+      <div className={p.section === "nutrition" ? "bd-grid bd-grid--single" : "bd-grid"}>
         {water && <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide source={<Source>LOGGED</Source>} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
           <div className="bd-split">
             <div className="bd-split__num">

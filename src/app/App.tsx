@@ -68,12 +68,15 @@ import type { CaveRequest, CaveTab } from "../ui/screens/systems/CaveVitals";
 import type { CaveVitalId } from "../application/caveVitals";
 import { SessionDraftProvider, useHasSessionDrafts } from "../ui/sessionDrafts";
 import type { IntentFocus } from "../ui/screens/more/IntentScreen";
-import type { SystemDestination } from "../ui/systemCatalog";
+import type { CommandSection, SystemDestination } from "../ui/systemCatalog";
 import { SnippetExpander } from "../ui/components/SnippetExpander";
 
 // BODY and COMMAND stay valid in saved navigation. Both belong to the visible YOU tab.
 type Tab = "TODAY" | "FUEL" | "TRAIN" | "BODY" | "COMMAND";
 const TAB_LABEL: Record<Tab, string> = { TODAY: "TODAY", FUEL: "FUEL", TRAIN: "TRAIN", BODY: "YOU", COMMAND: "YOU" };
+function workspaceSelector(tab: Tab) {
+  return tab === "BODY" || tab === "COMMAND" ? "#workspace-BODY, #workspace-COMMAND" : `#workspace-${tab}`;
+}
 const CC_TAB_ICON = { TODAY: CcIcon.today, FUEL: CcIcon.meal, TRAIN: CcIcon.train, BODY: CcIcon.body };
 
 /**
@@ -277,7 +280,7 @@ function AppWorkspaces() {
     restoreStealthFocus.current = false;
     // React has removed inert before we return focus to the retained workspace.
     const frame = requestAnimationFrame(() => {
-      const emblem = [...document.querySelectorAll<HTMLElement>(`#workspace-${tabRef.current} .operator-emblem`)].find((element) => element.getClientRects().length);
+      const emblem = [...document.querySelectorAll<HTMLElement>(`:is(${workspaceSelector(tabRef.current)}) .operator-emblem`)].find((element) => element.getClientRects().length);
       emblem?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
@@ -310,7 +313,7 @@ function AppWorkspaces() {
       const element = event.target;
       if (!(element instanceof HTMLElement)) return;
       const pane = element.closest<HTMLElement>('[id^="workspace-"]');
-      if (pane) taskFocus.current[pane.id.slice("workspace-".length) as Tab] = element;
+      if (pane && element.closest(workspaceSelector(tabRef.current))) taskFocus.current[tabRef.current] = element;
     }
     document.addEventListener("focusin", rememberFocus);
     return () => document.removeEventListener("focusin", rememberFocus);
@@ -352,6 +355,7 @@ function AppWorkspaces() {
   // FIND-001: a LIFT/PR search result opens TRAIN → RECORDS at that lift; the top-bar icon opens SEARCH.
   const [trainRecordsFocus, setTrainRecordsFocus] = useState<string | null>(null);
   const [coachDeltaRequest, setCoachDeltaRequest] = useState(0);
+  const [commandSection, setCommandSection] = useState<CommandSection | null>(null);
   const [moreView, setMoreView] = useState<MoreView>(sharedHealth && !oneTapSync ? "HEALTH_IMPORT" : sharedInbox ? "SAVED" : "MENU");
   const [reviewDestination, setReviewDestination] = useState<{ key: number; view: WholePictureDestination } | null>(null);
   useEffect(() => {
@@ -517,33 +521,27 @@ function AppWorkspaces() {
 
   function rememberPosition() {
     const element = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const pane = document.getElementById(`workspace-${tab}`);
-    positions.current[tab] = { scrollY: window.scrollY, trigger: element && pane?.contains(element) ? element : taskFocus.current[tab] ?? null };
+    positions.current[tab] = { scrollY: window.scrollY, trigger: element?.closest(workspaceSelector(tab)) ? element : taskFocus.current[tab] ?? null };
   }
 
-  function showTab(destination: Tab, restore = true) {
+  function showTab(destination: Tab, restore = true, focus = true) {
     rememberPosition();
-    if (destination === "BODY" && moreView !== "MENU") {
-      setMoreView("MENU");
-      setMoreRequest((key) => key + 1);
-    }
     setVisited((current) => new Set([...current, destination]));
     setTab(destination);
     const request = ++navigation.current;
     const position = restore ? positions.current[destination] : undefined;
     // Wait for the retained pane to become visible. A newer navigation owns position/focus.
     requestAnimationFrame(() => {
-      if (request !== navigation.current) return;
-      const pane = document.getElementById(`workspace-${destination}`);
+      if (request !== navigation.current || !focus) return;
+      const selector = workspaceSelector(destination);
       const target = position?.trigger;
-      if (target?.isConnected && pane?.contains(target) && target.getClientRects().length) target.focus({ preventScroll: true });
+      if (target?.isConnected && target.closest(selector) && target.getClientRects().length) target.focus({ preventScroll: true });
       else {
         // BUNDLE-002: a lazily loaded screen's heading may arrive a few frames later on first visit.
         let tries = 0;
         const focusHeading = () => {
           if (request !== navigation.current) return;
-          const live = document.getElementById(`workspace-${destination}`);
-          const heading = [...(live?.querySelectorAll<HTMLElement>("h1") ?? [])].find((element) => element.getClientRects().length);
+          const heading = [...document.querySelectorAll<HTMLElement>(`:is(${selector}) h1`)].find((element) => element.getClientRects().length);
           if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
           else if (tries++ < 120) requestAnimationFrame(focusHeading);
         };
@@ -574,17 +572,33 @@ function AppWorkspaces() {
         if (mealInFlight.current) { window.history.forward(); return; }
         setPastMealDayId(state?.recordSheet === "meal" && typeof state.pastMealDayId === "string" ? state.pastMealDayId : undefined);
         setRecordSheet(state?.recordSheet ?? null);
+        if (!state?.beyondNavigation || state.tab === tab) return;
+        // Catalog food sheets live over FUEL, but Back closes the sheet to its original result.
+        // For a forward entry the sheet supplies its own focus.
+        restoringHistory.current = true;
+        setMoreView(state.moreView);
+        setMoreRequest((key) => key + 1);
+        showTab(state.tab, true, !state.recordSheet);
         return;
       }
       // Retained panes must not leave a native modal in the top layer on Back.
       for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[open]")) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
       if (!state?.beyondNavigation || !["TODAY", "FUEL", "TRAIN", "BODY", "COMMAND"].includes(state.tab)) return;
       if (mealInFlight.current) { window.history.forward(); return; }
-      restoringHistory.current = state.tab !== tab || state.moreView !== moreView;
+      const legacyLibrary = state.tab === "COMMAND" && state.moreView === "EXERCISE_LIBRARY";
+      const legacyRoutines = state.tab === "COMMAND" && state.moreView === "CUSTOM_TEMPLATES";
+      const destination: Tab = legacyLibrary || legacyRoutines ? "TRAIN" : state.tab;
+      const view = destination === "BODY" || legacyLibrary || legacyRoutines ? "MENU" : state.moreView;
+      restoringHistory.current = destination !== tab || view !== moreView;
       setCommandTodayOrigin(state.commandTodayOrigin === true);
-      setMoreView(state.moreView);
+      setCommandSection(null);
+      setMoreView(view);
       setMoreRequest((key) => key + 1);
-      showTab(state.tab);
+      if (legacyLibrary || legacyRoutines) {
+        setTrainRecordsFocus(null);
+        setTrainDestination(legacyLibrary ? "LIBRARY" : "ROUTINES");
+      }
+      showTab(destination);
     }
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
@@ -592,7 +606,7 @@ function AppWorkspaces() {
 
   function canNavigate() { return !mealInFlight.current; }
 
-  function openMore(view: MoreView, focus: IntentFocus | null = null, focusHeading = true) {
+  function openMore(view: MoreView, focus: IntentFocus | null = null, focusHeading = true, section: CommandSection | null = null) {
     if (!canNavigate()) return false;
     // GRAYSON-TRAIN-HOME-001: the old CUSTOM PROGRAMS key (a link, a shortcut) still lands on TRAIN's routines.
     if (view === "CUSTOM_TEMPLATES") return openTrain("ROUTINES");
@@ -600,6 +614,7 @@ function AppWorkspaces() {
     setCommandTodayOrigin(tab === "TODAY" && view !== "MENU");
     setHealthHistoryOrigin(false); setHealthHistory(null);
     setIntentFocus(focus); setMemoryFocusId(null); setDailyNoteDayId(null); setPersonFocus(null); setWorkRecordFocus(null);
+    setCommandSection(section);
     setMoreView(view);
     setMoreRequest((key) => key + 1);
     showTab("COMMAND", false);
@@ -626,25 +641,27 @@ function AppWorkspaces() {
     return true;
   }
 
+  function showYouHealth(restore = false, focus = true) {
+    setCommandSection(null);
+    setMoreView("MENU");
+    setMoreRequest((key) => key + 1);
+    showTab("BODY", restore, focus);
+  }
+
   function openPrimaryTab(destination: Tab) {
     if (!canNavigate()) return false;
     setHealthHistoryOrigin(false); setHealthEvidence(null);
     // PR #228 review R2: a Capture return belongs to that Capture visit only.
     setCaptureOrigin(null);
     if (destination === "BODY") {
-      if (tab !== "BODY" && tab !== "COMMAND" && visited.has("COMMAND") && moreView !== "MENU") {
-        showTab("COMMAND");
-        return true;
-      }
-      setMoreView("MENU");
-      setMoreRequest((key) => key + 1);
       // A shortcut's focused view and its return belong to that shortcut visit only.
       // BODY keeps every unsaved input; only the presentation goes back to the Daily Record.
       setMealOrigin(null);
       setBodyFocus(null);
-      setBodyOverviewRequest(({ key }) => ({ key: key + 1, retap: tab === "BODY" || tab === "COMMAND" }));
+      setBodyOverviewRequest(({ key }) => ({ key: key + 1, retap: true }));
     }
-    showTab(destination, destination !== tab);
+    if (destination === "BODY") showYouHealth(tab !== "BODY" && tab !== "COMMAND");
+    else showTab(destination, destination !== tab);
     return true;
   }
 
@@ -654,11 +671,9 @@ function AppWorkspaces() {
     if (target !== "record") setRecordCorrection(null);
     const pastDayId = target === "meal" ? mealDayId : undefined;
     setPastMealDayId(pastDayId);
-    if (homeTab && tab !== homeTab) {
-      showTab(homeTab, false);
-      window.history.pushState({ beyondNavigation: true, tab: homeTab, moreView, commandTodayOrigin }, "");
-    }
-    const next = { ...window.history.state, recordSheet: target, pastMealDayId: pastDayId };
+    const movesTab = !!homeTab && tab !== homeTab;
+    if (movesTab) showTab(homeTab, false, false);
+    const next = { ...window.history.state, ...(movesTab ? { tab: homeTab, recordMovesTab: true } : {}), recordSheet: target, pastMealDayId: pastDayId };
     if (recordSheet) window.history.replaceState(next, "");
     else window.history.pushState(next, "");
     setRecordSheet(target);
@@ -667,13 +682,13 @@ function AppWorkspaces() {
     if (!canNavigate()) return;
     setPastMealDayId(undefined);
     setRecordSheet(null);
-    if (window.history.state?.recordSheet) { closingRecordSheet.current = true; window.history.back(); }
+    if (window.history.state?.recordSheet) { closingRecordSheet.current = window.history.state.recordMovesTab !== true; window.history.back(); }
   }
   function leaveRecordSheet(action: () => void) {
     if (!canNavigate()) return;
     setPastMealDayId(undefined);
     setRecordSheet(null);
-    window.history.replaceState({ ...window.history.state, recordSheet: null, pastMealDayId: undefined }, "");
+    window.history.replaceState({ ...window.history.state, recordSheet: null, recordMovesTab: undefined, pastMealDayId: undefined }, "");
     action();
   }
 
@@ -684,7 +699,7 @@ function AppWorkspaces() {
     if (tab !== "BODY") setMealOrigin({ tab, scrollY: window.scrollY, trigger: document.activeElement instanceof HTMLElement ? document.activeElement : null });
     setBodyFocus(target ?? null);
     setBodyRequest((key) => key + 1);
-    showTab("BODY", false);
+    showYouHealth();
     return true;
   }
 
@@ -692,7 +707,7 @@ function AppWorkspaces() {
     if (!canNavigate()) return;
     setMealOrigin({ tab, scrollY: window.scrollY, trigger: document.activeElement instanceof HTMLElement ? document.activeElement : null });
     setBodyFocus(null); setHealthEvidence((request) => ({ key: (request?.key ?? 0) + 1, metric }));
-    setHealthHistoryOrigin(false); showTab("BODY", false);
+    setHealthHistoryOrigin(false); showYouHealth(false, false);
   }
 
   function openHealthHistory(destination: HealthHistoryDestination) {
@@ -745,7 +760,7 @@ function AppWorkspaces() {
     if (!canNavigate()) return false;
     setHealthHistoryOrigin(false); setHealthEvidence(null); setMealOrigin(null); setBodyFocus(null);
     setCaveRequest({ key: ++caveRequests, tab: view, vital });
-    showTab("BODY", false);
+    showYouHealth();
     const request = navigation.current;
     // After showTab's own heading focus: focus lands on the view that was asked for.
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -827,7 +842,7 @@ function AppWorkspaces() {
                 else { openMore(destination === "JOURNAL" ? "JOURNAL" : destination === "WEEKLY" ? "WEEKLY" : "REVIEW"); if (destination === "DELTA") setCoachDeltaRequest((n) => n + 1); }
               }}
               onOpenSystems={() => { openMore("SYSTEMS"); }}
-              onOpenBackup={() => { openMore("MENU"); }}
+              onOpenBackup={() => { openMore("MENU", null, false, "BACKUP_ACTION"); }}
               onOpenCave={(tab) => { openCave(tab); }}
               toolsRequest={toolsRequest}
               brief={<AlfredBrief recessed active={tab === "TODAY" && !alfredOpen} refreshKey={`${todayRefreshKey}|${workEndedKey}`} onOpen={() => setAlfredOpen(true)} />}
@@ -842,8 +857,14 @@ function AppWorkspaces() {
           <RootErrorBoundary active={tab === "TRAIN"}><Suspense fallback={<TabLoading />}><TrainScreen active={tab === "TRAIN"} destination={trainDestination} recordsFocus={trainRecordsFocus}
             onDestinationConsumed={() => setTrainDestination(null)} /></Suspense></RootErrorBoundary>
         </div>}
-        {(visited.has("BODY") || visited.has("COMMAND") || visited.has("FUEL")) && <div id={fuel ? "workspace-FUEL" : "workspace-BODY"} className={youLanding || fuel ? "tab-enter" : undefined} hidden={!youLanding && !fuel}>
-          <RootErrorBoundary active={youLanding || fuel}><BodyScreen overviewOnly fuelOnly={fuel} foodLookupEnabled={hiddenFeatures.foodLookup} onOpenFoodMetric={openBodyEvidence} onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={youLanding || fuel} refreshKey={stealthWrites}
+        {visited.has("FUEL") && <div id="workspace-FUEL" className={fuel ? "tab-enter" : undefined} hidden={!fuel}>
+          <RootErrorBoundary active={fuel}><BodyScreen fuelOnly visible={fuel} refreshKey={stealthWrites}
+            foodLookupEnabled={hiddenFeatures.foodLookup} onOpenFoodMetric={openBodyEvidence}
+            onOpenNutritionTargets={() => openMore("MENU", null, false, "NUTRITION_TARGETS")}
+            onOpenRecord={(target) => openRecordSheet(target)} onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
+        </div>}
+        {(visited.has("BODY") || visited.has("COMMAND")) && <div id="workspace-BODY" className={youLanding ? "tab-enter" : undefined} hidden={!youLanding}>
+          <RootErrorBoundary active={youLanding}><BodyScreen overviewOnly onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={youLanding} refreshKey={stealthWrites}
             evidenceRequest={healthEvidence} onHealthHistory={openHealthHistory} onLogWeight={() => openRecordSheet("weight")} onOpenRecord={(target) => openRecordSheet(target)} onOpenLife={() => openMore("LIFE")}
             onReturnToToday={mealOrigin ? returnFromBody : undefined} returnLabel={mealOrigin ? `BACK TO ${TAB_LABEL[mealOrigin.tab]}` : "BACK TO TODAY"}
             onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
@@ -855,10 +876,10 @@ function AppWorkspaces() {
               setVisited((current) => new Set([...current, "COMMAND"]));
               setTab("COMMAND");
             }
-          }} active={you} initialView={moreView} navigationRequest={moreRequest} recordFocus={intentFocus} memoryFocusId={memoryFocusId} dailyNoteDayId={dailyNoteDayId} personFocus={personFocus} workRecordFocus={workRecordFocus} reviewDestination={reviewDestination}
+          }} active={you} sectionRequest={commandSection} initialView={moreView} navigationRequest={moreRequest} recordFocus={intentFocus} memoryFocusId={memoryFocusId} dailyNoteDayId={dailyNoteDayId} personFocus={personFocus} workRecordFocus={workRecordFocus} reviewDestination={reviewDestination}
             onReviewDestinationConsumed={(key) => setReviewDestination((current) => current?.key === key ? null : current)}
             historyDestination={healthHistory} onHistoryExit={() => setHealthHistoryOrigin(false)} onBackupChanged={() => setTodayRefreshKey((k) => k + 1)}
-            onReturnToHealth={healthHistoryOrigin ? () => { setHealthHistoryOrigin(false); showTab("BODY"); } : undefined}
+            onReturnToHealth={healthHistoryOrigin ? () => { setHealthHistoryOrigin(false); showYouHealth(true); } : undefined}
             onOpenCapture={openCapture} captureRequest={captureRequest} dailyRefreshKey={workEndedKey} onDailyContextChanged={() => setWorkEndedKey((key) => key + 1)} dailyBanners={<>
                 <BackupDueLine onDriveBackedUp={() => setTodayRefreshKey((k) => k + 1)} />
                 <NotesSweep refreshKey={workEndedKey} onSwept={() => setTodayRefreshKey((k) => k + 1)} />

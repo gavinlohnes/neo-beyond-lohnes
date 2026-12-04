@@ -129,7 +129,7 @@ describe("BODY-DASH-001", () => {
 
     await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "FUEL", exact: true }).click();
     await expect.poll(() => text("nutrition")).toMatch(/Burned \(Garmin estimate\) [\d,]+ kcal/);
-    expect(text("water")).toMatch(/^HYDRATIONLOGGED.*32 oz/);
+    await expect.poll(() => text("water")).toMatch(/^HYDRATIONLOGGED.*32 oz/);
     expect(text("nutrition")).toMatch(/Eaten640 kcal/);
     expect(text("nutrition")).toMatch(/Protein48( \/ \d+)? g/);
     expect(text("nutrition")).toMatch(/Burned \(Garmin estimate\) [\d,]+ kcal/);

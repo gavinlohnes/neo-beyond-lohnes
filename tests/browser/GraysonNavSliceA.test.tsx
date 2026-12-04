@@ -5,6 +5,7 @@ import { App } from "../../src/app/App";
 import { startDay } from "../../src/application/commands";
 import { logManualMeal } from "../../src/application/nutritionCommands";
 import { getFoodDiary } from "../../src/application/foodDiaryQueries";
+import { holdToConfirm } from "./helpers/hold";
 import { settleVisuals } from "./helpers/settleVisuals";
 
 const shots = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
@@ -39,7 +40,21 @@ it("shows the five tabs, places food in FUEL and preserves the shared meal corre
   await expect.poll(async () => (await getFoodDiary(day.id)).calories).toBe(700);
   await meal.getByRole("button", { name: "Undo the amount fix" }).click();
   await expect.poll(async () => (await getFoodDiary(day.id)).calories).toBe(640);
+  const remove = meal.getByRole("button", { name: "REMOVE", exact: true });
+  await remove.click();
+  expect((await getFoodDiary(day.id)).calories).toBe(640);
+  await holdToConfirm(remove);
+  await expect.poll(async () => (await getFoodDiary(day.id)).calories).toBe(0);
+  await meal.getByRole("button", { name: "Undo the removal" }).click();
+  await expect.poll(async () => (await getFoodDiary(day.id)).calories).toBe(640);
   await meal.getByRole("button", { name: "CLOSE", exact: true }).click();
+  await screen.getByText("EATING WINDOW · OFF", { exact: true }).click();
+  await screen.getByRole("button", { name: "TURN ON", exact: true }).click();
+  const safety = screen.getByRole("group", { name: "Before you start" });
+  await safety.getByRole("button", { name: "NO", exact: true }).first().click();
+  await primary.getByRole("button", { name: "TODAY", exact: true }).click();
+  await primary.getByRole("button", { name: "FUEL", exact: true }).click();
+  await expect.element(safety.getByRole("button", { name: "NO", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 });
 
@@ -69,4 +84,18 @@ it("puts DATA and the directory in YOU and retains named destinations and histor
   window.history.back();
   await expect.element(you).toBeVisible();
   await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("weekly check-in");
+});
+
+it("forwards a legacy exercise-library history entry into TRAIN", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  const primary = screen.getByRole("navigation", { name: "Primary" });
+  await expect.element(primary).toBeVisible();
+  window.history.pushState({ beyondNavigation: true, tab: "COMMAND", moreView: "EXERCISE_LIBRARY" }, "");
+  window.history.pushState({ beyondNavigation: true, tab: "TODAY", moreView: "MENU" }, "");
+  window.history.back();
+  await expect.element(primary.getByRole("button", { name: "TRAIN" })).toHaveAttribute("aria-current", "page");
+  await expect.element(screen.getByRole("region", { name: "Exercise library" })).toBeVisible();
+  window.history.forward();
+  await expect.element(primary.getByRole("button", { name: "TODAY" })).toHaveAttribute("aria-current", "page");
 });

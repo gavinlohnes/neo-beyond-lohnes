@@ -182,7 +182,7 @@ import { SnippetsScreen } from "./SnippetsScreen";
 import { AutomationsScreen } from "./AutomationsScreen";
 
 export function MoreScreen({
-  inYou = false, onOpenLibrary,
+  inYou = false, onOpenLibrary, sectionRequest = null,
   onViewChange,
   onOpenCapture,
   captureRequest = 0,
@@ -202,6 +202,7 @@ export function MoreScreen({
   onReviewDestinationConsumed,
   onReturnToField,
 }: {
+  sectionRequest?: CommandSection | null;
   inYou?: boolean;
   onOpenLibrary?: () => boolean;
   onViewChange?: (view: MoreView) => void;
@@ -353,6 +354,7 @@ export function MoreScreen({
     setHistoryFocusDayId(historyDestination?.dayId ?? null);
     setHistoryFocusEventId(historyDestination?.eventId ?? null);
     setView(initialView);
+    if (sectionRequest) revealSection(sectionRequest);
   }, [navigationRequest]);
 
   function handleSelectSearchResult(result: SearchResult) {
@@ -621,6 +623,7 @@ export function MoreScreen({
 
   const SECTION_TARGETS: Record<CommandSection, string> = {
     BACKUP: "safety-heading",
+    BACKUP_ACTION: "command-back-up-now",
     NUTRITION_TARGETS: "command-nutrition-targets",
     QUIT_TRACKER: "command-quit-tracker",
     TIME_CAPSULE: "command-time-capsule",
@@ -1048,13 +1051,13 @@ export function MoreScreen({
         <span className="command-group__name">Settings</span>
         <span className="command-group__hint">{COMMAND_GROUP_SUMMARY.Settings.hint}</span>
       </summary>
-      {inYou && <div className="sys-hero-actions">
-        <button type="button" className="sys-primary" disabled={busy} onClick={() => void handleTopBackup()}>
+      {inYou && <section className="sys-hero-actions" aria-label="Back up my data">
+        <button id="command-back-up-now" type="button" className="sys-primary" disabled={busy} onClick={() => void handleTopBackup()}>
           {backup.drive.on ? "Back up to Drive" : "Back up my data"}
         </button>
         {archiveStatus && <p role="status" className="sys-caption">{archiveStatus}</p>}
         {fileFallback && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void handleExportBackup()}>SAVE A FILE INSTEAD</button>}
-      </div>}
+      </section>}
       {visibleCapabilities.filter((entry) => entry.group === "Settings").map((entry) => renderCapability(entry, true))}
       <section className="operational-index-zone" aria-labelledby="settings-heading">
       <h2 id="settings-heading" className="section-label">Settings</h2>

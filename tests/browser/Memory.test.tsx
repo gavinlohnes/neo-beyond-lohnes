@@ -65,7 +65,7 @@ it("corrects words/kind through MORE, keeps previous words in history, and expos
   await memory.getByText("Inspect or fix this memory", { exact: true }).click();
   await memory.getByText("Memory history (3)", { exact: true }).click();
   await expect.element(memory.getByText(words, { exact: true }).first()).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "BACK TO MORE", exact: true })).toBeVisible();
 });
 
 it("recovery memory is present in the recovery choice and absent after selecting a standard workout", async () => {

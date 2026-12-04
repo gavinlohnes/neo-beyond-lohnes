@@ -13,7 +13,7 @@ import { openLogTarget } from "./helpers/logSheet";
 import { openCaptureFromLog } from "./helpers/todayTools";
 
 type Screen = Awaited<ReturnType<typeof render>>;
-async function tab(screen: Screen, name: "TODAY" | "TRAIN" | "DATA" | "MORE") {
+async function tab(screen: Screen, name: "TODAY" | "TRAIN" | "FUEL" | "YOU") {
   const close = screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true });
   if (close.elements().length) await close.click();
   await screen.getByRole("button", { name, exact: true }).click();
@@ -36,7 +36,7 @@ describe("DAILY-EXPERIENCE-001 continuity", () => {
     const confirm = vi.spyOn(window, "confirm");
     await tab(screen, "TODAY");
     await screen.getByRole("button", { name: "Search everything", exact: true }).click();
-    await tab(screen, "DATA");
+    await tab(screen, "FUEL");
     await manualMeal(screen);
     await expect.element(input).toHaveValue("Unfinished dinner");
     await expect.element(screen.getByRole("spinbutton", { name: "New meal Calories" })).toHaveValue(625);
@@ -63,7 +63,7 @@ describe("DAILY-EXPERIENCE-001 continuity", () => {
     await reps.fill("9");
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds", exact: true }).fill("85");
     await screen.getByRole("button", { name: "EXIT", exact: true }).click();
-    await tab(screen, "DATA"); await tab(screen, "TRAIN");
+    await tab(screen, "FUEL"); await tab(screen, "TRAIN");
     await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
     await expect.element(reps).toHaveValue(9);
     const weight = screen.getByRole("spinbutton", { name: "Set 1 weight in pounds", exact: true });
@@ -74,15 +74,15 @@ describe("DAILY-EXPERIENCE-001 continuity", () => {
   it("keeps Journal creation and review input across tabs", async () => {
     await createDecisionJournalEntry({ title: "Training choice", decision: "Try mornings" });
     const screen = await render(<App />);
-    await tab(screen, "MORE"); await (await commandResult(screen, "DECISION JOURNAL")).click();
+    await tab(screen, "YOU"); await (await commandResult(screen, "DECISION JOURNAL")).click();
     await screen.getByRole("button", { name: "RECORD A DECISION", exact: true }).click();
     await screen.getByRole("textbox", { name: "Decision title", exact: true }).fill("An unfinished choice");
-    await tab(screen, "DATA"); await tab(screen, "MORE");
+    await tab(screen, "FUEL"); await tab(screen, "YOU"); await (await commandResult(screen, "DECISION JOURNAL")).click();
     await expect.element(screen.getByRole("textbox", { name: "Decision title", exact: true })).toHaveValue("An unfinished choice");
     await screen.getByRole("button", { name: "Open Training choice", exact: true }).click();
     await screen.getByRole("button", { name: "REVIEW", exact: true }).click();
     await screen.getByRole("textbox", { name: "Outcome", exact: true }).fill("Still considering the result");
-    await tab(screen, "TODAY"); await tab(screen, "MORE");
+    await tab(screen, "TODAY"); await tab(screen, "YOU"); await (await commandResult(screen, "DECISION JOURNAL")).click();
     await expect.element(screen.getByRole("textbox", { name: "Outcome", exact: true })).toHaveValue("Still considering the result");
     expect(await db.decisionJournalEntries.count()).toBe(1);
   });
@@ -118,7 +118,7 @@ describe("Plan Today and truthful guidance", () => {
   it("keeps the task composer across navigation, then creates one explicit planned task", async () => {
     const screen = await render(<App />); await (await commandResult(screen, "PLAN TODAY")).click();
     const title = screen.getByRole("textbox", { name: "Add a task for today" });
-    await title.fill("Book dentist"); await tab(screen, "DATA"); await tab(screen, "MORE");
+    await title.fill("Book dentist"); await tab(screen, "FUEL"); await tab(screen, "YOU"); await (await commandResult(screen, "PLAN TODAY")).click();
     await expect.element(title).toHaveValue("Book dentist");
     const add = screen.getByRole("button", { name: "ADD TO TODAY", exact: true }).element() as HTMLButtonElement;
     add.click(); add.click();
@@ -153,11 +153,16 @@ describe("Plan Today and truthful guidance", () => {
     const screen = await render(<App />);
     await expect.element(screen.getByRole("main")).toBeVisible();
     expect(screen.getByRole("main").elements()).toHaveLength(1);
-    await tab(screen, "MORE");
+    await tab(screen, "YOU");
     // FIELD-AUTHORITY-001: Plan is a top-level job row. MORE-HOME-001: it is the Plan area shortcut under
     // YOUR SYSTEMS., which opens the same panel.
-    const plans = screen.getByRole("button", { name: "Plan", exact: true }).element() as HTMLElement;
-    expect(plans.getBoundingClientRect().bottom).toBeLessThan(700);
+    const areas = screen.getByRole("navigation", { name: "YOU areas" });
+    await expect.element(areas).toBeVisible();
+    areas.element().scrollIntoView({ block: "start" });
+    const plans = areas.getByRole("button", { name: "Plan", exact: true });
+    expect(plans.element().getBoundingClientRect().bottom).toBeLessThan(700);
+    await plans.click();
+    await expect.element(screen.getByRole("button", { name: /^PLAN TODAY Your chosen tasks/ })).toBeVisible();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     for (const animation of document.getAnimations()) animation.finish();
     const results = await axe.run(document.body, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } });
@@ -188,9 +193,11 @@ it("refreshes a retained commitment after completion elsewhere", async () => {
   await (await commandResult(screen, "PLAN TODAY")).click();
   await screen.getByRole("button", { name: /^A shared commitment/ }).click();
   await expect.element(screen.getByRole("heading", { name: "A shared commitment", exact: true })).toBeVisible();
-  await tab(screen, "DATA");
+  await tab(screen, "FUEL");
   await satisfyObligation(task.id);
-  await tab(screen, "MORE");
+  await tab(screen, "YOU");
+  await (await commandResult(screen, "PLAN TODAY")).click();
+  await screen.getByRole("button", { name: /A shared commitment/ }).click();
   await expect.element(screen.getByText("SATISFIED", { exact: true })).toBeVisible();
   expect(screen.getByRole("button", { name: "SATISFY", exact: true }).elements()).toHaveLength(0);
 });

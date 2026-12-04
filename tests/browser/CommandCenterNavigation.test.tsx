@@ -145,9 +145,11 @@ describe("re-tap, back and retention", () => {
     await expect.element(screen.getByRole("textbox", { name: "Capture a thought", exact: true })).toHaveValue("Half a thought");
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
+    await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("schedule");
+    await screen.getByRole("button", { name: /^WORK SCHEDULE / }).click();
     await expect.element(screen.getByRole("heading", { name: "MORE // WORK SCHEDULE" })).toBeVisible();
     await screen.getByRole("button", { name: "BACK TO YOU" }).click();
-    await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("schedule");
     await expect.poll(() => document.activeElement?.textContent ?? "").toContain("WORK SCHEDULE");
     expect(await db.captureItems.count()).toBe(0);
   });

@@ -8,7 +8,7 @@ import type { MoreView } from "./screens/more/MoreScreen";
  * TODAY's SYSTEM dialog). Navigation metadata only. No commands, personal
  * records or usage history.
  */
-export type CommandSection = "NUTRITION_TARGETS" | "QUIT_TRACKER" | "TIME_CAPSULE" | "REMINDERS" | "BACKUP" | "DIAGNOSTICS" | "GUIDE" | "HIDDEN_FEATURES";
+export type CommandSection = "NUTRITION_TARGETS" | "QUIT_TRACKER" | "TIME_CAPSULE" | "REMINDERS" | "BACKUP" | "BACKUP_ACTION" | "DIAGNOSTICS" | "GUIDE" | "HIDDEN_FEATURES";
 
 /** REFLECT-001: where a reflective search entry lands inside its MORE view. */
 export type ReflectFocus = "DELTA" | "PATTERNS" | "INTERVIEW";

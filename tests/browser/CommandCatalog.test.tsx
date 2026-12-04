@@ -133,7 +133,13 @@ describe("COMMAND catalog", () => {
     // MORE-LIBRARY-001 deliberately makes the newly added outside-app jobs browsable. Keep the
     // complete library bounded overall and each job group short enough to scan; one-tap primary
     // actions remain search-only.
-    const browsed = SYSTEM_CAPABILITIES.filter((entry) => !("browse" in entry) && !("hiddenFeature" in entry));
+    const outsideYou = ["WORKOUT", "EXERCISE LIBRARY", "ROUTINES · WORKOUTS", "MY MEALS", "FUEL"];
+    const browsed = SYSTEM_CAPABILITIES.filter((entry) => !("browse" in entry) && !("hiddenFeature" in entry) && !outsideYou.includes(entry.label));
+    for (const label of outsideYou) {
+      const entry = SYSTEM_CAPABILITIES.find((item) => item.label === label)!;
+      expect(screen.getByRole("button", { name: `${entry.label} ${entry.description}`, exact: true }).elements()).toHaveLength(0);
+      expect(findCapabilities(label)).toContain(entry);
+    }
     expect(browsed.length).toBeLessThanOrEqual(40);
     for (const group of CAPABILITY_GROUPS) expect(browsed.filter((entry) => entry.group === group).length).toBeLessThanOrEqual(10);
     for (const entry of browsed) await expect.element(screen.getByRole("button", { name: `${entry.label} ${entry.description}`, exact: true })).toBeVisible();
@@ -181,8 +187,7 @@ describe("COMMAND catalog", () => {
     await screen.getByRole("button", { name: "NEW MEAL", exact: true }).click();
     await screen.getByRole("textbox", { name: "New meal name" }).fill("Unfinished dinner");
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "FUEL", exact: true })).toHaveAttribute("aria-current", "page");
-    await openCommand(screen);
+    await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
     const confirm = vi.spyOn(window, "confirm");
     await launch(screen, "HISTORY");
     await expect.element(screen.getByRole("heading", { name: "MORE // HISTORY", exact: true })).toBeVisible();
@@ -201,6 +206,7 @@ describe("COMMAND catalog", () => {
     const restoredRead = db.savedMeals.toArray.bind(db.savedMeals); let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
     vi.spyOn(db.savedMeals, "toArray").mockImplementation(() => Dexie.Promise.resolve(gate).then(restoredRead));
+    await openCommand(screen);
     await launch(screen, "MEAL");
     const close = screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true });
     try { await expect.element(close).toBeVisible(); close.element().focus(); }
