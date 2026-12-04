@@ -94,7 +94,7 @@ it.each([
   expect(await db.beyondDays.count()).toBe(moment === "dayOff" ? 58 : 57);
   try { localStorage.removeItem("beyond.shiftChange"); } catch { /* none */ }
   const screen = await render(<App />);
-  await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toBeVisible();
   await new Promise((done) => setTimeout(done, 400));
   // SHIFT-CHANGE-001: the end of the shift takes the screen once; nowhere else.
   const moment_ = screen.getByRole("dialog", { name: /^(Preflight|Landing|Shift secured)\./ });
@@ -141,7 +141,7 @@ it.each([
   expect(document.querySelector(".cc-fab"), "no floating LOG").toBeNull();
   expect(document.querySelector(".shell-nav")!.contains(screen.getByRole("button", { name: "Open LOG" }).element())).toBe(true);
   window.scrollTo(0, 0); await settleToday();
-  await screen.getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   for (const tab of ["lead", "tonight", "route", "brief", "vitals", "file", "log"]) {
     const button = document.querySelector<HTMLButtonElement>(`[data-cave-tab="${tab}"]`);
     expect(button, tab).not.toBeNull();

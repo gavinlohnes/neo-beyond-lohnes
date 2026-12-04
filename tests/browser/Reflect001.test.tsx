@@ -25,7 +25,7 @@ it("DELTA and PATTERNS open Personal Understanding straight at that view", async
   await expect.element(views.getByRole("button", { name: "DELTA" })).toHaveAttribute("aria-pressed", "true");
   expect((screen.container.querySelector("details.personal-understanding") as HTMLDetailsElement).open).toBe(true);
 
-  await screen.getByRole("button", { name: "BACK TO MORE" }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU" }).click();
   await openByName(screen, "patterns", "PATTERNS", "Your usual, your place in a run, sleep timing and tags");
   await expect.element(views.getByRole("button", { name: "Patterns" })).toHaveAttribute("aria-pressed", "true");
   await expect.element(screen.getByText("YOUR USUAL, NOT A TARGET")).toBeVisible();

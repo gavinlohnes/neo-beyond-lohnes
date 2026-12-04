@@ -1,0 +1,72 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { cleanup, render } from "vitest-browser-react";
+import { App } from "../../src/app/App";
+import { startDay } from "../../src/application/commands";
+import { logManualMeal } from "../../src/application/nutritionCommands";
+import { getFoodDiary } from "../../src/application/foodDiaryQueries";
+import { settleVisuals } from "./helpers/settleVisuals";
+
+const shots = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 4, 20));
+  window.history.replaceState(null, "", window.location.pathname);
+  await page.viewport(360, 800);
+});
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+it("shows the five tabs, places food in FUEL and preserves the shared meal correction with Undo", async () => {
+  const day = await startDay();
+  await logManualMeal(day.id, { name: "Chicken and rice", calories: 640, proteinG: 48, carbsG: 70, fatG: 14 });
+  const screen = await render(<App />);
+  const primary = screen.getByRole("navigation", { name: "Primary" });
+  await expect.element(primary).toBeVisible();
+  expect([...primary.element().querySelectorAll("button")].map((button) => button.textContent)).toEqual(["TODAY", "FUEL", "LOG", "TRAIN", "YOU"]);
+  if (shots) { await settleVisuals(primary.element()); await page.screenshot({ path: `${shots}/360-tab-bar.png`, element: primary.element() }); }
+  await primary.getByRole("button", { name: "FUEL", exact: true }).click();
+  const fuel = screen.getByRole("heading", { name: "FUEL", exact: true });
+  await expect.element(fuel).toBeVisible();
+  await expect.element(screen.getByRole("region", { name: "Nutrition today" })).toHaveTextContent("640");
+  if (shots) { await settleVisuals(fuel.element()); await page.screenshot({ path: `${shots}/360-fuel.png` }); }
+  await screen.getByText(/SHOW TODAY'S MEALS/).click();
+  await screen.getByRole("button", { name: "Edit Chicken and rice", exact: true }).click();
+  const meal = screen.getByRole("dialog", { name: "CHICKEN AND RICE" });
+  await meal.getByRole("button", { name: "EDIT AMOUNT" }).click();
+  await meal.getByRole("spinbutton", { name: "Calories (kcal)", exact: true }).fill("700");
+  await meal.getByRole("button", { name: "SAVE AMOUNT" }).click();
+  await expect.poll(async () => (await getFoodDiary(day.id)).calories).toBe(700);
+  await meal.getByRole("button", { name: "Undo the amount fix" }).click();
+  await expect.poll(async () => (await getFoodDiary(day.id)).calories).toBe(640);
+  await meal.getByRole("button", { name: "CLOSE", exact: true }).click();
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+});
+
+it("puts DATA and the directory in YOU and retains named destinations and historical back", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  const primary = screen.getByRole("navigation", { name: "Primary" });
+  await primary.getByRole("button", { name: "YOU", exact: true }).click();
+  const you = screen.getByRole("heading", { name: "YOU", exact: true });
+  await expect.element(you).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Training records", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toBeVisible();
+  if (shots) { await settleVisuals(you.element()); await page.screenshot({ path: `${shots}/360-you.png` }); }
+  const settings = document.querySelector<HTMLDetailsElement>("#command-settings-panel")!;
+  const backup = document.querySelector<HTMLDetailsElement>("#command-backup-panel")!;
+  expect(settings.compareDocumentPosition(backup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
+  expect(settings.open).toBe(true);
+  expect(settings.querySelector("button")?.textContent?.trim()).toBe("Back up my data");
+  await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("targets");
+  await screen.getByRole("button", { name: /^TARGETS Nutrition and personal/ }).click();
+  await expect.poll(() => document.activeElement?.id).toBe("command-nutrition-targets");
+  await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("weekly check-in");
+  await screen.getByRole("button", { name: /^WEEKLY CHECK-IN Weekly interview/ }).click();
+  await expect.element(screen.getByRole("heading", { name: /WEEKLY CHECK-IN/ })).toBeVisible();
+  await expect.element(primary.getByRole("button", { name: "YOU" })).toHaveAttribute("aria-current", "page");
+  window.history.back();
+  await expect.element(you).toBeVisible();
+  await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("weekly check-in");
+});

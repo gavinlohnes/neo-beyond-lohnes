@@ -32,7 +32,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); window.scrollTo(0, 0); });
 
 const current = () => document.querySelector('.shell-nav [aria-current="page"]')?.textContent ?? "";
 const emblem = (screen: Screen, tab: string) => screen.getByRole("button", { name: "BEYOND emblem: go to TODAY" }).elements()
-  .find((element) => element.closest(`#workspace-${tab === "DATA" ? "BODY" : tab === "MORE" ? "COMMAND" : tab}`) && element.getClientRects().length) as HTMLElement;
+  .find((element) => element.closest(`#workspace-${tab === "YOU" ? "BODY" : tab === "DIRECTORY" ? "COMMAND" : tab}`) && element.getClientRects().length) as HTMLElement;
 
 describe("direct shortcut suit", () => {
   it.each(["workout", "water"])("applies the stored pin before TODAY mounts for %s", async (shortcut) => {
@@ -54,7 +54,7 @@ describe("direct shortcut suit", () => {
 describe("emblem", () => {
   it("goes to TODAY's root from every tab, at the top with its heading focused", async () => {
     const screen = await render(<App />);
-    for (const tab of ["TRAIN", "DATA", "MORE", "TODAY"]) {
+    for (const tab of ["TRAIN", "FUEL", "YOU", "TODAY"]) {
       await screen.getByRole("button", { name: tab, exact: true }).click();
       await expect.poll(current).toContain(tab);
       await expect.poll(() => !!emblem(screen, tab)).toBe(true);
@@ -77,18 +77,18 @@ describe("emblem", () => {
 describe("re-tap, back and retention", () => {
   it("makes the library learnable with browse icons, favorites and recent destinations", async () => {
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await commandResult(screen, "PLAN TODAY");
     await screen.getByRole("button", { name: "Add PLAN TODAY to favorites", exact: true }).click();
     await screen.getByRole("button", { name: "PLAN TODAY Your chosen tasks and recorded deadlines", exact: true }).first().click();
-    await screen.getByRole("button", { name: "BACK TO MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "FAVORITES", exact: true })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Open favorite PLAN TODAY", exact: true })).toBeVisible();
     expect(document.querySelectorAll(".command-result svg").length).toBeGreaterThan(0);
 
     await searchCommand(screen, "history");
     await screen.getByRole("button", { name: /^HISTORY Every record/ }).click();
-    await screen.getByRole("button", { name: "BACK TO MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
     await screen.getByRole("button", { name: "Clear search" }).click();
     await expect.element(screen.getByRole("heading", { name: "RECENT", exact: true })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Open recent HISTORY", exact: true })).toBeVisible();
@@ -103,13 +103,13 @@ describe("re-tap, back and retention", () => {
     localStorage.setItem("beyond.more.favorites.v1", JSON.stringify(stored));
     localStorage.setItem("beyond.more.recents.v1", JSON.stringify(["HISTORY"]));
     const first = await render(<App />);
-    await first.getByRole("button", { name: "MORE", exact: true }).click();
+    await first.getByRole("button", { name: "YOU", exact: true }).click();
     for (const label of favorites) await expect.element(first.getByRole("button", { name: `Open favorite ${label}`, exact: true })).toBeVisible();
     await expect.element(first.getByRole("button", { name: "Open recent HISTORY", exact: true })).toBeVisible();
     await first.unmount();
 
     const resumed = await render(<App />);
-    await resumed.getByRole("button", { name: "MORE", exact: true }).click();
+    await resumed.getByRole("button", { name: "YOU", exact: true }).click();
     for (const label of favorites) await expect.element(resumed.getByRole("button", { name: `Open favorite ${label}`, exact: true })).toBeVisible();
     await expect.element(resumed.getByRole("button", { name: "Open recent HISTORY", exact: true })).toBeVisible();
   });
@@ -126,8 +126,8 @@ describe("re-tap, back and retention", () => {
     await searchCommand(screen, "history");
     await screen.getByRole("button", { name: /^HISTORY Every record/ }).click();
     await expect.element(screen.getByRole("heading", { name: "MORE // HISTORY" })).toBeVisible();
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE" })).toBeVisible();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
+    await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
     await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("history");
   });
 
@@ -139,14 +139,14 @@ describe("re-tap, back and retention", () => {
     await searchCommand(screen, "schedule");
     await screen.getByRole("button", { name: /^WORK SCHEDULE / }).click();
     await expect.element(screen.getByRole("heading", { name: "MORE // WORK SCHEDULE" })).toBeVisible();
-    emblem(screen, "MORE").click();
+    emblem(screen, "DIRECTORY").click();
     await expect.poll(current).toContain("TODAY");
     await openCaptureFromLog(screen);
     await expect.element(screen.getByRole("textbox", { name: "Capture a thought", exact: true })).toHaveValue("Half a thought");
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "MORE // WORK SCHEDULE" })).toBeVisible();
-    await screen.getByRole("button", { name: "BACK TO MORE" }).click();
+    await screen.getByRole("button", { name: "BACK TO YOU" }).click();
     await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("schedule");
     await expect.poll(() => document.activeElement?.textContent ?? "").toContain("WORK SCHEDULE");
     expect(await db.captureItems.count()).toBe(0);
@@ -154,7 +154,7 @@ describe("re-tap, back and retention", () => {
 
   it("keeps an unsaved settings draft through COMMAND search", async () => {
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await (await commandResult(screen, "TARGETS")).click();
     await screen.getByRole("spinbutton", { name: "Calorie target (kcal/day)" }).fill("1875");
     await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("history");

@@ -21,7 +21,7 @@ const ZIGZAG = [185.4, 184.2, 185.8, 184.0, 184.9, 183.2, 185.1, 183.7, 184.6, 1
 /** NUMBERS-CLEANUP-001 folds BODY's weight card into the closed "Today's readings" disclosure. */
 async function openBody() {
   const screen = await render(<App />);
-  await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
   await expect.poll(() => [...document.querySelectorAll("summary")].some((s) => s.textContent === "Today's readings")).toBe(true);
   [...document.querySelectorAll("summary")].find((s) => s.textContent === "Today's readings")!.click();

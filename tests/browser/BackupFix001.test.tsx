@@ -72,6 +72,7 @@ it("gets to a fresh Drive backup in two taps even after a phone file was saved t
     await page.viewport(320, 800);
   }
   await stale.click();
+  await view.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
   await view.getByRole("button", { name: "Back up to Drive", exact: true }).click();
   const caption = view.getByText("Backed up to Drive · 8:42 PM.", { exact: true });
   await expect.element(caption).toBeVisible();
@@ -121,6 +122,7 @@ it("shows Drive failure, offers a file fallback and retains the stale Drive stat
 
 it("uses a phone file when Drive is off", async () => {
   const view = await render(<MoreScreen />);
+  await view.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
   await view.getByRole("button", { name: "Back up my data", exact: true }).click();
   const caption = view.getByText("Saved to this phone. Set up Google Drive in Backup & recovery for a copy off the phone.");
   await expect.element(caption).toBeVisible();
@@ -136,7 +138,7 @@ it("changes the stale threshold with the existing interval setting while Drive i
   const view = await render(<MoreScreen />);
   const card = view.getByRole("article", { name: "Backup", exact: true });
   await expect.element(card.getByRole("button", { name: "Back up now", exact: true })).toBeVisible();
-  await view.getByRole("navigation", { name: "MORE areas" }).getByRole("button", { name: "Backup & recovery" }).click();
+  await view.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Backup & recovery" }).click();
   await view.getByText("Automatic backups & file check", { exact: true }).click();
   await view.getByRole("combobox", { name: "Show stale Drive backup warning after" }).selectOptions("3");
   await expect.element(card.getByRole("button", { name: "Back up now", exact: true })).not.toBeInTheDocument();
@@ -157,6 +159,7 @@ it("clears the warning if the upload finishes after returning to TODAY", async (
   const view = await ready();
   const stale = view.getByText("Drive backup 17 days old.", { exact: true });
   await stale.click();
+  await view.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
   await view.getByRole("button", { name: "Back up to Drive", exact: true }).click();
   await view.getByRole("button", { name: "TODAY", exact: true }).click();
   await expect.element(stale).toBeVisible();

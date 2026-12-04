@@ -24,7 +24,7 @@ it("shows on TRAIN and MORE, not on TODAY, at 360px with no overflow", async () 
   expect(document.querySelector("#workspace-TODAY .cc-presence")).toBeNull();
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
   await expect.poll(() => document.querySelector("#workspace-TRAIN .cc-presence")?.textContent ?? "").toMatch(/PREP|ON SHIFT|RECOVER|OFF DUTY|MODE NOT SET/);
-  await screen.getByRole("button", { name: "MORE", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await expect.poll(() => document.querySelector("#workspace-COMMAND .cc-presence")).not.toBeNull();
   expect((await axe.run(document.querySelector("#workspace-COMMAND .cc-presence")!)).violations).toEqual([]);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);

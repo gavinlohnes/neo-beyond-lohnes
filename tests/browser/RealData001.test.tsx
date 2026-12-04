@@ -98,7 +98,7 @@ describe("DATA and TODAY read the same night", () => {
     // The owner's backup: Garmin nights that never became a sleep log (71 nights, 23 logs).
     await db.events.where("type").equals("SLEEP_LOGGED").delete();
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
     await expect.element(screen.getByText("Garmin · last main sleep", { exact: true })).toBeVisible();
   });
 });

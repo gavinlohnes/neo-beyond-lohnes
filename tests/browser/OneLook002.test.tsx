@@ -113,7 +113,7 @@ describe("ONE-LOOK-002: the rest of the look", () => {
   it("the header's Ask Alfred is a 44 px target on every tab", async () => {
     await page.viewport(360, 800);
     const screen = await render(<App />);
-    for (const tab of ["TODAY", "TRAIN", "DATA", "MORE"]) {
+    for (const tab of ["TODAY", "FUEL", "TRAIN", "YOU"]) {
       await screen.getByRole("navigation").getByRole("button", { name: tab, exact: true }).click(); await settle();
       const ask = [...document.querySelectorAll<HTMLElement>(".cc-alfred-btn")].find((b) => b.getClientRects().length)!;
       const r = ask.getBoundingClientRect();

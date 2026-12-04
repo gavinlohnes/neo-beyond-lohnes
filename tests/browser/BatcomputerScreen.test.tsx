@@ -18,7 +18,7 @@ beforeEach(async () => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 async function openRotationCommand(screen: Awaited<ReturnType<typeof render>>) {
-  await screen.getByRole("button", { name: "MORE", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("batcomputer");
   await screen.getByRole("button", { name: "ROTATION COMMAND Whole-rotation desktop briefing", exact: true }).click();
 }

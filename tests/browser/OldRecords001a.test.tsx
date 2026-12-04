@@ -42,7 +42,7 @@ afterEach(async () => { await cleanup(); vi.useRealTimers(); localStorage.clear(
 
 async function openPast() {
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByText("Health history", { exact: true }).click();
   await screen.getByText("Choose another day", { exact: true }).click();
   await screen.getByLabelText("Health record date", { exact: true }).fill("2026-12-10");

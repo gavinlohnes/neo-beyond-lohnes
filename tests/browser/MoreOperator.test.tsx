@@ -321,15 +321,15 @@ describe("MORE-OPERATOR-001", () => {
   it("SYSTEM/top-bar entry and primary MORE reset retain their original navigation authority", async () => {
     await startDay();
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await (await commandResult(screen, "HISTORY")).click();
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE" })).toBeVisible();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
+    await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "Search everything", exact: true }).click();
     await expect.element(screen.getByRole("textbox", { name: "Search everything" })).toBeVisible();
-    await screen.getByRole("button", { name: "BACK TO MORE" }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE" })).toBeVisible();
-    for (const name of ["TODAY", "TRAIN", "DATA", "MORE"]) {
+    await screen.getByRole("button", { name: "BACK TO YOU" }).click();
+    await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
+    for (const name of ["TODAY", "FUEL", "TRAIN", "YOU"]) {
       await expect.element(screen.getByRole("button", { name, exact: true })).toBeVisible();
     }
   });

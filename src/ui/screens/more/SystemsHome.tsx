@@ -15,7 +15,8 @@ import { CommandBar } from "../../foundation/primitives";
  */
 export interface SystemsHomeArea { group: string; hint: string }
 
-export function SystemsHome({ active, refreshKey, areas, busy, backup, backupStatus, onFileFallback, onBackUp, onSearch, onArea, onGarmin, onSchedule, onWorkRecord, onDriveSettings }: {
+export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, backup, backupStatus, onFileFallback, onBackUp, onSearch, onArea, onGarmin, onSchedule, onWorkRecord, onDriveSettings }: {
+  inYou?: boolean;
   active: boolean;
   refreshKey: number;
   areas: readonly SystemsHomeArea[];
@@ -55,19 +56,19 @@ export function SystemsHome({ active, refreshKey, areas, busy, backup, backupSta
           YOUR SYSTEMS. stays the heading for screen readers; the purpose line, both actions and the status stay. */}
       <section className="bf sys-hero sys-hero--bar" aria-labelledby="sys-home-title">
         <h2 id="sys-home-title" className="visually-hidden">YOUR SYSTEMS.</h2>
-        <CommandBar eyebrow="MORE // SYSTEMS" context={<>
+        <CommandBar eyebrow={inYou ? "YOU // SYSTEMS" : "MORE // SYSTEMS"} context={<>
           <p className="bf-bar__day" data-more-day><span className="bf-bar__date">{now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span></p>
           <p className="sys-intro">Everything that keeps BEYOND running, in one place.</p>
         </>} />
         <div className="sys-hero-actions">
-          <button type="button" className="sys-primary" disabled={busy} onClick={onBackUp}><HardDriveDownload size={20} aria-hidden="true" />{backup.drive.on ? "Back up to Drive" : "Back up my data"}</button>
+          {!inYou && <button type="button" className="sys-primary" disabled={busy} onClick={onBackUp}><HardDriveDownload size={20} aria-hidden="true" />{backup.drive.on ? "Back up to Drive" : "Back up my data"}</button>}
           <button type="button" onClick={onSearch}><Search size={20} aria-hidden="true" />Find anything</button>
         </div>
-        {backupStatus && <p role="status" className="sys-caption">{backupStatus}</p>}
-        {onFileFallback && <button type="button" className="btn-secondary sys-backup-fallback" disabled={busy} onClick={onFileFallback}>SAVE A FILE INSTEAD</button>}
+        {!inYou && backupStatus && <p role="status" className="sys-caption">{backupStatus}</p>}
+        {!inYou && onFileFallback && <button type="button" className="btn-secondary sys-backup-fallback" disabled={busy} onClick={onFileFallback}>SAVE A FILE INSTEAD</button>}
       </section>
 
-      <nav className="sys-area-nav" aria-label="MORE areas">
+      <nav className="sys-area-nav" aria-label={inYou ? "YOU areas" : "MORE areas"}>
         {areas.map((area) => (
           <button type="button" key={area.group} title={area.hint} onClick={() => onArea(area.group)}>
             <span>{area.group}</span><ChevronRight size={18} aria-hidden="true" />

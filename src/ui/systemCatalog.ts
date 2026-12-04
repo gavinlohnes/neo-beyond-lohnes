@@ -17,7 +17,7 @@ export type SystemDestination =
   | { kind: "daily"; tool: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" }
   | { kind: "record"; target: "protein" | "myMeals" | "meal"; mealId?: string }
   | { kind: "exercise"; exerciseId: string }
-  | { kind: "workspace"; tab: "TRAIN" | "BODY" }
+  | { kind: "workspace"; tab: "TRAIN" | "BODY" | "FUEL" }
   | { kind: "body"; focus: BodyFocus }
   | { kind: "workout" }
   /** GRAYSON-TRAIN-HOME-001: TRAIN's one routines list (A, B, C and his own). */
@@ -106,7 +106,7 @@ export const SYSTEM_CAPABILITIES = [
   { label: "CHECK IN", description: "Record or update how you feel", aliases: ["check-in", "energy", "stress", "mood"], group: "On shift", destination: { kind: "daily", tool: "CHECK_IN" }, browse: false },
   { label: "SHIFT DOWN", description: "Come down from high alert, for the minutes you choose", aliases: ["recover", "after shift"], group: "On shift", destination: { kind: "daily", tool: "SHIFT_DOWN" }, browse: false },
   { label: "RESET", description: "Settle your body first, at the intensity you choose", aliases: ["reset"], group: "On shift", destination: { kind: "daily", tool: "RESET" }, browse: false },
-  { label: "FUEL", description: "Recorded water and protein", aliases: ["fuel"], group: "On shift", destination: { kind: "daily", tool: "FUEL" }, browse: false },
+  { label: "FUEL", description: "Recorded water and protein", aliases: ["fuel"], group: "On shift", destination: { kind: "workspace", tab: "FUEL" }, browse: false },
   { label: "ADVISORY", description: "Observations, separate from the recommendation", aliases: ["observations", "advisory"], group: "Systems", destination: { kind: "daily", tool: "ADVISORY" } },
   { label: "CAPTURE", description: "Your notes inbox; turn a note into an obligation", aliases: ["notes", "inbox", "capture"], group: "Notes", destination: { kind: "daily", tool: "CAPTURE" } },
   { label: "SAVED", description: "Text and links shared into BEYOND", aliases: ["share", "inbox", "read later", "link"], group: "Notes", destination: { kind: "more", view: "SAVED" } },

@@ -1,3 +1,4 @@
+import { useHiddenFeatures } from "../ui/hiddenFeatures";
 // Their stylesheets stay in the start bundle: several define shared classes TODAY uses too
 // (e.g. operator.css's command surfaces), so they must never wait for a lazy screen.
 import "../ui/screens/train/operator.css";
@@ -70,29 +71,10 @@ import type { IntentFocus } from "../ui/screens/more/IntentScreen";
 import type { SystemDestination } from "../ui/systemCatalog";
 import { SnippetExpander } from "../ui/components/SnippetExpander";
 
-/**
- * Product Experience Sprint, P1 (navigation authority reconciliation):
- * the Decision Register locks primary navigation to these four
- * destinations. HISTORY is not deleted — its screen, queries, copy
- * helpers, and tests are all untouched — it's reachable from MORE
- * instead of competing for a fifth primary tab slot.
- */
-type Tab = "TODAY" | "TRAIN" | "BODY" | "COMMAND";
-
-// Overdrive Phase 14: MORE now has its own icon ("more" — three small
-// diamonds, additive to the six locked pilot icons, not a redesign of
-// any of them) — see Icon.tsx. All four primary destinations have a
-// real glyph now, so this is a complete Record, not Partial.
-// POLISH-002: the prototype's tab glyphs.
-// NAV-001 slice 2: presentation labels only; retained keys preserve history/shortcut compatibility.
-const TAB_LABEL: Record<Tab, string> = { TODAY: "TODAY", TRAIN: "TRAIN", BODY: "DATA", COMMAND: "MORE" };
-
-const CC_TAB_ICON: Record<Tab, () => React.ReactNode> = {
-  TODAY: CcIcon.today,
-  TRAIN: CcIcon.train,
-  BODY: CcIcon.body,
-  COMMAND: CcIcon.command,
-};
+// BODY and COMMAND stay valid in saved navigation. Both belong to the visible YOU tab.
+type Tab = "TODAY" | "FUEL" | "TRAIN" | "BODY" | "COMMAND";
+const TAB_LABEL: Record<Tab, string> = { TODAY: "TODAY", FUEL: "FUEL", TRAIN: "TRAIN", BODY: "YOU", COMMAND: "YOU" };
+const CC_TAB_ICON = { TODAY: CcIcon.today, FUEL: CcIcon.meal, TRAIN: CcIcon.train, BODY: CcIcon.body };
 
 /**
  * Harvest Checkpoint 0 (PWA update safety): registerType is "prompt" and
@@ -166,6 +148,7 @@ export function App() {
 }
 
 function AppWorkspaces() {
+  const hiddenFeatures = useHiddenFeatures();
   // Drop 7: a home-screen shortcut (?go=…) opens BODY at the right control.
   // Read once, then dropped from the URL so a reload doesn't repeat it.
   const [shortcut] = useState(() => parseShortcut(window.location.search));
@@ -540,6 +523,10 @@ function AppWorkspaces() {
 
   function showTab(destination: Tab, restore = true) {
     rememberPosition();
+    if (destination === "BODY" && moreView !== "MENU") {
+      setMoreView("MENU");
+      setMoreRequest((key) => key + 1);
+    }
     setVisited((current) => new Set([...current, destination]));
     setTab(destination);
     const request = ++navigation.current;
@@ -591,7 +578,7 @@ function AppWorkspaces() {
       }
       // Retained panes must not leave a native modal in the top layer on Back.
       for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog[open]")) dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
-      if (!state?.beyondNavigation || !["TODAY", "TRAIN", "BODY", "COMMAND"].includes(state.tab)) return;
+      if (!state?.beyondNavigation || !["TODAY", "FUEL", "TRAIN", "BODY", "COMMAND"].includes(state.tab)) return;
       if (mealInFlight.current) { window.history.forward(); return; }
       restoringHistory.current = state.tab !== tab || state.moreView !== moreView;
       setCommandTodayOrigin(state.commandTodayOrigin === true);
@@ -609,6 +596,7 @@ function AppWorkspaces() {
     if (!canNavigate()) return false;
     // GRAYSON-TRAIN-HOME-001: the old CUSTOM PROGRAMS key (a link, a shortcut) still lands on TRAIN's routines.
     if (view === "CUSTOM_TEMPLATES") return openTrain("ROUTINES");
+    if (view === "EXERCISE_LIBRARY") return openTrain("LIBRARY");
     setCommandTodayOrigin(tab === "TODAY" && view !== "MENU");
     setHealthHistoryOrigin(false); setHealthHistory(null);
     setIntentFocus(focus); setMemoryFocusId(null); setDailyNoteDayId(null); setPersonFocus(null); setWorkRecordFocus(null);
@@ -641,26 +629,35 @@ function AppWorkspaces() {
   function openPrimaryTab(destination: Tab) {
     if (!canNavigate()) return false;
     setHealthHistoryOrigin(false); setHealthEvidence(null);
-    if (destination === "COMMAND" && tab === "COMMAND") return openMore("MENU");
     // PR #228 review R2: a Capture return belongs to that Capture visit only.
     setCaptureOrigin(null);
     if (destination === "BODY") {
+      if (tab !== "BODY" && tab !== "COMMAND" && visited.has("COMMAND") && moreView !== "MENU") {
+        showTab("COMMAND");
+        return true;
+      }
+      setMoreView("MENU");
+      setMoreRequest((key) => key + 1);
       // A shortcut's focused view and its return belong to that shortcut visit only.
       // BODY keeps every unsaved input; only the presentation goes back to the Daily Record.
       setMealOrigin(null);
       setBodyFocus(null);
-      setBodyOverviewRequest(({ key }) => ({ key: key + 1, retap: tab === "BODY" }));
+      setBodyOverviewRequest(({ key }) => ({ key: key + 1, retap: tab === "BODY" || tab === "COMMAND" }));
     }
     showTab(destination, destination !== tab);
     return true;
   }
 
-  function openRecordSheet(target: RecordSheetTarget, mealDayId?: string) {
+  function openRecordSheet(target: RecordSheetTarget, mealDayId?: string, homeTab?: "FUEL") {
     if (!canNavigate()) return;
     if (!recordSheet) recordOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (target !== "record") setRecordCorrection(null);
     const pastDayId = target === "meal" ? mealDayId : undefined;
     setPastMealDayId(pastDayId);
+    if (homeTab && tab !== homeTab) {
+      showTab(homeTab, false);
+      window.history.pushState({ beyondNavigation: true, tab: homeTab, moreView, commandTodayOrigin }, "");
+    }
     const next = { ...window.history.state, recordSheet: target, pastMealDayId: pastDayId };
     if (recordSheet) window.history.replaceState(next, "");
     else window.history.pushState(next, "");
@@ -718,11 +715,19 @@ function AppWorkspaces() {
   // COMMAND-CENTER-001: COMMAND's search reaches every catalog destination (TODAY's SYSTEM dialog is retired).
   function openSystemDestination(destination: SystemDestination | { kind: "tools" }): boolean {
     if (destination.kind === "record") {
+      if (!canNavigate()) return false;
       setRecordMealRequest(destination.mealId ? { id: destination.mealId, key: ++correctionKey.current } : null);
-      openRecordSheet(destination.target); return true;
+      openRecordSheet(destination.target, undefined, "FUEL"); return true;
     }
     if (destination.kind === "exercise") { if (!openTrain("RECORDS")) return false; setTrainRecordsFocus(destination.exerciseId); return true; }
-    if (destination.kind === "body") return openBody(destination.focus);
+    if (destination.kind === "body") {
+      if (destination.focus === "meal" || destination.focus === "water" || destination.focus === "foodLookup") {
+        if (!canNavigate()) return false;
+        openRecordSheet(destination.focus, undefined, "FUEL");
+        return true;
+      }
+      return openBody(destination.focus);
+    }
     if (destination.kind === "workout") return openTrain("WORKOUT");
     // GRAYSON-TRAIN-HOME-001: MORE's ROUTINES · WORKOUTS is TRAIN's one routines list.
     if (destination.kind === "routines") return openTrain("ROUTINES");
@@ -781,6 +786,10 @@ function AppWorkspaces() {
     );
   }
 
+  const you = tab === "BODY" || tab === "COMMAND";
+  const youLanding = you && (tab === "BODY" || moreView === "MENU");
+  const fuel = tab === "FUEL";
+
   return (
     <EmblemContext.Provider value={goTodayRoot}>
     <PresenceContext.Provider value={{ presence, openToday: goTodayRoot }}>
@@ -833,14 +842,20 @@ function AppWorkspaces() {
           <RootErrorBoundary active={tab === "TRAIN"}><Suspense fallback={<TabLoading />}><TrainScreen active={tab === "TRAIN"} destination={trainDestination} recordsFocus={trainRecordsFocus}
             onDestinationConsumed={() => setTrainDestination(null)} /></Suspense></RootErrorBoundary>
         </div>}
-        {visited.has("BODY") && <div id="workspace-BODY" className={tab === "BODY" ? "tab-enter" : undefined} hidden={tab !== "BODY"}>
-          <RootErrorBoundary active={tab === "BODY"}><BodyScreen overviewOnly onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={tab === "BODY"} refreshKey={stealthWrites}
+        {(visited.has("BODY") || visited.has("COMMAND") || visited.has("FUEL")) && <div id={fuel ? "workspace-FUEL" : "workspace-BODY"} className={youLanding || fuel ? "tab-enter" : undefined} hidden={!youLanding && !fuel}>
+          <RootErrorBoundary active={youLanding || fuel}><BodyScreen overviewOnly fuelOnly={fuel} foodLookupEnabled={hiddenFeatures.foodLookup} onOpenFoodMetric={openBodyEvidence} onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={youLanding || fuel} refreshKey={stealthWrites}
             evidenceRequest={healthEvidence} onHealthHistory={openHealthHistory} onLogWeight={() => openRecordSheet("weight")} onOpenRecord={(target) => openRecordSheet(target)} onOpenLife={() => openMore("LIFE")}
             onReturnToToday={mealOrigin ? returnFromBody : undefined} returnLabel={mealOrigin ? `BACK TO ${TAB_LABEL[mealOrigin.tab]}` : "BACK TO TODAY"}
             onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
         </div>}
-        {visited.has("COMMAND") && <div id="workspace-COMMAND" className={tab === "COMMAND" ? "tab-enter" : undefined} hidden={tab !== "COMMAND"}>
-          <RootErrorBoundary active={tab === "COMMAND"}><Suspense fallback={<TabLoading />}><MoreScreen coachDeltaRequest={coachDeltaRequest} lifeTabRequest={lifeTabRequest} onViewChange={setMoreView} active={tab === "COMMAND"} initialView={moreView} navigationRequest={moreRequest} recordFocus={intentFocus} memoryFocusId={memoryFocusId} dailyNoteDayId={dailyNoteDayId} personFocus={personFocus} workRecordFocus={workRecordFocus} reviewDestination={reviewDestination}
+        {(visited.has("COMMAND") || visited.has("BODY")) && <div id="workspace-COMMAND" className={tab === "COMMAND" ? "tab-enter" : undefined} hidden={!you}>
+          <RootErrorBoundary active={you}><Suspense fallback={<TabLoading />}><MoreScreen inYou onOpenLibrary={() => openTrain("LIBRARY")} coachDeltaRequest={coachDeltaRequest} lifeTabRequest={lifeTabRequest} onViewChange={(view) => {
+            setMoreView(view);
+            if (tab === "BODY" && view !== "MENU") {
+              setVisited((current) => new Set([...current, "COMMAND"]));
+              setTab("COMMAND");
+            }
+          }} active={you} initialView={moreView} navigationRequest={moreRequest} recordFocus={intentFocus} memoryFocusId={memoryFocusId} dailyNoteDayId={dailyNoteDayId} personFocus={personFocus} workRecordFocus={workRecordFocus} reviewDestination={reviewDestination}
             onReviewDestinationConsumed={(key) => setReviewDestination((current) => current?.key === key ? null : current)}
             historyDestination={healthHistory} onHistoryExit={() => setHealthHistoryOrigin(false)} onBackupChanged={() => setTodayRefreshKey((k) => k + 1)}
             onReturnToHealth={healthHistoryOrigin ? () => { setHealthHistoryOrigin(false); showTab("BODY"); } : undefined}
@@ -884,7 +899,7 @@ function AppWorkspaces() {
       {/* POLISH-002: the prototype's tab bar — a 2 px red top indicator on the current tab. */}
       <nav className="shell-nav cc-nav" aria-label="Primary">
         <div className="cc-nav-in">
-          {(["TODAY", "TRAIN", "LOG", "BODY", "COMMAND"] as const).map((t) => {
+          {(["TODAY", "FUEL", "LOG", "TRAIN", "BODY"] as const).map((t) => {
             // OWNER-GO-001 (Gavin: "Go"): LOG lives in the middle of the bottom bar, on every tab,
             // where either thumb reaches it and it covers nothing. It opens the same LOG sheet.
             if (t === "LOG") return (
@@ -895,13 +910,14 @@ function AppWorkspaces() {
               </button>
             );
             const TabIcon = CC_TAB_ICON[t];
+            const current = t === "BODY" ? you : tab === t;
             return (
               <button
                 key={t}
                 type="button"
                 onClick={() => openPrimaryTab(t)}
-                aria-current={tab === t ? "page" : undefined}
-                className={`shell-nav__item${tab === t ? " shell-nav__item--active" : ""}`}
+                aria-current={current ? "page" : undefined}
+                className={`shell-nav__item${current ? " shell-nav__item--active" : ""}`}
               >
                 <TabIcon />
                 <span>{TAB_LABEL[t]}</span>

@@ -14,7 +14,7 @@ async function openData() {
   const day = await startDay();
   await logBodyweight(day.id, 205); await logWater(day.id, 32);
   const screen = await render(<App />); await todaySettled();
-  await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("navigation", { name: "DATA shortcuts" })).toBeVisible();
   return screen;
 }
