@@ -8,7 +8,7 @@ import { newId } from "../../../application/commands";
 import { getShotPlan } from "../../../application/shotLogQueries";
 import { saveShotPlan } from "../../../application/shotLogCommands";
 import { defaultShotPlan, SHOT_UNITS, type ShotPlan, type ShotSite, type ShotUnit } from "../../../domain/body/shotLog";
-import { notifyShotLogChanged } from "../body/ShotLog";
+import { notifyShotLogChanged, shotAlertChanged } from "../body/shotLogShared";
 
 /**
  * GRAYSON-SHOT-LOG-001 L15a: MORE → Shot log. Off until he turns it on; every field prefilled and his to change. Off
@@ -35,11 +35,20 @@ function ListEditor({ label, items, onChange }: { label: string; items: ShotSite
   </fieldset>;
 }
 
+/** A whole number in [min, max] from what he typed, or null (an empty field is null, never 0). */
+function whole(text: string, min: number, max: number): number | null {
+  if (!text.trim()) return null;
+  const n = Number(text);
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+}
+
 export function ShotLogSettings() {
   const [saved, setSaved] = useState<ShotPlan | null>(null);
   const [form, setForm] = useState<ShotPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // #800 review: the two number fields are kept as typed, so an emptied field reads as empty (not 0) and SAVE names it.
+  const [nums, setNums] = useState({ gap: "", table: "" });
   const [receipt, setReceipt] = useState<{ text: string; undo: (() => Promise<boolean>) | null } | null>(null);
   const live = useRef(true);
   const read = () => { void getShotPlan().then((p) => { if (live.current) setSaved(p); }, () => {}); };
@@ -55,7 +64,7 @@ export function ShotLogSettings() {
       acknowledge("LIGHT");
       setSaved(clean); setForm(null);
       setReceipt({ text: done, undo: result.undo });
-      notifyShotLogChanged();
+      shotAlertChanged();
     } catch (cause) {
       setError(describeError(cause, "Not saved: give it a name, and give every site and symptom a name."));
     } finally { setBusy(false); }
@@ -65,13 +74,13 @@ export function ShotLogSettings() {
   const undoLine = receipt && <p className="meta" role="status">{receipt.text}{receipt.undo && <> <button type="button" className="chip" onClick={() => {
     const undo = receipt.undo!;
     setReceipt({ text: "Undoing…", undo: null });
-    void undo().then((ok) => { setReceipt({ text: ok ? "Undone." : "Changed since; nothing undone.", undo: null }); read(); notifyShotLogChanged(); }, () => setReceipt({ text: "Nothing undone.", undo: null }));
+    void undo().then((ok) => { setReceipt({ text: ok ? "Undone." : "Changed since; nothing undone.", undo: null }); read(); if (ok) shotAlertChanged(); else notifyShotLogChanged(); }, () => setReceipt({ text: "Nothing undone.", undo: null }));
   }}>UNDO</button></>}</p>;
 
   if (!form) {
     const summary = saved.on ? `On · ${saved.name} · ${WEEKDAYS[saved.usualWeekday]}s ${saved.time}` : "Off";
     return <div>
-      <CollapsibleRow name="SHOT LOG" icon={<LineIcon icon={Syringe} />} summary={summary} onOpen={() => { setForm(saved); setReceipt(null); setError(null); }} />
+      <CollapsibleRow name="SHOT LOG" icon={<LineIcon icon={Syringe} />} summary={summary} onOpen={() => { setForm(saved); setNums({ gap: String(saved.shortestGapHours), table: String(saved.tableShots) }); setReceipt(null); setError(null); }} />
       {undoLine}
     </div>;
   }
@@ -94,9 +103,9 @@ export function ShotLogSettings() {
     <ListEditor label="Sites, in rotation order" items={form.sites} onChange={(v) => set("sites", v)} />
     <ListEditor label="Symptoms (hiding keeps every past rating)" items={form.symptoms} onChange={(v) => set("symptoms", v)} />
     <label className="hidden-feature-choice"><input type="checkbox" checked={form.foodNoiseOn} onChange={(e) => set("foodNoiseOn", e.target.checked)} />Food noise scale (0 quiet, 10 loud; information only)</label>
-    <label className="field">Shortest gap between shots (hours)<input className="input" type="number" inputMode="numeric" min={1} max={336} step={1} value={form.shortestGapHours} onChange={(e) => set("shortestGapHours", Number(e.target.value))} /></label>
+    <label className="field">Shortest gap between shots (hours)<input className="input" type="number" inputMode="numeric" min={1} max={336} step={1} value={nums.gap} onChange={(e) => { setNums({ ...nums, gap: e.target.value }); setError(null); }} /></label>
     <p className="meta">72 hours by default; set what your prescriber or your medication's label says.</p>
-    <label className="field">Side-effects table: average over the last … shots<input className="input" type="number" inputMode="numeric" min={2} max={12} step={1} value={form.tableShots} onChange={(e) => set("tableShots", Number(e.target.value))} /></label>
+    <label className="field">Side-effects table: average over the last … shots<input className="input" type="number" inputMode="numeric" min={2} max={12} step={1} value={nums.table} onChange={(e) => { setNums({ ...nums, table: e.target.value }); setError(null); }} /></label>
     <fieldset className="shot-settings__list">
       <legend className="meta">Let Delta read your shot log?</legend>
       <div className="shot-log__chips" role="radiogroup" aria-label="Let Delta read your shot log?">
@@ -106,8 +115,13 @@ export function ShotLogSettings() {
     </fieldset>
     {error && <p className="meta" role="alert">{error}</p>}
     <div className="shot-log__actions">
-      <button type="button" className="btn-primary" disabled={busy} onClick={() => void save(form, "Saved.")}>SAVE</button>
-      <button type="button" className="btn-secondary" disabled={busy} onClick={() => setForm({ ...defaultShotPlan(), on: form.on, deltaReads: form.deltaReads })}>RESET TO DEFAULT</button>
+      <button type="button" className="btn-primary" disabled={busy} onClick={() => {
+        const gap = whole(nums.gap, 1, 336), table = whole(nums.table, 2, 12);
+        if (gap === null) { setError("Not saved: enter the shortest gap as whole hours, 1 to 336."); return; }
+        if (table === null) { setError("Not saved: enter how many shots the table averages over, 2 to 12."); return; }
+        void save({ ...form, shortestGapHours: gap, tableShots: table }, "Saved.");
+      }}>SAVE</button>
+      <button type="button" className="btn-secondary" disabled={busy} onClick={() => { const d = defaultShotPlan(); setForm({ ...d, on: form.on, deltaReads: form.deltaReads }); setNums({ gap: String(d.shortestGapHours), table: String(d.tableShots) }); setError(null); }}>RESET TO DEFAULT</button>
     </div>
     <p className="meta">RESET TO DEFAULT fills in the defaults; SAVE keeps them.</p>
     {undoLine}

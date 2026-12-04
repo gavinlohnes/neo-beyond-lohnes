@@ -25,6 +25,7 @@ import { finishedLivedDays, groupLivedDays, inLivedDayWindow } from "../engine/l
 import { SHORT_DAY_SHARE, usualDayMedian, type ShortDay } from "../engine/monthlyReview";
 import { getStrengthGuardrail, type StrengthGuardrail } from "./strengthGuardrailQueries";
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
+import { getWeeklyShots, type WeeklyShots } from "./shotLogInsights";
 
 export function weeklyLogging(summaries: Parameters<typeof groupLivedDays>[0], partial: ReadonlySet<string>, answered: ReadonlySet<string>, now: Date) {
   const week = finishedLivedDays(now, 0, 7);
@@ -70,6 +71,8 @@ export interface WeeklySummary {
     cleanDays: number;
     savedUsd?: number;
   };
+  /** GRAYSON-SHOT-LOG-001 L15b: only while Shot log is on. Read-only, no grade. */
+  shots?: WeeklyShots;
   protein: {
     /** Average over days in the window that logged any protein. */
     avgGrams?: number;
@@ -228,6 +231,7 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
   // GRAYSON-MISSION-REVIEW-001 slice A: days he marked not fully logged leave the burn estimate's intake.
   const [partial, answered, strengthGuardrail] = await Promise.all([getPartialDayIds(), getAnsweredDayIds(), getStrengthGuardrail(now, history, targets, allSessions, allSets)]);
   const expenditure = projectExpenditure(daySummaries, history, now, partial);
+  const shots = await getWeeklyShots(now).catch(() => null);
   return {
     weight: {
       ...(avgLbs !== undefined ? { avgLbs } : {}),
@@ -238,6 +242,7 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
     },
     training: { workouts, records: [...bestPerExercise.values()] },
     ...(quit ? { quit } : {}),
+    ...(shots ? { shots } : {}),
     protein: {
       ...(avgGrams !== undefined ? { avgGrams } : {}),
       daysLogged: dailyProtein.length,

@@ -177,10 +177,11 @@ export async function shotDayAlertTimes(now: Date, horizonDays: number): Promise
   const shots = await getShots();
   let day = nextShotDay(plan, shots.at(-1)?.takenAt ?? null, ymdOf(mostRecentBoundaryAtOrBefore(now)));
   const end = now.getTime() + (horizonDays + 1) * 86_400_000;
-  const { nextShotOn: _moved, ...usual } = plan;
+  const { nextShotOn: _moved, nextShotTime: _movedTime, ...usual } = plan;
   const out: number[] = [];
   for (let i = 0; i < 8; i++) {
-    const at = atPlanTime(day, plan.time);
+    // L15b: a moved shot keeps the time he picked for it.
+    const at = atPlanTime(day, i === 0 && plan.nextShotTime && day === plan.nextShotOn ? plan.nextShotTime : plan.time);
     if (at.getTime() >= end) break;
     out.push(at.getTime());
     // The weeks after follow his usual day, as if this one were taken on time.

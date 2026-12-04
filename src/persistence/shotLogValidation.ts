@@ -46,6 +46,7 @@ export const shotPlanSchema = z
     deltaReads: z.boolean().nullable(),
     tableShots: z.number().int().min(2).max(12),
     nextShotOn: ymd.optional(),
+    nextShotTime: clock.optional(),
   })
   .strict();
 
@@ -57,7 +58,8 @@ export const shotLogVoidedSchema = z.object({ commandId: id, rootEventId: id }).
 export const shotLogRestoredSchema = z.object({ commandId: id, voidEventId: id }).strict();
 export const shotSymptomsSetSchema = z.object({ commandId: id, livedDayStart: iso, ratings: z.record(id, ratingSchema) }).strict();
 export const foodNoiseSetSchema = z.object({ commandId: id, livedDayStart: iso, rating: ratingSchema }).strict();
-export const shotPlanSetSchema = z.object({ commandId: id, plan: shotPlanSchema }).strict();
+/** `via: "MOVE"` (L15b): the change came from MOVE THIS WEEK'S SHOT, so History names it "Shot moved". */
+export const shotPlanSetSchema = z.object({ commandId: id, plan: shotPlanSchema, via: z.literal("MOVE").optional() }).strict();
 
 /** What a shot entry form gives: dose, unit, site, time and an optional note. */
 export const shotInputSchema = z.object({ takenAt: iso, dose: doseSchema, unit, siteId: id, note }).strict();

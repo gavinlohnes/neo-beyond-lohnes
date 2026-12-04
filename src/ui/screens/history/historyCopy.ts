@@ -108,7 +108,8 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
     case "FOOD_NOISE_SET":
       return "Food noise rated.";
     case "SHOT_PLAN_SET":
-      return "Shot log settings changed.";
+      // L15b: a change from MOVE THIS WEEK'S SHOT is named as the move.
+      return (event.payload as { via?: unknown } | null)?.via === "MOVE" ? "Shot moved." : "Shot log settings changed.";
     // GRAYSON-FIX-UNDO-001: a removal taken back; the removal stays above it.
     case "LOG_VOID_UNDONE":
       return `${PUT_BACK_NAMES[String(p.voidedType)] ?? "Log"} log put back.`;

@@ -28,6 +28,7 @@ import { isOperatorSavedSchedule, livedDayShiftWindow } from "../engine/schedule
 import { sleepMinutes } from "../domain/health/measuredSeries";
 import { getReasoningKnowledge } from "./learningQueries";
 import { deltaFacts } from "./deltaFacts";
+import { getShotLogDeltaFact } from "./shotLogInsights";
 
 export const CONTEXT_SOURCE_LIMIT = 60;
 export const CONTEXT_TEXT_LIMIT = 20_000;
@@ -135,6 +136,10 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
       await read("Calendar", async () => readCalendarWithDay(), (c) => c.connected ? c.events.map((e) => s("CALENDAR", e.id, JSON.stringify(e), e.title,
         `GOOGLE CALENDAR: "${e.title}" ${e.allDay ? `all day ${e.start}` : `${date(e.start)} → ${date(e.end)}`}. From his last sync${c.lastSyncAt ? ` (${date(c.lastSyncAt)})` : ""}; read-only, may be out of date.`, "Recorded event", { at: e.start })) : []);
     } else coverage.push({ category: "Daily notes and calendar", state: "excluded", count: 0, supplied: 0 });
+    // GRAYSON-SHOT-LOG-001 L15b: the shot log only with both switches on: his setup answer YES and the personal opt-in.
+    // With either off, nothing about shots is read or named here.
+    if (options.includePersonal && options.purpose !== "local") await read("Shot log", () => getShotLogDeltaFact(now),
+      (f) => f ? [s("SHOT_LOG", "shot-log", f.revision, "Shot log", f.text, "Derived from records")] : []);
     // Automatic consumers retain only their already-approved PREP/RECOVERY allowance.
     if (options.purpose === "automatic" && options.includePreparationMemory !== false) await read("Preparation and recovery memory", getMemoryFacts,
       (facts) => facts.filter((f) => f.status === "ACTIVE" && (f.kind.startsWith("PREP_") || f.kind === "RECOVERY")).map((f) => s("MEMORY", f.factId, f.id, f.statement,

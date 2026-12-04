@@ -7,6 +7,7 @@ import { getWeeklySummary, type WeeklySummary } from "../../../application/weekl
 import { describePersonalRecord } from "../../../application/personalRecordQueries";
 import { formatShortDate } from "../../../application/bodyTrendQueries";
 import { formatUsd } from "../body/quitCopy";
+import { dayAfterShotWords } from "../../../domain/body/shotLog";
 import { describeExpenditure, describeGarminBurned } from "./weeklyCopy";
 import { describeBurdenLine, describeFindings, describeWaitingFindings } from "./weeklyCopy";
 import { PersonalBaselines } from "./PersonalBaselines";
@@ -198,6 +199,24 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
               {summary.quit.savedUsd !== undefined && (
                 <p className="meta" style={{ margin: 0 }}>{formatUsd(summary.quit.savedUsd)} saved</p>
               )}
+            </Section>
+          )}
+
+          {/* GRAYSON-SHOT-LOG-001 L15b: only while Shot log is on. Facts from his own logs; no grade. */}
+          {summary.shots && (
+            <Section label="SHOTS">
+              <p className="recommendation-title" style={{ marginBottom: 2 }}>
+                {summary.shots.shots.length
+                  ? summary.shots.shots.map((s) => `${formatShortDate(s.takenAt)} · ${s.dose}`).join("; ")
+                  : "No shot logged this week"}
+              </p>
+              {summary.shots.top.map((r) => (
+                <p key={r.id} className="meta" style={{ margin: 0 }}>
+                  {r.name}: highest {r.highest}, average {r.average}{r.highestDay !== null ? ` · ran highest on ${dayAfterShotWords(r.highestDay)}` : ""}
+                </p>
+              ))}
+              {!summary.shots.top.length && <p className="meta" style={{ margin: 0 }}>No side effects rated this week</p>}
+              {summary.shots.foodNoiseAverage !== null && <p className="meta" style={{ margin: 0 }}>Food noise: average {summary.shots.foodNoiseAverage} of 10</p>}
             </Section>
           )}
 
