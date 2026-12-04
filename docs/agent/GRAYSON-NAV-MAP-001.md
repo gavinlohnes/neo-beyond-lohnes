@@ -38,16 +38,16 @@ Sources: [record sheets](../../src/ui/components/RecordSheets.tsx), [body and fo
 
 | Screen or panel | Current path | Home and proposed path |
 |---|---|---|
-| Today's calories, protein, FITS-NOW and protein heads-up, food-source labels | DATA dashboard/readings or LOG / MEAL (0–2, duplicates; meal advice is conditional) | FUEL (0, same conditions) |
+| Today's calories, protein, FITS-NOW and protein heads-up, food-source labels | Totals on DATA dashboard/readings (0–1). FITS-NOW on LOG / MEAL (2); protein heads-up in LOG / MEAL / More meal tools & corrections (**deep**, 3 including LOG) | FUEL (0, same conditions) |
 | Today's meal diary, time/amount fix, hold removal, Undo | LOG / MEAL / TODAY'S FOOD / meal (**deep**); DATA / History / recorded meal (1–2) | FUEL / Today's meals / meal (2) |
 | MEAL list, NEW MEAL, QUICK ADD, saved portions, WHEN and DAY | LOG / MEAL (2); form or portion then **deep** | FUEL / Meal / New meal, Quick add or named meal (2); day/time controls inside form |
 | MY MEALS, EDIT SAVED MEAL and archive | MORE / Settings / MY MEALS (2); named meal / EDIT SAVED MEAL (**deep**) | FUEL / Saved meals / named meal (2); edit and archive on that record surface |
-| Food lookup, online match detail, barcode scanner, food portion, manual macros, label and spoken previews | LOG / MEAL / named option (**deep**); MORE search / FOOD LOOKUP (2, optional); DATA meal tools duplicates embedded forms | FUEL / Food lookup or Scan barcode (1); result or entry mode (2). Preserve hidden-feature and camera-permission checks |
-| Meal tools and corrections, meal plan and grocery list | LOG / MEAL / More meal tools & corrections or MEAL PLAN (**deep**); MORE search / MEAL PLAN + GROCERY LIST (2) | FUEL / Meal tools or Meal plan + grocery list (1); grocery and planning panels inside (2) |
+| Food lookup, online match detail, barcode scanner, food portion, manual macros, label and spoken previews | LOG / MEAL / named option (**deep**); MORE search / FOOD LOOKUP (2, optional); More meal tools & corrections also embeds the existing forms | FUEL / Food lookup or Scan barcode (1); result or entry mode (2). Preserve hidden-feature and camera-permission checks |
+| Meal tools and corrections, meal plan and grocery list | LOG / MEAL / More meal tools & corrections (**deep**, 3 including LOG); PLAN MY MEALS is inline in MEAL (2 including LOG, then scroll). MORE search / MEAL PLAN + GROCERY LIST (2) opens that same MEAL sheet | FUEL / Meal tools or Meal plan + grocery list (1); grocery and planning panels inside (2) |
 | Water totals, pace, quick/custom amount, recorded water and sources | DATA / Today's readings or LOG / WATER; Custom amount & entries is **deep** via LOG | FUEL / Water (1), then named panel or record picker (2); historical sources still open YOU |
-| Nutrition explanation, WHY THIS TARGET | DATA / meals or nested meal tools (**deep**); full DATA food surface can be opened by relevant focused paths | FUEL / Why this target (1). Settings editor stays in YOU |
+| Nutrition explanation, WHY THIS TARGET | LOG / MEAL / More meal tools & corrections / WHY THIS TARGET (**deep**, 4 including LOG, when a target has parts) | FUEL / Why this target (1). Settings editor stays in YOU |
 | Protein-only form and entries | MORE search / PROTEIN ONLY (2); standalone button is in full DATA render | FUEL / Protein only (1); Entries (2) |
-| Eating window, schedule and settings, review, why and exceptions | DATA / Eating window setup (1, optional); TODAY has contextual lines and review (duplicates) | FUEL / Eating window (1), then schedule, review or why (2) |
+| Eating window, schedule and settings, review, why and exceptions | DATA / EATING WINDOW · OFF/ON (1, setup is visible even when off); TODAY has contextual lines and review when enabled (duplicates) | FUEL / Eating window (1), then schedule, review or why (2) |
 | Historical food day, mark incomplete, add meal to a past day | DATA / Health history / day / ADD A MEAL TO THIS DAY (**deep**); controls tied to selected lived day | YOU owns day browser; FUEL / Food history (1) opens same browser, then choose day (2). Add meal reopens existing FUEL sheet with exact day attached |
 
 ## TRAIN
@@ -57,6 +57,7 @@ Sources: [TRAIN shell and OPTIONS rows](../../src/ui/screens/train/TrainScreen.t
 | Screen or panel | Current path | Home and proposed path |
 |---|---|---|
 | Workout A/B/C, next routine, programme context, readiness, plan, start/resume | TRAIN (0); START/RESUME (1, current state/gates apply) | TRAIN (0–1), red starts |
+| Home workouts, setup and routine review | TRAIN / HOME (1, opens setup if none chosen; starts a configured home workout otherwise); SET UP HOME or CHANGE opens the routine review (2 from the setup path) | TRAIN / Home workouts / Set up home or Change home routines (2). The named panel opens without starting anything. Keep the quick HOME action and existing red Starts |
 | Live workout, current set, timer, rest, warmup/ramp, exercises, progression/substitution, set details, fix, how-to and notes | TRAIN / start or resume (1), then live controls (1–2; exercise list → exercise → HOW TO is **deep**) | TRAIN / resume (1); exercise/set/notes/how-to entry from the session (2). Keep gym and lock-screen surfaces contextual |
 | Finish, recap, review, run match/end, discard/partial confirmation | TRAIN / active workout / named control or completion state (2+; record operation) | TRAIN / Active workout (1), Finish/recap controls (2); preserve confirmation |
 | Routines list, A/B/C or custom editor, custom plan draft, variant and why, planned work, calibration walkthrough | TRAIN / OPTIONS / named row (2); routine editor takes named routine (**deep**) | TRAIN / Routines / named routine (2); Options / Variant and why, Planned work, Draft my 3-day plan, Walk through the first exercise (2 each) |
@@ -86,6 +87,7 @@ Sources: [live DATA mount](../../src/app/App.tsx), [DATA home](../../src/ui/scre
 | Shot-day mover and doctor's page | **Orphan with the full shot section**; L15b components exist | YOU / Shot log / MOVE THIS WEEK’S SHOT or DOCTOR PAGE (2); maintain confirmation, undo and sharing as implemented |
 | Shot settings and alert | MORE / Settings / SHOT LOG (2), switch off initially | YOU / Settings / Shot log settings (2); keep opt-in and alert behavior |
 | Garmin activity and imported sleep history | DATA / Health history / GARMIN (2); Show more or individual evidence follows | YOU / Health history / Garmin (2); preserve the imported-source controls |
+| Workouts over time | DATA / Weight / WORKOUTS OVER TIME (2) | YOU / Health progress / Workouts over time (2), same metric sheet |
 | Recent lived days, accomplishment timeline, your usual, recorded clean days | DATA / Weight or another progress entry / named disclosure (1–2; records conditional) | YOU / Health progress / named panel (2); share links from Weight and Weekly when the same information appears |
 | History event timeline vs health history | MORE / Review / HISTORY (2), DATA / dated source / FULL HISTORY (**deep**). **Duplicate label** for different views | YOU / Review / Record history and YOU / Health history; preserve round-trip to selected source |
 
