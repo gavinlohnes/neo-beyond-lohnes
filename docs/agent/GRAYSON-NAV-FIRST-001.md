@@ -9,9 +9,12 @@
   NAV-001; this brief only changes **when** that part is built and keeps it to placement. DESIGN-002's "No slice
   starts until L6b has merged" and "no Design PR while a 1.1 PR is open" do not apply to D1a; they still hold for
   the rest of D1.
-- **Order:** row D1a in [GRAYSON-BUILD-ORDER.md](GRAYSON-BUILD-ORDER.md): the first build after the Dec 4-5 usage
-  reset, ahead of L15b and ahead of every row not yet started. No other PR open while it is.
-- **Builder:** Claude Code, "Project GRAYSON TRAIN builder" (Gavin may name another).
+- **Order:** row D1a in [GRAYSON-BUILD-ORDER.md](GRAYSON-BUILD-ORDER.md): built now (Dec 4), ahead of L15b and
+  ahead of every row not yet started; L15b comes right after D1a's last slice.
+- **Builder:** Codex, "Audit GRAYSON Launch 1.0 Status" (Gavin, 2026-12-04, 07:52 CT: Codex takes D1a today). Built in
+  slices, one PR each; every slice leaves every screen reachable. Claude Code does not touch navigation files
+  (`src/app/App.tsx`'s bar and tab routing, `ui/screens/more/MoreScreen.tsx`, `ui/systemCatalog.ts`,
+  `ui/screens/body/BodyScreen.tsx`, `DataHome.tsx`) until D1a's last slice merges.
 - **Lane: PROTECTED** (primary tabs, NAV-001). Green CI, a fresh-context reviewer's exact-head PASS, **Gavin merges**.
 - **Starting commit:** latest `origin/master` when D1a starts. Written against `26df4ed` (L15a, #800, merged).
 - **Branch / PR:** pending.
@@ -63,7 +66,8 @@ Gavin.
 | FOOD LOOKUP, MY MEALS, PROTEIN ONLY, MEAL PLAN + GROCERY LIST, FUEL | FUEL | 1 to 2 |
 | Workout, live workout, routines, exercise library, training records | TRAIN | as today (1 to 2) |
 | Weight trend, progress, numbers, history, health history | YOU | 1 to 2 |
-| Shot log section | YOU | 1 |
+| Shot log (section, from L15a #800) | YOU | 1 (a "Shot log" shortcut in VIEWS opens the section) |
+| Log a shot | +LOG | 2 (+LOG, SHOT) |
 | Whole picture, Your rotation | YOU | 1 (VIEWS) |
 | THE CAVE: TONIGHT, ROUTE, BRIEF, VITALS, FILE, LOG, MONTH | YOU | 1 to 2 |
 | Review group: Rotation command, Import health data, Weekly check-in, Review, History, Decision journal, Delta, Patterns, Weekly interview, Search records, Monthly review, After action report, Mirror, Calendar export, Google Calendar | YOU | 2 (group, row) |
@@ -75,8 +79,13 @@ Gavin.
 | Backup & recovery | YOU, bottom | 2 |
 
 ## Gavin's hunted screens
-_Gavin is sending the screens he has had to hunt for. Each one gets a home and a path here before D1a starts; the
-builder adds a path test for each._
+Gavin is sending the screens he has had to hunt for. Each one gets a home and a path here; the builder adds a path
+test for each.
+
+- **Shot log** (Gavin, 2026-12-04: "No idea where to go for the shot log."). Today it is a section partway down
+  DATA, and its switch is in MORE → Settings. Home: **YOU**. YOU → **Shot log** (a VIEWS shortcut, new label for
+  the existing section, 1 tap); the switch at YOU → Settings → **Shot log settings** (2 taps); logging a shot at
+  +LOG → **SHOT** (2 taps). The label reads "Shot log" everywhere it appears.
 
 ## Standing rule (new)
 **Every screen lives under one of the five tabs, TODAY, FUEL, +LOG, TRAIN or YOU, and is reachable in two taps or
