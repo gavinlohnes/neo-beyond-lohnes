@@ -34,7 +34,7 @@ describe("NAV-001 sleep metric", () => {
     await expect.element(sheet.getByText("average a night", { exact: true })).toBeVisible();
     await sheet.getByRole("button", { name: "CLOSE", exact: true }).click();
     await expect.poll(() => document.activeElement === tile.element()).toBe(true);
-    await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
     const dataSleep = screen.getByRole("button", { name: "main sleep history", exact: true }); await dataSleep.click();
     sheet = sheetOf(screen);
     await expect.element(sheet.getByRole("button", { name: "Week", exact: true })).toHaveAttribute("aria-pressed", "true");

@@ -31,7 +31,7 @@ async function seed({ sleepFirst }: { sleepFirst: boolean }) {
 }
 async function openWeight() {
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "MORE", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await (await commandResult(screen, "REVIEW")).click();
   await openDetailedReviews(screen);
   await screen.getByText("Is my weight going down?", { exact: true }).click();

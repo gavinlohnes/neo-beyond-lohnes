@@ -19,7 +19,7 @@ describe("DATA-HOME-001", () => {
     await startDay();
     const before = await db.events.count();
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
     const nav = screen.getByRole("navigation", { name: "DATA shortcuts" });
     for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "History"]) {

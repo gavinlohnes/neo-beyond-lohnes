@@ -16,7 +16,7 @@ beforeEach(async () => { await page.viewport(360, 800); vi.useFakeTimers({ toFak
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 
 const openData = async (screen: Awaited<ReturnType<typeof render>>) => {
-  await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
 };
 

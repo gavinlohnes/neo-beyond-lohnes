@@ -34,15 +34,15 @@ async function seed(withProtein = true) {
 }
 async function openData() {
   const screen = await render(<App />);
-  await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
-  await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
+  await screen.getByRole("navigation").getByRole("button", { name: "FUEL", exact: true }).click();
+  await expect.element(screen.getByRole("region", { name: "Nutrition today" })).toBeVisible();
   await expect.poll(() => card()?.textContent ?? "").toMatch(/Eaten640 kcal/);
   return screen;
 }
 const proteinButton = () => card()?.querySelector<HTMLButtonElement>("button.bf-meter") ?? null;
 async function backToData() {
-  await expect.poll(() => [...document.querySelectorAll<HTMLButtonElement>("button")].some((b) => b.textContent === "BACK TO DATA" && visible(b))).toBe(true);
-  [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "BACK TO DATA" && visible(b))!.click();
+  await expect.poll(() => [...document.querySelectorAll<HTMLButtonElement>("button")].some((b) => b.textContent === "BACK TO FUEL" && visible(b))).toBe(true);
+  [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "BACK TO FUEL" && visible(b))!.click();
   await expect.poll(() => visible(card())).toBe(true);
 }
 

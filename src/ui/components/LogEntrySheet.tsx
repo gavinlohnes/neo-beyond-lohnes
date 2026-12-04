@@ -29,15 +29,19 @@ function describeAmount(e: DayLogEntry): string {
 const FIELDS = { MEAL: [["calories", "Calories (kcal)"], ["proteinG", "Protein (g)"], ["carbsG", "Carbs (g)"], ["fatG", "Fat (g)"]], WATER: [["oz", "Water (oz)"]], PROTEIN: [["grams", "Protein (g)"]] } as const;
 type Field = (typeof FIELDS)[keyof typeof FIELDS][number][0];
 
-export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, returnFocusTo }: {
+export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, holdRemove = pastDay, onBusyChange, returnFocusTo }: {
   target: LogEntryTarget | null; onClose: () => void; onChanged: () => void | Promise<void>;
-  pastDay?: boolean; returnFocusTo?: () => HTMLElement | null;
+  pastDay?: boolean; holdRemove?: boolean; onBusyChange?: ((busy: boolean) => void) | undefined; returnFocusTo?: () => HTMLElement | null;
 }) {
   const [entry, setEntry] = useState<DayLogEntry | null | "MISSING" | "ERROR">(null);
   const [mode, setMode] = useState<"VIEW" | "AMOUNT" | "REMOVED">("VIEW");
   const [undo, setUndo] = useUndoWindow<{ kind: "REMOVED" } | { kind: "FIXED"; before: Record<string, number>; afterHead?: string | undefined } | { kind: "TIME"; before: string; after: string }>(FIX_UNDO_MS);
   const [values, setValues] = useState<Partial<Record<Field, string>>>({});
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
+  function setBusy(next: boolean) {
+    onBusyChange?.(next);
+    setBusyState(next);
+  }
   // The REMOVE button leaves with the entry, so keyboard focus moves to UNDO rather than falling to the page.
   const undoRef = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -140,18 +144,20 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, ret
   const undoButton = undo ? <button ref={undoRef} type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={() => void undoLast()}
     aria-label={undo.kind === "REMOVED" ? "Undo the removal" : undo.kind === "TIME" ? "Undo the time change" : "Undo the amount fix"}>UNDO</button> : null;
 
-  return <LogSheet open={target !== null} title={e ? e.name.toUpperCase() : "ENTRY"} onClose={onClose} {...(pastDay ? { canClose: () => !busy && !timeBusy } : {})} {...(returnFocusTo ? { returnFocusTo } : {})}>
+  return <LogSheet open={target !== null} title={e ? e.name.toUpperCase() : "ENTRY"} onClose={onClose} {...(pastDay || onBusyChange ? { canClose: () => !busy && !timeBusy } : {})} {...(returnFocusTo ? { returnFocusTo } : {})}>
     {target === null ? null : entry === null ? <p role="status" className="meta">Reading…</p>
       : entry === "ERROR" ? <p role="alert" className="meta">Couldn't read this entry. Your records are unchanged.</p>
       : mode === "REMOVED" ? <div className="log-entry"><p role="status">Removed. It stays in HISTORY as removed.</p>
-        <div className="log-entry__actions">{undo?.kind === "REMOVED" && undoButton}<button type="button" className="btn-secondary" onClick={onClose}>DONE</button></div>
+        <div className="log-entry__actions">{undo?.kind === "REMOVED" && undoButton}<button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>DONE</button></div>
         {error && <p role="alert" className="meta meta--error">{error}</p>}</div>
       : entry === "MISSING" ? <p role="status" className="meta">This entry was removed or can't be found.</p>
       : <div className="log-entry" data-log-entry={entry.kind}>
         {pastDay && <p className="meta">{new Date(entry.dayStartedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · Recorded day</p>}
         <p className="log-entry__amount">{describeAmount(entry)}</p>
         <p className="meta">Logged at {timeUnavailable ? new Date(entry.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : <LogTimeEditor dayId={entry.beyondDayId} dayStartedAt={entry.dayStartedAt} rootEventId={entry.rootEventId} at={entry.at} label={entry.name}
-          {...(pastDay ? { retime: retimePast, dayCreatedAt: target.dayCreatedAt, primarySave: true, disabled: busy || mode === "AMOUNT" } : {})}
+          {...(pastDay ? { retime: retimePast, dayCreatedAt: target.dayCreatedAt, primarySave: true } : {})}
+          disabled={(pastDay || !!onBusyChange) && (busy || mode === "AMOUNT")}
+          onBusyChange={onBusyChange ? (next) => { onBusyChange(next); setTimeBusy(next); } : undefined}
           onSaved={() => !pastDay ? changed("Time changed. The original stays in HISTORY.") : undefined} />}
           {timeUnavailable && <span> · This time is outside its recorded day, so it can't be changed with Undo.</span>}</p>
         {mode === "AMOUNT" ? <div className="log-entry__amounts" role="group" aria-label="Correct the amount">
@@ -164,7 +170,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, ret
           </div>
         </div> : <div className="log-entry__actions">
           <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startAmount}>EDIT AMOUNT</button>
-          {pastDay ? <HoldButton className="btn-secondary" disabled={busy || timeBusy} hint="Hold to remove this entry."
+          {holdRemove ? <HoldButton className="btn-secondary" disabled={busy || timeBusy} hint="Hold to remove this entry."
             onConfirm={() => { setSaved(null); void remove(); }}>REMOVE</HoldButton>
             : <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setSaved(null); void remove(); }}>REMOVE</button>}
         </div>}

@@ -110,7 +110,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     await seedLivedMonth();
     await page.viewport(360, 800);
     const screen = await render(<App />); await todaySettled();
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "Open steps history" })).toBeVisible();
     await screen.getByRole("button", { name: "Open steps history" }).click();
     await expect.element(sheet("STEPS")).toBeVisible();
@@ -137,7 +137,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     await screen.getByRole("button", { name: /^Steps / }).click();
     await expect.element(sheet("STEPS")).toBeVisible();
     await sheet("STEPS").getByRole("button", { name: "CLOSE" }).click();
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("navigation").getByRole("button", { name: "FUEL", exact: true }).click();
     await screen.getByRole("button", { name: "Open water history" }).click();
     await expect.element(sheet("HYDRATION")).toBeVisible();
   });
@@ -191,7 +191,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     await expect.element(sheet("RESTING HEART RATE").getByRole("button", { name: "ASK ALFRED", exact: true })).toBeVisible();
     if (SHOTS) { await settle(); await page.screenshot({ path: `${SHOTS}/metric-resting-1y.png`, element: document.querySelector("dialog[open]") as HTMLElement }); }
     await sheet("RESTING HEART RATE").getByRole("button", { name: "CLOSE" }).click();
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("button", { name: "Open resting heart rate history" }).click();
     await expect.element(sheet("RESTING HEART RATE")).toBeVisible();
   });

@@ -35,7 +35,7 @@ for (const width of [320, 360, 412]) it(`shows the SYSTEMS line and opens the re
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   for (const animation of document.getAnimations()) animation.finish();
   expect((await axe.run(document.body, { rules: { region: { enabled: false } } })).violations).toEqual([]);
-  await screen.getByRole("button", { name: "BACK TO MORE", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await expect.poll(() => document.activeElement?.getAttribute("aria-label") ?? "").toMatch(/^SYSTEMS /);
   expect(await db.events.toArray()).toEqual(before);
 });
@@ -44,12 +44,12 @@ it("a vital opens DATA's cave on it (CAVE-DATA D1), and its full history is one 
   clock();
   const day = await startDay(); await setWorkContext(day.id, "OFF", "MANUAL"); await logWater(day.id, 8);
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "MORE", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("systems");
   await screen.getByRole("button", { name: /^SYSTEMS / }).click();
   const water = screen.getByRole("button", { name: "Water: 8 oz. Open in the cave" });
   await water.click();
-  await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   await expect.element(screen.getByRole("heading", { name: "THE CAVE // VITALS", exact: true })).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "WATER", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => document.activeElement?.getAttribute("data-cave-tab")).toBe("vitals");
@@ -87,6 +87,7 @@ it("explains NO READ and missing readings plainly", async () => {
   await (await commandResult(screen, "SYSTEMS")).click();
   await expect.element(screen.getByText("NOT CHECKED IN", { exact: true })).toBeVisible();
   await expect.element(screen.getByText("Log sleep or check in.", { exact: true })).toBeVisible();
-  await expect.element(screen.getByText("Not logged", { exact: true }).first()).toBeVisible();
+  const body = screen.getByRole("region", { name: "BODY", exact: true });
+  await expect.element(body.getByText("Not logged", { exact: true }).first()).toBeVisible();
   await expect.element(screen.getByText("None yet", { exact: true })).toBeVisible();
 });

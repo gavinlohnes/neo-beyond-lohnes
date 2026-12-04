@@ -30,7 +30,7 @@ beforeEach(async () => {
 afterEach(async () => { await cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); window.scrollTo({ top: 0, left: 0, behavior: "instant" }); });
 
 async function expectDailyRecord(screen: Screen) {
-  await expect.element(screen.getByRole("heading", { name: "DATA", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "WEIGHT HISTORY", exact: true })).toBeVisible();
   expect(screen.getByRole("button", { name: "CLOSE" }).elements()).toHaveLength(0);
   expect(screen.getByRole("heading", { name: "DATA // WATER" }).elements()).toHaveLength(0);
@@ -38,8 +38,8 @@ async function expectDailyRecord(screen: Screen) {
 }
 
 async function tapBody(screen: Screen) {
-  await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
-  await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toHaveAttribute("aria-current", "page");
+  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
+  await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
 }
 
 describe("BODY primary navigation after a TODAY shortcut", () => {
@@ -98,8 +98,8 @@ describe("BODY primary navigation after a TODAY shortcut", () => {
     await openMealInBody(screen);
     await screen.getByRole("textbox", { name: "New meal name" }).fill("Draft");
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "MORE", exact: true })).toHaveAttribute("aria-current", "page");
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
     await tapBody(screen);
     await expectDailyRecord(screen);
 

@@ -24,7 +24,7 @@ for (const width of [320, 390]) it(`opens a vital in the cave, switches vitals a
 
   await expect.element(screen.getByRole("heading", { name: "THE CAVE // VITALS", exact: true })).toBeVisible();
   // CAVE-DATA D1: the cave lives in DATA; focus lands on the view that was asked for.
-  await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   await expect.poll(() => document.activeElement?.getAttribute("data-cave-tab")).toBe("vitals");
   await expect.poll(() => document.querySelector(".cave__value")?.textContent).toBe("5:10h");
   // A fresh install has no history yet: the cave says it is still learning instead of inventing a range.
@@ -63,7 +63,7 @@ for (const width of [320, 390]) it(`CAVE-DATA D2: each vital carries its own pag
   const day = await startDay(); await logWater(day.id, 16); await logSleep(day.id, 400, "PRIMARY");
   const before = await db.events.toArray();
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByRole("button", { name: "VITALS", exact: true }).click();
   const cave = screen.getByRole("region", { name: "THE CAVE // VITALS" });
   // Sleep: the Day / Week / Month / Year page, the same one TODAY's sleep sheet shows.

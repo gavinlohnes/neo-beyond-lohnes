@@ -27,7 +27,7 @@ for (const width of [320, 390]) it(`shows the next points and opens the full rou
   // the full route is in the cave.
   await expect.element(screen.getByRole("button", { name: /^Comms:/ })).toBeVisible();
   expect(screen.getByRole("button", { name: /^Route, next:/ }).elements()).toHaveLength(0);
-  await screen.getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await expect.poll(() => document.querySelector<HTMLButtonElement>('[data-cave-tab="route"]')).not.toBeNull();
   document.querySelector<HTMLButtonElement>('[data-cave-tab="route"]')!.click();
   document.querySelector<HTMLButtonElement>('[data-cave-tab="route"]')!.focus();

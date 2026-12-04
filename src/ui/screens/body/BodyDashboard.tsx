@@ -29,6 +29,7 @@ export type DashMetric = "water" | "sleep" | "weight" | "nutrition" | "protein";
 export type DashLog = "log" | "meal" | "weight" | "sleep" | "urge" | "water";
 
 export interface BodyDashboardProps {
+  section?: "health" | "nutrition" | "water";
   day: BeyondDay | null;
   now: Date;
   water: { totalOz: number; entries: readonly HydrationEntry[] };
@@ -126,16 +127,20 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const log = (target: DashLog, label: string) => (p.onLog ? { label, onClick: () => p.onLog!(target), disabled: p.busy } : undefined);
   const dateLabel = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase();
 
+  const health = !p.section || p.section === "health";
+  const water = !p.section || p.section === "water";
+  const nutrition = !p.section || p.section === "nutrition";
+  const titleId = health ? "bd-title" : `bd-title-${p.section}`;
   return (
-    <section className="bf bd" aria-labelledby="bd-title">
-      <h2 id="bd-title" className="visually-hidden">Your numbers</h2>
+    <section className="bf bd" aria-labelledby={titleId}>
+      <h2 id={titleId} className="visually-hidden">{health ? "Your numbers" : water ? "Water today" : "Nutrition today"}</h2>
       {/* The app header already says DATA; this command bar carries what it doesn't: BODY, the lived day, LOG. */}
-      <CommandBar eyebrow="BODY // HEALTH"
+      {health && <CommandBar eyebrow="YOU // HEALTH"
         context={<p className="bf-bar__day" data-dash-day><span className="bf-bar__date">{dateLabel}</span><span className="bf-bar__ctx"><Moon size={14} aria-hidden="true" />{context}{contextBasis === "schedule" ? <em> · schedule</em> : null}</span></p>}
-        action={p.onLog ? { text: "LOG", label: "Log a record", disabled: p.busy, onClick: () => p.onLog!("log") } : undefined} />
+        action={p.onLog ? { text: "LOG", label: "Log a record", disabled: p.busy, onClick: () => p.onLog!("log") } : undefined} />}
 
-      <div className="bd-grid">
-        <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide source={<Source>LOGGED</Source>} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
+      <div className={p.section === "nutrition" ? "bd-grid bd-grid--single" : "bd-grid"}>
+        {water && <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide source={<Source>LOGGED</Source>} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
           <div className="bd-split">
             <div className="bd-split__num">
               <p className="bf-value bf-value--xl">{p.water.totalOz > 0 ? <>{fmt(p.water.totalOz)}<small> oz</small></> : <span className="bf-none">Not logged</span>}</p>
@@ -148,9 +153,9 @@ export function BodyDashboard(p: BodyDashboardProps) {
           </div>
           {p.waterConfirmation ? <p className="bd-confirm" role="status">{p.waterConfirmation}{p.onUndoWater && <button type="button" disabled={p.busy} onClick={p.onUndoWater}>UNDO</button>}</p>
             : lastWater && <p className="bf-meta">Last {clockOf(lastWater.at)} · +{fmt(lastWater.effectiveAmountOz)} oz</p>}
-        </Card>
+        </Card>}
 
-        <Card id="sleep" primary icon={<Moon size={18} />} label="SLEEP" wide source={sleepFromGarmin ? garminSource : p.sleep ? <Source>LOGGED</Source> : null}
+        {health && <><Card id="sleep" primary icon={<Moon size={18} />} label="SLEEP" wide source={sleepFromGarmin ? garminSource : p.sleep ? <Source>LOGGED</Source> : null}
           action={log("sleep", "Log sleep")} onOpen={() => p.onOpen("sleep")} openLabel="Open sleep history">
           {sleepFromGarmin && night ? <>
             <div className="bd-split bd-split--sleep">
@@ -177,7 +182,8 @@ export function BodyDashboard(p: BodyDashboardProps) {
           <p className="bf-meta">{latestWeight ? new Date(latestWeight.recordedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Weigh in to start a trend"}{p.weight.goalLbs ? ` · goal ${p.weight.goalLbs} lb` : ""}</p>
         </Card>
 
-        <Card id="nutrition" icon={<Utensils size={18} />} label="NUTRITION" source={p.nutrition.mealsLogged || p.nutrition.proteinG ? <Source>LOGGED</Source> : null} action={log("meal", "Log food")} onOpen={() => p.onOpen("nutrition")} openLabel="Open nutrition history">
+        </>}
+        {nutrition && <Card id="nutrition" icon={<Utensils size={18} />} label="NUTRITION" source={p.nutrition.mealsLogged || p.nutrition.proteinG ? <Source>LOGGED</Source> : null} action={log("meal", "Log food")} onOpen={() => p.onOpen("nutrition")} openLabel="Open nutrition history">
           {/* Review of #512: no bare zero (DENSITY-001). Calories need a logged meal; protein needs a protein record. */}
           {p.nutrition.mealsLogged > 0 || p.nutrition.proteinG > 0 ? <>
             {p.nutrition.mealsLogged > 0 ? <Meter label="Eaten" value={p.nutrition.calories} of={p.nutrition.dayCalorieTargetKcal} unit="kcal" /> : <p className="bf-meta">No meals logged</p>}
@@ -186,7 +192,8 @@ export function BodyDashboard(p: BodyDashboardProps) {
           {burned !== null && <p className="bf-meta bf-meta--garmin" data-dash-burned>Burned (Garmin estimate) {fmt(burned)} kcal</p>}
         </Card>
 
-        <Card id="steps" icon={<Footprints size={18} />} label="STEPS" source={steps !== null ? garminSource : null} onOpen={m?.any ? () => setDetailOpen("steps") : undefined} openLabel="Open steps history">
+        }
+        {health && <><Card id="steps" icon={<Footprints size={18} />} label="STEPS" source={steps !== null ? garminSource : null} onOpen={m?.any ? () => setDetailOpen("steps") : undefined} openLabel="Open steps history">
           <p className="bf-value">{steps !== null ? fmt(steps) : <span className="bf-none">Not measured</span>}</p>
           {steps !== null && m!.stepsToday.length > 1 && <Spark values={m!.stepsToday.map((s) => s.total)} tone="garmin" area />}
           <p className="bf-meta">{usualSteps !== null ? `Usual ${m!.usual.steps.dayKind === "WORK" ? "work day" : "day off"} ${fmt(usualSteps)}` : steps !== null ? "So far this lived day" : "From your watch, when synced"}</p>
@@ -209,7 +216,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
             {p.onOpenHabits && <button type="button" className="bd-link" onClick={p.onOpenHabits}>HABITS <ChevronRight size={16} aria-hidden="true" /></button>}
             {p.onLog && <button type="button" className="bd-link" disabled={p.busy} onClick={() => p.onLog!("urge")}>QUIT TRACKER <ChevronRight size={16} aria-hidden="true" /></button>}
           </div>
-        </Card>
+        </Card></>}
       </div>
       <MetricDetailSheet open={detailOpen !== null} metric={detailOpen ?? "water"} onClose={() => setDetailOpen(null)} refreshKey={p.refreshKey}
         onRecords={detailOpen === "water" || detailOpen === "weight" ? () => p.onOpen(detailOpen) : undefined}

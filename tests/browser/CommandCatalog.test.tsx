@@ -35,7 +35,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); window.sc
 
 const searchbox = (screen: Screen) => screen.getByRole("searchbox", { name: "Find a screen or action" });
 async function openCommand(screen: Screen) {
-  const tab = screen.getByRole("button", { name: "MORE", exact: true });
+  const tab = screen.getByRole("button", { name: "YOU", exact: true });
   await tab.click();
   if (searchbox(screen).elements().length === 0) await tab.click();
   await expect.element(searchbox(screen)).toBeVisible();
@@ -74,13 +74,16 @@ describe("COMMAND catalog", () => {
       const destination = entry.destination;
       if (destination.kind === "tools" || destination.kind === "daily") {
         await expect.element(screen.getByRole("heading", { name: destination.kind === "daily" && destination.tool === "CAPTURE" ? "CAPTURE" : destination.kind === "daily" && destination.tool === "SHIFT_HANDOFF" ? "SHIFT HANDOFF NOTES" : "DAILY CONTROLS", exact: true })).toBeVisible();
-        await expect.element(screen.getByRole("button", { name: "BACK TO MORE", exact: true })).toBeVisible();
+        await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
+      } else if (destination.kind === "more" && destination.view === "EXERCISE_LIBRARY") {
+        await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
+        await expect.element(screen.getByRole("region", { name: "Exercise library" })).toBeVisible();
       } else if (destination.kind === "more") {
         await expect.element(screen.getByRole("heading", { name: commandHeadings[destination.view as keyof typeof commandHeadings], exact: true })).toBeVisible();
         // Inside COMMAND, a destination opens with focus on its way back, like every index row.
-        await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO MORE");
-        await screen.getByRole("button", { name: "BACK TO MORE", exact: true }).click();
-        await expect.element(screen.getByRole("heading", { name: "MORE", exact: true })).toBeVisible();
+        await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO YOU");
+        await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
+        await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
         // Back returns to the result that was used, with the query kept.
         await expect.element(searchbox(screen)).toHaveValue(entry.label.toLowerCase());
         await expect.poll(() => document.activeElement?.textContent ?? "").toContain(entry.label);
@@ -92,7 +95,8 @@ describe("COMMAND catalog", () => {
       } else if (destination.kind === "body" || destination.kind === "record" || destination.kind === "capture") {
         const title = destination.kind === "capture" ? "NOTE" : destination.kind === "record" ? destination.target === "protein" ? "PROTEIN ONLY" : "MY MEALS" : { water: "WATER", meal: "MEAL", foodLookup: "FOOD LOOKUP", sleep: "SLEEP", weight: "BODYWEIGHT", urge: "URGE" }[destination.focus];
         await expect.element(screen.getByRole("dialog", { name: title, exact: true })).toBeVisible();
-        await expect.element(screen.getByRole("button", { name: "MORE", exact: true })).toHaveAttribute("aria-current", "page");
+        const home = destination.kind === "record" || destination.kind === "body" && ["water", "meal", "foodLookup"].includes(destination.focus) ? "FUEL" : "YOU";
+        await expect.element(screen.getByRole("button", { name: home, exact: true })).toHaveAttribute("aria-current", "page");
       } else if (destination.kind === "drive") {
         // DRIVE-HOME-001: the hands-free screen opens; DONE closes it and nothing was written.
         await expect.element(screen.getByRole("dialog", { name: "Drive home" })).toBeVisible();
@@ -108,14 +112,14 @@ describe("COMMAND catalog", () => {
         await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
         await expect.element(screen.getByRole("heading", { name: "Routines", exact: true })).toHaveFocus();
       } else {
-        const tab = destination.kind === "workspace" ? destination.tab === "BODY" ? "DATA" : destination.tab : "TRAIN";
+        const tab = destination.kind === "workspace" ? destination.tab === "BODY" ? "YOU" : destination.tab : "TRAIN";
         await expect.element(screen.getByRole("button", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
         await expect.poll(() => document.activeElement?.tagName).toBe("H1");
       }
       expect(await db.events.count()).toBe(eventCount);
       expect(await db.workoutSessions.count()).toBe(0);
       expect(await db.savedMeals.count()).toBe(0);
-      for (const tab of ["TODAY", "TRAIN", "DATA", "MORE"]) await expect.element(screen.getByRole("button", { name: tab, exact: true })).toBeVisible();
+      for (const tab of ["TODAY", "FUEL", "TRAIN", "YOU"]) await expect.element(screen.getByRole("button", { name: tab, exact: true })).toBeVisible();
     });
   }
 
@@ -129,7 +133,13 @@ describe("COMMAND catalog", () => {
     // MORE-LIBRARY-001 deliberately makes the newly added outside-app jobs browsable. Keep the
     // complete library bounded overall and each job group short enough to scan; one-tap primary
     // actions remain search-only.
-    const browsed = SYSTEM_CAPABILITIES.filter((entry) => !("browse" in entry) && !("hiddenFeature" in entry));
+    const outsideYou = ["WORKOUT", "EXERCISE LIBRARY", "ROUTINES · WORKOUTS", "MY MEALS", "FUEL"];
+    const browsed = SYSTEM_CAPABILITIES.filter((entry) => !("browse" in entry) && !("hiddenFeature" in entry) && !outsideYou.includes(entry.label));
+    for (const label of outsideYou) {
+      const entry = SYSTEM_CAPABILITIES.find((item) => item.label === label)!;
+      expect(screen.getByRole("button", { name: `${entry.label} ${entry.description}`, exact: true }).elements()).toHaveLength(0);
+      expect(findCapabilities(label)).toContain(entry);
+    }
     expect(browsed.length).toBeLessThanOrEqual(40);
     for (const group of CAPABILITY_GROUPS) expect(browsed.filter((entry) => entry.group === group).length).toBeLessThanOrEqual(10);
     for (const entry of browsed) await expect.element(screen.getByRole("button", { name: `${entry.label} ${entry.description}`, exact: true })).toBeVisible();
@@ -177,11 +187,11 @@ describe("COMMAND catalog", () => {
     await screen.getByRole("button", { name: "NEW MEAL", exact: true }).click();
     await screen.getByRole("textbox", { name: "New meal name" }).fill("Unfinished dinner");
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "MORE", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
     const confirm = vi.spyOn(window, "confirm");
     await launch(screen, "HISTORY");
     await expect.element(screen.getByRole("heading", { name: "MORE // HISTORY", exact: true })).toBeVisible();
-    await screen.getByRole("button", { name: "BACK TO MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
     await launch(screen, "MEAL"); await screen.getByRole("button", { name: "NEW MEAL", exact: true }).click();
     await expect.element(screen.getByRole("textbox", { name: "New meal name" })).toHaveValue("Unfinished dinner");
     expect(confirm).not.toHaveBeenCalled();
@@ -196,6 +206,7 @@ describe("COMMAND catalog", () => {
     const restoredRead = db.savedMeals.toArray.bind(db.savedMeals); let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
     vi.spyOn(db.savedMeals, "toArray").mockImplementation(() => Dexie.Promise.resolve(gate).then(restoredRead));
+    await openCommand(screen);
     await launch(screen, "MEAL");
     const close = screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true });
     try { await expect.element(close).toBeVisible(); close.element().focus(); }

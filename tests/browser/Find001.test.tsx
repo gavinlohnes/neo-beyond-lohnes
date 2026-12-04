@@ -29,7 +29,7 @@ describe("FIND-001", () => {
   it("the top-bar search icon opens SEARCH from TODAY, TRAIN, BODY and MORE", async () => {
     await startDay();
     const screen = await render(<App />);
-    for (const tab of ["TODAY", "TRAIN", "DATA", "MORE"]) {
+    for (const tab of ["TODAY", "FUEL", "TRAIN", "YOU"]) {
       await screen.getByRole("button", { name: tab, exact: true }).click();
       await screen.getByRole("button", { name: "Search everything" }).click();
       await expect.element(screen.getByText("MORE // SEARCH")).toBeVisible();

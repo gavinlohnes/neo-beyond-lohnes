@@ -224,7 +224,7 @@ interface CompletionSummary {
  * made: the full session (STANDARD) or the short one (REDUCED). TRAIN's own flow,
  * including the RED override, still governs the start.
  */
-export type TrainDestination = "HISTORY" | "RECORDS" | "RECOVERY" | "WORKOUT" | "WORKOUT_STANDARD" | "WORKOUT_REDUCED"
+export type TrainDestination = "LIBRARY" | "HISTORY" | "RECORDS" | "RECOVERY" | "WORKOUT" | "WORKOUT_STANDARD" | "WORKOUT_REDUCED"
   /**
    * GRAYSON-ONE-OFF-001: TODAY's START and START EMPTY. TRAIN starts the workout through its own START path (the RED
    * override question, the in-flight guard, an open session resumed rather than doubled), then shows it live.
@@ -514,6 +514,7 @@ export function TrainScreen({
     }
     // GRAYSON-ONE-OFF-001: START from TODAY, from a fresh read (review of #734).
     if (destination === "START_PLANNED" || destination === "START_PLANNED_REDUCED" || destination === "START_EMPTY") void startFromToday(destination);
+    if (destination === "LIBRARY") { setWeekOpen(false); setRoutinesOpen(null); setLibraryOpen(true); }
     if (destination === "ROUTINES") { setWeekOpen(false); setLibraryOpen(false); setRoutinesOpen({ templateId: null }); }
     requestAnimationFrame(() => {
       if (session && session.sessionType !== "RECOVERY" && destination === "WORKOUT" && exerciseHeadingRef.current) {
