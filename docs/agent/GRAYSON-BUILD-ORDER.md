@@ -12,13 +12,14 @@
 ## Navigation first (Gavin, 2026-12-04: "Move nav to the front")
 
 Gavin, 07:45 CT: "this app is so unorganized and all over the place it's hard for me to know where to go." **Row D1a
-is the first build after the Dec 4-5 usage reset**, ahead of L15b and ahead of every row not yet started; this
+is being built now by Codex, in slices** (Gavin, 07:52 CT), ahead of L15b and ahead of every row not yet started;
+L15b comes right after D1a. **Claude Code does not touch navigation files until D1a's last slice merges;** this
 section wins over the order below for D1a only. The rest of D1 stays where it is. From now on every new screen lives
 under one of the five tabs (TODAY, FUEL, +LOG, TRAIN, YOU), and every brief names its tab and tap path.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
-| D1a | Five tabs TODAY · FUEL · +LOG · TRAIN · YOU: food moves to FUEL, DATA and MORE fold into YOU with settings and backup at the bottom, every screen in two taps from its home tab; placement only | [GRAYSON-NAV-FIRST-001](GRAYSON-NAV-FIRST-001.md) (DESIGN-002 slice D's navigation part, pulled forward) | Claude Code ("Project GRAYSON TRAIN builder") | L15a merged (#800); no other PR open | PROTECTED |
+| D1a | Five tabs TODAY · FUEL · +LOG · TRAIN · YOU: food moves to FUEL, DATA and MORE fold into YOU with settings and backup at the bottom, every screen in two taps from its home tab; placement only | [GRAYSON-NAV-FIRST-001](GRAYSON-NAV-FIRST-001.md) (DESIGN-002 slice D's navigation part, pulled forward) | Codex ("Audit GRAYSON Launch 1.0 Status"), now, one PR per slice | L15a merged (#800); L15b waits on D1a's last slice | PROTECTED |
 
 ## Launch 1.1, after 1.0 (Gavin, 2026-11-27)
 
