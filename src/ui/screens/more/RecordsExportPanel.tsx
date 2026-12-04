@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { EXPORT_AREAS, exportFileName, getRecordsExport, toCsv, type ExportArea, type RecordsExport } from "../../../application/recordsExport";
+import { exportAreas, exportFileName, getRecordsExport, toCsv, type ExportArea, type RecordsExport } from "../../../application/recordsExport";
 import { deliverCalendar } from "../weekly/CalendarExportPanel";
+import { getShotPlan } from "../../../application/shotLogQueries";
 import "./recordsExport.css";
 
 /**
@@ -14,6 +15,9 @@ export function RecordsExportPanel() {
   const [data, setData] = useState<RecordsExport | null | "ERROR">(null);
   const [receipt, setReceipt] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [shotLogOn, setShotLogOn] = useState(false);
+  useEffect(() => { let live = true; void getShotPlan().then((p) => { if (live) setShotLogOn(p.on); }, () => {}); return () => { live = false; }; }, []);
+  const areas = exportAreas(shotLogOn);
   useEffect(() => {
     let live = true;
     setData(null); setReceipt(null);
@@ -35,14 +39,14 @@ export function RecordsExportPanel() {
     <h3 id="records-export-title" className="tool-label">EXPORT RECORDS (CSV)</h3>
     <p className="card-body">A readable copy of one area, for a spreadsheet. Corrected values; a missing value is an empty cell. Not a backup.</p>
     <div className="records-export__areas" role="group" aria-label="Area to export">
-      {EXPORT_AREAS.map(([id, label]) => <button key={id} type="button" className={`chip${area === id ? " chip--selected" : ""}`} aria-pressed={area === id} disabled={busy} onClick={() => setArea(id)}>{label}</button>)}
+      {areas.map(([id, label]) => <button key={id} type="button" className={`chip${area === id ? " chip--selected" : ""}`} aria-pressed={area === id} disabled={busy} onClick={() => setArea(id)}>{label}</button>)}
     </div>
     {data === null ? <p className="meta" role="status">Reading…</p>
       : data === "ERROR" ? <p className="meta" role="alert">Your records couldn't be read. Nothing was exported.</p>
       : data.rows.length === 0 ? <p className="meta" data-export-preview>Nothing to export yet.</p>
       : <>
         <p className="meta" data-export-preview>{rowsOf(data.rows.length)} · {data.from} to {data.to}</p>
-        <button type="button" className="btn-secondary" disabled={busy} onClick={() => void exportNow(data)}>EXPORT {EXPORT_AREAS.find(([id]) => id === area)![1].toUpperCase()}</button>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => void exportNow(data)}>EXPORT {areas.find(([id]) => id === area)![1].toUpperCase()}</button>
       </>}
     {receipt && <p className="meta" role="status" data-export-receipt>{receipt}</p>}
   </section>;

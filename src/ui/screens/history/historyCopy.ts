@@ -94,6 +94,21 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
         : "Standards test recorded.";
     case "STANDARD_TEST_VOIDED":
       return "Standards test result removed.";
+    // GRAYSON-SHOT-LOG-001 L15a: the shot log's events, named plainly (they belong to no lived day's list today).
+    case "SHOT_LOGGED":
+      return "Shot logged.";
+    case "SHOT_LOG_CORRECTED":
+      return "Shot fixed.";
+    case "SHOT_LOG_VOIDED":
+      return "Shot removed.";
+    case "SHOT_LOG_RESTORED":
+      return "Shot put back.";
+    case "SHOT_SYMPTOMS_SET":
+      return "Side effects rated.";
+    case "FOOD_NOISE_SET":
+      return "Food noise rated.";
+    case "SHOT_PLAN_SET":
+      return "Shot log settings changed.";
     // GRAYSON-FIX-UNDO-001: a removal taken back; the removal stays above it.
     case "LOG_VOID_UNDONE":
       return `${PUT_BACK_NAMES[String(p.voidedType)] ?? "Log"} log put back.`;

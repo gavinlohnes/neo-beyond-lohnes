@@ -36,6 +36,7 @@ import { useSessionDraft } from "../sessionDrafts";
 import { HoldButton } from "./HoldButton";
 import { describeError } from "../errorMessage";
 import { CcIcon } from "../cc/ccIcons";
+import { ShotLogSheetBody, useShotLog } from "../screens/body/ShotLog";
 
 type Receipt = { message: string; undo: () => Promise<unknown>; warning?: string; history?: "water" | "protein"; notes?: boolean };
 /**
@@ -54,7 +55,7 @@ const SOURCE_CREDIT = { USDA: "Food data: USDA FoodData Central.", OFF: "Product
 /** "100 g" → 100: a per-weight food is logged by grams, anything else by servings. */
 const gramsOf = (serving: string) => { const m = /^(\d+(?:\.\d+)?)\s*g$/i.exec(serving.trim()); return m ? Number(m[1]) : null; };
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const TITLE = { protein: "PROTEIN ONLY", water: "WATER", meal: "MEAL", log: "LOG", sleep: "SLEEP", weight: "BODYWEIGHT", note: "NOTE", urge: "URGE", myMeals: "MY MEALS", foodLookup: "FOOD LOOKUP", record: "CORRECT RECORD" } as const;
+const TITLE = { protein: "PROTEIN ONLY", water: "WATER", meal: "MEAL", log: "LOG", sleep: "SLEEP", weight: "BODYWEIGHT", note: "NOTE", urge: "URGE", myMeals: "MY MEALS", foodLookup: "FOOD LOOKUP", record: "CORRECT RECORD", shot: "SHOT" } as const;
 const FIELDS = { calories: "Calories", proteinG: "Protein (g)", carbsG: "Carbs (g), optional", fatG: "Fat (g), optional" } as const;
 function parse(form: MealForm) {
   if (!form.name.trim() || !form.calories.trim() || !form.proteinG.trim()) throw new Error("Enter a name, calories and protein.");
@@ -161,6 +162,10 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   useSessionDraft("record-sheet-edit", page === "edit");
   const [bodyFocus, setBodyFocus] = useState<"water" | "sleep" | "weight" | "urge" | "meal" | "foodLookup" | "protein" | null>(null);
   const [bodyRequest, setBodyRequest] = useState(0);
+  // GRAYSON-SHOT-LOG-001 L15a: the shot log's view (SHOT shows only while it's on); a fresh form each time it opens.
+  const shotLog = useShotLog();
+  const [shotRound, setShotRound] = useState(0);
+  useEffect(() => { if (target === "shot") setShotRound((r) => r + 1); }, [target]);
   // Opening a sheet always starts on TODAY. A reload of the list (a saved-meal edit, a rollover) keeps the chosen day
   // while it's still offered; if it isn't, DAY and WHEN return to TODAY/NOW together, so a time picked for an earlier
   // day never lands on today (review note on #621).
@@ -397,7 +402,9 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     const acknowledge = captureCommitFeedback(); if (busyRef.current) return; setBusy(true); try { if (await archiveSavedMeal(selected.id)) acknowledge("HEAVY"); setRetry((key) => key + 1); setPage("list"); } catch (cause) { setError(describeError(cause, "Could not archive meal.")); } finally { setBusy(false); } }}>ARCHIVE MEAL</HoldButton>
         </>}
       </>}
-      {target === "log" && <>{onAlfred && <button type="button" className="today-sheet__option" onClick={() => { close(); onAlfred(); }}>SAY IT TO ALFRED</button>}{(["water", "meal", "sleep", "weight", "note", "urge"] as const).map((kind) => <button type="button" className="today-sheet__option" key={kind} onClick={() => open(kind)}>{TITLE[kind]}</button>)}<button type="button" className="today-sheet__option" onClick={onWorkout}>WORKOUT SET → TRAIN</button></>}
+      {target === "log" && <>{onAlfred && <button type="button" className="today-sheet__option" onClick={() => { close(); onAlfred(); }}>SAY IT TO ALFRED</button>}{(["water", "meal", "sleep", "weight", "note", "urge"] as const).map((kind) => <button type="button" className="today-sheet__option" key={kind} onClick={() => open(kind)}>{TITLE[kind]}</button>)}{shotLog.view?.plan.on && <button type="button" className="today-sheet__option" onClick={() => open("shot")}>SHOT</button>}<button type="button" className="today-sheet__option" onClick={onWorkout}>WORKOUT SET → TRAIN</button></>}
+      {/* GRAYSON-SHOT-LOG-001 L15a: SHOT, only while Shot log is on. */}
+      {target === "shot" && shotLog.view && <ShotLogSheetBody key={shotRound} view={shotLog.view} onClose={close} />}
       <div hidden={target !== "note"}><FastCapture busy={busy} onBusy={setBusy} onSaved={onSaved} onOpenCapture={onNotes} /></div>
       <div hidden={!bodyVisible}>{bodyFocus && <BodyScreen foodLookupEnabled={hiddenFeatures.foodLookup} correctionRequest={target === "record" ? correctionRequest : null} sheetFocus={bodyFocus === "foodLookup" ? "meal" : bodyFocus} focus={bodyFocus === "protein" ? null : bodyFocus} focusRequest={bodyRequest} visible={bodyVisible && target !== null} onMealJourneyInFlightChange={(next) => { const wasBusy = busyRef.current; setBusy(next); if (wasBusy && !next) onSaved(); }} />}</div>
     </LogSheet>

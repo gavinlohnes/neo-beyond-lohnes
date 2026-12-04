@@ -92,6 +92,7 @@ import { HealthHistory } from "./HealthHistory";
 import { HealthSources, type SourceSelection } from "./HealthSources";
 import { BodyProgress } from "./BodyProgress";
 import { QuitTracker } from "./QuitTracker";
+import { ShotLogSection, ShotRecordButton } from "./ShotLog";
 import { SHORTCUT_ANCHOR_IDS, type BodyFocus } from "../../shortcuts";
 import {
   BODY_WRITE_FAILED,
@@ -2746,7 +2747,9 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
         <button className="btn-secondary" aria-label="Open SLEEP" disabled={busy} onClick={() => openTool("SLEEP")}>SLEEP</button>
         <button className="btn-secondary" aria-label="Open BODYWEIGHT" disabled={busy} onClick={() => openTool("WEIGHT")}>BODYWEIGHT</button>
         <button className="btn-secondary" aria-label="Open PROTEIN ONLY" disabled={busy} onClick={() => openTool("PROTEIN")}>PROTEIN ONLY</button>
+        <ShotRecordButton disabled={busy} />
       </div>
+      <ShotLogSection />
       {readingsReady && <DailyHealthRecord water={entries} sleep={sleepEntries} weight={bodyweightEntries}
         protein={proteinEntries} meals={mealEntries} disabled={busy || foodSearchBusy} onInspect={inspectRecord} />}
       <FieldDisclosure summary={`${otherToolsOpen ? "HIDE" : "SHOW"} OTHER DATA TOOLS`} open={otherToolsOpen} onToggle={setOtherToolsOpen}>

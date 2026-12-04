@@ -352,7 +352,18 @@ export type DomainEventType =
   | "PROGRESS_PHOTO_ADDED"
   | "PROGRESS_PHOTO_CORRECTED"
   | "PROGRESS_PHOTO_HIDDEN"
-  | "PROGRESS_PHOTO_DELETED";
+  | "PROGRESS_PHOTO_DELETED"
+
+  // GRAYSON-SHOT-LOG-001 L15a (Gavin, 2026-12-02 "Yes, write L15"): the shot log. Not day-scoped (dated by takenAt or
+  // a lived day's start, like measurements); payloads and their projection in domain/body/shotLog.ts. A shot is logged,
+  // corrected (newest link wins), removed and put back; ratings, food noise and the plan are newest-wins with UNDO.
+  | "SHOT_LOGGED"
+  | "SHOT_LOG_CORRECTED"
+  | "SHOT_LOG_VOIDED"
+  | "SHOT_LOG_RESTORED"
+  | "SHOT_SYMPTOMS_SET"
+  | "FOOD_NOISE_SET"
+  | "SHOT_PLAN_SET";
 
 /**
  * DERIVED, not stored. Computed by walking a WATER_LOGGED event and any
@@ -1053,8 +1064,11 @@ export interface SleepPlanSettings {
   };
 }
 
-/** BRIDGE-NOTIFY-001: the four existing Health Bridge moment kinds (BRIDGE-MOMENTS-001/002). No others. */
-export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN";
+/**
+ * BRIDGE-NOTIFY-001: the Health Bridge moment kinds (BRIDGE-MOMENTS-001/002). GRAYSON-WINDOW-ALERT-001 added
+ * WINDOW_OPEN and GRAYSON-SHOT-LOG-001 L15a SHOT_DAY, each with its own switch. No others.
+ */
+export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY";
 
 /** BRIDGE-NOTIFY-001: which kinds are off, and the owner's quiet hours ("HH:MM" local, may cross midnight). */
 export interface KeyMomentAlertSettings {
