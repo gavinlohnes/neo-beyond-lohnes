@@ -19,11 +19,13 @@ const shiftWords = (shift: MoverDay["shift"]) => (shift === "WORK" ? "work night
 /** "4 days after your last shot. 3 days before your next (Sun Dec 13)." Or which side is short, and by how much. */
 export function gapLine(check: GapCheck): string {
   const next = `(${dayWords(new Date(check.next))})`;
-  const after = check.afterHours === null ? "Your first logged shot." :
+  // A shortfall rounds up, so it never reads "0 hours short".
+  const short = (hours: number) => gapWords(Math.max(1, Math.ceil(check.gapHours - hours)));
+  const after = check.afterHours === null ? "No shot logged yet." :
     check.afterOk ? `${gapWords(check.afterHours)} after your last shot.` :
-      `Only ${gapWords(Math.max(0, check.afterHours))} after your last shot: ${gapWords(check.gapHours - check.afterHours)} short of your ${check.gapHours}-hour gap.`;
+      `Only ${gapWords(Math.max(0, check.afterHours))} after your last shot: ${short(check.afterHours)} short of your ${check.gapHours}-hour gap.`;
   const before = check.beforeOk ? `${gapWords(check.beforeHours)} before your next ${next}.` :
-    `Only ${gapWords(Math.max(0, check.beforeHours))} before your next ${next}: ${gapWords(check.gapHours - check.beforeHours)} short of your ${check.gapHours}-hour gap.`;
+    `Only ${gapWords(Math.max(0, check.beforeHours))} before your next ${next}: ${short(check.beforeHours)} short of your ${check.gapHours}-hour gap.`;
   return `${after} ${before}`;
 }
 
@@ -31,6 +33,8 @@ function dayStatus(d: MoverDay, past: boolean): string {
   if (past) return "time passed";
   if (d.once.ok) return "fits";
   if (!d.once.afterOk) return "too soon after your last shot";
+  // #801 review: too close to the next usual day this week, but fine as his new usual day.
+  if (d.fromNowOn.ok) return "fits from now on";
   return "too close to your next";
 }
 
@@ -87,7 +91,14 @@ export function ShotMover({ view }: { view: ShotLogView }) {
           <button type="button" className="btn-primary" disabled={busy} onClick={() => void move(false)}>MOVE IT</button>
           {chosen.fromNowOn.ok && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void move(true)}>ALSO FROM NOW ON</button>}
         </div>
-        : <p className="meta">This day doesn't fit your shortest gap. Pick a day marked "fits"; your gap can be changed in MORE → Shot log.</p>}
+        : chosen.fromNowOn.ok
+          ? <>
+            <p className="meta">MOVE IT doesn't fit this week. As your usual day from now on it does: {gapLine(chosen.fromNowOn)}</p>
+            <div className="shot-log__actions">
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => void move(true)}>ALSO FROM NOW ON</button>
+            </div>
+          </>
+          : <p className="meta">This day doesn't fit your shortest gap. Pick a day marked "fits"; your gap can be changed in MORE → Shot log.</p>}
       {chosen.once.ok && chosen.fromNowOn.ok && <p className="meta">MOVE IT moves this week's shot and its reminder only. ALSO FROM NOW ON makes {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][ymdDate(chosen.ymd).getDay()]} your usual day.</p>}
     </div>}
     {error && <p className="meta" role="alert">{error}</p>}

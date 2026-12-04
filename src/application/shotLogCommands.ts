@@ -164,17 +164,18 @@ export async function setFoodNoise(at: Date, rating: Rating, now: Date = new Dat
 
 /** Save his whole setup. UNDO sets the one before back. */
 export async function saveShotPlan(plan: ShotPlan, via?: "MOVE"): Promise<Undoable> {
+  const undoVia = via === "MOVE" ? "MOVE_UNDONE" as const : undefined;
   const next = shotPlanSchema.parse(plan) as ShotPlan;
   return writeAtomically([], async () => {
     const prior = (await getShotPlanState()).plan;
-    const write = async (value: ShotPlan) => {
+    const write = async (value: ShotPlan, tag?: "MOVE" | "MOVE_UNDONE") => {
       const commandId = newId();
-      return logUnscopedEvent("SHOT_PLAN_SET", shotPlanSetSchema.parse({ commandId, plan: value, ...(via ? { via } : {}) }), commandId);
+      return logUnscopedEvent("SHOT_PLAN_SET", shotPlanSetSchema.parse({ commandId, plan: value, ...(tag ? { via: tag } : {}) }), commandId);
     };
-    const eventId = await write(next);
+    const eventId = await write(next, via);
     return { eventId, undo: () => writeAtomically([], async () => {
       if ((await getShotPlanState()).eventId !== eventId) return false;
-      await write(prior);
+      await write(prior, undoVia);
       return true;
     }) };
   });
@@ -194,9 +195,12 @@ export async function moveShot(at: Date, fromNowOn: boolean, now: Date = new Dat
   if (!check.beforeOk) throw new Error(`GAP_TOO_SHORT: That's under your shortest gap (${plan.shortestGapHours} hours) before your next shot.`);
   const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
   const { nextShotTime: _old, ...rest } = plan;
+  const last = shots.at(-1);
   const next: ShotPlan = {
     ...rest,
     nextShotOn: ymdOf(at),
+    // #801 review: the move belongs to the shot it follows; a shot logged before the moved day ends it.
+    nextShotAfter: last?.rootEventId ?? "none",
     ...(time !== plan.time ? { nextShotTime: time } : {}),
     ...(fromNowOn ? { usualWeekday: at.getDay() } : {}),
   };

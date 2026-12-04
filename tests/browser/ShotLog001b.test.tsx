@@ -112,6 +112,28 @@ describe("MOVE THIS WEEK'S SHOT", () => {
     await sheet.getByRole("button", { name: "UNDO" }).click();
     await expect.poll(async () => (await getShotPlan()).nextShotOn).toBeUndefined();
   });
+
+  it("#801 review: a day too close to the next this week but fine as his new usual day offers ALSO FROM NOW ON alone", async () => {
+    // Last shot 4 days ago; his usual day is in 2 days. The day before it is 1 day from the next: MOVE IT doesn't fit,
+    // but as his usual day from now on the next is a week on.
+    const usual = days(2, 17);
+    await saveShotPlan(on({ usualWeekday: usual.getDay() }));
+    await logShot({ takenAt: days(-4, 17).toISOString(), dose: 5, unit: "mg", siteId: "belly-left" });
+    const screen = await render(<ShotLogSection />);
+    await screen.getByRole("button", { name: "MOVE THIS WEEK'S SHOT" }).click();
+    const sheet = screen.getByRole("dialog", { name: "MOVE THIS WEEK'S SHOT" });
+    const group = sheet.getByRole("radiogroup", { name: "Day for this week's shot" });
+    await expect.poll(() => group.element().querySelectorAll("button").length).toBe(14);
+    const dayBefore = [...group.element().querySelectorAll("button")][1] as HTMLElement;
+    expect(dayBefore.textContent).toMatch(/fits from now on$/);
+    dayBefore.click();
+    await expect.element(sheet.getByText(/^MOVE IT doesn't fit this week\. As your usual day from now on it does: /)).toBeVisible();
+    expect(sheet.getByRole("button", { name: "MOVE IT" }).elements()).toHaveLength(0);
+    await sheet.getByRole("button", { name: "ALSO FROM NOW ON" }).click();
+    await expect.poll(async () => (await getShotPlan()).usualWeekday).toBe(days(1).getDay());
+    await sheet.getByRole("button", { name: "UNDO" }).click();
+    await expect.poll(async () => (await getShotPlan()).usualWeekday).toBe(usual.getDay());
+  });
 });
 
 describe("DOCTOR PAGE", () => {

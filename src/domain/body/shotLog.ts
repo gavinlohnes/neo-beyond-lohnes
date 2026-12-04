@@ -44,6 +44,11 @@ export interface ShotPlan {
   nextShotOn?: string;
   /** "HH:MM": the moved shot's time, when he picked one other than his usual time (L15b). */
   nextShotTime?: string;
+  /**
+   * The shot the move follows: his last shot's root event id when he moved it, or "none" (L15b). Once another shot is
+   * logged, the move has served its week and drops out, so no reminder ever follows a shot he already logged.
+   */
+  nextShotAfter?: string;
 }
 
 export const DEFAULT_SITES: readonly ShotSite[] = [
@@ -115,7 +120,7 @@ export interface ShotSymptomsSetPayload {
 }
 
 export interface FoodNoiseSetPayload { commandId: string; livedDayStart: string; rating: Rating }
-export interface ShotPlanSetPayload { commandId: string; plan: ShotPlan; via?: "MOVE" }
+export interface ShotPlanSetPayload { commandId: string; plan: ShotPlan; via?: "MOVE" | "MOVE_UNDONE" }
 
 /** One shot as every reader sees it: its newest value, unless removed. */
 export interface ShotEntry {
@@ -192,15 +197,16 @@ function firstUsualOnOrAfter(ymd: string, weekday: number): string {
  * Sunday shot is still today's.
  * - After a shot: the first usual weekday after it whose usual time is at least his shortest gap later (a shot taken a
  *   day early doesn't make the very next day due).
- * - A moved day (`nextShotOn`, L15b) wins when it falls after the last shot.
+ * - A moved day (`nextShotOn`, L15b) wins while it still stands (`moveHolds`): no shot logged since the move, and at
+ *   least his shortest gap after the last one.
  * - With no shot yet: the first usual weekday from today.
  * - A day already past with nothing logged simply moves on to the first usual weekday from today: nothing is "missed".
  */
-export function nextShotDay(plan: ShotPlan, lastTakenAt: string | null, today: string): string {
+export function nextShotDay(plan: ShotPlan, lastTakenAt: string | null, today: string, lastShotId?: string | null): string {
   let due: string;
   const lastDay = lastTakenAt ? ymdOf(new Date(lastTakenAt)) : null;
-  if (plan.nextShotOn && (lastDay === null || plan.nextShotOn > lastDay)) {
-    due = plan.nextShotOn;
+  if (moveHolds(plan, lastTakenAt, lastShotId)) {
+    due = plan.nextShotOn!;
   } else if (lastTakenAt && lastDay) {
     due = firstUsualOnOrAfter(addDays(lastDay, 1), plan.usualWeekday);
     const gapMs = plan.shortestGapHours * 3_600_000;
@@ -209,6 +215,22 @@ export function nextShotDay(plan: ShotPlan, lastTakenAt: string | null, today: s
     due = firstUsualOnOrAfter(today, plan.usualWeekday);
   }
   return due < today ? firstUsualOnOrAfter(today, plan.usualWeekday) : due;
+}
+
+/**
+ * Whether his moved day still stands (#801 review). It stands only while the shot it follows is still his last one
+ * (`nextShotAfter`), and only when it is at least his shortest gap after that shot. A shot logged before the moved day
+ * ends the move: the next day goes back to his usual-day rule. Plans saved before `nextShotAfter` keep the old rule (the
+ * moved day falls after the last shot's day), with the same gap guard.
+ */
+export function moveHolds(plan: ShotPlan, lastTakenAt: string | null, lastShotId?: string | null): boolean {
+  if (!plan.nextShotOn) return false;
+  if (plan.nextShotAfter !== undefined) {
+    if (plan.nextShotAfter !== (lastShotId ?? "none")) return false;
+  } else if (lastTakenAt && !(plan.nextShotOn > ymdOf(new Date(lastTakenAt)))) return false;
+  if (!lastTakenAt) return true;
+  const at = atPlanTime(plan.nextShotOn, plan.nextShotTime ?? plan.time).getTime();
+  return at - Date.parse(lastTakenAt) >= plan.shortestGapHours * 3_600_000;
 }
 
 /** Whole lived days from one lived-day start to another (DST-safe: rounds the 23- and 25-hour days). */
@@ -326,10 +348,11 @@ export function gapCheck(plan: ShotPlan, lastTakenAt: string | null, at: Date, f
   return { at: at.toISOString(), afterHours, next: next.toISOString(), nextYmd, beforeHours, gapHours: plan.shortestGapHours, afterOk, beforeOk, ok: afterOk && beforeOk };
 }
 
-/** "4 days", "3 days 6 hours", "71 hours": a gap in his words. */
+/** "4 days", "3 days 6 hours", "71 hours": a gap in his words, to the nearest hour. */
 export function gapWords(hours: number): string {
-  if (hours < 72) return `${Math.round(hours)} hour${Math.round(hours) === 1 ? "" : "s"}`;
-  const days = Math.floor(hours / 24), rest = Math.round(hours - days * 24);
+  const whole = Math.round(hours);
+  if (whole < 72) return `${whole} hour${whole === 1 ? "" : "s"}`;
+  const days = Math.floor(whole / 24), rest = whole - days * 24;
   return `${days} day${days === 1 ? "" : "s"}${rest ? ` ${rest} hour${rest === 1 ? "" : "s"}` : ""}`;
 }
 

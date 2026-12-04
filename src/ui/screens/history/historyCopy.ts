@@ -109,7 +109,7 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return "Food noise rated.";
     case "SHOT_PLAN_SET":
       // L15b: a change from MOVE THIS WEEK'S SHOT is named as the move.
-      return (event.payload as { via?: unknown } | null)?.via === "MOVE" ? "Shot moved." : "Shot log settings changed.";
+      { const via = (event.payload as { via?: unknown } | null)?.via; return via === "MOVE" ? "Shot moved." : via === "MOVE_UNDONE" ? "Shot move undone." : "Shot log settings changed."; }
     // GRAYSON-FIX-UNDO-001: a removal taken back; the removal stays above it.
     case "LOG_VOID_UNDONE":
       return `${PUT_BACK_NAMES[String(p.voidedType)] ?? "Log"} log put back.`;

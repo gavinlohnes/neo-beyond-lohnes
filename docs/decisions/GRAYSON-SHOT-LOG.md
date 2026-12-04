@@ -47,8 +47,11 @@ change in MORE → Shot log, except where marked.
   weekday after the moved day. ALSO FROM NOW ON: the same weekday a week on. Both must be at least his shortest gap;
   otherwise it says which side and by how many hours, and MOVE IT isn't shown. There's no override. MOVE IT sets only the
   next shot day (and `nextShotTime` when his time differs), so the reminder moves with it. ALSO FROM NOW ON also makes
-  that weekday his usual day; his usual time stays. Either has UNDO, and History says "Shot moved." (`SHOT_PLAN_SET`
-  with `via: "MOVE"`, an optional field).
+  that weekday his usual day; his usual time stays. Either has UNDO, and History says "Shot moved." / "Shot move
+  undone." (`SHOT_PLAN_SET` with an optional `via`). A day too close to the next this week but fine as his new usual
+  day reads "fits from now on" and offers ALSO FROM NOW ON alone. A move belongs to the shot it follows
+  (`nextShotAfter`): once another shot is logged, the move ends and the next day goes back to his usual-day rule, so no
+  reminder ever follows a logged shot inside his gap (#801 review).
 - **Doctor page:** the period defaults to the end of the last page he shared or printed, else the last 12 weeks, and
   always ends today. It holds: the name and current dose with since when, and every dose change; shots logged and sites
   used (no "missed" count); each visible symptom's days rated, average, highest and the day after the shot it ran

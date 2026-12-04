@@ -70,7 +70,7 @@
   - Delta's SHOT LOG fact (setup YES plus the personal opt-in), plus a PERSONA rule.
   - The five #800 review nits.
   - Code: `application/shotLogInsights.ts` and `persistence/doctorPagePreference.ts`; no Dexie version. The plan's
-    `nextShotTime` and `SHOT_PLAN_SET.via` are optional fields.
+    `nextShotTime`, `nextShotAfter` and `SHOT_PLAN_SET.via` are optional fields.
   - Next: nothing after L15b until Gavin says so.
 - **Field check pending:** logger (WHEN, catch-up), eating window, water target, SHORT, PROGRESS, Delta and the train
   window on real shifts.

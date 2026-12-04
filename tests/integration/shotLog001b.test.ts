@@ -101,6 +101,7 @@ describe("the mover", () => {
     expect(gapCheck(plan, LAST, at(12, 18))).toMatchObject({ beforeHours: 71, afterOk: true, beforeOk: false, ok: false });
     expect(gapWords(96)).toBe("4 days");
     expect(gapWords(71)).toBe("71 hours");
+    expect(gapWords(95.6)).toBe("4 days"); // #801 review: never "3 days 24 hours"
   });
 
   it("his edited gap is used", () => {
@@ -124,10 +125,38 @@ describe("the mover", () => {
     const e = (await db.events.get(move.eventId))!;
     expect(describeEvent(e)).toBe("Shot moved.");
     expect(await move.undo()).toBe(true);
+    const undone = (await db.events.where("type").equals("SHOT_PLAN_SET").toArray()).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).at(-1)!;
+    expect(describeEvent(undone)).toBe("Shot move undone.");
     const back = await getShotPlan();
     expect(back.nextShotOn).toBeUndefined();
     expect(back.nextShotTime).toBeUndefined();
     expect((await getShotLogView()).nextOn).toBe("2026-11-15");
+  });
+
+  it("#801 review: a shot logged before the moved day ends the move; no reminder follows it inside his gap", async () => {
+    await saveShotPlan(on());
+    await logShot(shot(LAST));
+    vi.setSystemTime(at(13, 10));
+    await moveShot(at(17, 19), false); // later, to Tue Nov 17 19:00
+    expect((await getShotLogView()).nextOn).toBe("2026-11-17");
+    // He takes it on Sunday after all.
+    vi.setSystemTime(at(15, 18));
+    const early = await logShot(shot(iso(15, 17)));
+    expect((await getShotLogView()).nextOn).toBe("2026-11-22");
+    const times = shotMoments(await buildBridgePlan(HOME, "", at(15, 18))).map((m) => m.at);
+    expect(times).not.toContain(at(17, 19).getTime());
+    expect(times[0]).toBe(at(22, 17).getTime());
+    // UNDO of that shot brings the move back.
+    await early.undo();
+    expect((await getShotLogView()).nextOn).toBe("2026-11-17");
+  });
+
+  it("an older plan's moved day (no nextShotAfter) still needs his gap after the last shot", async () => {
+    await saveShotPlan(on({ nextShotOn: "2026-11-10" }));
+    await logShot(shot(LAST));
+    expect((await getShotLogView()).nextOn).toBe("2026-11-15"); // Nov 10 17:00 is 48 h after: under 72
+    await saveShotPlan(on({ nextShotOn: "2026-11-12" }));
+    expect((await getShotLogView(at(9, 10))).nextOn).toBe("2026-11-12");
   });
 
   it("ALSO FROM NOW ON makes the moved weekday his usual day; UNDO restores both", async () => {
