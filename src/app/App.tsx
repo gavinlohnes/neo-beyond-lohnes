@@ -592,8 +592,10 @@ function AppWorkspaces() {
       restoringHistory.current = destination !== tab || view !== moreView;
       setCommandTodayOrigin(state.commandTodayOrigin === true);
       setCommandSection(null);
-      setMoreView(view);
-      setMoreRequest((key) => key + 1);
+      if (view !== moreView) {
+        setMoreView(view);
+        setMoreRequest((key) => key + 1);
+      }
       if (legacyLibrary || legacyRoutines) {
         setTrainRecordsFocus(null);
         setTrainDestination(legacyLibrary ? "LIBRARY" : "ROUTINES");
@@ -660,7 +662,7 @@ function AppWorkspaces() {
       setBodyFocus(null);
       setBodyOverviewRequest(({ key }) => ({ key: key + 1, retap: true }));
     }
-    if (destination === "BODY") showYouHealth(tab !== "BODY" && tab !== "COMMAND");
+    if (destination === "BODY") showYouHealth();
     else showTab(destination, destination !== tab);
     return true;
   }

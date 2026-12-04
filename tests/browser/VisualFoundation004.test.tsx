@@ -51,7 +51,7 @@ it("MORE opens on the command bar with its actions, and each system's status is 
   const screen = await render(<App />);
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("article", { name: "Garmin" })).toBeVisible();
-  const home = document.querySelector(".sys-home")!;
+  const home = document.querySelector("#workspace-COMMAND .sys-home")!;
   expect(home.querySelector(".bf-bar")!.textContent).toContain("YOU // SYSTEMS");
   expect(home.querySelector("[data-more-day]")!.textContent).toBe("WED, OCT 21");
   expect(home.querySelector(".bf-bar__log")).toBeNull();

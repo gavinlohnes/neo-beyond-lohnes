@@ -195,9 +195,8 @@ it("refreshes a retained commitment after completion elsewhere", async () => {
   await expect.element(screen.getByRole("heading", { name: "A shared commitment", exact: true })).toBeVisible();
   await tab(screen, "FUEL");
   await satisfyObligation(task.id);
-  await tab(screen, "YOU");
-  await (await commandResult(screen, "PLAN TODAY")).click();
-  await screen.getByRole("button", { name: /A shared commitment/ }).click();
+  window.history.back();
+  await expect.element(screen.getByRole("heading", { name: "A shared commitment", exact: true })).toBeVisible();
   await expect.element(screen.getByText("SATISFIED", { exact: true })).toBeVisible();
   expect(screen.getByRole("button", { name: "SATISFY", exact: true }).elements()).toHaveLength(0);
 });

@@ -319,6 +319,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   const mealsVisible = fuelOnly || mealFocused || bodyMealsOpen;
   const [compositionRequest, setCompositionRequest] = useState<{ key: number; view: "photos" | "measurements" } | null>(null);
   const [progressOpen, setProgressOpen] = useState(false);
+  const progressHeading = useRef<HTMLHeadingElement>(null);
+  const focusProgress = useRef(false);
   // WHOLE-PICTURE-IN-DATA: the picture opens inside DATA, so BACK TO DATA returns where you were.
   const [pictureOpen, setPictureOpen] = useState(false), [pictureVisited, setPictureVisited] = useState(false);
   function openPicture() { rememberOrigin(); setPictureVisited(true); setPictureOpen(true); requestAnimationFrame(() => { window.scrollTo(0, 0); document.getElementById("data-picture-back")?.focus({ preventScroll: true }); }); }
@@ -393,10 +395,22 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   }
   function showProgress(metric?: InsightMetric, dayId?: string) {
     if (busyRef.current || foodSearchBusyRef.current) return;
+    focusProgress.current = true;
     rememberOrigin(); setSourceSelection(null); setProgressOpen(true); setProgressVisited(true);
     if (metric) setProgressRequest((request) => ({ key: (request?.key ?? 0) + 1, metric, ...(dayId ? { dayId } : {}) }));
-    requestAnimationFrame(() => { document.getElementById("health-progress-heading")?.focus(); window.scrollTo({ top: 0, behavior: "instant" }); });
+    if (progressHeading.current?.getClientRects().length) {
+      progressHeading.current.focus({ preventScroll: true });
+      focusProgress.current = false;
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
   }
+  useEffect(() => {
+    const heading = progressHeading.current;
+    if (!visible || !progressOpen || !focusProgress.current || !heading) return;
+    heading.focus({ preventScroll: true });
+    focusProgress.current = false;
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [visible, progressOpen, progressRequest]);
   useEffect(() => {
     if (!evidenceRequest) return;
     setWaterFocused(false); setMealFocused(false); setBodyMealsOpen(false); setHealthDay(null);
@@ -2640,7 +2654,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     </div>
     <div hidden={!progressOpen}>
       <button type="button" className="btn-secondary" onClick={() => { setProgressOpen(false); setSourceSelection(null); if (returnLabel === "BACK TO FUEL") onReturnToToday?.(); else restoreOrigin(); }}>{returnLabel === "BACK TO FUEL" ? returnLabel : "BACK TO DATA"}</button>
-      <section hidden={sourceSelection !== null}><h2 id="health-progress-heading" tabIndex={-1}>PROGRESS</h2>{progressVisited && <BodyProgress active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} compositionRequest={compositionRequest} returnFocusRequest={progressReturnFocus} onSources={(selection) => openSources(selection)} />}</section>
+      <section hidden={sourceSelection !== null}><h2 ref={progressHeading} id="health-progress-heading" tabIndex={-1}>PROGRESS</h2>{progressVisited && <BodyProgress active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} compositionRequest={compositionRequest} returnFocusRequest={progressReturnFocus} onSources={(selection) => openSources(selection)} />}</section>
       {sourceSelection && <HealthSources selection={sourceSelection} revision={dataRevision} active={visible && progressOpen} activeDayId={day?.id} returnLabel={sourceOrigin.current?.daily ? "BACK TO DAY" : "BACK TO TREND"} allowHistoricalCorrection onCorrect={(record, sourceDayId) => onEditRecord?.(record, sourceDayId ?? day!.id)} onHistory={onHealthHistory} onClose={closeSources} />}
     </div>
   </div>;
@@ -2684,7 +2698,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
           disabled={busy || foodSearchBusy} onClick={onReturnToToday}>{returnLabel}</button>}
       </div>
       <section hidden={!progressOpen || sourceSelection !== null} aria-labelledby="health-progress-heading">
-        <h2 id="health-progress-heading" tabIndex={-1} className="insights-title">Your progress</h2>
+        <h2 ref={progressHeading} id="health-progress-heading" tabIndex={-1} className="insights-title">Your progress</h2>
         {progressVisited && <BodyProgress active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} returnFocusRequest={progressReturnFocus}
           onSources={(selection) => openSources(selection)} />}
       </section>

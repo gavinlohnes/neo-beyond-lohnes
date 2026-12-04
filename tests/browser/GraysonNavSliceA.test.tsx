@@ -55,6 +55,9 @@ it("shows the five tabs, places food in FUEL and preserves the shared meal corre
   await primary.getByRole("button", { name: "TODAY", exact: true }).click();
   await primary.getByRole("button", { name: "FUEL", exact: true }).click();
   await expect.element(safety.getByRole("button", { name: "NO", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
+  await screen.getByRole("button", { name: "TARGETS", exact: true }).click();
+  await expect.element(primary.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect.poll(() => document.activeElement?.id).toBe("command-nutrition-targets");
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 });
 

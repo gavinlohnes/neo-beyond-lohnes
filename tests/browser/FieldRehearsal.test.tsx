@@ -156,9 +156,9 @@ it.each([
     // A day is only ever painted off-normal against the band of its own kind.
     if (tab === "vitals") expect(document.querySelectorAll(`.cave__bar--off:not([data-kind="${moment === "dayOff" ? "OFF" : "WORK"}"])`)).toHaveLength(0);
   }
-  // TRAIN (the room that may be loudest) and MORE settle too (the module-level settle(); #631 review: guarded below).
+  // TRAIN (the room that may be loudest) and YOU settle too (the module-level settle(); #631 review: guarded below).
   const settledBefore = settleCalls;
-  for (const tab of ["TRAIN", "MORE"]) {
+  for (const tab of ["TRAIN", "YOU"]) {
     await screen.getByRole("button", { name: tab, exact: true }).click();
     await new Promise((done) => setTimeout(done, 300));
     await settle();
@@ -166,7 +166,7 @@ it.each([
     expect(await axeClean(), tab).toEqual([]);
     await shot(`${moment}-${tab.toLowerCase()}-${width}`);
   }
-  expect(settleCalls - settledBefore, "TRAIN and MORE waited on the full settle()").toBe(2);
+  expect(settleCalls - settledBefore, "TRAIN and YOU waited on the full settle()").toBe(2);
   window.removeEventListener("error", onError);
   expect(errors).toEqual([]);
 }, 60_000);
