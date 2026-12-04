@@ -132,7 +132,7 @@ it.each([
   await expect.poll(() => document.querySelector(".comms-line"), { timeout: 5000 }).not.toBeNull();
   expect(document.querySelectorAll(".comms-line--off, .brief-line--late").length).toBeLessThanOrEqual(1);
   await settleEntryMotion();
-  expect(finiteAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? "?")).toEqual([]);
+  expect(document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? "?")).toEqual([]);
   expect(await axeClean(), "TODAY").toEqual([]);
   await shot(`${moment}-today-${width}`);
   // SHIFT-CHANGE-001: one tap and it's logged — offered around the start, gone mid-shift and off.
