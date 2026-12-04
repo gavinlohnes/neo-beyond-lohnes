@@ -22,7 +22,7 @@ import {
   shotSymptomsSetSchema,
   type ShotInput,
 } from "../persistence/shotLogValidation";
-import type { Rating, ShotEntry, ShotPlan } from "../domain/body/shotLog";
+import { gapCheck, ymdOf, type Rating, type ShotEntry, type ShotPlan } from "../domain/body/shotLog";
 
 /**
  * GRAYSON-SHOT-LOG-001 L15a: every shot-log write. Each is one unscoped event inside writeAtomically, and each returns
@@ -39,6 +39,13 @@ function cleanInput(input: ShotInput): ShotInput {
   const parsed = shotInputSchema.parse(input);
   const note = parsed.note?.trim();
   return { takenAt: new Date(parsed.takenAt).toISOString(), dose: parsed.dose, unit: parsed.unit, siteId: parsed.siteId, ...(note ? { note } : {}) };
+}
+
+/** #800 review: a day that hasn't started can't be rated, the same rule as a shot's time. Returns the day's start. */
+function notFutureDay(at: Date, now: Date): string {
+  const day = livedDayStartOf(at);
+  if (day > livedDayStartOf(now)) throw new Error("DAY_IN_FUTURE: A day that hasn't started yet can't be rated.");
+  return day;
 }
 
 async function findShot(rootEventId: string): Promise<ShotEntry | undefined> {
@@ -118,9 +125,9 @@ export async function removeShot(rootEventId: string): Promise<Undoable> {
  * Rate symptoms for a lived day (any instant in it). `changes` are merged into what that day already has; null clears
  * one. UNDO sets the day back to what it had.
  */
-export async function rateSymptoms(at: Date, changes: Record<string, Rating>): Promise<Undoable> {
+export async function rateSymptoms(at: Date, changes: Record<string, Rating>, now: Date = new Date()): Promise<Undoable> {
   for (const v of Object.values(changes)) ratingSchema.parse(v);
-  const livedDayStart = livedDayStartOf(at);
+  const livedDayStart = notFutureDay(at, now);
   return writeAtomically([], async () => {
     const prior = (await getSymptomRatings()).get(livedDayStart)?.ratings ?? {};
     const write = async (ratings: Record<string, Rating>) => {
@@ -137,9 +144,9 @@ export async function rateSymptoms(at: Date, changes: Record<string, Rating>): P
 }
 
 /** Food noise for a lived day (any instant in it), 0 quiet to 10 loud; null clears it. UNDO sets it back. */
-export async function setFoodNoise(at: Date, rating: Rating): Promise<Undoable> {
+export async function setFoodNoise(at: Date, rating: Rating, now: Date = new Date()): Promise<Undoable> {
   ratingSchema.parse(rating);
-  const livedDayStart = livedDayStartOf(at);
+  const livedDayStart = notFutureDay(at, now);
   return writeAtomically([], async () => {
     const prior = (await getFoodNoise()).get(livedDayStart)?.rating ?? null;
     const write = async (value: Rating) => {
@@ -156,19 +163,46 @@ export async function setFoodNoise(at: Date, rating: Rating): Promise<Undoable> 
 }
 
 /** Save his whole setup. UNDO sets the one before back. */
-export async function saveShotPlan(plan: ShotPlan): Promise<Undoable> {
+export async function saveShotPlan(plan: ShotPlan, via?: "MOVE"): Promise<Undoable> {
+  const undoVia = via === "MOVE" ? "MOVE_UNDONE" as const : undefined;
   const next = shotPlanSchema.parse(plan) as ShotPlan;
   return writeAtomically([], async () => {
     const prior = (await getShotPlanState()).plan;
-    const write = async (value: ShotPlan) => {
+    const write = async (value: ShotPlan, tag?: "MOVE" | "MOVE_UNDONE") => {
       const commandId = newId();
-      return logUnscopedEvent("SHOT_PLAN_SET", shotPlanSetSchema.parse({ commandId, plan: value }), commandId);
+      return logUnscopedEvent("SHOT_PLAN_SET", shotPlanSetSchema.parse({ commandId, plan: value, ...(tag ? { via: tag } : {}) }), commandId);
     };
-    const eventId = await write(next);
+    const eventId = await write(next, via);
     return { eventId, undo: () => writeAtomically([], async () => {
       if ((await getShotPlanState()).eventId !== eventId) return false;
-      await write(prior);
+      await write(prior, undoVia);
       return true;
     }) };
   });
+}
+
+/**
+ * L15b, MOVE THIS WEEK'S SHOT. MOVE IT (`fromNowOn` false) sets only the next due day and its time, so the reminder
+ * moves with it. ALSO FROM NOW ON (`fromNowOn` true) also makes the moved weekday his usual day (his usual time stays).
+ * Both re-check the gaps against his shortest gap and refuse a move under it on either side, or one not in the future:
+ * there's no override. UNDO puts his plan back as it was, while the move is still the newest change.
+ */
+export async function moveShot(at: Date, fromNowOn: boolean, now: Date = new Date()): Promise<Undoable> {
+  if (!(at.getTime() > now.getTime())) throw new Error("MOVE_IN_PAST: Pick a time that hasn't come yet, or log the shot instead.");
+  const [{ plan }, shots] = await Promise.all([getShotPlanState(), getShotEvents().then(projectShots)]);
+  const check = gapCheck(plan, shots.at(-1)?.takenAt ?? null, at, fromNowOn);
+  if (!check.afterOk) throw new Error(`GAP_TOO_SHORT: That's under your shortest gap (${plan.shortestGapHours} hours) after your last shot.`);
+  if (!check.beforeOk) throw new Error(`GAP_TOO_SHORT: That's under your shortest gap (${plan.shortestGapHours} hours) before your next shot.`);
+  const time = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+  const { nextShotTime: _old, ...rest } = plan;
+  const last = shots.at(-1);
+  const next: ShotPlan = {
+    ...rest,
+    nextShotOn: ymdOf(at),
+    // #801 review: the move belongs to the shot it follows; a shot logged before the moved day ends it.
+    nextShotAfter: last?.rootEventId ?? "none",
+    ...(time !== plan.time ? { nextShotTime: time } : {}),
+    ...(fromNowOn ? { usualWeekday: at.getDay() } : {}),
+  };
+  return saveShotPlan(next, "MOVE");
 }

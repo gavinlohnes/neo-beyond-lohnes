@@ -32,3 +32,46 @@ change in MORE → Shot log, except where marked.
 - **Export:** a "Shots" area, one row per shot and one per rated lived day, with a column for every symptom ever rated,
   hidden ones too; blanks are empty cells; formula-safe.
 - **Privacy:** shot-log events are kept out of Delta's record search. Nothing real is in the repository.
+
+**L15b (dose on the trend, mover, doctor page, weekly, Delta)**
+
+- **Dose on the weight trend:** a dose change is the first logged shot at a different dose or unit from the one before.
+  BODY's weight chart gets a thin neutral tick at each change inside its 60 days, "5 mg" beside it; the chart's screen
+  reader label adds "dose 2.5 to 5 mg on Nov 12". One line under the chart: "On 5 mg since Nov 12 (3 weeks). Trend
+  since then: down about 0.8% a week." It needs at least 2 whole weeks on the dose and the trend's minimums (5 weigh-ins
+  over a week) since the change, and reads the chart's own trend smoothing and "doesn't count" marks. The pace runs from
+  the trend at the change to its latest point. It never says raise, lower or hold, or that a dose works.
+- **Mover (MOVE THIS WEEK'S SHOT):** the next 14 days from today, each with his shift (work night or day off: record,
+  confirmed change, then the rotation) and whether it fits; nothing is preselected and GRAYSON never brings it up. The
+  time defaults to his usual time. Gaps: last shot → moved, and moved → the shot after it. MOVE IT: the next usual
+  weekday after the moved day. ALSO FROM NOW ON: the same weekday a week on. Both must be at least his shortest gap;
+  otherwise it says which side and by how many hours, and MOVE IT isn't shown. There's no override. MOVE IT sets only the
+  next shot day (and `nextShotTime` when his time differs), so the reminder moves with it. ALSO FROM NOW ON also makes
+  that weekday his usual day; his usual time stays. Either has UNDO, and History says "Shot moved." / "Shot move
+  undone." (`SHOT_PLAN_SET` with an optional `via`). A day too close to the next this week but fine as his new usual
+  day reads "fits from now on" and offers ALSO FROM NOW ON alone. A move belongs to the shot it follows
+  (`nextShotAfter`): once another shot is logged, the move ends and the next day goes back to his usual-day rule, so no
+  reminder ever follows a logged shot inside his gap (#801 review).
+- **Doctor page:** the period defaults to the end of the last page he shared or printed, else the last 12 weeks, and
+  always ends today. It holds: the name and current dose with since when, and every dose change; shots logged and sites
+  used (no "missed" count); each visible symptom's days rated, average, highest and the day after the shot it ran
+  highest (food noise the same when on); trend weight start and end with the pace; protein's average against target
+  over logged days; and up to six lifts from the existing strength review (last 4 weeks against the 4 before) as up,
+  held or down. Then "Questions for my prescriber" (empty) and the footer "From my own logs in GRAYSON. Not a medical
+  record." Every line, the questions and the footer are editable, and any line can be removed. His edited copy is kept
+  in this phone's storage (`beyond:doctorPage`, not in the backup) until START FRESH. SHARE uses the share sheet
+  (clipboard where there's none); PRINT prints a plain-text copy only. GRAYSON sends nothing.
+- **Weekly check-in SHOTS:** only while Shot log is on. It shows shots this week with dose; the two symptoms rated
+  highest this week, with their average and the day after the shot they ran highest; and food noise's average.
+  Read-only, no grade.
+- **Delta:** a SHOT LOG fact only with Shot log on, his setup answer YES and the personal opt-in for the conversation.
+  It holds: current dose and since when, last shot, next due, the side-effects table in words, food noise's average and
+  the dose line. Facts only. PERSONA carries the rule: never suggest, change or comment on a dose or which day; never
+  call a symptom safe or a side effect; at most "worth raising with his prescriber"; may plan the rest of the day,
+  saying why and never acting without his yes.
+- **From #800's review:**
+  - A day that hasn't started can't be rated.
+  - Logging, fixing, removing or moving a shot, saving its settings, and their UNDOs hand the rebuilt plan to the phone
+    in the same tap (Android, "Update the phone when I save here"). That week's alert clears once the shot is logged.
+  - An emptied number field in setup names that field.
+  - The ratings panel rolls to the new lived day at 16:30 when it was showing the day that ended.

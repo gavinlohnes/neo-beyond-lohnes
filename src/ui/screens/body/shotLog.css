@@ -30,3 +30,23 @@
 .shot-settings__item { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .shot-settings__item .input { flex: 1 1 auto; min-width: 0; }
 .shot-settings__item .chip { flex: 0 0 auto; min-height: 44px; min-width: 44px; }
+
+/* L15b: the mover, the doctor page and the dose marks on the weight chart. Still neutral ink. */
+.shot-mover, .doctor-page, .shot-mover__check { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.shot-mover__days { display: flex; flex-direction: column; gap: 6px; }
+.shot-mover__day { min-height: 44px; text-align: left; background: transparent; color: inherit; font: inherit; font-size: 1rem; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 8px 10px; overflow-wrap: anywhere; }
+.shot-mover__day--on { border-color: var(--text-1); box-shadow: inset 0 0 0 1px var(--text-1); }
+.shot-mover__day:disabled { color: var(--text-2); }
+.doctor-page__period { display: flex; flex-wrap: wrap; gap: 8px; }
+.doctor-page__period .field { flex: 1 1 140px; min-width: 0; }
+.doctor-page__section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.doctor-page__section .tool-label { margin: 0; }
+.doctor-page__line { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
+.doctor-page__line .input { flex: 1 1 auto; min-width: 0; font-size: 1rem; resize: vertical; }
+.doctor-page__line .chip { flex: 0 0 auto; min-height: 44px; }
+.doctor-page textarea.input { font: inherit; font-size: 1rem; }
+.doctor-page__print { display: none; }
+@media print {
+  .print-doctor-page body * { visibility: hidden !important; }
+  .print-doctor-page .doctor-page__print { display: block; visibility: visible !important; position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; padding: 16px; white-space: pre-wrap; font: 12pt/1.4 serif; color: #000; background: #fff; }
+}

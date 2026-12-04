@@ -92,7 +92,7 @@ import { HealthHistory } from "./HealthHistory";
 import { HealthSources, type SourceSelection } from "./HealthSources";
 import { BodyProgress } from "./BodyProgress";
 import { QuitTracker } from "./QuitTracker";
-import { ShotLogSection, ShotRecordButton } from "./ShotLog";
+import { ShotLogSection, ShotRecordButton, useDoseOnTrend } from "./ShotLog";
 import { SHORTCUT_ANCHOR_IDS, type BodyFocus } from "../../shortcuts";
 import {
   BODY_WRITE_FAILED,
@@ -640,6 +640,8 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
   const [weighInEvidence, setWeighInEvidence] = useState<Awaited<ReturnType<typeof getWeighInEvidence>> | null>(null);
   const [weightMark, setWeightMark] = useState<{ text: string; undo?: () => Promise<boolean> } | null>(null);
   const [weighInsOpen, setWeighInsOpen] = useState(false);
+  // GRAYSON-SHOT-LOG-001 L15b: dose ticks and the dose line on the weight chart, only while Shot log is on.
+  const doseOnTrend = useDoseOnTrend();
   const weightMarkWorking = useRef(false);
   useEffect(() => {
     if (!visible || !readingsReady) return;
@@ -2580,7 +2582,7 @@ export function BodyScreen({ overviewOnly = false, foodLookupEnabled = true, onO
       <section aria-label="Progress" className="bx-section data-progress">
         <header className="bx-head"><div><p className="bx-eyebrow">PROGRESS</p><h2 className="bx-title">Weight</h2></div>
           <WayIn label="Weight history" ariaLabel="WEIGHT HISTORY" onClick={() => showProgress("weight")} /></header>
-        <div className="body-progress-card data-weight-instrument"><p>{weightHistory.at(-1) ? `${weightHistory.at(-1)!.weightLbs} lb${weightHistory.length < 2 ? ` · ${weighInDate(weightHistory.at(-1)!.recordedAt)}` : ""}` : "No weight recorded yet."}</p><WeightTrend history={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} evidence={weighInEvidence} onExclude={(id) => void markWeight(id, true)} />
+        <div className="body-progress-card data-weight-instrument"><p>{weightHistory.at(-1) ? `${weightHistory.at(-1)!.weightLbs} lb${weightHistory.length < 2 ? ` · ${weighInDate(weightHistory.at(-1)!.recordedAt)}` : ""}` : "No weight recorded yet."}</p><WeightTrend history={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} evidence={weighInEvidence} onExclude={(id) => void markWeight(id, true)} dose={doseOnTrend} />
           {weighInNotice}
           {!!weighInEvidence?.rows.length && <FieldDisclosure summary="Weigh-ins" open={weighInsOpen} onToggle={setWeighInsOpen}>
             {weighInsOpen && <ul className="weight-weigh-ins">

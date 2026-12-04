@@ -237,6 +237,7 @@ session gets a fresh-context reviewer, never the session that built it.
 ## Done
 
 - L0 · [GRAYSON-BACKUP-FIX-001](GRAYSON-BACKUP-FIX-001.md) · Drive backup action and stale-copy warning ([#788](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/788)).
+- L15 · [GRAYSON-SHOT-LOG-001](GRAYSON-SHOT-LOG-001.md) · Shot log: L15a ([#800](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/800)) and L15b ([#801](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/801)).
 
 Built and merged on 2026-11-24: TRAIN-RUN-001 (#666), TRAIN-REST-001 (#668), CLOSE-GAPS-001 (#667), LOG-NUDGE-001
 (#664), WINDOW-ALERT-001 (#672), CHECKIN-EDIT-001 (#651), FIX-UNDO-001 slice 1 (#653), WEIGHT-TREND-001 (#652), TRAIN-HOWTO-001 (#681), master fix for REST-001's select (#682), TRAIN-EDIT-001 (#675), TRAIN-RUN-CUES-001 (#683),

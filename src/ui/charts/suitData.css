@@ -59,3 +59,9 @@
 .weight-weigh-in--excluded { color: var(--text-2); }
 .weight-trend__why { flex-basis: 100%; }
 .weight-trend__why summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+
+/* GRAYSON-SHOT-LOG-001 L15b: a dose change on the weight chart (a thin tick, "5 mg" beside it). */
+.weight-trend__plot { position: relative; }
+.weight-trend__dose { position: absolute; top: 0; transform: translateX(4px); font-size: 1rem; color: var(--text-2); white-space: nowrap; pointer-events: none; }
+.weight-trend__dose--end { transform: translateX(calc(-100% - 4px)); }
+.weight-trend__dose-line { margin: 6px 0 0; }

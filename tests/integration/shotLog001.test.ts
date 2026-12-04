@@ -265,10 +265,10 @@ describe("SHOT_DAY reminder", () => {
     expect(shotMoments(await buildBridgePlan(HOME, "", NOW))).toEqual([]);
     await setKeyMomentAlerts({ off: [], quietFrom: null, quietTo: null });
     // 20:00 falls inside an 18:00–06:00 shift on a work Sunday, so those Sundays are quiet; off Sundays still alert.
+    // #800 review: pinned. In the default rotation Nov 15 and Nov 29 are work Sundays, Nov 22 and Dec 6 are off; Dec 13
+    // is past the 28-day horizon.
     await saveShotPlan(on({ time: "20:00" }));
-    const kept = shotMoments(await buildBridgePlan(HOME, "", NOW));
-    expect(kept.length).toBeGreaterThan(0);
-    expect(kept.length).toBeLessThan(4);
+    expect(shotMoments(await buildBridgePlan(HOME, "", NOW)).map((m) => m.at)).toEqual([at(22, 20).getTime(), at(6, 20, 0, 11).getTime()]);
   });
 
   it("sits after SHIFT_DONE and before TASK_DUE; with three higher-priority moments it's dropped; the cap is still 3", () => {

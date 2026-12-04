@@ -61,8 +61,17 @@
   (last-shot line, ratings with the 8+ line, food noise, the days-since-shot table, the last 8 shots to fix or remove)
   and SHOT in DATA's actions and the LOG sheet; the `SHOT_DAY` alert (after `SHIFT_DONE`, cap still 3); a Shots CSV.
   Seven unscoped events (`domain/body/shotLog.ts`, `persistence/shotLogValidation.ts`), every write with UNDO, no Dexie
-  version; shot events kept out of Delta's search. Next: L15b (dose on the trend, mover, doctor page, weekly, Delta)
-  only when Gavin says so.
+  version; shot events kept out of Delta's search. Merged as #800.
+- **L15b, GRAYSON-SHOT-LOG-001 part b** (2026-12-04, branch `claude/grayson-shot-log-001b`, PROTECTED, Gavin merges):
+  - BODY's weight chart: a tick at each dose change, and the dose line with the trend's pace since the change.
+  - SHOT LOG's MOVE THIS WEEK'S SHOT: his shift beside each day, both gaps checked, MOVE IT / ALSO FROM NOW ON, UNDO.
+  - DOCTOR PAGE: editable, kept on the phone until START FRESH, SHARE and PRINT.
+  - The weekly check-in's SHOTS section.
+  - Delta's SHOT LOG fact (setup YES plus the personal opt-in), plus a PERSONA rule.
+  - The five #800 review nits.
+  - Code: `application/shotLogInsights.ts` and `persistence/doctorPagePreference.ts`; no Dexie version. The plan's
+    `nextShotTime`, `nextShotAfter` and `SHOT_PLAN_SET.via` are optional fields.
+  - Next: nothing after L15b until Gavin says so.
 - **Field check pending:** logger (WHEN, catch-up), eating window, water target, SHORT, PROGRESS, Delta and the train
   window on real shifts.
 
