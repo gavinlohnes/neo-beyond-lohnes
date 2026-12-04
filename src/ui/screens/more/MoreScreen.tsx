@@ -207,7 +207,7 @@ export function MoreScreen({
   onOpenLibrary?: () => boolean;
   onViewChange?: (view: MoreView) => void;
   /** COMMAND-CENTER-001: search results outside COMMAND (BODY, TRAIN, TODAY) go through the shell. */
-  onOpenDestination?: (destination: Exclude<SystemDestination, { kind: "more" } | { kind: "section" }> | { kind: "tools" }) => boolean;
+  onOpenDestination?: (destination: Exclude<SystemDestination, { kind: "more" } | { kind: "section" }> | { kind: "tools" }, fromDirectory?: boolean) => boolean;
   historyDestination?: HealthHistoryDestination | null;
   onReturnToHealth?: (() => void) | undefined;
   onHistoryExit?: (() => void) | undefined;
@@ -668,7 +668,7 @@ export function MoreScreen({
       setView(destination.view);
       recordRecent();
     } else if (destination.kind === "section") { revealSection(destination.section); recordRecent(); }
-    else if (onOpenDestination?.(destination)) recordRecent();
+    else if (onOpenDestination?.(destination, true)) recordRecent();
   }
 
   function toggleFavorite(entry: SystemCapability) {

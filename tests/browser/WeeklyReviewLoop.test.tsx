@@ -41,8 +41,8 @@ for (const width of [320, 360, 412]) it(`saves a note/focus via TODAY→Review, 
   await panel.getByRole("textbox", { name: "What stood out? (optional)", exact: true }).fill("Protein logging was easier on shift.");
   await panel.getByRole("combobox", { name: /Your focus for the week starting/ }).selectOptions('CUSTOM');
   await panel.getByRole("textbox", { name: "Written focus", exact: true }).fill("Eat before I leave for work.");
-  await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("button", { name: "YOU", exact: true }).click();
+  await screen.getByRole("button", { name: "FUEL", exact: true }).click();
+  window.history.back();
   await expect.element(panel.getByRole("textbox", { name: "Written focus", exact: true })).toHaveValue("Eat before I leave for work.");
   await panel.getByRole("button", { name: "SAVE WEEKLY REVIEW", exact: true }).click();
   await expect.element(panel.getByRole("status")).toHaveTextContent("Weekly review saved on this device");

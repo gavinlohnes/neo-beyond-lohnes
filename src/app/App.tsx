@@ -730,15 +730,15 @@ function AppWorkspaces() {
   }
 
   // COMMAND-CENTER-001: COMMAND's search reaches every catalog destination (TODAY's SYSTEM dialog is retired).
-  function openSystemDestination(destination: SystemDestination | { kind: "tools" }): boolean {
+  function openSystemDestination(destination: SystemDestination | { kind: "tools" }, fromDirectory = false): boolean {
     if (destination.kind === "record") {
       if (!canNavigate()) return false;
       setRecordMealRequest(destination.mealId ? { id: destination.mealId, key: ++correctionKey.current } : null);
-      openRecordSheet(destination.target, undefined, "FUEL"); return true;
+      openRecordSheet(destination.target, undefined, fromDirectory ? "FUEL" : undefined); return true;
     }
     if (destination.kind === "exercise") { if (!openTrain("RECORDS")) return false; setTrainRecordsFocus(destination.exerciseId); return true; }
     if (destination.kind === "body") {
-      if (destination.focus === "meal" || destination.focus === "water" || destination.focus === "foodLookup") {
+      if (fromDirectory && (destination.focus === "meal" || destination.focus === "water" || destination.focus === "foodLookup")) {
         if (!canNavigate()) return false;
         openRecordSheet(destination.focus, undefined, "FUEL");
         return true;
@@ -762,13 +762,7 @@ function AppWorkspaces() {
     if (!canNavigate()) return false;
     setHealthHistoryOrigin(false); setHealthEvidence(null); setMealOrigin(null); setBodyFocus(null);
     setCaveRequest({ key: ++caveRequests, tab: view, vital });
-    showYouHealth();
-    const request = navigation.current;
-    // After showTab's own heading focus: focus lands on the view that was asked for.
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (request !== navigation.current) return;
-      document.querySelector<HTMLElement>(`#workspace-BODY [data-cave-tab="${view}"]`)?.focus({ preventScroll: true });
-    }));
+    showYouHealth(false, false);
     return true;
   }
 

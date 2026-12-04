@@ -20,7 +20,7 @@ import { HoldButton } from "../../components/HoldButton";
 import { useUndoOpen, useUndoWindow } from "../../hooks/useUndoWindow";
 import { useDayRolloverRefresh } from "../../hooks/useDayRolloverRefresh";
 import { FieldDisclosure } from "../../components/FieldDisclosure";
-import { Cave, type CaveRequest } from "../systems/CaveVitals";
+import { Cave, type CaveRequest, type CaveTab } from "../systems/CaveVitals";
 import { OperatorHeader } from "../../components/OperatorHeader";
 import { DataHome } from "./DataHome";
 import { BodyDashboard, type DashLog } from "./BodyDashboard";
@@ -438,12 +438,22 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // CAVE-DATA: which cave view DATA shows. DATA opens on NUMBERS, keeping NAV-001's two-tap paths; an
   // entry from TODAY or SYSTEMS opens its own view; retapping DATA goes back to NUMBERS.
   const caveViewKey = useRef(0);
+  const caveFocusPending = useRef<CaveTab | null>(null);
   const [caveView, setCaveView] = useState<CaveRequest | undefined>(undefined);
   useEffect(() => {
     if (!caveRequest?.key) return;
+    caveFocusPending.current = caveRequest.tab;
     setProgressOpen(false); setPictureOpen(false); setSourceSelection(null);
     setCaveView({ ...caveRequest, key: ++caveViewKey.current });
   }, [caveRequest?.key]);
+  useEffect(() => {
+    if (!visible || !caveView || caveFocusPending.current !== caveView.tab) return;
+    const control = document.querySelector<HTMLElement>(`#workspace-BODY [data-cave-tab="${caveView.tab}"]`);
+    if (!control?.getClientRects().length) return;
+    caveFocusPending.current = null;
+    control.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [visible, caveView]);
   useEffect(() => {
     if (!overviewRequest.key) return;
     // Supersedes any pending shortcut positioning.
@@ -2343,6 +2353,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
         )}
       </div>);
 
+  const mealFieldPrefix = fuelOnly ? "fuel-" : "";
   const mealSheetContent = (<div hidden={!mealsVisible || (!fuelOnly && progressOpen)} className="equipment-row" id={fuelOnly ? "fuel-food" : SHORTCUT_ANCHOR_IDS.meal}>
         {mealsVisible && <div className="meal-summary" role="group" aria-label="Nutrition recorded today">
           {!fuelOnly && <p className="card-title">{dayCalorieTarget?.kcal
@@ -2441,9 +2452,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
               {editingMealId === meal.id && (
                 <div className="fade-in" style={{ marginTop: 12 }}>
                   <div className="field">
-                    <label htmlFor={`edit-meal-name-${meal.id}`}><span>Edit meal name</span></label>
+                    <label htmlFor={`${mealFieldPrefix}edit-meal-name-${meal.id}`}><span>Edit meal name</span></label>
                     <input
-                      id={`edit-meal-name-${meal.id}`}
+                      id={`${mealFieldPrefix}edit-meal-name-${meal.id}`}
                       type="text"
                       value={editMealForm.name}
                       onChange={(e) => setEditMealForm((prev) => ({ ...prev, name: e.target.value }))}
@@ -2453,7 +2464,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                   {renderMealMacroInputs(
                     editMealForm,
                     (patch) => setEditMealForm((prev) => ({ ...prev, ...patch })),
-                    `edit-meal-${meal.id}`,
+                    `${mealFieldPrefix}edit-meal-${meal.id}`,
                     "Edit meal",
                   )}
                   <button className="btn-primary" disabled={busy} onClick={() => void handleSaveMealEdit()}>
@@ -2526,9 +2537,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
           <MealSection direct={mealFocused || !lookupReachable} summary={`${manualMealEntryOpen ? "HIDE" : "SHOW"} MANUAL MACROS`}
             open={manualMealEntryOpen} onToggle={setManualMealEntryOpen}>
             <div className="field">
-              <label htmlFor="new-meal-name"><span>New meal name</span></label>
+              <label htmlFor={`${mealFieldPrefix}new-meal-name`}><span>New meal name</span></label>
               <input
-                id="new-meal-name"
+                id={`${mealFieldPrefix}new-meal-name`}
                 type="text"
                 value={newMealForm.name}
                 onChange={(e) => setNewMealForm((prev) => ({ ...prev, name: e.target.value }))}
@@ -2538,7 +2549,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             {renderMealMacroInputs(
               newMealForm,
               (patch) => setNewMealForm((prev) => ({ ...prev, ...patch })),
-              "new-meal",
+              `${mealFieldPrefix}new-meal`,
               "New meal",
             )}
             <p className="meta">{sheetFocus === "meal" ? "Save a reusable meal here. Use LOG when you eat it." : "Save this meal and record it today, or keep it for later."}</p>

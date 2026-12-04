@@ -30,7 +30,7 @@ describe("UX-COHESION-001 — HEALTH HISTORY", () => {
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     const history = screen.getByText("Health history", { exact: true });
     await expect.element(history).toBeVisible();
-    expect(document.querySelectorAll("article[aria-label]").length).toBe(0); // closed: the archive adds nothing
+    expect(history.element().closest("details")!.querySelectorAll("article[aria-label]").length).toBe(0); // closed: the archive adds nothing
     await history.click();
     await screen.getByRole("button", { name: "GARMIN", exact: true }).click();
     const measured = screen.getByRole("region", { name: "Measured steps and heart rate" });
