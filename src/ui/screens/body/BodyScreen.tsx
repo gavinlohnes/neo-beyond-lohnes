@@ -20,7 +20,7 @@ import { HoldButton } from "../../components/HoldButton";
 import { useUndoOpen, useUndoWindow } from "../../hooks/useUndoWindow";
 import { useDayRolloverRefresh } from "../../hooks/useDayRolloverRefresh";
 import { FieldDisclosure } from "../../components/FieldDisclosure";
-import { Cave, type CaveRequest, type CaveTab } from "../systems/CaveVitals";
+import { Cave, type CaveRequest } from "../systems/CaveVitals";
 import { OperatorHeader } from "../../components/OperatorHeader";
 import { DataHome } from "./DataHome";
 import { BodyDashboard, type DashLog } from "./BodyDashboard";
@@ -438,7 +438,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // CAVE-DATA: which cave view DATA shows. DATA opens on NUMBERS, keeping NAV-001's two-tap paths; an
   // entry from TODAY or SYSTEMS opens its own view; retapping DATA goes back to NUMBERS.
   const caveViewKey = useRef(0);
-  const caveFocusPending = useRef<CaveTab | null>(null);
+  const caveFocusPending = useRef<CaveRequest["tab"] | null>(null);
   const [caveView, setCaveView] = useState<CaveRequest | undefined>(undefined);
   useEffect(() => {
     if (!caveRequest?.key) return;

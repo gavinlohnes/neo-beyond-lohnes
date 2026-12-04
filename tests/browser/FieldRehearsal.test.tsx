@@ -68,13 +68,18 @@ const overflow = () => document.documentElement.scrollWidth > window.innerWidth;
  */
 let settleCalls = 0;
 const finiteAnimations = () => document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+async function settleEntryMotion() {
+  for (const animation of finiteAnimations()) animation.finish();
+  await nextPaint();
+}
 async function settle() {
   settleCalls += 1;
   await expect.poll(() => document.querySelector('[aria-busy="true"]'), { timeout: 5000 }).toBeNull();
   for (let round = 0; round < 20; round++) {
     const running = finiteAnimations().filter((a) => a.playState === "running");
     if (running.length === 0) break;
-    await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
+    await settleEntryMotion();
   }
   await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
@@ -102,7 +107,7 @@ it.each([
   if (moment === "preflight") {
     // PREFLIGHT: the 90 minutes before the shift; STARTED WORK right in the moment, one tap, logged.
     await expect.element(moment_).toBeVisible();
-    await Promise.all(finiteAnimations().map((a) => a.finished.catch(() => undefined)));
+    await settleEntryMotion();
     expect(overflow(), "preflight overflows").toBe(false);
     expect(await axeClean(), "preflight").toEqual([]);
     await shot(`${moment}-shift-change-${width}`);
@@ -113,7 +118,7 @@ it.each([
     expect(await db.events.count()).toBe(events + 1);
   } else if (moment === "landing" || moment === "secured") {
     await expect.element(moment_).toBeVisible();
-    await Promise.all(finiteAnimations().map((a) => a.finished.catch(() => undefined)));
+    await settleEntryMotion();
     expect(overflow(), "shift change overflows").toBe(false);
     expect(await axeClean(), "shift change").toEqual([]);
     await shot(`${moment}-shift-change-${width}`);
@@ -126,7 +131,7 @@ it.each([
   // SUIT-VOLUME-001 at runtime: one accented suit band at most, and nothing still moving once settled.
   await expect.poll(() => document.querySelector(".comms-line"), { timeout: 5000 }).not.toBeNull();
   expect(document.querySelectorAll(".comms-line--off, .brief-line--late").length).toBeLessThanOrEqual(1);
-  await Promise.all(finiteAnimations().map((a) => a.finished.catch(() => undefined)));
+  await settleEntryMotion();
   expect(finiteAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? "?")).toEqual([]);
   expect(await axeClean(), "TODAY").toEqual([]);
   await shot(`${moment}-today-${width}`);
@@ -138,7 +143,7 @@ it.each([
   expect(shiftButton).toBe(moment === "landing" ? "WORK ENDED" : null);
   if (moment === "secured") expect([...document.querySelectorAll("button")].filter((b) => /WORK ENDED$/.test(b.textContent?.trim() ?? "") && b.getClientRects().length).length).toBeLessThanOrEqual(1);
   // OWNER-GO-001: LOG is the middle of the bottom bar on every screen; nothing floats over TODAY.
-  const settleToday = async () => { await new Promise((done) => setTimeout(done, 80)); await Promise.all(finiteAnimations().map((a) => a.finished.catch(() => undefined))); };
+  const settleToday = async () => { await new Promise((done) => setTimeout(done, 80)); await settleEntryMotion(); };
   expect(document.querySelector(".cc-fab"), "no floating LOG").toBeNull();
   expect(document.querySelector(".shell-nav")!.contains(screen.getByRole("button", { name: "Open LOG" }).element())).toBe(true);
   window.scrollTo(0, 0); await settleToday();
@@ -150,7 +155,7 @@ it.each([
     await expect.poll(() => document.querySelector(".cave [role=status]")?.textContent === "Reading…", { timeout: 5000 }).toBe(false);
     // Judge the settled screen: the brief's rows stamp in one after another.
     await new Promise((done) => setTimeout(done, 100));
-    await Promise.all(finiteAnimations().map((a) => a.finished.catch(() => undefined)));
+    await settleEntryMotion();
     expect(overflow(), `${tab} overflows`).toBe(false);
     expect(await axeClean(), tab).toEqual([]);
     await shot(`${moment}-cave-${tab}-${width}`);
