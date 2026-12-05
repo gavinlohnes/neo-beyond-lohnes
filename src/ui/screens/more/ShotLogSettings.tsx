@@ -42,7 +42,7 @@ function whole(text: string, min: number, max: number): number | null {
   return Number.isInteger(n) && n >= min && n <= max ? n : null;
 }
 
-export function ShotLogSettings({ openRequest = 0 }: { openRequest?: number } = {}) {
+export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openRequest?: number; label?: string } = {}) {
   const [saved, setSaved] = useState<ShotPlan | null>(null);
   const [form, setForm] = useState<ShotPlan | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,7 +94,7 @@ export function ShotLogSettings({ openRequest = 0 }: { openRequest?: number } = 
   if (!form) {
     const summary = saved.on ? `On · ${saved.name} · ${WEEKDAYS[saved.usualWeekday]}s ${saved.time}` : "Off";
     return <div>
-      <CollapsibleRow name="SHOT LOG" icon={<LineIcon icon={Syringe} />} summary={summary} onOpen={() => openSettings(saved)} />
+      <CollapsibleRow name={label} icon={<LineIcon icon={Syringe} />} summary={summary} onOpen={() => openSettings(saved)} />
       {undoLine}
     </div>;
   }

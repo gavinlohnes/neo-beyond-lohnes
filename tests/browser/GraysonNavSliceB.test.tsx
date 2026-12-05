@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { App } from "../../src/app/App";
 import { startDay, logBodyweight } from "../../src/application/commands";
+import { getActiveWorkoutSession } from "../../src/application/trainQueries";
 import { logShot, saveShotPlan } from "../../src/application/shotLogCommands";
 import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { settleVisuals } from "./helpers/settleVisuals";
@@ -87,3 +88,89 @@ for (const eligible of [false, true]) {
     await screenshot("last-weight-window", details);
   });
 }
+
+it.each([
+  ["Review", "DELTA", "Personal understanding views"],
+  ["Review", "PATTERNS", "Personal understanding views"],
+  ["Review", "WEEKLY INTERVIEW", "Weekly interview"],
+  ["Review", "YEAR REVIEW", "Your year in BEYOND"],
+  ["Plan", "PROJECTS", "Projects · finite efforts"],
+] as const)("opens %s / %s in two taps", async (group, label, target) => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: group, exact: true }).click();
+  await screen.getByRole("button", { name: label, exact: true }).click();
+  if (label === "DELTA" || label === "PATTERNS") {
+    const views = screen.getByRole("group", { name: target });
+    await expect.element(views.getByRole("button", { name: label, exact: false })).toHaveAttribute("aria-pressed", "true");
+  } else if (label === "WEEKLY INTERVIEW") {
+    await expect.element(screen.getByText("WHAT THIS WEEK SHOWED", { exact: true })).toBeVisible();
+  } else if (label === "YEAR REVIEW") {
+    await expect.element(screen.getByRole("region", { name: /^Your year in BEYOND/ })).toBeVisible();
+  } else {
+    await expect.element(screen.getByRole("region", { name: target, exact: true })).toBeVisible();
+  }
+});
+
+it.each([
+  ["Scan barcode", "SCAN BARCODE"],
+  ["Meal tools", "MEAL TOOLS"],
+  ["Water", "WATER"],
+] as const)("opens the existing FUEL %s panel in one tap", async (label, dialog) => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "FUEL");
+  await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: label, exact: true }).click();
+  await expect.element(screen.getByRole("dialog", { name: dialog, exact: true })).toBeVisible();
+});
+
+it.each([
+  ["Home workouts", { role: "heading", name: "Home workouts" }],
+  ["Library", { role: "region", name: "Exercise library" }],
+  ["History", { role: "heading", name: "History" }],
+] as const)("opens TRAIN / %s without starting a workout", async (label, target) => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "TRAIN");
+  const shortcuts = screen.getByRole("group", { name: "Training shortcuts" });
+  await shortcuts.getByRole("button", { name: label, exact: true }).click();
+  await expect.element(screen.getByRole(target.role, { name: target.name, exact: false })).toBeVisible();
+  expect(await getActiveWorkoutSession()).toBeUndefined();
+});
+
+it("opens a named health metric in two taps", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await screen.getByText("Health metrics", { exact: true }).click();
+  await screen.getByRole("group", { name: "Health metrics" }).getByRole("button", { name: "Hydration", exact: true }).click();
+  await expect.element(screen.getByRole("combobox", { name: /Explore a measure/i })).toHaveValue("water");
+});
+
+it("opens Life and its Habits tab without passing through Plan", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await shortcut(screen, "Life");
+  await screen.getByRole("navigation", { name: "Life shortcuts" }).getByRole("button", { name: "Habits" }).click();
+  await expect.element(screen.getByRole("tab", { name: "Habits" })).toHaveAttribute("aria-selected", "true");
+});
+
+it("opens alert settings in two taps", async () => {
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
+  await screen.getByRole("button", { name: "Alerts", exact: true }).click();
+  await expect.element(screen.getByRole("region", { name: "Key-moment alerts" })).toBeVisible();
+});
+
+it("opens today's named check-in tool without entering the full list", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "On shift", exact: true }).click();
+  await screen.getByRole("button", { name: "CHECK IN", exact: true }).click();
+  await expect.element(screen.getByRole("heading", { name: "DAILY CONTROLS" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "CHECK IN", exact: true })).toBeVisible();
+});

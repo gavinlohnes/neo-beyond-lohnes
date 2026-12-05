@@ -43,7 +43,8 @@ export function WeekAheadView({ now, panelRequest, onOpenPlanItem, onOpenPlans, 
   const focusedPanel = useRef(0);
   useEffect(() => {
     if (!week || !panelRequest || focusedPanel.current === panelRequest.key) return;
-    const panel = rootRef.current?.querySelector<HTMLElement>(`[aria-label="${panelRequest.panel}"]`);
+    const selector = panelRequest.panel === "Family calendar" ? "[data-family-calendar]" : `[aria-label="${panelRequest.panel}"]`;
+    const panel = rootRef.current?.querySelector<HTMLElement>(selector);
     if (!panel) return;
     focusedPanel.current = panelRequest.key;
     panel.tabIndex = -1;

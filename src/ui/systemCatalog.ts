@@ -115,6 +115,7 @@ export const SYSTEM_CAPABILITIES = [
   { label: "COLLECTIONS", description: "Your own typed lists", aliases: ["list", "gift ideas", "gear sizes", "notion"], group: "Notes", destination: { kind: "more", view: "COLLECTIONS" } },
   { label: "HIGHLIGHTS", description: "Passages you chose to keep", aliases: ["quote", "readwise", "passage"], group: "Notes", destination: { kind: "more", view: "HIGHLIGHTS" } },
   { label: "SHIFT HANDOFF NOTES", description: "Notes for your next shift", aliases: ["handoff", "shift note"], group: "Notes", destination: { kind: "daily", tool: "SHIFT_HANDOFF" } },
+  { label: "YEAR REVIEW", description: "Recorded months and changes across the year", aliases: ["annual review", "your year"], group: "Review", destination: { kind: "more", view: "YEAR_REVIEW" }, browse: false },
   { label: "MONTHLY REVIEW", description: "In Review: every fourth saved week adds the month", aliases: ["monthly", "four weeks"], group: "Review", destination: { kind: "more", view: "REVIEW" }, browse: false },
   { label: "AFTER ACTION REPORT", description: "Your after action report, any time", aliases: ["report", "briefing", "after action"], group: "Review", destination: { kind: "more", view: "REPORT" } },
   { label: "MIRROR", description: "Compare your own recorded progress", aliases: ["mirror", "30 days", "90 days"], group: "Review", destination: { kind: "more", view: "MIRROR" } },

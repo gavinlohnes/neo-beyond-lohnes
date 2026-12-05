@@ -290,7 +290,7 @@ function AppWorkspaces() {
   const closingRecordSheet = useRef(false);
   const recordOrigin = useRef<HTMLElement | null>(null);
   const correctionKey = useRef(0);
-  const [recordMealRequest, setRecordMealRequest] = useState<{ id?: string; query?: string; key: number } | null>(null);
+  const [recordMealRequest, setRecordMealRequest] = useState<{ id?: string; query?: string; page?: "scan" | "mealTools"; key: number } | null>(null);
   const [recordCorrection, setRecordCorrection] = useState<RecordCorrectionRequest | null>(null);
   const [pastMealDayId, setPastMealDayId] = useState<string>();
   const [recordSheet, setRecordSheet] = useState<RecordSheetTarget | null>(shortcut === "workout" ? null : shortcut);
@@ -857,6 +857,7 @@ function AppWorkspaces() {
         {visited.has("FUEL") && <div id="workspace-FUEL" className={fuel ? "tab-enter" : undefined} hidden={!fuel}>
           <RootErrorBoundary active={fuel}><BodyScreen fuelOnly visible={fuel} refreshKey={stealthWrites}
             foodLookupEnabled={hiddenFeatures.foodLookup} onOpenFoodMetric={openBodyEvidence}
+            onOpenMealPanel={(page) => { if (canNavigate()) { setRecordMealRequest({ page, key: ++correctionKey.current }); openRecordSheet("meal"); } }}
             onOpenFoodHistory={() => { if (canNavigate()) { showYouHealth(false, false); setFoodHistoryRequest((key) => key + 1); } }}
             onOpenNutritionTargets={() => openMore("MENU", null, false, "NUTRITION_TARGETS")}
             onOpenRecord={(target) => openRecordSheet(target)} onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>

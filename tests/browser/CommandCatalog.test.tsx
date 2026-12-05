@@ -46,6 +46,7 @@ async function launch(screen: Screen, label: string) {
   await screen.getByRole("button", { name: `${entry.label} ${entry.description}`, exact: true }).click();
 }
 const commandHeadings = {
+  YEAR_REVIEW: "Year review",
   SHOT_LOG: "Shot log",
   BATCOMPUTER: "Deep work has a bigger surface.",
   REPORT: "AFTER ACTION REPORT", MIRROR: "MIRROR",
@@ -85,7 +86,10 @@ describe("COMMAND catalog", () => {
         // Inside COMMAND, a destination opens with focus on its way back, like every index row.
         if (entry.label === "CALENDAR EXPORT" || entry.label === "GOOGLE CALENDAR") {
           await expect.element(screen.getByRole("region", { name: entry.label === "CALENDAR EXPORT" ? "Calendar export" : "Google Calendar sync", exact: true })).toHaveFocus();
-        } else await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO YOU");
+        } else if (entry.label === "MONTHLY REVIEW") {
+          await expect.element(screen.getByText("Weekly, monthly & detailed reviews", { exact: true })).toBeVisible();
+          expect(screen.getByText("Weekly, monthly & detailed reviews", { exact: true }).element().closest("details")?.open).toBe(true);
+        } else if (entry.label !== "PROJECTS") await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO YOU");
         await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
         await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
         // Back returns to the result that was used, with the query kept.

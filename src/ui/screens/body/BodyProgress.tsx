@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getWeeklySummary, type WeeklySummary } from "../../../application/weeklyQueries";
 import type { WeighIn } from "../../../application/bodyTrendQueries";
 import { describePersonalRecord } from "../../../application/personalRecordQueries";
@@ -15,8 +15,9 @@ import { InsightsExplorer, type InsightExploration } from "./InsightsExplorer";
 import { BodyComposition } from "./BodyComposition";
 import { MetricDetailSheet } from "../../metrics/MetricDetailSheet";
 
-export function BodyProgress({ refreshKey, weightHistory, goalWeightLbs, request, compositionRequest, onSources, returnFocusRequest = 0, active = true }: {
+export function BodyProgress({ weighIns, refreshKey, weightHistory, goalWeightLbs, request, compositionRequest, onSources, returnFocusRequest = 0, active = true }: {
   active?: boolean;
+  weighIns?: ReactNode;
   returnFocusRequest?: number;
   request?: HealthEvidenceRequest | null;
   compositionRequest?: { key: number; view: "photos" | "measurements" } | null | undefined;
@@ -75,6 +76,7 @@ export function BodyProgress({ refreshKey, weightHistory, goalWeightLbs, request
     {!failed && (!summary || !insights) && <p className="meta" role="status">Loading your recorded progress…</p>}
     {!failed && summary && insights && <div className="health-progress">
     {weightHistory.length >= 2 && Date.parse(weightHistory.at(-1)!.recordedAt) <= Date.parse(insights.readAt) - 90 * INSIGHT_DAY_MS && <details className="insights-inspect"><summary>Last recorded weight window</summary><WeightTrend history={weightHistory} goalWeightLbs={goalWeightLbs} hideChart={timelineOpen} hideFacts /></details>}
+    {exploration.metric === "weight" && weighIns}
     <InsightsExplorer data={insights} weights={weightHistory} goalWeightLbs={goalWeightLbs} hideChart={timelineOpen} exploration={exploration} onExploreChange={setExploration} onSources={onSources ? (point, metric) => onSources({ point, metric }) : undefined} />
     <p className="meta">Existing records, not a score. The weekly summary uses the last 7 days; the ribbon shows 28 lived days.</p>
     <section aria-label="Training accomplishments"><h3 className="tool-label">TRAINING</h3>

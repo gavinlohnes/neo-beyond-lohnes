@@ -9,7 +9,16 @@ import { PersonalUnderstanding, type UnderstandingFocus, type UnderstandingSourc
 
 /** REVIEW-001: read-only question hub; the Recommendations section keeps the original ledger contract. */
 /** PERF-001: memo, so MORE's other views don't re-render this hidden, heavy screen (see MoreScreen's reviewHandlers). */
-export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHistory, onOpenUnderstandingSource, destination, onDestinationConsumed, understandingFocus = null, onOpenDailyNote, onOpenWeeklyInterview }: { onOpenDailyNote?: (() => void) | undefined; onOpenWeeklyInterview?: (() => void) | undefined; active?: boolean; onOpenHistory?: ((id: string) => void) | undefined; onOpenUnderstandingSource?: ((source: UnderstandingSource) => void) | undefined; destination?: { key: number; view: WholePictureDestination } | null; onDestinationConsumed?: (key: number) => void; understandingFocus?: UnderstandingFocus | null } = {}) {
+export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHistory, onOpenUnderstandingSource, destination, onDestinationConsumed, understandingFocus = null, onOpenDailyNote, onOpenWeeklyInterview, monthlyRequest = 0 }: { monthlyRequest?: number; onOpenDailyNote?: (() => void) | undefined; onOpenWeeklyInterview?: (() => void) | undefined; active?: boolean; onOpenHistory?: ((id: string) => void) | undefined; onOpenUnderstandingSource?: ((source: UnderstandingSource) => void) | undefined; destination?: { key: number; view: WholePictureDestination } | null; onDestinationConsumed?: (key: number) => void; understandingFocus?: UnderstandingFocus | null } = {}) {
+  const monthlyRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!active || !monthlyRequest || !monthlyRef.current) return;
+    const details = monthlyRef.current;
+    details.open = true;
+    const control = details.querySelector("summary");
+    control?.focus({ preventScroll: true });
+    details.scrollIntoView({ block: "start" });
+  }, [monthlyRequest]);
   const [days, setDays] = useState<LedgerDay[]>([]);
   const [loading, setLoading] = useState(true);
   const [readError, setReadError] = useState<string | null>(null);
@@ -48,8 +57,8 @@ export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHi
       </header>
       <PersonalUnderstanding active={active} onOpenHistory={onOpenHistory} onOpenSource={onOpenUnderstandingSource} focus={understandingFocus} onOpenDailyNote={onOpenDailyNote} onOpenWeeklyInterview={onOpenWeeklyInterview} />
       <WholePicture active={active} onOpenHistory={onOpenHistory} {...(destination === undefined ? {} : { destination })} {...(onDestinationConsumed ? { onDestinationConsumed } : {})} />
-      <details className="picture-legacy"><summary>Weekly, monthly & detailed reviews</summary>
-      <WeeklyDashboard active={active} onOpenHistory={onOpenHistory} />
+      <details ref={monthlyRef} className="picture-legacy"><summary>Weekly, monthly & detailed reviews</summary>
+      <WeeklyDashboard monthlyRequest={monthlyRequest} active={active} onOpenHistory={onOpenHistory} />
       <ReviewAnswers active={active} onOpenHistory={onOpenHistory} />
       <h2 className="tool-label">RECOMMENDATIONS</h2>
       <p className="card-body" style={{ marginBottom: 16 }}>

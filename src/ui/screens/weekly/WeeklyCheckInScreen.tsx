@@ -127,6 +127,7 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, calendarRequest, on
               {onOpenWeekPlanner && <button type="button" className="btn-secondary" onClick={onOpenWeekPlanner}>Week planner</button>}
               <button type="button" className="btn-secondary" onClick={() => openCalendar("Calendar export")}>Calendar export</button>
               <button type="button" className="btn-secondary" onClick={() => openCalendar("Google Calendar sync")}>Google Calendar</button>
+              <button type="button" className="btn-secondary" onClick={() => openCalendar("Family calendar")}>Family calendar</button>
             </div>
             <FieldDisclosure summary={weekAheadOpen ? "HIDE WEEK AHEAD" : "SHOW WEEK AHEAD"} open={weekAheadOpen} onToggle={setWeekAheadOpen}>
               {weekAheadOpen && <WeekAheadView now={now} panelRequest={calendarPanel} {...(onOpenWeekPlanner ? { onOpenWeekPlanner } : {})} {...(onOpenPlanItem ? { onOpenPlanItem } : {})} {...(onOpenPlans ? { onOpenPlans } : {})} />}

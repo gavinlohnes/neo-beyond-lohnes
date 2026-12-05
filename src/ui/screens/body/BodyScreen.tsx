@@ -274,13 +274,14 @@ function MealSection({ direct, summary, open, onToggle, children }: {
   );
 }
 
-export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistoryRequest = 0, foodLookupEnabled = true, onOpenFoodMetric, onOpenFoodHistory, onOpenNutritionTargets, onOpenShotLog, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
+export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistoryRequest = 0, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenFoodHistory, onOpenNutritionTargets, onOpenShotLog, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
   overviewOnly?: boolean;
   fuelOnly?: boolean;
   /** FRICTION-001: BODY home's WEIGHT card opens the weight log directly. */
   onLogWeight?: () => void;
   /** BODY-DASH-001: opens the app's existing LOG sheets from the dashboard. */
   onOpenNutritionTargets?: (() => void) | undefined;
+  onOpenMealPanel?: ((page: "scan" | "mealTools") => void) | undefined;
   onOpenFoodHistory?: (() => void) | undefined;
   foodHistoryRequest?: number;
   onOpenFoodMetric?: ((metric: InsightMetric) => void) | undefined;
@@ -2578,6 +2579,10 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
       </div>);
   /** DATA-HOME-001: one handler per view, shared by DATA's buttons and its shortcuts so they can't drift. */
   function openHealthDays() {
+    setProgressOpen(false);
+    setPictureOpen(false);
+    setSourceSelection(null);
+    setCaveView({ key: ++caveViewKey.current, tab: "lead" });
     setHealthHistoryOpen(true);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('#workspace-BODY section[aria-label="History"]')?.scrollIntoView({ block: "start" }));
   }
@@ -2597,6 +2602,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
       onLog={onOpenRecord ?? (onLogWeight ? (target) => { if (target === "weight") onLogWeight(); } : undefined)}
       onOpenHabits={onOpenLife} />;
 
+  function focusFuelPanel(selector: string) {
+    const panel = document.querySelector<HTMLElement>(`#workspace-FUEL ${selector}`);
+    if (!panel) return;
+    panel.tabIndex = -1;
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  }
+
   if (fuelOnly) return <div className="screen body-field body-meals">
     <OperatorHeader destination="body" focusable>FUEL</OperatorHeader>
     {dashboard("nutrition")}
@@ -2607,6 +2620,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
       <button type="button" className="btn-secondary" onClick={onOpenNutritionTargets}>TARGETS</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("water")}>Water</button>
       <button type="button" className="btn-secondary" onClick={onOpenFoodHistory}>Food history</button>
+      <button type="button" className="btn-secondary" onClick={() => onOpenMealPanel?.("scan")}>Scan barcode</button>
+      <button type="button" className="btn-secondary" onClick={() => onOpenMealPanel?.("mealTools")}>Meal tools</button>
+      <button type="button" className="btn-secondary" onClick={() => focusFuelPanel('[aria-label="Meal plan"]')}>Meal plan + grocery list</button>
       {foodLookupEnabled && <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("foodLookup")}>FOOD LOOKUP</button>}
     </div>
     {mealSheetContent}
@@ -2615,6 +2631,16 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
     <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refresh} />
   </div>;
 
+  const weighIns = (!!weighInEvidence?.rows.length && <FieldDisclosure summary="Weigh-ins" open={weighInsOpen} onToggle={setWeighInsOpen}>
+            {weighInsOpen && <ul className="weight-weigh-ins">
+              {[...weighInEvidence.rows].reverse().map((row) => <li key={row.rootEventId} className={row.excluded ? "weight-weigh-in--excluded" : undefined}>
+                <span>{row.weightLbs} lb · {weighInDate(row.recordedAt)}</span>
+                {tagsFor(row) && <p className="meta">{tagsFor(row)}</p>}
+                <button type="button" className="btn-secondary" onClick={() => void markWeight(row.rootEventId, !row.excluded)}>
+                  {row.excluded ? "COUNT IT" : "DOESN'T COUNT"}</button>
+              </li>)}
+            </ul>}
+          </FieldDisclosure>);
   if (overviewOnly) return <div className="screen body-field body-home">
     <SleepMetricSheet open={sleepMetricOpen} onClose={() => setSleepMetricOpen(false)} onAllRecords={() => { setSleepMetricOpen(false); showProgress("sleep"); }} />
     <OperatorHeader destination="body" focusable>YOU</OperatorHeader>
@@ -2625,6 +2651,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
     <div hidden={progressOpen || pictureOpen}><DataHome compact busy={busy || foodSearchBusy} onLogWeight={onLogWeight} onSleep={() => setSleepMetricOpen(true)} shortcuts={[
       ...(onOpenShotLog ? [{ label: "Shot log", onOpen: onOpenShotLog }] : []),
       ...(onOpenWeekly ? [{ label: "Weekly check-in", onOpen: onOpenWeekly }] : []),
+      ...(onOpenLife ? [{ label: "Life", onOpen: onOpenLife }] : []),
       { label: "Weight", onOpen: () => showProgress("weight") },
       { label: "Health progress", onOpen: () => showProgress() },
       ...(onOpenTrainingRecords ? [{ label: "Training records", onOpen: onOpenTrainingRecords }] : []),
@@ -2633,6 +2660,13 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
       { label: "Your rotation", onOpen: openRotation },
       { label: "History", onOpen: openHealthDays },
     ]} /></div>
+    {!progressOpen && !pictureOpen && <details className="field-disclosure">
+      <summary className="disclosure-row">Health metrics</summary>
+      <div role="group" aria-label="Health metrics">
+        {([["weight", "Weight trend"], ["calories", "Calories"], ["protein", "Protein"], ["water", "Hydration"], ["sleep", "Sleep rhythm"], ["workouts", "Workouts"]] as const)
+          .map(([metric, label]) => <button key={metric} type="button" className="btn-secondary" onClick={() => showProgress(metric)}>{label}</button>)}
+      </div>
+    </details>}
     {/* CAVE-DATA (Gavin, 2026-10-28, option A): DATA is the cave; its own page is the first view, NUMBERS. */}
     <div hidden={progressOpen || pictureOpen}><Cave initial={{ tab: "lead" }} request={caveView} onOpenMetric={(metric) => showProgress(metric)}
       onOpenUnderstanding={onOpenReview ? () => onOpenReview("overview") : undefined}
@@ -2653,16 +2687,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
           <WayIn label="Weight history" ariaLabel="WEIGHT HISTORY" onClick={() => showProgress("weight")} /></header>
         <div className="body-progress-card data-weight-instrument"><p>{weightHistory.at(-1) ? `${weightHistory.at(-1)!.weightLbs} lb${weightHistory.length < 2 ? ` · ${weighInDate(weightHistory.at(-1)!.recordedAt)}` : ""}` : "No weight recorded yet."}</p><WeightTrend history={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} evidence={weighInEvidence} onExclude={(id) => void markWeight(id, true)} dose={doseOnTrend} />
           {weighInNotice}
-          {!!weighInEvidence?.rows.length && <FieldDisclosure summary="Weigh-ins" open={weighInsOpen} onToggle={setWeighInsOpen}>
-            {weighInsOpen && <ul className="weight-weigh-ins">
-              {[...weighInEvidence.rows].reverse().map((row) => <li key={row.rootEventId} className={row.excluded ? "weight-weigh-in--excluded" : undefined}>
-                <span>{row.weightLbs} lb · {weighInDate(row.recordedAt)}</span>
-                {tagsFor(row) && <p className="meta">{tagsFor(row)}</p>}
-                <button type="button" className="btn-secondary" onClick={() => void markWeight(row.rootEventId, !row.excluded)}>
-                  {row.excluded ? "COUNT IT" : "DOESN'T COUNT"}</button>
-              </li>)}
-            </ul>}
-          </FieldDisclosure>}
+          {weighIns}
           {onLogWeight && <button type="button" className="btn-secondary" disabled={busy || foodSearchBusy} onClick={onLogWeight}>LOG WEIGHT</button>}</div>
         {/* DENSITY-001: photos, measurements, records, whole picture and rotation are DATA's shortcuts above; not listed twice. */}
       </section>
@@ -2683,7 +2708,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
     </div>
     <div hidden={!progressOpen}>
       <button type="button" className="btn-secondary" onClick={() => { setProgressOpen(false); setSourceSelection(null); if (returnLabel === "BACK TO FUEL") onReturnToToday?.(); else restoreOrigin(); }}>{returnLabel === "BACK TO FUEL" ? returnLabel : "BACK TO DATA"}</button>
-      <section hidden={sourceSelection !== null}><h2 ref={progressHeading} id="health-progress-heading" tabIndex={-1}>PROGRESS</h2>{progressVisited && <BodyProgress active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} compositionRequest={compositionRequest} returnFocusRequest={progressReturnFocus} onSources={(selection) => openSources(selection)} />}</section>
+      <section hidden={sourceSelection !== null}><h2 ref={progressHeading} id="health-progress-heading" tabIndex={-1}>PROGRESS</h2>{progressVisited && <BodyProgress weighIns={<>{weighInNotice}{weighIns}</>} active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} compositionRequest={compositionRequest} returnFocusRequest={progressReturnFocus} onSources={(selection) => openSources(selection)} />}</section>
       {sourceSelection && <HealthSources selection={sourceSelection} revision={dataRevision} active={visible && progressOpen} activeDayId={day?.id} returnLabel={sourceOrigin.current?.daily ? "BACK TO DAY" : "BACK TO TREND"} allowHistoricalCorrection onCorrect={(record, sourceDayId) => onEditRecord?.(record, sourceDayId ?? day!.id)} onHistory={onHealthHistory} onClose={closeSources} />}
     </div>
   </div>;

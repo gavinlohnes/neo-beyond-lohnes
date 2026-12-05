@@ -1,3 +1,4 @@
+import { YearReviewView } from "../systems/YearReviewView";
 import { ShotLogSection } from "../body/ShotLog";
 import { formatDriveBackupAt, getBackupStatus } from "../../../application/autoBackupQueries";
 import { backUpToDrive } from "../../../application/driveBackup/driveBackupService";
@@ -174,7 +175,7 @@ function resolveMoreLabels(labels: string[]): SystemCapability[] {
 const DATA_SCHEMA = db.verno;
 
 const REFLECT_BACK = { DAILY_NOTE: "BACK TO DAILY NOTE", WEEKLY: "BACK TO WEEKLY CHECK-IN", REVIEW: "BACK TO REVIEW" } as const;
-export type MoreView = "SHOT_LOG" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "EXERCISE_LIBRARY" | "CUSTOM_TEMPLATES" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
+export type MoreView = "YEAR_REVIEW" | "SHOT_LOG" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "EXERCISE_LIBRARY" | "CUSTOM_TEMPLATES" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
 
 import type { HealthHistoryDestination } from "../../../application/healthRecordQueries";
 import type { WholePictureDestination } from "../review/WholePicture";
@@ -304,6 +305,7 @@ export function MoreScreen({
     if (view === "MENU" && next !== "MENU") {
       originRef.current = { trigger: document.activeElement instanceof HTMLElement ? document.activeElement : null, scrollY: window.scrollY };
     }
+    if (next !== "WORK_SCHEDULE") setFocusAlerts(false);
     setViewState(next);
     if (next !== view) onViewChange?.(next);
     setVisited((current) => new Set([...current, next]));
@@ -332,6 +334,9 @@ export function MoreScreen({
   // REFLECT-001: a reflective search entry (or a daily-note link) opens its view at the right place.
   useEffect(() => { if (coachDeltaRequest) setReflectFocus({ key: coachDeltaRequest, focus: "DELTA" }); }, [coachDeltaRequest]);
   const [shotSettingsRequest, setShotSettingsRequest] = useState(0);
+  const [focusAlerts, setFocusAlerts] = useState(false);
+  const [projectsRequest, setProjectsRequest] = useState(0);
+  const [monthlyRequest, setMonthlyRequest] = useState(0);
   const [weeklyCalendar, setWeeklyCalendar] = useState<{ key: number; panel: WeeklyCalendarDestination } | null>(null);
   const [localLifeTab, setLocalLifeTab] = useState<{ tab: LifeTab; key: number } | null>(null);
   const [reflectFocus, setReflectFocus] = useState<{ key: number; focus: ReflectFocus } | null>(null);
@@ -354,6 +359,7 @@ export function MoreScreen({
   const [intentFocus, setIntentFocus] = useState<IntentFocus | null>(recordFocus);
   useEffect(() => {
     setReviewHistory(false); reviewOrigin.current = null;
+    setLocalLifeTab(null);
     setIntentFocus(recordFocus);
     setHistoryFocusDayId(historyDestination?.dayId ?? null);
     setHistoryFocusEventId(historyDestination?.eventId ?? null);
@@ -669,6 +675,8 @@ export function MoreScreen({
       }
       if (destination.view === "INTENT") setIntentFocus(null);
       if (destination.view === "JOURNAL") setJournalFocus(undefined);
+      if (entry.label === "PROJECTS") setProjectsRequest((key) => key + 1);
+      if (entry.label === "MONTHLY REVIEW") setMonthlyRequest((key) => key + 1);
       setLocalLifeTab(entry.label === "HABITS" ? { tab: "Habits", key: Date.now() } : null);
       setWeeklyCalendar(entry.label === "CALENDAR EXPORT" || entry.label === "GOOGLE CALENDAR"
         ? { key: Date.now(), panel: entry.label === "CALENDAR EXPORT" ? "Calendar export" : "Google Calendar sync" } : null);
@@ -676,7 +684,11 @@ export function MoreScreen({
       if (destination.view === "REPORT") void getReportTiming().then((timing) => { if (timing) markSeen(seenKey(timing, new Date())); setReportNew(false); }, () => {});
       setView(destination.view);
       recordRecent();
-    } else if (destination.kind === "section") { revealSection(destination.section); recordRecent(); }
+    } else if (destination.kind === "section") {
+      if (view !== "MENU") setView("MENU");
+      revealSection(destination.section);
+      recordRecent();
+    }
     else if (onOpenDestination?.(destination, true)) recordRecent();
   }
 
@@ -896,6 +908,10 @@ export function MoreScreen({
           <div hidden={view !== "AUTOMATIONS"}>{visited.has("AUTOMATIONS") && <><OperatorHeader destination="command">MORE // AUTOMATIONS</OperatorHeader><AutomationsScreen active={active && view === "AUTOMATIONS"} /></>}</div>
           <div hidden={view !== "PLAN"}>{visited.has("PLAN") && <PlanTodayScreen onOpenCapture={onOpenCapture ? openGuidedCapture : undefined} active={active && view === "PLAN"} listRequest={planListRequest} onOpen={(focus) => { setIntentFocus(focus); setView("INTENT"); }} />}</div>
           {view === "HISTORY" && <>{reviewHistory ? <button type="button" className="btn-secondary" onClick={() => { setHistoryFocusDayId(null); setHistoryFocusEventId(null); setReviewHistory(false); setView("REVIEW"); }}>BACK TO REVIEW</button> : onReturnToHealth && <button type="button" className="btn-secondary" onClick={onReturnToHealth}>BACK TO DATA</button>}<Opening><HistoryScreen active={active} requestKey={navigationRequest} focusDayId={historyFocusDayId} focusEventId={historyFocusEventId} /></Opening></>}
+          {view === "YEAR_REVIEW" && <>
+            <OperatorHeader destination="body">Year review</OperatorHeader>
+            <YearReviewView year={new Date().getFullYear()} openOnEntry />
+          </>}
           {view === "SHOT_LOG" && <>
             <OperatorHeader destination="body">Shot log</OperatorHeader>
             <ShotLogSection onOpenSettings={() => { setView("MENU"); revealSection("SHOT_SETTINGS"); }} />
@@ -906,7 +922,7 @@ export function MoreScreen({
             onOpenPlans={() => { setPlanListRequest({ key: Date.now(), list: "noDate" }); setView("PLAN"); setReflectReturn("WEEKLY"); }} />}
           {view === "REPORT" && <><OperatorHeader destination="command">AFTER ACTION REPORT</OperatorHeader><ReportView /></>}
           {view === "MIRROR" && <><OperatorHeader destination="command">MIRROR</OperatorHeader><MirrorView /></>}
-          <div hidden={view !== "REVIEW"}>{visited.has("REVIEW") && <ReviewScreen active={active && view === "REVIEW"} onOpenDailyNote={reviewHandlers.openDailyNote} onOpenWeeklyInterview={reviewHandlers.openWeeklyInterview} understandingFocus={understandingFocus} destination={reviewDestination} {...(onReviewDestinationConsumed ? { onDestinationConsumed: reviewHandlers.destinationConsumed } : {})} onOpenUnderstandingSource={reviewHandlers.openSource} onOpenHistory={reviewHandlers.openHistory} />}</div>
+          <div hidden={view !== "REVIEW"}>{visited.has("REVIEW") && <ReviewScreen monthlyRequest={monthlyRequest} active={active && view === "REVIEW"} onOpenDailyNote={reviewHandlers.openDailyNote} onOpenWeeklyInterview={reviewHandlers.openWeeklyInterview} understandingFocus={understandingFocus} destination={reviewDestination} {...(onReviewDestinationConsumed ? { onDestinationConsumed: reviewHandlers.destinationConsumed } : {})} onOpenUnderstandingSource={reviewHandlers.openSource} onOpenHistory={reviewHandlers.openHistory} />}</div>
           {view === "SEARCH" && <SearchScreen onSelectResult={handleSelectSearchResult} onRunCapability={runCapability} hiddenCapability={(entry) => "hiddenFeature" in entry && !hiddenFeatures[entry.hiddenFeature]} />}
           <div hidden={view !== "LIFE"}>{visited.has("LIFE") && <><OperatorHeader destination="command">MORE // LIFE</OperatorHeader><LifeScreen active={active && view === "LIFE"} startAtOverview tabRequest={localLifeTab ?? lifeTabRequest} onTask={(id) => { setIntentFocus({ kind: "OBLIGATION", obligationId: id }); setView("INTENT"); }} onNavigate={(destination) => {
             if (destination.kind === "more") setView(destination.view);
@@ -921,9 +937,12 @@ export function MoreScreen({
           <div hidden={view !== "COLLECTIONS"}>{visited.has("COLLECTIONS") && <><OperatorHeader destination="command">MORE // COLLECTIONS</OperatorHeader><CollectionsScreen active={active && view === "COLLECTIONS"} /></>}</div>
           <div hidden={view !== "HIGHLIGHTS"}>{visited.has("HIGHLIGHTS") && <><OperatorHeader destination="command">MORE // HIGHLIGHTS</OperatorHeader><HighlightsScreen active={active && view === "HIGHLIGHTS"} /></>}</div>
           <div hidden={view !== "MEMORY"}>{visited.has("MEMORY") && <><OperatorHeader destination="command">MORE // MEMORY</OperatorHeader><section className="memory-guided-entry" aria-labelledby="memory-guided-heading"><p className="section-label">NOT SURE WHAT TO ADD?</p><h2 id="memory-guided-heading">Let Delta ask one useful question.</h2><p className="meta">Answer one subject, review the exact understanding, then decide whether to save it.</p><button type="button" className="btn-secondary" onClick={() => { setView("MENU"); revealSection("GUIDE"); }}>TEACH DELTA A LITTLE</button></section><OperatorContextPanel active={active && view === "MEMORY"} /><MemoryPanel active={active && view === "MEMORY"} focusFactId={memoryFocusId} /></>}</div>
-          {view === "WORK_SCHEDULE" && <><OperatorHeader destination="command">MORE // WORK SCHEDULE</OperatorHeader><WorkScheduleScreen onOpenWorkRecord={() => setView("WORK_RECORD")} /></>}
+          {view === "WORK_SCHEDULE" && <><OperatorHeader destination="command">MORE // WORK SCHEDULE</OperatorHeader><WorkScheduleScreen focusAlerts={focusAlerts} onOpenFamilyCalendar={inYou ? () => {
+            setWeeklyCalendar({ key: Date.now(), panel: "Family calendar" });
+            setView("WEEKLY");
+          } : undefined} onOpenWorkRecord={() => setView("WORK_RECORD")} /></>}
           {view === "WORK_RECORD" && <><OperatorHeader destination="command">MORE // WORK RECORD</OperatorHeader><WorkRecordScreen active={active} focusId={workRecordFocus} onOpenSchedule={() => setView("WORK_SCHEDULE")} onOpenTrain={() => { onOpenDestination?.({ kind: "workspace", tab: "TRAIN" }); }} /></>}
-          <div hidden={view !== "INTENT"}>{visited.has("INTENT") && <><OperatorHeader destination="command">MORE // MISSIONS & OBLIGATIONS</OperatorHeader><IntentScreen active={active && view === "INTENT"} navigationFocus={intentFocus} {...(intentFocus ? { initialFocus: intentFocus } : {})} /></>}</div>
+          <div hidden={view !== "INTENT"}>{visited.has("INTENT") && <><OperatorHeader destination="command">MORE // MISSIONS & OBLIGATIONS</OperatorHeader><IntentScreen projectsRequest={projectsRequest} active={active && view === "INTENT"} navigationFocus={intentFocus} {...(intentFocus ? { initialFocus: intentFocus } : {})} /></>}</div>
           <div hidden={view !== "JOURNAL"}>{visited.has("JOURNAL") && <><OperatorHeader destination="command">MORE // DECISION JOURNAL</OperatorHeader><Opening><JournalScreen navigationEntryId={journalFocus} active={active && view === "JOURNAL"} {...(onOpenCapture ? { onOpenCapture: openGuidedCapture } : {})} /></Opening></>}</div>
           {view === "EXERCISE_LIBRARY" && <><OperatorHeader destination="command">MORE // EXERCISE LIBRARY</OperatorHeader><Opening><ExerciseLibraryScreen /></Opening></>}
           <div hidden={view !== "HEALTH_IMPORT"}>{visited.has("HEALTH_IMPORT") && <HealthImportScreen active={active && view === "HEALTH_IMPORT"} />}</div>
@@ -1014,7 +1033,7 @@ export function MoreScreen({
       {CAPABILITY_GROUPS.filter((group) => group !== "Backup & recovery" && group !== "Settings" && visibleCapabilities.some((entry) => entry.group === group)).map((group) => {
         const summary = COMMAND_GROUP_SUMMARY[group];
         const direct = inYou ? SYSTEM_CAPABILITIES.filter((entry) => entry.group === group && [
-          "DELTA", "PATTERNS", "WEEKLY INTERVIEW", "MONTHLY REVIEW",
+          "DELTA", "PATTERNS", "WEEKLY INTERVIEW", "MONTHLY REVIEW", "YEAR REVIEW",
           "PROJECTS", "PEOPLE", "HOME", "WORK RECORD",
           "WORK CONTEXT", "MARK WORK ENDED", "END DAY", "CHECK IN", "SHIFT DOWN", "RESET",
           "MINIMUM DAY", "SMALL STEPS", "DRIVE HOME",
@@ -1078,6 +1097,7 @@ export function MoreScreen({
         {archiveStatus && <p role="status" className="sys-caption">{archiveStatus}</p>}
         {fileFallback && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void handleExportBackup()}>SAVE A FILE INSTEAD</button>}
       </section>}
+      {inYou && <button type="button" className="btn-secondary" onClick={() => { setFocusAlerts(true); setView("WORK_SCHEDULE"); }}>Alerts</button>}
       {visibleCapabilities.filter((entry) => entry.group === "Settings").map((entry) => renderCapability(entry, true))}
       <section className="operational-index-zone" aria-labelledby="settings-heading">
       <h2 id="settings-heading" className="section-label">Settings</h2>
@@ -1103,7 +1123,7 @@ export function MoreScreen({
       <div id="command-nutrition-targets" tabIndex={-1}><NutritionTargetsSettings /></div>
       <div id="command-quit-tracker" tabIndex={-1}><QuitHabitSettings /></div>
       {/* GRAYSON-SHOT-LOG-001 L15a: off until he turns it on. */}
-      <div id="command-shot-log" tabIndex={-1}><ShotLogSettings openRequest={shotSettingsRequest} /></div>
+      <div id="command-shot-log" tabIndex={-1}><ShotLogSettings openRequest={shotSettingsRequest} label={inYou ? "Shot log settings" : "SHOT LOG"} /></div>
       <details id="command-time-capsule" className="more-inspection"><summary>Time capsule</summary><TimeCapsuleSettings /></details>
       {/* REMIND-001: on-device only — no account, no push service. Fires
           from a live check the next time you open BEYOND after your
