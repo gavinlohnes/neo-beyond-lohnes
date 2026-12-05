@@ -31,10 +31,17 @@ export { dayWords, notifyShotLogChanged, shotAlertChanged, shotWhen };
  */
 
 /** The shot log's view, re-read after any shot-log write anywhere and at the 16:30 rollover. */
-export function useShotLog(): { view: ShotLogView | null; refresh: () => void } {
+export function useShotLog(): { view: ShotLogView | null; refresh: () => void; failed: boolean } {
   const [view, setView] = useState<ShotLogView | null>(null);
+  const [failed, setFailed] = useState(false);
   const live = useRef(true);
-  const refresh = useCallback(() => { void getShotLogView().then((v) => { if (live.current) setView(v); }, () => {}); }, []);
+  const refresh = useCallback(() => {
+    setFailed(false);
+    void getShotLogView().then(
+      (next) => { if (live.current) setView(next); },
+      () => { if (live.current) setFailed(true); },
+    );
+  }, []);
   useDayRolloverRefresh(refresh);
   useEffect(() => {
     live.current = true;
@@ -42,7 +49,7 @@ export function useShotLog(): { view: ShotLogView | null; refresh: () => void } 
     window.addEventListener(CHANGED, refresh);
     return () => { live.current = false; window.removeEventListener(CHANGED, refresh); };
   }, [refresh]);
-  return { view, refresh };
+  return { view, refresh, failed };
 }
 
 /** L15b: his dose for BODY's weight chart (ticks and the dose line), while Shot log is on. */
@@ -250,8 +257,8 @@ export function ShotRecordButton({ disabled = false }: { disabled?: boolean }) {
 }
 
 /** DATA's SHOT LOG section: the last-shot line, LOG SHOT, ratings, the table, and the last 8 shots to fix or remove. */
-export function ShotLogSection() {
-  const { view } = useShotLog();
+export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void } = {}) {
+  const { view, refresh, failed } = useShotLog();
   const [sheet, setSheet] = useState(false);
   const [mover, setMover] = useState(false);
   const [doctor, setDoctor] = useState(false);
@@ -259,7 +266,12 @@ export function ShotLogSection() {
   const [receipt, setReceipt] = useState<{ key: number; text: string; undo: () => Promise<boolean> } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(0);
-  if (!view?.plan.on) return null;
+  if (!view?.plan.on) {
+    if (!onOpenSettings) return null;
+    if (failed) return <><p role="alert">Could not read Shot log.</p><button type="button" className="btn-secondary" onClick={refresh}>RETRY SHOT LOG</button></>;
+    if (!view) return <p role="status">Reading Shot log…</p>;
+    return <><p>Shot log is off.</p><button type="button" className="btn-secondary" onClick={onOpenSettings}>Shot log settings</button></>;
+  }
   const recent = view.shots.slice(0, 8);
 
   async function remove(shot: ShotEntry) {

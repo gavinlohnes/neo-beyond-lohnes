@@ -46,6 +46,7 @@ async function launch(screen: Screen, label: string) {
   await screen.getByRole("button", { name: `${entry.label} ${entry.description}`, exact: true }).click();
 }
 const commandHeadings = {
+  SHOT_LOG: "Shot log",
   BATCOMPUTER: "Deep work has a bigger surface.",
   REPORT: "AFTER ACTION REPORT", MIRROR: "MIRROR",
   PLAN: "MORE // PLAN TODAY", SYSTEMS: "MORE // SYSTEMS",
@@ -59,6 +60,7 @@ const commandHeadings = {
   HEALTH_IMPORT: "IMPORT HEALTH DATA",
 };
 const sectionTargets = {
+  SHOT_SETTINGS: "command-shot-log",
   HIDDEN_FEATURES: "command-hidden-features", BACKUP: "safety-heading", NUTRITION_TARGETS: "command-nutrition-targets", QUIT_TRACKER: "command-quit-tracker",
   TIME_CAPSULE: "command-time-capsule", REMINDERS: "reminders-heading", DIAGNOSTICS: "command-diagnostics", GUIDE: "command-guide",
 };
@@ -81,7 +83,9 @@ describe("COMMAND catalog", () => {
       } else if (destination.kind === "more") {
         await expect.element(screen.getByRole("heading", { name: commandHeadings[destination.view as keyof typeof commandHeadings], exact: true })).toBeVisible();
         // Inside COMMAND, a destination opens with focus on its way back, like every index row.
-        await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO YOU");
+        if (entry.label === "CALENDAR EXPORT" || entry.label === "GOOGLE CALENDAR") {
+          await expect.element(screen.getByRole("region", { name: entry.label === "CALENDAR EXPORT" ? "Calendar export" : "Google Calendar sync", exact: true })).toHaveFocus();
+        } else await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO YOU");
         await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
         await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
         // Back returns to the result that was used, with the query kept.

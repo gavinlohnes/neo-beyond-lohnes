@@ -42,7 +42,7 @@ function whole(text: string, min: number, max: number): number | null {
   return Number.isInteger(n) && n >= min && n <= max ? n : null;
 }
 
-export function ShotLogSettings() {
+export function ShotLogSettings({ openRequest = 0 }: { openRequest?: number } = {}) {
   const [saved, setSaved] = useState<ShotPlan | null>(null);
   const [form, setForm] = useState<ShotPlan | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,6 +53,20 @@ export function ShotLogSettings() {
   const live = useRef(true);
   const read = () => { void getShotPlan().then((p) => { if (live.current) setSaved(p); }, () => {}); };
   useEffect(() => { live.current = true; read(); return () => { live.current = false; }; }, []);
+
+  const handledOpen = useRef(0);
+  function openSettings(plan: ShotPlan) {
+    setForm(plan);
+    setNums({ gap: String(plan.shortestGapHours), table: String(plan.tableShots) });
+    setReceipt(null);
+    setError(null);
+  }
+  useEffect(() => {
+    if (!saved || !openRequest || handledOpen.current === openRequest) return;
+    handledOpen.current = openRequest;
+    setForm((draft) => draft ?? saved);
+    if (!form) setNums({ gap: String(saved.shortestGapHours), table: String(saved.tableShots) });
+  }, [openRequest, saved]);
 
   async function save(next: ShotPlan, done: string) {
     const acknowledge = captureCommitFeedback();
@@ -80,7 +94,7 @@ export function ShotLogSettings() {
   if (!form) {
     const summary = saved.on ? `On · ${saved.name} · ${WEEKDAYS[saved.usualWeekday]}s ${saved.time}` : "Off";
     return <div>
-      <CollapsibleRow name="SHOT LOG" icon={<LineIcon icon={Syringe} />} summary={summary} onOpen={() => { setForm(saved); setNums({ gap: String(saved.shortestGapHours), table: String(saved.tableShots) }); setReceipt(null); setError(null); }} />
+      <CollapsibleRow name="SHOT LOG" icon={<LineIcon icon={Syringe} />} summary={summary} onOpen={() => openSettings(saved)} />
       {undoLine}
     </div>;
   }

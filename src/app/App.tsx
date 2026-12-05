@@ -355,6 +355,7 @@ function AppWorkspaces() {
   // FIND-001: a LIFT/PR search result opens TRAIN → RECORDS at that lift; the top-bar icon opens SEARCH.
   const [trainRecordsFocus, setTrainRecordsFocus] = useState<string | null>(null);
   const [coachDeltaRequest, setCoachDeltaRequest] = useState(0);
+  const [foodHistoryRequest, setFoodHistoryRequest] = useState(0);
   const [commandSection, setCommandSection] = useState<CommandSection | null>(null);
   const [moreView, setMoreView] = useState<MoreView>(sharedHealth && !oneTapSync ? "HEALTH_IMPORT" : sharedInbox ? "SAVED" : "MENU");
   const [reviewDestination, setReviewDestination] = useState<{ key: number; view: WholePictureDestination } | null>(null);
@@ -856,11 +857,13 @@ function AppWorkspaces() {
         {visited.has("FUEL") && <div id="workspace-FUEL" className={fuel ? "tab-enter" : undefined} hidden={!fuel}>
           <RootErrorBoundary active={fuel}><BodyScreen fuelOnly visible={fuel} refreshKey={stealthWrites}
             foodLookupEnabled={hiddenFeatures.foodLookup} onOpenFoodMetric={openBodyEvidence}
+            onOpenFoodHistory={() => { if (canNavigate()) { showYouHealth(false, false); setFoodHistoryRequest((key) => key + 1); } }}
             onOpenNutritionTargets={() => openMore("MENU", null, false, "NUTRITION_TARGETS")}
             onOpenRecord={(target) => openRecordSheet(target)} onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
         </div>}
         {(visited.has("BODY") || visited.has("COMMAND")) && <div id="workspace-BODY" className={youLanding ? "tab-enter" : undefined} hidden={!youLanding}>
-          <RootErrorBoundary active={youLanding}><BodyScreen overviewOnly onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={youLanding} refreshKey={stealthWrites}
+          <RootErrorBoundary active={youLanding}><BodyScreen overviewOnly foodHistoryRequest={foodHistoryRequest} onOpenShotLog={() => openMore("SHOT_LOG", null, false)}
+            onOpenWeekly={() => openMore("WEEKLY", null, false)} onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={youLanding} refreshKey={stealthWrites}
             evidenceRequest={healthEvidence} onHealthHistory={openHealthHistory} onLogWeight={() => openRecordSheet("weight")} onOpenRecord={(target) => openRecordSheet(target)} onOpenLife={() => openMore("LIFE")}
             onReturnToToday={mealOrigin ? returnFromBody : undefined} returnLabel={mealOrigin ? `BACK TO ${TAB_LABEL[mealOrigin.tab]}` : "BACK TO TODAY"}
             onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>

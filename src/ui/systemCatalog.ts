@@ -8,7 +8,7 @@ import type { MoreView } from "./screens/more/MoreScreen";
  * TODAY's SYSTEM dialog). Navigation metadata only. No commands, personal
  * records or usage history.
  */
-export type CommandSection = "NUTRITION_TARGETS" | "QUIT_TRACKER" | "TIME_CAPSULE" | "REMINDERS" | "BACKUP" | "BACKUP_ACTION" | "DIAGNOSTICS" | "GUIDE" | "HIDDEN_FEATURES";
+export type CommandSection = "SHOT_SETTINGS" | "NUTRITION_TARGETS" | "QUIT_TRACKER" | "TIME_CAPSULE" | "REMINDERS" | "BACKUP" | "BACKUP_ACTION" | "DIAGNOSTICS" | "GUIDE" | "HIDDEN_FEATURES";
 
 /** REFLECT-001: where a reflective search entry lands inside its MORE view. */
 export type ReflectFocus = "DELTA" | "PATTERNS" | "INTERVIEW";
@@ -83,6 +83,8 @@ export const SYSTEM_CAPABILITIES = [
   { label: "WHAT BEYOND SHOULD REMEMBER", description: "Your prep and recovery preferences", aliases: ["memory", "preferences", "remember", "constraint"], group: "Settings", destination: { kind: "more", view: "MEMORY" } },
   { label: "IMPORT HEALTH DATA", description: "Preview Garmin data from the helper before saving", aliases: ["import", "health connect", "garmin"], group: "Review", destination: { kind: "more", view: "HEALTH_IMPORT" } },
   { label: "DATA", description: "Nutrition, water, sleep and bodyweight", aliases: ["body", "daily record", "health"], group: "Review", destination: { kind: "workspace", tab: "BODY" }, browse: false },
+  { label: "SHOT LOG", description: "Shot history, side effects and dose records", aliases: ["dose", "side effects", "injection"], group: "Review", destination: { kind: "more", view: "SHOT_LOG" }, browse: false },
+  { label: "SHOT LOG SETTINGS", description: "Turn on Shot log and manage reminders", aliases: ["shot alert", "dose settings"], group: "Settings", destination: { kind: "section", section: "SHOT_SETTINGS" }, browse: false },
   { label: "WEEKLY CHECK-IN", description: "Weekly interview, progress, observations and Mirror", aliases: ["week", "mirror", "progress", "week ahead", "plan my week", "planned"], group: "Review", destination: { kind: "more", view: "WEEKLY" } },
   { label: "REVIEW", description: "Weekly review, debrief, DELTA, patterns and evidence", aliases: ["review", "weekly review", "weekly debrief", "free review", "recommendation", "rating", "decision", "evidence"], group: "Review", destination: { kind: "more", view: "REVIEW" } },
   { label: "HISTORY", description: "Every record, in order", aliases: ["timeline", "past"], group: "Review", destination: { kind: "more", view: "HISTORY" } },

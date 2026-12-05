@@ -1838,6 +1838,19 @@ export function TrainScreen({
         <div className="train-options">
           <button type="button" className="btn-secondary train-options__toggle" aria-expanded={optionsOpen} aria-controls="train-options-list"
             onClick={() => setOptionsOpen((open) => !open)}>OPTIONS <span aria-hidden="true">›</span></button>
+          {!optionsOpen && <div className="train-options__shortcuts" role="group" aria-label="Training shortcuts">
+            <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setRoutinesOpen({ templateId: null }); }}>Routines</button>
+            <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setLibraryOpen(true); }}>Library</button>
+            <button type="button" className="btn-secondary" onClick={() => openTrainView("HISTORY")}>History</button>
+            <button type="button" className="btn-secondary" onClick={() => openTrainView("RECORDS")}>Records</button>
+            <button type="button" className="btn-secondary" onClick={() => openTrainView("PROGRESS")}>Progress</button>
+            {!session && <>
+              <button type="button" className="btn-secondary" onClick={() => setTrainPanel("HOME")}>Home workouts</button>
+              <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setWeekOpen(true); }}>This week</button>
+              <button type="button" className="btn-secondary" onClick={() => setTrainPanel("STRETCH")}>Stretch routines</button>
+              {runInfo && <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); runningControl.current?.openPlan(); }}>Running plan</button>}
+            </>}
+          </div>}
           <div id="train-options-list" hidden={!optionsOpen}>
             <TrainList groups={[
               { label: "PLAN", rows: [

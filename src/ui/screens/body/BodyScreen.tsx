@@ -274,18 +274,22 @@ function MealSection({ direct, summary, open, onToggle, children }: {
   );
 }
 
-export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenNutritionTargets, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
+export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistoryRequest = 0, foodLookupEnabled = true, onOpenFoodMetric, onOpenFoodHistory, onOpenNutritionTargets, onOpenShotLog, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
   overviewOnly?: boolean;
   fuelOnly?: boolean;
   /** FRICTION-001: BODY home's WEIGHT card opens the weight log directly. */
   onLogWeight?: () => void;
   /** BODY-DASH-001: opens the app's existing LOG sheets from the dashboard. */
   onOpenNutritionTargets?: (() => void) | undefined;
+  onOpenFoodHistory?: (() => void) | undefined;
+  foodHistoryRequest?: number;
   onOpenFoodMetric?: ((metric: InsightMetric) => void) | undefined;
   onOpenRecord?: ((target: DashLog | "myMeals" | "protein" | "foodLookup") => void) | undefined;
   /** BODY-DASH-001: Lifestyle's HABITS opens YOUR LIFE, where Habits live. */
   onOpenLife?: (() => void) | undefined;
   foodLookupEnabled?: boolean;
+  onOpenShotLog?: (() => void) | undefined;
+  onOpenWeekly?: (() => void) | undefined;
   onOpenTrainingRecords?: (() => void) | undefined;
   onOpenReview?: ((view: "overview" | "rotation") => void) | undefined;
   onEditRecord?: ((record: HealthRecord, dayId: string) => void) | undefined;
@@ -2573,6 +2577,15 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
         <MealPlanPanel />
       </div>);
   /** DATA-HOME-001: one handler per view, shared by DATA's buttons and its shortcuts so they can't drift. */
+  function openHealthDays() {
+    setHealthHistoryOpen(true);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('#workspace-BODY section[aria-label="History"]')?.scrollIntoView({ block: "start" }));
+  }
+
+  useEffect(() => {
+    if (foodHistoryRequest && visible) openHealthDays();
+  }, [foodHistoryRequest]);
+
   function openComposition(view: "photos" | "measurements") { rememberOrigin(); setProgressVisited(true); setProgressOpen(true); setCompositionRequest((old) => ({ key: (old?.key ?? 0) + 1, view })); }
   function openRotation() { setCaveView({ key: ++caveViewKey.current, tab: "file", section: "rotation" }); }
   const dashboard = (section: "health" | "nutrition" | "water") => <BodyDashboard section={section} day={day} now={new Date()} busy={busy || foodSearchBusy} refreshKey={dataRevision}
@@ -2592,6 +2605,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("myMeals")}>MY MEALS</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("protein")}>PROTEIN ONLY</button>
       <button type="button" className="btn-secondary" onClick={onOpenNutritionTargets}>TARGETS</button>
+      <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("water")}>Water</button>
+      <button type="button" className="btn-secondary" onClick={onOpenFoodHistory}>Food history</button>
       {foodLookupEnabled && <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("foodLookup")}>FOOD LOOKUP</button>}
     </div>
     {mealSheetContent}
@@ -2608,12 +2623,15 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {/* BODY-DASH-001: DATA opens on the numbers; the shortcuts and the cave follow, unchanged. */}
     <div hidden={progressOpen || pictureOpen}>{dashboard("health")}</div>
     <div hidden={progressOpen || pictureOpen}><DataHome compact busy={busy || foodSearchBusy} onLogWeight={onLogWeight} onSleep={() => setSleepMetricOpen(true)} shortcuts={[
+      ...(onOpenShotLog ? [{ label: "Shot log", onOpen: onOpenShotLog }] : []),
+      ...(onOpenWeekly ? [{ label: "Weekly check-in", onOpen: onOpenWeekly }] : []),
       { label: "Weight", onOpen: () => showProgress("weight") },
+      { label: "Health progress", onOpen: () => showProgress() },
       ...(onOpenTrainingRecords ? [{ label: "Training records", onOpen: onOpenTrainingRecords }] : []),
       ...(([["photos", "Photos"], ["measurements", "Measurements"]] as const).map(([view, label]) => ({ label, onOpen: () => openComposition(view) }))),
       { label: "Whole picture", onOpen: openPicture },
       { label: "Your rotation", onOpen: openRotation },
-      { label: "History", onOpen: () => { setHealthHistoryOpen(true); requestAnimationFrame(() => document.querySelector<HTMLElement>('section[aria-label="History"]')?.scrollIntoView({ block: "start" })); } },
+      { label: "History", onOpen: openHealthDays },
     ]} /></div>
     {/* CAVE-DATA (Gavin, 2026-10-28, option A): DATA is the cave; its own page is the first view, NUMBERS. */}
     <div hidden={progressOpen || pictureOpen}><Cave initial={{ tab: "lead" }} request={caveView} onOpenMetric={(metric) => showProgress(metric)}

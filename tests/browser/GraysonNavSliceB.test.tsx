@@ -1,0 +1,89 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
+import { cleanup, render } from "vitest-browser-react";
+import { App } from "../../src/app/App";
+import { startDay, logBodyweight } from "../../src/application/commands";
+import { logShot, saveShotPlan } from "../../src/application/shotLogCommands";
+import { defaultShotPlan } from "../../src/domain/body/shotLog";
+import { settleVisuals } from "./helpers/settleVisuals";
+
+const shots = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
+const now = new Date(2026, 11, 5, 12);
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
+  window.history.replaceState(null, "", window.location.pathname);
+  await page.viewport(360, 800);
+});
+afterEach(async () => { await cleanup(); vi.useRealTimers(); });
+
+type Screen = Awaited<ReturnType<typeof render>>;
+const tab = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name, exact: true }).click();
+const shortcut = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "DATA shortcuts" }).getByRole("button", { name, exact: true }).click();
+async function screenshot(label: string, content: Element) {
+  if (!shots) return;
+  await settleVisuals(content);
+  await page.screenshot({ path: `${shots}/360-${label}.png` });
+}
+
+it("finds Shot log when off and opens the existing opt-in settings in two taps", async () => {
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await shortcut(screen, "Shot log");
+  await expect.element(screen.getByText("Shot log is off.", { exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: "Shot log settings", exact: true }).click();
+  await expect.element(screen.getByRole("checkbox", { name: "Shot log on" })).not.toBeChecked();
+});
+
+it("opens shot history, its doctor page, and the original +LOG shot form when enabled", async () => {
+  await saveShotPlan({ ...defaultShotPlan(), on: true });
+  await logShot({ takenAt: new Date(2026, 11, 3, 17).toISOString(), dose: 5, unit: "mg", siteId: "belly-left" });
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await shortcut(screen, "Shot log");
+  const history = screen.getByRole("region", { name: "SHOT LOG", exact: true });
+  await expect.element(history.getByRole("button", { name: /^Fix shot/ })).toBeVisible();
+  await screenshot("shot-log", history.element());
+  await history.getByRole("button", { name: "DOCTOR PAGE" }).click();
+  await expect.element(screen.getByRole("dialog", { name: "DOCTOR PAGE" })).toBeVisible();
+  await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
+  await tab(screen, "Open LOG");
+  await screen.getByRole("dialog", { name: "LOG", exact: true }).getByRole("button", { name: "SHOT", exact: true }).click();
+  await expect.element(screen.getByRole("dialog", { name: "SHOT", exact: true })).toBeVisible();
+});
+
+it("opens Weekly check-in and its calendar panel directly", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await shortcut(screen, "Weekly check-in");
+  const weekly = screen.getByRole("heading", { name: /WEEKLY CHECK-IN/ });
+  await expect.element(weekly).toBeVisible();
+  await screenshot("weekly-check-in", weekly.element());
+  await screen.getByRole("button", { name: "Calendar export", exact: true }).click();
+  const calendar = screen.getByRole("region", { name: "Calendar export", exact: true });
+  await expect.element(calendar.getByRole("combobox", { name: "Calendar contents" })).toBeVisible();
+  await expect.element(calendar).toHaveFocus();
+});
+
+for (const eligible of [false, true]) {
+  it(`shows the named weight window only with eligible records (${eligible})`, async () => {
+    for (const offset of [110, eligible ? 100 : 10]) {
+      vi.setSystemTime(new Date(now.getTime() - offset * 86_400_000));
+      const day = await startDay();
+      await logBodyweight(day.id, 180 + offset / 10);
+    }
+    vi.setSystemTime(now);
+    await startDay();
+    const screen = await render(<App />);
+    await tab(screen, "YOU");
+    await shortcut(screen, "Weight");
+    await expect.element(screen.getByRole("region", { name: "Weight progress", exact: true })).toBeVisible();
+    const weight = screen.getByText("Last recorded weight window", { exact: true });
+    if (!eligible) { await expect.element(weight).not.toBeInTheDocument(); return; }
+    await weight.click();
+    const details = weight.element().closest("details")!;
+    expect(details.open).toBe(true);
+    await screenshot("last-weight-window", details);
+  });
+}

@@ -198,3 +198,10 @@
   white-space: nowrap;
 }
 .train-last-routine > span:nth-child(2) { flex-shrink: 0; }
+
+.train-options__shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 8px;
+}
