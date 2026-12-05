@@ -65,6 +65,11 @@ it("opens Weekly check-in and its calendar panel directly", async () => {
   const calendar = screen.getByRole("region", { name: "Calendar export", exact: true });
   await expect.element(calendar.getByRole("combobox", { name: "Calendar contents" })).toBeVisible();
   await expect.element(calendar).toHaveFocus();
+  await tab(screen, "TODAY");
+  await tab(screen, "YOU");
+  await shortcut(screen, "Weekly check-in");
+  await expect.element(weekly).toBeVisible();
+  await expect.element(calendar).not.toBeVisible();
 });
 
 for (const eligible of [false, true]) {
@@ -173,4 +178,15 @@ it("opens today's named check-in tool without entering the full list", async () 
   await screen.getByRole("button", { name: "CHECK IN", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "DAILY CONTROLS" })).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "CHECK IN", exact: true })).toBeVisible();
+});
+
+
+it("opens Shift catch-up in two taps without offering it before shift down", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "On shift", exact: true }).click();
+  await screen.getByRole("button", { name: "SHIFT CATCH-UP", exact: true }).click();
+  await expect.element(screen.getByRole("heading", { name: "SHIFT CATCH-UP" })).toBeVisible();
+  await expect.element(screen.getByText("No shift catch-up is due.")).toBeVisible();
 });

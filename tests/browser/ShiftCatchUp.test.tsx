@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import axe from "axe-core";
+import { App } from "../../src/app/App";
 import { TodayScreen } from "../../src/ui/screens/today/TodayScreen";
 import { completeShiftDown, logWater, markWorkEnded, startDay, startShiftDown, updateSchedulePattern } from "../../src/application/commands";
 import { createSavedMeal, logMeal } from "../../src/application/nutritionCommands";
@@ -85,4 +86,19 @@ it("NOTHING ELSE writes nothing and moves on to the close", async () => {
   expect(await getMealEntries(dayId)).toEqual([]);
   expect(await getHydrationEntries(dayId)).toEqual([]);
   await expect.element(screen.getByRole("region", { name: "Close the day" })).toBeVisible();
+});
+
+
+it("opens the same eligible catch-up from YOU and dismisses it on TODAY", async () => {
+  const screen = await render(<App />);
+  const primary = screen.getByRole("navigation", { name: "Primary" });
+  await primary.getByRole("button", { name: "YOU", exact: true }).click();
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "On shift", exact: true }).click();
+  await screen.getByRole("button", { name: "SHIFT CATCH-UP", exact: true }).click();
+  const card = screen.getByRole("region", { name: "Shift catch-up", exact: true });
+  await expect.element(card.getByRole("checkbox", { name: /Chicken bowl/ })).not.toBeChecked();
+  await card.getByRole("button", { name: "NOTHING ELSE" }).click();
+  await primary.getByRole("button", { name: "TODAY", exact: true }).click();
+  await expect.element(screen.getByRole("region", { name: "Close the day" })).toBeVisible();
+  await expect.element(card).not.toBeVisible();
 });

@@ -26,7 +26,7 @@ describe("C9.2 DATA home", () => {
     const views = screen.getByRole("region", { name: "VIEWS" });
     await expect.element(views).toBeVisible();
     const labels = [...views.element().querySelectorAll("nav button")].map((b) => b.textContent);
-    expect(labels).toEqual(["Weight", "Training records", "Photos", "Measurements", "Whole picture", "Your rotation", "History"].filter((l) => labels.includes(l)));
+    expect(labels).toEqual(["Shot log", "Weekly check-in", "Life", "Weight", "Health progress", ...labels.filter((label) => label === "Training records"), "Photos", "Measurements", "Whole picture", "Your rotation", "History"]);
     for (const l of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "History"]) expect(labels).toContain(l);
     for (const b of views.element().querySelectorAll("nav button")) expect((b as HTMLElement).getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     const history = document.querySelector('section[aria-label="History"]')!;

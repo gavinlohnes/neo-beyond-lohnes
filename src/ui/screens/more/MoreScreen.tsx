@@ -264,7 +264,7 @@ export function MoreScreen({
   const favoriteCapabilities = resolveMoreLabels(favoriteLabels);
   const recentCapabilities = resolveMoreLabels(recentLabels).filter((entry) => !favoriteLabels.includes(entry.label));
   const matches = query.trim() ? findCapabilities(query).filter((entry) => !("hiddenFeature" in entry) || hiddenFeatures[entry.hiddenFeature]) : [];
-  const [dailyFocus, setDailyFocus] = useState<ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | null>(captureRequest ? "CAPTURE" : null);
+  const [dailyFocus, setDailyFocus] = useState<ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | null>(captureRequest ? "CAPTURE" : null);
   const [namedMeals, setNamedMeals] = useState<SavedMeal[]>([]);
   const [namedExercises, setNamedExercises] = useState<Record<string, string>>({});
   const [namedReadError, setNamedReadError] = useState(false);
@@ -360,6 +360,11 @@ export function MoreScreen({
   useEffect(() => {
     setReviewHistory(false); reviewOrigin.current = null;
     setLocalLifeTab(null);
+    if (initialView === "WEEKLY") {
+      setWeeklyCalendar(null);
+      setReflectFocus((focus) => focus?.focus === "INTERVIEW" ? null : focus);
+      setReflectReturn(null);
+    }
     setIntentFocus(recordFocus);
     setHistoryFocusDayId(historyDestination?.dayId ?? null);
     setHistoryFocusEventId(historyDestination?.eventId ?? null);
@@ -1036,7 +1041,7 @@ export function MoreScreen({
           "DELTA", "PATTERNS", "WEEKLY INTERVIEW", "MONTHLY REVIEW", "YEAR REVIEW",
           "PROJECTS", "PEOPLE", "HOME", "WORK RECORD",
           "WORK CONTEXT", "MARK WORK ENDED", "END DAY", "CHECK IN", "SHIFT DOWN", "RESET",
-          "MINIMUM DAY", "SMALL STEPS", "DRIVE HOME",
+          "MINIMUM DAY", "SMALL STEPS", "DRIVE HOME", "SHIFT CATCH-UP",
         ].includes(entry.label) && (!("hiddenFeature" in entry) || hiddenFeatures[entry.hiddenFeature])) : [];
         return <details className="command-group" key={group} data-area={group}>
           <summary className="disclosure-row command-group__control">

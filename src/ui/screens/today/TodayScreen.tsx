@@ -216,7 +216,7 @@ export function TodayScreen({
   onOpenBody?: (target?: BodyFocus) => void;
   /** COMMAND-CENTER-001: COMMAND's "TODAY TOOLS" result opens TOOLS with its heading focused. */
   operationsOnly?: boolean;
-  commandFocus?: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | null;
+  commandFocus?: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | null;
   onReturnToFullTools?: () => void;
   toolsRequest?: number;
   /** Drop 2: open with TOOLS expanded (MORE's capture link lands in it). */
@@ -1086,6 +1086,16 @@ export function TodayScreen({
   const { renderRecoverSleepPrompt, renderPhaseRow } = phaseRowSection;
   const visibleTools = toolsItems.filter((tool) => tool !== "MINIMUM_DAY" || hiddenFeatures.minimumDay).filter(toolHasContent);
 
+  const afterShiftBlocked = dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId;
+  const catchUpDue = !!day && !!shiftWindow && !!shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime() && closeSeenTick >= 0 && !catchUpDone(day.id) && !afterShiftBlocked;
+  if (operationsOnly && commandFocus === "SHIFT_CATCH_UP") return <div className="screen command-daily">
+    <OperatorHeader destination="command">SHIFT CATCH-UP</OperatorHeader>
+    {active && day && catchUpDue && <ShiftCatchUpCard dayId={day.id} busy={busy}
+      onDone={() => { setCloseSeenTick((n) => n + 1); void refresh(); }}
+      onPresence={setCatchUpPresence} />}
+    {dayRead && (!catchUpDue || catchUpPresence === "NONE") && <p className="meta">No shift catch-up is due.</p>}
+  </div>;
+
   if (operationsOnly && commandFocus != null) return <div className="screen command-daily">
     <OperatorHeader destination="command">{commandFocus === "CAPTURE" ? "CAPTURE" : commandFocus === "SHIFT_HANDOFF" ? "SHIFT HANDOFF NOTES" : "DAILY CONTROLS"}</OperatorHeader>
     {!day && <button className="btn-primary" disabled={busy} onClick={() => void handleStartDay()}>START DAY</button>}
@@ -1142,8 +1152,6 @@ export function TodayScreen({
   const reportQuiet = (id: "ROUTINE" | "EXPERIMENT" | "REVIEW" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER") => (shown: boolean) => setQuietPresence((p) => (p[id] === shown ? p : { ...p, [id]: shown }));
   // One after-shift card at a time (on by default): the catch-up first, the close once catch-up is done or skipped
   // (or had nothing to ask), then the after-the-run section. Off, they show together as before.
-  const afterShiftBlocked = dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId;
-  const catchUpDue = !!day && !!shiftWindow && !!shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime() && closeSeenTick >= 0 && !catchUpDone(day.id) && !afterShiftBlocked;
   const closeDue = !!day && !!shiftDownCompletedAt && (!shiftWindow || Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime()) && closeSeenTick >= 0 && !closeDone(day.id) && !afterShiftBlocked;
   const runOverDue = !!day && lifeMoment?.moment === "RUN_OVER" && !(afterShiftBlocked || lateRecoverWithoutSleep);
   const catchUpShowing = catchUpDue && catchUpPresence !== "NONE";

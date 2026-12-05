@@ -14,7 +14,7 @@ export type CommandSection = "SHOT_SETTINGS" | "NUTRITION_TARGETS" | "QUIT_TRACK
 export type ReflectFocus = "DELTA" | "PATTERNS" | "INTERVIEW";
 
 export type SystemDestination =
-  | { kind: "daily"; tool: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" }
+  | { kind: "daily"; tool: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" }
   | { kind: "record"; target: "protein" | "myMeals" | "meal"; mealId?: string }
   | { kind: "exercise"; exerciseId: string }
   | { kind: "workspace"; tab: "TRAIN" | "BODY" | "FUEL" }
@@ -121,6 +121,7 @@ export const SYSTEM_CAPABILITIES = [
   { label: "MIRROR", description: "Compare your own recorded progress", aliases: ["mirror", "30 days", "90 days"], group: "Review", destination: { kind: "more", view: "MIRROR" } },
   { label: "MY MEALS", description: "Manage your reusable saved meals", aliases: ["meal memory", "presets", "saved meals"], group: "Settings", destination: { kind: "record", target: "myMeals" } },
   { hiddenFeature: "minimumDay", label: "MINIMUM DAY", description: "The six basics for a hard day", aliases: ["minimum", "basics"], group: "On shift", destination: { kind: "daily", tool: "MINIMUM_DAY" }, browse: false },
+  { label: "SHIFT CATCH-UP", description: "Log the usual items after shift down", aliases: ["catch up"], group: "On shift", destination: { kind: "daily", tool: "SHIFT_CATCH_UP" }, browse: false },
   { hiddenFeature: "smallSteps", label: "SMALL STEPS", description: "One tool at a time", aliases: ["small steps", "simple"], group: "On shift", destination: { kind: "daily", tool: "SMALL_STEPS" }, browse: false },
   { label: "HIDDEN FEATURES", description: "Show optional tools; your data is kept either way", aliases: ["hidden", "minimum day", "small steps", "food lookup"], group: "Settings", destination: { kind: "section", section: "HIDDEN_FEATURES" }, browse: false },
   { label: "DRIVE HOME", description: "Hands-free: say what to log, then say save. Free", aliases: ["drive", "driving", "hands free", "hands-free", "voice", "car", "commute", "debrief"], group: "On shift", destination: { kind: "drive" }, browse: false },
