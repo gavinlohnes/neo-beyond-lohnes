@@ -38,7 +38,7 @@ describe("NAV-001 top tasks from TODAY", () => {
     await expect.element(plus).toBeVisible();
     const nav = document.querySelector(".shell-nav")!;
     expect(nav.contains(plus.element())).toBe(true);
-    expect([...nav.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim())).toEqual(["TODAY", "TRAIN", "Open LOG", "DATA", "MORE"]);
+    expect([...nav.querySelectorAll("button")].map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim())).toEqual(["TODAY", "FUEL", "Open LOG", "TRAIN", "YOU"]);
     const box = plus.element().getBoundingClientRect(), bar = nav.getBoundingClientRect();
     expect(Math.abs((box.left + box.right) / 2 - (bar.left + bar.right) / 2)).toBeLessThanOrEqual(2);
     expect(box.height).toBeGreaterThanOrEqual(44);
@@ -97,12 +97,13 @@ describe("NAV-001 top tasks from TODAY", () => {
     await expect.poll(() => document.querySelector('.shell-nav [aria-current="page"]')?.textContent ?? "").toContain("TRAIN");
   });
 
-  it("back up: MORE → Back up my data exports a valid backup in two taps without changing records", async () => {
+  it("back up: YOU → Settings → Back up my data exports a valid backup without changing records", async () => {
     await startDay(); const screen = await render(<App />);
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
+    await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
     const backup = screen.getByRole("button", { name: "Back up my data", exact: true });
     await expect.element(backup).toBeVisible();
-    expect(backup.element().getBoundingClientRect().top).toBeLessThan(document.querySelector(".command-search")!.getBoundingClientRect().top);
+    expect(backup.element().closest("#command-settings-panel")?.querySelector("button")).toBe(backup.element());
     expect(document.querySelector<HTMLDetailsElement>("#command-backup-panel")!.open).toBe(false);
     const before = await db.events.toArray(); let file: File | undefined;
     const create = URL.createObjectURL.bind(URL);
@@ -110,13 +111,13 @@ describe("NAV-001 top tasks from TODAY", () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     try {
       await backup.click();
-      await expect.element(screen.getByRole("status")).toHaveTextContent("Saved to this phone. Set up Google Drive in Backup & recovery for a copy off the phone.");
+      await expect.element(screen.getByRole("status").filter({ hasText: "Saved to this phone." })).toHaveTextContent("Saved to this phone. Set up Google Drive in Backup & recovery for a copy off the phone.");
       expect(file?.type).toBe("application/json"); expect(click).toHaveBeenCalledTimes(1);
       expect((await previewAnyRestore(file!)).format).toBe("NATIVE");
       expect(await db.events.toArray()).toEqual(before);
     } finally { capture.mockRestore(); click.mockRestore(); }
-    await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
-    await expect.element(screen.getByRole("heading", { name: "DATA", exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
+    await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
   });
   it("review sleep: TODAY’s sleep tile or DATA → Sleep opens on this week", async () => {
     await startDay(); const screen = await render(<App />);
@@ -124,36 +125,36 @@ describe("NAV-001 top tasks from TODAY", () => {
     let sheet = screen.getByRole("dialog", { name: "SLEEP", exact: true });
     await expect.element(sheet.getByRole("button", { name: "Week", exact: true })).toHaveAttribute("aria-pressed", "true");
     await sheet.getByRole("button", { name: "CLOSE", exact: true }).click();
-    await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
     await screen.getByRole("button", { name: "main sleep history", exact: true }).click();
     sheet = screen.getByRole("dialog", { name: "SLEEP", exact: true });
     await expect.element(sheet.getByRole("button", { name: "Week", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
   it("last run of shifts: DATA → Your rotation opens it in the cave's FILE, still two taps (CAVE-DATA D3)", async () => {
     await startDay(); const screen = await render(<App />);
-    await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
     await expect.element(screen.getByRole("button", { name: /^whole picture$/i })).toBeVisible();
     await screen.getByRole("button", { name: /^your rotation$/i }).click();
     await expect.element(screen.getByRole("heading", { name: "THE CAVE // FILE", exact: true })).toBeVisible();
     await expect.element(screen.getByText("The way you actually live.", { exact: true })).toBeVisible();
     await expect.poll(() => document.activeElement?.textContent).toBe("The way you actually live.");
-    await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
     // Whole Picture is one tap from here too.
     await screen.getByRole("button", { name: "OPEN WHOLE PICTURE", exact: true }).click();
     await expect.element(screen.getByRole("tab", { name: "The picture", exact: true })).toHaveAttribute("aria-selected", "true");
-    await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   });
   it("whole picture: DATA opens the existing overview without an intermediate menu", async () => {
     await startDay(); const screen = await render(<App />);
-    await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
     await screen.getByRole("button", { name: /^whole picture$/i }).click();
     await expect.element(screen.getByRole("tab", { name: "The picture", exact: true })).toHaveAttribute("aria-selected", "true");
     // WHOLE-PICTURE-IN-DATA: it stays in DATA, and BACK TO DATA returns to the button that opened it.
-    await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
     await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
     await expect.poll(() => document.activeElement?.textContent?.toUpperCase()).toBe("WHOLE PICTURE");
     await screen.getByRole("button", { name: /^whole picture$/i }).click();
-    await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
     await expect.element(screen.getByRole("button", { name: /^whole picture$/i })).toBeVisible();
   });
   it("sync Garmin: TODAY's measured numbers expose the existing helper link", async () => {

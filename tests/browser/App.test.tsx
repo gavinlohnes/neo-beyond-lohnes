@@ -34,13 +34,13 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     await page.viewport(390, 844);
     await startDay();
     const screen = await render(<App />);
-    await expect.element(screen.getByRole("button", { name: "MORE", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toBeVisible();
     const spacer = document.createElement("div");
     spacer.dataset.fieldNavSpacer = "true";
     spacer.style.height = "3000px";
     document.body.append(spacer);
 
-    for (const destination of ["MORE", "DATA", "TODAY"] as const) {
+    for (const destination of ["YOU", "FUEL", "TODAY"] as const) {
       window.scrollTo(0, 1400);
       expect(window.scrollY).toBeGreaterThan(0);
       (screen.getByRole("button", { name: destination, exact: true }).element() as HTMLButtonElement).click();
@@ -98,8 +98,8 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     await expect.poll(() => window.scrollY).toBe(0);
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();
 
-    (screen.getByRole("button", { name: "DATA", exact: true }).element() as HTMLButtonElement).click();
-    await expect.poll(() => screen.getByRole("button", { name: "DATA", exact: true }).element().getAttribute("aria-current")).toBe("page");
+    (screen.getByRole("button", { name: "YOU", exact: true }).element() as HTMLButtonElement).click();
+    await expect.poll(() => screen.getByRole("button", { name: "YOU", exact: true }).element().getAttribute("aria-current")).toBe("page");
     window.scrollTo(0, 1400);
     (screen.getByRole("button", { name: "TRAIN", exact: true }).element() as HTMLButtonElement).click();
     await expect.poll(() => window.scrollY).toBe(0);
@@ -140,8 +140,8 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     await expect.element(screen.getByText("BEYOND // TRAIN", { exact: true })).toBeVisible();
 
     await screen.getByRole("button", { name: "EXIT", exact: true }).click();
-    await screen.getByText("DATA", { exact: true }).click();
-    await expect.poll(() => screen.getByRole("button", { name: "DATA", exact: true }).element().getAttribute("aria-current")).toBe("page");
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
+    await expect.poll(() => screen.getByRole("button", { name: "YOU", exact: true }).element().getAttribute("aria-current")).toBe("page");
     await screen.getByText("TRAIN", { exact: true }).click();
     await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
 
@@ -177,9 +177,9 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     expect(await db.workoutSessions.filter((row) => row.status === "ACTIVE").count()).toBe(1);
   });
 
-  it("shows all four stable territories, TODAY selected by default", async () => {
+  it("shows all four primary screens, TODAY selected by default", async () => {
     const screen = await render(<App />);
-    for (const label of ["TODAY", "TRAIN", "DATA", "MORE"]) {
+    for (const label of ["TODAY", "FUEL", "TRAIN", "YOU"]) {
       await expect.element(screen.getByText(label, { exact: true })).toBeVisible();
     }
     const todayButton = screen.getByText("TODAY", { exact: true }).element().closest("button")!;
@@ -191,12 +191,12 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     const dinner = await createSavedMeal({ name: "Dinner", calories: 650, proteinG: 45, carbsG: 50, fatG: 20 });
     await logMeal(day.id, dinner.id);
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("button", { name: "Open Dinner", exact: true }).click();
     await screen.getByRole("spinbutton", { name: "Corrected calories" }).fill("999");
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
-    await screen.getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("button", { name: "Open Dinner", exact: true }).click();
     await expect.element(screen.getByRole("spinbutton", { name: "Corrected calories" })).toHaveValue(999);
     expect(await db.events.where("type").equals("MEAL_LOG_CORRECTED").count()).toBe(0);
@@ -218,7 +218,7 @@ describe("Utility Belt (App shell bottom navigation)", () => {
 
   it("every nav button meets the 44px minimum touch-target height", async () => {
     const screen = await render(<App />);
-    for (const label of ["TODAY", "TRAIN", "DATA", "MORE"]) {
+    for (const label of ["TODAY", "FUEL", "TRAIN", "YOU"]) {
       await expect.element(screen.getByText(label, { exact: true })).toBeVisible();
       const button = screen.getByText(label, { exact: true }).element().closest("button")!;
       expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
@@ -472,10 +472,10 @@ describe("App shell — rollover on resume (ROLLOVER-ON-RESUME)", () => {
 
   it("Drop 1.6a: tapping MORE again inside Weekly goes back to the MORE menu", async () => {
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await (await commandResult(screen, "WEEKLY CHECK-IN")).click();
     await expect.element(screen.getByText("MORE // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element((await commandResult(screen, "WEEKLY CHECK-IN"))).toBeVisible();
     expect(screen.getByText("MORE // WEEKLY CHECK-IN", { exact: true }).elements()).toHaveLength(0);
   });

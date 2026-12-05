@@ -39,7 +39,7 @@ it("shows the neutral water line and after-sleep work label, and excludes or res
     await logManualMeal(day.id, { name: "Dinner", calories: 2200, carbsG: n === 9 ? 290 : 150, proteinG: 150, fatG: 60 });
   }
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByText("Today's readings", { exact: true }).click();
   const water = screen.getByText(/Yesterday's carbs were higher than usual/);
   await expect.element(water).toBeVisible();

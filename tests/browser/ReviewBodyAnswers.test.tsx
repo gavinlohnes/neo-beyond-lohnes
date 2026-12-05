@@ -22,7 +22,7 @@ async function photoBlob(): Promise<Blob> {
 }
 async function openMoreQuestions() {
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "MORE", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await (await commandResult(screen, "REVIEW")).click();
   await openDetailedReviews(screen);
   await screen.getByText("More questions", { exact: true }).click();

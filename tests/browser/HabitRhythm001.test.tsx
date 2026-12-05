@@ -136,7 +136,7 @@ it("DATA shows explicit No honestly and opens the existing habits workspace with
   const { habit, today } = await seed();
   await setHabitAnswer(habit.id, "NOT_DONE", today.id);
   const screen = await render(<App />);
-  await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.poll(() => document.querySelector('[data-dash="lifestyle"]')?.textContent).toContain("Stretch, didn't do it today×");
   const before = await db.events.toArray();
   await screen.getByRole("button", { name: "HABITS", exact: true }).click();

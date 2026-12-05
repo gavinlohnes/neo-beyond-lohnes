@@ -27,7 +27,7 @@ async function seed() {
 for (const width of [320, 360, 412]) it(`connects Review answers to source History and returns at ${width}px without writes`, async () => {
   await page.viewport(width, 800); await seed(); const before = await db.events.toArray();
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "MORE", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await (await commandResult(screen, "REVIEW")).click();
   await openDetailedReviews(screen);
   await expect.element(screen.getByText("2.0 lb lower · latest 7-day mean versus previous 7", { exact: true })).toBeVisible();

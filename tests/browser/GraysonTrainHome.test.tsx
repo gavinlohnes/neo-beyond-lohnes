@@ -67,7 +67,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("program");
     await screen.getByRole("button", { name: /^ROUTINES · WORKOUTS/ }).click();
     await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
@@ -96,7 +96,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     const activeId = (await getActiveWorkoutSession())!.id;
     await screen.getByRole("button", { name: "EXIT", exact: true }).click();
 
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("program");
     await screen.getByRole("button", { name: /^ROUTINES · WORKOUTS/ }).click();
     await expect.element(screen.getByRole("heading", { name: "Routines" })).toHaveFocus();

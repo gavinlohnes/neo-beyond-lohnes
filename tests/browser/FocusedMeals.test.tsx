@@ -58,8 +58,8 @@ describe("Focused BODY meals", () => {
     await screen.getByRole("textbox", { name: "New meal name" }).fill("Unfinished shift meal");
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
     await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Open LOG");
-    await screen.getByRole("button", { name: "DATA", exact: true }).click();
-    await expect.element(screen.getByRole("heading", { name: "DATA", exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
+    await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await openMealInBody(screen);
     await expect.element(screen.getByRole("textbox", { name: "New meal name" })).toHaveValue("Unfinished shift meal");

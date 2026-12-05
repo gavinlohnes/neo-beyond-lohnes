@@ -7,14 +7,14 @@ type Screen = Pick<Awaited<ReturnType<typeof render>>, 'getByRole' | 'getByText'
 /** Browse the production COMMAND groups. No state injection or hidden-control clicks. */
 export async function commandResult(screen: Screen, label: string) {
   const search = screen.getByRole('searchbox', { name: 'Find a screen or action' });
-  await expect.poll(() => search.elements().length || screen.getByRole('button', { name: 'MORE', exact: true }).elements().length || screen.getByRole('button', { name: 'BACK TO MORE', exact: true }).elements().length).toBeGreaterThan(0);
+  await expect.poll(() => search.elements().length || screen.getByRole('button', { name: 'YOU', exact: true }).elements().length || screen.getByRole('button', { name: /BACK TO (YOU|MORE)/, exact: true }).elements().length).toBeGreaterThan(0);
   if (!search.elements().length) {
-    const tab = screen.getByRole('button', { name: 'MORE', exact: true });
+    const tab = screen.getByRole('button', { name: 'YOU', exact: true });
     if (tab.elements().length) {
       await tab.click();
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       if (!search.elements().length) await tab.click();
-    } else await screen.getByRole('button', { name: 'BACK TO MORE', exact: true }).click();
+    } else await screen.getByRole('button', { name: /BACK TO (YOU|MORE)/, exact: true }).click();
   }
   await expect.element(search).toBeVisible();
   if ((search.element() as HTMLInputElement).value) await search.fill('');
@@ -26,7 +26,7 @@ export async function commandResult(screen: Screen, label: string) {
   const canonical = label === 'SEARCH' ? 'SEARCH RECORDS' : label;
   const entry = SYSTEM_CAPABILITIES.find((item) => item.label === canonical);
   if (!entry) throw new Error(`Unknown COMMAND destination: ${label}`);
-  if ('browse' in entry) {
+  if ('browse' in entry || ['WORKOUT', 'EXERCISE LIBRARY', 'ROUTINES · WORKOUTS', 'MY MEALS', 'FUEL'].includes(label)) {
     // MORE-TRIM-001: a search-only row is reached the way the owner reaches it, by search.
     await search.fill(entry.label);
     const found = screen.getByRole('button', { name: `${entry.label} ${entry.description}`, exact: true });
