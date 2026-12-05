@@ -216,7 +216,7 @@ export function TodayScreen({
   onOpenBody?: (target?: BodyFocus) => void;
   /** COMMAND-CENTER-001: COMMAND's "TODAY TOOLS" result opens TOOLS with its heading focused. */
   operationsOnly?: boolean;
-  commandFocus?: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | null;
+  commandFocus?: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | "SHIFT_CHANGE" | null;
   onReturnToFullTools?: () => void;
   toolsRequest?: number;
   /** Drop 2: open with TOOLS expanded (MORE's capture link lands in it). */
@@ -1088,6 +1088,13 @@ export function TodayScreen({
 
   const afterShiftBlocked = dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId;
   const catchUpDue = !!day && !!shiftWindow && !!shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime() && closeSeenTick >= 0 && !catchUpDone(day.id) && !afterShiftBlocked;
+  if (operationsOnly && commandFocus === "SHIFT_CHANGE") return <div className="screen command-daily">
+    <OperatorHeader destination="command">SHIFT CHANGE</OperatorHeader>
+    {active && <ShiftChangeMoment now={now} refreshKey={`${day?.id ?? ""}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`}
+      onOpen={() => { if (!busyRef.current) onOpenCave?.("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); onWorkContextChanged?.(); void refresh(); }}
+      onEndWork={() => void handleMarkWorkEnded()} showUnavailable />}
+  </div>;
+
   if (operationsOnly && commandFocus === "SHIFT_CATCH_UP") return <div className="screen command-daily">
     <OperatorHeader destination="command">SHIFT CATCH-UP</OperatorHeader>
     {active && day && catchUpDue && <ShiftCatchUpCard dayId={day.id} busy={busy}
@@ -1382,7 +1389,7 @@ export function TodayScreen({
                 // REAL-DATA-001: after the shift, SHIFT DOWN carries the one MARK WORK ENDED; no second button up here.
                 onEndWork={shiftClock.phase === "EXPECTED_POST_WORK" ? undefined : () => void handleMarkWorkEnded()} />
               {/* SHIFT-CHANGE-001: the end of a shift, given the whole screen once. */}
-              <ShiftChangeMoment now={now} refreshKey={`${day.id}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`} onOpen={() => { if (!busyRef.current) onOpenCave("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); void refresh(); }} onEndWork={() => void handleMarkWorkEnded()} />
+              {active && <ShiftChangeMoment now={now} refreshKey={`${day.id}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`} onOpen={() => { if (!busyRef.current) onOpenCave("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); void refresh(); }} onEndWork={() => void handleMarkWorkEnded()} />}
             </>}
           >
             {/* The context sentence (or the countdown) stays for screen readers; the meta line shows it. */}

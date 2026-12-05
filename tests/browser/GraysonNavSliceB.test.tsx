@@ -48,6 +48,10 @@ it("opens shot history, its doctor page, and the original +LOG shot form when en
   await history.getByRole("button", { name: "DOCTOR PAGE" }).click();
   await expect.element(screen.getByRole("dialog", { name: "DOCTOR PAGE" })).toBeVisible();
   await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
+  await history.getByRole("button", { name: "MOVE THIS WEEK'S SHOT" }).click();
+  const mover = screen.getByRole("dialog", { name: "MOVE THIS WEEK'S SHOT" });
+  await expect.element(mover).toBeVisible();
+  await mover.getByRole("button", { name: "CLOSE", exact: true }).click();
   await tab(screen, "Open LOG");
   await screen.getByRole("dialog", { name: "LOG", exact: true }).getByRole("button", { name: "SHOT", exact: true }).click();
   await expect.element(screen.getByRole("dialog", { name: "SHOT", exact: true })).toBeVisible();
@@ -65,11 +69,10 @@ it("opens Weekly check-in and its calendar panel directly", async () => {
   const calendar = screen.getByRole("region", { name: "Calendar export", exact: true });
   await expect.element(calendar.getByRole("combobox", { name: "Calendar contents" })).toBeVisible();
   await expect.element(calendar).toHaveFocus();
-  await tab(screen, "TODAY");
-  await tab(screen, "YOU");
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await shortcut(screen, "Weekly check-in");
   await expect.element(weekly).toBeVisible();
-  await expect.element(calendar).not.toBeVisible();
+  await expect.element(screen.getByText("SHOW WEEK AHEAD", { exact: true })).toBeVisible();
 });
 
 for (const eligible of [false, true]) {
@@ -91,6 +94,11 @@ for (const eligible of [false, true]) {
     const details = weight.element().closest("details")!;
     expect(details.open).toBe(true);
     await screenshot("last-weight-window", details);
+    await screen.getByText("Weigh-ins", { exact: true }).filter({ visible: true }).click();
+    await screen.getByRole("button", { name: "DOESN'T COUNT", exact: true }).first().click();
+    await expect.element(screen.getByRole("button", { name: "COUNT IT", exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: "UNDO", exact: true }).click();
+    await expect.element(screen.getByText("Undone.", { exact: true }).filter({ visible: true })).toBeVisible();
   });
 }
 
@@ -189,4 +197,34 @@ it("opens Shift catch-up in two taps without offering it before shift down", asy
   await screen.getByRole("button", { name: "SHIFT CATCH-UP", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "SHIFT CATCH-UP" })).toBeVisible();
   await expect.element(screen.getByText("No shift catch-up is due.")).toBeVisible();
+});
+
+
+it.each([
+  ["Google Calendar", "Google Calendar sync"],
+  ["Family calendar", "SHARE WITH FAMILY"],
+] as const)("opens Weekly check-in / %s in two taps and focuses its panel", async (label, panel) => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await shortcut(screen, "Weekly check-in");
+  await screen.getByRole("group", { name: "Week ahead tools" }).getByRole("button", { name: label, exact: true }).click();
+  await expect.element(screen.getByRole("region", { name: panel, exact: true })).toHaveFocus();
+});
+
+it.each(["NEXT 7", "NO DATE"])("opens Plan / %s directly at the selected smart list", async (label) => {
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Plan", exact: true }).click();
+  await screen.getByRole("button", { name: label, exact: true }).click();
+  await expect.element(screen.getByRole("group", { name: "Task views" }).getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("opens the named Shift change path even when no shift moment is due", async () => {
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "On shift", exact: true }).click();
+  await screen.getByRole("button", { name: "SHIFT CHANGE", exact: true }).click();
+  await expect.element(screen.getByRole("heading", { name: "SHIFT CHANGE" })).toBeVisible();
+  await expect.element(screen.getByText("No shift change is due.")).toBeVisible();
 });

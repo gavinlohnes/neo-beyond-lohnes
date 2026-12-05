@@ -76,7 +76,9 @@ describe("COMMAND catalog", () => {
       await launch(screen, entry.label);
       const destination = entry.destination;
       if (destination.kind === "tools" || destination.kind === "daily") {
-        await expect.element(screen.getByRole("heading", { name: destination.kind === "daily" && destination.tool === "CAPTURE" ? "CAPTURE" : destination.kind === "daily" && destination.tool === "SHIFT_HANDOFF" ? "SHIFT HANDOFF NOTES" : "DAILY CONTROLS", exact: true })).toBeVisible();
+        const headings: Partial<Record<string, string>> = { CAPTURE: "CAPTURE", SHIFT_HANDOFF: "SHIFT HANDOFF NOTES", SHIFT_CATCH_UP: "SHIFT CATCH-UP", SHIFT_CHANGE: "SHIFT CHANGE" };
+        const heading = destination.kind === "daily" ? headings[destination.tool] ?? "DAILY CONTROLS" : "DAILY CONTROLS";
+        await expect.element(screen.getByRole("heading", { name: heading, exact: true })).toBeVisible();
         await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
       } else if (destination.kind === "more" && destination.view === "EXERCISE_LIBRARY") {
         await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");

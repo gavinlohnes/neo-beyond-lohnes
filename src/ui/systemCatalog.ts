@@ -14,7 +14,7 @@ export type CommandSection = "SHOT_SETTINGS" | "NUTRITION_TARGETS" | "QUIT_TRACK
 export type ReflectFocus = "DELTA" | "PATTERNS" | "INTERVIEW";
 
 export type SystemDestination =
-  | { kind: "daily"; tool: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" }
+  | { kind: "daily"; tool: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | "SHIFT_CHANGE" }
   | { kind: "record"; target: "protein" | "myMeals" | "meal"; mealId?: string }
   | { kind: "exercise"; exerciseId: string }
   | { kind: "workspace"; tab: "TRAIN" | "BODY" | "FUEL" }
@@ -26,7 +26,7 @@ export type SystemDestination =
   | { kind: "stealth" }
   | { kind: "drive" }
   /** REFLECT-001: `focus` opens a reflective view straight at the right place (a Personal Understanding view, or the interview). */
-  | { kind: "more"; view: MoreView; focus?: ReflectFocus }
+  | { kind: "more"; view: MoreView; focus?: ReflectFocus; list?: "today" | "next7" | "noDate" | "week" }
   | { kind: "section"; section: CommandSection };
 
 // FIELD-AUTHORITY-001: COMMAND browses by job. The last two rows also hold their tool panels.
@@ -61,7 +61,9 @@ export const SYSTEM_CAPABILITIES = [
   { label: "AUTOMATIONS", description: "Optional IFTTT Webhooks from recorded actions", aliases: ["ifttt", "webhook", "automation"], group: "Settings", destination: { kind: "more", view: "AUTOMATIONS" } },
   { label: "STEALTH", description: "Hide your numbers. Long-press the emblem anytime", aliases: ["hide", "privacy", "discreet", "screen"], group: "On shift", destination: { kind: "stealth" } },
   { label: "TODAY TOOLS", description: "Every daily control in one place", aliases: ["check in", "check-in", "minimum day", "end day", "shift down", "reset"], group: "On shift", destination: { kind: "tools" } },
-  { label: "PLAN TODAY", description: "Your chosen tasks and recorded deadlines", aliases: ["plan", "tasks", "today plan", "next 7", "next7", "no date", "undated", "smart lists"], group: "Plan", destination: { kind: "more", view: "PLAN" } },
+  { label: "NEXT 7", description: "Tasks for the next seven days", aliases: ["next7"], group: "Plan", destination: { kind: "more", view: "PLAN", list: "next7" }, browse: false },
+  { label: "NO DATE", description: "Tasks without a date", aliases: ["undated"], group: "Plan", destination: { kind: "more", view: "PLAN", list: "noDate" }, browse: false },
+  { label: "PLAN TODAY", description: "Your chosen tasks and recorded deadlines", aliases: ["plan", "tasks", "today plan", "smart lists"], group: "Plan", destination: { kind: "more", view: "PLAN" } },
   { label: "TRAIN", description: "Workouts, your programme, recovery and records", aliases: ["training", "fitness", "recovery", "programme", "training programme", "my programme", "training program"], group: "Plan", destination: { kind: "workspace", tab: "TRAIN" }, browse: false },
   { label: "WORKOUT", description: "TRAIN · Start or resume a workout", aliases: ["exercise", "resume", "gym", "set", "lift"], group: "Plan", destination: { kind: "workout" } },
   { label: "EXERCISE LIBRARY", description: "Browse and manage exercises (also LIBRARY on TRAIN)", aliases: ["library", "lift", "exercise"], group: "Plan", destination: { kind: "more", view: "EXERCISE_LIBRARY" } },
@@ -121,6 +123,7 @@ export const SYSTEM_CAPABILITIES = [
   { label: "MIRROR", description: "Compare your own recorded progress", aliases: ["mirror", "30 days", "90 days"], group: "Review", destination: { kind: "more", view: "MIRROR" } },
   { label: "MY MEALS", description: "Manage your reusable saved meals", aliases: ["meal memory", "presets", "saved meals"], group: "Settings", destination: { kind: "record", target: "myMeals" } },
   { hiddenFeature: "minimumDay", label: "MINIMUM DAY", description: "The six basics for a hard day", aliases: ["minimum", "basics"], group: "On shift", destination: { kind: "daily", tool: "MINIMUM_DAY" }, browse: false },
+  { label: "SHIFT CHANGE", description: "Open the current shift moment", aliases: ["preflight", "landing"], group: "On shift", destination: { kind: "daily", tool: "SHIFT_CHANGE" }, browse: false },
   { label: "SHIFT CATCH-UP", description: "Log the usual items after shift down", aliases: ["catch up"], group: "On shift", destination: { kind: "daily", tool: "SHIFT_CATCH_UP" }, browse: false },
   { hiddenFeature: "smallSteps", label: "SMALL STEPS", description: "One tool at a time", aliases: ["small steps", "simple"], group: "On shift", destination: { kind: "daily", tool: "SMALL_STEPS" }, browse: false },
   { label: "HIDDEN FEATURES", description: "Show optional tools; your data is kept either way", aliases: ["hidden", "minimum day", "small steps", "food lookup"], group: "Settings", destination: { kind: "section", section: "HIDDEN_FEATURES" }, browse: false },

@@ -184,7 +184,7 @@ import { SnippetsScreen } from "./SnippetsScreen";
 import { AutomationsScreen } from "./AutomationsScreen";
 
 export function MoreScreen({
-  inYou = false, onOpenLibrary, sectionRequest = null,
+  inYou = false, onOpenLibrary, onOpenShiftBrief, sectionRequest = null,
   onViewChange,
   onOpenCapture,
   captureRequest = 0,
@@ -206,6 +206,7 @@ export function MoreScreen({
 }: {
   sectionRequest?: CommandSection | null;
   inYou?: boolean;
+  onOpenShiftBrief?: () => void;
   onOpenLibrary?: () => boolean;
   onViewChange?: (view: MoreView) => void;
   /** COMMAND-CENTER-001: search results outside COMMAND (BODY, TRAIN, TODAY) go through the shell. */
@@ -264,7 +265,7 @@ export function MoreScreen({
   const favoriteCapabilities = resolveMoreLabels(favoriteLabels);
   const recentCapabilities = resolveMoreLabels(recentLabels).filter((entry) => !favoriteLabels.includes(entry.label));
   const matches = query.trim() ? findCapabilities(query).filter((entry) => !("hiddenFeature" in entry) || hiddenFeatures[entry.hiddenFeature]) : [];
-  const [dailyFocus, setDailyFocus] = useState<ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | null>(captureRequest ? "CAPTURE" : null);
+  const [dailyFocus, setDailyFocus] = useState<ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | "SHIFT_CHANGE" | null>(captureRequest ? "CAPTURE" : null);
   const [namedMeals, setNamedMeals] = useState<SavedMeal[]>([]);
   const [namedExercises, setNamedExercises] = useState<Record<string, string>>({});
   const [namedReadError, setNamedReadError] = useState(false);
@@ -678,6 +679,7 @@ export function MoreScreen({
         if (onOpenLibrary()) recordRecent();
         return;
       }
+      if (destination.view === "PLAN") setPlanListRequest((request) => ({ key: (request?.key ?? 0) + 1, list: destination.list ?? "today" }));
       if (destination.view === "INTENT") setIntentFocus(null);
       if (destination.view === "JOURNAL") setJournalFocus(undefined);
       if (entry.label === "PROJECTS") setProjectsRequest((key) => key + 1);
@@ -906,7 +908,7 @@ export function MoreScreen({
     <div className={`screen more-operator${view === "REVIEW" ? " more-whole-picture" : ""}${view === "BATCOMPUTER" ? " more-batcomputer" : ""}${view === "LIFE" ? " more-whole-life" : ""}`}>
         <div hidden={view === "MENU"} className={view === "WEEKLY" ? "more-destination hud-legacy" : "more-destination"}>
           <button ref={backRef} type="button" className="btn-secondary more-return" onClick={() => { if (returnToUnderstanding) { setView("REVIEW"); return; } if (reflectReturn) { setView(reflectReturn); return; } if (onReturnToToday) { onReturnToToday(); return; } setReviewHistory(false); reviewOrigin.current = null; setHistoryFocusDayId(null); setHistoryFocusEventId(null); setView("MENU"); }}>{returnToUnderstanding ? "BACK TO REVIEW" : reflectReturn ? REFLECT_BACK[reflectReturn] : onReturnToToday ? "BACK TO TODAY" : inYou ? "BACK TO YOU" : "BACK TO MORE"}</button>
-          <div hidden={view !== "DAILY_CONTROLS"}>{visited.has("DAILY_CONTROLS") && <DailyControls onReturnToFullTools={() => setDailyFocus(null)} commandFocus={dailyFocus} banners={dailyFocus === null ? dailyBanners : undefined} shiftHandoffRefreshKey={dailyRefreshKey} onWorkEnded={() => onDailyContextChanged?.()} onWorkContextChanged={() => onDailyContextChanged?.()} captureRequest={captureRequest} active={active && view === "DAILY_CONTROLS"} openToolsOnMount onOpenBody={(focus) => { onOpenDestination?.(focus ? { kind: "body", focus } : { kind: "workspace", tab: "BODY" }); }} onOpenTrain={() => { onOpenDestination?.({ kind: "workout" }); }} onOpenSystems={() => setView("SYSTEMS")} />}</div>
+          <div hidden={view !== "DAILY_CONTROLS"}>{visited.has("DAILY_CONTROLS") && <DailyControls onReturnToFullTools={() => setDailyFocus(null)} commandFocus={dailyFocus} {...(onOpenShiftBrief ? { onOpenCave: onOpenShiftBrief } : {})} banners={dailyFocus === null ? dailyBanners : undefined} shiftHandoffRefreshKey={dailyRefreshKey} onWorkEnded={() => onDailyContextChanged?.()} onWorkContextChanged={() => onDailyContextChanged?.()} captureRequest={captureRequest} active={active && view === "DAILY_CONTROLS"} openToolsOnMount onOpenBody={(focus) => { onOpenDestination?.(focus ? { kind: "body", focus } : { kind: "workspace", tab: "BODY" }); }} onOpenTrain={() => { onOpenDestination?.({ kind: "workout" }); }} onOpenSystems={() => setView("SYSTEMS")} />}</div>
           {view === "SYSTEMS" && <><SystemsReadout active={active} refreshKey={systemsRefreshKey} onOpenMetric={onOpenMetric} onOpenCave={onOpenCave} /></>}
           {view === "BATCOMPUTER" && <BatcomputerScreen active={active} onInspectSources={() => setView("REVIEW")} onReturnToField={() => onReturnToField?.()} />}
           <div hidden={view !== "SNIPPETS"}>{visited.has("SNIPPETS") && <SnippetsScreen active={active && view === "SNIPPETS"} />}</div>
@@ -1039,9 +1041,9 @@ export function MoreScreen({
         const summary = COMMAND_GROUP_SUMMARY[group];
         const direct = inYou ? SYSTEM_CAPABILITIES.filter((entry) => entry.group === group && [
           "DELTA", "PATTERNS", "WEEKLY INTERVIEW", "MONTHLY REVIEW", "YEAR REVIEW",
-          "PROJECTS", "PEOPLE", "HOME", "WORK RECORD",
+          "PROJECTS", "PEOPLE", "HOME", "WORK RECORD", "NEXT 7", "NO DATE",
           "WORK CONTEXT", "MARK WORK ENDED", "END DAY", "CHECK IN", "SHIFT DOWN", "RESET",
-          "MINIMUM DAY", "SMALL STEPS", "DRIVE HOME", "SHIFT CATCH-UP",
+          "MINIMUM DAY", "SMALL STEPS", "DRIVE HOME", "SHIFT CATCH-UP", "SHIFT CHANGE",
         ].includes(entry.label) && (!("hiddenFeature" in entry) || hiddenFeatures[entry.hiddenFeature])) : [];
         return <details className="command-group" key={group} data-area={group}>
           <summary className="disclosure-row command-group__control">
