@@ -94,11 +94,11 @@ for (const eligible of [false, true]) {
     const details = weight.element().closest("details")!;
     expect(details.open).toBe(true);
     await screenshot("last-weight-window", details);
-    await screen.getByText("Weigh-ins", { exact: true }).filter({ visible: true }).click();
+    await screen.getByText("Weigh-ins", { exact: true }).click();
     await screen.getByRole("button", { name: "DOESN'T COUNT", exact: true }).first().click();
     await expect.element(screen.getByRole("button", { name: "COUNT IT", exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "UNDO", exact: true }).click();
-    await expect.element(screen.getByText("Undone.", { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect.element(screen.getByText("Undone.", { exact: true })).toBeVisible();
   });
 }
 
@@ -184,7 +184,9 @@ it("opens today's named check-in tool without entering the full list", async () 
   await tab(screen, "YOU");
   await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "On shift", exact: true }).click();
   await screen.getByRole("button", { name: "CHECK IN", exact: true }).click();
-  await expect.element(screen.getByRole("heading", { name: "DAILY CONTROLS" })).toBeVisible();
+  const checkIn = screen.getByRole("dialog", { name: "CHECK IN", exact: true });
+  await expect.element(checkIn.getByRole("button", { name: "SUBMIT CHECK-IN" })).toBeDisabled();
+  await checkIn.getByRole("button", { name: "CLOSE", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "CHECK IN", exact: true })).toBeVisible();
 });
 
@@ -212,12 +214,13 @@ it.each([
   await expect.element(screen.getByRole("region", { name: panel, exact: true })).toHaveFocus();
 });
 
-it.each(["NEXT 7", "NO DATE"])("opens Plan / %s directly at the selected smart list", async (label) => {
+it.each([["NEXT 7", "Next 7"], ["NO DATE", "No date"]])("opens Plan / %s directly at the selected smart list", async (label, selected) => {
+  await startDay();
   const screen = await render(<App />);
   await tab(screen, "YOU");
   await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Plan", exact: true }).click();
   await screen.getByRole("button", { name: label, exact: true }).click();
-  await expect.element(screen.getByRole("group", { name: "Task views" }).getByRole("button", { name: label })).toHaveAttribute("aria-pressed", "true");
+  await expect.element(screen.getByRole("group", { name: "Task views" }).getByRole("button", { name: selected, exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
 it("opens the named Shift change path even when no shift moment is due", async () => {
@@ -227,4 +230,18 @@ it("opens the named Shift change path even when no shift moment is due", async (
   await screen.getByRole("button", { name: "SHIFT CHANGE", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "SHIFT CHANGE" })).toBeVisible();
   await expect.element(screen.getByText("No shift change is due.")).toBeVisible();
+});
+
+
+it("opens recorded days from FUEL after browsing Garmin in YOU", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await shortcut(screen, "History");
+  const views = screen.getByRole("group", { name: "Health history view" });
+  await views.getByRole("button", { name: "GARMIN" }).click();
+  await expect.element(views.getByRole("button", { name: "GARMIN" })).toHaveAttribute("aria-pressed", "true");
+  await tab(screen, "FUEL");
+  await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history" }).click();
+  await expect.element(views.getByRole("button", { name: "DAYS" })).toHaveAttribute("aria-pressed", "true");
 });

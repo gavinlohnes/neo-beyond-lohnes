@@ -6,6 +6,7 @@
 .data-home__views .bf-panel__head { padding-left: 10px; }
 .data-home__views .sys-area-nav { border-bottom: 0; column-gap: 12px; }
 .data-home__views .sys-area-nav button { gap: 4px; }
+.data-home__unbroken { white-space: nowrap; }
 .sys-home .data-home__views .sys-area-nav button { border-bottom: 1px solid var(--bf-line); }
 
 .body-home .data-history { gap: 8px; padding: 10px 12px 12px; margin-bottom: 24px; }

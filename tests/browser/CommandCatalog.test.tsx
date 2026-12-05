@@ -76,6 +76,10 @@ describe("COMMAND catalog", () => {
       await launch(screen, entry.label);
       const destination = entry.destination;
       if (destination.kind === "tools" || destination.kind === "daily") {
+        if (destination.kind === "daily" && destination.tool === "CHECK_IN") {
+          const checkIn = screen.getByRole("dialog", { name: "CHECK IN", exact: true });
+          await checkIn.getByRole("button", { name: "CLOSE", exact: true }).click();
+        }
         const headings: Partial<Record<string, string>> = { CAPTURE: "CAPTURE", SHIFT_HANDOFF: "SHIFT HANDOFF NOTES", SHIFT_CATCH_UP: "SHIFT CATCH-UP", SHIFT_CHANGE: "SHIFT CHANGE" };
         const heading = destination.kind === "daily" ? headings[destination.tool] ?? "DAILY CONTROLS" : "DAILY CONTROLS";
         await expect.element(screen.getByRole("heading", { name: heading, exact: true })).toBeVisible();

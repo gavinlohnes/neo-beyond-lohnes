@@ -354,6 +354,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
   }
   const [otherToolsOpen, setOtherToolsOpen] = useState(focus === "urge");
   const [healthHistoryOpen, setHealthHistoryOpen] = useState(false);
+  const [healthDaysRequest, setHealthDaysRequest] = useState(0);
   const [readingsReady, setReadingsReady] = useState(false);
   const [readCorrectionKey, setReadCorrectionKey] = useState<number | null>(null);
   const [dataRevision, setDataRevision] = useState(0);
@@ -2584,6 +2585,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
     setSourceSelection(null);
     setCaveView({ key: ++caveViewKey.current, tab: "lead" });
     setHealthHistoryOpen(true);
+    setHealthDaysRequest((key) => key + 1);
     requestAnimationFrame(() => document.querySelector<HTMLElement>('#workspace-BODY section[aria-label="History"]')?.scrollIntoView({ block: "start" }));
   }
 
@@ -2686,8 +2688,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
         <header className="bx-head"><div><p className="bx-eyebrow">PROGRESS</p><h2 className="bx-title">Weight</h2></div>
           <WayIn label="Weight history" ariaLabel="WEIGHT HISTORY" onClick={() => showProgress("weight")} /></header>
         <div className="body-progress-card data-weight-instrument"><p>{weightHistory.at(-1) ? `${weightHistory.at(-1)!.weightLbs} lb${weightHistory.length < 2 ? ` · ${weighInDate(weightHistory.at(-1)!.recordedAt)}` : ""}` : "No weight recorded yet."}</p><WeightTrend history={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} evidence={weighInEvidence} onExclude={(id) => void markWeight(id, true)} dose={doseOnTrend} />
-          {weighInNotice}
-          {weighIns}
+          {!progressOpen && <>{weighInNotice}{weighIns}</>}
           {onLogWeight && <button type="button" className="btn-secondary" disabled={busy || foodSearchBusy} onClick={onLogWeight}>LOG WEIGHT</button>}</div>
         {/* DENSITY-001: photos, measurements, records, whole picture and rotation are DATA's shortcuts above; not listed twice. */}
       </section>
@@ -2698,7 +2699,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
         {!healthDay && readingsReady && day && <DailyHealthRecord water={entries} sleep={sleepEntries} weight={bodyweightEntries} protein={proteinEntries} meals={mealEntries} disabled={busy} onInspect={(record) => onEditRecord?.(record, day.id)} />}
         {/* GRAYSON-MISSION-REVIEW-001 slice A: "Not fully logged" under the day's food. */}
         {!healthDay && readingsReady && day && <NotFullyLoggedRow dayId={day.id} disabled={busy} />}
-        <HealthHistory open={healthHistoryOpen} onOpenChange={setHealthHistoryOpen} active={visible && !progressOpen}
+        <HealthHistory open={healthHistoryOpen} onOpenChange={setHealthHistoryOpen} active={visible && !progressOpen} daysRequest={healthDaysRequest}
           days={{ onAddMeal: onAddMealToDay, onRecordsChanged: refresh, selected: healthDay, disabled: busy, refreshKey: dataRevision, onHistory: onHealthHistory, onSelect: setHealthDay, onExplore: showProgress, onInspect: (selection) => openSources(selection, true) }} />
       </section>
     </> }} /></div>

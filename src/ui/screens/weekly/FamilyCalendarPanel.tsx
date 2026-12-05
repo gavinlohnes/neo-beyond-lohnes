@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { FAMILY_CALENDAR_NAME, FAMILY_TITLES, FAMILY_WEEKS, familyCalendarIcs, getFamilyCalendar, readFamilyCalendarId, syncFamilyCalendar, type FamilyEvent } from "../../../application/familyCalendar";
 import { readGoogleCalendarConnection } from "../../../application/googleCalendar";
 import { deliverCalendar } from "./CalendarExportPanel";
@@ -17,25 +17,27 @@ const when = (e: FamilyEvent) => {
 };
 
 export function FamilyCalendarPanel({ now }: { now?: Date | undefined }) {
+  const headingId = useId();
   const [events, setEvents] = useState<FamilyEvent[] | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { let live = true; void getFamilyCalendar(now).then((e) => { if (live) setEvents(e); }, () => { if (live) setEvents([]); }); return () => { live = false; }; }, [now]);
-  if (!events) return null;
   const connection = readGoogleCalendarConnection();
   const connected = Boolean(connection.accessToken && connection.expiresAt > Date.now());
-  const counts = (Object.keys(FAMILY_TITLES) as (keyof typeof FAMILY_TITLES)[]).map((k) => [FAMILY_TITLES[k], events.filter((e) => e.kind === k).length] as const);
-  const week = events.filter((e) => new Date(e.allDay ? `${e.start}T12:00:00` : e.start).getTime() < (now ?? new Date()).getTime() + 7 * 86_400_000);
+  const counts = (Object.keys(FAMILY_TITLES) as (keyof typeof FAMILY_TITLES)[]).map((k) => [FAMILY_TITLES[k], (events ?? []).filter((e) => e.kind === k).length] as const);
+  const week = (events ?? []).filter((e) => new Date(e.allDay ? `${e.start}T12:00:00` : e.start).getTime() < (now ?? new Date()).getTime() + 7 * 86_400_000);
 
   const send = async () => {
+    if (!events) return;
     setError(null); setStatus(null);
     const file = new File([familyCalendarIcs(events, now ?? new Date())], "beyond-family.ics", { type: "text/calendar" });
     const result = await deliverCalendar(file);
     setStatus(result === "Cancelled" ? "Not sent." : `${result} the family calendar file. A sent file can't be recalled.`);
   };
   const sync = async () => {
+    if (!events) return;
     setBusy(true); setError(null);
     try {
       const r = await syncFamilyCalendar(events, now ?? new Date());
@@ -46,9 +48,9 @@ export function FamilyCalendarPanel({ now }: { now?: Date | undefined }) {
     } catch (e) { setError(e instanceof Error ? e.message : "The family calendar could not sync."); } finally { setBusy(false); }
   };
 
-  return <section data-family-calendar aria-labelledby="family-calendar-heading" style={{ marginTop: 12 }}>
-    <p id="family-calendar-heading" className="meta-strong" style={{ margin: 0, color: "var(--text-1)" }}>SHARE WITH FAMILY</p>
-    {events.length === 0 ? <p className="meta">Save your work schedule to share it.</p> : <>
+  return <section data-family-calendar aria-labelledby={headingId} style={{ marginTop: 12 }}>
+    <p id={headingId} className="meta-strong" style={{ margin: 0, color: "var(--text-1)" }}>SHARE WITH FAMILY</p>
+    {!events ? <p className="meta" role="status">Loading family calendar…</p> : events.length === 0 ? <p className="meta">Save your work schedule to share it.</p> : <>
       <p className="meta" style={{ margin: "2px 0 6px" }}>Only these three kinds of event, for the next {FAMILY_WEEKS} weeks. No health numbers, sleep amounts, notes, tags, plans, places or people.</p>
       <ul className="meta" style={{ margin: "0 0 6px", paddingLeft: 18 }}>{counts.map(([title, n]) => <li key={title}>“{title}” · {n}</li>)}</ul>
       {counts[1]![1] === 0 && <p className="meta">Sleep isn't shared yet: it needs 3 Garmin-timed work-day sleeps. BEYOND doesn't guess it.</p>}

@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { HealthDayBrowser } from "./HealthDayBrowser";
 import { ImportedActivityEvidence } from "../health/ImportedActivityEvidence";
 import { ImportedSleepEvidence } from "../health/ImportedSleepEvidence";
@@ -9,11 +9,13 @@ import { ImportedSleepEvidence } from "../health/ImportedSleepEvidence";
  * recorded days) and GARMIN (measured days and imported sleep) are deliberate choices, and the Garmin
  * lists stop at ten until SHOW MORE. Nothing is removed, merged or reinterpreted.
  */
-export function HealthHistory({ open, onOpenChange, active, days }: {
+export function HealthHistory({ open, onOpenChange, active, days, daysRequest = 0 }: {
   open: boolean; onOpenChange: (open: boolean) => void; active: boolean;
+  daysRequest?: number;
   days: Omit<ComponentProps<typeof HealthDayBrowser>, "visible">;
 }) {
   const [view, setView] = useState<"DAYS" | "GARMIN">("DAYS");
+  useEffect(() => { if (daysRequest) setView("DAYS"); }, [daysRequest]);
   return <details className="health-history" open={open} onToggle={(event) => {
     const next = event.currentTarget.open;
     // Closing history returns BODY to today, so a past day never stays selected out of sight.

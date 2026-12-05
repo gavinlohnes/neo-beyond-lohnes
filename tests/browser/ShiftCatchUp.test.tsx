@@ -100,5 +100,5 @@ it("opens the same eligible catch-up from YOU and dismisses it on TODAY", async 
   await card.getByRole("button", { name: "NOTHING ELSE" }).click();
   await primary.getByRole("button", { name: "TODAY", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Close the day" })).toBeVisible();
-  await expect.element(card).not.toBeVisible();
+  await expect.element(card).not.toBeInTheDocument();
 });
