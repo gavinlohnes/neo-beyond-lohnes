@@ -1,3 +1,4 @@
+import { GarminWorkoutSettings } from "../health/GarminWorkoutSettings";
 import { GarminWorkoutCard, garminKind, useGarminTraining } from "./GarminWorkouts";
 import { WorkoutRecap } from "./WorkoutRecap";
 import { SetFixHistory, SetFixSheet, useSetFixUndo } from "./SetFixSheet";
@@ -34,18 +35,31 @@ import { formatDate } from "../../formatDate";
  */
 export function TrainingHistory({
   active,
+  focusGarmin = false,
   customTemplates,
   onClose,
 }: {
   active: boolean;
+  focusGarmin?: boolean;
   customTemplates: readonly CustomWorkoutTemplate[];
   onClose: () => void;
 }) {
   const garmin = useGarminTraining(active);
+  const garminRegion = useRef<HTMLElement>(null);
+  const garminPositioned = useRef(false);
   const garminRows = garmin.data?.workouts.filter((row) => ["STRENGTH", "OTHER"].includes(garminKind(row))) ?? [];
   const [entries, setEntries] = useState<TrainingHistoryEntry[] | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  useEffect(() => { if (!focusGarmin) garminPositioned.current = false; }, [focusGarmin]);
+  useEffect(() => {
+    if (!active || !focusGarmin || garminPositioned.current) return;
+    if (openId) { setOpenId(null); return; }
+    const region = garminRegion.current;
+    garminPositioned.current = Boolean(region);
+    region?.focus({ preventScroll: true });
+    region?.scrollIntoView({ block: "start" });
+  }, [active, focusGarmin, openId]);
   const returnFocusId = useRef<string | null>(null);
   // UX-COHESION-001: ten sessions at a time; the count survives opening a record and coming back.
   const [limit, setLimit] = useState(10);
@@ -166,13 +180,16 @@ export function TrainingHistory({
         </ul>
         {putBackError && <p className="meta" role="alert">{putBackError}</p>}
       </details>}
-      {/* GRAYSON-TRAIN-RUN-001: running sessions, read-only, each correctable. */}
-      {garmin.error && <p role="alert">{garmin.error}</p>}
-    {garmin.undo && <p role="status">Garmin workout updated. <button type="button" className="chip"
-      onClick={() => void garmin.undoEdit()}>Undo Garmin edit</button></p>}
-      {garminRows.filter((row) => !garmin.data?.matches.has(row.id)).map((row) =>
-        <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked={false} refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
-      <RunningHistory active={active} garmin={garmin} />
+      <section ref={garminRegion} aria-label="Garmin history and settings" tabIndex={-1}>
+        {focusGarmin && <GarminWorkoutSettings active={active} onChanged={() => void garmin.refresh()} />}
+        {/* GRAYSON-TRAIN-RUN-001: running sessions, read-only, each correctable. */}
+        {garmin.error && <p role="alert">{garmin.error}</p>}
+      {garmin.undo && <p role="status">Garmin workout updated. <button type="button" className="chip"
+        onClick={() => void garmin.undoEdit()}>Undo Garmin edit</button></p>}
+        {garminRows.filter((row) => !garmin.data?.matches.has(row.id)).map((row) =>
+          <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked={false} refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
+        <RunningHistory active={active} garmin={garmin} />
+      </section>
       <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={onClose}>
         BACK TO WORKOUT
       </button>

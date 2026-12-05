@@ -904,6 +904,37 @@ export function MoreScreen({
       </details>
   );
 
+  const trainingPreferences = (
+    <div className="equipment-row" data-rest-buzz-setting>
+      <p className="tool-label" style={{ marginBottom: 4 }}>BUZZ WHEN REST ENDS</p>
+      <p className="card-body" style={{ marginBottom: 8 }}>
+        {restBuzz.enabled ? `On, ${restBuzz.strength === "LONG" ? "long" : "short"} buzz.` : "Off."}
+      </p>
+      <p className="meta" style={{ marginBottom: 8 }}>While TRAIN is open with the screen on.</p>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <button className="btn-secondary" aria-pressed={restBuzz.enabled} aria-label={`Buzz when rest ends: ${restBuzz.enabled ? "turn off" : "turn on"}`}
+          onClick={() => updateRestBuzz({ ...restBuzz, enabled: !restBuzz.enabled })}>
+          {restBuzz.enabled ? "TURN OFF" : "TURN ON"}
+        </button>
+        {restBuzz.enabled && (
+          // 16 px text and a 44 px target, like every MORE control (MORE-OPERATOR-001's readable-text check).
+          <select aria-label="Buzz strength" value={restBuzz.strength} style={{ fontSize: 16, minHeight: 44 }}
+            onChange={(e) => updateRestBuzz({ ...restBuzz, strength: e.target.value === "LONG" ? "LONG" : "SHORT" })}>
+            <option value="SHORT">Short</option>
+            <option value="LONG">Long</option>
+          </select>
+        )}
+      </div>
+      {/* GRAYSON-SET-TYPES-001: ADD DROP's step, 5 to 50%. */}
+      <label className="meta" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>Drop set: lighter by
+        <select aria-label="Drop set step" value={dropStep} style={{ fontSize: 16, minHeight: 44 }}
+          onChange={(e) => { const n = Number(e.target.value); setDropStepPercent(n); setDropStep(n); }}>
+          {Array.from({ length: 10 }, (_, i) => (i + 1) * 5).map((n) => <option key={n} value={n}>{n}%</option>)}
+        </select>
+      </label>
+    </div>
+  );
+
   return (
     <div className={`screen more-operator${view === "REVIEW" ? " more-whole-picture" : ""}${view === "BATCOMPUTER" ? " more-batcomputer" : ""}${view === "LIFE" ? " more-whole-life" : ""}`}>
         <div hidden={view === "MENU"} className={view === "WEEKLY" ? "more-destination hud-legacy" : "more-destination"}>
@@ -1119,7 +1150,7 @@ export function MoreScreen({
       <details id="command-today-lines" className="more-inspection"><summary>TODAY</summary><TodayQuietSettings /></details>
       <details id="command-voice" className="more-inspection"><summary>Voice</summary><VoiceSettings /></details>
       {/* GRAYSON-HOME-STRETCH-001 slice B: TRAIN's stretch suggestion and its windows. */}
-      <details id="command-train-settings" className="more-inspection"><summary>Train</summary><StretchSuggestSettings /></details>
+      <details id="command-train-settings" className="more-inspection"><summary>Train</summary>{inYou && trainingPreferences}<StretchSuggestSettings /></details>
       <details id="command-hidden-features" className="more-inspection"><summary>Hidden features</summary>
         <p className="meta">These optional tools start hidden. Showing or hiding them never changes records or Engine guidance. This preference stays on this browser.</p>
         {([ ["minimumDay", "Minimum Day"], ["smallSteps", "Small Steps"], ["foodLookup", "Online food lookup"] ] as [HiddenFeature, string][]).map(([feature, label]) => <label key={feature} className="hidden-feature-choice">
@@ -1176,34 +1207,7 @@ export function MoreScreen({
             </p>
           )}
         </div>
-        <div className="equipment-row" data-rest-buzz-setting>
-          <p className="tool-label" style={{ marginBottom: 4 }}>BUZZ WHEN REST ENDS</p>
-          <p className="card-body" style={{ marginBottom: 8 }}>
-            {restBuzz.enabled ? `On, ${restBuzz.strength === "LONG" ? "long" : "short"} buzz.` : "Off."}
-          </p>
-          <p className="meta" style={{ marginBottom: 8 }}>While TRAIN is open with the screen on.</p>
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <button className="btn-secondary" aria-pressed={restBuzz.enabled} aria-label={`Buzz when rest ends: ${restBuzz.enabled ? "turn off" : "turn on"}`}
-              onClick={() => updateRestBuzz({ ...restBuzz, enabled: !restBuzz.enabled })}>
-              {restBuzz.enabled ? "TURN OFF" : "TURN ON"}
-            </button>
-            {restBuzz.enabled && (
-              // 16 px text and a 44 px target, like every MORE control (MORE-OPERATOR-001's readable-text check).
-              <select aria-label="Buzz strength" value={restBuzz.strength} style={{ fontSize: 16, minHeight: 44 }}
-                onChange={(e) => updateRestBuzz({ ...restBuzz, strength: e.target.value === "LONG" ? "LONG" : "SHORT" })}>
-                <option value="SHORT">Short</option>
-                <option value="LONG">Long</option>
-              </select>
-            )}
-          </div>
-          {/* GRAYSON-SET-TYPES-001: ADD DROP's step, 5 to 50%. */}
-          <label className="meta" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}>Drop set: lighter by
-            <select aria-label="Drop set step" value={dropStep} style={{ fontSize: 16, minHeight: 44 }}
-              onChange={(e) => { const n = Number(e.target.value); setDropStepPercent(n); setDropStep(n); }}>
-              {Array.from({ length: 10 }, (_, i) => (i + 1) * 5).map((n) => <option key={n} value={n}>{n}%</option>)}
-            </select>
-          </label>
-        </div>
+        {!inYou && trainingPreferences}
       </section>
 
 

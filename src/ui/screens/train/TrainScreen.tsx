@@ -319,6 +319,7 @@ export function TrainScreen({
   const [trainView, setTrainView] = useState<"WORKOUT" | "HISTORY" | "RECORDS" | "PROGRESS">(recordsFocus ? "RECORDS" : "WORKOUT");
   const [visitedRecords, setVisitedRecords] = useState(recordsFocus !== null);
   const [visitedHistory, setVisitedHistory] = useState(false);
+  const [garminHistory, setGarminHistory] = useState(false);
   const [bestRecords, setBestRecords] = useState<Record<string, RecordCard>>({});
   // GRAYSON-TRAIN-LAYOUT-001: a row of TRAIN's list opens its view; coming back puts focus on that row again.
   // The list unmounts while a view is open, so the row is found again by its label once TRAIN's list is back.
@@ -337,9 +338,10 @@ export function TrainScreen({
       if (row?.getClientRects().length) row.focus(); else headingRef.current?.focus();
     }), 0);
   }
-  function openTrainView(view: "WORKOUT" | "HISTORY" | "RECORDS" | "PROGRESS") {
+  function openTrainView(view: "WORKOUT" | "HISTORY" | "RECORDS" | "PROGRESS", focusGarmin = false) {
     if (view === "WORKOUT") returnToList(); else { rememberListRow(); window.scrollTo({ top: 0, behavior: "instant" }); }
     setTrainView(view);
+    setGarminHistory(focusGarmin);
     if (view === "RECORDS") setVisitedRecords(true);
     if (view === "HISTORY") setVisitedHistory(true);
   }
@@ -1571,7 +1573,7 @@ export function TrainScreen({
       {visitedHistory && <div hidden={trainView !== "HISTORY"}>
         {/* The TRAINING SUMMARY panel folds into History. */}
         {trainView === "HISTORY" && !session && trainingSummary}
-        <TrainingHistory active={active && trainView === "HISTORY"} customTemplates={customTemplates} onClose={() => openTrainView("WORKOUT")} />
+        <TrainingHistory focusGarmin={garminHistory} active={active && trainView === "HISTORY"} customTemplates={customTemplates} onClose={() => openTrainView("WORKOUT")} />
       </div>}
       {visitedRecords && <div hidden={trainView !== "RECORDS"}><RecordsList active={active && trainView === "RECORDS"} focusExerciseId={recordsFocus} onClose={() => openTrainView("WORKOUT")} /></div>}
       {/* GRAYSON-TRAIN-PROGRESS-001: read only; blocks, standards and Garmin runs live inside. */}
@@ -1842,6 +1844,7 @@ export function TrainScreen({
             <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setRoutinesOpen({ templateId: null }); }}>Routines</button>
             <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setLibraryOpen(true); }}>Library</button>
             <button type="button" className="btn-secondary" onClick={() => openTrainView("HISTORY")}>History</button>
+            <button type="button" className="btn-secondary" onClick={() => openTrainView("HISTORY", true)}>Garmin</button>
             <button type="button" className="btn-secondary" onClick={() => openTrainView("RECORDS")}>Records</button>
             <button type="button" className="btn-secondary" onClick={() => openTrainView("PROGRESS")}>Progress</button>
             {!session && <>

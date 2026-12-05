@@ -245,3 +245,40 @@ it("opens recorded days from FUEL after browsing Garmin in YOU", async () => {
   await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history" }).click();
   await expect.element(views.getByRole("button", { name: "DAYS" })).toHaveAttribute("aria-pressed", "true");
 });
+
+it("opens Garmin management in TRAIN without starting a workout", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "TRAIN");
+  await screen.getByRole("group", { name: "Training shortcuts" }).getByRole("button", { name: "Garmin", exact: true }).click();
+  const garmin = screen.getByRole("region", { name: "Garmin history and settings" });
+  await expect.element(garmin).toHaveFocus();
+  await expect.element(garmin.getByRole("checkbox", { name: "Include workouts in SYNC GARMIN" })).toBeVisible();
+  await expect.element(garmin.getByRole("heading", { name: "Runs", exact: true })).toBeVisible();
+  expect(await getActiveWorkoutSession()).toBeUndefined();
+});
+
+it("groups the existing rest buzz and drop-set controls under Train settings", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
+  await screen.getByText("Train", { exact: true }).click();
+  await expect.element(screen.getByRole("button", { name: /^Buzz when rest ends:/ })).toBeVisible();
+  await expect.element(screen.getByRole("combobox", { name: "Drop set step" })).toBeVisible();
+});
+
+it.each([
+  ["SHOW THE DAYS", "No short logged days to mark here. Days with no food recorded do not count."],
+  ["SHOW 12 WEEKS", "Training, last 12 weeks"],
+  ["Week planner", "Week planner"],
+] as const)("opens the Weekly check-in / %s panel in two taps", async (label, target) => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "YOU");
+  await shortcut(screen, "Weekly check-in");
+  await screen.getByRole("button", { name: label, exact: true }).click();
+  if (label === "SHOW THE DAYS") await expect.element(screen.getByText(target, { exact: true })).toBeVisible();
+  else if (label === "SHOW 12 WEEKS") await expect.element(screen.getByRole("list", { name: target })).toBeVisible();
+  else await expect.element(screen.getByRole("group", { name: "Task views" }).getByRole("button", { name: target })).toHaveAttribute("aria-pressed", "true");
+});
