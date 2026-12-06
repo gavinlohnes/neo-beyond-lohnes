@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -52,6 +53,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     const screen = await render(<App />); await todaySettled();
     await screen.getByRole("button", { name: /^Water 32 oz/ }).click();
     await expect.element(sheet("HYDRATION")).toBeVisible();
+    await captureDesignSurface("YOU · hydration metric");
     await expect.poll(() => text("[data-md-hero]")).toContain("32");
     // Source: your logs, in grey-white; never Garmin's blue.
     expect(text(".md-source")).toContain("LOGGED");
@@ -114,6 +116,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     await expect.element(screen.getByRole("button", { name: "Open steps history" })).toBeVisible();
     await screen.getByRole("button", { name: "Open steps history" }).click();
     await expect.element(sheet("STEPS")).toBeVisible();
+    await captureDesignSurface("YOU · steps metric");
     await expect.poll(() => text(".md-source")).toContain("GARMIN");
     expect(document.querySelector("dialog[open] .bf-src--garmin")).not.toBeNull();
     expect(text(".md-source")).toMatch(/Garmin as of/);
@@ -175,6 +178,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     const screen = await render(<App />); await todaySettled();
     await screen.getByRole("button", { name: /^Resting heart rate / }).click();
     await expect.element(sheet("RESTING HEART RATE")).toBeVisible();
+    await captureDesignSurface("YOU · resting heart rate metric");
     await expect.poll(() => text("[data-md-hero]")).toMatch(/^\d+ bpm · (this lived day|lived day of )/);
     expect(text(".md-source")).toContain("GARMIN");
     expect(text(".md")).toContain("Garmin publishes resting heart rate once a day");
@@ -205,6 +209,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     await expect.element(sleep).toBeVisible();
     await expect.poll(() => text("[data-sleep-source]")).toContain("GARMIN");
     expect(text("[data-sleep-source]")).toContain("A night Garmin missed shows the main sleep you logged.");
+    await captureDesignSurface("YOU · sleep metric");
     expect(document.querySelector("dialog[open] [data-sleep-source] .bf-src--garmin")).not.toBeNull();
     // Its own D/W/M/Y navigation and chart are unchanged.
     await expect.element(sleep.getByRole("button", { name: "Earlier sleep period" })).toBeVisible();
@@ -238,6 +243,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     const before = await db.events.toArray();
     await screen.getByRole("button", { name: /open calories$/ }).click();
     await expect.element(sheet("CALORIES")).toBeVisible();
+    await captureDesignSurface("FUEL · calories metric");
     await expect.poll(() => text("[data-md-hero]")).toMatch(/^640 eaten[\d,]+ burned$/);
     // Both sources named, Garmin's freshness and its watch-estimate caveat.
     expect(document.querySelector("dialog[open] .md-source .bf-src--garmin")).not.toBeNull();

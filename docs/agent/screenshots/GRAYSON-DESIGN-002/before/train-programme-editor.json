@@ -1,0 +1,419 @@
+{
+  "name": "TRAIN · programme editor",
+  "screenshot": "train-programme-editor.png",
+  "baseline": {
+    "sizes": {
+      "16px": 28,
+      "18px": 1,
+      "14px": 3,
+      "22px": 1
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 17,
+      "rgb(7, 7, 7)": 1,
+      "rgb(168, 168, 168)": 16,
+      "rgb(0, 0, 0)": 8
+    },
+    "spacing": {
+      "14px": 18,
+      "88px": 1,
+      "8px": 14,
+      "10px": 38,
+      "9px": 4,
+      "6px": 15,
+      "16px": 16,
+      "12px": 8,
+      "28px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 9,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-A"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-B"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-C"
+        ],
+        [
+          ".routine-list__acts > button:nth-child(1)"
+        ],
+        [
+          "button:nth-child(2)"
+        ],
+        [
+          "button:nth-child(5)"
+        ],
+        [
+          "button:nth-child(11)"
+        ],
+        [
+          "button:nth-child(12)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-A"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-B"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-C"
+        ],
+        [
+          ".routine-list__acts > button:nth-child(1)"
+        ],
+        [
+          "button:nth-child(2)"
+        ],
+        [
+          "button:nth-child(5)"
+        ],
+        [
+          "button:nth-child(11)"
+        ],
+        [
+          "button:nth-child(12)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-A"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-B"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-C"
+        ],
+        [
+          ".routine-list__acts > button:nth-child(1)"
+        ],
+        [
+          "button:nth-child(2)"
+        ],
+        [
+          ".suit-panel > .meta:nth-child(2)"
+        ],
+        [
+          "button:nth-child(5)"
+        ],
+        [
+          "button:nth-child(11)"
+        ],
+        [
+          "button:nth-child(12)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-A"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-B"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-C"
+        ],
+        [
+          ".routine-list__acts > button:nth-child(1)"
+        ],
+        [
+          "button:nth-child(2)"
+        ],
+        [
+          "button:nth-child(5)"
+        ],
+        [
+          "button:nth-child(11)"
+        ],
+        [
+          "button:nth-child(12)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-A"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-B"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-C"
+        ],
+        [
+          ".routine-list__acts > button:nth-child(1)"
+        ],
+        [
+          "button:nth-child(2)"
+        ],
+        [
+          ".suit-panel > .meta:nth-child(2)"
+        ],
+        [
+          "button:nth-child(5)"
+        ],
+        [
+          "button:nth-child(11)"
+        ],
+        [
+          "button:nth-child(12)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(1) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-A"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(2) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-B"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .routine-list__name"
+        ],
+        [
+          "li:nth-child(3) > div:nth-child(1) > .meta"
+        ],
+        [
+          "#routine-row-C"
+        ],
+        [
+          ".routine-list__acts > button:nth-child(1)"
+        ],
+        [
+          "button:nth-child(2)"
+        ],
+        [
+          "button:nth-child(5)"
+        ],
+        [
+          "button:nth-child(11)"
+        ],
+        [
+          "button:nth-child(12)"
+        ]
+      ]
+    }
+  ]
+}

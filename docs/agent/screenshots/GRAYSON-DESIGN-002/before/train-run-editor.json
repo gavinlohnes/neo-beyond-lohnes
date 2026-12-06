@@ -1,0 +1,2357 @@
+{
+  "name": "TRAIN · run editor",
+  "screenshot": "train-run-editor.png",
+  "baseline": {
+    "sizes": {
+      "16px": 23,
+      "18px": 1,
+      "20px": 17,
+      "13px": 85
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 126,
+      "rgb(7, 7, 7)": 1,
+      "rgb(0, 0, 0)": 17
+    },
+    "spacing": {
+      "14px": 12,
+      "88px": 1,
+      "8px": 107,
+      "10px": 36,
+      "9px": 4,
+      "6px": 18,
+      "16px": 12,
+      "12px": 2,
+      "4px": 204,
+      "2px": 170
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 89,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_4_-title"
+        ],
+        [
+          "li:nth-child(1) > label"
+        ],
+        [
+          "li:nth-child(1) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 1\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(2) > label"
+        ],
+        [
+          "li:nth-child(2) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 2\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(3) > label"
+        ],
+        [
+          "li:nth-child(3) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 3\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(4) > label"
+        ],
+        [
+          "li:nth-child(4) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 4\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(5) > label"
+        ],
+        [
+          "li:nth-child(5) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 5\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(6) > label"
+        ],
+        [
+          "li:nth-child(6) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 6\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(7) > label"
+        ],
+        [
+          "li:nth-child(7) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 7\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(8) > label"
+        ],
+        [
+          "li:nth-child(8) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 8\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(9) > label"
+        ],
+        [
+          "li:nth-child(9) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 9\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(10) > label"
+        ],
+        [
+          "li:nth-child(10) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 10\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(11) > label"
+        ],
+        [
+          "li:nth-child(11) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 11\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(12) > label"
+        ],
+        [
+          "li:nth-child(12) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 12\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(13) > label"
+        ],
+        [
+          "li:nth-child(13) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 13\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(14) > label"
+        ],
+        [
+          "li:nth-child(14) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 14\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(15) > label"
+        ],
+        [
+          "li:nth-child(15) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 15\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(16) > label"
+        ],
+        [
+          "li:nth-child(16) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 16\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(17) > label"
+        ],
+        [
+          "li:nth-child(17) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 17\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute longer\"]"
+        ],
+        [
+          "section > button"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(1)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(2)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(3)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_4_-title"
+        ],
+        [
+          "li:nth-child(1) > label"
+        ],
+        [
+          "li:nth-child(1) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 1\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(2) > label"
+        ],
+        [
+          "li:nth-child(2) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 2\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(3) > label"
+        ],
+        [
+          "li:nth-child(3) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 3\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(4) > label"
+        ],
+        [
+          "li:nth-child(4) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 4\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(5) > label"
+        ],
+        [
+          "li:nth-child(5) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 5\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(6) > label"
+        ],
+        [
+          "li:nth-child(6) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 6\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(7) > label"
+        ],
+        [
+          "li:nth-child(7) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 7\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(8) > label"
+        ],
+        [
+          "li:nth-child(8) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 8\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(9) > label"
+        ],
+        [
+          "li:nth-child(9) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 9\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(10) > label"
+        ],
+        [
+          "li:nth-child(10) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 10\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(11) > label"
+        ],
+        [
+          "li:nth-child(11) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 11\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(12) > label"
+        ],
+        [
+          "li:nth-child(12) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 12\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(13) > label"
+        ],
+        [
+          "li:nth-child(13) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 13\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(14) > label"
+        ],
+        [
+          "li:nth-child(14) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 14\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(15) > label"
+        ],
+        [
+          "li:nth-child(15) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 15\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(16) > label"
+        ],
+        [
+          "li:nth-child(16) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 16\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(17) > label"
+        ],
+        [
+          "li:nth-child(17) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 17\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute longer\"]"
+        ],
+        [
+          "section > button"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(1)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(2)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(3)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_4_-title"
+        ],
+        [
+          "li:nth-child(1) > label"
+        ],
+        [
+          "li:nth-child(1) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 1\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(2) > label"
+        ],
+        [
+          "li:nth-child(2) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 2\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(3) > label"
+        ],
+        [
+          "li:nth-child(3) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 3\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(4) > label"
+        ],
+        [
+          "li:nth-child(4) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 4\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(5) > label"
+        ],
+        [
+          "li:nth-child(5) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 5\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(6) > label"
+        ],
+        [
+          "li:nth-child(6) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 6\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(7) > label"
+        ],
+        [
+          "li:nth-child(7) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 7\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(8) > label"
+        ],
+        [
+          "li:nth-child(8) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 8\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(9) > label"
+        ],
+        [
+          "li:nth-child(9) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 9\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(10) > label"
+        ],
+        [
+          "li:nth-child(10) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 10\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(11) > label"
+        ],
+        [
+          "li:nth-child(11) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 11\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(12) > label"
+        ],
+        [
+          "li:nth-child(12) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 12\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(13) > label"
+        ],
+        [
+          "li:nth-child(13) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 13\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(14) > label"
+        ],
+        [
+          "li:nth-child(14) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 14\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(15) > label"
+        ],
+        [
+          "li:nth-child(15) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 15\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(16) > label"
+        ],
+        [
+          "li:nth-child(16) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 16\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(17) > label"
+        ],
+        [
+          "li:nth-child(17) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 17\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute longer\"]"
+        ],
+        [
+          "section > button"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(1)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(2)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(3)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_4_-title"
+        ],
+        [
+          "li:nth-child(1) > label"
+        ],
+        [
+          "li:nth-child(1) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 1\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(2) > label"
+        ],
+        [
+          "li:nth-child(2) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 2\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(3) > label"
+        ],
+        [
+          "li:nth-child(3) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 3\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(4) > label"
+        ],
+        [
+          "li:nth-child(4) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 4\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(5) > label"
+        ],
+        [
+          "li:nth-child(5) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 5\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(6) > label"
+        ],
+        [
+          "li:nth-child(6) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 6\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(7) > label"
+        ],
+        [
+          "li:nth-child(7) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 7\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(8) > label"
+        ],
+        [
+          "li:nth-child(8) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 8\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(9) > label"
+        ],
+        [
+          "li:nth-child(9) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 9\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(10) > label"
+        ],
+        [
+          "li:nth-child(10) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 10\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(11) > label"
+        ],
+        [
+          "li:nth-child(11) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 11\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(12) > label"
+        ],
+        [
+          "li:nth-child(12) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 12\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(13) > label"
+        ],
+        [
+          "li:nth-child(13) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 13\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(14) > label"
+        ],
+        [
+          "li:nth-child(14) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 14\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(15) > label"
+        ],
+        [
+          "li:nth-child(15) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 15\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(16) > label"
+        ],
+        [
+          "li:nth-child(16) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 16\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(17) > label"
+        ],
+        [
+          "li:nth-child(17) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 17\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute longer\"]"
+        ],
+        [
+          "section > button"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(1)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(2)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(3)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_4_-title"
+        ],
+        [
+          "li:nth-child(1) > label"
+        ],
+        [
+          "li:nth-child(1) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 1\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(2) > label"
+        ],
+        [
+          "li:nth-child(2) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 2\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(3) > label"
+        ],
+        [
+          "li:nth-child(3) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 3\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(4) > label"
+        ],
+        [
+          "li:nth-child(4) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 4\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(5) > label"
+        ],
+        [
+          "li:nth-child(5) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 5\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(6) > label"
+        ],
+        [
+          "li:nth-child(6) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 6\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(7) > label"
+        ],
+        [
+          "li:nth-child(7) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 7\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(8) > label"
+        ],
+        [
+          "li:nth-child(8) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 8\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(9) > label"
+        ],
+        [
+          "li:nth-child(9) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 9\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(10) > label"
+        ],
+        [
+          "li:nth-child(10) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 10\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(11) > label"
+        ],
+        [
+          "li:nth-child(11) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 11\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(12) > label"
+        ],
+        [
+          "li:nth-child(12) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 12\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(13) > label"
+        ],
+        [
+          "li:nth-child(13) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 13\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(14) > label"
+        ],
+        [
+          "li:nth-child(14) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 14\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(15) > label"
+        ],
+        [
+          "li:nth-child(15) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 15\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(16) > label"
+        ],
+        [
+          "li:nth-child(16) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 16\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(17) > label"
+        ],
+        [
+          "li:nth-child(17) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 17\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute longer\"]"
+        ],
+        [
+          "section > button"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(1)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(2)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(3)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_4_-title"
+        ],
+        [
+          "li:nth-child(1) > label"
+        ],
+        [
+          "li:nth-child(1) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 1\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 1: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(2) > label"
+        ],
+        [
+          "li:nth-child(2) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 2\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 2: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(3) > label"
+        ],
+        [
+          "li:nth-child(3) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 3\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 3: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(4) > label"
+        ],
+        [
+          "li:nth-child(4) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 4\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 4: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(5) > label"
+        ],
+        [
+          "li:nth-child(5) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 5\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 5: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(6) > label"
+        ],
+        [
+          "li:nth-child(6) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 6\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 6: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(7) > label"
+        ],
+        [
+          "li:nth-child(7) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 7\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 7: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(8) > label"
+        ],
+        [
+          "li:nth-child(8) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 8\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 8: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(9) > label"
+        ],
+        [
+          "li:nth-child(9) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 9\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 9: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(10) > label"
+        ],
+        [
+          "li:nth-child(10) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 10\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 10: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(11) > label"
+        ],
+        [
+          "li:nth-child(11) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 11\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 11: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(12) > label"
+        ],
+        [
+          "li:nth-child(12) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 12\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 12: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(13) > label"
+        ],
+        [
+          "li:nth-child(13) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 13\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 13: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(14) > label"
+        ],
+        [
+          "li:nth-child(14) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 14\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 14: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(15) > label"
+        ],
+        [
+          "li:nth-child(15) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 15\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 15: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(16) > label"
+        ],
+        [
+          "li:nth-child(16) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 16\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 16: 1 minute longer\"]"
+        ],
+        [
+          "li:nth-child(17) > label"
+        ],
+        [
+          "li:nth-child(17) > .running-segment__time[aria-live=\"polite\"]"
+        ],
+        [
+          "button[aria-label=\"Remove interval 17\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds shorter\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 5 seconds longer\"]"
+        ],
+        [
+          "button[aria-label=\"Interval 17: 1 minute longer\"]"
+        ],
+        [
+          "section > button"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(1)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(2)"
+        ],
+        [
+          ".running-editor__acts > button:nth-child(3)"
+        ]
+      ]
+    }
+  ]
+}

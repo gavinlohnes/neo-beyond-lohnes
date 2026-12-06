@@ -56,7 +56,7 @@ async function inspect({ width, textScale }: AuditViewport, root: HTMLElement) {
   }
 }
 
-export async function captureDesignSurface(name: string) {
+export async function captureDesignSurface(name: string, anchor?: Element) {
   if (!auditPath) return;
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   await document.fonts.ready;
@@ -75,7 +75,8 @@ export async function captureDesignSurface(name: string) {
       variants.push(await inspect(viewport, root));
       if (viewport.width === 360 && viewport.textScale === 1) {
         baseline = measures(root);
-        await page.screenshot({ path: `${auditPath}/${screenshot}` });
+        if (anchor) await page.screenshot({ path: `${auditPath}/${screenshot}`, element: anchor });
+        else await page.screenshot({ path: `${auditPath}/${screenshot}` });
       }
     }
   } finally {

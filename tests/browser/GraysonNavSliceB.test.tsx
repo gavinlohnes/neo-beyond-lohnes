@@ -73,7 +73,7 @@ it("opens Weekly check-in and its calendar panel directly", async () => {
   const calendar = screen.getByRole("region", { name: "Calendar export", exact: true });
   await expect.element(calendar.getByRole("combobox", { name: "Calendar contents" })).toBeVisible();
   await expect.element(calendar).toHaveFocus();
-  await captureDesignSurface("Weekly check-in · calendar export");
+  await captureDesignSurface("Weekly check-in · calendar export", calendar.element());
   await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await shortcut(screen, "Weekly check-in");
   await expect.element(weekly).toBeVisible();
@@ -247,9 +247,11 @@ it("opens recorded days from FUEL after browsing Garmin in YOU", async () => {
   const views = screen.getByRole("group", { name: "Health history view" });
   await views.getByRole("button", { name: "GARMIN" }).click();
   await expect.element(views.getByRole("button", { name: "GARMIN" })).toHaveAttribute("aria-pressed", "true");
+  await captureDesignSurface("Health history · Garmin", views.element().closest(".health-history")!);
   await tab(screen, "FUEL");
   await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history" }).click();
   await expect.element(views.getByRole("button", { name: "DAYS" })).toHaveAttribute("aria-pressed", "true");
+  await captureDesignSurface("Health history · days", views.element().closest(".health-history")!);
 });
 
 it("opens Garmin management in TRAIN without starting a workout", async () => {

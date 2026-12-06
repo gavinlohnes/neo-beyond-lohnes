@@ -72,19 +72,19 @@
               "target": [
                 ".brief__item.brief__item--hold:nth-child(1) > .brief__sys"
               ],
-              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.61 (foreground color: #686868, background color: #070707, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.71 (foreground color: #383838, background color: #070707, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
             },
             {
               "target": [
                 ".brief__item.brief__item--hold:nth-child(1) > .brief__state"
               ],
-              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.23 (foreground color: #494949, background color: #070707, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.38 (foreground color: #292929, background color: #070707, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
             },
             {
               "target": [
                 ".brief__item.brief__item--hold:nth-child(1) > .brief__detail"
               ],
-              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.23 (foreground color: #494949, background color: #070707, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.38 (foreground color: #292929, background color: #070707, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
             }
           ]
         }

@@ -6,6 +6,18 @@ output="${1:-docs/agent/screenshots/GRAYSON-DESIGN-002/before}"
 mkdir -p "$output"
 output="$(cd "$output" && pwd)"
 export VITE_DESIGN_AUDIT="$output"
-npx vitest run --project browser --no-file-parallelism --testTimeout=120000 tests/browser/Audit.test.tsx tests/browser/CommandCatalog.test.tsx tests/browser/GraysonNavSliceA.test.tsx tests/browser/GraysonNavSliceB.test.tsx tests/browser/FieldRehearsal.test.tsx tests/browser/OldRecords001a.test.tsx tests/browser/TrainGuided.test.tsx tests/browser/WorkoutFix001.test.tsx
+
+suites=(
+  Audit CommandCatalog FieldRehearsal GraysonNavSliceA GraysonNavSliceB
+  BodyProgressExperience ConnectedHealth HealthImport EatingWindowReview ExerciseHowTo
+  MetricPage001 OldRecords001a RedesignSheets RunningSession Stretch
+  TrainGuided TrainLayout TrainingProgramme WorkoutFix001
+  CommandCenterModes HabitRhythm001 RoutinePlayer WholePicture
+  GraysonTrainHome NavPaths CalibrationPreview CheckInFix ExerciseLibraryScreen PastWorkout001 Preparation ShiftCorrect001 TrainHome WeekPlanner
+)
+for index in "${!suites[@]}"; do
+  suites[$index]="tests/browser/${suites[$index]}.test.tsx"
+done
+npx vitest run --project browser --no-file-parallelism --testTimeout=120000 "${suites[@]}"
 node scripts/design-audit-report.mjs "$output"
 node scripts/design-audit-css.mjs "$output"

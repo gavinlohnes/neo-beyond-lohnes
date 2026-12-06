@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -34,6 +35,7 @@ it('logs an unsaved new meal with optional macros without creating a preset', as
   const sheet=screen.getByRole('dialog',{name:'NEW MEAL',exact:true});
   await expect.element(sheet.getByRole('textbox',{name:'New meal name'})).toHaveValue('Soup');
   await expect.element(sheet.getByRole('checkbox',{name:'Save for next time'})).not.toBeChecked();
+  await captureDesignSurface("LOG · new meal");
   await sheet.getByRole('spinbutton',{name:'New meal Calories',exact:true}).fill('320');
   await sheet.getByRole('spinbutton',{name:'New meal Protein (g)',exact:true}).fill('21');
   await sheet.getByRole('button',{name:'LOG',exact:true}).click();
@@ -62,6 +64,7 @@ it('updates servings in place and logs scaled canonical macros', async()=>{
   await openLogTarget(screen, 'MEAL');
   await screen.getByRole('dialog').getByRole('button',{name:'Servings for Dinner',exact:true}).click();
   const sheet=screen.getByRole('dialog',{name:'SERVINGS',exact:true}); const node=sheet.element();
+  await captureDesignSurface("LOG · saved meal servings");
   await sheet.getByRole('button',{name:'0.5 servings',exact:true}).click(); expect(sheet.element()).toBe(node);
   await sheet.getByRole('button',{name:'LOG',exact:true}).click();
   await expect.poll(()=>getMealEntries(dayId)).toMatchObject([{effectiveCalories:300,effectiveProteinG:20}]);

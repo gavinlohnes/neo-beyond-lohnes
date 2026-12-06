@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -34,6 +35,7 @@ for (const width of [320, 390, 1280]) it(`connects comparisons to exact contribu
   await expect.element(screen.getByText(/4 contributing recorded days/)).toBeVisible();
   await screen.getByRole("button", { name: /Open Mon, Oct 12 source records/ }).click();
   await expect.element(screen.getByRole("heading", { name: "Main sleep · 6h 00m", exact: true })).toBeVisible();
+  await captureDesignSurface("YOU · Whole picture supporting evidence");
   await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
   await expect.poll(() => document.activeElement?.textContent).toContain("6h 00m");
   expect(await db.events.toArray()).toEqual(before);

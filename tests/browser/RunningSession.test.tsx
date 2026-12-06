@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openTrainOptions, openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -73,6 +74,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await expect.element(screen.getByText(/Every run starts and ends with a 5-minute walk/)).toBeVisible();
     await axeClean("plan", "[data-running-plan]");
     await shot("360-plan-first-time", "[data-running-plan]");
+    await captureDesignSurface("TRAIN · running plan");
     await screen.getByRole("button", { name: "BACK", exact: true }).click();
 
     await screen.getByRole("button", { name: "Start the next run" }).click();
@@ -85,6 +87,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await expect.element(screen.getByText("Next: Walk for 1 minute 30 seconds")).toBeVisible();
     await axeClean("live run", "[data-running-live]");
     await shot("360-live-run", "[data-running-live]");
+    await captureDesignSurface("TRAIN · live run");
     advance(60);
     await expect.poll(kind).toBe("WALK");
     await expect.poll(() => buzzes(vibrate)).toBe(2);
@@ -174,6 +177,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await shot("360-plan-list", "[data-running-plan]");
     await page.viewport(360, 900);
     await shot("360-cue-settings", "[data-running-cues]");
+    await captureDesignSurface("TRAIN · run cues", document.querySelector("[data-running-cues]")!);
     await noOverflow("plan");
 
     await focusAfterSettle(screen.getByRole("button", { name: "Edit week 1, run 2" }));
@@ -187,6 +191,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await axeClean("editor", "[data-running-editor]");
     await page.viewport(360, 2400);
     await shot("360-plan-editor", "[data-running-editor]");
+    await captureDesignSurface("TRAIN · run editor", document.querySelector("[data-running-editor]")!);
     await page.viewport(360, 900);
     await noOverflow("editor");
     await screen.getByRole("button", { name: "SAVE MY VERSION" }).click();

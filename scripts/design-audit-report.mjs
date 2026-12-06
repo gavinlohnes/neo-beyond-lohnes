@@ -27,7 +27,7 @@ const rows = surfaces.map(({ name, screenshot, baseline, variants }) => {
 });
 const heading = `# Design 1 browser baseline
 
-${surfaces.length} captured surfaces. Each PNG shows the 360px viewport at default text size. The paired JSON lists the rendered font sizes, colors, spacing values, shared-component counts, and axe targets and contrast messages. A clear row means axe reported no violations in the recorded profiles.
+${surfaces.length} captured surfaces. Each PNG is captured at a 360px viewport and default text size. Long pages can use a crop of the inspected region. The paired JSON lists the rendered font sizes, colors, spacing values, shared-component counts, and axe targets and contrast messages. A clear row means axe reported no violations in the recorded profiles.
 
 | Surface | Font sizes | Rendered colors | Spacing values | Shared elements | Findings |
 | --- | ---: | ---: | ---: | ---: | --- |

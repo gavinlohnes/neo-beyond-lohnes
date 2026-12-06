@@ -1,0 +1,513 @@
+{
+  "name": "TRAIN · log a past workout",
+  "screenshot": "train-log-a-past-workout.png",
+  "baseline": {
+    "sizes": {
+      "16px": 155,
+      "18px": 1
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 36,
+      "rgb(168, 168, 168)": 113,
+      "rgb(140, 140, 140)": 7,
+      "rgb(0, 0, 0)": 37,
+      "rgb(15, 15, 15)": 22,
+      "rgb(208, 20, 27)": 1
+    },
+    "spacing": {
+      "14px": 48,
+      "88px": 1,
+      "8px": 289,
+      "10px": 15,
+      "9px": 4,
+      "6px": 177,
+      "16px": 24,
+      "12px": 5,
+      "4px": 74,
+      "2px": 22
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 1,
+      ".btn-primary": 1,
+      ".btn-secondary": 21,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(4) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .set-fix__acts > .btn-secondary:nth-child(1)"
+        ],
+        [
+          "button[aria-label=\"Remove Machine Chest Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Leg Press\"]"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "button[aria-label=\"Add a set to Triceps Pressdown\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Triceps Pressdown\"]"
+        ],
+        [
+          "section > .btn-secondary"
+        ],
+        [
+          "section > .set-fix__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "section > p"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(4) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .set-fix__acts > .btn-secondary:nth-child(1)"
+        ],
+        [
+          "button[aria-label=\"Remove Machine Chest Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Leg Press\"]"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "button[aria-label=\"Add a set to Triceps Pressdown\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Triceps Pressdown\"]"
+        ],
+        [
+          "section > .btn-secondary"
+        ],
+        [
+          "section > .set-fix__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(4) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .set-fix__acts > .btn-secondary:nth-child(1)"
+        ],
+        [
+          "button[aria-label=\"Remove Machine Chest Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Leg Press\"]"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "button[aria-label=\"Add a set to Triceps Pressdown\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Triceps Pressdown\"]"
+        ],
+        [
+          "section > .btn-secondary"
+        ],
+        [
+          "section > .set-fix__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "section > p"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(4) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .set-fix__acts > .btn-secondary:nth-child(1)"
+        ],
+        [
+          "button[aria-label=\"Remove Machine Chest Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Leg Press\"]"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "button[aria-label=\"Add a set to Triceps Pressdown\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Triceps Pressdown\"]"
+        ],
+        [
+          "section > .btn-secondary"
+        ],
+        [
+          "section > .set-fix__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(4) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .set-fix__acts > .btn-secondary:nth-child(1)"
+        ],
+        [
+          "button[aria-label=\"Remove Machine Chest Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Leg Press\"]"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "button[aria-label=\"Add a set to Triceps Pressdown\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Triceps Pressdown\"]"
+        ],
+        [
+          "section > .btn-secondary"
+        ],
+        [
+          "section > .set-fix__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "section > p"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .past-workout__set:nth-child(4) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Machine Chest Press\"] > .set-fix__acts > .btn-secondary:nth-child(1)"
+        ],
+        [
+          "button[aria-label=\"Remove Machine Chest Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Pec Deck\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 1 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 2 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove set 3 of Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Add a set to Leg Press\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Leg Press\"]"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(2) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "div[aria-label=\"Triceps Pressdown\"] > .past-workout__set:nth-child(3) > .past-workout__set-head > .past-workout__remove-set.btn-secondary"
+        ],
+        [
+          "button[aria-label=\"Add a set to Triceps Pressdown\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Triceps Pressdown\"]"
+        ],
+        [
+          "section > .btn-secondary"
+        ],
+        [
+          "section > .set-fix__acts > .btn-secondary"
+        ]
+      ]
+    }
+  ]
+}

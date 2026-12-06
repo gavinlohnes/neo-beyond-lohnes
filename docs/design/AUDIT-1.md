@@ -4,7 +4,7 @@ Baseline for GRAYSON-DESIGN-002 slice A. Source is master `b8ca70e` after the fi
 
 ## Inventory and evidence
 
-Start with the [approved navigation map](../agent/GRAYSON-NAV-MAP-001.md) for the full screen and panel inventory. The [capture index](../agent/screenshots/GRAYSON-DESIGN-002/before/INDEX.md) lists each rendered baseline surface, the 360 px screenshot, and its findings. The JSON alongside each screenshot contains the relevant axe selectors and contrast messages, including checks axe leaves for manual inspection.
+Start with the [approved navigation map](../agent/GRAYSON-NAV-MAP-001.md) for the full screen and panel inventory. The [capture index](../agent/screenshots/GRAYSON-DESIGN-002/before/INDEX.md) lists each rendered baseline surface, the screenshot at 360 px viewport width, and its findings. The JSON alongside each screenshot contains the relevant axe selectors and contrast messages, including checks axe leaves for manual inspection.
 
 - **TODAY:** the landing and the contextual tools reached through the catalog, including check-in and shift controls.
 - **FUEL:** the landing, food lookup, meal and protein forms, barcode scan, meal tools, water and a seeded meal correction.
@@ -18,7 +18,7 @@ The audit walks deterministic synthetic fixtures. It captures the rendered state
 
 Run `scripts/design-audit` from the repository after installing dependencies and Playwright Chromium. To use installed Chromium set `BEYOND_BROWSER_EXECUTABLE` to its path. An optional first argument selects an output directory within the checkout. Use a fresh directory when comparing runs so earlier screenshots do not mix with new output.
 
-Each surface runs through 320, 360 and 412 px Chromium viewports at default text size and at 200% of rendered text size. The larger profile doubles computed font sizes, including pixel-sized text. It is a stress test for text enlargement. Actual device font settings and mobile browser behavior still need a device check. Axe runs WCAG A and AA rules, including color contrast. Contrast entries axe cannot resolve require visual inspection. Horizontal overflow is recorded separately.
+Each surface runs through 320, 360 and 412 px Chromium viewports at default text size and at 200% of rendered text size. The larger profile doubles computed font sizes, including pixel-sized text. It is a stress test for text enlargement. Actual device font settings and mobile browser behavior still need a device check. Axe runs WCAG A and AA rules, including text contrast. Control borders, icons, chart marks and focus indicators require separate manual checks against 3:1. Contrast entries axe cannot resolve require visual inspection. Horizontal overflow is recorded separately.
 
 The script counts rendered font sizes, foreground/background color literals, nonzero padding/gap values and shared component matches. Rendered color counts reflect the current cascade. Use the [source ledger](../agent/screenshots/GRAYSON-DESIGN-002/before/AUTHORED-CSS.json) to locate authored color declarations, font sizes and spacing by UI stylesheet, selector and line.
 

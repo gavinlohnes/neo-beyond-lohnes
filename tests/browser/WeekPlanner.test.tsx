@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -32,6 +33,8 @@ it("moves a planned task while its original deadline stays visible, survives rem
   const { screen, onOpen } = await open();
   await screen.getByRole("button", { name: "Plan Book dentist", exact: true }).click();
   const sheet = screen.getByRole("dialog", { name: "Choose a planned day" });
+  await expect.element(sheet).toBeVisible();
+  await captureDesignSurface("Week planner · choose a day");
   await sheet.getByRole("combobox", { name: "Planned day" }).selectOptions("2026-11-17");
   await sheet.getByRole("button", { name: "SAVE PLANNED DAY", exact: true }).click();
   await expect.element(screen.getByRole("status").filter({ hasText: "Deadline unchanged" })).toBeVisible();

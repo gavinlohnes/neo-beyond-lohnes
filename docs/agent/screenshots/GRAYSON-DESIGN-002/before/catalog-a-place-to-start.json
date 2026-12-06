@@ -351,6 +351,9 @@
           "article[aria-labelledby=\"bd-steps\"] > .bf-value > .bf-none"
         ],
         [
+          "article[aria-label=\"Garmin\"] > div > p"
+        ],
+        [
           "#command-settings-panel > .command-group__control.disclosure-row > .command-group__name"
         ],
         [

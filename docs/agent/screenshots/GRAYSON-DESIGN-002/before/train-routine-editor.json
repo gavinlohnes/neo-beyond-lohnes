@@ -1,0 +1,694 @@
+{
+  "name": "TRAIN · routine editor",
+  "screenshot": "train-routine-editor.png",
+  "baseline": {
+    "sizes": {
+      "16px": 23,
+      "15px": 1,
+      "13px": 1,
+      "18px": 16,
+      "22px": 1,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 33,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(7, 7, 7)": 2,
+      "rgb(168, 168, 168)": 8,
+      "rgb(15, 15, 15)": 2,
+      "rgb(128, 128, 128)": 1,
+      "rgb(140, 140, 140)": 4
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 10,
+      "14px": 18,
+      "88px": 1,
+      "8px": 13,
+      "10px": 8,
+      "9px": 4,
+      "6px": 4,
+      "1px": 2,
+      "4px": 15,
+      "16px": 16,
+      "28px": 2,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 17,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "#_r_d_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          ".routine-field"
+        ],
+        [
+          ".routine-row__index"
+        ],
+        [
+          "#_r_d_-leg-press-name"
+        ],
+        [
+          "#_r_d_-leg-press-menu"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: sets down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps from down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps to down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__label"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-step.btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          ".routine-option"
+        ],
+        [
+          "#_r_d_-add"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".home-twin__line"
+        ],
+        [
+          ".home-twin__line > .tool-label"
+        ],
+        [
+          ".home-twin > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".suit-panel > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "#_r_d_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          ".routine-field"
+        ],
+        [
+          ".routine-row__index"
+        ],
+        [
+          "#_r_d_-leg-press-name"
+        ],
+        [
+          "#_r_d_-leg-press-menu"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: sets down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps from down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps to down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__label"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-step.btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          ".routine-option"
+        ],
+        [
+          "#_r_d_-add"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".home-twin__line"
+        ],
+        [
+          ".home-twin__line > .tool-label"
+        ],
+        [
+          ".home-twin > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".suit-panel > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "#_r_d_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          ".routine-field"
+        ],
+        [
+          ".routine-row__index"
+        ],
+        [
+          "#_r_d_-leg-press-name"
+        ],
+        [
+          "#_r_d_-leg-press-menu"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: sets down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps from down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps to down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__label"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-step.btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          ".routine-option"
+        ],
+        [
+          "#_r_d_-add"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".home-twin__line"
+        ],
+        [
+          ".home-twin__line > .tool-label"
+        ],
+        [
+          ".home-twin > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".suit-panel > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "#_r_d_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          ".routine-field"
+        ],
+        [
+          ".routine-row__index"
+        ],
+        [
+          "#_r_d_-leg-press-name"
+        ],
+        [
+          "#_r_d_-leg-press-menu"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: sets down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps from down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps to down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__label"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-step.btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          ".routine-option"
+        ],
+        [
+          "#_r_d_-add"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".home-twin__line"
+        ],
+        [
+          ".home-twin__line > .tool-label"
+        ],
+        [
+          ".home-twin > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".suit-panel > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "#_r_d_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          ".routine-field"
+        ],
+        [
+          ".routine-row__index"
+        ],
+        [
+          "#_r_d_-leg-press-name"
+        ],
+        [
+          "#_r_d_-leg-press-menu"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: sets down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps from down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps to down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__label"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-step.btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          ".routine-option"
+        ],
+        [
+          "#_r_d_-add"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".home-twin__line"
+        ],
+        [
+          ".home-twin__line > .tool-label"
+        ],
+        [
+          ".home-twin > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".suit-panel > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".train-field > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "#_r_d_-title"
+        ],
+        [
+          ".card > .meta"
+        ],
+        [
+          ".routine-field"
+        ],
+        [
+          ".routine-row__index"
+        ],
+        [
+          "#_r_d_-leg-press-name"
+        ],
+        [
+          "#_r_d_-leg-press-menu"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: sets down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: sets\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps from down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps from\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__label"
+        ],
+        [
+          "button[aria-label=\"Leg Press: reps to down\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: reps to\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__label"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-step.btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Leg Press: rest\"] > .routine-stepper__value[aria-live=\"polite\"]"
+        ],
+        [
+          ".routine-option"
+        ],
+        [
+          "#_r_d_-add"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-editor__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".home-twin__line"
+        ],
+        [
+          ".home-twin__line > .tool-label"
+        ],
+        [
+          ".home-twin > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".suit-panel > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    }
+  ]
+}

@@ -155,5 +155,20 @@ snapshot.each(["NUMBERS", "TONIGHT", "ROUTE", "BRIEF", "VITALS", "FILE", "LOG", 
   const view = screen.getByRole("group", { name: "Cave view" }).getByRole("button", { name, exact: true });
   await view.click();
   await expect.element(view).toHaveAttribute("aria-pressed", "true");
-  await captureDesignSurface(`YOU · Cave · ${name}`);
+  await captureDesignSurface(`YOU · Cave · ${name}`, view.element().closest(".cave")!);
+}, 90_000);
+
+snapshot("captures the photo framing guide with no camera permission", async () => {
+  const camera = vi.spyOn(navigator.mediaDevices, "getUserMedia").mockRejectedValue(new DOMException("Test permission denied", "NotAllowedError"));
+  try {
+    const screen = await render(<App />);
+    await primary(screen, "YOU").click();
+    await screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: "Photos", exact: true }).click();
+    await screen.getByRole("button", { name: "USE FRAMING GUIDE", exact: true }).click();
+    const dialog = screen.getByRole("dialog", { name: /framing guide$/ });
+    await expect.element(dialog.getByRole("alert")).toHaveTextContent("Camera unavailable here.");
+    await captureDesignSurface("YOU · photo framing guide");
+  } finally {
+    camera.mockRestore();
+  }
 }, 90_000);
