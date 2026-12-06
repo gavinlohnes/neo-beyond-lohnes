@@ -79,3 +79,9 @@
 .routine-archived { margin-top: 12px; }
 .train-library { margin: 12px 0; }
 .train-library__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* GRAYSON-SWAP-SCOPE-001: TODAY ONLY · FROM NOW ON at the swap, and "Also in Workout B." */
+.train-swap__scope { display: grid; gap: 8px; margin: 8px 0; }
+.train-swap__scope .meta { margin: 0; }
+.train-swap__choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.train-swap__choices .chip { min-height: 44px; }

@@ -10,14 +10,18 @@ import { lightSets } from "../domain/workout/trainingBlock";
 import { parseWorkoutPlanChangedPayload } from "../persistence/workoutTemplateValidation";
 import { EXERCISE_LIBRARY } from "../domain/workout/exerciseLibrary";
 import { TEMPLATE_TO_LIBRARY_ID } from "../domain/workout/exerciseHowTo";
-import { countsTowardBest, isWorkingSet, type ExercisePrescription, type PerformedSet, type WorkoutTemplateId } from "../domain/workout/types";
+import { countsTowardBest, isWorkingSet, WORKOUT_TEMPLATES, type ExercisePrescription, type PerformedSet, type WorkoutTemplateId } from "../domain/workout/types";
 import type { WorkoutSession } from "../domain/common/types";
-import { saveRoutineEdit, type RoutineEditResult } from "./routineEditCommands";
+import { saveRoutineEdit, undoRoutineEdit, type RoutineEditResult } from "./routineEditCommands";
 import { createCustomTemplate } from "./customTemplateCommands";
+import { getCustomTemplates, getRoutineEditEntries } from "./customTemplateQueries";
 import { hasRememberedRest, restSecondsFor } from "./restMemory";
 import {
   projectWorkoutPlan,
-  routineToKeep,
+  routineStillToAsk,
+  swapIntoRoutine,
+  type SwapSaved,
+  type SwapScope,
   rankSwapSuggestions,
   sessionPlanChanges,
   type SwapCandidate,
@@ -65,13 +69,13 @@ async function liveSets(sessionId: string): Promise<PerformedSet[]> {
 
 const fail = (code: string, words: string) => new Error(`${code}: ${words}`);
 
-async function change(sessionId: string, build: (plan: WorkoutPlanState, sets: PerformedSet[]) => WorkoutPlanChange): Promise<string> {
+async function change(sessionId: string, build: (plan: WorkoutPlanState, sets: PerformedSet[], session: WorkoutSession) => WorkoutPlanChange | Promise<WorkoutPlanChange>): Promise<string> {
   return writeAtomically([...WORKOUT_WRITE_TABLES, "customWorkoutTemplates"], async () => {
     const session = await db.workoutSessions.get(sessionId);
     if (!session || session.status !== "ACTIVE") throw fail("WORKOUT_NOT_ACTIVE", "That workout has ended. Nothing changed.");
     if (session.sessionType === "RECOVERY") throw fail("WORKOUT_RECOVERY", "A recovery session has no exercises to change.");
     const plan = await getWorkoutPlan(session);
-    const next = build(plan, await liveSets(sessionId));
+    const next = await build(plan, await liveSets(sessionId), session as unknown as WorkoutSession);
     const commandId = newId();
     const payload: WorkoutPlanChangedPayload = { commandId, sessionId, change: next };
     return logEvent(session.beyondDayId, "WORKOUT_PLAN_CHANGED", payload, "USER", commandId);
@@ -95,15 +99,86 @@ export function addExerciseToSession(sessionId: string, choice: Parameters<typeo
   });
 }
 
-/** The swapped-in exercise logs under its own id, so its own history carries on. Sets already done stay. */
-export function swapExerciseInSession(sessionId: string, fromExerciseId: string, choice: Parameters<typeof prescriptionFor>[0]): Promise<string> {
-  return change(sessionId, (plan, sets) => {
+/**
+ * The swapped-in exercise logs under its own id, so its own history carries on. Sets already done stay.
+ *
+ * GRAYSON-SWAP-SCOPE-001 (L11): `scope` is his choice at the swap. TODAY: today only, and the end card doesn't ask
+ * about it. ROUTINE (FROM NOW ON): the same transaction also saves the swap into this workout's routine, and into each
+ * routine in `alsoIn` that has the old exercise, through ROUTINE-EDIT-001's command (slot, sets and rest kept; the
+ * programme stays in step). If any routine save is refused, nothing is written. No scope (older callers): undecided.
+ */
+export function swapExerciseInSession(sessionId: string, fromExerciseId: string, choice: Parameters<typeof prescriptionFor>[0],
+  options: { scope?: SwapScope; alsoIn?: readonly string[] } = {}): Promise<string> {
+  return change(sessionId, async (plan, sets, session) => {
     const slot = plan.today.find((ex) => ex.exerciseId === fromExerciseId);
     if (!slot) throw fail("WORKOUT_CHANGE_GONE", "That exercise isn't in this workout any more. Nothing changed.");
     if (plan.today.some((ex) => ex.exerciseId === choice.exerciseId)) throw fail("WORKOUT_CHANGE_DUPLICATE", `${choice.name} is already in this workout.`);
     const kept = doneSets(sets, fromExerciseId);
-    return { kind: "SWAP", fromExerciseId, exercise: prescriptionFor(choice, Math.max(1, slot.sets - kept)), keptSets: kept };
+    const exercise = prescriptionFor(choice, Math.max(1, slot.sets - kept));
+    if (options.scope !== "ROUTINE") return { kind: "SWAP", fromExerciseId, exercise, keptSets: kept, ...(options.scope ? { scope: options.scope } : {}) };
+    if (!session.templateId) throw fail("ROUTINE_SWAP_NO_ROUTINE", "This workout has no routine to save into. It's swapped for today.");
+    const names = await routineNames();
+    const saved: SwapSaved[] = [];
+    for (const templateId of [session.templateId, ...(options.alsoIn ?? []).filter((id) => id !== session.templateId)]) {
+      const current = await resolveTemplateExercises(templateId as WorkoutTemplateId, "STANDARD");
+      const primary = templateId === session.templateId;
+      const name = names.get(templateId) ?? "This routine";
+      if (!current.some((ex) => ex.exerciseId === fromExerciseId)) {
+        if (primary) throw fail("ROUTINE_SWAP_NOT_IN", `${slot.name} isn't in ${name} now, so there's nothing to swap there. Nothing changed.`);
+        continue;
+      }
+      if (current.some((ex) => ex.exerciseId === choice.exerciseId)) {
+        if (primary) throw fail("ROUTINE_SWAP_DUPLICATE", `${choice.name} is already in ${name}. Nothing changed.`);
+        continue;
+      }
+      const result = await saveRoutineEdit(templateId, { exercises: swapIntoRoutine(current, fromExerciseId, exercise) });
+      saved.push({ templateId, name, eventId: result.eventId });
+    }
+    return { kind: "SWAP", fromExerciseId, exercise, keptSets: kept, scope: "ROUTINE", saved };
   });
+}
+
+/** "Workout A" for A, B and C; his own routine's name otherwise (archived ones included, for older records). */
+async function routineNames(): Promise<Map<string, string>> {
+  const custom = await getCustomTemplates({ includeArchived: true });
+  return new Map([...Object.keys(WORKOUT_TEMPLATES).map((id) => [id, `Workout ${id}`] as const), ...custom.map((t) => [t.id, t.name] as const)]);
+}
+
+export interface SwapScopeOptions {
+  /** "Workout A": the routine FROM NOW ON saves into. */
+  routineName: string | null;
+  /** Null when FROM NOW ON can be offered; otherwise the one line saying why it's today only. */
+  todayOnlyBecause: string | null;
+  /** His other routines (A, B, C, his own, home twins) that also have this exercise, for "Also in Workout B." */
+  alsoIn: { templateId: string; name: string }[];
+}
+
+/** What the SWAP sheet's TODAY ONLY · FROM NOW ON row can offer for this exercise. */
+export async function getSwapScopeOptions(sessionId: string, exerciseId: string): Promise<SwapScopeOptions> {
+  const session = await db.workoutSessions.get(sessionId);
+  if (!session?.templateId) return { routineName: null, todayOnlyBecause: "This workout has no routine, so a swap is for today.", alsoIn: [] };
+  const [names, custom] = await Promise.all([routineNames(), getCustomTemplates()]);
+  const routineName = names.get(session.templateId) ?? "This routine";
+  const has = async (templateId: string) => (await resolveTemplateExercises(templateId as WorkoutTemplateId, "STANDARD")).some((ex) => ex.exerciseId === exerciseId);
+  if (!(await has(session.templateId))) return { routineName, todayOnlyBecause: `Not in ${routineName}'s routine, so this swap is for today.`, alsoIn: [] };
+  const others = [...Object.keys(WORKOUT_TEMPLATES), ...custom.map((t) => t.id)].filter((id) => id !== session.templateId);
+  const alsoIn = [];
+  for (const templateId of others) if (await has(templateId)) alsoIn.push({ templateId, name: names.get(templateId) ?? "A routine" });
+  return { routineName, todayOnlyBecause: null, alsoIn };
+}
+
+/** UNDO under a FROM NOW ON swap: every routine it saved goes back, in one transaction. Today's swap stays. */
+export function undoSwapSaved(saved: readonly SwapSaved[]): Promise<void> {
+  return writeAtomically(["customWorkoutTemplates", "workoutSessions", "performedSets"], async () => {
+    for (const s of [...saved].reverse()) await undoRoutineEdit(s.eventId);
+  });
+}
+
+/** The saved routines of a swap event (for the UNDO line), or [] when it was today only. */
+export async function getSwapSaved(eventId: string): Promise<SwapSaved[]> {
+  const event = await db.events.get(eventId);
+  const payload = event ? parseWorkoutPlanChangedPayload(event.payload) : null;
+  return payload?.change.kind === "SWAP" ? payload.change.saved ?? [] : [];
 }
 
 /** Its unlogged sets leave today's plan; sets already logged stay. */
@@ -186,8 +261,11 @@ export async function getChangesToKeep(sessionId: string): Promise<ExercisePresc
   const session = await getEffectiveWorkoutSession(sessionId);
   // A one-off has no routine to keep changes in; it offers SAVE AS ROUTINE instead.
   if (!session || session.sessionType === "RECOVERY" || !session.templateId) return null;
-  const plan = await getWorkoutPlan(session);
-  return routineToKeep(plan.routineBase, plan, await liveSets(sessionId));
+  // GRAYSON-SWAP-SCOPE-001: only the changes he didn't decide at the swap. A saved swap he has undone counts as today only.
+  const [point, events, entries, sets] = await Promise.all([getSessionRoutinePoint(session), planEvents(), getRoutineEditEntries(), liveSets(sessionId)]);
+  const routineBase = await resolveTemplateExercises(session.templateId as WorkoutTemplateId, "STANDARD", point);
+  const undone = new Set(entries.flatMap((e) => (e.payload.undoesEventId ? [e.payload.undoesEventId] : [])));
+  return routineStillToAsk(routineBase, sessionPlanChanges(events, sessionId, parseWorkoutPlanChangedPayload), sets, (s) => !undone.has(s.eventId));
 }
 
 /** KEEP FOR NEXT TIME: saves through ROUTINE-EDIT-001's command (UNDO there; the programme stays in step). */
