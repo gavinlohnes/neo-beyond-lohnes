@@ -103,7 +103,19 @@
           ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(5)"
         ],
         [
-          "#_r_d9_-title"
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".what-moves__windows > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".what-moves__windows > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".what-moves__windows > .btn-secondary[type=\"button\"]:nth-child(3)"
         ],
         [
           "#_r_d9_-tab-next"

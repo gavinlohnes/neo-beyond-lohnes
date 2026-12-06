@@ -42,13 +42,16 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "dialog[aria-label=\"URGE\"] > header > h2"
+          "dialog[aria-label=\"URGE\"] > .log-sheet__header > h2"
         ],
         [
-          "dialog[aria-label=\"URGE\"] > header > .btn-secondary[type=\"button\"]"
+          "dialog[aria-label=\"URGE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
         ],
         [
           "#body-quit > div:nth-child(1) > .tool-label"
+        ],
+        [
+          ".recommendation-title"
         ],
         [
           "#body-quit > .meta:nth-child(3)"
@@ -68,10 +71,28 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
+          "dialog[aria-label=\"URGE\"] > .log-sheet__header > h2"
+        ],
+        [
           "dialog[aria-label=\"URGE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
         ],
         [
+          "#body-quit > div:nth-child(1) > .tool-label"
+        ],
+        [
+          "div:nth-child(1) > .chip[type=\"button\"]"
+        ],
+        [
+          ".recommendation-title"
+        ],
+        [
+          "#body-quit > .meta:nth-child(3)"
+        ],
+        [
           ".hold-button__label"
+        ],
+        [
+          "#body-quit > .meta:nth-child(5)"
         ]
       ]
     },

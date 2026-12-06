@@ -9,9 +9,10 @@
       "16px": 1
     },
     "colors": {
-      "rgb(208, 20, 27)": 2,
-      "rgb(242, 242, 242)": 3,
-      "rgb(15, 15, 15)": 1
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 2,
+      "rgb(128, 128, 128)": 1,
+      "rgb(15, 15, 15)": 2
     },
     "spacing": {
       "12px": 2,
@@ -49,9 +50,6 @@
       ],
       "contrastNeedsManualCheck": [
         [
-          ".drive-home__say"
-        ],
-        [
           ".drive-home__close"
         ]
       ]
@@ -59,15 +57,9 @@
     {
       "width": 320,
       "textScale": 2,
-      "overflow": false,
+      "overflow": true,
       "violations": [],
       "contrastNeedsManualCheck": [
-        [
-          ".drive-home__mode"
-        ],
-        [
-          ".drive-home__say"
-        ],
         [
           ".drive-home__close"
         ]
@@ -92,9 +84,6 @@
       ],
       "contrastNeedsManualCheck": [
         [
-          ".drive-home__say"
-        ],
-        [
           ".drive-home__close"
         ]
       ]
@@ -105,12 +94,6 @@
       "overflow": false,
       "violations": [],
       "contrastNeedsManualCheck": [
-        [
-          ".drive-home__mode"
-        ],
-        [
-          ".drive-home__say"
-        ],
         [
           ".drive-home__close"
         ]
@@ -135,9 +118,6 @@
       ],
       "contrastNeedsManualCheck": [
         [
-          ".drive-home__say"
-        ],
-        [
           ".drive-home__close"
         ]
       ]
@@ -150,9 +130,6 @@
       "contrastNeedsManualCheck": [
         [
           ".drive-home__mode"
-        ],
-        [
-          ".drive-home__say"
         ],
         [
           ".drive-home__close"

@@ -48,7 +48,34 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "dialog[aria-label=\"MEAL\"] > header > .btn-secondary[type=\"button\"]"
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".food-diary__left"
+        ],
+        [
+          ".food-diary > .meta"
+        ],
+        [
+          ".log-when__key"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
         ],
         [
           ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(1)"
@@ -60,7 +87,19 @@
           ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(3)"
         ],
         [
+          ".record-meal-search > .field"
+        ],
+        [
+          "input[aria-label=\"Search your meals and foods\"]"
+        ],
+        [
           "button[aria-label=\"TALK to log meals\"]"
+        ],
+        [
+          ".log-sheet__body > h3"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__body > p"
         ]
       ]
     },
@@ -71,7 +110,34 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > h2"
+        ],
+        [
           "dialog[aria-label=\"MEAL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".food-diary__left"
+        ],
+        [
+          ".food-diary > .meta"
+        ],
+        [
+          ".log-when__key"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
         ]
       ]
     },

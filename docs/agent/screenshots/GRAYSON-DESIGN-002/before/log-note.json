@@ -51,6 +51,12 @@
           "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
         ],
         [
+          ".fast-capture > .field"
+        ],
+        [
+          ".fast-capture > .meta"
+        ],
+        [
           ".fast-capture__actions > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
         ]
       ]

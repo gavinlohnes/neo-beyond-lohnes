@@ -3,35 +3,38 @@
   "screenshot": "catalog-check-in.png",
   "baseline": {
     "sizes": {
-      "16px": 4,
+      "16px": 24,
       "15px": 1,
       "20px": 1,
       "13px": 2,
+      "18px": 2,
+      "26px": 27,
       "11px": 5
     },
     "colors": {
-      "rgb(242, 242, 242)": 8,
+      "rgb(242, 242, 242)": 17,
       "rgb(0, 0, 0)": 1,
       "rgb(239, 239, 239)": 1,
       "rgb(247, 201, 40)": 1,
-      "rgb(168, 168, 168)": 1,
+      "rgb(168, 168, 168)": 39,
+      "rgb(7, 7, 7)": 3,
       "rgb(208, 20, 27)": 1,
-      "rgb(140, 140, 140)": 3,
-      "rgb(15, 15, 15)": 1,
-      "rgb(7, 7, 7)": 1
+      "rgb(15, 15, 15)": 29,
+      "rgb(128, 128, 128)": 1,
+      "rgb(140, 140, 140)": 3
     },
     "spacing": {
       "64px": 1,
-      "12px": 5,
-      "14px": 12,
+      "12px": 9,
+      "14px": 18,
       "88px": 2,
-      "4px": 3,
+      "4px": 27,
       "8px": 4,
       "10px": 2,
       "9px": 4,
-      "6px": 3,
+      "6px": 111,
       "1px": 2,
-      "16px": 4,
+      "16px": 16,
       "5px": 10
     },
     "shared": {
@@ -39,9 +42,9 @@
       ".bf-panel": 0,
       ".equipment-row": 0,
       ".btn-primary": 1,
-      ".btn-secondary": 2,
+      ".btn-secondary": 5,
       ".disclosure-row": 0,
-      ".log-sheet": 0,
+      ".log-sheet": 1,
       ".card": 0
     }
   },
@@ -85,28 +88,10 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          ".command-daily > .field-header.cc-hdr > .cc-hdr-row > h1"
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
         ],
         [
-          ".command-daily > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
-        ],
-        [
-          ".command-daily > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
-        ],
-        [
-          ".command-daily > .btn-secondary"
-        ],
-        [
-          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
-        ],
-        [
-          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
-        ],
-        [
-          ".shell-nav__log > span:nth-child(2)"
-        ],
-        [
-          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+          "dialog[open=\"\"] > .log-sheet__body > .check-in-talk > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
         ]
       ]
     },
@@ -117,28 +102,10 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          ".command-daily > .field-header.cc-hdr > .cc-hdr-row > h1"
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
         ],
         [
-          ".command-daily > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
-        ],
-        [
-          ".command-daily > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
-        ],
-        [
-          ".command-daily > .btn-secondary"
-        ],
-        [
-          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
-        ],
-        [
-          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
-        ],
-        [
-          ".shell-nav__log > span:nth-child(2)"
-        ],
-        [
-          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+          "dialog[open=\"\"] > .log-sheet__body > .check-in-talk > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
         ]
       ]
     },
@@ -149,28 +116,10 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          ".command-daily > .field-header.cc-hdr > .cc-hdr-row > h1"
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
         ],
         [
-          ".command-daily > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
-        ],
-        [
-          ".command-daily > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
-        ],
-        [
-          ".command-daily > .btn-secondary"
-        ],
-        [
-          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
-        ],
-        [
-          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
-        ],
-        [
-          ".shell-nav__log > span:nth-child(2)"
-        ],
-        [
-          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+          "dialog[open=\"\"] > .log-sheet__body > .check-in-talk > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
         ]
       ]
     },

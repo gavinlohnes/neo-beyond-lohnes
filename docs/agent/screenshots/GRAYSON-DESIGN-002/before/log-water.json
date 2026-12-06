@@ -58,6 +58,15 @@
           ".log-when > .chip[type=\"button\"]:nth-child(5)"
         ],
         [
+          ".today-sheet__option[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".cc-amounts > .today-sheet__option[type=\"button\"]:nth-child(3)"
+        ],
+        [
           ".log-sheet__body > .btn-secondary[type=\"button\"]:nth-child(4)"
         ],
         [

@@ -49,10 +49,10 @@
           ".shift-change__kicker"
         ],
         [
-          "#_r_1a_"
+          "#_r_1b_"
         ],
         [
-          "#_r_1a_ > small"
+          "#_r_1b_ > small"
         ],
         [
           "figcaption > span:nth-child(1)"
@@ -155,10 +155,10 @@
           ".shift-change__kicker"
         ],
         [
-          "#_r_1a_"
+          "#_r_1b_"
         ],
         [
-          "#_r_1a_ > small"
+          "#_r_1b_ > small"
         ],
         [
           "figcaption > span:nth-child(1)"
@@ -243,10 +243,10 @@
           ".shift-change__kicker"
         ],
         [
-          "#_r_1a_"
+          "#_r_1b_"
         ],
         [
-          "#_r_1a_ > small"
+          "#_r_1b_ > small"
         ],
         [
           "figcaption > span:nth-child(1)"
@@ -293,10 +293,10 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "#_r_1a_"
+          "#_r_1b_"
         ],
         [
-          "#_r_1a_ > small"
+          "#_r_1b_ > small"
         ],
         [
           "figcaption > span:nth-child(1)"

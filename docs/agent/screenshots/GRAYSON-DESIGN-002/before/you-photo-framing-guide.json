@@ -39,9 +39,6 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "#framing-guide-title"
-        ],
-        [
           ".framing-guide__status"
         ],
         [

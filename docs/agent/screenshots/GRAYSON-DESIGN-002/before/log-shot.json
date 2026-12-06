@@ -42,16 +42,19 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "dialog[aria-label=\"SHOT\"] > header > h2"
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > h2"
         ],
         [
-          "dialog[aria-label=\"SHOT\"] > header > .btn-secondary[type=\"button\"]"
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
         ],
         [
           ".shot-log__form > .field:nth-child(1)"
         ],
         [
           "input[inputmode=\"decimal\"]"
+        ],
+        [
+          "legend"
         ],
         [
           ".chip--selected"
@@ -80,7 +83,46 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > h2"
+        ],
+        [
           "dialog[aria-label=\"SHOT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__form > .field:nth-child(1)"
+        ],
+        [
+          "input[inputmode=\"decimal\"]"
+        ],
+        [
+          "legend"
+        ],
+        [
+          ".chip--selected"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".field:nth-child(3)"
+        ],
+        [
+          "input[aria-label=\"Time taken\"]"
+        ],
+        [
+          ".shot-log__form > .field:nth-child(4)"
         ]
       ]
     },

@@ -71,7 +71,7 @@
           ".life-home-return"
         ],
         [
-          ".habits-panel > .habit-copy:nth-child(2)"
+          ".habit-copy:nth-child(3)"
         ],
         [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"

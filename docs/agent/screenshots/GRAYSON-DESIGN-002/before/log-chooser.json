@@ -51,7 +51,34 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > h2"
+        ],
+        [
           "dialog[aria-label=\"LOG\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(8)"
         ]
       ]
     },

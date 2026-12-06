@@ -3,7 +3,7 @@
   "screenshot": "catalog-delta.png",
   "baseline": {
     "sizes": {
-      "16px": 263,
+      "16px": 267,
       "12px": 28,
       "13px": 23,
       "10px": 9,
@@ -25,8 +25,8 @@
       "rgb(0, 0, 0)": 1,
       "rgb(7, 7, 7)": 3,
       "rgb(208, 20, 27)": 4,
-      "rgb(168, 168, 168)": 144,
-      "rgb(140, 140, 140)": 29,
+      "rgb(168, 168, 168)": 147,
+      "rgb(140, 140, 140)": 30,
       "rgb(9, 9, 9)": 1,
       "rgb(170, 169, 162)": 66,
       "rgb(241, 240, 233)": 43,
@@ -103,10 +103,7 @@
           ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(5)"
         ],
         [
-          ".button-row > .btn-secondary[type=\"button\"]:nth-child(1)"
-        ],
-        [
-          ".button-row > .btn-secondary[type=\"button\"]:nth-child(2)"
+          "#_r_cu_-title"
         ],
         [
           "#_r_cu_-tab-next"

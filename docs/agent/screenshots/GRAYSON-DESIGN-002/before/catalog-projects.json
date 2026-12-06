@@ -64,7 +64,7 @@
           "div:nth-child(16) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
         ],
         [
-          "section[aria-labelledby=\"_r_b_-projects\"] > .intent-create > details > .disclosure-row[role=\"button\"]"
+          "section[aria-labelledby=\"_r_87_-projects\"] > .intent-create > details > .disclosure-row[role=\"button\"]"
         ],
         [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
@@ -163,7 +163,7 @@
           "div:nth-child(16) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
         ],
         [
-          "#_r_a_-missions"
+          "#_r_86_-missions"
         ],
         [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"

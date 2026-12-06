@@ -44,13 +44,76 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "dialog[aria-label=\"SERVINGS\"] > header > .btn-secondary[type=\"button\"]"
+          "dialog[aria-label=\"SERVINGS\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SERVINGS\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "div[aria-label=\"When\"] > .log-when__key"
+        ],
+        [
+          "div[aria-label=\"When\"] > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"When\"] > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "div[aria-label=\"When\"] > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          "div[aria-label=\"When\"] > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
+        ],
+        [
+          "div[aria-label=\"Shift\"] > .log-when__key"
+        ],
+        [
+          "button[aria-label=\"Shift start, 18:00\"]"
+        ],
+        [
+          "button[aria-label=\"Shift start, 18:00\"] > .log-when__clock"
+        ],
+        [
+          "button[aria-label=\"Shift mid, 00:00\"]"
+        ],
+        [
+          "button[aria-label=\"Shift mid, 00:00\"] > .log-when__clock"
+        ],
+        [
+          "button[aria-label=\"Shift end, 06:00\"]"
+        ],
+        [
+          "button[aria-label=\"Shift end, 06:00\"] > .log-when__clock"
+        ],
+        [
+          "button[aria-label=\"After shift, 07:00\"]"
+        ],
+        [
+          "button[aria-label=\"After shift, 07:00\"] > .log-when__clock"
         ],
         [
           ".log-sheet__body > .btn-secondary[type=\"button\"]:nth-child(3)"
         ],
         [
+          ".log-sheet__body > h3"
+        ],
+        [
           ".cc-amounts > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".log-sheet__body > .field"
+        ],
+        [
+          "input[inputmode=\"decimal\"]"
+        ],
+        [
+          "dialog[aria-label=\"SERVINGS\"] > .log-sheet__body > p"
+        ],
+        [
+          "dialog[aria-label=\"SERVINGS\"] > .log-sheet__body > .btn-primary[type=\"button\"]"
         ],
         [
           ".btn-secondary[type=\"button\"]:nth-child(9)"
@@ -64,7 +127,43 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
+          "dialog[aria-label=\"SERVINGS\"] > .log-sheet__header > h2"
+        ],
+        [
           "dialog[aria-label=\"SERVINGS\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "div[aria-label=\"When\"] > .log-when__key"
+        ],
+        [
+          "div[aria-label=\"When\"] > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"When\"] > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "div[aria-label=\"When\"] > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          "div[aria-label=\"When\"] > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
+        ],
+        [
+          "div[aria-label=\"Shift\"] > .log-when__key"
+        ],
+        [
+          "button[aria-label=\"Shift start, 18:00\"]"
+        ],
+        [
+          "button[aria-label=\"Shift start, 18:00\"] > .log-when__clock"
+        ],
+        [
+          "button[aria-label=\"Shift mid, 00:00\"]"
+        ],
+        [
+          "button[aria-label=\"Shift end, 06:00\"]"
         ]
       ]
     },

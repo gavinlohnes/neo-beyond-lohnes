@@ -69,6 +69,66 @@
           ".train-field > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
         ],
         [
+          "button[aria-label=\"Workout B\"]"
+        ],
+        [
+          "button[aria-label=\"Workout C\"]"
+        ],
+        [
+          ".command-title"
+        ],
+        [
+          ".train-routine-line"
+        ],
+        [
+          ".train-count > span:nth-child(1)"
+        ],
+        [
+          "span:nth-child(1) > b"
+        ],
+        [
+          ".train-start-row__label"
+        ],
+        [
+          ".train-check-in-gate > span"
+        ],
+        [
+          ".train-check-in-gate > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".train-options__toggle"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(10)"
+        ],
+        [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
         ],
         [
@@ -85,7 +145,7 @@
     {
       "width": 320,
       "textScale": 2,
-      "overflow": false,
+      "overflow": true,
       "violations": [],
       "contrastNeedsManualCheck": [
         [
@@ -99,6 +159,75 @@
         ],
         [
           ".train-field > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "button[aria-label=\"Workout B\"]"
+        ],
+        [
+          "button[aria-label=\"Workout C\"]"
+        ],
+        [
+          ".command-title"
+        ],
+        [
+          ".train-routine-line"
+        ],
+        [
+          ".train-count > span:nth-child(1)"
+        ],
+        [
+          "span:nth-child(1) > b"
+        ],
+        [
+          ".train-start-row__label"
+        ],
+        [
+          "button[aria-label=\"Set up a home workout\"]"
+        ],
+        [
+          "button[aria-label=\"Stretch routines\"]"
+        ],
+        [
+          "button[aria-label=\"Start an empty workout\"]"
+        ],
+        [
+          ".train-check-in-gate > span"
+        ],
+        [
+          ".train-check-in-gate > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".train-options__toggle"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          ".train-options__shortcuts > .btn-secondary[type=\"button\"]:nth-child(10)"
         ],
         [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
