@@ -91,7 +91,7 @@ describe("HUD-001 — HUD design system", () => {
     // check-in parent. Verify the same shared frame geometry on MORE's
     // actual consecutive capability rows, not accidental TODAY siblings.
     const system = await render(<MoreScreen />);
-    await expect.element(await commandResult(system, "HISTORY")).toBeVisible();
+    await expect.element(await commandResult(system, "RECORD HISTORY")).toBeVisible();
     await openCommandPanel(system, "backup");
     const rows = system.container.querySelectorAll(".equipment-row:not(:first-child)");
     const row = rows[0];

@@ -121,7 +121,7 @@ describe("MoreScreen (real browser) — MENU / SYSTEM surface", () => {
 
     await expect.element((await commandResult(screen, "MISSIONS & OBLIGATIONS"))).toBeVisible();
     await expect.element((await commandResult(screen, "WORK SCHEDULE"))).toBeVisible();
-    await expect.element((await commandResult(screen, "HISTORY"))).toBeVisible();
+    await expect.element((await commandResult(screen, "RECORD HISTORY"))).toBeVisible();
     await expect.element((await commandResult(screen, "REVIEW"))).toBeVisible();
     await expect.element((await commandResult(screen, "SEARCH"))).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "EXPORT BACKUP" })).toBeVisible();
@@ -142,7 +142,7 @@ describe("MoreScreen (real browser) — MENU / SYSTEM surface", () => {
 
   it("REDESIGN-001: planning and record rows keep full readable labels and 44px targets", async () => {
     const screen = await render(<MoreScreen />);
-    for (const label of ["MISSIONS & OBLIGATIONS", "WORK SCHEDULE", "HISTORY", "SEARCH"]) {
+    for (const label of ["MISSIONS & OBLIGATIONS", "WORK SCHEDULE", "RECORD HISTORY", "SEARCH"]) {
       const row = await commandResult(screen, label);
       expect(row.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
       expect(row.element().textContent).toContain(label);
@@ -545,7 +545,7 @@ describe("MoreScreen (real browser) — nested navigation", () => {
     const screen = await render(<MoreScreen />);
     await openCommandPanel(screen, "backup");
     await openCommandPanel(screen, "settings");
-    await (await commandResult(screen, "HISTORY")).click();
+    await (await commandResult(screen, "RECORD HISTORY")).click();
 
     await expect.element(screen.getByText("YOU // RECORD HISTORY", { exact: true })).toBeVisible();
 

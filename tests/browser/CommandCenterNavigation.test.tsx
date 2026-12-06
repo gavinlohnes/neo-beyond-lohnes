@@ -91,7 +91,7 @@ describe("re-tap, back and retention", () => {
     await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
     await screen.getByRole("button", { name: "Clear search" }).click();
     await expect.element(screen.getByRole("heading", { name: "RECENT", exact: true })).toBeVisible();
-    await expect.element(screen.getByRole("button", { name: "Open recent HISTORY", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Open recent RECORD HISTORY", exact: true })).toBeVisible();
     expect((await axe.run(document.querySelector("#workspace-COMMAND")!)).violations).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
   });
@@ -105,13 +105,13 @@ describe("re-tap, back and retention", () => {
     const first = await render(<App />);
     await first.getByRole("button", { name: "YOU", exact: true }).click();
     for (const label of favorites) await expect.element(first.getByRole("button", { name: `Open favorite ${label}`, exact: true })).toBeVisible();
-    await expect.element(first.getByRole("button", { name: "Open recent HISTORY", exact: true })).toBeVisible();
+    await expect.element(first.getByRole("button", { name: "Open recent RECORD HISTORY", exact: true })).toBeVisible();
     await first.unmount();
 
     const resumed = await render(<App />);
     await resumed.getByRole("button", { name: "YOU", exact: true }).click();
     for (const label of favorites) await expect.element(resumed.getByRole("button", { name: `Open favorite ${label}`, exact: true })).toBeVisible();
-    await expect.element(resumed.getByRole("button", { name: "Open recent HISTORY", exact: true })).toBeVisible();
+    await expect.element(resumed.getByRole("button", { name: "Open recent RECORD HISTORY", exact: true })).toBeVisible();
   });
 
   it("does not claim a recent destination when shell navigation refuses it", async () => {

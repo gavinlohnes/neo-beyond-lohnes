@@ -190,7 +190,7 @@ describe("MORE-OPERATOR-001", () => {
     await screen.getByText("Time capsule", { exact: true }).click();
     await screen.getByRole("button", { name: "WRITE ONE" }).click();
     await screen.getByRole("textbox", { name: "Note to future you" }).fill("Unsaved private draft");
-    const trigger = (await commandResult(screen, "HISTORY"));
+    const trigger = (await commandResult(screen, "RECORD HISTORY"));
     trigger.element().scrollIntoView();
     trigger.element().focus();
     const origin = window.scrollY;
@@ -322,7 +322,7 @@ describe("MORE-OPERATOR-001", () => {
     await startDay();
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
-    await (await commandResult(screen, "HISTORY")).click();
+    await (await commandResult(screen, "RECORD HISTORY")).click();
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "Search everything", exact: true }).click();

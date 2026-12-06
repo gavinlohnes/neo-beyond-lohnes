@@ -49,13 +49,13 @@ export type Capability = {
 };
 
 export const SYSTEM_CAPABILITIES = [
-  { label: "WATER", description: "DATA · Add water to today", aliases: ["drink", "hydration"], group: "Log", destination: { kind: "body", focus: "water" }, browse: false },
+  { label: "WATER", description: "FUEL · Add water to today", aliases: ["drink", "hydration"], group: "Log", destination: { kind: "body", focus: "water" }, browse: false },
   { label: "MEAL", description: "FUEL · Saved meals or manual entry", aliases: ["food", "nutrition", "protein", "eat"], group: "Log", destination: { kind: "body", focus: "meal" }, browse: false },
   { hiddenFeature: "foodLookup", label: "FOOD LOOKUP", description: "FUEL · Search the online USDA food database", aliases: ["usda", "food search", "lookup", "macros"], group: "Log", destination: { kind: "body", focus: "foodLookup" }, browse: false },
-  { label: "SLEEP", description: "DATA · Main sleep and naps", aliases: ["nap", "rest", "bed"], group: "Log", destination: { kind: "body", focus: "sleep" }, browse: false },
-  { label: "BODYWEIGHT", description: "DATA · Weight logging and trends", aliases: ["weigh in", "weigh-in", "weight", "scale"], group: "Log", destination: { kind: "body", focus: "weight" }, browse: false },
+  { label: "SLEEP", description: "+LOG · Main sleep and naps", aliases: ["nap", "rest", "bed"], group: "Log", destination: { kind: "body", focus: "sleep" }, browse: false },
+  { label: "BODYWEIGHT", description: "+LOG · Record bodyweight", aliases: ["weigh in", "weigh-in", "weight", "scale"], group: "Log", destination: { kind: "body", focus: "weight" }, browse: false },
   { label: "NOTE", description: "TODAY · Quick Capture", aliases: ["capture", "thought", "idea", "handoff"], group: "Log", destination: { kind: "capture" }, browse: false },
-  { label: "URGE", description: "DATA · Quit tracker entry", aliases: ["quit", "habit", "craving"], group: "Log", destination: { kind: "body", focus: "urge" }, browse: false },
+  { label: "URGE", description: "+LOG · Quit tracker entry", aliases: ["quit", "habit", "craving"], group: "Log", destination: { kind: "body", focus: "urge" }, browse: false },
   { label: "SYSTEMS", description: "Sleep, fuel, training, state and device readings", aliases: ["status", "system status", "readout", "readings", "suit", "connection", "offline"], group: "Systems", destination: { kind: "more", view: "SYSTEMS" } },
   { label: "ROTATION COMMAND", description: "Whole-rotation desktop briefing", aliases: ["batcomputer", "command center", "desktop", "rotation command"], group: "Review", destination: { kind: "more", view: "BATCOMPUTER" } },
   { label: "SNIPPETS", description: "Text expansions and reusable log-card sets", aliases: ["template", "espanso", "shortcut text", "log template"], group: "Settings", destination: { kind: "more", view: "SNIPPETS" } },
