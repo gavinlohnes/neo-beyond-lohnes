@@ -50,14 +50,14 @@ const commandHeadings = {
   SHOT_LOG: "Shot log",
   BATCOMPUTER: "Deep work has a bigger surface.",
   REPORT: "AFTER ACTION REPORT", MIRROR: "MIRROR",
-  PLAN: "MORE // PLAN TODAY", SYSTEMS: "MORE // SYSTEMS",
-  HISTORY: "MORE // HISTORY", WEEKLY: "MORE // WEEKLY CHECK-IN", REVIEW: "MORE // REVIEW",
-  SEARCH: "MORE // SEARCH", JOURNAL: "MORE // DECISION JOURNAL", INTENT: "MORE // MISSIONS & OBLIGATIONS",
-  WORK_SCHEDULE: "MORE // WORK SCHEDULE", WORK_RECORD: "MORE // WORK RECORD", EXERCISE_LIBRARY: "MORE // EXERCISE LIBRARY",
-  MEMORY: "MORE // MEMORY", ROUTINES: "MORE // SHIFT ROUTINES", PEOPLE: "MORE // PEOPLE", HOME: "MORE // HOME", LIFE: "MORE // LIFE", SNIPPETS: "SNIPPETS",
-  DAILY_NOTE: "MORE // DAILY NOTE",
-  COLLECTIONS: "MORE // COLLECTIONS",
-  HIGHLIGHTS: "MORE // HIGHLIGHTS",
+  PLAN: "YOU // PLAN TODAY", SYSTEMS: "YOU // SYSTEMS",
+  HISTORY: "YOU // RECORD HISTORY", WEEKLY: "YOU // WEEKLY CHECK-IN", REVIEW: "YOU // REVIEW",
+  SEARCH: "YOU // SEARCH", JOURNAL: "YOU // DECISION JOURNAL", INTENT: "YOU // MISSIONS & OBLIGATIONS",
+  WORK_SCHEDULE: "YOU // WORK SCHEDULE", WORK_RECORD: "YOU // WORK RECORD",
+  MEMORY: "YOU // MEMORY", ROUTINES: "YOU // SHIFT ROUTINES", PEOPLE: "YOU // PEOPLE", HOME: "YOU // HOME", LIFE: "YOU // LIFE", SNIPPETS: "SNIPPETS",
+  DAILY_NOTE: "YOU // DAILY NOTE",
+  COLLECTIONS: "YOU // COLLECTIONS",
+  HIGHLIGHTS: "YOU // HIGHLIGHTS",
   HEALTH_IMPORT: "IMPORT HEALTH DATA",
 };
 const sectionTargets = {
@@ -84,7 +84,7 @@ describe("COMMAND catalog", () => {
         const heading = destination.kind === "daily" ? headings[destination.tool] ?? "DAILY CONTROLS" : "DAILY CONTROLS";
         await expect.element(screen.getByRole("heading", { name: heading, exact: true })).toBeVisible();
         await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
-      } else if (destination.kind === "more" && destination.view === "EXERCISE_LIBRARY") {
+      } else if (destination.kind === "library") {
         await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
         await expect.element(screen.getByRole("region", { name: "Exercise library" })).toBeVisible();
       } else if (destination.kind === "more") {
@@ -141,7 +141,7 @@ describe("COMMAND catalog", () => {
     const screen = await render(<App />);
     await openCommand(screen);
     // The pre-redesign destination inventory is deliberately independent of the current catalog.
-    const before = ["WATER", "MEAL", "FOOD LOOKUP", "SLEEP", "BODYWEIGHT", "NOTE", "URGE", "SYSTEMS", "STEALTH", "TODAY TOOLS", "PLAN TODAY", "TRAIN", "WORKOUT", "EXERCISE LIBRARY", "ROUTINES · WORKOUTS", "MISSIONS & OBLIGATIONS", "WORK SCHEDULE", "IMPORT HEALTH DATA", "DATA", "WEEKLY CHECK-IN", "REVIEW", "HISTORY", "DECISION JOURNAL", "SEARCH RECORDS", "BACKUP & RECOVERY", "TARGETS", "QUIT TRACKER SETTINGS", "TIME CAPSULE", "CHECK-IN REMINDER", "DIAGNOSTICS", "A PLACE TO START"];
+    const before = ["WATER", "MEAL", "FOOD LOOKUP", "SLEEP", "BODYWEIGHT", "NOTE", "URGE", "SYSTEMS", "STEALTH", "TODAY TOOLS", "PLAN TODAY", "TRAIN", "WORKOUT", "EXERCISE LIBRARY", "ROUTINES · WORKOUTS", "MISSIONS & OBLIGATIONS", "WORK SCHEDULE", "IMPORT HEALTH DATA", "YOU", "WEEKLY CHECK-IN", "REVIEW", "RECORD HISTORY", "DECISION JOURNAL", "SEARCH RECORDS", "BACKUP & RECOVERY", "TARGETS", "QUIT TRACKER SETTINGS", "TIME CAPSULE", "CHECK-IN REMINDER", "DIAGNOSTICS", "A PLACE TO START"];
     for (const name of before) expect(SYSTEM_CAPABILITIES.some((entry) => entry.label === name)).toBe(true);
     for (const summary of document.querySelectorAll<HTMLDetailsElement>(".command-group")) summary.open = true;
     // MORE-LIBRARY-001 deliberately makes the newly added outside-app jobs browsable. Keep the
@@ -184,7 +184,7 @@ describe("COMMAND catalog", () => {
     await expect.element(screen.getByRole("button", { name: /^Open .*Synthetic lunch/ })).toBeVisible();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await screen.getByRole("button", { name: "Search everything", exact: true }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE // SEARCH", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "YOU // SEARCH", exact: true })).toBeVisible();
   });
 
   it("keeps the Weekly Review reachable from COMMAND", async () => {
@@ -192,7 +192,7 @@ describe("COMMAND catalog", () => {
     await openCommand(screen);
     await searchbox(screen).fill("weekly review");
     await screen.getByRole("button", { name: /^REVIEW Weekly review/ }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE // REVIEW", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "YOU // REVIEW", exact: true })).toBeVisible();
   });
 
   it("retains meal drafts through catalog departure and reopens the same input", async () => {
@@ -204,7 +204,7 @@ describe("COMMAND catalog", () => {
     await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
     const confirm = vi.spyOn(window, "confirm");
     await launch(screen, "HISTORY");
-    await expect.element(screen.getByRole("heading", { name: "MORE // HISTORY", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "YOU // RECORD HISTORY", exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
     await launch(screen, "MEAL"); await screen.getByRole("button", { name: "NEW MEAL", exact: true }).click();
     await expect.element(screen.getByRole("textbox", { name: "New meal name" })).toHaveValue("Unfinished dinner");
@@ -264,7 +264,7 @@ describe("COMMAND catalog", () => {
       await page.viewport(width, 420); // constrained visual space with phone keyboard
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
       await userEvent.keyboard("{Enter}");
-      await expect.element(screen.getByRole("heading", { name: "MORE // HISTORY", exact: true })).toBeVisible();
+      await expect.element(screen.getByRole("heading", { name: "YOU // RECORD HISTORY", exact: true })).toBeVisible();
     });
   }
 });

@@ -73,7 +73,7 @@ export function PeoplePanel({ active, focusPerson = null }: { active: boolean; f
       <h3 className="tool-label">WHAT YOU'VE TOLD ALFRED</h3>
       {view.facts.length === 0 && <p className="meta">Nothing about people yet.</p>}
       <ul>{view.facts.map((f) => <li key={f.id} className="understanding-words">{f.text}</li>)}</ul>
-      <p className="meta">Change or forget these in MORE → MEMORY.</p>
+      <p className="meta">Change or forget these in YOU → Life → Memory.</p>
     </>}
     <h3 className="tool-label">ADD A DATE</h3>
     <label className="field">Who<input className="input" value={person} maxLength={80} disabled={busy} onChange={(e) => setPerson(e.target.value)} /></label>

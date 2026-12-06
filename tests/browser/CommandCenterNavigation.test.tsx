@@ -87,7 +87,7 @@ describe("re-tap, back and retention", () => {
     expect(document.querySelectorAll(".command-result svg").length).toBeGreaterThan(0);
 
     await searchCommand(screen, "history");
-    await screen.getByRole("button", { name: /^HISTORY Every record/ }).click();
+    await screen.getByRole("button", { name: /^RECORD HISTORY Every record/ }).click();
     await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
     await screen.getByRole("button", { name: "Clear search" }).click();
     await expect.element(screen.getByRole("heading", { name: "RECENT", exact: true })).toBeVisible();
@@ -124,8 +124,8 @@ describe("re-tap, back and retention", () => {
   it("re-tapping COMMAND inside a destination returns to its index with the query kept", async () => {
     const screen = await render(<App />);
     await searchCommand(screen, "history");
-    await screen.getByRole("button", { name: /^HISTORY Every record/ }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE // HISTORY" })).toBeVisible();
+    await screen.getByRole("button", { name: /^RECORD HISTORY Every record/ }).click();
+    await expect.element(screen.getByRole("heading", { name: "YOU // RECORD HISTORY" })).toBeVisible();
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
     await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("history");
@@ -138,7 +138,7 @@ describe("re-tap, back and retention", () => {
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
     await searchCommand(screen, "schedule");
     await screen.getByRole("button", { name: /^WORK SCHEDULE / }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE // WORK SCHEDULE" })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "YOU // WORK SCHEDULE" })).toBeVisible();
     emblem(screen, "DIRECTORY").click();
     await expect.poll(current).toContain("TODAY");
     await openCaptureFromLog(screen);
@@ -148,7 +148,7 @@ describe("re-tap, back and retention", () => {
     await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
     await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("schedule");
     await screen.getByRole("button", { name: /^WORK SCHEDULE / }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE // WORK SCHEDULE" })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "YOU // WORK SCHEDULE" })).toBeVisible();
     await screen.getByRole("button", { name: "BACK TO YOU" }).click();
     await expect.poll(() => document.activeElement?.textContent ?? "").toContain("WORK SCHEDULE");
     expect(await db.captureItems.count()).toBe(0);

@@ -121,7 +121,7 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
       ? `${describeCleanDays(summary.cleanThisMonth)}${
           summary.savedThisMonthUsd !== undefined ? ` · ${formatUsd(summary.savedThisMonthUsd)} saved` : ""
         }`
-      : "Set it up in MORE → Settings";
+      : "Set it up in YOU → Settings → Quit tracker";
     return (
       <CollapsibleRow
         name={summary ? `QUIT: ${summary.habit.name.toUpperCase()}` : "QUIT TRACKER"}
@@ -144,7 +144,7 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
       </div>
 
       {!summary ? (
-        <p className="card-body">Name the habit you're avoiding in MORE → Settings, and it will show up here.</p>
+        <p className="card-body">Name the habit you're avoiding in YOU → Settings → Quit tracker, and it will show up here.</p>
       ) : (
         <>
           <p className="recommendation-title" style={{ marginBottom: 2 }}>{describeCleanDays(summary.cleanThisMonth)}</p>

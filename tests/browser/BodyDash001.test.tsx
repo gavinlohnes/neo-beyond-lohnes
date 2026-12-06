@@ -145,7 +145,7 @@ describe("BODY-DASH-001", () => {
     await expect.poll(() => text("water")).toContain("32 oz");
     expect(await db.events.where("type").equals("WATER_LOG_VOIDED").count()).toBe(1);
 
-    // Pilot: steps and water open their metric page; WATER RECORDS preserves the correction route and BACK TO DATA.
+    // Pilot: steps and water open their metric page; WATER RECORDS preserves the correction route and BACK TO YOU.
     await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("button", { name: "Open steps history" }).click();
     await expect.element(screen.getByRole("dialog")).toBeVisible();
@@ -167,9 +167,9 @@ describe("BODY-DASH-001", () => {
 
     // The cave's eight tabs and DATA's shortcuts are still there, below the dashboard.
     expect(document.querySelectorAll("[data-cave-tab]").length).toBe(8);
-    const nav = screen.getByRole("navigation", { name: "DATA shortcuts" });
-    for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "History"]) await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
-    const dash = document.querySelector(".bd")!, shortcuts = document.querySelector("[aria-label='DATA shortcuts']")!, cave = document.querySelector("[data-cave-tab]")!;
+    const nav = screen.getByRole("navigation", { name: "YOU shortcuts" });
+    for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
+    const dash = document.querySelector(".bd")!, shortcuts = document.querySelector("[aria-label='YOU shortcuts']")!, cave = document.querySelector("[data-cave-tab]")!;
     expect(dash.compareDocumentPosition(shortcuts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(shortcuts.compareDocumentPosition(cave) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 

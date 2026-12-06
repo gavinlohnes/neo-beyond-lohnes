@@ -51,7 +51,7 @@ export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHi
       {/* ONE-LOOK-002: the head is a command bar; its title stays this screen's visible h1. */}
       <header className="bf bf-bar review-bar">
         <div className="bf-bar__id">
-          <div className="review-bar__eyebrow"><span className="bf-slashes" aria-hidden="true">///</span><h1 className="bf-bar__eyebrow">MORE // REVIEW</h1></div>
+          <div className="review-bar__eyebrow"><span className="bf-slashes" aria-hidden="true">///</span><h1 className="bf-bar__eyebrow">YOU // REVIEW</h1></div>
           <p className="bf-bar__day"><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span></p>
         </div>
       </header>

@@ -89,16 +89,20 @@ it("puts DATA and the directory in YOU and retains named destinations and histor
   await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("weekly check-in");
 });
 
-it("forwards a legacy exercise-library history entry into TRAIN", async () => {
+it.each([
+  ["EXERCISE_LIBRARY", "Exercise library"],
+  ["CUSTOM_TEMPLATES", "Routines"],
+])("forwards a legacy %s history entry into TRAIN", async (view, target) => {
   await startDay();
   const screen = await render(<App />);
   const primary = screen.getByRole("navigation", { name: "Primary" });
   await expect.element(primary).toBeVisible();
-  window.history.pushState({ beyondNavigation: true, tab: "COMMAND", moreView: "EXERCISE_LIBRARY" }, "");
+  window.history.pushState({ beyondNavigation: true, tab: "COMMAND", moreView: view }, "");
   window.history.pushState({ beyondNavigation: true, tab: "TODAY", moreView: "MENU" }, "");
   window.history.back();
   await expect.element(primary.getByRole("button", { name: "TRAIN" })).toHaveAttribute("aria-current", "page");
-  await expect.element(screen.getByRole("region", { name: "Exercise library" })).toBeVisible();
+  if (view === "EXERCISE_LIBRARY") await expect.element(screen.getByRole("region", { name: target })).toBeVisible();
+  else await expect.element(screen.getByRole("heading", { name: target, exact: true })).toBeVisible();
   window.history.forward();
   await expect.element(primary.getByRole("button", { name: "TODAY" })).toHaveAttribute("aria-current", "page");
 });

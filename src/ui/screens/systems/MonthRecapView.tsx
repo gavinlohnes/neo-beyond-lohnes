@@ -55,7 +55,7 @@ export function MonthRecapView({ year, month }: { year: number; month: number })
           <button type="button" className="btn-secondary" disabled={saving} onClick={() => setPreviewCarry(false)}>CANCEL</button>
         </div>
       </div> : <button type="button" className="btn-secondary" disabled={!carry.trim() || saving || carried !== null} onClick={() => setPreviewCarry(true)}>ADD AS A PLAN ITEM</button>}
-      {carried && <p className="meta" role="status">Added plan item: {carried}. It has no day yet; find it in MORE → PLAN TODAY, under No date.</p>}
+      {carried && <p className="meta" role="status">Added plan item: {carried}. It has no day yet; find it in YOU → Plan → No date.</p>}
       {carryError && <p className="meta" role="alert">{carryError}</p>}
     </div>}
     <div className="button-row">

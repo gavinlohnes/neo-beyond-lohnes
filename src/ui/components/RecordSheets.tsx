@@ -295,7 +295,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   if (target === "meal" || target === "myMeals") title = target === "myMeals" && page === "list" ? "MY MEALS" : { list: "MEAL", new: "NEW MEAL", quick: "QUICK ADD", portion: "SERVINGS", edit: "EDIT SAVED MEAL", waterDetails: "MEAL", mealTools: "MEAL TOOLS", food: "FOOD", scan: "SCAN BARCODE" }[page];
   return <>
     <LogSheet open={target !== null} title={title} onClose={close} canClose={() => !busyRef.current}>
-      {target === "foodLookup" && !hiddenFeatures.foodLookup && <p className="meta">Show online food lookup in MORE → Hidden features.</p>}
+      {target === "foodLookup" && !hiddenFeatures.foodLookup && <p className="meta">Show online food lookup in YOU → Settings → Hidden features.</p>}
       {busy && <p role="status">Saving…</p>}
       {queuedDay && (handedDayUnavailable
         ? <p className="meta" role={dayRead.requested === queuedDay ? "alert" : "status"}>{dayRead.requested === queuedDay ? "This recorded day is unavailable. Reopen it from DATA." : "Reading the recorded day…"}</p>

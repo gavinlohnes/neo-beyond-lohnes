@@ -21,8 +21,8 @@ describe("DATA-HOME-001", () => {
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
-    const nav = screen.getByRole("navigation", { name: "DATA shortcuts" });
-    for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "History"]) {
+    const nav = screen.getByRole("navigation", { name: "YOU shortcuts" });
+    for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) {
       await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
     }
     // GRAYSON C9.2: the VIEWS rule's short mono-capital label follows the dashboard's label amendment (2026-11-14).
@@ -31,12 +31,12 @@ describe("DATA-HOME-001", () => {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent?.trim() && !n.parentElement!.closest(".bf-panel__label") && parseFloat(getComputedStyle(n.parentElement!).fontSize) < 16) small.push(n.textContent.trim());
     expect(small).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
-    // Each view shortcut opens its view, and BACK TO DATA returns to the top.
+    // Each view shortcut opens its view, and BACK TO YOU returns to the top.
     for (const label of ["Weight", "Photos", "Measurements", "Whole picture"]) {
       await nav.getByRole("button", { name: label, exact: true }).click();
-      const back = [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "BACK TO DATA" && b.offsetParent !== null);
-      await expect.poll(() => [...document.querySelectorAll<HTMLButtonElement>("button")].some((b) => b.textContent === "BACK TO DATA" && b.offsetParent !== null), { timeout: 5000 }).toBe(true);
-      ([...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "BACK TO DATA" && b.offsetParent !== null) ?? back)!.click();
+      const back = [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "BACK TO YOU" && b.offsetParent !== null);
+      await expect.poll(() => [...document.querySelectorAll<HTMLButtonElement>("button")].some((b) => b.textContent === "BACK TO YOU" && b.offsetParent !== null), { timeout: 5000 }).toBe(true);
+      ([...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "BACK TO YOU" && b.offsetParent !== null) ?? back)!.click();
       await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
     }
     expect(await db.events.count()).toBe(before);

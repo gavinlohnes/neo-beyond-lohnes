@@ -24,7 +24,7 @@ for (const width of [320, 360, 412]) it(`shows the SYSTEMS line and opens the re
   await expect.element(line).toBeVisible();
   expect(line.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   await line.click();
-  await expect.element(screen.getByRole("heading", { name: "MORE // SYSTEMS", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("heading", { name: "YOU // SYSTEMS", exact: true })).toBeVisible();
   for (const group of ["BODY", "TRAINING", "STATE", "DEVICE"]) await expect.element(screen.getByRole("heading", { name: group, exact: true })).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "Last main sleep: 6h 50m. Logged 20:00. Open in the cave" })).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "Protein: 40 g. No target set. Open in the cave" })).toBeVisible();
@@ -55,7 +55,7 @@ it("a vital opens DATA's cave on it (CAVE-DATA D1), and its full history is one 
   await expect.poll(() => document.activeElement?.getAttribute("data-cave-tab")).toBe("vitals");
   await screen.getByRole("button", { name: "FULL HISTORY", exact: true }).click();
   await expect.element(screen.getByRole("combobox", { name: "EXPLORE A MEASURE", exact: true })).toHaveValue("water");
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await expect.poll(() => document.activeElement?.textContent).toBe("FULL HISTORY");
 });
 

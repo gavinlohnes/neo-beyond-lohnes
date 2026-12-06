@@ -102,7 +102,7 @@ export function SearchScreen({ onSelectResult, onRunCapability, hiddenCapability
 
   return (
     <div className="screen">
-      <h1 className="eyebrow">MORE // SEARCH</h1>
+      <h1 className="eyebrow">YOU // SEARCH</h1>
       <p className="card-body" style={{ marginBottom: 16 }}>
         One box: go anywhere, log it, ask your records, or find anything you've saved. Nothing is saved until you SAVE.
       </p>

@@ -149,9 +149,9 @@ describe("NAV-001 top tasks from TODAY", () => {
     await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
     await screen.getByRole("button", { name: /^whole picture$/i }).click();
     await expect.element(screen.getByRole("tab", { name: "The picture", exact: true })).toHaveAttribute("aria-selected", "true");
-    // WHOLE-PICTURE-IN-DATA: it stays in DATA, and BACK TO DATA returns to the button that opened it.
+    // WHOLE-PICTURE-IN-DATA: it stays in DATA, and BACK TO YOU returns to the button that opened it.
     await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
-    await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+    await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
     await expect.poll(() => document.activeElement?.textContent?.toUpperCase()).toBe("WHOLE PICTURE");
     await screen.getByRole("button", { name: /^whole picture$/i }).click();
     await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();

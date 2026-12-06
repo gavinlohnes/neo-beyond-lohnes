@@ -41,7 +41,7 @@ it("CLOAK enters stealth only when pressed, and never by itself late in a shift"
   vi.setSystemTime(new Date(2026, 9, 17, 4, 30));
   const screen = await render(<App />);
   await (await commandResult(screen, "SYSTEMS")).click();
-  await expect.element(screen.getByRole("heading", { name: "MORE // SYSTEMS", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("heading", { name: "YOU // SYSTEMS", exact: true })).toBeVisible();
   expect(document.querySelector(".stealth")).toBeNull();
   await screen.getByRole("button", { name: "CLOAK", exact: true }).click();
   await expect.element(screen.getByRole("dialog", { name: "Stealth" })).toBeVisible();

@@ -61,7 +61,7 @@ for (const width of [320, 360, 412, 768, 1024]) {
     const screen = await render(<App />);
     // DATA
     await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
-    const data = screen.getByRole("navigation", { name: "DATA shortcuts" });
+    const data = screen.getByRole("navigation", { name: "YOU shortcuts" });
     await expect.element(data).toBeVisible();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/data-${width}.png`, element: data.element() });
     checkGrid(data.element() as HTMLElement, `DATA ${width}`);

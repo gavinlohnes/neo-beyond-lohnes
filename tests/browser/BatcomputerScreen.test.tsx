@@ -38,7 +38,7 @@ describe("BATCOMPUTER-001 Rotation Command", () => {
     const result = await axe.run(document.body, { rules: { region: { enabled: false } } });
     expect(result.violations).toEqual([]);
     await screen.getByRole("button", { name: /INSPECT SOURCES/ }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE // REVIEW", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "YOU // REVIEW", exact: true })).toBeVisible();
   });
 
   it("keeps FIELD compact on a phone and returns directly to TODAY", async () => {

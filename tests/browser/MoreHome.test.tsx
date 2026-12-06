@@ -19,7 +19,7 @@ describe("MORE-HOME-001", () => {
     const screen = await render(<MoreScreen />);
     // VISUAL-FOUNDATION-004: the hero is the command bar; YOUR SYSTEMS. stays the screen-reader heading.
     await expect.element(screen.getByRole("heading", { name: "YOUR SYSTEMS.", exact: true })).toBeInTheDocument();
-    await expect.element(screen.getByText("MORE // SYSTEMS", { exact: false })).toBeVisible();
+    await expect.element(screen.getByText("YOU // SYSTEMS", { exact: false })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Back up my data", exact: true })).toBeVisible();
     // Nothing recorded yet: status says so, never "fine".
     await expect.element(screen.getByRole("article", { name: "Backup" }).getByText("No backup on record yet.")).toBeVisible();

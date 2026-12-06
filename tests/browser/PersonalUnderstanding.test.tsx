@@ -111,7 +111,7 @@ it("opens canonical Targets and Work Schedule with a return path to the same und
   await screen.getByRole("button", { name: "BACK TO REVIEW", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "TARGETS YOU SET", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "REVIEW WORK SCHEDULE", exact: true }).click();
-  await expect.element(screen.getByText("MORE // WORK SCHEDULE", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("YOU // WORK SCHEDULE", { exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "BACK TO REVIEW", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "WHAT MATTERS TO YOU", exact: true })).toBeVisible();
 });

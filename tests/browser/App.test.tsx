@@ -474,9 +474,9 @@ describe("App shell — rollover on resume (ROLLOVER-ON-RESUME)", () => {
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await (await commandResult(screen, "WEEKLY CHECK-IN")).click();
-    await expect.element(screen.getByText("MORE // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element((await commandResult(screen, "WEEKLY CHECK-IN"))).toBeVisible();
-    expect(screen.getByText("MORE // WEEKLY CHECK-IN", { exact: true }).elements()).toHaveLength(0);
+    expect(screen.getByText("YOU // WEEKLY CHECK-IN", { exact: true }).elements()).toHaveLength(0);
   });
 });

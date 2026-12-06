@@ -20,7 +20,7 @@ afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 
 type Screen = Awaited<ReturnType<typeof render>>;
 const tab = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name, exact: true }).click();
-const shortcut = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "DATA shortcuts" }).getByRole("button", { name, exact: true }).click();
+const shortcut = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name, exact: true }).click();
 async function screenshot(label: string, content: Element) {
   if (!shots) return;
   await settleVisuals(content);
@@ -237,7 +237,7 @@ it("opens recorded days from FUEL after browsing Garmin in YOU", async () => {
   await startDay();
   const screen = await render(<App />);
   await tab(screen, "YOU");
-  await shortcut(screen, "History");
+  await shortcut(screen, "Health history");
   const views = screen.getByRole("group", { name: "Health history view" });
   await views.getByRole("button", { name: "GARMIN" }).click();
   await expect.element(views.getByRole("button", { name: "GARMIN" })).toHaveAttribute("aria-pressed", "true");
@@ -281,4 +281,20 @@ it.each([
   if (label === "SHOW THE DAYS") await expect.element(screen.getByText(target, { exact: true })).toBeVisible();
   else if (label === "SHOW 12 WEEKS") await expect.element(screen.getByRole("list", { name: target })).toBeVisible();
   else await expect.element(screen.getByRole("group", { name: "Task views" }).getByRole("button", { name: target })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("opens a saved History pin as Record history and returns to YOU", async () => {
+  localStorage.setItem("beyond.more.favorites.v1", JSON.stringify(["HISTORY"]));
+  try {
+    const screen = await render(<App />);
+    await tab(screen, "YOU");
+    await shortcut(screen, "Health history");
+    await expect.element(screen.getByRole("group", { name: "Health history view" })).toBeVisible();
+    await screen.getByRole("button", { name: "Open favorite RECORD HISTORY" }).click();
+    await expect.element(screen.getByRole("heading", { name: "YOU // RECORD HISTORY" })).toBeVisible();
+    await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "Open favorite RECORD HISTORY" })).toBeVisible();
+  } finally {
+    localStorage.removeItem("beyond.more.favorites.v1");
+  }
 });

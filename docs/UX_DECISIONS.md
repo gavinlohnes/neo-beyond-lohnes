@@ -314,6 +314,8 @@ SUIT-ALIVE-001). Each further slice still needs his approval.
 
 ## NAV-001 — find anything in two taps (owner approval 2026-10-23, Protected IA)
 
+[NAV-002](decisions/NAV-002.md) supersedes this tab layout and retains the two-tap rule.
+
 Primary tabs become TODAY · TRAIN · DATA (was BODY) · MORE (was COMMAND).
 
 - **TODAY:** one floating **+** for every log, bottom-right. The meal sheet opens with NEW MEAL.

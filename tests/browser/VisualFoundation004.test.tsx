@@ -8,7 +8,7 @@ import { seedLivedMonth, MONTH_NOW } from "./helpers/livedMonth";
 
 /**
  * VISUAL-FOUNDATION-004 (Gavin, 2026-11-14: "Let's get to work. Amaze me"): MORE and THE CAVE on the foundation.
- * MORE opens on the command bar (MORE // SYSTEMS, the date, its purpose line), with the same two actions; each system's
+ * MORE opens on the command bar (YOU // SYSTEMS, the date, its purpose line), with the same two actions; each system's
  * status is a framed panel. The cave's head is a command bar with the emblem in its locked place, its views are
  * mono-capital tabs with the chosen one in red, and each block of every view is a framed panel. Nothing collides or
  * spills from 320 to 1024 px, sentences keep the 16 px rule, and every view passes axe.

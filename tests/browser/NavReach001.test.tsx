@@ -53,7 +53,7 @@ it("the weekly interview links to patterns, and back returns to the weekly check
   await screen.getByRole("button", { name: "SEE PATTERNS", exact: true }).click();
   await expect.element(views(screen).getByRole("button", { name: "Patterns" })).toHaveAttribute("aria-pressed", "true");
   await screen.getByRole("button", { name: "BACK TO WEEKLY CHECK-IN", exact: true }).click();
-  await expect.element(screen.getByText("MORE // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("YOU // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
 });
 
 it("WEEKLY-CLOSE-001: OPEN THE PLAN ITEM shows the carry-forward in your plans, and back returns to the weekly check-in", async () => {
@@ -66,7 +66,7 @@ it("WEEKLY-CLOSE-001: OPEN THE PLAN ITEM shows the carry-forward in your plans, 
   await screen.getByRole("button", { name: "OPEN THE PLAN ITEM", exact: true }).click();
   await expect.element(screen.getByText("Rest first").first()).toBeVisible();
   await screen.getByRole("button", { name: "BACK TO WEEKLY CHECK-IN", exact: true }).click();
-  await expect.element(screen.getByText("MORE // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("YOU // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
 });
 
 it("FORECAST-DECIDE-001: CHOOSE A PLAN opens PLAN TODAY at No date, and back returns to the weekly check-in", async () => {
@@ -79,6 +79,6 @@ it("FORECAST-DECIDE-001: CHOOSE A PLAN opens PLAN TODAY at No date, and back ret
     await screen.getByRole("button", { name: "CHOOSE A PLAN FOR WED" }).click();
     await expect.element(screen.getByRole("button", { name: "No date", exact: true })).toHaveAttribute("aria-pressed", "true");
     await screen.getByRole("button", { name: "BACK TO WEEKLY CHECK-IN", exact: true }).click();
-    await expect.element(screen.getByText("MORE // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
   } finally { vi.useRealTimers(); }
 });
