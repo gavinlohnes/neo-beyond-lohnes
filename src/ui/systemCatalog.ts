@@ -8,13 +8,13 @@ import type { MoreView } from "./screens/more/MoreScreen";
  * TODAY's SYSTEM dialog). Navigation metadata only. No commands, personal
  * records or usage history.
  */
-export type CommandSection = "NUTRITION_TARGETS" | "QUIT_TRACKER" | "TIME_CAPSULE" | "REMINDERS" | "BACKUP" | "BACKUP_ACTION" | "DIAGNOSTICS" | "GUIDE" | "HIDDEN_FEATURES";
+export type CommandSection = "SHOT_SETTINGS" | "NUTRITION_TARGETS" | "QUIT_TRACKER" | "TIME_CAPSULE" | "REMINDERS" | "BACKUP" | "BACKUP_ACTION" | "DIAGNOSTICS" | "GUIDE" | "HIDDEN_FEATURES";
 
 /** REFLECT-001: where a reflective search entry lands inside its MORE view. */
 export type ReflectFocus = "DELTA" | "PATTERNS" | "INTERVIEW";
 
 export type SystemDestination =
-  | { kind: "daily"; tool: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" }
+  | { kind: "daily"; tool: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | "SHIFT_CHANGE" }
   | { kind: "record"; target: "protein" | "myMeals" | "meal"; mealId?: string }
   | { kind: "exercise"; exerciseId: string }
   | { kind: "workspace"; tab: "TRAIN" | "BODY" | "FUEL" }
@@ -26,7 +26,7 @@ export type SystemDestination =
   | { kind: "stealth" }
   | { kind: "drive" }
   /** REFLECT-001: `focus` opens a reflective view straight at the right place (a Personal Understanding view, or the interview). */
-  | { kind: "more"; view: MoreView; focus?: ReflectFocus }
+  | { kind: "more"; view: MoreView; focus?: ReflectFocus; list?: "today" | "next7" | "noDate" | "week" }
   | { kind: "section"; section: CommandSection };
 
 // FIELD-AUTHORITY-001: COMMAND browses by job. The last two rows also hold their tool panels.
@@ -61,7 +61,9 @@ export const SYSTEM_CAPABILITIES = [
   { label: "AUTOMATIONS", description: "Optional IFTTT Webhooks from recorded actions", aliases: ["ifttt", "webhook", "automation"], group: "Settings", destination: { kind: "more", view: "AUTOMATIONS" } },
   { label: "STEALTH", description: "Hide your numbers. Long-press the emblem anytime", aliases: ["hide", "privacy", "discreet", "screen"], group: "On shift", destination: { kind: "stealth" } },
   { label: "TODAY TOOLS", description: "Every daily control in one place", aliases: ["check in", "check-in", "minimum day", "end day", "shift down", "reset"], group: "On shift", destination: { kind: "tools" } },
-  { label: "PLAN TODAY", description: "Your chosen tasks and recorded deadlines", aliases: ["plan", "tasks", "today plan", "next 7", "next7", "no date", "undated", "smart lists"], group: "Plan", destination: { kind: "more", view: "PLAN" } },
+  { label: "NEXT 7", description: "Tasks for the next seven days", aliases: ["next7"], group: "Plan", destination: { kind: "more", view: "PLAN", list: "next7" }, browse: false },
+  { label: "NO DATE", description: "Tasks without a date", aliases: ["undated"], group: "Plan", destination: { kind: "more", view: "PLAN", list: "noDate" }, browse: false },
+  { label: "PLAN TODAY", description: "Your chosen tasks and recorded deadlines", aliases: ["plan", "tasks", "today plan", "smart lists"], group: "Plan", destination: { kind: "more", view: "PLAN" } },
   { label: "TRAIN", description: "Workouts, your programme, recovery and records", aliases: ["training", "fitness", "recovery", "programme", "training programme", "my programme", "training program"], group: "Plan", destination: { kind: "workspace", tab: "TRAIN" }, browse: false },
   { label: "WORKOUT", description: "TRAIN · Start or resume a workout", aliases: ["exercise", "resume", "gym", "set", "lift"], group: "Plan", destination: { kind: "workout" } },
   { label: "EXERCISE LIBRARY", description: "Browse and manage exercises (also LIBRARY on TRAIN)", aliases: ["library", "lift", "exercise"], group: "Plan", destination: { kind: "more", view: "EXERCISE_LIBRARY" } },
@@ -83,6 +85,8 @@ export const SYSTEM_CAPABILITIES = [
   { label: "WHAT BEYOND SHOULD REMEMBER", description: "Your prep and recovery preferences", aliases: ["memory", "preferences", "remember", "constraint"], group: "Settings", destination: { kind: "more", view: "MEMORY" } },
   { label: "IMPORT HEALTH DATA", description: "Preview Garmin data from the helper before saving", aliases: ["import", "health connect", "garmin"], group: "Review", destination: { kind: "more", view: "HEALTH_IMPORT" } },
   { label: "DATA", description: "Nutrition, water, sleep and bodyweight", aliases: ["body", "daily record", "health"], group: "Review", destination: { kind: "workspace", tab: "BODY" }, browse: false },
+  { label: "SHOT LOG", description: "Shot history, side effects and dose records", aliases: ["dose", "side effects", "injection"], group: "Review", destination: { kind: "more", view: "SHOT_LOG" }, browse: false },
+  { label: "SHOT LOG SETTINGS", description: "Turn on Shot log and manage reminders", aliases: ["shot alert", "dose settings"], group: "Settings", destination: { kind: "section", section: "SHOT_SETTINGS" }, browse: false },
   { label: "WEEKLY CHECK-IN", description: "Weekly interview, progress, observations and Mirror", aliases: ["week", "mirror", "progress", "week ahead", "plan my week", "planned"], group: "Review", destination: { kind: "more", view: "WEEKLY" } },
   { label: "REVIEW", description: "Weekly review, debrief, DELTA, patterns and evidence", aliases: ["review", "weekly review", "weekly debrief", "free review", "recommendation", "rating", "decision", "evidence"], group: "Review", destination: { kind: "more", view: "REVIEW" } },
   { label: "HISTORY", description: "Every record, in order", aliases: ["timeline", "past"], group: "Review", destination: { kind: "more", view: "HISTORY" } },
@@ -113,11 +117,14 @@ export const SYSTEM_CAPABILITIES = [
   { label: "COLLECTIONS", description: "Your own typed lists", aliases: ["list", "gift ideas", "gear sizes", "notion"], group: "Notes", destination: { kind: "more", view: "COLLECTIONS" } },
   { label: "HIGHLIGHTS", description: "Passages you chose to keep", aliases: ["quote", "readwise", "passage"], group: "Notes", destination: { kind: "more", view: "HIGHLIGHTS" } },
   { label: "SHIFT HANDOFF NOTES", description: "Notes for your next shift", aliases: ["handoff", "shift note"], group: "Notes", destination: { kind: "daily", tool: "SHIFT_HANDOFF" } },
+  { label: "YEAR REVIEW", description: "Recorded months and changes across the year", aliases: ["annual review", "your year"], group: "Review", destination: { kind: "more", view: "YEAR_REVIEW" }, browse: false },
   { label: "MONTHLY REVIEW", description: "In Review: every fourth saved week adds the month", aliases: ["monthly", "four weeks"], group: "Review", destination: { kind: "more", view: "REVIEW" }, browse: false },
   { label: "AFTER ACTION REPORT", description: "Your after action report, any time", aliases: ["report", "briefing", "after action"], group: "Review", destination: { kind: "more", view: "REPORT" } },
   { label: "MIRROR", description: "Compare your own recorded progress", aliases: ["mirror", "30 days", "90 days"], group: "Review", destination: { kind: "more", view: "MIRROR" } },
   { label: "MY MEALS", description: "Manage your reusable saved meals", aliases: ["meal memory", "presets", "saved meals"], group: "Settings", destination: { kind: "record", target: "myMeals" } },
   { hiddenFeature: "minimumDay", label: "MINIMUM DAY", description: "The six basics for a hard day", aliases: ["minimum", "basics"], group: "On shift", destination: { kind: "daily", tool: "MINIMUM_DAY" }, browse: false },
+  { label: "SHIFT CHANGE", description: "Open the current shift moment", aliases: ["preflight", "landing"], group: "On shift", destination: { kind: "daily", tool: "SHIFT_CHANGE" }, browse: false },
+  { label: "SHIFT CATCH-UP", description: "Log the usual items after shift down", aliases: ["catch up"], group: "On shift", destination: { kind: "daily", tool: "SHIFT_CATCH_UP" }, browse: false },
   { hiddenFeature: "smallSteps", label: "SMALL STEPS", description: "One tool at a time", aliases: ["small steps", "simple"], group: "On shift", destination: { kind: "daily", tool: "SMALL_STEPS" }, browse: false },
   { label: "HIDDEN FEATURES", description: "Show optional tools; your data is kept either way", aliases: ["hidden", "minimum day", "small steps", "food lookup"], group: "Settings", destination: { kind: "section", section: "HIDDEN_FEATURES" }, browse: false },
   { label: "DRIVE HOME", description: "Hands-free: say what to log, then say save. Free", aliases: ["drive", "driving", "hands free", "hands-free", "voice", "car", "commute", "debrief"], group: "On shift", destination: { kind: "drive" }, browse: false },

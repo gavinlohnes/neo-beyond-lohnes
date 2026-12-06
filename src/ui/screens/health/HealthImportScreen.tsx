@@ -119,7 +119,7 @@ export function HealthImportScreen({ active = true }: { active?: boolean }) {
       <button type="button" className="btn-secondary" disabled={busy || !workouts.workouts.length}
         onClick={() => void confirmWorkouts()}>IMPORT GARMIN WORKOUTS</button>
     </section>}
-    <GarminWorkoutSettings />
+    <GarminWorkoutSettings active={active} />
     {snapshot && <section aria-label="Sleep import preview">
       <h3>REVIEW SLEEP IMPORT</h3>
       <p><strong>{snapshot.records.length} sleep {snapshot.records.length === 1 ? "session" : "sessions"}</strong> · {localDayTime(snapshot.window.startTime)} → {localDayTime(snapshot.window.endTime)}</p>

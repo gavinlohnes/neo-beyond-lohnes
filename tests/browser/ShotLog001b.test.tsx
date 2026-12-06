@@ -34,7 +34,7 @@ beforeEach(async () => {
   await db.delete();
   await db.open();
 });
-afterEach(async () => { await cleanup(); vi.restoreAllMocks(); });
+afterEach(async () => { await cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 async function fits(root: HTMLElement, name: string) {
   for (const width of [320, 360, 412]) {
@@ -79,6 +79,8 @@ describe("dose on the weight chart", () => {
 
 describe("MOVE THIS WEEK'S SHOT", () => {
   it("shows his shift beside each day, says which side is short, offers MOVE IT only where it fits, with UNDO", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 5, 17));
     await updateSchedulePattern(ROTATION);
     const target = days(4, 17);
     // His usual day is the weekday before the target, so the next shot after the target is 6 days on.

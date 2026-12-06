@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { getShiftChange, getWorkStart, type ShiftChange, type WorkStart } from "../../../application/shiftChange";
 import { markShiftHandoffRead, markWorkStarted } from "../../../application/commands";
 import { getArrival, type Arrival } from "../../../application/arrival";
@@ -17,8 +17,9 @@ function remember(key: string) { try { localStorage.setItem(STORE, key); } catch
  * it (until STARTED WORK), LANDING in the last 45 minutes, SHIFT SECURED for 3 hours after. It plays once per shift and phase, a tap or Escape continues to
  * TODAY, and reduced motion shows it still. Volume 2: one moment, earned by the shift itself.
  */
-export function ShiftChangeMoment({ refreshKey, now, onOpen, onStarted, onEndWork }: { refreshKey: string; now: Date; onOpen: () => void; onStarted?: () => void; onEndWork?: () => void }) {
-  const [moment, setMoment] = useState<ShiftChange | null>(null);
+export function ShiftChangeMoment({ refreshKey, now, onOpen, onStarted, onEndWork, showUnavailable = false }: { showUnavailable?: boolean; refreshKey: string; now: Date; onOpen: () => void; onStarted?: () => void; onEndWork?: () => void }) {
+  const [moment, setMoment] = useState<ShiftChange | null | undefined>();
+  const headingId = useId();
   const [closed, setClosed] = useState<string | null>(null);
   // GRAYSON C2.1: last shift's note and the one easy-to-forget BEFORE SHIFT step, shown in PREFLIGHT only.
   const [arrival, setArrival] = useState<Arrival | null>(null);
@@ -33,7 +34,7 @@ export function ShiftChangeMoment({ refreshKey, now, onOpen, onStarted, onEndWor
   }, [refreshKey]);
   const show = moment && closed !== moment.key && !seen(moment.key) ? moment : null;
   useEffect(() => { if (show) heading.current?.focus({ preventScroll: true }); }, [show?.key]);
-  if (!show) return null;
+  if (!show) return showUnavailable && moment !== undefined ? <p className="meta">No shift change is due.</p> : null;
 
   const dismiss = () => { remember(show.key); setClosed(show.key); };
   const landing = show.phase === "LANDING", preflight = show.phase === "PREFLIGHT";
@@ -52,13 +53,13 @@ export function ShiftChangeMoment({ refreshKey, now, onOpen, onStarted, onEndWor
   const spoken = preflight ? `Preflight. ${show.clock.replace("T–", "")} until the shift starts at ${hhmm(show.end)}.`
     : landing ? `Landing. ${show.clock.replace("T–", "")} until the shift ends at ${hhmm(show.end)}.` : `Shift secured. ${show.clock} on the clock.`;
   return (
-    <div className={`shift-change shift-change--${show.phase.toLowerCase()}`} role="dialog" aria-modal="true" aria-labelledby="shift-change-title"
+    <div className={`shift-change shift-change--${show.phase.toLowerCase()}`} role="dialog" aria-modal="true" aria-labelledby={headingId}
       onKeyDown={(e) => { if (e.key === "Escape") dismiss(); }}>
       <div className="shift-change__panel">
         <span className="shift-change__sweep" aria-hidden="true" />
         <Emblem size={88} className="shift-change__mark" />
         <p className="shift-change__kicker">{kicker}</p>
-        <h2 id="shift-change-title" ref={heading} tabIndex={-1} className="shift-change__clock" aria-label={spoken}>
+        <h2 id={headingId} ref={heading} tabIndex={-1} className="shift-change__clock" aria-label={spoken}>
           {show.clock}<small>{preflight ? "TO SHIFT" : landing ? "TO GO" : "ON THE CLOCK"}</small>
         </h2>
         {show.line && <ShiftLine line={show.line} landing={landing} />}

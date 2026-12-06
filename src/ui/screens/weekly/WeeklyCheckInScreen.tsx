@@ -31,7 +31,8 @@ import { FieldDisclosure } from "../../components/FieldDisclosure";
 const MAX_RECORD_LINES = 5;
 
 /** REFLECT-001: openInterviewKey opens the interview straight away (a new key opens it again); onOpenDelta shows all of DELTA. */
-export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpenPatterns, onOpenPlanItem, onOpenPlans, onOpenWeekPlanner }: { now?: Date; openInterviewKey?: number | undefined; onOpenDelta?: () => void; onOpenPatterns?: () => void; onOpenPlanItem?: (obligationId: string) => void; onOpenPlans?: () => void; onOpenWeekPlanner?: () => void } = {}) {
+export type WeeklyCalendarDestination = "Calendar export" | "Google Calendar sync" | "Family calendar";
+export function WeeklyCheckInScreen({ now, openInterviewKey, calendarRequest, onOpenDelta, onOpenPatterns, onOpenPlanItem, onOpenPlans, onOpenWeekPlanner }: { now?: Date; openInterviewKey?: number | undefined; calendarRequest?: { key: number; panel: WeeklyCalendarDestination } | null; onOpenDelta?: () => void; onOpenPatterns?: () => void; onOpenPlanItem?: (obligationId: string) => void; onOpenPlans?: () => void; onOpenWeekPlanner?: () => void } = {}) {
   const [summary, setSummary] = useState<WeeklySummary | null>(null);
   const [showDays, setShowDays] = useState(false);
   const [shownDays, setShownDays] = useState<WeeklySummary["logging"]["short"]>([]);
@@ -42,6 +43,14 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
   const [mirrorOpen, setMirrorOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [weekAheadOpen, setWeekAheadOpen] = useState(false);
+  const [calendarPanel, setCalendarPanel] = useState<{ key: number; panel: WeeklyCalendarDestination } | null>(null);
+  function openCalendar(panel: WeeklyCalendarDestination) {
+    setWeekAheadOpen(true);
+    setCalendarPanel((previous) => ({ key: (previous?.key ?? 0) + 1, panel }));
+  }
+  useEffect(() => {
+    if (calendarRequest) openCalendar(calendarRequest.panel);
+  }, [calendarRequest?.key]);
   const [interviewOpen, setInterviewOpen] = useState(openInterviewKey !== undefined);
   useEffect(() => { if (openInterviewKey !== undefined) setInterviewOpen(true); }, [openInterviewKey]);
 
@@ -114,8 +123,14 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
 
           {/* WEEKAHEAD-001: read-only suggestions from the saved schedule and locked rotation. */}
           <Section label="WEEK AHEAD">
+            <div role="group" aria-label="Week ahead tools">
+              {onOpenWeekPlanner && <button type="button" className="btn-secondary" onClick={onOpenWeekPlanner}>Week planner</button>}
+              <button type="button" className="btn-secondary" onClick={() => openCalendar("Calendar export")}>Calendar export</button>
+              <button type="button" className="btn-secondary" onClick={() => openCalendar("Google Calendar sync")}>Google Calendar</button>
+              <button type="button" className="btn-secondary" onClick={() => openCalendar("Family calendar")}>Family calendar</button>
+            </div>
             <FieldDisclosure summary={weekAheadOpen ? "HIDE WEEK AHEAD" : "SHOW WEEK AHEAD"} open={weekAheadOpen} onToggle={setWeekAheadOpen}>
-              {weekAheadOpen && <WeekAheadView now={now} {...(onOpenWeekPlanner ? { onOpenWeekPlanner } : {})} {...(onOpenPlanItem ? { onOpenPlanItem } : {})} {...(onOpenPlans ? { onOpenPlans } : {})} />}
+              {weekAheadOpen && <WeekAheadView now={now} panelRequest={calendarPanel} {...(onOpenWeekPlanner ? { onOpenWeekPlanner } : {})} {...(onOpenPlanItem ? { onOpenPlanItem } : {})} {...(onOpenPlans ? { onOpenPlans } : {})} />}
             </FieldDisclosure>
           </Section>
 

@@ -67,7 +67,7 @@ function parse(form: MealForm) {
 /** The shell owns one stable modal. Drafts live here, never in persistent storage. */
 export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, target, open, close, onSaved, onBusy, onHistory, onWorkout, onNotes, onAlfred }: {
   pastMealDayId?: string | undefined;
-  mealRequest?: { id?: string; query?: string; key: number } | null;
+  mealRequest?: { id?: string; query?: string; page?: "scan" | "mealTools"; key: number } | null;
   correctionRequest?: RecordCorrectionRequest | null;
   target: RecordSheetTarget | null; open: (target: RecordSheetTarget) => void; close: () => void;
   onSaved: () => void; onBusy: (busy: boolean) => void; onHistory: (metric: "water" | "protein") => void; onWorkout: () => void; onNotes: () => void;
@@ -231,6 +231,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   useEffect(() => {
     if (target !== "meal" || queuedDay || !mealRequest || readState !== "ready" || appliedMeal.current === mealRequest.key) return;
     appliedMeal.current = mealRequest.key;
+    if (mealRequest.page === "scan") { setScanNote(null); setPage("scan"); return; }
+    if (mealRequest.page === "mealTools") { setBodyFocus("meal"); setBodyRequest((key) => key + 1); setPage("mealTools"); return; }
     // FREE-HELPER-002: "find this food free" from Alfred's sheet runs the same SEARCH ALL FOODS.
     if (mealRequest.query) { setPage("list"); setQuery(mealRequest.query); void searchAllFoods(mealRequest.query); return; }
     if (mealRequest.id && meals.some((meal) => meal.id === mealRequest.id)) { setMealId(mealRequest.id); setServings(1); setPage("portion"); }

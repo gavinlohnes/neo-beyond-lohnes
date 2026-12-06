@@ -183,7 +183,7 @@ export function TodayScreen({
   onOpenBackup,
   onOpenCave,
   operationsOnly = false,
-  commandFocus, onReturnToFullTools,
+  commandFocus: requestedFocus, onReturnToFullTools,
   toolsRequest = 0,
   openToolsOnMount = false,
   onWorkEnded,
@@ -216,7 +216,7 @@ export function TodayScreen({
   onOpenBody?: (target?: BodyFocus) => void;
   /** COMMAND-CENTER-001: COMMAND's "TODAY TOOLS" result opens TOOLS with its heading focused. */
   operationsOnly?: boolean;
-  commandFocus?: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | null;
+  commandFocus?: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | "SHIFT_CHANGE" | null;
   onReturnToFullTools?: () => void;
   toolsRequest?: number;
   /** Drop 2: open with TOOLS expanded (MORE's capture link lands in it). */
@@ -235,6 +235,7 @@ export function TodayScreen({
   /** Re-read canonical totals after BODY without resetting TODAY's disclosures. */
   mealRefreshKey?: number;
 } = {}) {
+  const commandFocus = requestedFocus === "SHIFT_CHANGE" || requestedFocus === "SHIFT_CATCH_UP" ? null : requestedFocus;
   // GRAYSON-TODAY-SPLIT-003 slice A (one read): everything refresh() reads is one typed snapshot of the day,
   // installed in one render. The names below read from it, so the rest of TODAY is unchanged.
   const [snapshot, setSnapshot] = useState<TodaySnapshot | null>(null);
@@ -392,6 +393,10 @@ export function TodayScreen({
   const [resetOpen, setResetOpen] = useState(false);
   const [shiftDownOpen, setShiftDownOpen] = useState(false);
   const [checkInFormOpen, setCheckInFormOpen] = useState(false);
+  const focusedCheckIn = operationsOnly && active && commandFocus === "CHECK_IN" && Boolean(day);
+  useEffect(() => {
+    if (focusedCheckIn) setCheckInFormOpen(true);
+  }, [focusedCheckIn]);
   // Overdrive Phase 18 (TODAY PRIORITY COMPRESSION): WORK CONTEXT used to
   // stay a fully-expanded card all day even once there was nothing left
   // to decide (OFF, or WORK with the shift already marked ended) — same
@@ -1086,6 +1091,23 @@ export function TodayScreen({
   const { renderRecoverSleepPrompt, renderPhaseRow } = phaseRowSection;
   const visibleTools = toolsItems.filter((tool) => tool !== "MINIMUM_DAY" || hiddenFeatures.minimumDay).filter(toolHasContent);
 
+  const afterShiftBlocked = dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId;
+  const catchUpDue = !!day && !!shiftWindow && !!shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime() && closeSeenTick >= 0 && !catchUpDone(day.id) && !afterShiftBlocked;
+  if (operationsOnly && requestedFocus === "SHIFT_CHANGE") return <div className="screen command-daily">
+    <OperatorHeader destination="command">SHIFT CHANGE</OperatorHeader>
+    {active && <ShiftChangeMoment now={now} refreshKey={`${day?.id ?? ""}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`}
+      onOpen={() => { if (!busyRef.current) onOpenCave?.("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); onWorkContextChanged?.(); void refresh(); }}
+      onEndWork={() => void handleMarkWorkEnded()} showUnavailable />}
+  </div>;
+
+  if (operationsOnly && requestedFocus === "SHIFT_CATCH_UP") return <div className="screen command-daily">
+    <OperatorHeader destination="command">SHIFT CATCH-UP</OperatorHeader>
+    {active && day && catchUpDue && <ShiftCatchUpCard dayId={day.id} busy={busy}
+      onDone={() => { setCloseSeenTick((n) => n + 1); void refresh(); }}
+      onPresence={setCatchUpPresence} />}
+    {dayRead && (!catchUpDue || catchUpPresence === "NONE") && <p className="meta">No shift catch-up is due.</p>}
+  </div>;
+
   if (operationsOnly && commandFocus != null) return <div className="screen command-daily">
     <OperatorHeader destination="command">{commandFocus === "CAPTURE" ? "CAPTURE" : commandFocus === "SHIFT_HANDOFF" ? "SHIFT HANDOFF NOTES" : "DAILY CONTROLS"}</OperatorHeader>
     {!day && <button className="btn-primary" disabled={busy} onClick={() => void handleStartDay()}>START DAY</button>}
@@ -1142,8 +1164,6 @@ export function TodayScreen({
   const reportQuiet = (id: "ROUTINE" | "EXPERIMENT" | "REVIEW" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER") => (shown: boolean) => setQuietPresence((p) => (p[id] === shown ? p : { ...p, [id]: shown }));
   // One after-shift card at a time (on by default): the catch-up first, the close once catch-up is done or skipped
   // (or had nothing to ask), then the after-the-run section. Off, they show together as before.
-  const afterShiftBlocked = dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId;
-  const catchUpDue = !!day && !!shiftWindow && !!shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime() && closeSeenTick >= 0 && !catchUpDone(day.id) && !afterShiftBlocked;
   const closeDue = !!day && !!shiftDownCompletedAt && (!shiftWindow || Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime()) && closeSeenTick >= 0 && !closeDone(day.id) && !afterShiftBlocked;
   const runOverDue = !!day && lifeMoment?.moment === "RUN_OVER" && !(afterShiftBlocked || lateRecoverWithoutSleep);
   const catchUpShowing = catchUpDue && catchUpPresence !== "NONE";
@@ -1374,7 +1394,7 @@ export function TodayScreen({
                 // REAL-DATA-001: after the shift, SHIFT DOWN carries the one MARK WORK ENDED; no second button up here.
                 onEndWork={shiftClock.phase === "EXPECTED_POST_WORK" ? undefined : () => void handleMarkWorkEnded()} />
               {/* SHIFT-CHANGE-001: the end of a shift, given the whole screen once. */}
-              <ShiftChangeMoment now={now} refreshKey={`${day.id}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`} onOpen={() => { if (!busyRef.current) onOpenCave("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); void refresh(); }} onEndWork={() => void handleMarkWorkEnded()} />
+              {active && <ShiftChangeMoment now={now} refreshKey={`${day.id}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`} onOpen={() => { if (!busyRef.current) onOpenCave("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); void refresh(); }} onEndWork={() => void handleMarkWorkEnded()} />}
             </>}
           >
             {/* The context sentence (or the countdown) stays for screen readers; the meta line shows it. */}

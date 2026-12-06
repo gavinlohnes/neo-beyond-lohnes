@@ -44,7 +44,7 @@ function contextLabel(row: ReviewRow): string {
   return row.context === "WORK" ? "WORK DAY" : row.context === "OFF" ? "DAY OFF" : "CONTEXT UNKNOWN";
 }
 
-export function WeeklyDashboard({ active = true, onOpenHistory }: { active?: boolean; onOpenHistory?: ((id: string) => void) | undefined }) {
+export function WeeklyDashboard({ active = true, onOpenHistory, monthlyRequest = 0 }: { monthlyRequest?: number; active?: boolean; onOpenHistory?: ((id: string) => void) | undefined }) {
   const [weeksBack, setWeeksBack] = useState(0);
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +95,15 @@ export function WeeklyDashboard({ active = true, onOpenHistory }: { active?: boo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, weeksBack, retry]);
 
+  useEffect(() => { if (monthlyRequest) setWeeksBack(0); }, [monthlyRequest]);
+  const monthlyTarget = useRef<HTMLParagraphElement>(null);
+  const handledMonthRequest = useRef(0);
+  useEffect(() => {
+    if (!active || !monthlyRequest || data?.weeksBack !== 0 || handledMonthRequest.current === monthlyRequest || !monthlyTarget.current) return;
+    handledMonthRequest.current = monthlyRequest;
+    monthlyTarget.current.focus({ preventScroll: true });
+    monthlyTarget.current.scrollIntoView({ block: "start" });
+  }, [active, monthlyRequest, monthly, monthlyError, data?.weeksBack]);
   if (error) {
     return (
       <section className="weekly-dashboard" aria-label="Weekly review">
@@ -117,7 +126,7 @@ export function WeeklyDashboard({ active = true, onOpenHistory }: { active?: boo
     <section className="weekly-dashboard" aria-label="Weekly review">
       {/* Week and headline numbers */}
       <div className="weekly-dashboard__hero">
-        <p className="tool-label">{kind} · {isLatest ? "LATEST COMPLETED WEEK" : plural(data.weeksBack, "WEEK EARLIER", "WEEKS EARLIER")}</p>
+        <p ref={monthlyReview?.monthly ? monthlyTarget : undefined} tabIndex={monthlyReview?.monthly ? -1 : undefined} className="tool-label">{kind} · {isLatest ? "LATEST COMPLETED WEEK" : plural(data.weeksBack, "WEEK EARLIER", "WEEKS EARLIER")}</p>
         <h2 id="weekly-dashboard-heading" className="weekly-dashboard__range">{longDate(week.start)} — {longDate(lastDayOf(week))}</h2>
         <p className="meta">Monday through Sunday. {plural(headline.recordedDays, "of 7 days has", "of 7 days have")} completed records.</p>
         <div className="weekly-dashboard__nav">
@@ -139,15 +148,18 @@ export function WeeklyDashboard({ active = true, onOpenHistory }: { active?: boo
         ) : (
           <p className="meta">{data.saved ? "A review was saved for this week; it is shown under Carry forward." : "No review was saved for this week."}</p>
         )}
+        {isLatest && monthlyRequest > 0 && monthlyReview && !monthlyReview.monthly && monthlyReview.weeksUntil === null && (
+          <p ref={monthlyTarget} tabIndex={-1} className="meta">Save a weekly review to start the monthly review cycle.</p>
+        )}
         {isLatest && monthlyReview && !monthlyReview.monthly && monthlyReview.weeksUntil !== null && (
-          <p className="meta">Monthly review in {plural(monthlyReview.weeksUntil, "week", "weeks")}. It adds body composition: weight, measurements and photos.</p>
+          <p ref={monthlyTarget} tabIndex={-1} className="meta">Monthly review in {plural(monthlyReview.weeksUntil, "week", "weeks")}. It adds body composition: weight, measurements and photos.</p>
         )}
       </div>
 
       {/* GRAYSON-MISSION-REVIEW-001 slice A: days that look short, first in the monthly review; nothing marked by itself. */}
       {monthlyReview?.body && monthlyReview.body.shortDays.length > 0 && <ShortDaysRow days={monthlyReview.body.shortDays} onChanged={() => {}} />}
       {monthlyReview?.body && <MonthlyBodyReview body={monthlyReview.body} />}
-      {monthlyError && <p className="meta" role="status">Body composition for this month couldn’t be read. The weekly review below is unaffected.</p>}
+      {monthlyError && <p ref={monthlyTarget} tabIndex={-1} className="meta" role="status">Body composition for this month couldn’t be read. The weekly review below is unaffected.</p>}
 
       {/* The seven lived days */}
       <div className="weekly-dashboard__panel">

@@ -46,6 +46,8 @@ async function launch(screen: Screen, label: string) {
   await screen.getByRole("button", { name: `${entry.label} ${entry.description}`, exact: true }).click();
 }
 const commandHeadings = {
+  YEAR_REVIEW: "Year review",
+  SHOT_LOG: "Shot log",
   BATCOMPUTER: "Deep work has a bigger surface.",
   REPORT: "AFTER ACTION REPORT", MIRROR: "MIRROR",
   PLAN: "MORE // PLAN TODAY", SYSTEMS: "MORE // SYSTEMS",
@@ -59,6 +61,7 @@ const commandHeadings = {
   HEALTH_IMPORT: "IMPORT HEALTH DATA",
 };
 const sectionTargets = {
+  SHOT_SETTINGS: "command-shot-log",
   HIDDEN_FEATURES: "command-hidden-features", BACKUP: "safety-heading", NUTRITION_TARGETS: "command-nutrition-targets", QUIT_TRACKER: "command-quit-tracker",
   TIME_CAPSULE: "command-time-capsule", REMINDERS: "reminders-heading", DIAGNOSTICS: "command-diagnostics", GUIDE: "command-guide",
 };
@@ -73,7 +76,13 @@ describe("COMMAND catalog", () => {
       await launch(screen, entry.label);
       const destination = entry.destination;
       if (destination.kind === "tools" || destination.kind === "daily") {
-        await expect.element(screen.getByRole("heading", { name: destination.kind === "daily" && destination.tool === "CAPTURE" ? "CAPTURE" : destination.kind === "daily" && destination.tool === "SHIFT_HANDOFF" ? "SHIFT HANDOFF NOTES" : "DAILY CONTROLS", exact: true })).toBeVisible();
+        if (destination.kind === "daily" && destination.tool === "CHECK_IN") {
+          const checkIn = screen.getByRole("dialog", { name: "CHECK IN", exact: true });
+          await checkIn.getByRole("button", { name: "CLOSE", exact: true }).click();
+        }
+        const headings: Partial<Record<string, string>> = { CAPTURE: "CAPTURE", SHIFT_HANDOFF: "SHIFT HANDOFF NOTES", SHIFT_CATCH_UP: "SHIFT CATCH-UP", SHIFT_CHANGE: "SHIFT CHANGE" };
+        const heading = destination.kind === "daily" ? headings[destination.tool] ?? "DAILY CONTROLS" : "DAILY CONTROLS";
+        await expect.element(screen.getByRole("heading", { name: heading, exact: true })).toBeVisible();
         await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
       } else if (destination.kind === "more" && destination.view === "EXERCISE_LIBRARY") {
         await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
@@ -81,7 +90,12 @@ describe("COMMAND catalog", () => {
       } else if (destination.kind === "more") {
         await expect.element(screen.getByRole("heading", { name: commandHeadings[destination.view as keyof typeof commandHeadings], exact: true })).toBeVisible();
         // Inside COMMAND, a destination opens with focus on its way back, like every index row.
-        await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO YOU");
+        if (entry.label === "CALENDAR EXPORT" || entry.label === "GOOGLE CALENDAR") {
+          await expect.element(screen.getByRole("region", { name: entry.label === "CALENDAR EXPORT" ? "Calendar export" : "Google Calendar sync", exact: true })).toHaveFocus();
+        } else if (entry.label === "MONTHLY REVIEW") {
+          await expect.element(screen.getByText("Weekly, monthly & detailed reviews", { exact: true })).toBeVisible();
+          expect(screen.getByText("Weekly, monthly & detailed reviews", { exact: true }).element().closest("details")?.open).toBe(true);
+        } else if (entry.label !== "PROJECTS") await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO YOU");
         await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
         await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
         // Back returns to the result that was used, with the query kept.

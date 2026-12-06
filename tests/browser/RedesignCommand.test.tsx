@@ -50,7 +50,7 @@ it('opens manual-first check-in from COMMAND and retains partial answers through
  await startDay();const screen=await render(<App/>);await screen.getByRole('button',{name:'YOU',exact:true}).click();
  await screen.getByRole('searchbox',{name:'Find a screen or action'}).fill('CHECK IN');
  await screen.getByRole('button',{name:'CHECK IN Record or update how you feel',exact:true}).click();
- await screen.getByRole('button',{name:'CHECK IN',exact:true}).click();const sheet=screen.getByRole('dialog',{name:'CHECK IN',exact:true});
+ const sheet=screen.getByRole('dialog',{name:'CHECK IN',exact:true});await expect.element(sheet).toBeVisible();
  expect(sheet.element().querySelectorAll('[aria-pressed=true]')).toHaveLength(0);
  await sheet.getByRole('group',{name:'Energy',exact:true}).getByRole('button',{name:'3',exact:true}).click();
  await sheet.getByRole('button',{name:'CLOSE',exact:true}).click();await screen.getByRole('button',{name:'CHECK IN',exact:true}).click();
