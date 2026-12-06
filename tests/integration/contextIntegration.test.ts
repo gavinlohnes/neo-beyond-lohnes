@@ -76,7 +76,7 @@ describe("one lived day, every system", () => {
     expect(v.life).toBeNull();
     expect(v.schedule).toBe("SCHEDULE: no work schedule has been saved. Future work days are unknown; do not assume a rotation.");
     expect(v.next7).toContain("2026-11-18 unknown");
-    expect(await answerQuestion("when do i work", new Date(2026, 10, 18, 18))).toBe("There's no saved schedule to read that from. Set it in MORE → WORK SCHEDULE.");
+    expect(await answerQuestion("when do i work", new Date(2026, 10, 18, 18))).toBe("There's no saved schedule to read that from. Set it in YOU → Plan → Work schedule.");
   });
 
   it("missing schedule, but today recorded: today is known, the rest stays unknown", async () => {
