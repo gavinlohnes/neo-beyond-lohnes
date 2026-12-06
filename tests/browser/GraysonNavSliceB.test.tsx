@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -22,6 +23,7 @@ type Screen = Awaited<ReturnType<typeof render>>;
 const tab = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name, exact: true }).click();
 const shortcut = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name, exact: true }).click();
 async function screenshot(label: string, content: Element) {
+  await captureDesignSurface(`YOU · ${label}`);
   if (!shots) return;
   await settleVisuals(content);
   await page.screenshot({ path: `${shots}/360-${label}.png` });
@@ -47,10 +49,12 @@ it("opens shot history, its doctor page, and the original +LOG shot form when en
   await screenshot("shot-log", history.element());
   await history.getByRole("button", { name: "DOCTOR PAGE" }).click();
   await expect.element(screen.getByRole("dialog", { name: "DOCTOR PAGE" })).toBeVisible();
+  await captureDesignSurface("Shot log · doctor page");
   await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
   await history.getByRole("button", { name: "MOVE THIS WEEK'S SHOT" }).click();
   const mover = screen.getByRole("dialog", { name: "MOVE THIS WEEK'S SHOT" });
   await expect.element(mover).toBeVisible();
+  await captureDesignSurface("Shot log · move this week");
   await mover.getByRole("button", { name: "CLOSE", exact: true }).click();
   await tab(screen, "Open LOG");
   await screen.getByRole("dialog", { name: "LOG", exact: true }).getByRole("button", { name: "SHOT", exact: true }).click();
@@ -69,6 +73,7 @@ it("opens Weekly check-in and its calendar panel directly", async () => {
   const calendar = screen.getByRole("region", { name: "Calendar export", exact: true });
   await expect.element(calendar.getByRole("combobox", { name: "Calendar contents" })).toBeVisible();
   await expect.element(calendar).toHaveFocus();
+  await captureDesignSurface("Weekly check-in · calendar export");
   await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await shortcut(screen, "Weekly check-in");
   await expect.element(weekly).toBeVisible();
@@ -136,6 +141,7 @@ it.each([
   await tab(screen, "FUEL");
   await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: label, exact: true }).click();
   await expect.element(screen.getByRole("dialog", { name: dialog, exact: true })).toBeVisible();
+  await captureDesignSurface(`FUEL · ${label}`);
 });
 
 it.each([

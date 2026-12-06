@@ -1,0 +1,331 @@
+{
+  "name": "TODAY · shift change · secured",
+  "screenshot": "today-shift-change-secured.png",
+  "baseline": {
+    "sizes": {
+      "12px": 8,
+      "54px": 1,
+      "11px": 3,
+      "16px": 10,
+      "13px": 2
+    },
+    "colors": {
+      "rgb(0, 0, 0)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(154, 154, 154)": 14,
+      "rgb(242, 242, 242)": 10,
+      "rgb(7, 7, 7)": 1
+    },
+    "spacing": {
+      "28px": 1,
+      "20px": 3,
+      "14px": 6,
+      "6px": 2,
+      "4px": 9,
+      "8px": 4,
+      "10px": 12,
+      "12px": 11,
+      "16px": 4
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shift-change__kicker"
+        ],
+        [
+          "#_r_1a_"
+        ],
+        [
+          "#_r_1a_ > small"
+        ],
+        [
+          "figcaption > span:nth-child(1)"
+        ],
+        [
+          "figcaption > span:nth-child(2)"
+        ],
+        [
+          "figcaption > span:nth-child(3)"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value > em"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__value > em"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(4) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(4) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(4) > .shift-change__value > em"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "figcaption > span:nth-child(1)"
+        ],
+        [
+          "figcaption > span:nth-child(2)"
+        ],
+        [
+          "figcaption > span:nth-child(3)"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value > em"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__value > em"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shift-change__kicker"
+        ],
+        [
+          "#_r_1a_"
+        ],
+        [
+          "#_r_1a_ > small"
+        ],
+        [
+          "figcaption > span:nth-child(1)"
+        ],
+        [
+          "figcaption > span:nth-child(2)"
+        ],
+        [
+          "figcaption > span:nth-child(3)"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value > em"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__value > em"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "figcaption > span:nth-child(1)"
+        ],
+        [
+          "figcaption > span:nth-child(2)"
+        ],
+        [
+          "figcaption > span:nth-child(3)"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value > em"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__value"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shift-change__kicker"
+        ],
+        [
+          "#_r_1a_"
+        ],
+        [
+          "#_r_1a_ > small"
+        ],
+        [
+          "figcaption > span:nth-child(1)"
+        ],
+        [
+          "figcaption > span:nth-child(2)"
+        ],
+        [
+          "figcaption > span:nth-child(3)"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value > em"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(3) > .shift-change__value > em"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "#_r_1a_"
+        ],
+        [
+          "#_r_1a_ > small"
+        ],
+        [
+          "figcaption > span:nth-child(1)"
+        ],
+        [
+          "figcaption > span:nth-child(2)"
+        ],
+        [
+          "figcaption > span:nth-child(3)"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value"
+        ],
+        [
+          ".shift-change__row--off.shift-change__row:nth-child(1) > .shift-change__value > em"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__label"
+        ],
+        [
+          ".shift-change__row--none.shift-change__row:nth-child(2) > .shift-change__value"
+        ]
+      ]
+    }
+  ]
+}

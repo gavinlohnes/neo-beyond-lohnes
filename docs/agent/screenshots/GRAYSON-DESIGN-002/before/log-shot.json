@@ -1,0 +1,273 @@
+{
+  "name": "LOG · SHOT",
+  "screenshot": "log-shot.png",
+  "baseline": {
+    "sizes": {
+      "18px": 2,
+      "16px": 12
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 3,
+      "rgb(242, 242, 242)": 10,
+      "rgb(15, 15, 15)": 9,
+      "rgb(140, 140, 140)": 1,
+      "rgb(255, 255, 255)": 2
+    },
+    "spacing": {
+      "12px": 10,
+      "16px": 10,
+      "14px": 4,
+      "10px": 20,
+      "2px": 2,
+      "6px": 2,
+      "8px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 1,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHOT\"] > header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHOT\"] > header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__form > .field:nth-child(1)"
+        ],
+        [
+          "input[inputmode=\"decimal\"]"
+        ],
+        [
+          ".chip--selected"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(6)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__form > .field:nth-child(1)"
+        ],
+        [
+          "input[inputmode=\"decimal\"]"
+        ],
+        [
+          "legend"
+        ],
+        [
+          ".chip--selected"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(6)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__form > .field:nth-child(1)"
+        ],
+        [
+          "input[inputmode=\"decimal\"]"
+        ],
+        [
+          "legend"
+        ],
+        [
+          ".chip--selected"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".field:nth-child(3)"
+        ],
+        [
+          "input[aria-label=\"Time taken\"]"
+        ],
+        [
+          ".shot-log__form > .field:nth-child(4)"
+        ],
+        [
+          "input[maxlength=\"280\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__form > .field:nth-child(1)"
+        ],
+        [
+          "input[inputmode=\"decimal\"]"
+        ],
+        [
+          ".chip--selected"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(6)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHOT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__form > .field:nth-child(1)"
+        ],
+        [
+          "input[inputmode=\"decimal\"]"
+        ],
+        [
+          "legend"
+        ],
+        [
+          ".chip--selected"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip[role=\"radio\"][type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".field:nth-child(3)"
+        ],
+        [
+          "input[aria-label=\"Time taken\"]"
+        ],
+        [
+          ".shot-log__form > .field:nth-child(4)"
+        ],
+        [
+          "input[maxlength=\"280\"]"
+        ]
+      ]
+    }
+  ]
+}

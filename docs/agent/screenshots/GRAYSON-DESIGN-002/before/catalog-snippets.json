@@ -1,0 +1,179 @@
+{
+  "name": "Catalog · SNIPPETS",
+  "screenshot": "catalog-snippets.png",
+  "baseline": {
+    "sizes": {
+      "16px": 12,
+      "32px": 1,
+      "26px": 2,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 10,
+      "rgb(0, 0, 0)": 1,
+      "rgb(140, 140, 140)": 4,
+      "rgb(168, 168, 168)": 6,
+      "rgb(15, 15, 15)": 5,
+      "rgb(208, 20, 27)": 2,
+      "rgb(7, 7, 7)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 16,
+      "14px": 6,
+      "88px": 1,
+      "4px": 2,
+      "16px": 6,
+      "32px": 1,
+      "8px": 2,
+      "20px": 2,
+      "6px": 8,
+      "10px": 8,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 2,
+      ".btn-secondary": 1,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".snippets-screen > section:nth-child(3) > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "#snippets-title"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".snippets-screen > section:nth-child(2) > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".snippets-screen > section:nth-child(2) > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

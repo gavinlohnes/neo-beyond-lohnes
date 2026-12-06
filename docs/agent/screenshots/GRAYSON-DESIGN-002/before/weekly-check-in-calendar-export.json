@@ -1,0 +1,167 @@
+{
+  "name": "Weekly check-in · calendar export",
+  "screenshot": "weekly-check-in-calendar-export.png",
+  "baseline": {
+    "sizes": {
+      "16px": 70,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 18,
+      "rgb(0, 0, 0)": 1,
+      "rgb(10, 10, 10)": 1,
+      "rgb(168, 168, 168)": 25,
+      "rgb(140, 140, 140)": 31,
+      "rgb(28, 28, 28)": 10,
+      "rgb(110, 110, 110)": 1,
+      "rgb(15, 15, 15)": 1,
+      "rgb(7, 7, 7)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 22,
+      "14px": 18,
+      "88px": 1,
+      "4px": 6,
+      "16px": 46,
+      "8px": 28,
+      "10px": 18,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 22,
+      ".btn-primary": 0,
+      ".btn-secondary": 9,
+      ".disclosure-row": 7,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "section[aria-label=\"WEEKLY INTERVIEW\"] > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "name": "FUEL · meal correction",
+  "screenshot": "fuel-meal-correction.png",
+  "baseline": {
+    "sizes": {
+      "18px": 3,
+      "16px": 8
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 7,
+      "rgb(168, 168, 168)": 4
+    },
+    "spacing": {
+      "12px": 6,
+      "16px": 8,
+      "14px": 10,
+      "8px": 6
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 3,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CHICKEN AND RICE\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"CHICKEN AND RICE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry__amount"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          ".log-entry > .meta:nth-child(4)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CHICKEN AND RICE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CHICKEN AND RICE\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"CHICKEN AND RICE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry__amount"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          ".log-entry > .meta:nth-child(4)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CHICKEN AND RICE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CHICKEN AND RICE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CHICKEN AND RICE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ]
+      ]
+    }
+  ]
+}

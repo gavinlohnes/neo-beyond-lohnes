@@ -1,0 +1,205 @@
+{
+  "name": "LOG · SLEEP",
+  "screenshot": "log-sleep.png",
+  "baseline": {
+    "sizes": {
+      "18px": 2,
+      "16px": 9
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 3,
+      "rgb(242, 242, 242)": 4,
+      "rgb(15, 15, 15)": 5,
+      "rgb(168, 168, 168)": 4,
+      "rgb(255, 255, 255)": 2
+    },
+    "spacing": {
+      "12px": 8,
+      "16px": 11,
+      "14px": 6,
+      "8px": 8,
+      "10px": 8
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 1,
+      ".btn-primary": 1,
+      ".btn-secondary": 1,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".equipment-row > div:nth-child(1) > .tool-label"
+        ],
+        [
+          "div:nth-child(1) > .chip[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".equipment-row > div:nth-child(1) > .tool-label"
+        ],
+        [
+          "div:nth-child(1) > .chip[type=\"button\"]"
+        ],
+        [
+          ".chip--selected"
+        ],
+        [
+          "div:nth-child(2) > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".card-body"
+        ],
+        [
+          "label[for=\"sleep-hours\"] > span"
+        ],
+        [
+          "#sleep-hours"
+        ],
+        [
+          "label[for=\"sleep-minutes\"] > span"
+        ],
+        [
+          "#sleep-minutes"
+        ],
+        [
+          ".equipment-row > .btn-primary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".card-body"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".equipment-row > div:nth-child(1) > .tool-label"
+        ],
+        [
+          "div:nth-child(1) > .chip[type=\"button\"]"
+        ],
+        [
+          ".chip--selected"
+        ],
+        [
+          "div:nth-child(2) > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".card-body"
+        ],
+        [
+          "label[for=\"sleep-hours\"] > span"
+        ],
+        [
+          "#sleep-hours"
+        ],
+        [
+          "label[for=\"sleep-minutes\"] > span"
+        ],
+        [
+          "#sleep-minutes"
+        ],
+        [
+          ".equipment-row > .btn-primary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".equipment-row > div:nth-child(1) > .tool-label"
+        ],
+        [
+          "div:nth-child(1) > .chip[type=\"button\"]"
+        ],
+        [
+          ".chip--selected"
+        ],
+        [
+          "div:nth-child(2) > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".card-body"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,453 @@
+{
+  "name": "Catalog · TODAY TOOLS",
+  "screenshot": "catalog-today-tools.png",
+  "baseline": {
+    "sizes": {
+      "16px": 10,
+      "15px": 1,
+      "20px": 1,
+      "13px": 3,
+      "14px": 4,
+      "24px": 1,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 16,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(168, 168, 168)": 4,
+      "rgb(15, 15, 15)": 3,
+      "rgb(140, 140, 140)": 4,
+      "rgb(7, 7, 7)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 9,
+      "14px": 18,
+      "88px": 2,
+      "4px": 5,
+      "8px": 27,
+      "10px": 6,
+      "9px": 4,
+      "6px": 3,
+      "1px": 2,
+      "16px": 4,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 1,
+      ".btn-primary": 1,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".day-line > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".command-surface > .tool-label"
+        ],
+        [
+          ".command-title"
+        ],
+        [
+          ".command-surface > .card-body"
+        ],
+        [
+          ".command-surface > .btn-primary"
+        ],
+        [
+          "button[aria-label=\"Log water\"] > span"
+        ],
+        [
+          "button[aria-label=\"Log a meal\"] > span"
+        ],
+        [
+          ".console-controls__log > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".day-line > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".command-surface > .tool-label"
+        ],
+        [
+          ".command-title"
+        ],
+        [
+          ".command-surface > .card-body"
+        ],
+        [
+          ".command-surface > .btn-primary"
+        ],
+        [
+          "button[aria-label=\"Log water\"] > span"
+        ],
+        [
+          "button[aria-label=\"Log a meal\"] > span"
+        ],
+        [
+          ".console-controls__log > span"
+        ],
+        [
+          ".backup-due__row > .tool-label"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".day-line > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".command-surface > .tool-label"
+        ],
+        [
+          ".command-title"
+        ],
+        [
+          ".command-surface > .card-body"
+        ],
+        [
+          ".command-surface > .btn-primary"
+        ],
+        [
+          "button[aria-label=\"Log water\"] > span"
+        ],
+        [
+          "button[aria-label=\"Log a meal\"] > span"
+        ],
+        [
+          ".console-controls__log > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".day-line > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__value.cc-mode-name"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__change.cc-mode-chev[aria-hidden=\"true\"]"
+        ],
+        [
+          ".cc-tag-face"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__source.cc-mode-meta"
+        ],
+        [
+          ".mode-header__run"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-names > .cc-on"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".systems-line__key"
+        ],
+        [
+          ".systems-line__value"
+        ],
+        [
+          ".systems-line__value > span:nth-child(2)"
+        ],
+        [
+          ".cc-panel > .cc-lbl"
+        ],
+        [
+          ".cc-panel > h2"
+        ],
+        [
+          ".cc-panel > p:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Log water\"] > span"
+        ],
+        [
+          "button[aria-label=\"Log a meal\"] > span"
+        ],
+        [
+          ".console-controls__log > span"
+        ],
+        [
+          ".btn-secondary[aria-label=\"CHECK IN\"][type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".day-line > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__value.cc-mode-name"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__change.cc-mode-chev[aria-hidden=\"true\"]"
+        ],
+        [
+          ".cc-tag-face"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__source.cc-mode-meta"
+        ],
+        [
+          ".mode-header__run"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-names > .cc-on"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".systems-line__key"
+        ],
+        [
+          ".systems-line__value"
+        ],
+        [
+          ".systems-line__value > span:nth-child(2)"
+        ],
+        [
+          ".cc-panel > .cc-lbl"
+        ],
+        [
+          ".cc-panel > h2"
+        ],
+        [
+          ".cc-panel > p:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Log water\"] > span"
+        ],
+        [
+          "button[aria-label=\"Log a meal\"] > span"
+        ],
+        [
+          ".console-controls__log > span"
+        ],
+        [
+          ".btn-secondary[aria-label=\"CHECK IN\"][type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".day-line > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__value.cc-mode-name"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__change.cc-mode-chev[aria-hidden=\"true\"]"
+        ],
+        [
+          ".cc-tag-face"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__source.cc-mode-meta"
+        ],
+        [
+          ".mode-header__run"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-names > .cc-on"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".systems-line__key"
+        ],
+        [
+          ".systems-line__value"
+        ],
+        [
+          ".systems-line__value > span:nth-child(2)"
+        ],
+        [
+          ".cc-panel > .cc-lbl"
+        ],
+        [
+          ".cc-panel > h2"
+        ],
+        [
+          ".cc-panel > p:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Log water\"] > span"
+        ],
+        [
+          "button[aria-label=\"Log a meal\"] > span"
+        ],
+        [
+          ".console-controls__log > span"
+        ],
+        [
+          ".btn-secondary[aria-label=\"CHECK IN\"][type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

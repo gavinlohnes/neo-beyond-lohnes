@@ -1,0 +1,556 @@
+{
+  "name": "Catalog · DELTA",
+  "screenshot": "catalog-delta.png",
+  "baseline": {
+    "sizes": {
+      "16px": 263,
+      "12px": 28,
+      "13px": 23,
+      "10px": 9,
+      "58px": 1,
+      "15px": 9,
+      "14px": 15,
+      "27px": 4,
+      "25px": 3,
+      "11px": 17,
+      "20px": 2,
+      "17px": 3,
+      "23px": 2,
+      "24px": 13,
+      "18px": 4,
+      "18.72px": 3
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 130,
+      "rgb(0, 0, 0)": 1,
+      "rgb(7, 7, 7)": 3,
+      "rgb(208, 20, 27)": 4,
+      "rgb(168, 168, 168)": 144,
+      "rgb(140, 140, 140)": 29,
+      "rgb(9, 9, 9)": 1,
+      "rgb(170, 169, 162)": 66,
+      "rgb(241, 240, 233)": 43,
+      "rgb(17, 17, 17)": 2,
+      "rgb(38, 38, 38)": 1,
+      "color(srgb 0.027451 0.027451 0.027451 / 0.88)": 9,
+      "rgb(85, 85, 85)": 1,
+      "rgb(18, 18, 18)": 1,
+      "rgb(255, 255, 255)": 2,
+      "rgb(15, 15, 15)": 17,
+      "rgb(128, 128, 128)": 7
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 108,
+      "88px": 1,
+      "4px": 13,
+      "8px": 51,
+      "10px": 47,
+      "6px": 32,
+      "2px": 57,
+      "18px": 6,
+      "20px": 9,
+      "40px": 2,
+      "14px": 18,
+      "16px": 38,
+      "32px": 1,
+      "22px": 5,
+      "24px": 7,
+      "34px": 2,
+      "15px": 20,
+      "13px": 8,
+      "30px": 3,
+      "5px": 26,
+      "9px": 25,
+      "7px": 4,
+      "19px": 4,
+      "28px": 2,
+      "25px": 4,
+      "23px": 4,
+      "27px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 2,
+      ".btn-secondary": 10,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#_r_cu_-tab-next"
+        ],
+        [
+          ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".line-link:nth-child(5) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".action-band > .primary > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#_r_cu_-title"
+        ],
+        [
+          ".intro-copy > p"
+        ],
+        [
+          ".period > strong"
+        ],
+        [
+          "#_r_cu_-tab-rotation"
+        ],
+        [
+          "#_r_cu_-tab-ask"
+        ],
+        [
+          "#_r_cu_-tab-next"
+        ],
+        [
+          "div > .section-head > div > h2"
+        ],
+        [
+          ".readout > div:nth-child(2) > .eyebrow"
+        ],
+        [
+          "div:nth-child(2) > .big"
+        ],
+        [
+          "div:nth-child(2) > .muted.small"
+        ],
+        [
+          "div:nth-child(2) > .change"
+        ],
+        [
+          "div:nth-child(2) > .textbutton"
+        ],
+        [
+          ".picture-chart.suit-data-frame:nth-child(1) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .picture-chart.suit-data-frame:nth-child(2) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .picture-chart.suit-data-frame:nth-child(3) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .picture-chart.suit-data-frame:nth-child(4) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .coverage > summary"
+        ],
+        [
+          ".chart-legend > span:nth-child(2)"
+        ],
+        [
+          ".chart-note > p"
+        ],
+        [
+          ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".line-link:nth-child(5) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".section-space > .section-head > div > h2"
+        ],
+        [
+          ".action-band > .primary > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#_r_cu_-tab-next"
+        ],
+        [
+          ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".line-link:nth-child(5) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".action-band > .primary > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#_r_cu_-title"
+        ],
+        [
+          ".intro-copy > p"
+        ],
+        [
+          ".period > strong"
+        ],
+        [
+          "#_r_cu_-tab-rotation"
+        ],
+        [
+          "#_r_cu_-tab-ask"
+        ],
+        [
+          "#_r_cu_-tab-next"
+        ],
+        [
+          "div > .section-head > div > h2"
+        ],
+        [
+          "div:nth-child(2) > .big"
+        ],
+        [
+          "div:nth-child(2) > .muted.small"
+        ],
+        [
+          "div:nth-child(2) > .change"
+        ],
+        [
+          "div:nth-child(2) > .textbutton"
+        ],
+        [
+          ".picture-chart.suit-data-frame:nth-child(1) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .picture-chart.suit-data-frame:nth-child(2) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .picture-chart.suit-data-frame:nth-child(3) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .picture-chart.suit-data-frame:nth-child(4) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .coverage > summary"
+        ],
+        [
+          ".chart-legend > span:nth-child(2)"
+        ],
+        [
+          ".chart-note > p"
+        ],
+        [
+          ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".line-link:nth-child(5) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".finding:nth-child(2) > button > strong"
+        ],
+        [
+          ".finding:nth-child(2) > p"
+        ],
+        [
+          ".action-band > .primary > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          "li[data-state=\"NOT_STARTED\"]:nth-child(6) > .meta"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".line-link:nth-child(5) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".action-band > .primary > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".understanding-navigation > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".button-row > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#_r_cu_-title"
+        ],
+        [
+          ".intro-copy > p"
+        ],
+        [
+          "#_r_cu_-tab-rotation"
+        ],
+        [
+          "#_r_cu_-tab-ask"
+        ],
+        [
+          "#_r_cu_-tab-next"
+        ],
+        [
+          "div > .section-head > div > h2"
+        ],
+        [
+          ".picture-chart.suit-data-frame:nth-child(1) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .picture-chart.suit-data-frame:nth-child(2) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .picture-chart.suit-data-frame:nth-child(3) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .picture-chart.suit-data-frame:nth-child(4) > .chart-labels > span"
+        ],
+        [
+          ".chart-block > .coverage > summary"
+        ],
+        [
+          ".chart-note > p"
+        ],
+        [
+          ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".line-link:nth-child(5) > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".finding:nth-child(2) > button > strong"
+        ],
+        [
+          ".finding:nth-child(2) > p"
+        ],
+        [
+          ".action-band > .primary > span[aria-hidden=\"true\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,308 @@
+{
+  "name": "YOU · shot-log",
+  "screenshot": "you-shot-log.png",
+  "baseline": {
+    "sizes": {
+      "16px": 112,
+      "15px": 1,
+      "20px": 1,
+      "13px": 1,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 109,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(140, 140, 140)": 6,
+      "rgb(168, 168, 168)": 4,
+      "rgb(15, 15, 15)": 2,
+      "rgb(7, 7, 7)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 10,
+      "14px": 12,
+      "88px": 1,
+      "4px": 145,
+      "8px": 12,
+      "10px": 8,
+      "9px": 4,
+      "6px": 136,
+      "1px": 2,
+      "16px": 6,
+      "2px": 14,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 4,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".shot-log__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__rating:nth-child(7) > .shot-log__name"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [
+        {
+          "id": "scrollable-region-focusable",
+          "nodes": [
+            {
+              "target": [
+                ".shot-log__table-wrap"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable"
+            }
+          ]
+        }
+      ],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".shot-log__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__ratings > .meta"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".shot-log__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__rating:nth-child(7) > .shot-log__name"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [
+        {
+          "id": "scrollable-region-focusable",
+          "nodes": [
+            {
+              "target": [
+                ".shot-log__table-wrap"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable"
+            }
+          ]
+        }
+      ],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".shot-log__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".shot-log__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__rating:nth-child(7) > .shot-log__name"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [
+        {
+          "id": "scrollable-region-focusable",
+          "nodes": [
+            {
+              "target": [
+                ".shot-log__table-wrap"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable"
+            }
+          ]
+        }
+      ],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".shot-log__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".shot-log__actions > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

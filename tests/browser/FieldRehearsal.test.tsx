@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -111,6 +112,7 @@ it.each([
     expect(overflow(), "preflight overflows").toBe(false);
     expect(await axeClean(), "preflight").toEqual([]);
     await shot(`${moment}-shift-change-${width}`);
+    if (width === 360) await captureDesignSurface(`TODAY · shift change · ${moment}`);
     const events = await db.events.count();
     await moment_.getByRole("button", { name: "STARTED WORK", exact: true }).click();
     await expect.element(moment_).not.toBeInTheDocument();
@@ -122,6 +124,7 @@ it.each([
     expect(overflow(), "shift change overflows").toBe(false);
     expect(await axeClean(), "shift change").toEqual([]);
     await shot(`${moment}-shift-change-${width}`);
+    if (width === 360) await captureDesignSurface(`TODAY · shift change · ${moment}`);
     await screen.getByRole("button", { name: "CONTINUE", exact: true }).click();
     await expect.element(moment_).not.toBeInTheDocument();
   } else {
@@ -135,6 +138,7 @@ it.each([
   expect(document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? "?")).toEqual([]);
   expect(await axeClean(), "TODAY").toEqual([]);
   await shot(`${moment}-today-${width}`);
+  if (width === 360) await captureDesignSurface(`TODAY · ${moment}`);
   // SHIFT-CHANGE-001: one tap and it's logged — offered around the start, gone mid-shift and off.
   // The shift line: STARTED WORK around the start, WORK ENDED from 2 hours before the end until tapped,
   // nothing mid-shift or on a day off.

@@ -1,0 +1,90 @@
+{
+  "name": "Catalog · STEALTH",
+  "screenshot": "catalog-stealth.png",
+  "baseline": {
+    "sizes": {
+      "12px": 3,
+      "16px": 3,
+      "64px": 1,
+      "14px": 1,
+      "18px": 2,
+      "13px": 2
+    },
+    "colors": {
+      "rgb(140, 140, 140)": 8,
+      "rgb(168, 168, 168)": 4,
+      "rgb(5, 5, 5)": 3
+    },
+    "spacing": {
+      "10px": 9,
+      "12px": 6,
+      "24px": 1,
+      "14px": 6,
+      "8px": 4,
+      "6px": 6,
+      "16px": 5
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".stealth__hint:nth-child(8)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".stealth__hint:nth-child(8)"
+        ]
+      ]
+    }
+  ]
+}

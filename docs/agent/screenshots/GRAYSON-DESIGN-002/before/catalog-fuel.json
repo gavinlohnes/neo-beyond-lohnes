@@ -1,0 +1,761 @@
+{
+  "name": "Catalog · FUEL",
+  "screenshot": "catalog-fuel.png",
+  "baseline": {
+    "sizes": {
+      "16px": 30,
+      "15px": 4,
+      "20px": 1,
+      "13px": 2,
+      "24px": 2,
+      "12px": 2,
+      "17px": 2,
+      "22px": 2,
+      "10px": 4,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 27,
+      "rgb(0, 0, 0)": 3,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(168, 168, 168)": 19,
+      "rgb(7, 7, 7)": 3,
+      "color(srgb 0.867765 0.867765 0.867765)": 3,
+      "rgb(140, 140, 140)": 4,
+      "rgb(15, 15, 15)": 6
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 22,
+      "14px": 34,
+      "88px": 1,
+      "8px": 30,
+      "10px": 22,
+      "9px": 4,
+      "6px": 15,
+      "1px": 2,
+      "4px": 3,
+      "5px": 14,
+      "16px": 27,
+      "18px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 2,
+      ".equipment-row": 1,
+      ".btn-primary": 1,
+      ".btn-secondary": 12,
+      ".disclosure-row": 3,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(10)"
+        ],
+        [
+          "details:nth-child(2) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          "#fuel-food > .tool-label"
+        ],
+        [
+          ".recommendation-title"
+        ],
+        [
+          "#fuel-food > .meta"
+        ],
+        [
+          "#fuel-food > .card-body"
+        ],
+        [
+          "details:nth-child(7) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          ".suit-panel__title"
+        ],
+        [
+          ".suit-panel > .meta"
+        ],
+        [
+          ".suit-panel__controls > label"
+        ],
+        [
+          ".suit-panel__controls > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#bd-water"
+        ],
+        [
+          ".bf-src"
+        ],
+        [
+          ".bf-value--xl > .bf-none"
+        ],
+        [
+          "p[data-dash-water-pace=\"true\"]"
+        ],
+        [
+          ".bd-axis > span:nth-child(1)"
+        ],
+        [
+          ".bd-axis > span:nth-child(2)"
+        ],
+        [
+          ".bd-axis > span:nth-child(3)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(10)"
+        ],
+        [
+          "details:nth-child(2) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          "#fuel-food > .tool-label"
+        ],
+        [
+          ".recommendation-title"
+        ],
+        [
+          "#fuel-food > .meta"
+        ],
+        [
+          "#fuel-food > .card-body"
+        ],
+        [
+          "details:nth-child(7) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          ".suit-panel__title"
+        ],
+        [
+          ".suit-panel > .meta"
+        ],
+        [
+          ".suit-panel__controls > label"
+        ],
+        [
+          ".suit-panel__controls > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#bd-water"
+        ],
+        [
+          ".bf-src"
+        ],
+        [
+          ".bf-value--xl > .bf-none"
+        ],
+        [
+          "p[data-dash-water-pace=\"true\"]"
+        ],
+        [
+          ".bd-axis > span:nth-child(1)"
+        ],
+        [
+          ".bd-axis > span:nth-child(2)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(10)"
+        ],
+        [
+          "details:nth-child(2) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          "#fuel-food > .tool-label"
+        ],
+        [
+          ".recommendation-title"
+        ],
+        [
+          "#fuel-food > .meta"
+        ],
+        [
+          "#fuel-food > .card-body"
+        ],
+        [
+          "details:nth-child(7) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          ".suit-panel__title"
+        ],
+        [
+          ".suit-panel > .meta"
+        ],
+        [
+          ".suit-panel__controls > label"
+        ],
+        [
+          ".suit-panel__controls > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#bd-water"
+        ],
+        [
+          ".bf-src"
+        ],
+        [
+          ".bf-value--xl > .bf-none"
+        ],
+        [
+          "p[data-dash-water-pace=\"true\"]"
+        ],
+        [
+          ".bd-axis > span:nth-child(1)"
+        ],
+        [
+          ".bd-axis > span:nth-child(2)"
+        ],
+        [
+          ".bd-axis > span:nth-child(3)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(10)"
+        ],
+        [
+          "details:nth-child(2) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          "#fuel-food > .tool-label"
+        ],
+        [
+          ".recommendation-title"
+        ],
+        [
+          "#fuel-food > .meta"
+        ],
+        [
+          "#fuel-food > .card-body"
+        ],
+        [
+          "details:nth-child(7) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          ".suit-panel__title"
+        ],
+        [
+          ".suit-panel > .meta"
+        ],
+        [
+          ".suit-panel__controls > label"
+        ],
+        [
+          ".suit-panel__controls > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#bd-water"
+        ],
+        [
+          ".bf-src"
+        ],
+        [
+          ".bf-value--xl > .bf-none"
+        ],
+        [
+          "p[data-dash-water-pace=\"true\"]"
+        ],
+        [
+          ".bd-axis > span:nth-child(1)"
+        ],
+        [
+          ".bd-axis > span:nth-child(2)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(10)"
+        ],
+        [
+          "details:nth-child(2) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          "#fuel-food > .tool-label"
+        ],
+        [
+          ".recommendation-title"
+        ],
+        [
+          "#fuel-food > .meta"
+        ],
+        [
+          "#fuel-food > .card-body"
+        ],
+        [
+          "details:nth-child(7) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          ".suit-panel__title"
+        ],
+        [
+          ".suit-panel > .meta"
+        ],
+        [
+          ".suit-panel__controls > label"
+        ],
+        [
+          ".suit-panel__controls > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#bd-water"
+        ],
+        [
+          ".bf-src"
+        ],
+        [
+          ".bf-value--xl > .bf-none"
+        ],
+        [
+          "p[data-dash-water-pace=\"true\"]"
+        ],
+        [
+          ".bd-axis > span:nth-child(1)"
+        ],
+        [
+          ".bd-axis > span:nth-child(2)"
+        ],
+        [
+          ".bd-axis > span:nth-child(3)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".body-meals > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          "div[aria-label=\"Food and water tools\"] > .btn-secondary[type=\"button\"]:nth-child(10)"
+        ],
+        [
+          "details:nth-child(2) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          "#fuel-food > .tool-label"
+        ],
+        [
+          ".recommendation-title"
+        ],
+        [
+          "#fuel-food > .meta"
+        ],
+        [
+          "#fuel-food > .card-body"
+        ],
+        [
+          "details:nth-child(7) > .disclosure-row[role=\"button\"]"
+        ],
+        [
+          ".suit-panel__title"
+        ],
+        [
+          ".suit-panel > .meta"
+        ],
+        [
+          ".suit-panel__controls > label"
+        ],
+        [
+          ".suit-panel__controls > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#bd-water"
+        ],
+        [
+          ".bf-src"
+        ],
+        [
+          ".bf-value--xl > .bf-none"
+        ],
+        [
+          "p[data-dash-water-pace=\"true\"]"
+        ],
+        [
+          ".bd-axis > span:nth-child(1)"
+        ],
+        [
+          ".bd-axis > span:nth-child(2)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".bd-quick > button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import "../../src/ui/styles/fonts";
 import { App } from "../../src/app/App";
 import { AlfredSheet } from "../../src/ui/components/AlfredSheet";
 import { startDay } from "../../src/application/commands";
+import { getMealEntries } from "../../src/application/nutritionQueries";
 import { getHydrationEntries, getSleepEntries } from "../../src/application/queries";
 
 /**
@@ -103,6 +104,20 @@ describe("ALFRED-ACT-001", () => {
     await userEvent.keyboard("{Enter}");
     await expect.element(card.getByText("Undone. Nothing of it is counted.")).toBeVisible();
     expect(await water(day.id)).toBe(0);
+  });
+
+  it("baseline: opens, asks, and saves a proposed meal with three action taps", async () => {
+    const { day, sheet } = await openAlfred();
+    const taps = ["Ask Alfred"];
+    replies = [() => reply([{ type: "tool_use", id: "meal", name: "log_meal", input: { name: "Synthetic lunch", calories: 420, protein_g: 30 } }])];
+    await send(sheet, "log my lunch");
+    taps.push("SEND");
+    const card = sheet.getByRole("group", { name: "Log Synthetic lunch · 420 kcal · 30 g protein" });
+    await expect.poll(async () => (await getMealEntries(day.id)).length).toBe(0);
+    await card.getByRole("button", { name: "SAVE", exact: true }).click();
+    taps.push("SAVE");
+    await expect.poll(async () => (await getMealEntries(day.id)).map((entry) => entry.name)).toEqual(["Synthetic lunch"]);
+    expect(taps).toEqual(["Ask Alfred", "SEND", "SAVE"]);
   });
 
   it("anything else (sleep, a time, a guessed meal) still waits for SAVE", async () => {

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+output="${1:-docs/agent/screenshots/GRAYSON-DESIGN-002/before}"
+mkdir -p "$output"
+output="$(cd "$output" && pwd)"
+export VITE_DESIGN_AUDIT="$output"
+npx vitest run --project browser --no-file-parallelism --testTimeout=120000 tests/browser/Audit.test.tsx tests/browser/CommandCatalog.test.tsx tests/browser/GraysonNavSliceA.test.tsx tests/browser/GraysonNavSliceB.test.tsx tests/browser/FieldRehearsal.test.tsx tests/browser/OldRecords001a.test.tsx tests/browser/TrainGuided.test.tsx tests/browser/WorkoutFix001.test.tsx
+node scripts/design-audit-report.mjs "$output"
+node scripts/design-audit-css.mjs "$output"

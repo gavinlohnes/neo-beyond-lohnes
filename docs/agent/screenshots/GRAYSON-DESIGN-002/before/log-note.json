@@ -1,0 +1,186 @@
+{
+  "name": "LOG · NOTE",
+  "screenshot": "log-note.png",
+  "baseline": {
+    "sizes": {
+      "18px": 2,
+      "16px": 6
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 4,
+      "rgb(15, 15, 15)": 4,
+      "rgb(140, 140, 140)": 1,
+      "rgb(128, 128, 128)": 1,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1
+    },
+    "spacing": {
+      "12px": 8,
+      "16px": 12,
+      "14px": 6,
+      "6px": 4,
+      "10px": 2,
+      "8px": 2,
+      "4px": 2,
+      "1px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fast-capture__actions > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fast-capture > .field"
+        ],
+        [
+          "textarea[rows=\"4\"]"
+        ],
+        [
+          ".fast-capture > .meta"
+        ],
+        [
+          ".fast-capture__actions > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fast-capture > .field"
+        ],
+        [
+          ".fast-capture > .meta"
+        ],
+        [
+          ".fast-capture__actions > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fast-capture > .field"
+        ],
+        [
+          "textarea[rows=\"4\"]"
+        ],
+        [
+          ".fast-capture > .meta"
+        ],
+        [
+          ".fast-capture__actions > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
+        ],
+        [
+          ".text-button"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fast-capture > .field"
+        ],
+        [
+          ".fast-capture__actions > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[open=\"\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fast-capture > .field"
+        ],
+        [
+          "textarea[rows=\"4\"]"
+        ],
+        [
+          ".fast-capture > .meta"
+        ],
+        [
+          ".fast-capture__actions > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
+        ],
+        [
+          ".text-button"
+        ]
+      ]
+    }
+  ]
+}

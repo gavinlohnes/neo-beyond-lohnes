@@ -1,0 +1,204 @@
+{
+  "name": "TODAY · shift change · preflight",
+  "screenshot": "today-shift-change-preflight.png",
+  "baseline": {
+    "sizes": {
+      "12px": 3,
+      "54px": 1,
+      "16px": 2,
+      "13px": 3
+    },
+    "colors": {
+      "rgb(0, 0, 0)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(168, 168, 168)": 3,
+      "rgb(242, 242, 242)": 6,
+      "rgb(7, 7, 7)": 1
+    },
+    "spacing": {
+      "28px": 1,
+      "20px": 3,
+      "14px": 8,
+      "6px": 2,
+      "10px": 2,
+      "12px": 6,
+      "4px": 2,
+      "16px": 6,
+      "8px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 3,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shift-change__kicker"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          "#_r_2_ > small"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__plan"
+        ],
+        [
+          ".shift-change__plan > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shift-change__kicker"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          "#_r_2_ > small"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__plan"
+        ],
+        [
+          ".shift-change__plan > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shift-change__kicker"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          "#_r_2_ > small"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__plan"
+        ],
+        [
+          ".shift-change__plan > span"
+        ],
+        [
+          ".shift-change__start"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shift-change__kicker"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          "#_r_2_ > small"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__plan"
+        ],
+        [
+          ".shift-change__plan > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shift-change__kicker"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          "#_r_2_ > small"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__plan"
+        ],
+        [
+          ".shift-change__plan > span"
+        ],
+        [
+          ".shift-change__start"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".shift-change__kicker"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          "#_r_2_ > small"
+        ],
+        [
+          ".shift-change__signal"
+        ],
+        [
+          ".shift-change__plan"
+        ],
+        [
+          ".shift-change__plan > span"
+        ]
+      ]
+    }
+  ]
+}

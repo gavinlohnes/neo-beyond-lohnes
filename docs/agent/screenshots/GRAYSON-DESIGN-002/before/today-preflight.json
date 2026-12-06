@@ -1,0 +1,822 @@
+{
+  "name": "TODAY · preflight",
+  "screenshot": "today-preflight.png",
+  "baseline": {
+    "sizes": {
+      "16px": 33,
+      "15px": 2,
+      "12px": 9,
+      "30px": 5,
+      "13px": 9,
+      "20px": 1,
+      "10px": 4,
+      "11px": 28,
+      "13.5px": 1,
+      "24px": 2,
+      "14px": 2,
+      "13.3333px": 3
+    },
+    "colors": {
+      "rgb(182, 182, 182)": 49,
+      "rgb(0, 0, 0)": 7,
+      "rgb(239, 239, 239)": 2,
+      "rgb(138, 138, 138)": 34,
+      "rgb(14, 14, 14)": 2,
+      "rgb(159, 17, 23)": 4,
+      "rgb(41, 41, 41)": 22,
+      "rgb(118, 118, 118)": 16,
+      "rgb(3, 3, 3)": 10,
+      "rgb(8, 8, 8)": 7,
+      "color(srgb 0.665412 0.665412 0.665412)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 24,
+      "14px": 18,
+      "24px": 1,
+      "8px": 20,
+      "10px": 26,
+      "9px": 4,
+      "6px": 9,
+      "1px": 6,
+      "16px": 25,
+      "2px": 9,
+      "4px": 27,
+      "5px": 19,
+      "3px": 14,
+      "18px": 5,
+      "19.2px": 1
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 1,
+      ".equipment-row": 1,
+      ".btn-primary": 1,
+      ".btn-secondary": 6,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".route-line__key"
+        ],
+        [
+          "time"
+        ],
+        [
+          ".route-line__way > span:nth-child(2)"
+        ],
+        [
+          ".brief-line__text"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".work-start__key"
+        ],
+        [
+          ".work-start > span:nth-child(2)"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night > .tool-label"
+        ],
+        [
+          "#lighter-night-3ea498a2-e676-4e7a-816d-27d56be724b3"
+        ],
+        [
+          ".lighter-night > .meta"
+        ],
+        [
+          ".lighter-night__lines > li"
+        ],
+        [
+          ".lighter-night__actions > .btn-primary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-actions > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".preparation-actions > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".work-preparation > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".route-line__key"
+        ],
+        [
+          "time"
+        ],
+        [
+          ".route-line__way > span:nth-child(2)"
+        ],
+        [
+          ".brief-line__text"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".work-start__key"
+        ],
+        [
+          ".work-start > span:nth-child(2)"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-27\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-27\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-28\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-28\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-29\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-29\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "#today-draft-title"
+        ],
+        [
+          "article[aria-labelledby=\"today-draft-title\"] > .bf-panel__head > .bf-src"
+        ],
+        [
+          ".today-rec-draft__title"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night > .tool-label"
+        ],
+        [
+          "#lighter-night-3ea498a2-e676-4e7a-816d-27d56be724b3"
+        ],
+        [
+          ".lighter-night > .meta"
+        ],
+        [
+          ".lighter-night__lines > li"
+        ],
+        [
+          ".lighter-night__actions > .btn-primary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > .cc-num > b"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4) > .cc-num > b"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4) > .cc-flab:nth-child(3)"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-actions > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".preparation-actions > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".work-preparation > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".route-line__key"
+        ],
+        [
+          "time"
+        ],
+        [
+          ".route-line__way > span:nth-child(2)"
+        ],
+        [
+          ".brief-line__text"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".work-start__key"
+        ],
+        [
+          ".work-start > span:nth-child(2)"
+        ],
+        [
+          ".today-check-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night > .tool-label"
+        ],
+        [
+          "#lighter-night-3ea498a2-e676-4e7a-816d-27d56be724b3"
+        ],
+        [
+          ".lighter-night > .meta"
+        ],
+        [
+          ".lighter-night__lines > li"
+        ],
+        [
+          ".lighter-night__actions > .btn-primary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".route-line__key"
+        ],
+        [
+          "time"
+        ],
+        [
+          ".route-line__way > span:nth-child(2)"
+        ],
+        [
+          ".brief-line__text"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".work-start__key"
+        ],
+        [
+          ".work-start > span:nth-child(2)"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "#today-draft-title"
+        ],
+        [
+          "article[aria-labelledby=\"today-draft-title\"] > .bf-panel__head > .bf-src"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night > .tool-label"
+        ],
+        [
+          "#lighter-night-3ea498a2-e676-4e7a-816d-27d56be724b3"
+        ],
+        [
+          ".lighter-night > .meta"
+        ],
+        [
+          ".lighter-night__lines > li"
+        ],
+        [
+          ".lighter-night__actions > .btn-primary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > .cc-num > b"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".route-line__key"
+        ],
+        [
+          "time"
+        ],
+        [
+          ".route-line__way > span:nth-child(2)"
+        ],
+        [
+          ".brief-line__text"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".work-start__key"
+        ],
+        [
+          ".work-start > span:nth-child(2)"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night > .tool-label"
+        ],
+        [
+          "#lighter-night-3ea498a2-e676-4e7a-816d-27d56be724b3"
+        ],
+        [
+          ".lighter-night > .meta"
+        ],
+        [
+          ".lighter-night__lines > li"
+        ],
+        [
+          ".lighter-night__actions > .btn-primary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".route-line__key"
+        ],
+        [
+          "time"
+        ],
+        [
+          ".route-line__way > span:nth-child(2)"
+        ],
+        [
+          ".brief-line__text"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".work-start__key"
+        ],
+        [
+          ".work-start > span:nth-child(2)"
+        ],
+        [
+          "#today-draft-title"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night > .tool-label"
+        ],
+        [
+          "#lighter-night-3ea498a2-e676-4e7a-816d-27d56be724b3"
+        ],
+        [
+          ".lighter-night > .meta"
+        ],
+        [
+          ".lighter-night__lines > li"
+        ],
+        [
+          ".lighter-night__actions > .btn-primary[type=\"button\"]"
+        ],
+        [
+          ".lighter-night__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > .cc-num > b"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    }
+  ]
+}

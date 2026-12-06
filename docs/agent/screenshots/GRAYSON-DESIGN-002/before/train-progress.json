@@ -1,0 +1,473 @@
+{
+  "name": "TRAIN · Progress",
+  "screenshot": "train-progress.png",
+  "baseline": {
+    "sizes": {
+      "16px": 35,
+      "15px": 1,
+      "13px": 7,
+      "12px": 4,
+      "22px": 1,
+      "17px": 1,
+      "18px": 1,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 31,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(7, 7, 7)": 7,
+      "rgb(168, 168, 168)": 11,
+      "color(srgb 0.867765 0.867765 0.867765)": 8,
+      "rgb(140, 140, 140)": 4,
+      "rgb(15, 15, 15)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 21,
+      "14px": 10,
+      "88px": 1,
+      "8px": 49,
+      "10px": 16,
+      "9px": 4,
+      "6px": 23,
+      "1px": 14,
+      "4px": 6,
+      "16px": 14,
+      "5px": 18
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 4,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 9,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 2
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "#_r_5_-title"
+        ],
+        [
+          ".block-cycle > .meta"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#garmin-runs-heading"
+        ],
+        [
+          "section[aria-labelledby=\"garmin-runs-heading\"] > .meta"
+        ],
+        [
+          "#standard-record-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-target-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-record-SIT_AND_REACH"
+        ],
+        [
+          "#standard-target-SIT_AND_REACH"
+        ],
+        [
+          "#standard-record-RUN_1_5_MILE"
+        ],
+        [
+          "#standard-target-RUN_1_5_MILE"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "#train-progress-verdict"
+        ],
+        [
+          ".bf-panel__head > .train-progress__tag.train-progress__tag--quiet"
+        ],
+        [
+          "article[aria-labelledby=\"train-progress-verdict\"] > .train-progress__note"
+        ],
+        [
+          "#_r_5_-title"
+        ],
+        [
+          ".block-cycle > .meta"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#garmin-runs-heading"
+        ],
+        [
+          "section[aria-labelledby=\"garmin-runs-heading\"] > .meta"
+        ],
+        [
+          "#standard-record-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-target-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-record-SIT_AND_REACH"
+        ],
+        [
+          "#standard-target-SIT_AND_REACH"
+        ],
+        [
+          "#standard-record-RUN_1_5_MILE"
+        ],
+        [
+          "#standard-target-RUN_1_5_MILE"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "#_r_5_-title"
+        ],
+        [
+          ".block-cycle > .meta"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#garmin-runs-heading"
+        ],
+        [
+          "section[aria-labelledby=\"garmin-runs-heading\"] > .meta"
+        ],
+        [
+          "#standard-record-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-target-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-record-SIT_AND_REACH"
+        ],
+        [
+          "#standard-target-SIT_AND_REACH"
+        ],
+        [
+          "#standard-record-RUN_1_5_MILE"
+        ],
+        [
+          "#standard-target-RUN_1_5_MILE"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "#train-progress-verdict"
+        ],
+        [
+          "#_r_5_-title"
+        ],
+        [
+          ".block-cycle > .meta"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#garmin-runs-heading"
+        ],
+        [
+          "section[aria-labelledby=\"garmin-runs-heading\"] > .meta"
+        ],
+        [
+          "#standard-record-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-target-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-record-SIT_AND_REACH"
+        ],
+        [
+          "#standard-target-SIT_AND_REACH"
+        ],
+        [
+          "#standard-record-RUN_1_5_MILE"
+        ],
+        [
+          "#standard-target-RUN_1_5_MILE"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "#_r_5_-title"
+        ],
+        [
+          ".block-cycle > .meta"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#garmin-runs-heading"
+        ],
+        [
+          "section[aria-labelledby=\"garmin-runs-heading\"] > .meta"
+        ],
+        [
+          "#standard-record-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-target-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-record-SIT_AND_REACH"
+        ],
+        [
+          "#standard-target-SIT_AND_REACH"
+        ],
+        [
+          "#standard-record-RUN_1_5_MILE"
+        ],
+        [
+          "#standard-target-RUN_1_5_MILE"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "#_r_5_-title"
+        ],
+        [
+          ".block-cycle > .meta"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".routine-list__acts > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "#garmin-runs-heading"
+        ],
+        [
+          "section[aria-labelledby=\"garmin-runs-heading\"] > .meta"
+        ],
+        [
+          "#standard-record-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-target-SIT_UPS_1MIN"
+        ],
+        [
+          "#standard-record-SIT_AND_REACH"
+        ],
+        [
+          "#standard-target-SIT_AND_REACH"
+        ],
+        [
+          "#standard-record-RUN_1_5_MILE"
+        ],
+        [
+          "#standard-target-RUN_1_5_MILE"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    }
+  ]
+}

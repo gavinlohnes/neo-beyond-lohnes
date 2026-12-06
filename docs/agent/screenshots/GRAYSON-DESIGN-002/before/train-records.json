@@ -1,0 +1,239 @@
+{
+  "name": "TRAIN · Records",
+  "screenshot": "train-records.png",
+  "baseline": {
+    "sizes": {
+      "16px": 6,
+      "15px": 1,
+      "13px": 1,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 7,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(140, 140, 140)": 4,
+      "rgb(168, 168, 168)": 1,
+      "rgb(7, 7, 7)": 2,
+      "rgb(15, 15, 15)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 7,
+      "14px": 10,
+      "88px": 1,
+      "8px": 8,
+      "10px": 2,
+      "9px": 4,
+      "6px": 3,
+      "1px": 2,
+      "4px": 1,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 1,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "section[aria-labelledby=\"records-heading\"] > .btn-secondary"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "section[aria-labelledby=\"records-heading\"] > .btn-secondary"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "section[aria-labelledby=\"records-heading\"] > .btn-secondary"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "section[aria-labelledby=\"records-heading\"] > .btn-secondary"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "section[aria-labelledby=\"records-heading\"] > .btn-secondary"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "section[aria-labelledby=\"records-heading\"] > .btn-secondary"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    }
+  ]
+}

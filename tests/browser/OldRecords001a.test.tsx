@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -72,6 +73,7 @@ it("fixes a ten-day-old meal, updates the burn intake, and undoes corrections an
   await sheet.getByRole("button", { name: "EDIT AMOUNT" }).click();
   await sheet.getByRole("spinbutton", { name: "Calories (kcal)", exact: true }).fill("2340");
   await capture("fix-meal", sheet.element() as HTMLElement);
+  await captureDesignSurface("Health history · fix past meal");
   await sheet.getByRole("button", { name: "SAVE AMOUNT" }).click();
   await expect.element(sheet.getByText(/2,340 kcal/)).toBeVisible();
   expect((await getFoodDiary(past)).calories).toBe(2340);
@@ -98,6 +100,7 @@ it("retimes an overnight water entry and edits protein, with Undo and backup per
   await old.getByRole("button", { name: "Fix Water · 20 oz" }).click();
   const waterSheet = screen.getByRole("dialog", { name: "WATER", exact: true });
   const original = (await getDayLogEntry(past, water))!.at;
+  await captureDesignSurface("Health history · fix past water");
   await waterSheet.getByRole("button", { name: /Change the time of Water/ }).click();
   await waterSheet.getByLabelText("New time for Water").fill("02:05");
   await waterSheet.getByRole("button", { name: "SAVE TIME" }).click();
@@ -116,6 +119,7 @@ it("retimes an overnight water entry and edits protein, with Undo and backup per
   await old.getByRole("button", { name: "Fix Protein · 25 g" }).click();
   const proteinSheet = screen.getByRole("dialog", { name: "PROTEIN", exact: true });
   await proteinSheet.getByRole("button", { name: "EDIT AMOUNT" }).click();
+  await captureDesignSurface("Health history · fix past protein");
   await proteinSheet.getByRole("spinbutton", { name: "Protein (g)" }).fill("31");
   await proteinSheet.getByRole("button", { name: "SAVE AMOUNT" }).click();
   await expect.element(proteinSheet.getByText(/31 g protein/)).toBeVisible();
@@ -148,6 +152,8 @@ it("adds a meal directly to the old day, with a time required, and keeps the cur
   await capture("meal-day", sheet.element() as HTMLElement);
   await sheet.getByRole("button", { name: "NEW MEAL", exact: true }).click();
   const add = screen.getByRole("dialog", { name: "NEW MEAL", exact: true });
+  await expect.element(add).toBeVisible();
+  await captureDesignSurface("Health history · new meal on a past day");
   await add.getByLabelText("New meal name", { exact: true }).fill("Overnight snack");
   await add.getByLabelText("New meal Calories", { exact: true }).fill("250");
   await add.getByLabelText("New meal Protein (g)", { exact: true }).fill("18");

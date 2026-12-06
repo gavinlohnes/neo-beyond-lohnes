@@ -1,0 +1,163 @@
+{
+  "name": "Catalog · DRIVE HOME",
+  "screenshot": "catalog-drive-home.png",
+  "baseline": {
+    "sizes": {
+      "14px": 1,
+      "32px": 1,
+      "28px": 1,
+      "16px": 1
+    },
+    "colors": {
+      "rgb(208, 20, 27)": 2,
+      "rgb(242, 242, 242)": 3,
+      "rgb(15, 15, 15)": 1
+    },
+    "spacing": {
+      "12px": 2,
+      "14px": 4,
+      "16px": 4
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 1,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            {
+              "target": [
+                ".drive-home__mode"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.79 (foreground color: #d0141b, background color: #000000, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "contrastNeedsManualCheck": [
+        [
+          ".drive-home__say"
+        ],
+        [
+          ".drive-home__close"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".drive-home__mode"
+        ],
+        [
+          ".drive-home__say"
+        ],
+        [
+          ".drive-home__close"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            {
+              "target": [
+                ".drive-home__mode"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.79 (foreground color: #d0141b, background color: #000000, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "contrastNeedsManualCheck": [
+        [
+          ".drive-home__say"
+        ],
+        [
+          ".drive-home__close"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".drive-home__mode"
+        ],
+        [
+          ".drive-home__say"
+        ],
+        [
+          ".drive-home__close"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            {
+              "target": [
+                ".drive-home__mode"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 3.79 (foreground color: #d0141b, background color: #000000, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "contrastNeedsManualCheck": [
+        [
+          ".drive-home__say"
+        ],
+        [
+          ".drive-home__close"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".drive-home__mode"
+        ],
+        [
+          ".drive-home__say"
+        ],
+        [
+          ".drive-home__close"
+        ]
+      ]
+    }
+  ]
+}
