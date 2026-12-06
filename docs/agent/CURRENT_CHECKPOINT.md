@@ -1,8 +1,8 @@
-# Current checkpoint · GRAYSON navigation
+# Current checkpoint · GRAYSON navigation handoff
 
-- **Objective:** D1a slice (c), navigation cleanup on `codex/grayson-nav-slice-c`, based on master `0f3f428`. Codex is the builder. See the [approved map](GRAYSON-NAV-MAP-001.md).
-- **Merged:** #804 approved the map, #805 installed the five tabs and YOU shell, and #806 added the missing routes.
-- **Merge gate:** Protected. Gavin merges after green CI and an independent review on the exact head. After that merge, record the final D1a status in the build order and hand navigation back to Claude. L15b already shipped in #801.
+- **Master:** `b8ca70e` includes all three D1a slices. The final cleanup [#807](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807) merged after [full CI](https://github.com/gavinlohnes/neo-beyond-lohnes/actions/runs/47605233357) and an [independent PASS](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807#pullrequestreview-6208187563) on `7721953`.
+- **For Claude:** Continue from fresh master and the [approved map](GRAYSON-NAV-MAP-001.md). Shot log, Weekly check-in, and both histories live in YOU. FUEL owns food and water, and TRAIN owns routines and the exercise library. Preserve the forwarding paths for saved pins, old browser history, shortcuts, share entries, and Delta links. Use [NAV-002](../decisions/NAV-002.md) for each new screen’s home and two-tap path.
+- **Queue:** L15b already merged in #801. The remaining Design 1 brief is [GRAYSON-DESIGN-002](GRAYSON-DESIGN-002.md), assigned to Claude Code. Slice A is the audit and baseline. One-tap repeat logs are slice G.
 
 ## Earlier checkpoint · after #699 (2026-11-24)
 

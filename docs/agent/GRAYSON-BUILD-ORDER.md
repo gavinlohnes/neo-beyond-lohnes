@@ -11,15 +11,9 @@
 
 ## Navigation first (Gavin, 2026-12-04: "Move nav to the front")
 
-Gavin, 07:45 CT: "this app is so unorganized and all over the place it's hard for me to know where to go." **Row D1a
-is being built now by Codex, in slices** (Gavin, 07:52 CT), ahead of L15b and ahead of every row not yet started;
-L15b comes right after D1a. **Claude Code does not touch navigation files until D1a's last slice merges;** this
-section wins over the order below for D1a only. The rest of D1 stays where it is. From now on every new screen lives
-under one of the five tabs (TODAY, FUEL, +LOG, TRAIN, YOU), and every brief names its tab and tap path.
+D1a navigation is complete. [#804](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/804) approved the map, [#805](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/805) installed the five tabs and YOU shell, [#806](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/806) gave buried screens direct paths, and [#807](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807) retired old entries and preserved saved links. L15b was next in the approved order and is already merged in [#801](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/801). The rest of D1 stays in its existing order under Claude Code.
 
-| # | Piece | Brief | Builder | Waits on | Lane |
-|---|---|---|---|---|---|
-| D1a | Five tabs TODAY · FUEL · +LOG · TRAIN · YOU: food moves to FUEL, DATA and MORE fold into YOU with settings and backup at the bottom, every screen in two taps from its home tab; placement only | [GRAYSON-NAV-FIRST-001](GRAYSON-NAV-FIRST-001.md) (DESIGN-002 slice D's navigation part, pulled forward) | Codex ("Audit GRAYSON Launch 1.0 Status"), now, one PR per slice | L15a merged (#800); L15b waits on D1a's last slice | PROTECTED |
+Every new screen has a home in TODAY, FUEL, +LOG, TRAIN or YOU. Its brief names the tab and the path of at most two taps, as recorded in [NAV-002](../decisions/NAV-002.md).
 
 ## Launch 1.1, after 1.0 (Gavin, 2026-11-27)
 
