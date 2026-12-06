@@ -59,13 +59,12 @@ afterEach(async () => {
 
 const destinations = [
   ["WEEKLY CHECK-IN", "YOU // WEEKLY CHECK-IN"],
-  ["HISTORY", "YOU // RECORD HISTORY"],
+  ["RECORD HISTORY", "YOU // RECORD HISTORY"],
   ["REVIEW", "YOU // REVIEW"],
   ["SEARCH", "YOU // SEARCH"],
   ["DECISION JOURNAL", "YOU // DECISION JOURNAL"],
   ["MISSIONS & OBLIGATIONS", "YOU // MISSIONS & OBLIGATIONS"],
   ["WORK SCHEDULE", "YOU // WORK SCHEDULE"],
-  ["EXERCISE LIBRARY", "YOU // EXERCISE LIBRARY"],
   // GRAYSON-TRAIN-HOME-001: CUSTOM PROGRAMS became ROUTINES · WORKOUTS, which opens TRAIN (its own test below);
   // the shift checklists are SHIFT ROUTINES.
   ["SHIFT ROUTINES", "YOU // SHIFT ROUTINES"],
@@ -164,6 +163,24 @@ describe("MORE-OPERATOR-001", () => {
     await expect.poll(() => document.activeElement).toBe(back.element());
     expect(screen.getByRole("searchbox", { name: "Find a screen or action" }).elements()).toHaveLength(0);
     await userEvent.keyboard("{Enter}");
+    await expect.element(trigger).toBeVisible();
+    await expect.poll(() => document.activeElement).toBe(trigger.element());
+    expect(await db.events.toArray()).toEqual(before);
+    expect((await db.workoutSessions.get(session.id))?.status).toBe("ACTIVE");
+    expect(await db.performedSets.where("sessionId").equals(session.id).count()).toBe(1);
+  });
+
+  it("opens the exercise library in TRAIN from the keyboard and returns to its search result without writes", async () => {
+    const day = await startDay();
+    const session = await startWorkout(day.id, "A", "STANDARD");
+    await logSet(day.id, session.id, "machine-chest-press", 1, 100, 8);
+    const before = await db.events.toArray();
+    const screen = await render(<App />);
+    const trigger = await commandResult(screen, "EXERCISE LIBRARY");
+    trigger.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(screen.getByRole("region", { name: "Exercise library" })).toBeVisible();
+    window.history.back();
     await expect.element(trigger).toBeVisible();
     await expect.poll(() => document.activeElement).toBe(trigger.element());
     expect(await db.events.toArray()).toEqual(before);
