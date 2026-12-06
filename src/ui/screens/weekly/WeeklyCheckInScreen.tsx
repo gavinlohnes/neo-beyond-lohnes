@@ -73,7 +73,7 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, calendarRequest, on
 
   return (
     <div className="screen">
-      <h1 className="eyebrow">MORE // WEEKLY CHECK-IN</h1>
+      <h1 className="eyebrow">YOU // WEEKLY CHECK-IN</h1>
       <p className="meta" style={{ marginBottom: 16 }}>The last 7 days. Some sections, like LAST 28 DAYS, look further back.</p>
       {readError && <div><p role="alert">{readError} Weekly information is unavailable.</p><button type="button" className="btn-secondary" onClick={() => { setReadError(null); setReadKey((key) => key + 1); }}>RETRY WEEKLY</button></div>}
       {!summary ? (

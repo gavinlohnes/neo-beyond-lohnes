@@ -58,17 +58,16 @@ afterEach(async () => {
 });
 
 const destinations = [
-  ["WEEKLY CHECK-IN", "MORE // WEEKLY CHECK-IN"],
-  ["HISTORY", "MORE // HISTORY"],
-  ["REVIEW", "MORE // REVIEW"],
-  ["SEARCH", "MORE // SEARCH"],
-  ["DECISION JOURNAL", "MORE // DECISION JOURNAL"],
-  ["MISSIONS & OBLIGATIONS", "MORE // MISSIONS & OBLIGATIONS"],
-  ["WORK SCHEDULE", "MORE // WORK SCHEDULE"],
-  ["EXERCISE LIBRARY", "MORE // EXERCISE LIBRARY"],
+  ["WEEKLY CHECK-IN", "YOU // WEEKLY CHECK-IN"],
+  ["RECORD HISTORY", "YOU // RECORD HISTORY"],
+  ["REVIEW", "YOU // REVIEW"],
+  ["SEARCH", "YOU // SEARCH"],
+  ["DECISION JOURNAL", "YOU // DECISION JOURNAL"],
+  ["MISSIONS & OBLIGATIONS", "YOU // MISSIONS & OBLIGATIONS"],
+  ["WORK SCHEDULE", "YOU // WORK SCHEDULE"],
   // GRAYSON-TRAIN-HOME-001: CUSTOM PROGRAMS became ROUTINES · WORKOUTS, which opens TRAIN (its own test below);
   // the shift checklists are SHIFT ROUTINES.
-  ["SHIFT ROUTINES", "MORE // SHIFT ROUTINES"],
+  ["SHIFT ROUTINES", "YOU // SHIFT ROUTINES"],
 ] as const;
 
 describe("MORE-OPERATOR-001", () => {
@@ -171,6 +170,24 @@ describe("MORE-OPERATOR-001", () => {
     expect(await db.performedSets.where("sessionId").equals(session.id).count()).toBe(1);
   });
 
+  it("opens the exercise library in TRAIN from the keyboard and returns to its search result without writes", async () => {
+    const day = await startDay();
+    const session = await startWorkout(day.id, "A", "STANDARD");
+    await logSet(day.id, session.id, "machine-chest-press", 1, 100, 8);
+    const before = await db.events.toArray();
+    const screen = await render(<App />);
+    const trigger = await commandResult(screen, "EXERCISE LIBRARY");
+    trigger.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(screen.getByRole("region", { name: "Exercise library" })).toBeVisible();
+    window.history.back();
+    await expect.element(trigger).toBeVisible();
+    await expect.poll(() => document.activeElement).toBe(trigger.element());
+    expect(await db.events.toArray()).toEqual(before);
+    expect((await db.workoutSessions.get(session.id))?.status).toBe("ACTIVE");
+    expect(await db.performedSets.where("sessionId").equals(session.id).count()).toBe(1);
+  });
+
   it("GRAYSON-TRAIN-HOME-001: ROUTINES · WORKOUTS asks the shell for TRAIN's routines list, with no domain writes", async () => {
     const before = await db.events.toArray();
     const opened: unknown[] = [];
@@ -190,7 +207,7 @@ describe("MORE-OPERATOR-001", () => {
     await screen.getByText("Time capsule", { exact: true }).click();
     await screen.getByRole("button", { name: "WRITE ONE" }).click();
     await screen.getByRole("textbox", { name: "Note to future you" }).fill("Unsaved private draft");
-    const trigger = (await commandResult(screen, "HISTORY"));
+    const trigger = (await commandResult(screen, "RECORD HISTORY"));
     trigger.element().scrollIntoView();
     trigger.element().focus();
     const origin = window.scrollY;
@@ -322,7 +339,7 @@ describe("MORE-OPERATOR-001", () => {
     await startDay();
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
-    await (await commandResult(screen, "HISTORY")).click();
+    await (await commandResult(screen, "RECORD HISTORY")).click();
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "Search everything", exact: true }).click();

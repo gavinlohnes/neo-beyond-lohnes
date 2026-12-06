@@ -22,6 +22,7 @@ export type SystemDestination =
   | { kind: "workout" }
   /** GRAYSON-TRAIN-HOME-001: TRAIN's one routines list (A, B, C and his own). */
   | { kind: "routines" }
+  | { kind: "library" }
   | { kind: "capture" }
   | { kind: "stealth" }
   | { kind: "drive" }
@@ -48,13 +49,13 @@ export type Capability = {
 };
 
 export const SYSTEM_CAPABILITIES = [
-  { label: "WATER", description: "DATA · Add water to today", aliases: ["drink", "hydration"], group: "Log", destination: { kind: "body", focus: "water" }, browse: false },
-  { label: "MEAL", description: "DATA · Saved meals or manual entry", aliases: ["food", "nutrition", "protein", "eat"], group: "Log", destination: { kind: "body", focus: "meal" }, browse: false },
-  { hiddenFeature: "foodLookup", label: "FOOD LOOKUP", description: "DATA · Search the online USDA food database", aliases: ["usda", "food search", "lookup", "macros"], group: "Log", destination: { kind: "body", focus: "foodLookup" }, browse: false },
-  { label: "SLEEP", description: "DATA · Main sleep and naps", aliases: ["nap", "rest", "bed"], group: "Log", destination: { kind: "body", focus: "sleep" }, browse: false },
-  { label: "BODYWEIGHT", description: "DATA · Weight logging and trends", aliases: ["weigh in", "weigh-in", "weight", "scale"], group: "Log", destination: { kind: "body", focus: "weight" }, browse: false },
+  { label: "WATER", description: "FUEL · Add water to today", aliases: ["drink", "hydration"], group: "Log", destination: { kind: "body", focus: "water" }, browse: false },
+  { label: "MEAL", description: "FUEL · Saved meals or manual entry", aliases: ["food", "nutrition", "protein", "eat"], group: "Log", destination: { kind: "body", focus: "meal" }, browse: false },
+  { hiddenFeature: "foodLookup", label: "FOOD LOOKUP", description: "FUEL · Search the online USDA food database", aliases: ["usda", "food search", "lookup", "macros"], group: "Log", destination: { kind: "body", focus: "foodLookup" }, browse: false },
+  { label: "SLEEP", description: "+LOG · Main sleep and naps", aliases: ["nap", "rest", "bed"], group: "Log", destination: { kind: "body", focus: "sleep" }, browse: false },
+  { label: "BODYWEIGHT", description: "+LOG · Record bodyweight", aliases: ["weigh in", "weigh-in", "weight", "scale"], group: "Log", destination: { kind: "body", focus: "weight" }, browse: false },
   { label: "NOTE", description: "TODAY · Quick Capture", aliases: ["capture", "thought", "idea", "handoff"], group: "Log", destination: { kind: "capture" }, browse: false },
-  { label: "URGE", description: "DATA · Quit tracker entry", aliases: ["quit", "habit", "craving"], group: "Log", destination: { kind: "body", focus: "urge" }, browse: false },
+  { label: "URGE", description: "+LOG · Quit tracker entry", aliases: ["quit", "habit", "craving"], group: "Log", destination: { kind: "body", focus: "urge" }, browse: false },
   { label: "SYSTEMS", description: "Sleep, fuel, training, state and device readings", aliases: ["status", "system status", "readout", "readings", "suit", "connection", "offline"], group: "Systems", destination: { kind: "more", view: "SYSTEMS" } },
   { label: "ROTATION COMMAND", description: "Whole-rotation desktop briefing", aliases: ["batcomputer", "command center", "desktop", "rotation command"], group: "Review", destination: { kind: "more", view: "BATCOMPUTER" } },
   { label: "SNIPPETS", description: "Text expansions and reusable log-card sets", aliases: ["template", "espanso", "shortcut text", "log template"], group: "Settings", destination: { kind: "more", view: "SNIPPETS" } },
@@ -66,7 +67,7 @@ export const SYSTEM_CAPABILITIES = [
   { label: "PLAN TODAY", description: "Your chosen tasks and recorded deadlines", aliases: ["plan", "tasks", "today plan", "smart lists"], group: "Plan", destination: { kind: "more", view: "PLAN" } },
   { label: "TRAIN", description: "Workouts, your programme, recovery and records", aliases: ["training", "fitness", "recovery", "programme", "training programme", "my programme", "training program"], group: "Plan", destination: { kind: "workspace", tab: "TRAIN" }, browse: false },
   { label: "WORKOUT", description: "TRAIN · Start or resume a workout", aliases: ["exercise", "resume", "gym", "set", "lift"], group: "Plan", destination: { kind: "workout" } },
-  { label: "EXERCISE LIBRARY", description: "Browse and manage exercises (also LIBRARY on TRAIN)", aliases: ["library", "lift", "exercise"], group: "Plan", destination: { kind: "more", view: "EXERCISE_LIBRARY" } },
+  { label: "EXERCISE LIBRARY", description: "TRAIN · Browse and manage exercises", aliases: ["library", "lift", "exercise"], group: "Plan", destination: { kind: "library" } },
   // GRAYSON-TRAIN-HOME-001: was CUSTOM PROGRAMS; one name for workouts, and it opens TRAIN's routines list.
   { label: "ROUTINES · WORKOUTS", description: "Your workout routines: A, B, C and your own, in TRAIN", aliases: ["routine", "workout", "program", "template", "custom programs"], group: "Plan", destination: { kind: "routines" } },
   { label: "MISSIONS & OBLIGATIONS", description: "Commitments, projects and intent", aliases: ["mission", "obligation", "commitment", "goal"], group: "Plan", destination: { kind: "more", view: "INTENT" } },
@@ -84,12 +85,12 @@ export const SYSTEM_CAPABILITIES = [
   { label: "WORK RECORD", description: "Training hours, certifications, court and training dates", aliases: ["training hours", "certification", "court", "two-year mark", "work record"], group: "Plan", destination: { kind: "more", view: "WORK_RECORD" }, browse: false },
   { label: "WHAT BEYOND SHOULD REMEMBER", description: "Your prep and recovery preferences", aliases: ["memory", "preferences", "remember", "constraint"], group: "Settings", destination: { kind: "more", view: "MEMORY" } },
   { label: "IMPORT HEALTH DATA", description: "Preview Garmin data from the helper before saving", aliases: ["import", "health connect", "garmin"], group: "Review", destination: { kind: "more", view: "HEALTH_IMPORT" } },
-  { label: "DATA", description: "Nutrition, water, sleep and bodyweight", aliases: ["body", "daily record", "health"], group: "Review", destination: { kind: "workspace", tab: "BODY" }, browse: false },
+  { label: "YOU", description: "Health, personal records and settings", aliases: ["data", "body", "daily record", "health"], group: "Review", destination: { kind: "workspace", tab: "BODY" }, browse: false },
   { label: "SHOT LOG", description: "Shot history, side effects and dose records", aliases: ["dose", "side effects", "injection"], group: "Review", destination: { kind: "more", view: "SHOT_LOG" }, browse: false },
   { label: "SHOT LOG SETTINGS", description: "Turn on Shot log and manage reminders", aliases: ["shot alert", "dose settings"], group: "Settings", destination: { kind: "section", section: "SHOT_SETTINGS" }, browse: false },
   { label: "WEEKLY CHECK-IN", description: "Weekly interview, progress, observations and Mirror", aliases: ["week", "mirror", "progress", "week ahead", "plan my week", "planned"], group: "Review", destination: { kind: "more", view: "WEEKLY" } },
   { label: "REVIEW", description: "Weekly review, debrief, DELTA, patterns and evidence", aliases: ["review", "weekly review", "weekly debrief", "free review", "recommendation", "rating", "decision", "evidence"], group: "Review", destination: { kind: "more", view: "REVIEW" } },
-  { label: "HISTORY", description: "Every record, in order", aliases: ["timeline", "past"], group: "Review", destination: { kind: "more", view: "HISTORY" } },
+  { label: "RECORD HISTORY", description: "Every record, in order", aliases: ["history", "timeline", "past"], group: "Review", destination: { kind: "more", view: "HISTORY" } },
   { label: "DECISION JOURNAL", description: "Decisions, outcomes and lessons", aliases: ["journal", "decision"], group: "Review", destination: { kind: "more", view: "JOURNAL" } },
   { label: "DAILY NOTE", description: "Write about today, tag it, answer DELTA's question", aliases: ["note", "today note", "daily notes", "write", "reflect"], group: "Notes", destination: { kind: "more", view: "DAILY_NOTE" } },
   // REFLECT-001: the reflective views, found by name. Search-only, so MORE's browse list is unchanged.
@@ -146,6 +147,8 @@ export function findCapabilities(query: string) {
 
 /** GRAYSON-TRAIN-HOME-001: labels renamed after he may have pinned them; a saved pin still finds its entry. */
 export const RENAMED_CAPABILITY_LABELS: Readonly<Record<string, string>> = {
+  DATA: "YOU",
+  HISTORY: "RECORD HISTORY",
   "CUSTOM PROGRAMS": "ROUTINES · WORKOUTS",
   ROUTINES: "SHIFT ROUTINES",
 };

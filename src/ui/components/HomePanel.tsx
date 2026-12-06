@@ -94,7 +94,7 @@ export function HomePanel({ active }: { active: boolean }) {
       <h3 className="tool-label">WHAT BEYOND KNOWS ABOUT THE HOUSE</h3>
       {view.facts.length === 0 && <p className="meta">Nothing about the house yet.</p>}
       <ul>{view.facts.map((f) => <li key={f.id} className="understanding-words">{f.text}</li>)}</ul>
-      <p className="meta">Change or forget these in MORE → MEMORY. Mark a job done here or in MISSIONS & OBLIGATIONS; the next one is created from its due date.</p>
+      <p className="meta">Change or forget these in YOU → Life → Memory. Mark a job done here or in MISSIONS & OBLIGATIONS; the next one is created from its due date.</p>
       <button type="button" className="btn-secondary" onClick={() => askAlfred("Help me with the house. Use what I've told you about it and what's coming round, and tell me what you don't know.")}>ASK ALFRED</button>
     </>}
     <h3 className="tool-label">ADD SOMETHING</h3>

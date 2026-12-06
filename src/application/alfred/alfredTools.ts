@@ -680,7 +680,7 @@ export const REGISTRY: Registry = {
     tool: { description: "Propose no longer keeping an unconverted ALFRED_MEMORY legacy entry (it is stopped, restorable, never deleted). For PERSONAL_FACT use memory_retire, which retains history.",
       input_schema: obj(["memory_id", "text", "source"], { source: { type: "string", enum: ["ALFRED_MEMORY"] }, memory_id: s("id from WHAT HE ASKED YOU TO REMEMBER"), text: s("the fact") }) },
     parse: (i) => { const id = str(i.memory_id), t = str(i.text); return id && t && (i.source === undefined || i.source === "ALFRED_MEMORY") ? { kind: "forget", source: "ALFRED_MEMORY", memory_id: id, text: t } : null; },
-    describe: (p) => `Don't keep: ${p.text} · Restorable from Stopped in MORE · Memory.`,
+    describe: (p) => `Don't keep: ${p.text} · Restorable from Stopped in YOU → Life → Memory.`,
     // C6.7: nothing old is deleted any more; "forget" stops the entry (convert + stop), undoable.
     confirm: async (p) => {
       const source = (await getMemories()).find((m) => m.reference?.source === "ALFRED_MEMORY" && m.id === p.memory_id);

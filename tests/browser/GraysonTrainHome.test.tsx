@@ -119,7 +119,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     await createRoutine({ title: "Wind down", moment: "AFTER_SHIFT", steps: ["Stretch"] });
     const before = await db.events.count();
     const screen = await render(<MoreScreen initialView="ROUTINES" />);
-    await expect.element(screen.getByRole("heading", { name: "MORE // SHIFT ROUTINES" })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "YOU // SHIFT ROUTINES" })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "YOUR SHIFT ROUTINES" })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "Pre-shift" })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "Wind down" })).toBeVisible();

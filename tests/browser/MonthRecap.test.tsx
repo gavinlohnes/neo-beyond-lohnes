@@ -61,7 +61,7 @@ it("WEEKLY-CLOSE-001: the last card offers one thing to carry into next month, s
   await screen.getByRole("button", { name: "ADD AS A PLAN ITEM" }).click();
   expect(await db.obligations.count()).toBe(0);
   await screen.getByRole("group", { name: "Preview" }).getByRole("button", { name: "CONFIRM" }).click();
-  await expect.element(screen.getByText("Added plan item: Earlier bedtimes on days off. It has no day yet; find it in MORE → PLAN TODAY, under No date.")).toBeVisible();
+  await expect.element(screen.getByText("Added plan item: Earlier bedtimes on days off. It has no day yet; find it in YOU → Plan → No date.")).toBeVisible();
   const [item] = await db.obligations.toArray();
   expect([item!.title, item!.description, item!.plannedAt]).toEqual(["Earlier bedtimes on days off", "From your month recap.", undefined]);
   await expect.element(screen.getByRole("button", { name: "ADD AS A PLAN ITEM" })).toBeDisabled();

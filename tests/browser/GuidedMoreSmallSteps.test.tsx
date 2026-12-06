@@ -268,7 +268,7 @@ describe("Guided MORE + Low-Energy TODAY", () => {
     expect(await db.events.toArray()).toEqual(before);
     await screen.getByRole("button", { name: "BACK TO MORE" }).click();
     // FIELD-AUTHORITY-001: the destination glossary left; the job rows name where things live.
-    await expect.element(await commandResult(screen, "HISTORY")).toBeVisible();
+    await expect.element(await commandResult(screen, "RECORD HISTORY")).toBeVisible();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     expect((await axe.run(screen.container)).violations).toEqual([]);
   });
@@ -284,7 +284,7 @@ describe("Guided MORE + Low-Energy TODAY", () => {
     await openCommandPanel(screen, "settings"); // FIELD-AUTHORITY-001: the guide lives under Settings.
     await screen.getByText("A place to start", { exact: true }).first().click();
     await expect.element(screen.getByText("9 decisions await review.")).toBeVisible();
-    await (await commandResult(screen, "HISTORY")).click();
+    await (await commandResult(screen, "RECORD HISTORY")).click();
     await screen.getByRole("button", { name: "BACK TO MORE" }).click();
     await expect.element(screen.getByText("Reading context…", { exact: false })).toBeVisible();
     expect(screen.getByText("9 decisions await review.").elements()).toHaveLength(0);

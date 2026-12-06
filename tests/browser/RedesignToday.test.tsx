@@ -205,7 +205,7 @@ it('keeps short-sleep System Status separate from all-clear Engine guidance over
   await expect.element(screen.getByRole('button', { name: 'GOT IT', exact: true })).toBeVisible();
   const status = screen.getByRole('button', { name: /STATUS · RED · 3h sleep/ }); await expect.element(status).toBeVisible();
   const before = await db.events.toArray(); await status.click();
-  await expect.element(screen.getByRole('heading', { name: 'MORE // SYSTEMS', exact: true })).toBeVisible();
+  await expect.element(screen.getByRole('heading', { name: 'YOU // SYSTEMS', exact: true })).toBeVisible();
   expect(await db.events.toArray()).toEqual(before);
 });
 

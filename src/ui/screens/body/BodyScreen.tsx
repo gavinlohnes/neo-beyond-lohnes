@@ -326,7 +326,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
   const [progressOpen, setProgressOpen] = useState(false);
   const progressHeading = useRef<HTMLHeadingElement>(null);
   const focusProgress = useRef(false);
-  // WHOLE-PICTURE-IN-DATA: the picture opens inside DATA, so BACK TO DATA returns where you were.
+  // WHOLE-PICTURE-IN-DATA: the picture opens inside DATA, so BACK TO YOU returns where you were.
   const [pictureOpen, setPictureOpen] = useState(false), [pictureVisited, setPictureVisited] = useState(false);
   function openPicture() { rememberOrigin(); setPictureVisited(true); setPictureOpen(true); requestAnimationFrame(() => { window.scrollTo(0, 0); document.getElementById("data-picture-back")?.focus({ preventScroll: true }); }); }
   const [progressReturnFocus, setProgressReturnFocus] = useState(0);
@@ -2660,7 +2660,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
       ...(([["photos", "Photos"], ["measurements", "Measurements"]] as const).map(([view, label]) => ({ label, onOpen: () => openComposition(view) }))),
       { label: "Whole picture", onOpen: openPicture },
       { label: "Your rotation", onOpen: openRotation },
-      { label: "History", onOpen: openHealthDays },
+      { label: "Health history", onOpen: openHealthDays },
     ]} /></div>
     {!progressOpen && !pictureOpen && <details className="field-disclosure">
       <summary className="disclosure-row">Health metrics</summary>
@@ -2699,16 +2699,16 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
         {!healthDay && readingsReady && day && <DailyHealthRecord water={entries} sleep={sleepEntries} weight={bodyweightEntries} protein={proteinEntries} meals={mealEntries} disabled={busy} onInspect={(record) => onEditRecord?.(record, day.id)} />}
         {/* GRAYSON-MISSION-REVIEW-001 slice A: "Not fully logged" under the day's food. */}
         {!healthDay && readingsReady && day && <NotFullyLoggedRow dayId={day.id} disabled={busy} />}
-        <HealthHistory open={healthHistoryOpen} onOpenChange={setHealthHistoryOpen} active={visible && !progressOpen} daysRequest={healthDaysRequest}
+        <HealthHistory open={healthHistoryOpen} onOpenChange={setHealthHistoryOpen} active={visible && !progressOpen} daysRequest={healthDaysRequest} summary="Browse recorded health days and Garmin"
           days={{ onAddMeal: onAddMealToDay, onRecordsChanged: refresh, selected: healthDay, disabled: busy, refreshKey: dataRevision, onHistory: onHealthHistory, onSelect: setHealthDay, onExplore: showProgress, onInspect: (selection) => openSources(selection, true) }} />
       </section>
     </> }} /></div>
     <div hidden={!pictureOpen}>
-      <button id="data-picture-back" type="button" className="btn-secondary" onClick={() => { setPictureOpen(false); restoreOrigin(); }}>BACK TO DATA</button>
+      <button id="data-picture-back" type="button" className="btn-secondary" onClick={() => { setPictureOpen(false); restoreOrigin(); }}>BACK TO YOU</button>
       {pictureVisited && <WholePicture active={visible && pictureOpen} onOpenHistory={onHealthHistory ? (dayId) => onHealthHistory({ dayId }) : undefined} />}
     </div>
     <div hidden={!progressOpen}>
-      <button type="button" className="btn-secondary" onClick={() => { setProgressOpen(false); setSourceSelection(null); if (returnLabel === "BACK TO FUEL") onReturnToToday?.(); else restoreOrigin(); }}>{returnLabel === "BACK TO FUEL" ? returnLabel : "BACK TO DATA"}</button>
+      <button type="button" className="btn-secondary" onClick={() => { setProgressOpen(false); setSourceSelection(null); if (returnLabel === "BACK TO FUEL") onReturnToToday?.(); else restoreOrigin(); }}>{returnLabel === "BACK TO FUEL" ? returnLabel : "BACK TO YOU"}</button>
       <section hidden={sourceSelection !== null}><h2 ref={progressHeading} id="health-progress-heading" tabIndex={-1}>PROGRESS</h2>{progressVisited && <BodyProgress weighIns={<>{weighInNotice}{weighIns}</>} active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} compositionRequest={compositionRequest} returnFocusRequest={progressReturnFocus} onSources={(selection) => openSources(selection)} />}</section>
       {sourceSelection && <HealthSources selection={sourceSelection} revision={dataRevision} active={visible && progressOpen} activeDayId={day?.id} returnLabel={sourceOrigin.current?.daily ? "BACK TO DAY" : "BACK TO TREND"} allowHistoricalCorrection onCorrect={(record, sourceDayId) => onEditRecord?.(record, sourceDayId ?? day!.id)} onHistory={onHealthHistory} onClose={closeSources} />}
     </div>
@@ -2850,7 +2850,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
         protein={proteinEntries} meals={mealEntries} disabled={busy || foodSearchBusy} onInspect={inspectRecord} />}
       <FieldDisclosure summary={`${otherToolsOpen ? "HIDE" : "SHOW"} OTHER DATA TOOLS`} open={otherToolsOpen} onToggle={setOtherToolsOpen}>
         <QuitTracker initiallyOpen={focus === "urge"} openRequest={focus === "urge" ? focusRequest : 0} />
-        <p className="meta">Nutrition targets are editable in MORE → Targets.</p>
+        <p className="meta">Nutrition targets are editable in YOU → Settings → Targets.</p>
       </FieldDisclosure>
       </div>
 

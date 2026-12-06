@@ -121,7 +121,7 @@ describe("MoreScreen (real browser) — MENU / SYSTEM surface", () => {
 
     await expect.element((await commandResult(screen, "MISSIONS & OBLIGATIONS"))).toBeVisible();
     await expect.element((await commandResult(screen, "WORK SCHEDULE"))).toBeVisible();
-    await expect.element((await commandResult(screen, "HISTORY"))).toBeVisible();
+    await expect.element((await commandResult(screen, "RECORD HISTORY"))).toBeVisible();
     await expect.element((await commandResult(screen, "REVIEW"))).toBeVisible();
     await expect.element((await commandResult(screen, "SEARCH"))).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "EXPORT BACKUP" })).toBeVisible();
@@ -142,7 +142,7 @@ describe("MoreScreen (real browser) — MENU / SYSTEM surface", () => {
 
   it("REDESIGN-001: planning and record rows keep full readable labels and 44px targets", async () => {
     const screen = await render(<MoreScreen />);
-    for (const label of ["MISSIONS & OBLIGATIONS", "WORK SCHEDULE", "HISTORY", "SEARCH"]) {
+    for (const label of ["MISSIONS & OBLIGATIONS", "WORK SCHEDULE", "RECORD HISTORY", "SEARCH"]) {
       const row = await commandResult(screen, label);
       expect(row.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
       expect(row.element().textContent).toContain(label);
@@ -521,7 +521,7 @@ describe("MoreScreen (real browser) — nested navigation", () => {
     await openCommandPanel(screen, "settings");
     await (await commandResult(screen, "MISSIONS & OBLIGATIONS")).click();
 
-    await expect.element(screen.getByText("MORE // MISSIONS & OBLIGATIONS", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // MISSIONS & OBLIGATIONS", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "Missions · durable direction" })).toBeVisible();
 
     await screen.getByRole("button", { name: "BACK TO MORE" }).click();
@@ -534,7 +534,7 @@ describe("MoreScreen (real browser) — nested navigation", () => {
     await openCommandPanel(screen, "settings");
     await (await commandResult(screen, "WORK SCHEDULE")).click();
 
-    await expect.element(screen.getByText("MORE // WORK SCHEDULE", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // WORK SCHEDULE", { exact: true })).toBeVisible();
     await expect.element(screen.getByText(/working days/i).first()).toBeVisible();
 
     await screen.getByRole("button", { name: "BACK TO MORE" }).click();
@@ -545,9 +545,9 @@ describe("MoreScreen (real browser) — nested navigation", () => {
     const screen = await render(<MoreScreen />);
     await openCommandPanel(screen, "backup");
     await openCommandPanel(screen, "settings");
-    await (await commandResult(screen, "HISTORY")).click();
+    await (await commandResult(screen, "RECORD HISTORY")).click();
 
-    await expect.element(screen.getByText("MORE // HISTORY", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // RECORD HISTORY", { exact: true })).toBeVisible();
 
     await screen.getByRole("button", { name: "BACK TO MORE" }).click();
     await expect.element(await commandResult(screen, "REVIEW")).toBeVisible();
@@ -559,7 +559,7 @@ describe("MoreScreen (real browser) — nested navigation", () => {
     await openCommandPanel(screen, "settings");
     await (await commandResult(screen, "REVIEW")).click();
 
-    await expect.element(screen.getByText("MORE // REVIEW", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // REVIEW", { exact: true })).toBeVisible();
 
     await screen.getByRole("button", { name: "BACK TO MORE" }).click();
     await expect.element(await commandResult(screen, "REVIEW")).toBeVisible();
@@ -571,7 +571,7 @@ describe("MoreScreen (real browser) — nested navigation", () => {
     await openCommandPanel(screen, "settings");
     await (await commandResult(screen, "SEARCH")).click();
 
-    await expect.element(screen.getByText("MORE // SEARCH", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // SEARCH", { exact: true })).toBeVisible();
 
     await screen.getByRole("button", { name: "BACK TO MORE" }).click();
     await expect.element(await commandResult(screen, "REVIEW")).toBeVisible();
@@ -589,7 +589,7 @@ describe("MoreScreen (real browser) — search-to-navigate", () => {
     await screen.getByRole("textbox", { name: "Search everything" }).fill("deck");
     await screen.getByRole("button", { name: "Open MISSION: Rebuild the deck" }).click();
 
-    await expect.element(screen.getByText("MORE // MISSIONS & OBLIGATIONS", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // MISSIONS & OBLIGATIONS", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "Rebuild the deck", exact: true })).toBeVisible();
     // The LIST view's own section headings are gone — this is the detail view, not a scroll target.
     expect(screen.getByRole("heading", { name: "Missions · durable direction" }).elements()).toHaveLength(0);
@@ -610,7 +610,7 @@ describe("MoreScreen (real browser) — search-to-navigate", () => {
     await screen.getByRole("textbox", { name: "Search everything" }).fill("electrician");
     await screen.getByRole("button", { name: "Open OBLIGATION: Call the electrician" }).click();
 
-    await expect.element(screen.getByText("MORE // MISSIONS & OBLIGATIONS", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // MISSIONS & OBLIGATIONS", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "Call the electrician", exact: true })).toBeVisible();
     await expect.element(screen.getByText("OBLIGATION", { exact: true })).toBeVisible();
   });
@@ -626,7 +626,7 @@ describe("MoreScreen (real browser) — search-to-navigate", () => {
 
     expect(onOpenCapture).toHaveBeenCalledTimes(1);
     // MoreScreen itself has no TODAY surface to render — the tab switch is the caller's job (see App.tsx).
-    await expect.element(screen.getByText("MORE // SEARCH", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // SEARCH", { exact: true })).toBeVisible();
   });
 
   it("a search-driven focus never silently reopens on an ordinary visit to MISSIONS & OBLIGATIONS from the menu", async () => {

@@ -221,7 +221,7 @@ export function WorkRecordScreen({ active = true, focusId = null, onOpenSchedule
       {!settingsDraft ? <>
         <p className="meta">Yearly goal: {settings.goalHours === null ? "not set" : `${settings.goalHours} hours`} · Year starts in {MONTH_NAMES[settings.yearStartMonth - 1]}</p>
         <p className="meta">Remind me before: {(Object.keys(REMIND_LABEL) as RemindKind[]).map((k) => `${REMIND_LABEL[k]} ${settings.remindDays[k]} days`).join(" · ")}</p>
-        <p className="meta">Whether "Work record due" shows on TODAY, and where, is in MORE → Settings → TODAY.</p>
+        <p className="meta">Whether "Work record due" shows on TODAY, and where, is in YOU → Settings → TODAY.</p>
         <div className="work-record__actions"><button type="button" className="btn-secondary" onClick={() => setSettingsDraft(draftOf(settings))}>CHANGE SETTINGS</button></div>
       </> : <div className="work-record__form" role="group" aria-label="Work record settings">
         <label className="work-record__field">Yearly training-hours goal (blank for none)

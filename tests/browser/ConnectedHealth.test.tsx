@@ -54,7 +54,7 @@ for (const width of [320, 360, 412]) it(`selects an overnight health day and its
   const head = (await getHydrationEntries(prior.id))[0]!.headEventId;
   await expect.poll(() => document.activeElement?.id).toBe(`history-event-${head}`);
   expect((await axe.run(document.body)).violations).toEqual([]);
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "Water · 12 oz", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "BACK TO DAY", exact: true }).click();
   await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Source of Water · 12 oz");
@@ -90,8 +90,8 @@ it("retains range, exact same-time weight selection and source focus through the
   expect(document.querySelector("[data-source-root]")?.getAttribute("data-source-root")).toBe(first);
   await screen.getByRole("button", { name: "FULL HISTORY", exact: true }).click();
   await expect.poll(() => document.activeElement?.id).toBe(`history-event-${correction.id}`);
-  await expect.element(screen.getByRole("button", { name: "BACK TO DATA", exact: true })).toBeVisible();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "Bodyweight · 179 lbs", exact: true })).toBeVisible();
   await expect.poll(() => document.activeElement?.textContent).toBe("FULL HISTORY");
   await screen.getByRole("button", { name: "BACK TO TREND", exact: true }).click();
@@ -114,7 +114,7 @@ it("keeps an unfinished sleep form through trend, sources and History, and uses 
   await screen.getByRole("button", { name: "water history", exact: true }).click();
   await screen.getByRole("button", { name: "VIEW RECORDS", exact: true }).click();
   await screen.getByRole("button", { name: "FULL HISTORY", exact: true }).click();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   const beforeInspect = await db.events.toArray();
   const vibrate = vi.spyOn(navigator, "vibrate").mockReturnValue(true);
   await screen.getByRole("button", { name: "CORRECT / DELETE", exact: true }).click();
@@ -209,12 +209,12 @@ it("reopens the current correction in retained History and does not steal focus 
   await screen.getByRole("button", { name: "water history", exact: true }).click();
   await screen.getByRole("button", { name: "VIEW RECORDS", exact: true }).click();
   await screen.getByRole("button", { name: "FULL HISTORY", exact: true }).click();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await screen.getByRole("button", { name: "CORRECT / DELETE", exact: true }).click();
   await screen.getByRole("spinbutton", { name: "Corrected amount (oz)", exact: true }).fill("12");
   await screen.getByRole("button", { name: "SAVE", exact: true }).click();
   await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await screen.getByRole("button", { name: "water history", exact: true }).click();
   await screen.getByRole("button", { name: "VIEW RECORDS", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "Water · 12 oz", exact: true })).toBeVisible();
@@ -227,7 +227,7 @@ it("reopens the current correction in retained History and does not steal focus 
   toggle.click(); toggle.focus();
   await expect.poll(() => document.activeElement).toBe(toggle);
   document.getElementById(`history-day-${day.id}`)!.querySelector<HTMLButtonElement>("button")!.click();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await screen.getByRole("button", { name: "FULL HISTORY", exact: true }).click();
   await expect.poll(() => document.activeElement?.id).toBe(`history-event-${head}`);
 });

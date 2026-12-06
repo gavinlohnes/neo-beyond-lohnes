@@ -33,7 +33,7 @@ it.each([320, 390])("is honest on a fresh install and hands depth to Personal Un
   expect((await axe.run(document.querySelector(".cave")!)).violations).toEqual([]);
 
   await cave.getByRole("button", { name: "OPEN PERSONAL UNDERSTANDING", exact: true }).click();
-  await expect.element(screen.getByRole("heading", { name: "MORE // REVIEW", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("heading", { name: "YOU // REVIEW", exact: true })).toBeVisible();
   await expect.element(screen.getByText("PERSONAL UNDERSTANDING", { exact: true })).toBeVisible();
   expect(await db.events.toArray()).toEqual(before);
 });

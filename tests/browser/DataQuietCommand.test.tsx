@@ -15,7 +15,7 @@ async function openData() {
   await logBodyweight(day.id, 205); await logWater(day.id, 32);
   const screen = await render(<App />); await todaySettled();
   await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
-  await expect.element(screen.getByRole("navigation", { name: "DATA shortcuts" })).toBeVisible();
+  await expect.element(screen.getByRole("navigation", { name: "YOU shortcuts" })).toBeVisible();
   return screen;
 }
 
@@ -26,8 +26,8 @@ describe("C9.2 DATA home", () => {
     const views = screen.getByRole("region", { name: "VIEWS" });
     await expect.element(views).toBeVisible();
     const labels = [...views.element().querySelectorAll("nav button")].map((b) => b.textContent);
-    expect(labels).toEqual(["Shot log", "Weekly check-in", "Life", "Weight", "Health progress", ...labels.filter((label) => label === "Training records"), "Photos", "Measurements", "Whole picture", "Your rotation", "History"]);
-    for (const l of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "History"]) expect(labels).toContain(l);
+    expect(labels).toEqual(["Shot log", "Weekly check-in", "Life", "Weight", "Health progress", ...labels.filter((label) => label === "Training records"), "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]);
+    for (const l of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) expect(labels).toContain(l);
     for (const b of views.element().querySelectorAll("nav button")) expect((b as HTMLElement).getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     const history = document.querySelector('section[aria-label="History"]')!;
     expect(history.classList.contains("bf-panel")).toBe(true);

@@ -29,7 +29,7 @@ for(const width of [320,360,390,412])it(`puts numbers, progress and history firs
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   const before=await db.events.toArray();
   await screen.getByRole('button',{name:'water history',exact:true}).click();
-  await expect.element(screen.getByRole('button',{name:'BACK TO DATA',exact:true})).toBeVisible();
+  await expect.element(screen.getByRole('button',{name:'BACK TO YOU',exact:true})).toBeVisible();
   expect(await db.events.toArray()).toEqual(before);
 });
 it('opens the canonical current-day correction sheet after one tap, preserving original provenance',async()=>{
@@ -53,7 +53,7 @@ it('keeps a measurement draft when returning to the BODY overview',async()=>{
   const inputs=[...document.querySelectorAll<HTMLInputElement>('#progress-measurements input')];
   await expect.poll(()=>document.querySelector('#progress-measurements')?.getClientRects().length).toBeGreaterThan(0);
   const field=screen.getByRole('spinbutton',{name:/inches/i});await field.fill('36.5');
-  await screen.getByRole('button',{name:'BACK TO DATA',exact:true}).click();
+  await screen.getByRole('button',{name:'BACK TO YOU',exact:true}).click();
   await screen.getByRole('button',{name:/^measurements$/i}).click();
   await expect.element(field).toHaveValue(36.5);
   expect(inputs.length).toBeGreaterThan(0);

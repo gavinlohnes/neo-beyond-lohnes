@@ -131,7 +131,7 @@ export function HistoryScreen({ focusDayId = null, focusEventId = null, active =
       {/* FIELD ALPHA Phase 4: identity zone quieted, same principle as
           TODAY/TRAIN/BODY/MORE — HISTORY is evidence, not a destination
           that needs its own big display title. */}
-      <h1 className="eyebrow">MORE // HISTORY</h1>
+      <h1 className="eyebrow">YOU // RECORD HISTORY</h1>
       <p className="card-body" style={{ marginBottom: 16 }}>
         Every day and every event, exactly as it happened. A check-in can be fixed and a removed entry put back; the original stays here.
       </p>

@@ -246,7 +246,7 @@ const openWorkouts = async () => {
   const screen = await render(<App />); await todaySettled(); // #624 rule (CI flake on #638: tapped WEIGHT before TODAY settled)
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   // DATA's progress (where BODY already shows finished workouts over time) opens from DATA's Weight shortcut.
-  await screen.getByRole("navigation", { name: "DATA shortcuts", exact: true }).getByRole("button", { name: "Weight", exact: true }).click();
+  await screen.getByRole("navigation", { name: "YOU shortcuts", exact: true }).getByRole("button", { name: "Weight", exact: true }).click();
   await screen.getByRole("button", { name: "WORKOUTS OVER TIME", exact: true }).click();
   await expect.element(sheet("WORKOUTS")).toBeVisible();
   return screen;

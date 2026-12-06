@@ -235,8 +235,8 @@ describe("Production Command Console", () => {
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     }
     await searchCommand(screen, "history");
-    await screen.getByRole("button", { name: /^HISTORY Every record/ }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE // HISTORY" })).toBeVisible();
+    await screen.getByRole("button", { name: /^RECORD HISTORY Every record/ }).click();
+    await expect.element(screen.getByRole("heading", { name: "YOU // RECORD HISTORY" })).toBeVisible();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await screen.getByRole("button", { name: "RESUME WORKOUT" }).click();
     expect((await getActiveWorkoutSession())?.id).toBe(workout.id);

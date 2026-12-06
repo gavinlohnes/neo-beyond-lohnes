@@ -1,4 +1,10 @@
-# Current state — after #699 (2026-11-24)
+# Current checkpoint · GRAYSON navigation
+
+- **Objective:** D1a slice (c), navigation cleanup on `codex/grayson-nav-slice-c`, based on master `0f3f428`. Codex is the builder. See the [approved map](GRAYSON-NAV-MAP-001.md).
+- **Merged:** #804 approved the map, #805 installed the five tabs and YOU shell, and #806 added the missing routes.
+- **Merge gate:** Protected. Gavin merges after green CI and an independent review on the exact head. After that merge, record the final D1a status in the build order and hand navigation back to Claude. L15b already shipped in #801.
+
+## Earlier checkpoint · after #699 (2026-11-24)
 
 - **Master** includes, among much else:
   - Delta's learning lifecycle and weekly "What I think I'm learning" (C6.1 + C6.2, #639);

@@ -28,7 +28,7 @@ export function forecastLine(day: ForecastDay): string {
 }
 
 export function WeekEnergyForecastSummary({ forecast }: { forecast: WeekEnergyForecast }) {
-  if (!forecast.scheduled) return <p className="meta" data-energy-forecast>Energy forecast: save your work schedule in MORE → WORK SCHEDULE to see one.</p>;
+  if (!forecast.scheduled) return <p className="meta" data-energy-forecast>Energy forecast: save your work schedule in YOU → Plan → Work schedule to see one.</p>;
   const { lowest, best, sleepOwed } = forecast;
   return (
     <section data-energy-forecast aria-labelledby="energy-forecast-heading" style={{ margin: "0 0 10px" }}>

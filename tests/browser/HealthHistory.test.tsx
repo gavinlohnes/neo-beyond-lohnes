@@ -28,7 +28,7 @@ describe("UX-COHESION-001 — HEALTH HISTORY", () => {
     await page.viewport(width, 844);
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
-    const history = screen.getByText("Health history", { exact: true });
+    const history = screen.getByText("Browse recorded health days and Garmin", { exact: true });
     await expect.element(history).toBeVisible();
     expect(history.element().closest("details")!.querySelectorAll("article[aria-label]").length).toBe(0); // closed: the archive adds nothing
     await history.click();
@@ -51,11 +51,11 @@ describe("UX-COHESION-001 — HEALTH HISTORY", () => {
     await page.viewport(390, 844);
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
-    await screen.getByText("Health history", { exact: true }).click();
+    await screen.getByText("Browse recorded health days and Garmin", { exact: true }).click();
     const yesterday = screen.getByRole("group", { name: "Seven lived days" }).getByRole("button").nth(5);
     await yesterday.click();
     await expect.element(screen.getByRole("region", { name: "Selected health day" })).toBeVisible();
-    await screen.getByText("Health history", { exact: true }).click();
+    await screen.getByText("Browse recorded health days and Garmin", { exact: true }).click();
     await expect.poll(() => screen.getByRole("region", { name: "Selected health day" }).elements().length).toBe(0);
   });
 
@@ -63,7 +63,7 @@ describe("UX-COHESION-001 — HEALTH HISTORY", () => {
     await page.viewport(390, 844);
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
-    await screen.getByText("Health history", { exact: true }).click();
+    await screen.getByText("Browse recorded health days and Garmin", { exact: true }).click();
     await screen.getByRole("group", { name: "Seven lived days" }).getByRole("button").nth(5).click();
     await expect.element(screen.getByRole("region", { name: "Selected health day" })).toBeVisible();
     await screen.getByRole("button", { name: "GARMIN", exact: true }).click();

@@ -56,7 +56,7 @@ export function WeekPlan({ onChanged, onClose }: { onChanged: () => Promise<void
 
   return <section className="card week-plan" aria-labelledby={`${id}-title`} data-week-plan>
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Your week</h3>
-    {view && !view.scheduleSaved && <p className="meta">Save your work schedule (MORE · Work Schedule) to see Week A and Week B. Until then this is a plain Monday to Sunday week.</p>}
+    {view && !view.scheduleSaved && <p className="meta">Save your work schedule (YOU → Plan → Work schedule) to see Week A and Week B. Until then this is a plain Monday to Sunday week.</p>}
     {view?.draft && <div className="week-plan__draft" role="group" aria-label="Your week from what you have now">
       <p className="card-body">{view.draft.from}</p>
       <p className="card-body">Today stays {trainRoutineName(view.weeks.flatMap((w) => w.days).find((d) => d.today)?.name ?? "as it is")}. Your week starts tomorrow.</p>

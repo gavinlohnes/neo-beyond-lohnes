@@ -95,7 +95,6 @@ const COMMAND_GROUP_SUMMARY: Record<(typeof CAPABILITY_GROUPS)[number], { eyebro
  * worker caches every built .js, so these open offline too.
  */
 const JournalScreen = lazy(() => import("./JournalScreen").then((m) => ({ default: m.JournalScreen })));
-const ExerciseLibraryScreen = lazy(() => import("./ExerciseLibraryScreen").then((m) => ({ default: m.ExerciseLibraryScreen })));
 const HistoryScreen = lazy(() => import("../history/HistoryScreen").then((m) => ({ default: m.HistoryScreen })));
 const Opening = ({ children }: { children: ReactNode }) => <Suspense fallback={<p role="status" className="meta">Opening…</p>}>{children}</Suspense>;
 
@@ -137,7 +136,7 @@ const CapabilityRow = memo(function CapabilityRow({ entry, allowFavorite, favori
 });
 
 function capabilityIcon(entry: SystemCapability): IconName {
-  if (entry.label === "HISTORY") return "history";
+  if (entry.label === "RECORD HISTORY") return "history";
   if (entry.label === "SEARCH RECORDS") return "search";
   if (entry.label === "EXERCISE LIBRARY") return "exerciseLibrary";
   if (entry.label === "ROUTINES · WORKOUTS") return "customPrograms";
@@ -145,18 +144,8 @@ function capabilityIcon(entry: SystemCapability): IconName {
   if (entry.label === "WORK SCHEDULE" || entry.label.includes("CALENDAR")) return "schedule";
   if (entry.label.includes("BACKUP")) return "backup";
   if (entry.label === "WORKOUT" || entry.label === "TRAIN") return "train";
-  if (["DATA", "SLEEP", "MEAL", "WATER", "BODYWEIGHT", "IMPORT HEALTH DATA"].includes(entry.label)) return "body";
+  if (["YOU", "SLEEP", "MEAL", "WATER", "BODYWEIGHT", "IMPORT HEALTH DATA"].includes(entry.label)) return "body";
   return GROUP_ICONS[entry.group];
-}
-
-/** GRAYSON-TRAIN-HOME-001: opens TRAIN's routines list at once; the button stays if TRAIN can't be opened just now. */
-function RoutinesRedirect({ onOpen }: { onOpen: () => boolean }) {
-  const opened = useRef(false);
-  useEffect(() => { if (!opened.current) opened.current = onOpen(); }, [onOpen]);
-  return <section className="intent-field">
-    <p className="card-body">Your workout routines (A, B, C and your own) live in TRAIN · ROUTINES, with edit and archive.</p>
-    <button type="button" className="btn-secondary" onClick={() => { opened.current = onOpen(); }}>OPEN ROUTINES IN TRAIN</button>
-  </section>;
 }
 
 function resolveMoreLabels(labels: string[]): SystemCapability[] {
@@ -175,7 +164,7 @@ function resolveMoreLabels(labels: string[]): SystemCapability[] {
 const DATA_SCHEMA = db.verno;
 
 const REFLECT_BACK = { DAILY_NOTE: "BACK TO DAILY NOTE", WEEKLY: "BACK TO WEEKLY CHECK-IN", REVIEW: "BACK TO REVIEW" } as const;
-export type MoreView = "YEAR_REVIEW" | "SHOT_LOG" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "EXERCISE_LIBRARY" | "CUSTOM_TEMPLATES" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
+export type MoreView = "YEAR_REVIEW" | "SHOT_LOG" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
 
 import type { HealthHistoryDestination } from "../../../application/healthRecordQueries";
 import type { WholePictureDestination } from "../review/WholePicture";
@@ -184,7 +173,7 @@ import { SnippetsScreen } from "./SnippetsScreen";
 import { AutomationsScreen } from "./AutomationsScreen";
 
 export function MoreScreen({
-  inYou = false, onOpenLibrary, onOpenShiftBrief, sectionRequest = null,
+  inYou = false, onOpenShiftBrief, sectionRequest = null,
   onViewChange,
   onOpenCapture,
   captureRequest = 0,
@@ -207,7 +196,6 @@ export function MoreScreen({
   sectionRequest?: CommandSection | null;
   inYou?: boolean;
   onOpenShiftBrief?: () => void;
-  onOpenLibrary?: () => boolean;
   onViewChange?: (view: MoreView) => void;
   /** COMMAND-CENTER-001: search results outside COMMAND (BODY, TRAIN, TODAY) go through the shell. */
   onOpenDestination?: (destination: Exclude<SystemDestination, { kind: "more" } | { kind: "section" }> | { kind: "tools" }, fromDirectory?: boolean) => boolean;
@@ -675,10 +663,6 @@ export function MoreScreen({
     if (destination.kind === "daily") { setDailyFocus(destination.tool); setView("DAILY_CONTROLS"); recordRecent(); }
     else if (destination.kind === "tools") { setDailyFocus(null); setView("DAILY_CONTROLS"); recordRecent(); }
     else if (destination.kind === "more") {
-      if (destination.view === "EXERCISE_LIBRARY" && onOpenLibrary) {
-        if (onOpenLibrary()) recordRecent();
-        return;
-      }
       if (destination.view === "PLAN") setPlanListRequest((request) => ({ key: (request?.key ?? 0) + 1, list: destination.list ?? "today" }));
       if (destination.view === "INTENT") setIntentFocus(null);
       if (destination.view === "JOURNAL") setJournalFocus(undefined);
@@ -904,6 +888,31 @@ export function MoreScreen({
       </details>
   );
 
+  const backToReview = returnToUnderstanding || (view === "HISTORY" && reviewHistory);
+  const backToHealth = view === "HISTORY" && onReturnToHealth;
+  const returnLabel = backToReview ? "BACK TO REVIEW" : backToHealth ? "BACK TO YOU"
+    : reflectReturn ? REFLECT_BACK[reflectReturn] : onReturnToToday ? "BACK TO TODAY" : inYou ? "BACK TO YOU" : "BACK TO MORE";
+
+  function leaveDestination() {
+    if (backToReview) {
+      if (reviewHistory) {
+        setHistoryFocusDayId(null);
+        setHistoryFocusEventId(null);
+        setReviewHistory(false);
+      }
+      setView("REVIEW");
+      return;
+    }
+    if (backToHealth) { backToHealth(); return; }
+    if (reflectReturn) { setView(reflectReturn); return; }
+    if (onReturnToToday) { onReturnToToday(); return; }
+    setReviewHistory(false);
+    reviewOrigin.current = null;
+    setHistoryFocusDayId(null);
+    setHistoryFocusEventId(null);
+    setView("MENU");
+  }
+
   const trainingPreferences = (
     <div className="equipment-row" data-rest-buzz-setting>
       <p className="tool-label" style={{ marginBottom: 4 }}>BUZZ WHEN REST ENDS</p>
@@ -938,14 +947,14 @@ export function MoreScreen({
   return (
     <div className={`screen more-operator${view === "REVIEW" ? " more-whole-picture" : ""}${view === "BATCOMPUTER" ? " more-batcomputer" : ""}${view === "LIFE" ? " more-whole-life" : ""}`}>
         <div hidden={view === "MENU"} className={view === "WEEKLY" ? "more-destination hud-legacy" : "more-destination"}>
-          <button ref={backRef} type="button" className="btn-secondary more-return" onClick={() => { if (returnToUnderstanding) { setView("REVIEW"); return; } if (reflectReturn) { setView(reflectReturn); return; } if (onReturnToToday) { onReturnToToday(); return; } setReviewHistory(false); reviewOrigin.current = null; setHistoryFocusDayId(null); setHistoryFocusEventId(null); setView("MENU"); }}>{returnToUnderstanding ? "BACK TO REVIEW" : reflectReturn ? REFLECT_BACK[reflectReturn] : onReturnToToday ? "BACK TO TODAY" : inYou ? "BACK TO YOU" : "BACK TO MORE"}</button>
+          <button ref={backRef} type="button" className="btn-secondary more-return" onClick={leaveDestination}>{returnLabel}</button>
           <div hidden={view !== "DAILY_CONTROLS"}>{visited.has("DAILY_CONTROLS") && <DailyControls onReturnToFullTools={() => setDailyFocus(null)} commandFocus={dailyFocus} {...(onOpenShiftBrief ? { onOpenCave: onOpenShiftBrief } : {})} banners={dailyFocus === null ? dailyBanners : undefined} shiftHandoffRefreshKey={dailyRefreshKey} onWorkEnded={() => onDailyContextChanged?.()} onWorkContextChanged={() => onDailyContextChanged?.()} captureRequest={captureRequest} active={active && view === "DAILY_CONTROLS"} openToolsOnMount onOpenBody={(focus) => { onOpenDestination?.(focus ? { kind: "body", focus } : { kind: "workspace", tab: "BODY" }); }} onOpenTrain={() => { onOpenDestination?.({ kind: "workout" }); }} onOpenSystems={() => setView("SYSTEMS")} />}</div>
           {view === "SYSTEMS" && <><SystemsReadout active={active} refreshKey={systemsRefreshKey} onOpenMetric={onOpenMetric} onOpenCave={onOpenCave} /></>}
           {view === "BATCOMPUTER" && <BatcomputerScreen active={active} onInspectSources={() => setView("REVIEW")} onReturnToField={() => onReturnToField?.()} />}
           <div hidden={view !== "SNIPPETS"}>{visited.has("SNIPPETS") && <SnippetsScreen active={active && view === "SNIPPETS"} />}</div>
-          <div hidden={view !== "AUTOMATIONS"}>{visited.has("AUTOMATIONS") && <><OperatorHeader destination="command">MORE // AUTOMATIONS</OperatorHeader><AutomationsScreen active={active && view === "AUTOMATIONS"} /></>}</div>
+          <div hidden={view !== "AUTOMATIONS"}>{visited.has("AUTOMATIONS") && <><OperatorHeader destination="command">YOU // AUTOMATIONS</OperatorHeader><AutomationsScreen active={active && view === "AUTOMATIONS"} /></>}</div>
           <div hidden={view !== "PLAN"}>{visited.has("PLAN") && <PlanTodayScreen onOpenCapture={onOpenCapture ? openGuidedCapture : undefined} active={active && view === "PLAN"} listRequest={planListRequest} onOpen={(focus) => { setIntentFocus(focus); setView("INTENT"); }} />}</div>
-          {view === "HISTORY" && <>{reviewHistory ? <button type="button" className="btn-secondary" onClick={() => { setHistoryFocusDayId(null); setHistoryFocusEventId(null); setReviewHistory(false); setView("REVIEW"); }}>BACK TO REVIEW</button> : onReturnToHealth && <button type="button" className="btn-secondary" onClick={onReturnToHealth}>BACK TO DATA</button>}<Opening><HistoryScreen active={active} requestKey={navigationRequest} focusDayId={historyFocusDayId} focusEventId={historyFocusEventId} /></Opening></>}
+          {view === "HISTORY" && <Opening><HistoryScreen active={active} requestKey={navigationRequest} focusDayId={historyFocusDayId} focusEventId={historyFocusEventId} /></Opening>}
           {view === "YEAR_REVIEW" && <>
             <OperatorHeader destination="body">Year review</OperatorHeader>
             <YearReviewView year={new Date().getFullYear()} openOnEntry />
@@ -962,31 +971,28 @@ export function MoreScreen({
           {view === "MIRROR" && <><OperatorHeader destination="command">MIRROR</OperatorHeader><MirrorView /></>}
           <div hidden={view !== "REVIEW"}>{visited.has("REVIEW") && <ReviewScreen monthlyRequest={monthlyRequest} active={active && view === "REVIEW"} onOpenDailyNote={reviewHandlers.openDailyNote} onOpenWeeklyInterview={reviewHandlers.openWeeklyInterview} understandingFocus={understandingFocus} destination={reviewDestination} {...(onReviewDestinationConsumed ? { onDestinationConsumed: reviewHandlers.destinationConsumed } : {})} onOpenUnderstandingSource={reviewHandlers.openSource} onOpenHistory={reviewHandlers.openHistory} />}</div>
           {view === "SEARCH" && <SearchScreen onSelectResult={handleSelectSearchResult} onRunCapability={runCapability} hiddenCapability={(entry) => "hiddenFeature" in entry && !hiddenFeatures[entry.hiddenFeature]} />}
-          <div hidden={view !== "LIFE"}>{visited.has("LIFE") && <><OperatorHeader destination="command">MORE // LIFE</OperatorHeader><LifeScreen active={active && view === "LIFE"} startAtOverview tabRequest={localLifeTab ?? lifeTabRequest} onTask={(id) => { setIntentFocus({ kind: "OBLIGATION", obligationId: id }); setView("INTENT"); }} onNavigate={(destination) => {
+          <div hidden={view !== "LIFE"}>{visited.has("LIFE") && <><OperatorHeader destination="command">YOU // LIFE</OperatorHeader><LifeScreen active={active && view === "LIFE"} startAtOverview tabRequest={localLifeTab ?? lifeTabRequest} onTask={(id) => { setIntentFocus({ kind: "OBLIGATION", obligationId: id }); setView("INTENT"); }} onNavigate={(destination) => {
             if (destination.kind === "more") setView(destination.view);
             else if (destination.kind === "section") { setView("MENU"); revealSection(destination.section); }
             else onOpenDestination?.(destination);
           }} /></>}</div>
-          <div hidden={view !== "PEOPLE"}>{visited.has("PEOPLE") && <><OperatorHeader destination="command">MORE // PEOPLE</OperatorHeader><PeoplePanel active={active && view === "PEOPLE"} focusPerson={personFocus} /></>}</div>
-          <div hidden={view !== "HOME"}>{visited.has("HOME") && <><OperatorHeader destination="command">MORE // HOME</OperatorHeader><HomePanel active={active && view === "HOME"} /></>}</div>
-          <div hidden={view !== "ROUTINES"}>{visited.has("ROUTINES") && <><OperatorHeader destination="command">MORE // SHIFT ROUTINES</OperatorHeader><RoutinesPanel active={active && view === "ROUTINES"} /></>}</div>
-          <div hidden={view !== "SAVED"}>{visited.has("SAVED") && <><OperatorHeader destination="command">MORE // SAVED</OperatorHeader><SavedInboxScreen active={active && view === "SAVED"} /></>}</div>
-          <div hidden={view !== "DAILY_NOTE"}>{visited.has("DAILY_NOTE") && <><OperatorHeader destination="command">MORE // DAILY NOTE</OperatorHeader><DailyNoteScreen active={active && view === "DAILY_NOTE"} dayId={dailyNoteDayId} onOpenWeeklyInterview={() => openReflect("INTERVIEW")} onOpenPatterns={() => openReflect("PATTERNS")} onOpenDelta={() => openReflect("DELTA")} /></>}</div>
-          <div hidden={view !== "COLLECTIONS"}>{visited.has("COLLECTIONS") && <><OperatorHeader destination="command">MORE // COLLECTIONS</OperatorHeader><CollectionsScreen active={active && view === "COLLECTIONS"} /></>}</div>
-          <div hidden={view !== "HIGHLIGHTS"}>{visited.has("HIGHLIGHTS") && <><OperatorHeader destination="command">MORE // HIGHLIGHTS</OperatorHeader><HighlightsScreen active={active && view === "HIGHLIGHTS"} /></>}</div>
-          <div hidden={view !== "MEMORY"}>{visited.has("MEMORY") && <><OperatorHeader destination="command">MORE // MEMORY</OperatorHeader><section className="memory-guided-entry" aria-labelledby="memory-guided-heading"><p className="section-label">NOT SURE WHAT TO ADD?</p><h2 id="memory-guided-heading">Let Delta ask one useful question.</h2><p className="meta">Answer one subject, review the exact understanding, then decide whether to save it.</p><button type="button" className="btn-secondary" onClick={() => { setView("MENU"); revealSection("GUIDE"); }}>TEACH DELTA A LITTLE</button></section><OperatorContextPanel active={active && view === "MEMORY"} /><MemoryPanel active={active && view === "MEMORY"} focusFactId={memoryFocusId} /></>}</div>
-          {view === "WORK_SCHEDULE" && <><OperatorHeader destination="command">MORE // WORK SCHEDULE</OperatorHeader><WorkScheduleScreen focusAlerts={focusAlerts} onOpenFamilyCalendar={inYou ? () => {
+          <div hidden={view !== "PEOPLE"}>{visited.has("PEOPLE") && <><OperatorHeader destination="command">YOU // PEOPLE</OperatorHeader><PeoplePanel active={active && view === "PEOPLE"} focusPerson={personFocus} /></>}</div>
+          <div hidden={view !== "HOME"}>{visited.has("HOME") && <><OperatorHeader destination="command">YOU // HOME</OperatorHeader><HomePanel active={active && view === "HOME"} /></>}</div>
+          <div hidden={view !== "ROUTINES"}>{visited.has("ROUTINES") && <><OperatorHeader destination="command">YOU // SHIFT ROUTINES</OperatorHeader><RoutinesPanel active={active && view === "ROUTINES"} /></>}</div>
+          <div hidden={view !== "SAVED"}>{visited.has("SAVED") && <><OperatorHeader destination="command">YOU // SAVED</OperatorHeader><SavedInboxScreen active={active && view === "SAVED"} /></>}</div>
+          <div hidden={view !== "DAILY_NOTE"}>{visited.has("DAILY_NOTE") && <><OperatorHeader destination="command">YOU // DAILY NOTE</OperatorHeader><DailyNoteScreen active={active && view === "DAILY_NOTE"} dayId={dailyNoteDayId} onOpenWeeklyInterview={() => openReflect("INTERVIEW")} onOpenPatterns={() => openReflect("PATTERNS")} onOpenDelta={() => openReflect("DELTA")} /></>}</div>
+          <div hidden={view !== "COLLECTIONS"}>{visited.has("COLLECTIONS") && <><OperatorHeader destination="command">YOU // COLLECTIONS</OperatorHeader><CollectionsScreen active={active && view === "COLLECTIONS"} /></>}</div>
+          <div hidden={view !== "HIGHLIGHTS"}>{visited.has("HIGHLIGHTS") && <><OperatorHeader destination="command">YOU // HIGHLIGHTS</OperatorHeader><HighlightsScreen active={active && view === "HIGHLIGHTS"} /></>}</div>
+          <div hidden={view !== "MEMORY"}>{visited.has("MEMORY") && <><OperatorHeader destination="command">YOU // MEMORY</OperatorHeader><section className="memory-guided-entry" aria-labelledby="memory-guided-heading"><p className="section-label">NOT SURE WHAT TO ADD?</p><h2 id="memory-guided-heading">Let Delta ask one useful question.</h2><p className="meta">Answer one subject, review the exact understanding, then decide whether to save it.</p><button type="button" className="btn-secondary" onClick={() => { setView("MENU"); revealSection("GUIDE"); }}>TEACH DELTA A LITTLE</button></section><OperatorContextPanel active={active && view === "MEMORY"} /><MemoryPanel active={active && view === "MEMORY"} focusFactId={memoryFocusId} /></>}</div>
+          {view === "WORK_SCHEDULE" && <><OperatorHeader destination="command">YOU // WORK SCHEDULE</OperatorHeader><WorkScheduleScreen focusAlerts={focusAlerts} onOpenFamilyCalendar={inYou ? () => {
             setWeeklyCalendar({ key: Date.now(), panel: "Family calendar" });
             setView("WEEKLY");
           } : undefined} onOpenWorkRecord={() => setView("WORK_RECORD")} /></>}
-          {view === "WORK_RECORD" && <><OperatorHeader destination="command">MORE // WORK RECORD</OperatorHeader><WorkRecordScreen active={active} focusId={workRecordFocus} onOpenSchedule={() => setView("WORK_SCHEDULE")} onOpenTrain={() => { onOpenDestination?.({ kind: "workspace", tab: "TRAIN" }); }} /></>}
-          <div hidden={view !== "INTENT"}>{visited.has("INTENT") && <><OperatorHeader destination="command">MORE // MISSIONS & OBLIGATIONS</OperatorHeader><IntentScreen projectsRequest={projectsRequest} active={active && view === "INTENT"} navigationFocus={intentFocus} {...(intentFocus ? { initialFocus: intentFocus } : {})} /></>}</div>
-          <div hidden={view !== "JOURNAL"}>{visited.has("JOURNAL") && <><OperatorHeader destination="command">MORE // DECISION JOURNAL</OperatorHeader><Opening><JournalScreen navigationEntryId={journalFocus} active={active && view === "JOURNAL"} {...(onOpenCapture ? { onOpenCapture: openGuidedCapture } : {})} /></Opening></>}</div>
-          {view === "EXERCISE_LIBRARY" && <><OperatorHeader destination="command">MORE // EXERCISE LIBRARY</OperatorHeader><Opening><ExerciseLibraryScreen /></Opening></>}
+          {view === "WORK_RECORD" && <><OperatorHeader destination="command">YOU // WORK RECORD</OperatorHeader><WorkRecordScreen active={active} focusId={workRecordFocus} onOpenSchedule={() => setView("WORK_SCHEDULE")} onOpenTrain={() => { onOpenDestination?.({ kind: "workspace", tab: "TRAIN" }); }} /></>}
+          <div hidden={view !== "INTENT"}>{visited.has("INTENT") && <><OperatorHeader destination="command">YOU // MISSIONS & OBLIGATIONS</OperatorHeader><IntentScreen projectsRequest={projectsRequest} active={active && view === "INTENT"} navigationFocus={intentFocus} {...(intentFocus ? { initialFocus: intentFocus } : {})} /></>}</div>
+          <div hidden={view !== "JOURNAL"}>{visited.has("JOURNAL") && <><OperatorHeader destination="command">YOU // DECISION JOURNAL</OperatorHeader><Opening><JournalScreen navigationEntryId={journalFocus} active={active && view === "JOURNAL"} {...(onOpenCapture ? { onOpenCapture: openGuidedCapture } : {})} /></Opening></>}</div>
           <div hidden={view !== "HEALTH_IMPORT"}>{visited.has("HEALTH_IMPORT") && <HealthImportScreen active={active && view === "HEALTH_IMPORT"} />}</div>
-          {/* GRAYSON-TRAIN-HOME-001: one list for workouts. The old CUSTOM PROGRAMS view sends him to TRAIN's routines. */}
-          {view === "CUSTOM_TEMPLATES" && <><OperatorHeader destination="command">MORE // ROUTINES · WORKOUTS</OperatorHeader>
-            <RoutinesRedirect onOpen={() => onOpenDestination?.({ kind: "routines" }) ?? false} /></>}
+
         </div>
       {/* Keep local settings/disclosures/drafts mounted while inspecting a destination. */}
       <div ref={menuRef} hidden={view !== "MENU"} className="more-control-center">

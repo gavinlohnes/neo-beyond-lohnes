@@ -98,7 +98,7 @@ export function ShotMover({ view }: { view: ShotLogView }) {
               <button type="button" className="btn-primary" disabled={busy} onClick={() => void move(true)}>ALSO FROM NOW ON</button>
             </div>
           </>
-          : <p className="meta">This day doesn't fit your shortest gap. Pick a day marked "fits"; your gap can be changed in MORE → Shot log.</p>}
+          : <p className="meta">This day doesn't fit your shortest gap. Pick a day marked "fits"; your gap can be changed in YOU → Settings → Shot log settings.</p>}
       {chosen.once.ok && chosen.fromNowOn.ok && <p className="meta">MOVE IT moves this week's shot and its reminder only. ALSO FROM NOW ON makes {["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][ymdDate(chosen.ymd).getDay()]} your usual day.</p>}
     </div>}
     {error && <p className="meta" role="alert">{error}</p>}

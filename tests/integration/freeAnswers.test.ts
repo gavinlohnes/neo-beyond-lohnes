@@ -66,7 +66,7 @@ it("says how much protein is left against his own target, or that none is set (F
 });
 
 it("next day off comes from the saved schedule, or says there is none (SHIFT-RUN-001)", async () => {
-  expect(await answerQuestion("when is my next day off?")).toBe("There's no saved schedule to read that from. Set it in MORE → WORK SCHEDULE.");
+  expect(await answerQuestion("when is my next day off?")).toBe("There's no saved schedule to read that from. Set it in YOU → Plan → Work schedule.");
 });
 
 describe("SUPERCHARGE-001 item 5: more answered free", () => {
