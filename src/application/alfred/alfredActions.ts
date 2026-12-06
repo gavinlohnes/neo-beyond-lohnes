@@ -150,7 +150,7 @@ export const confirmLabel = (p: AlfredProposal) => labelKind(p);
 export function describeConfirmError(e: unknown): string {
   const m = e instanceof Error ? e.message : "";
   if (m.startsWith("NOT_AN_ACTIVE_WORK_DAY")) return "Today isn't set as a work day, so there's no shift to mark. Nothing changed.";
-  if (m.startsWith("QUIT_HABIT_NOT_SET")) return "Set up the quit tracker first (MORE → Settings). Nothing changed.";
+  if (m.startsWith("QUIT_HABIT_NOT_SET")) return "Set up the quit tracker first (YOU → Settings → Quit tracker). Nothing changed.";
   if (m.startsWith("OBLIGATION_ALREADY_RESOLVED")) return "That task is already closed. Nothing changed.";
   if (m.startsWith("INVALID_OBLIGATION_TRANSITION")) return "That task can't be marked waiting from where it is. Nothing changed.";
   if (m.startsWith("MEMORY_NOT_FOUND")) return "That fact is already gone. Nothing changed.";

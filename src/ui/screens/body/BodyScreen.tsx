@@ -2699,7 +2699,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
         {!healthDay && readingsReady && day && <DailyHealthRecord water={entries} sleep={sleepEntries} weight={bodyweightEntries} protein={proteinEntries} meals={mealEntries} disabled={busy} onInspect={(record) => onEditRecord?.(record, day.id)} />}
         {/* GRAYSON-MISSION-REVIEW-001 slice A: "Not fully logged" under the day's food. */}
         {!healthDay && readingsReady && day && <NotFullyLoggedRow dayId={day.id} disabled={busy} />}
-        <HealthHistory open={healthHistoryOpen} onOpenChange={setHealthHistoryOpen} active={visible && !progressOpen} daysRequest={healthDaysRequest}
+        <HealthHistory open={healthHistoryOpen} onOpenChange={setHealthHistoryOpen} active={visible && !progressOpen} daysRequest={healthDaysRequest} summary="Browse recorded health days and Garmin"
           days={{ onAddMeal: onAddMealToDay, onRecordsChanged: refresh, selected: healthDay, disabled: busy, refreshKey: dataRevision, onHistory: onHealthHistory, onSelect: setHealthDay, onExplore: showProgress, onInspect: (selection) => openSources(selection, true) }} />
       </section>
     </> }} /></div>

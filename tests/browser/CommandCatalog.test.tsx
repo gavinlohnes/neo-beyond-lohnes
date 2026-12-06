@@ -203,7 +203,7 @@ describe("COMMAND catalog", () => {
     await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
     const confirm = vi.spyOn(window, "confirm");
-    await launch(screen, "HISTORY");
+    await launch(screen, "RECORD HISTORY");
     await expect.element(screen.getByRole("heading", { name: "YOU // RECORD HISTORY", exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
     await launch(screen, "MEAL"); await screen.getByRole("button", { name: "NEW MEAL", exact: true }).click();

@@ -86,7 +86,7 @@ export function BodyAnswers({ active, overview }: { active: boolean; overview: R
         <dt>Weight</dt><dd>{overview.weight.change === undefined ? "Not enough weigh-ins yet for the two-week comparison" : `${overview.weight.change > 0 ? "+" : ""}${overview.weight.change.toFixed(1)} lb, latest 7-day mean versus previous 7`}</dd>
         <dt>Waist</dt><dd>{siteAnswer(waist)}</dd>
         <dt>Strength</dt><dd>{strengthLine}. Lift history is in TRAIN.</dd>
-        <dt>Photos</dt><dd>{comparable.length ? `${comparable.length} ${comparable.length === 1 ? "pose" : "poses"} with 2+ photos to compare in DATA` : `Building up · needs 2 photos in the same pose`}</dd>
+        <dt>Photos</dt><dd>{comparable.length ? `${comparable.length} ${comparable.length === 1 ? "pose" : "poses"} with 2+ photos to compare in YOU → Photos` : `Building up · needs 2 photos in the same pose`}</dd>
       </dl>
     </Answer>
   </>;

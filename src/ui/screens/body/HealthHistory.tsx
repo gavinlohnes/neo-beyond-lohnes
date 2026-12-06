@@ -9,9 +9,10 @@ import { ImportedSleepEvidence } from "../health/ImportedSleepEvidence";
  * recorded days) and GARMIN (measured days and imported sleep) are deliberate choices, and the Garmin
  * lists stop at ten until SHOW MORE. Nothing is removed, merged or reinterpreted.
  */
-export function HealthHistory({ open, onOpenChange, active, days, daysRequest = 0 }: {
+export function HealthHistory({ open, onOpenChange, active, days, daysRequest = 0, summary = "Health history" }: {
   open: boolean; onOpenChange: (open: boolean) => void; active: boolean;
   daysRequest?: number;
+  summary?: string;
   days: Omit<ComponentProps<typeof HealthDayBrowser>, "visible">;
 }) {
   const [view, setView] = useState<"DAYS" | "GARMIN">("DAYS");
@@ -22,7 +23,7 @@ export function HealthHistory({ open, onOpenChange, active, days, daysRequest = 
     if (!next && days.selected) days.onSelect(null);
     onOpenChange(next);
   }}>
-    <summary>Health history</summary>
+    <summary>{summary}</summary>
     {open && <>
       <div role="group" aria-label="Health history view" className="health-history-views">
         {(["DAYS", "GARMIN"] as const).map((id) => <button key={id} type="button" className="btn-secondary" aria-pressed={view === id} disabled={days.disabled}

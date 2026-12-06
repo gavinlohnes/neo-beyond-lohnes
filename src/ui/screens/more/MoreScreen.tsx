@@ -888,6 +888,31 @@ export function MoreScreen({
       </details>
   );
 
+  const backToReview = returnToUnderstanding || (view === "HISTORY" && reviewHistory);
+  const backToHealth = view === "HISTORY" && onReturnToHealth;
+  const returnLabel = backToReview ? "BACK TO REVIEW" : backToHealth ? "BACK TO YOU"
+    : reflectReturn ? REFLECT_BACK[reflectReturn] : onReturnToToday ? "BACK TO TODAY" : inYou ? "BACK TO YOU" : "BACK TO MORE";
+
+  function leaveDestination() {
+    if (backToReview) {
+      if (reviewHistory) {
+        setHistoryFocusDayId(null);
+        setHistoryFocusEventId(null);
+        setReviewHistory(false);
+      }
+      setView("REVIEW");
+      return;
+    }
+    if (backToHealth) { backToHealth(); return; }
+    if (reflectReturn) { setView(reflectReturn); return; }
+    if (onReturnToToday) { onReturnToToday(); return; }
+    setReviewHistory(false);
+    reviewOrigin.current = null;
+    setHistoryFocusDayId(null);
+    setHistoryFocusEventId(null);
+    setView("MENU");
+  }
+
   const trainingPreferences = (
     <div className="equipment-row" data-rest-buzz-setting>
       <p className="tool-label" style={{ marginBottom: 4 }}>BUZZ WHEN REST ENDS</p>
@@ -922,7 +947,7 @@ export function MoreScreen({
   return (
     <div className={`screen more-operator${view === "REVIEW" ? " more-whole-picture" : ""}${view === "BATCOMPUTER" ? " more-batcomputer" : ""}${view === "LIFE" ? " more-whole-life" : ""}`}>
         <div hidden={view === "MENU"} className={view === "WEEKLY" ? "more-destination hud-legacy" : "more-destination"}>
-          <button ref={backRef} type="button" className="btn-secondary more-return" onClick={() => { if (returnToUnderstanding) { setView("REVIEW"); return; } if (reflectReturn) { setView(reflectReturn); return; } if (view === "HISTORY" && reviewHistory) { setHistoryFocusDayId(null); setHistoryFocusEventId(null); setReviewHistory(false); setView("REVIEW"); return; } if (view === "HISTORY" && onReturnToHealth) { onReturnToHealth(); return; } if (onReturnToToday) { onReturnToToday(); return; } setReviewHistory(false); reviewOrigin.current = null; setHistoryFocusDayId(null); setHistoryFocusEventId(null); setView("MENU"); }}>{returnToUnderstanding || (view === "HISTORY" && reviewHistory) ? "BACK TO REVIEW" : (view === "HISTORY" && onReturnToHealth) ? "BACK TO YOU" : reflectReturn ? REFLECT_BACK[reflectReturn] : onReturnToToday ? "BACK TO TODAY" : inYou ? "BACK TO YOU" : "BACK TO MORE"}</button>
+          <button ref={backRef} type="button" className="btn-secondary more-return" onClick={leaveDestination}>{returnLabel}</button>
           <div hidden={view !== "DAILY_CONTROLS"}>{visited.has("DAILY_CONTROLS") && <DailyControls onReturnToFullTools={() => setDailyFocus(null)} commandFocus={dailyFocus} {...(onOpenShiftBrief ? { onOpenCave: onOpenShiftBrief } : {})} banners={dailyFocus === null ? dailyBanners : undefined} shiftHandoffRefreshKey={dailyRefreshKey} onWorkEnded={() => onDailyContextChanged?.()} onWorkContextChanged={() => onDailyContextChanged?.()} captureRequest={captureRequest} active={active && view === "DAILY_CONTROLS"} openToolsOnMount onOpenBody={(focus) => { onOpenDestination?.(focus ? { kind: "body", focus } : { kind: "workspace", tab: "BODY" }); }} onOpenTrain={() => { onOpenDestination?.({ kind: "workout" }); }} onOpenSystems={() => setView("SYSTEMS")} />}</div>
           {view === "SYSTEMS" && <><SystemsReadout active={active} refreshKey={systemsRefreshKey} onOpenMetric={onOpenMetric} onOpenCave={onOpenCave} /></>}
           {view === "BATCOMPUTER" && <BatcomputerScreen active={active} onInspectSources={() => setView("REVIEW")} onReturnToField={() => onReturnToField?.()} />}

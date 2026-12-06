@@ -92,7 +92,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   const todayShift = loggableDays.find((d) => d.isToday)?.shift ?? null;
   /** Where the next log lands: the chosen earlier day, or today's (opened if needed), and when on it. */
   async function place(): Promise<{ id: string; at: string | undefined; on: string }> {
-    if (handedDayUnavailable || (logDayId && !chosenDay)) throw new Error("DAY_NOT_FOUND: that recorded day is unavailable. Reopen it from DATA.");
+    if (handedDayUnavailable || (logDayId && !chosenDay)) throw new Error("DAY_NOT_FOUND: that recorded day is unavailable. Reopen it from YOU → Health history.");
     const day = chosenDay ?? await ensureActiveDay();
     const shift = chosenDay ? chosenDay.shift : todayShift;
     const at = (pickLater ? pastClock?.later : undefined) ?? resolveWhen(when, day.startedAt, new Date(), day.createdAt, shift);
@@ -298,7 +298,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
       {target === "foodLookup" && !hiddenFeatures.foodLookup && <p className="meta">Show online food lookup in YOU → Settings → Hidden features.</p>}
       {busy && <p role="status">Saving…</p>}
       {queuedDay && (handedDayUnavailable
-        ? <p className="meta" role={dayRead.requested === queuedDay ? "alert" : "status"}>{dayRead.requested === queuedDay ? "This recorded day is unavailable. Reopen it from DATA." : "Reading the recorded day…"}</p>
+        ? <p className="meta" role={dayRead.requested === queuedDay ? "alert" : "status"}>{dayRead.requested === queuedDay ? "This recorded day is unavailable. Reopen it from YOU → Health history." : "Reading the recorded day…"}</p>
         : <p className="meta">Adding a meal{chosenDay ? ` on ${dayWords(chosenDay)}` : " today"}.</p>)}
       {error && <p role="alert">{error}</p>}
       {target === "water" && page !== "waterDetails" && <>

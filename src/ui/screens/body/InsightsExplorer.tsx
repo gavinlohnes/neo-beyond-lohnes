@@ -129,7 +129,7 @@ function ObservationChart({ points, metric, readAt, days, pointId, focusDayId, o
     {points.length > 1 ? <label className="insights-point-control">RECORDED OBSERVATION<input type="range" min="0" max={points.length - 1} value={index} aria-label="Open recorded observation" aria-valuetext={`${formatShortDate(selected.at)}, ${insightValue(selected.value, metric)}`} onChange={(event) => onSelect(points[Number(event.target.value)]!.id)} /></label>
       : <p className="meta">One observation is a record, not a trend.</p>}
     {onSources && <button type="button" id="insight-view-records" className="btn-secondary" disabled={!selected.source} onClick={() => onSources(selected, metric)}>VIEW RECORDS</button>}
-    {onSources && !selected.source && <p className="meta">Source ownership is unavailable for this observation. Full History remains available in MORE.</p>}
+    {onSources && !selected.source && <p className="meta">Source ownership is unavailable for this observation. The full event trail is in YOU → Review → Record history.</p>}
     {focusDayId && !points.some((point) => point.source?.beyondDayId === focusDayId) && <p className="meta">The selected day's reading is not in this rolling range. These are the available observations; open the selected day in YOU → Health history.</p>}
     <div className="insights-scale"><span>{formatShortDate(new Date(start))}</span><span>{formatShortDate(readAt)}</span></div>
   </div>;

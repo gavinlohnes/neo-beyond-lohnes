@@ -122,7 +122,7 @@ export function SystemsReadout({ active, refreshKey = 0, onOpenMetric, onOpenCav
           <Group title="DEVICE">
             <Reading label="Connection" value={online ? "Online" : <Signal data-signal="offline">Offline</Signal>} tone={online ? undefined : "warn"} detail={online ? "" : "Offline. Logging still saves on this phone."} />
             <Reading label="Last backup" value={backupWarning ? <Signal data-signal="backup">{backupValue}</Signal> : backupValue}
-              tone={backupWarning ? "warn" : undefined} detail={backup.drive.on ? backup.driveWarning ?? "Google Drive." : state.backupDue ? "Backup due. Export or share one from MORE." : "Export or share a backup from MORE."} />
+              tone={backupWarning ? "warn" : undefined} detail={backup.drive.on ? backup.driveWarning ?? "Google Drive." : state.backupDue ? "Backup due. Export or share one from YOU → Backup & recovery." : "Export or share a backup from YOU → Backup & recovery."} />
             <Reading label="Records" value="On this phone" detail="No account. Nothing leaves unless you share a backup." />
             <AiCheck />
           </Group>
