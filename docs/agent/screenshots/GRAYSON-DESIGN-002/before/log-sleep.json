@@ -66,12 +66,6 @@
           "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
         ],
         [
-          ".equipment-row > div:nth-child(1) > .tool-label"
-        ],
-        [
-          "div:nth-child(1) > .chip[type=\"button\"]"
-        ],
-        [
           ".chip--selected"
         ],
         [

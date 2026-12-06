@@ -88,7 +88,7 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "#_r_kh_-tab-next"
+          "#_r_kj_-tab-next"
         ],
         [
           ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
@@ -175,10 +175,19 @@
           "section[aria-label=\"Week in numbers\"] > p[role=\"status\"]"
         ],
         [
+          ".delta-week > h3"
+        ],
+        [
+          ".delta-week > .meta"
+        ],
+        [
           ".weekly-dashboard__status > div > .card-title"
         ],
         [
           ".weekly-dashboard__status > div > .meta"
+        ],
+        [
+          ".weekly-dashboard__hero > .meta:nth-child(8)"
         ],
         [
           "text[x=\"20\"]"
@@ -222,7 +231,7 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "#_r_kh_-title"
+          "#_r_kj_-title"
         ],
         [
           ".intro-copy > p"
@@ -231,13 +240,13 @@
           ".period > strong"
         ],
         [
-          "#_r_kh_-tab-rotation"
+          "#_r_kj_-tab-rotation"
         ],
         [
-          "#_r_kh_-tab-ask"
+          "#_r_kj_-tab-ask"
         ],
         [
-          "#_r_kh_-tab-next"
+          "#_r_kj_-tab-next"
         ],
         [
           "div > .section-head > div > h2"
@@ -360,10 +369,28 @@
           ".readout:nth-child(6) > .readout__detail.meta"
         ],
         [
+          ".readout:nth-child(7) > .tool-label"
+        ],
+        [
+          ".readout:nth-child(7) > .readout__value"
+        ],
+        [
+          ".readout:nth-child(7) > .readout__detail.meta"
+        ],
+        [
+          ".readout:nth-child(8) > .tool-label"
+        ],
+        [
+          ".readout:nth-child(8) > .readout__value"
+        ],
+        [
+          ".readout:nth-child(8) > .readout__detail.meta"
+        ],
+        [
           "section[aria-label=\"Week in numbers\"] > .meta:nth-child(4)"
         ],
         [
-          "section[aria-label=\"Week in numbers\"] > p[role=\"status\"]"
+          "section[aria-label=\"Week in numbers\"] > .meta:nth-child(5)"
         ],
         [
           ".delta-week > h3"
@@ -443,7 +470,7 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "#_r_kh_-tab-next"
+          "#_r_kj_-tab-next"
         ],
         [
           ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
@@ -604,7 +631,7 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "#_r_kh_-title"
+          "#_r_kj_-title"
         ],
         [
           ".intro-copy > p"
@@ -613,13 +640,13 @@
           ".period > strong"
         ],
         [
-          "#_r_kh_-tab-rotation"
+          "#_r_kj_-tab-rotation"
         ],
         [
-          "#_r_kh_-tab-ask"
+          "#_r_kj_-tab-ask"
         ],
         [
-          "#_r_kh_-tab-next"
+          "#_r_kj_-tab-next"
         ],
         [
           "div > .section-head > div > h2"
@@ -1001,19 +1028,19 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "#_r_kh_-title"
+          "#_r_kj_-title"
         ],
         [
           ".intro-copy > p"
         ],
         [
-          "#_r_kh_-tab-rotation"
+          "#_r_kj_-tab-rotation"
         ],
         [
-          "#_r_kh_-tab-ask"
+          "#_r_kj_-tab-ask"
         ],
         [
-          "#_r_kh_-tab-next"
+          "#_r_kj_-tab-next"
         ],
         [
           "div > .section-head > div > h2"

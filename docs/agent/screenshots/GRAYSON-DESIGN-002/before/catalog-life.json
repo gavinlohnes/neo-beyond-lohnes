@@ -111,7 +111,7 @@
           ".wl-area-nav > button[type=\"button\"]:nth-child(2)"
         ],
         [
-          "section[aria-labelledby=\"_r_72_-home-routine-title\"] > .wl-section-head > button[type=\"button\"]"
+          "section[aria-labelledby=\"_r_74_-home-routine-title\"] > .wl-section-head > button[type=\"button\"]"
         ],
         [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"

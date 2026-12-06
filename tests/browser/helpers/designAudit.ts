@@ -78,7 +78,7 @@ export async function captureDesignSurface(name: string, anchor?: Element) {
         if (anchor) {
           // A panel taller than the 800 px window: grow the window to hold all of it, so the capture isn't one band of a
           // scrolled element under the sticky header (review of #809). Measures above stay at 360 × 800.
-          const height = Math.min(4000, Math.ceil(anchor.getBoundingClientRect().height) + 48);
+          const height = Math.min(8000, Math.ceil(anchor.getBoundingClientRect().height) + 48);
           if (height > 800) { await page.viewport(360, height); await nextPaint(); }
           await page.screenshot({ path: `${auditPath}/${screenshot}`, element: anchor });
           if (height > 800) { await page.viewport(360, 800); await nextPaint(); }

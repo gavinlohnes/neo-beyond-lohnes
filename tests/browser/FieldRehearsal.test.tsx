@@ -138,7 +138,8 @@ it.each([
   expect(document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? "?")).toEqual([]);
   expect(await axeClean(), "TODAY").toEqual([]);
   await shot(`${moment}-today-${width}`);
-  if (width === 360) await captureDesignSurface(`TODAY · ${moment}`);
+  // "landing" here is the shift moment, not the tab: its own name, so it never overwrites Audit's TODAY landing (review of #809).
+    if (width === 360) await captureDesignSurface(`TODAY · ${moment === "landing" ? "shift landing" : moment}`);
   // SHIFT-CHANGE-001: one tap and it's logged — offered around the start, gone mid-shift and off.
   // The shift line: STARTED WORK around the start, WORK ENDED from 2 hours before the end until tapped,
   // nothing mid-shift or on a day off.

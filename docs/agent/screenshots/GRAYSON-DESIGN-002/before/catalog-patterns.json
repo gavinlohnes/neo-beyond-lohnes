@@ -118,7 +118,7 @@
           ".what-moves__windows > .btn-secondary[type=\"button\"]:nth-child(3)"
         ],
         [
-          "#_r_d9_-tab-next"
+          "#_r_db_-tab-next"
         ],
         [
           ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
@@ -180,7 +180,7 @@
           ".what-moves__windows > .btn-secondary[type=\"button\"]:nth-child(3)"
         ],
         [
-          "#_r_d9_-title"
+          "#_r_db_-title"
         ],
         [
           ".intro-copy > p"
@@ -189,13 +189,13 @@
           ".period > strong"
         ],
         [
-          "#_r_d9_-tab-rotation"
+          "#_r_db_-tab-rotation"
         ],
         [
-          "#_r_d9_-tab-ask"
+          "#_r_db_-tab-ask"
         ],
         [
-          "#_r_d9_-tab-next"
+          "#_r_db_-tab-next"
         ],
         [
           "div > .section-head > div > h2"
@@ -299,7 +299,7 @@
           ".what-moves__windows > .btn-secondary[type=\"button\"]:nth-child(3)"
         ],
         [
-          "#_r_d9_-tab-next"
+          "#_r_db_-tab-next"
         ],
         [
           ".line-link:nth-child(4) > span[aria-hidden=\"true\"]"
@@ -361,7 +361,7 @@
           ".what-moves__windows > .btn-secondary[type=\"button\"]:nth-child(3)"
         ],
         [
-          "#_r_d9_-title"
+          "#_r_db_-title"
         ],
         [
           ".intro-copy > p"
@@ -370,13 +370,13 @@
           ".period > strong"
         ],
         [
-          "#_r_d9_-tab-rotation"
+          "#_r_db_-tab-rotation"
         ],
         [
-          "#_r_d9_-tab-ask"
+          "#_r_db_-tab-ask"
         ],
         [
-          "#_r_d9_-tab-next"
+          "#_r_db_-tab-next"
         ],
         [
           "div > .section-head > div > h2"
@@ -539,19 +539,19 @@
           ".what-moves__windows > .btn-secondary[type=\"button\"]:nth-child(3)"
         ],
         [
-          "#_r_d9_-title"
+          "#_r_db_-title"
         ],
         [
           ".intro-copy > p"
         ],
         [
-          "#_r_d9_-tab-rotation"
+          "#_r_db_-tab-rotation"
         ],
         [
-          "#_r_d9_-tab-ask"
+          "#_r_db_-tab-ask"
         ],
         [
-          "#_r_d9_-tab-next"
+          "#_r_db_-tab-next"
         ],
         [
           "div > .section-head > div > h2"

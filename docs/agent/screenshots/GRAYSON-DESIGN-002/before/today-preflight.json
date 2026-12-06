@@ -3,56 +3,59 @@
   "screenshot": "today-preflight.png",
   "baseline": {
     "sizes": {
-      "16px": 33,
+      "16px": 44,
       "15px": 2,
-      "12px": 9,
+      "12px": 10,
       "30px": 5,
-      "13px": 9,
+      "13px": 11,
       "20px": 1,
       "10px": 4,
-      "11px": 28,
+      "11px": 27,
       "13.5px": 1,
-      "24px": 2,
+      "32px": 1,
+      "28px": 2,
+      "24px": 1,
       "14px": 2,
       "13.3333px": 3
     },
     "colors": {
-      "rgb(182, 182, 182)": 49,
+      "rgb(242, 242, 242)": 53,
       "rgb(0, 0, 0)": 7,
       "rgb(239, 239, 239)": 2,
-      "rgb(138, 138, 138)": 34,
-      "rgb(14, 14, 14)": 2,
-      "rgb(159, 17, 23)": 4,
-      "rgb(41, 41, 41)": 22,
-      "rgb(118, 118, 118)": 16,
-      "rgb(3, 3, 3)": 10,
-      "rgb(8, 8, 8)": 7,
-      "color(srgb 0.665412 0.665412 0.665412)": 1
+      "rgb(168, 168, 168)": 34,
+      "rgb(22, 22, 22)": 2,
+      "rgb(58, 58, 58)": 22,
+      "rgb(140, 140, 140)": 17,
+      "rgb(7, 7, 7)": 11,
+      "rgb(15, 15, 15)": 7,
+      "color(srgb 0.867765 0.867765 0.867765)": 10,
+      "rgb(255, 255, 255)": 1,
+      "rgb(208, 20, 27)": 2
     },
     "spacing": {
       "64px": 1,
-      "12px": 24,
-      "14px": 18,
+      "12px": 27,
+      "14px": 22,
       "24px": 1,
-      "8px": 20,
-      "10px": 26,
+      "8px": 22,
+      "10px": 28,
       "9px": 4,
-      "6px": 9,
+      "6px": 19,
       "1px": 6,
-      "16px": 25,
-      "2px": 9,
-      "4px": 27,
+      "16px": 29,
+      "2px": 8,
+      "4px": 25,
       "5px": 19,
       "3px": 14,
-      "18px": 5,
+      "18px": 3,
       "19.2px": 1
     },
     "shared": {
       ".cc-header": 0,
-      ".bf-panel": 1,
+      ".bf-panel": 2,
       ".equipment-row": 1,
-      ".btn-primary": 1,
-      ".btn-secondary": 6,
+      ".btn-primary": 2,
+      ".btn-secondary": 7,
       ".disclosure-row": 0,
       ".log-sheet": 0,
       ".card": 0
@@ -132,7 +135,7 @@
           ".lighter-night > .tool-label"
         ],
         [
-          "#lighter-night-2ddc95bf-21e7-4d87-873f-c54fa83c424d"
+          "#lighter-night-7f319123-dee9-42b7-b213-543125102e28"
         ],
         [
           ".lighter-night > .meta"
@@ -281,7 +284,7 @@
           ".lighter-night > .tool-label"
         ],
         [
-          "#lighter-night-2ddc95bf-21e7-4d87-873f-c54fa83c424d"
+          "#lighter-night-7f319123-dee9-42b7-b213-543125102e28"
         ],
         [
           ".lighter-night > .meta"
@@ -358,13 +361,10 @@
           ".mode-header__source"
         ],
         [
-          ".cc-tl-names > .cc-on"
+          ".cc-tl-names > span:nth-child(2)"
         ],
         [
           ".cc-tl-names > span:nth-child(3)"
-        ],
-        [
-          ".cc-tl-key > span"
         ],
         [
           ".cc-tl-legend > span:nth-child(1)"
@@ -374,9 +374,6 @@
         ],
         [
           ".cc-tl-legend > span:nth-child(3)"
-        ],
-        [
-          ".cc-tl-plan-link"
         ],
         [
           ".route-line__key"
@@ -406,16 +403,13 @@
           ".work-start > span:nth-child(2)"
         ],
         [
-          ".today-check-in > .btn-secondary[type=\"button\"]"
-        ],
-        [
           ".today-briefing-entry > .btn-secondary[type=\"button\"]"
         ],
         [
           ".lighter-night > .tool-label"
         ],
         [
-          "#lighter-night-2ddc95bf-21e7-4d87-873f-c54fa83c424d"
+          "#lighter-night-7f319123-dee9-42b7-b213-543125102e28"
         ],
         [
           ".lighter-night > .meta"
@@ -436,7 +430,13 @@
           "button[aria-label=\"Capture a note\"]"
         ],
         [
-          ".preparation-entry"
+          ".preparation-actions > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".preparation-actions > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".work-preparation > .btn-secondary[type=\"button\"]"
         ],
         [
           ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
@@ -528,10 +528,7 @@
           "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__num[aria-hidden=\"true\"]"
         ],
         [
-          "#today-draft-title"
-        ],
-        [
-          "article[aria-labelledby=\"today-draft-title\"] > .bf-panel__head > .bf-src"
+          ".today-check-in > .btn-secondary[type=\"button\"]"
         ],
         [
           ".today-briefing-entry > .btn-secondary[type=\"button\"]"
@@ -540,7 +537,7 @@
           ".lighter-night > .tool-label"
         ],
         [
-          "#lighter-night-2ddc95bf-21e7-4d87-873f-c54fa83c424d"
+          "#lighter-night-7f319123-dee9-42b7-b213-543125102e28"
         ],
         [
           ".lighter-night > .meta"
@@ -653,13 +650,16 @@
           ".work-start > span:nth-child(2)"
         ],
         [
+          ".today-check-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
           ".today-briefing-entry > .btn-secondary[type=\"button\"]"
         ],
         [
           ".lighter-night > .tool-label"
         ],
         [
-          "#lighter-night-2ddc95bf-21e7-4d87-873f-c54fa83c424d"
+          "#lighter-night-7f319123-dee9-42b7-b213-543125102e28"
         ],
         [
           ".lighter-night > .meta"
@@ -778,7 +778,7 @@
           ".lighter-night > .tool-label"
         ],
         [
-          "#lighter-night-2ddc95bf-21e7-4d87-873f-c54fa83c424d"
+          "#lighter-night-7f319123-dee9-42b7-b213-543125102e28"
         ],
         [
           ".lighter-night > .meta"

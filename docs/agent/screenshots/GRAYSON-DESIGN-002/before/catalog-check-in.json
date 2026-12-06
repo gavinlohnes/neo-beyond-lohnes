@@ -88,10 +88,28 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
-          "dialog[open=\"\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+          ".command-daily > .field-header.cc-hdr > .cc-hdr-row > h1"
         ],
         [
-          "dialog[open=\"\"] > .log-sheet__body > .check-in-talk > .talk > .talk__button.btn-secondary[aria-label=\"TALK\"]"
+          ".command-daily > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".command-daily > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".command-daily > .btn-secondary"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
         ]
       ]
     },

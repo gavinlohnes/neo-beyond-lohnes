@@ -42,7 +42,8 @@ The baseline records the taps before repeat logging, the design system and the l
 
 ## Findings to carry into later slices
 
-- **Cave → Brief:** axe measured small gray text at 3.61:1 on the dark surface at 320 px. The contrast target for this text is 4.5:1.
+- **Drive home:** red `#d0141b` text on black measured 3.79:1 at every width. The contrast target for this text is 4.5:1.
+- **Cave → Brief:** one run measured small gray text at 3.61:1 on the dark surface at 320 px; the next run didn't reproduce it. Check it by hand.
 - **Shot log:** the horizontally scrolling table needs a keyboard-focusable region at 200% text size.
 - **Larger text:** the capture index identifies where horizontal overflow appears at 200%. Start with forms, focusable tables and primary actions.
 - **Manual contrast:** check the listed selectors where axe could not reliably determine the background or foreground. The report preserves the automated findings and their measured profiles.

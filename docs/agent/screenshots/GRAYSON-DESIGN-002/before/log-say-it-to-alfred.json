@@ -51,10 +51,61 @@
       "violations": [],
       "contrastNeedsManualCheck": [
         [
+          "dialog[aria-label=\"ALFRED\"] > .log-sheet__header > h2"
+        ],
+        [
           "dialog[aria-label=\"ALFRED\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
         ],
         [
+          ".log-sheet__body > .meta:nth-child(3)"
+        ],
+        [
+          ".alfred-coach__lead > .alfred-turn__who"
+        ],
+        [
+          "#alfred-coach-title"
+        ],
+        [
+          ".alfred-coach__lead > p:nth-child(3)"
+        ],
+        [
+          ".alfred-coach__grid > button[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(1) > strong"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(1) > small"
+        ],
+        [
+          ".alfred-coach__grid > button[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(2) > strong"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(2) > small"
+        ],
+        [
+          ".alfred-coach__grid > button[type=\"button\"]:nth-child(3) > span"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > strong"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > small"
+        ],
+        [
+          ".alfred-coach__actions > .btn-primary[type=\"button\"]"
+        ],
+        [
           ".alfred-coach__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".alfred-starters > .meta"
+        ],
+        [
+          ".alfred-coach__more > summary"
         ]
       ]
     },

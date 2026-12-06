@@ -3,44 +3,58 @@
   "screenshot": "catalog-today-tools.png",
   "baseline": {
     "sizes": {
-      "16px": 10,
+      "16px": 23,
       "15px": 1,
-      "20px": 1,
-      "13px": 3,
-      "14px": 4,
-      "24px": 1,
-      "11px": 5
+      "20px": 5,
+      "13px": 13,
+      "24px": 2,
+      "30px": 1,
+      "17px": 5,
+      "11px": 19,
+      "10px": 1,
+      "18px": 1,
+      "14px": 5,
+      "22px": 1,
+      "12px": 2
     },
     "colors": {
-      "rgb(242, 242, 242)": 16,
-      "rgb(0, 0, 0)": 1,
+      "rgb(242, 242, 242)": 35,
+      "rgb(0, 0, 0)": 2,
       "rgb(239, 239, 239)": 1,
       "rgb(247, 201, 40)": 1,
-      "rgb(168, 168, 168)": 4,
-      "rgb(15, 15, 15)": 3,
-      "rgb(140, 140, 140)": 4,
+      "rgb(168, 168, 168)": 27,
+      "rgb(58, 58, 58)": 22,
+      "rgb(140, 140, 140)": 20,
+      "rgb(128, 128, 128)": 1,
+      "rgb(42, 42, 42)": 1,
+      "rgb(15, 15, 15)": 4,
       "rgb(7, 7, 7)": 1
     },
     "spacing": {
       "64px": 1,
-      "12px": 9,
-      "14px": 18,
+      "12px": 26,
+      "14px": 38,
       "88px": 2,
-      "4px": 5,
-      "8px": 27,
-      "10px": 6,
+      "4px": 11,
+      "8px": 50,
+      "10px": 32,
       "9px": 4,
-      "6px": 3,
-      "1px": 2,
-      "16px": 4,
+      "6px": 13,
+      "1px": 6,
+      "16px": 10,
+      "2px": 16,
+      "13px": 1,
+      "30px": 1,
+      "3px": 2,
+      "7px": 4,
       "5px": 10
     },
     "shared": {
       ".cc-header": 0,
       ".bf-panel": 0,
-      ".equipment-row": 1,
-      ".btn-primary": 1,
-      ".btn-secondary": 2,
+      ".equipment-row": 6,
+      ".btn-primary": 0,
+      ".btn-secondary": 3,
       ".disclosure-row": 0,
       ".log-sheet": 0,
       ".card": 0
@@ -113,16 +127,46 @@
           ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
         ],
         [
-          ".command-surface > .tool-label"
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__value.cc-mode-name"
         ],
         [
-          ".command-title"
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__change.cc-mode-chev[aria-hidden=\"true\"]"
         ],
         [
-          ".command-surface > .card-body"
+          ".cc-tag-face"
         ],
         [
-          ".command-surface > .btn-primary"
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__source.cc-mode-meta"
+        ],
+        [
+          ".mode-header__run"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-names > .cc-on"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".systems-line__key"
+        ],
+        [
+          ".systems-line__value"
+        ],
+        [
+          ".systems-line__value > span:nth-child(2)"
+        ],
+        [
+          ".cc-panel > .cc-lbl"
+        ],
+        [
+          ".cc-panel > h2"
+        ],
+        [
+          ".cc-panel > p:nth-child(3)"
         ],
         [
           "button[aria-label=\"Log water\"] > span"
@@ -134,7 +178,7 @@
           ".console-controls__log > span"
         ],
         [
-          ".backup-due__row > .tool-label"
+          ".btn-secondary[aria-label=\"CHECK IN\"][type=\"button\"]"
         ],
         [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
@@ -166,16 +210,46 @@
           ".day-line > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
         ],
         [
-          ".command-surface > .tool-label"
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__value.cc-mode-name"
         ],
         [
-          ".command-title"
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__name.cc-mode-btn[aria-haspopup=\"dialog\"] > .mode-header__change.cc-mode-chev[aria-hidden=\"true\"]"
         ],
         [
-          ".command-surface > .card-body"
+          ".cc-tag-face"
         ],
         [
-          ".command-surface > .btn-primary"
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .mode-header__source.cc-mode-meta"
+        ],
+        [
+          ".mode-header__run"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-names > .cc-on"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".status-strip > .mode-header.cc-mode[data-mode=\"OFF\"] > .cc-timeline.mode-strip[aria-hidden=\"true\"] > .cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".systems-line__key"
+        ],
+        [
+          ".systems-line__value"
+        ],
+        [
+          ".systems-line__value > span:nth-child(2)"
+        ],
+        [
+          ".cc-panel > .cc-lbl"
+        ],
+        [
+          ".cc-panel > h2"
+        ],
+        [
+          ".cc-panel > p:nth-child(3)"
         ],
         [
           "button[aria-label=\"Log water\"] > span"
@@ -185,6 +259,9 @@
         ],
         [
           ".console-controls__log > span"
+        ],
+        [
+          ".btn-secondary[aria-label=\"CHECK IN\"][type=\"button\"]"
         ],
         [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"

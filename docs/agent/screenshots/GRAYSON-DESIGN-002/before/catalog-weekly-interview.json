@@ -45,7 +45,19 @@
       "width": 320,
       "textScale": 1,
       "overflow": false,
-      "violations": [],
+      "violations": [
+        {
+          "id": "color-contrast",
+          "nodes": [
+            {
+              "target": [
+                ".fade-in > .meta[role=\"status\"]"
+              ],
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 1.54 (foreground color: #323232, background color: #0a0a0a, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
       "contrastNeedsManualCheck": [
         [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"

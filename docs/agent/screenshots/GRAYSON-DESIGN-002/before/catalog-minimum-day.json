@@ -90,12 +90,6 @@
           ".command-daily > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
         ],
         [
-          "button[aria-label=\"Open MINIMUM DAY\"] > span > .tool-label"
-        ],
-        [
-          "button[aria-label=\"Open MINIMUM DAY\"] > span > .meta"
-        ],
-        [
           ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
         ],
         [
