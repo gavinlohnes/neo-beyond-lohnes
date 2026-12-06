@@ -11,7 +11,7 @@
 
 ## Navigation first (Gavin, 2026-12-04: "Move nav to the front")
 
-D1a navigation is complete. [#804](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/804) approved the map, [#805](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/805) installed the five tabs and YOU shell, [#806](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/806) gave buried screens direct paths, and [#807](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807) retired old entries and preserved saved links. L15b was next in the approved order and is already merged in [#801](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/801). The rest of D1 stays in its existing order under Claude Code.
+D1a navigation is complete. [#804](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/804) approved the map, [#805](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/805) installed the five tabs and YOU shell, [#806](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/806) gave buried screens direct paths, and [#807](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807) retired old entries and preserved saved links. L15b was next in the approved order and is already merged in [#801](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/801). The rest of D1 stays in its existing order under Claude Code, except slice A (the audit and baseline), which Gavin gave to Codex with the L6b gate waived for that slice alone; it is [#809](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/809), finished by Claude Code after Codex ran out of usage.
 
 Every new screen has a home in TODAY, FUEL, +LOG, TRAIN or YOU. Its brief names the tab and the path of at most two taps, as recorded in [NAV-002](../decisions/NAV-002.md).
 
@@ -242,6 +242,7 @@ session gets a fresh-context reviewer, never the session that built it.
 
 ## Done
 
+- D1a · [GRAYSON-NAV-FIRST-001](GRAYSON-NAV-FIRST-001.md) · Five-tab navigation (Gavin, 2026-12-04: "Move nav to the front"), built by Codex: map ([#804](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/804)), slice a ([#805](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/805)), slice b ([#806](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/806)), slice c ([#807](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807)).
 - L0 · [GRAYSON-BACKUP-FIX-001](GRAYSON-BACKUP-FIX-001.md) · Drive backup action and stale-copy warning ([#788](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/788)).
 - L15 · [GRAYSON-SHOT-LOG-001](GRAYSON-SHOT-LOG-001.md) · Shot log: L15a ([#800](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/800)) and L15b ([#801](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/801)).
 
