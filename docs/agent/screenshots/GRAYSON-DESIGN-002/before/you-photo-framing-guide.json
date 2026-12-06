@@ -1,0 +1,108 @@
+{
+  "name": "YOU · photo framing guide",
+  "screenshot": "you-photo-framing-guide.png",
+  "baseline": {
+    "sizes": {
+      "18px": 1,
+      "16px": 7
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 4,
+      "rgb(168, 168, 168)": 4,
+      "rgb(15, 15, 15)": 4,
+      "rgba(0, 0, 0, 0.75)": 1,
+      "rgb(0, 0, 0)": 1
+    },
+    "spacing": {
+      "12px": 2,
+      "14px": 10,
+      "8px": 9,
+      "10px": 11,
+      "16px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 0,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".framing-guide__status"
+        ],
+        [
+          ".framing-guide__note"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".framing-guide__status"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".framing-guide__status"
+        ],
+        [
+          ".framing-guide__note"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".framing-guide__status"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".framing-guide__status"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".framing-guide__status"
+        ]
+      ]
+    }
+  ]
+}

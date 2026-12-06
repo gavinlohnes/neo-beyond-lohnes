@@ -1,0 +1,237 @@
+{
+  "name": "TRAIN · finish recap",
+  "screenshot": "train-finish-recap.png",
+  "baseline": {
+    "sizes": {
+      "16px": 24,
+      "24px": 1,
+      "28px": 2
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 12,
+      "rgb(168, 168, 168)": 11,
+      "rgb(140, 140, 140)": 4
+    },
+    "spacing": {
+      "14px": 10,
+      "88px": 1,
+      "8px": 7,
+      "10px": 11,
+      "9px": 4,
+      "6px": 3,
+      "24px": 2,
+      "12px": 10,
+      "16px": 5
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 6,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(1)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".quick-tags > .meta"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(1)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(1)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".quick-tags > .meta"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(1)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(1)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(1)"
+        ],
+        [
+          ".train-end__acts > button:nth-child(2)"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { auditPath, captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -71,19 +72,31 @@ describe("COMMAND catalog", () => {
     it(`opens the real ${entry.label} destination from COMMAND without logging or starting anything`, async () => {
       if (entry.label === "URGE") await saveQuitHabit({ name: "Drinking" });
       const screen = await render(<App />);
-      await openCommand(screen);
+      // Baseline from TODAY: one tap on YOU and one on the result. Typing the query is separate.
+      await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
+      await expect.element(searchbox(screen)).toBeVisible();
       const eventCount = await db.events.count();
       await launch(screen, entry.label);
       const destination = entry.destination;
+      const capture = (anchor?: Element) => captureDesignSurface(`Catalog · ${entry.label}`, anchor);
+      let captured = false;
+      const captureBeforeLeaving = async (anchor?: Element) => { await capture(anchor); captured = true; };
       if (destination.kind === "tools" || destination.kind === "daily") {
         if (destination.kind === "daily" && destination.tool === "CHECK_IN") {
           const checkIn = screen.getByRole("dialog", { name: "CHECK IN", exact: true });
+          await captureBeforeLeaving();
           await checkIn.getByRole("button", { name: "CLOSE", exact: true }).click();
         }
         const headings: Partial<Record<string, string>> = { CAPTURE: "CAPTURE", SHIFT_HANDOFF: "SHIFT HANDOFF NOTES", SHIFT_CATCH_UP: "SHIFT CATCH-UP", SHIFT_CHANGE: "SHIFT CHANGE" };
         const heading = destination.kind === "daily" ? headings[destination.tool] ?? "DAILY CONTROLS" : "DAILY CONTROLS";
         await expect.element(screen.getByRole("heading", { name: heading, exact: true })).toBeVisible();
         await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
+        if (auditPath && destination.kind === "daily" && (["ADVISORY", "END_DAY", "RESET", "SHIFT_DOWN", "WORK_CONTEXT"] as string[]).includes(destination.tool)) {
+          await expect.poll(() => [...document.querySelectorAll(".command-daily button")].every((button) =>
+            button.textContent?.trim() !== "START DAY",
+          )).toBe(true);
+          await captureBeforeLeaving(document.querySelector(".command-daily") ?? undefined);
+        }
       } else if (destination.kind === "library") {
         await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
         await expect.element(screen.getByRole("region", { name: "Exercise library" })).toBeVisible();
@@ -91,11 +104,20 @@ describe("COMMAND catalog", () => {
         await expect.element(screen.getByRole("heading", { name: commandHeadings[destination.view as keyof typeof commandHeadings], exact: true })).toBeVisible();
         // Inside COMMAND, a destination opens with focus on its way back, like every index row.
         if (entry.label === "CALENDAR EXPORT" || entry.label === "GOOGLE CALENDAR") {
-          await expect.element(screen.getByRole("region", { name: entry.label === "CALENDAR EXPORT" ? "Calendar export" : "Google Calendar sync", exact: true })).toHaveFocus();
+          const calendar = screen.getByRole("region", { name: entry.label === "CALENDAR EXPORT" ? "Calendar export" : "Google Calendar sync", exact: true });
+          await expect.element(calendar).toHaveFocus();
+          await captureBeforeLeaving(calendar.element());
         } else if (entry.label === "MONTHLY REVIEW") {
           await expect.element(screen.getByText("Weekly, monthly & detailed reviews", { exact: true })).toBeVisible();
-          expect(screen.getByText("Weekly, monthly & detailed reviews", { exact: true }).element().closest("details")?.open).toBe(true);
+          const details = screen.getByText("Weekly, monthly & detailed reviews", { exact: true }).element().closest("details");
+          expect(details?.open).toBe(true);
+          await captureBeforeLeaving(details ?? undefined);
+        } else if (entry.label === "PROJECTS" && auditPath) {
+          const projects = screen.getByRole("region", { name: "Projects · finite efforts", exact: true });
+          await expect.element(projects).toBeVisible();
+          await captureBeforeLeaving(projects.element());
         } else if (entry.label !== "PROJECTS") await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO YOU");
+        if (!captured) await captureBeforeLeaving();
         await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
         await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
         // Back returns to the result that was used, with the query kept.
@@ -106,6 +128,8 @@ describe("COMMAND catalog", () => {
         await expect.poll(() => !!document.activeElement?.closest(`#${target}`) || document.activeElement?.id === target).toBe(true);
         const details = document.getElementById(target)?.closest("details") ?? document.getElementById(target)?.querySelector("details");
         if (destination.section === "TIME_CAPSULE" || destination.section === "DIAGNOSTICS" || destination.section === "GUIDE") expect(details?.open).toBe(true);
+        const targetElement = document.getElementById(target);
+        await captureBeforeLeaving(targetElement?.matches("h2") ? targetElement.parentElement ?? targetElement : targetElement ?? undefined);
       } else if (destination.kind === "body" || destination.kind === "record" || destination.kind === "capture") {
         const title = destination.kind === "capture" ? "NOTE" : destination.kind === "record" ? destination.target === "protein" ? "PROTEIN ONLY" : "MY MEALS" : { water: "WATER", meal: "MEAL", foodLookup: "FOOD LOOKUP", sleep: "SLEEP", weight: "BODYWEIGHT", urge: "URGE" }[destination.focus];
         await expect.element(screen.getByRole("dialog", { name: title, exact: true })).toBeVisible();
@@ -114,11 +138,13 @@ describe("COMMAND catalog", () => {
       } else if (destination.kind === "drive") {
         // DRIVE-HOME-001: the hands-free screen opens; DONE closes it and nothing was written.
         await expect.element(screen.getByRole("dialog", { name: "Drive home" })).toBeVisible();
+        await captureBeforeLeaving();
         await screen.getByRole("button", { name: "DONE", exact: true }).click();
         await expect.poll(() => document.querySelector(".drive-home")).toBeNull();
       } else if (destination.kind === "stealth") {
         // SUIT-001: stealth covers the screen; Escape exits and nothing was written.
         await expect.element(screen.getByRole("dialog", { name: "Stealth" })).toBeVisible();
+        await captureBeforeLeaving();
         await userEvent.keyboard("{Escape}");
         await expect.poll(() => document.querySelector(".stealth")).toBeNull();
       } else if (destination.kind === "routines") {
@@ -130,11 +156,12 @@ describe("COMMAND catalog", () => {
         await expect.element(screen.getByRole("button", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
         await expect.poll(() => document.activeElement?.tagName).toBe("H1");
       }
+      if (!captured) await capture();
       expect(await db.events.count()).toBe(eventCount);
       expect(await db.workoutSessions.count()).toBe(0);
       expect(await db.savedMeals.count()).toBe(0);
       for (const tab of ["TODAY", "FUEL", "TRAIN", "YOU"]) await expect.element(screen.getByRole("button", { name: tab, exact: true })).toBeVisible();
-    });
+    }, auditPath ? 90_000 : undefined);
   }
 
   it("every former MORE destination stays reachable: browsed once at its home, found by search", async () => {

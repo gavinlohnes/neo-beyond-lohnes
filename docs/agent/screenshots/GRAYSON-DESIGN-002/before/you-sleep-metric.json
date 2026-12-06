@@ -1,0 +1,278 @@
+{
+  "name": "YOU · sleep metric",
+  "screenshot": "you-sleep-metric.png",
+  "baseline": {
+    "sizes": {
+      "18px": 2,
+      "16px": 34,
+      "10px": 1,
+      "24px": 2,
+      "34px": 1,
+      "12px": 2,
+      "30px": 2
+    },
+    "colors": {
+      "rgb(3, 3, 3)": 3,
+      "rgb(159, 17, 23)": 1,
+      "rgb(182, 182, 182)": 34,
+      "rgb(57, 135, 229)": 1,
+      "color(srgb 0.665412 0.665412 0.665412)": 3,
+      "rgb(138, 138, 138)": 13,
+      "rgb(118, 118, 118)": 8,
+      "rgb(8, 8, 8)": 28
+    },
+    "spacing": {
+      "12px": 7,
+      "16px": 16,
+      "14px": 18,
+      "10px": 9,
+      "6px": 64,
+      "4px": 13,
+      "8px": 4,
+      "3px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 11,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SLEEP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Day\"]"
+        ],
+        [
+          "button[aria-label=\"Week\"]"
+        ],
+        [
+          "button[aria-label=\"Month\"]"
+        ],
+        [
+          "button[aria-label=\"Year\"]"
+        ],
+        [
+          "text[y=\"135\"]"
+        ],
+        [
+          "text[x=\"26\"][y=\"73\"][text-anchor=\"end\"]"
+        ],
+        [
+          "text[y=\"11\"]"
+        ],
+        [
+          "text[x=\"30\"][y=\"146\"]"
+        ],
+        [
+          "text[y=\"146\"][x=\"320\"][text-anchor=\"end\"]"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SLEEP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Day\"]"
+        ],
+        [
+          "button[aria-label=\"Week\"]"
+        ],
+        [
+          "button[aria-label=\"Month\"]"
+        ],
+        [
+          "button[aria-label=\"Year\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SLEEP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Day\"]"
+        ],
+        [
+          "button[aria-label=\"Week\"]"
+        ],
+        [
+          "button[aria-label=\"Month\"]"
+        ],
+        [
+          "button[aria-label=\"Year\"]"
+        ],
+        [
+          "text[y=\"135\"]"
+        ],
+        [
+          "text[x=\"26\"][y=\"73\"][text-anchor=\"end\"]"
+        ],
+        [
+          "text[y=\"11\"]"
+        ],
+        [
+          "text[x=\"30\"][y=\"146\"]"
+        ],
+        [
+          "text[y=\"146\"][x=\"320\"][text-anchor=\"end\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SLEEP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Day\"]"
+        ],
+        [
+          "button[aria-label=\"Week\"]"
+        ],
+        [
+          "button[aria-label=\"Month\"]"
+        ],
+        [
+          "button[aria-label=\"Year\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SLEEP\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SLEEP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".bf-src--garmin"
+        ],
+        [
+          ".md-source > .md-meta"
+        ],
+        [
+          "button[aria-label=\"Day\"]"
+        ],
+        [
+          "button[aria-label=\"Week\"]"
+        ],
+        [
+          "button[aria-label=\"Month\"]"
+        ],
+        [
+          "button[aria-label=\"Year\"]"
+        ],
+        [
+          ".meta[aria-live=\"polite\"]"
+        ],
+        [
+          ".measured-hero > b"
+        ],
+        [
+          ".measured-hero > span"
+        ],
+        [
+          ".sleep-period-chart > .meta"
+        ],
+        [
+          "text[y=\"135\"]"
+        ],
+        [
+          "text[x=\"26\"][y=\"73\"][text-anchor=\"end\"]"
+        ],
+        [
+          "text[y=\"11\"]"
+        ],
+        [
+          "text[x=\"30\"][y=\"146\"]"
+        ],
+        [
+          "text[y=\"146\"][x=\"320\"][text-anchor=\"end\"]"
+        ],
+        [
+          ".measured-table > summary"
+        ],
+        [
+          ".measured-sheet > .meta:nth-child(6)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SLEEP\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SLEEP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".bf-src--garmin"
+        ],
+        [
+          ".md-source > .md-meta"
+        ],
+        [
+          "button[aria-label=\"Day\"]"
+        ],
+        [
+          "button[aria-label=\"Week\"]"
+        ],
+        [
+          "button[aria-label=\"Month\"]"
+        ],
+        [
+          "button[aria-label=\"Year\"]"
+        ],
+        [
+          ".meta[aria-live=\"polite\"]"
+        ],
+        [
+          ".measured-hero > b"
+        ],
+        [
+          ".measured-hero > span"
+        ],
+        [
+          ".sleep-period-chart > .meta"
+        ]
+      ]
+    }
+  ]
+}

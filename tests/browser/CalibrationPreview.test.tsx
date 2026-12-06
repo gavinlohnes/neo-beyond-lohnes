@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
@@ -17,6 +18,7 @@ describe("GRAYSON-TRAIN-CALIBRATION-PREVIEW-001", () => {
     />);
     await expect.element(screen.getByRole("dialog", { name: "Machine Chest Press" })).toBeVisible();
     await expect.element(screen.getByText(/without starting a workout/i)).toBeVisible();
+    await captureDesignSurface("TRAIN · calibration preview");
     await screen.getByRole("button", { name: "CONTINUE" }).click();
     expect(document.querySelector(".calibration-preview__own")?.textContent).toContain("Shoulders down");
     await screen.getByRole("button", { name: "CONTINUE" }).click();

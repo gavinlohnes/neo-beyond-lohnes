@@ -1,0 +1,360 @@
+{
+  "name": "LOG · MEAL",
+  "screenshot": "log-meal.png",
+  "baseline": {
+    "sizes": {
+      "18px": 2,
+      "16px": 16,
+      "24px": 1,
+      "12px": 1,
+      "18.72px": 1,
+      "22px": 1
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 17,
+      "rgb(15, 15, 15)": 13,
+      "rgb(140, 140, 140)": 2,
+      "rgb(168, 168, 168)": 2,
+      "rgb(0, 0, 0)": 1
+    },
+    "spacing": {
+      "12px": 12,
+      "16px": 20,
+      "14px": 16,
+      "6px": 2,
+      "10px": 24,
+      "8px": 6,
+      "4px": 2,
+      "18px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 7,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".food-diary__left"
+        ],
+        [
+          ".food-diary > .meta"
+        ],
+        [
+          ".log-when__key"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".record-meal-search > .field"
+        ],
+        [
+          "input[aria-label=\"Search your meals and foods\"]"
+        ],
+        [
+          "button[aria-label=\"TALK to log meals\"]"
+        ],
+        [
+          ".log-sheet__body > h3"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__body > p"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".food-diary__left"
+        ],
+        [
+          ".food-diary > .meta"
+        ],
+        [
+          ".log-when__key"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".food-diary__left"
+        ],
+        [
+          ".food-diary > .meta"
+        ],
+        [
+          ".log-when__key"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".record-meal-search > .field"
+        ],
+        [
+          "input[aria-label=\"Search your meals and foods\"]"
+        ],
+        [
+          "button[aria-label=\"TALK to log meals\"]"
+        ],
+        [
+          ".log-sheet__body > h3"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__body > p"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".food-diary__left"
+        ],
+        [
+          ".food-diary > .meta"
+        ],
+        [
+          ".log-when__key"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".food-diary__left"
+        ],
+        [
+          ".food-diary > .meta"
+        ],
+        [
+          ".log-when__key"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".record-meal-search > .field"
+        ],
+        [
+          "input[aria-label=\"Search your meals and foods\"]"
+        ],
+        [
+          "button[aria-label=\"TALK to log meals\"]"
+        ],
+        [
+          ".log-sheet__body > h3"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__body > p"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__body > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"MEAL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".food-diary__left"
+        ],
+        [
+          ".food-diary > .meta"
+        ],
+        [
+          ".log-when__key"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".log-when > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".log-when__at"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".record-meal-start > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ]
+      ]
+    }
+  ]
+}

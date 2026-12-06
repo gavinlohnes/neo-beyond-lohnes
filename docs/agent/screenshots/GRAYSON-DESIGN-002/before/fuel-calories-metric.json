@@ -1,0 +1,309 @@
+{
+  "name": "FUEL · calories metric",
+  "screenshot": "fuel-calories-metric.png",
+  "baseline": {
+    "sizes": {
+      "18px": 2,
+      "16px": 20,
+      "10px": 2,
+      "46px": 2,
+      "12px": 2,
+      "24px": 2
+    },
+    "colors": {
+      "rgb(3, 3, 3)": 4,
+      "rgb(159, 17, 23)": 1,
+      "rgb(182, 182, 182)": 11,
+      "rgb(138, 138, 138)": 4,
+      "rgb(57, 135, 229)": 2,
+      "color(srgb 0.665412 0.665412 0.665412)": 14,
+      "rgb(14, 14, 14)": 1
+    },
+    "spacing": {
+      "12px": 8,
+      "16px": 9,
+      "14px": 4,
+      "6px": 9,
+      "10px": 7,
+      "4px": 14,
+      "18px": 1,
+      "8px": 4
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 1,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CALORIES\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "text[y=\"135\"]"
+        ],
+        [
+          "text[y=\"73\"][text-anchor=\"end\"][x=\"28\"]"
+        ],
+        [
+          "text[y=\"11\"]"
+        ],
+        [
+          "text[x=\"95.83333333333333\"]"
+        ],
+        [
+          "text[x=\"97.55684722222222\"]"
+        ],
+        [
+          "text[x=\"32\"]"
+        ],
+        [
+          "text[x=\"94\"]"
+        ],
+        [
+          "text[x=\"156\"]"
+        ],
+        [
+          "text[x=\"218\"]"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CALORIES\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Today, this lived day\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CALORIES\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "text[y=\"135\"]"
+        ],
+        [
+          "text[y=\"73\"][text-anchor=\"end\"][x=\"28\"]"
+        ],
+        [
+          "text[y=\"11\"]"
+        ],
+        [
+          "text[x=\"95.83333333333333\"]"
+        ],
+        [
+          "text[x=\"97.55684722222222\"]"
+        ],
+        [
+          "text[x=\"32\"]"
+        ],
+        [
+          "text[x=\"94\"]"
+        ],
+        [
+          "text[x=\"156\"]"
+        ],
+        [
+          "text[x=\"218\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CALORIES\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Today, this lived day\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CALORIES\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"CALORIES\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".bf-src:nth-child(1)"
+        ],
+        [
+          ".bf-src--garmin"
+        ],
+        [
+          ".md-source > .md-meta"
+        ],
+        [
+          "button[aria-label=\"Today, this lived day\"]"
+        ],
+        [
+          "button[aria-label=\"Last 7 lived days\"]"
+        ],
+        [
+          "button[aria-label=\"Last 30 lived days\"]"
+        ],
+        [
+          "button[aria-label=\"Last year, by week\"]"
+        ],
+        [
+          ".md-hero > span:nth-child(1)"
+        ],
+        [
+          "span:nth-child(1) > b"
+        ],
+        [
+          ".md-hero > span:nth-child(2)"
+        ],
+        [
+          ".md-hero > span:nth-child(2) > b"
+        ],
+        [
+          ".md > .md-meta:nth-child(4)"
+        ],
+        [
+          ".md-legend > span:nth-child(1)"
+        ],
+        [
+          ".md-legend > span:nth-child(2)"
+        ],
+        [
+          "text[y=\"135\"]"
+        ],
+        [
+          "text[y=\"73\"][text-anchor=\"end\"][x=\"28\"]"
+        ],
+        [
+          "text[y=\"11\"]"
+        ],
+        [
+          "text[x=\"95.83333333333333\"]"
+        ],
+        [
+          "text[x=\"97.55684722222222\"]"
+        ],
+        [
+          "text[x=\"32\"]"
+        ],
+        [
+          "text[x=\"94\"]"
+        ],
+        [
+          "text[x=\"156\"]"
+        ],
+        [
+          "text[x=\"218\"]"
+        ],
+        [
+          "div[data-md-split=\"work\"] > .md-split__label"
+        ],
+        [
+          "div[data-md-split=\"work\"] > .md-split__value.md-split__value--pair:nth-child(2) > .md-none"
+        ],
+        [
+          "div[data-md-split=\"work\"] > .md-split__value.md-split__value--pair:nth-child(3)"
+        ],
+        [
+          "div[data-md-split=\"work\"] > .md-split__value.md-split__value--pair:nth-child(3) > small"
+        ],
+        [
+          "div[data-md-split=\"work\"] > .md-meta"
+        ],
+        [
+          "div[data-md-split=\"off\"] > .md-split__label"
+        ],
+        [
+          "div[data-md-split=\"off\"] > .md-split__value.md-split__value--pair:nth-child(2) > .md-none"
+        ],
+        [
+          "div[data-md-split=\"off\"] > .md-split__value.md-split__value--pair:nth-child(3)"
+        ],
+        [
+          "div[data-md-split=\"off\"] > .md-split__value.md-split__value--pair:nth-child(3) > small"
+        ],
+        [
+          "div[data-md-split=\"off\"] > .md-meta"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"CALORIES\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"CALORIES\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".bf-src:nth-child(1)"
+        ],
+        [
+          ".bf-src--garmin"
+        ],
+        [
+          ".md-source > .md-meta"
+        ],
+        [
+          "button[aria-label=\"Today, this lived day\"]"
+        ],
+        [
+          "button[aria-label=\"Last 7 lived days\"]"
+        ],
+        [
+          "button[aria-label=\"Last 30 lived days\"]"
+        ],
+        [
+          "button[aria-label=\"Last year, by week\"]"
+        ],
+        [
+          ".md-hero > span:nth-child(1)"
+        ],
+        [
+          "span:nth-child(1) > b"
+        ],
+        [
+          ".md-hero > span:nth-child(2)"
+        ],
+        [
+          ".md-hero > span:nth-child(2) > b"
+        ]
+      ]
+    }
+  ]
+}

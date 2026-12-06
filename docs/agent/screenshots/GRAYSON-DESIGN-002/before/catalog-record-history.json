@@ -1,0 +1,215 @@
+{
+  "name": "Catalog · RECORD HISTORY",
+  "screenshot": "catalog-record-history.png",
+  "baseline": {
+    "sizes": {
+      "16px": 6,
+      "18px": 1,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 6,
+      "rgb(0, 0, 0)": 1,
+      "rgb(168, 168, 168)": 3,
+      "rgb(7, 7, 7)": 2,
+      "rgb(140, 140, 140)": 3,
+      "rgb(15, 15, 15)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 4,
+      "14px": 4,
+      "88px": 1,
+      "4px": 2,
+      "16px": 4,
+      "8px": 2,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".card-title"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > div > .meta"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".card-title"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > div > .meta"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".card-title"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > div > .meta"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".card-title"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > div > .meta"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".card-title"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > div > .meta"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".card-title"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > div > .meta"
+        ],
+        [
+          "#history-day-ba2555ff-0836-4f8c-b60e-4532e5a69bea > div > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

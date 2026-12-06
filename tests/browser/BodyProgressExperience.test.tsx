@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { holdToConfirm } from "./helpers/hold";
 import { afterEach, expect, it, vi } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
@@ -56,6 +57,7 @@ for (const width of [320, 360, 412]) it(`records, corrects and retains measureme
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByRole("button", { name: /^measurements$/i }).click();
   await expect.element(screen.getByRole("region", { name: "Latest measurements", exact: true })).toHaveTextContent("38 in");
+  if (width === 360) await captureDesignSurface("YOU · measurements");
   const inches = screen.getByRole("spinbutton", { name: "Inches", exact: true });
   await inches.fill("37.5"); await screen.getByLabelText("Measured on", { exact: true }).fill("2026-10-17");
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
@@ -139,6 +141,7 @@ it("keeps a selected photo across views and tab navigation, requires an explicit
   const screen = await render(<App />); await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByRole("button", { name: /^photos$/i }).click(); await pickPhoto(await photoBlob());
   await expect.element(screen.getByRole("img", { name: "Selected photo, not yet saved", exact: true })).toBeVisible();
+  await captureDesignSurface("YOU · photos");
   await screen.getByLabelText("Taken on", { exact: true }).fill("2026-10-17");
   await screen.getByRole("button", { name: "TODAY", exact: true }).click(); await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByRole("button", { name: /^photos$/i }).click();
@@ -150,6 +153,7 @@ it("keeps a selected photo across views and tab navigation, requires an explicit
   expect(await db.progressPhotos.count()).toBe(2);
   await screen.getByRole("button", { name: "COMPARE PHOTOS", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Same-pose photo comparison", exact: true })).toBeVisible();
+  await captureDesignSurface("YOU · photo comparison", screen.getByRole("region", { name: "Same-pose photo comparison" }).element());
   const before = await db.events.toArray();
   await screen.getByRole("combobox", { name: "First photo", exact: true }).selectOptions((await getProgressPhotos())[1]!.id);
   expect(await db.events.toArray()).toEqual(before);

@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -22,6 +23,7 @@ it.each([320, 360, 412])("plays one step at a time, expiry/SKIP write nothing an
   await play.click();
   const player = screen.getByRole("dialog", { name: "Synthetic departure", exact: true });
   await expect.element(player.getByRole("heading", { name: "Synthetic timed step", exact: true })).toBeVisible();
+  await captureDesignSurface("YOU · shift routine player");
   await expect.element(player.getByRole("timer")).toHaveTextContent("1:00");
   expect(await db.events.count()).toBe(before);
   await player.getByRole("button", { name: "START TIMER", exact: true }).click();

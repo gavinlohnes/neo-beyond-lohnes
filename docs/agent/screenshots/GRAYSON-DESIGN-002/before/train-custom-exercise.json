@@ -1,0 +1,100 @@
+{
+  "name": "TRAIN · custom exercise",
+  "screenshot": "train-custom-exercise.png",
+  "baseline": {
+    "sizes": {
+      "16px": 81,
+      "18px": 1,
+      "24px": 1,
+      "17px": 64,
+      "14px": 64,
+      "15px": 1
+    },
+    "colors": {
+      "rgb(168, 168, 168)": 130,
+      "rgb(242, 242, 242)": 77,
+      "rgb(15, 15, 15)": 19,
+      "rgb(140, 140, 140)": 4,
+      "rgb(128, 128, 128)": 1
+    },
+    "spacing": {
+      "8px": 136,
+      "10px": 142,
+      "12px": 34,
+      "2px": 385,
+      "6px": 152,
+      "14px": 2,
+      "16px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 1,
+      ".disclosure-row": 1,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "li:nth-child(2) > .library-row[type=\"button\"] > .library-row__text > .library-row__detail"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "li:nth-child(10) > .library-row[type=\"button\"] > .library-row__tag[data-source=\"LIBRARY\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "li:nth-child(10) > .library-row[type=\"button\"] > .library-row__tag[data-source=\"LIBRARY\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "li:nth-child(3) > .library-row[type=\"button\"] > .library-row__text > .library-row__detail"
+        ]
+      ]
+    }
+  ]
+}

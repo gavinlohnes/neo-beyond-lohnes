@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+output="${1:-docs/agent/screenshots/GRAYSON-DESIGN-002/before}"
+mkdir -p "$output"
+output="$(cd "$output" && pwd)"
+export VITE_DESIGN_AUDIT="$output"
+
+suites=(
+  Audit CommandCatalog FieldRehearsal GraysonNavSliceA GraysonNavSliceB
+  BodyProgressExperience ConnectedHealth HealthImport EatingWindowReview ExerciseHowTo
+  MetricPage001 MetricPage002 MoreOperator OldRecords001a RedesignSheets RunningSession Stretch
+  TrainGuided TrainLayout TrainingProgramme WorkoutFix001
+  CommandCenterModes HabitRhythm001 RoutinePlayer WholePicture
+  GraysonTrainHome NavPaths CalibrationPreview CheckInFix ExerciseLibraryScreen PastWorkout001 Preparation ShiftCorrect001 TrainHome WeekPlanner
+)
+for index in "${!suites[@]}"; do
+  suites[$index]="tests/browser/${suites[$index]}.test.tsx"
+done
+npx vitest run --project browser --no-file-parallelism --testTimeout=120000 "${suites[@]}"
+node scripts/design-audit-report.mjs "$output"
+node scripts/design-audit-css.mjs "$output"

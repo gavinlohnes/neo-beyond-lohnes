@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openTrainOptions } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -277,6 +278,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await expect.element(sheet.getByText(/^LAST TIME:/)).toBeVisible();
     await expect.element(sheet.getByText(/^BEST:/)).toBeVisible();
     await checks("exercise sheet", sheet.element(), "sheet");
+    await captureDesignSurface("TRAIN · exercise options");
   });
 
   it("hold COMPLETE from the list: the end card shows the time, what went up and Delta, and DONE returns to TRAIN", async () => {
@@ -289,6 +291,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await holdToConfirm(screen.getByRole("dialog", { name: "EXERCISES" }).getByRole("button", { name: "COMPLETE" }));
     await expect.element(screen.getByRole("heading", { name: /^Workout A done/ })).toBeVisible();
     await expect.element(screen.getByRole("group", { name: "What went up" })).toBeVisible();
+    await captureDesignSurface("TRAIN · finish recap");
     // Sets, exercises and the recap sit behind Details.
     await expect.element(screen.getByText("Details ›")).toBeVisible();
     expect(visibleRed()).toEqual([]);

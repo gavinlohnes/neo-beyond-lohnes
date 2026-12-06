@@ -1,3 +1,5 @@
+import { settleVisuals } from "./helpers/settleVisuals";
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openTrainRow } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -34,6 +36,7 @@ async function shot(name: string, el: Element | null) {
 }
 async function axeClean(label: string, root: Element | null) {
   expect(root, label).not.toBeNull();
+  await settleVisuals(root!);
   const r = await axe.run(root!, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }
@@ -107,6 +110,7 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await expect.poll(() => (document.activeElement as HTMLElement).textContent).toBe("Log a past workout");
     // A, prefilled: one group per exercise of A.
     await expect.poll(() => sheet()?.querySelectorAll(".past-workout__exercise").length).toBe(WORKOUT_TEMPLATES.A!.exercises.length);
+    await captureDesignSurface("TRAIN · log a past workout");
     await axeClean("past workout sheet", sheet());
     await noOverflow("past workout sheet", sheet, "past-workout");
 

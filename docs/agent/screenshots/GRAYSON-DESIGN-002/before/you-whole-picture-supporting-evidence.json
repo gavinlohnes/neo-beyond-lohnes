@@ -1,0 +1,86 @@
+{
+  "name": "YOU · Whole picture supporting evidence",
+  "screenshot": "you-whole-picture-supporting-evidence.png",
+  "baseline": {
+    "sizes": {
+      "12px": 13,
+      "14px": 5,
+      "29px": 1,
+      "16px": 1,
+      "13px": 2,
+      "21px": 1,
+      "10px": 2,
+      "18px": 2
+    },
+    "colors": {
+      "rgb(17, 17, 17)": 1,
+      "rgb(170, 169, 162)": 16,
+      "rgb(241, 240, 233)": 11
+    },
+    "spacing": {
+      "15px": 18,
+      "20px": 2,
+      "5px": 6,
+      "22px": 4,
+      "14px": 12,
+      "10px": 2,
+      "18px": 4,
+      "3px": 4,
+      "8px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 0,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": []
+    }
+  ]
+}

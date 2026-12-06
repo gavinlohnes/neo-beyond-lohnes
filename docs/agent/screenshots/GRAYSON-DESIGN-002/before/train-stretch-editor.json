@@ -1,0 +1,485 @@
+{
+  "name": "TRAIN · stretch editor",
+  "screenshot": "train-stretch-editor.png",
+  "baseline": {
+    "sizes": {
+      "16px": 49
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 48,
+      "rgb(255, 255, 255)": 1,
+      "rgb(168, 168, 168)": 1,
+      "rgb(239, 239, 239)": 16
+    },
+    "spacing": {
+      "14px": 46,
+      "88px": 1,
+      "8px": 43,
+      "10px": 3,
+      "9px": 4,
+      "6px": 1,
+      "12px": 4,
+      "16px": 44,
+      "5.6px": 1,
+      "2px": 4,
+      "4px": 34,
+      "1px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 22,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "button[aria-label=\"Move Neck side stretch down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Neck side stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach up\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Upper-back reach\"]"
+        ],
+        [
+          "button[aria-label=\"Move Doorway chest stretch up\"]"
+        ],
+        [
+          "li:nth-child(3) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Doorway chest stretch\"]"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(1)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Move Standing calf stretch up\"]"
+        ],
+        [
+          "li:nth-child(5) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Standing calf stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Child's pose up\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Child's pose\"]"
+        ],
+        [
+          "fieldset > .stretch-edit__row > button"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(1)"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "button[aria-label=\"Move Neck side stretch down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Neck side stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach up\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Upper-back reach\"]"
+        ],
+        [
+          "button[aria-label=\"Move Doorway chest stretch up\"]"
+        ],
+        [
+          "li:nth-child(3) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Doorway chest stretch\"]"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(1)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Move Standing calf stretch up\"]"
+        ],
+        [
+          "li:nth-child(5) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Standing calf stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Child's pose up\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Child's pose\"]"
+        ],
+        [
+          "fieldset > .stretch-edit__row > button"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(1)"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "button[aria-label=\"Move Neck side stretch down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Neck side stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach up\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Upper-back reach\"]"
+        ],
+        [
+          "button[aria-label=\"Move Doorway chest stretch up\"]"
+        ],
+        [
+          "li:nth-child(3) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Doorway chest stretch\"]"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(1)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Move Standing calf stretch up\"]"
+        ],
+        [
+          "li:nth-child(5) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Standing calf stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Child's pose up\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Child's pose\"]"
+        ],
+        [
+          "fieldset > .stretch-edit__row > button"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(1)"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "button[aria-label=\"Move Neck side stretch down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Neck side stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach up\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Upper-back reach\"]"
+        ],
+        [
+          "button[aria-label=\"Move Doorway chest stretch up\"]"
+        ],
+        [
+          "li:nth-child(3) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Doorway chest stretch\"]"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(1)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Move Standing calf stretch up\"]"
+        ],
+        [
+          "li:nth-child(5) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Standing calf stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Child's pose up\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Child's pose\"]"
+        ],
+        [
+          "fieldset > .stretch-edit__row > button"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(1)"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "button[aria-label=\"Move Neck side stretch down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Neck side stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach up\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Upper-back reach\"]"
+        ],
+        [
+          "button[aria-label=\"Move Doorway chest stretch up\"]"
+        ],
+        [
+          "li:nth-child(3) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Doorway chest stretch\"]"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(1)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Move Standing calf stretch up\"]"
+        ],
+        [
+          "li:nth-child(5) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Standing calf stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Child's pose up\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Child's pose\"]"
+        ],
+        [
+          "fieldset > .stretch-edit__row > button"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(1)"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".train-back__btn"
+        ],
+        [
+          "button[aria-label=\"Move Neck side stretch down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Neck side stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach up\"]"
+        ],
+        [
+          "button[aria-label=\"Move Upper-back reach down\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Upper-back reach\"]"
+        ],
+        [
+          "button[aria-label=\"Move Doorway chest stretch up\"]"
+        ],
+        [
+          "li:nth-child(3) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Doorway chest stretch\"]"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(1)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "li:nth-child(4) > .stretch-edit__row:nth-child(3) > button:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Move Standing calf stretch up\"]"
+        ],
+        [
+          "li:nth-child(5) > .stretch-edit__row:nth-child(3) > button:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Remove Standing calf stretch\"]"
+        ],
+        [
+          "button[aria-label=\"Move Child's pose up\"]"
+        ],
+        [
+          "button[aria-label=\"Remove Child's pose\"]"
+        ],
+        [
+          "fieldset > .stretch-edit__row > button"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(1)"
+        ],
+        [
+          ".stretch-edit__actions > button:nth-child(2)"
+        ]
+      ]
+    }
+  ]
+}

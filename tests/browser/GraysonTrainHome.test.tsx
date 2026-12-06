@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openTrainOptions } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -104,6 +105,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
 
     await screen.getByRole("button", { name: "Edit Leg Day" }).click();
     await expect.element(screen.getByText("Your workout in progress keeps its exercises. This applies from the next one.")).toBeVisible();
+    await captureDesignSurface("TRAIN · routine editor");
     await screen.getByRole("textbox", { name: "Name" }).fill("Leg Day Later");
     await screen.getByRole("button", { name: "SAVE", exact: true }).click();
     await expect.poll(async () => (await getCustomTemplates()).find((r) => r.id === legDay.id)?.name).toBe("Leg Day Later");

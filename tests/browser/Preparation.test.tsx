@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
@@ -37,6 +38,8 @@ describe("PREP-001 work preparation", () => {
     await expect.element(screen.getByRole("button", { name: "FOOD READY", exact: true })).toBeEnabled();
     await screen.getByRole("button", { name: "PREPARATION OPTIONS", exact: true }).click();
     const sheet = screen.getByRole("dialog", { name: "PREPARATION", exact: true });
+    await expect.element(sheet).toBeVisible();
+    await captureDesignSurface("TODAY · preparation sheet");
     await sheet.getByRole("button", { name: "Frozen backup packed", exact: true }).click();
     await expect.element(sheet.getByRole("button", { name: "Frozen backup packed", exact: true })).toHaveAttribute("aria-pressed", "true");
     await sheet.getByRole("button", { name: "UNDO", exact: true }).click();

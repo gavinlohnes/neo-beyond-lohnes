@@ -1,0 +1,495 @@
+{
+  "name": "TRAIN · Garmin",
+  "screenshot": "train-garmin.png",
+  "baseline": {
+    "sizes": {
+      "16px": 44,
+      "15px": 1,
+      "13px": 1,
+      "18.72px": 1,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 21,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 5,
+      "rgb(247, 201, 40)": 1,
+      "rgb(168, 168, 168)": 22,
+      "rgb(140, 140, 140)": 8,
+      "rgb(7, 7, 7)": 4,
+      "rgb(15, 15, 15)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 12,
+      "14px": 16,
+      "88px": 1,
+      "8px": 12,
+      "10px": 3,
+      "9px": 4,
+      "6px": 3,
+      "1px": 2,
+      "4px": 1,
+      "16px": 10,
+      "5.6px": 1,
+      "2px": 2,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 1,
+      ".btn-primary": 0,
+      ".btn-secondary": 3,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".past-workout__open"
+        ],
+        [
+          "#_r_2j_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "section[aria-labelledby=\"training-history-heading\"] > .btn-secondary:nth-child(6)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".past-workout__open"
+        ],
+        [
+          "#_r_2j_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "section[aria-labelledby=\"training-history-heading\"] > .btn-secondary:nth-child(6)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".past-workout__open"
+        ],
+        [
+          "#_r_2j_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "section[aria-labelledby=\"training-history-heading\"] > .btn-secondary:nth-child(6)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".past-workout__open"
+        ],
+        [
+          "#_r_2j_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "section[aria-labelledby=\"training-history-heading\"] > .btn-secondary:nth-child(6)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".past-workout__open"
+        ],
+        [
+          "#_r_2j_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "section[aria-labelledby=\"training-history-heading\"] > .btn-secondary:nth-child(6)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".fade-in > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".past-workout__open"
+        ],
+        [
+          "#_r_2j_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "section[aria-labelledby=\"training-history-heading\"] > .btn-secondary:nth-child(6)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,423 @@
+{
+  "name": "Catalog · IMPORT HEALTH DATA",
+  "screenshot": "catalog-import-health-data.png",
+  "baseline": {
+    "sizes": {
+      "16px": 17,
+      "24px": 1,
+      "18.72px": 1,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 21,
+      "rgb(0, 0, 0)": 1,
+      "rgb(7, 7, 7)": 2,
+      "rgb(239, 239, 239)": 4,
+      "rgb(140, 140, 140)": 3,
+      "rgb(15, 15, 15)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 6,
+      "14px": 6,
+      "88px": 1,
+      "4px": 2,
+      "16px": 8,
+      "8px": 20,
+      "5.6px": 1,
+      "10px": 1,
+      "2px": 2,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 3,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#_r_a7_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > div:nth-child(2) > label"
+        ],
+        [
+          "fieldset > div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > p:nth-child(3)"
+        ],
+        [
+          ".health-import > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#_r_a7_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > div:nth-child(2) > label"
+        ],
+        [
+          "fieldset > div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#_r_a7_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > div:nth-child(2) > label"
+        ],
+        [
+          "fieldset > div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > p:nth-child(3)"
+        ],
+        [
+          ".health-import > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#_r_a7_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > div:nth-child(2) > label"
+        ],
+        [
+          "fieldset > div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#_r_a7_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > div:nth-child(2) > label"
+        ],
+        [
+          "fieldset > div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#_r_a7_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > div:nth-child(2) > label"
+        ],
+        [
+          "fieldset > div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openTrainRow } from "./helpers/trainLayout";
 import { holdToConfirm } from "./helpers/hold";
 /// <reference types="@vitest/browser-playwright" />
@@ -92,6 +93,7 @@ describe("GRAYSON-OLD-RECORDS-001 L9b edit or remove a workout", () => {
     await pastWorkout();
     const screen = await openRecord();
     await axeClean("record with workout fixes", record());
+    await captureDesignSurface("TRAIN · past workout correction");
     await noOverflow("record", record, "workout-record");
     // A quick tap removes nothing.
     await screen.getByRole("button", { name: "REMOVE WORKOUT" }).click();

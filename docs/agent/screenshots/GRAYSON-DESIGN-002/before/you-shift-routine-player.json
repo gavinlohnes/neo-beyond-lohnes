@@ -1,0 +1,135 @@
+{
+  "name": "YOU · shift routine player",
+  "screenshot": "you-shift-routine-player.png",
+  "baseline": {
+    "sizes": {
+      "24px": 1,
+      "16px": 7,
+      "28.8px": 1,
+      "48px": 1,
+      "20px": 2
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 9,
+      "rgb(168, 168, 168)": 3,
+      "rgb(208, 20, 27)": 1
+    },
+    "spacing": {
+      "16px": 13,
+      "24px": 1,
+      "12px": 4,
+      "14px": 10,
+      "10px": 6,
+      "8px": 1,
+      "20px": 1
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 4,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".routine-player__timer-controls > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".routine-player__timer-controls > .btn-secondary:nth-child(2)"
+        ],
+        [
+          ".routine-player__actions > .btn-secondary"
+        ],
+        [
+          "footer > .meta"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".routine-player__timer-controls > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".routine-player__timer-controls > .btn-secondary:nth-child(2)"
+        ],
+        [
+          ".routine-player__actions > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".routine-player__timer-controls > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".routine-player__timer-controls > .btn-secondary:nth-child(2)"
+        ],
+        [
+          ".routine-player__actions > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    }
+  ]
+}

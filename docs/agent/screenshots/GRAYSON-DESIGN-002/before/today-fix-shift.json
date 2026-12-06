@@ -1,0 +1,253 @@
+{
+  "name": "TODAY · fix shift",
+  "screenshot": "today-fix-shift.png",
+  "baseline": {
+    "sizes": {
+      "18px": 2,
+      "16px": 10
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 3,
+      "rgb(154, 154, 154)": 8
+    },
+    "spacing": {
+      "12px": 6,
+      "16px": 8,
+      "14px": 6,
+      "8px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(1)"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(2) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(2) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(4)"
+        ],
+        [
+          ".log-entry > .meta:nth-child(5)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(1)"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(2) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(2) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(4)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(1)"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(4)"
+        ],
+        [
+          ".log-entry > .meta:nth-child(5)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(1)"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(2) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(2) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(4)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(1)"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(4)"
+        ],
+        [
+          ".log-entry > .meta:nth-child(5)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"SHIFT\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(1)"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(1) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(2) > .log-time > span"
+        ],
+        [
+          ".meta:nth-child(2) > .log-time > .log-time__change[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry > .meta:nth-child(4)"
+        ],
+        [
+          ".log-entry > .meta:nth-child(5)"
+        ]
+      ]
+    }
+  ]
+}

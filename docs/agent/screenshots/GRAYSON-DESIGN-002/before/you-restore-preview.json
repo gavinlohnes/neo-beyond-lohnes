@@ -1,0 +1,627 @@
+{
+  "name": "YOU · restore preview",
+  "screenshot": "you-restore-preview.png",
+  "baseline": {
+    "sizes": {
+      "20px": 6,
+      "44px": 1,
+      "12px": 9,
+      "16px": 344,
+      "26px": 2,
+      "24px": 41,
+      "13.3333px": 1,
+      "14px": 1,
+      "22px": 2
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 169,
+      "rgb(7, 7, 7)": 10,
+      "rgb(208, 20, 27)": 2,
+      "rgb(168, 168, 168)": 143,
+      "rgb(0, 0, 0)": 1,
+      "color(srgb 0.867765 0.867765 0.867765)": 5,
+      "rgb(140, 140, 140)": 89,
+      "rgb(15, 15, 15)": 7,
+      "rgb(239, 239, 239)": 5
+    },
+    "spacing": {
+      "14px": 91,
+      "88px": 1,
+      "8px": 217,
+      "10px": 220,
+      "9px": 4,
+      "6px": 48,
+      "16px": 144,
+      "12px": 171,
+      "4px": 3,
+      "2px": 10,
+      "18px": 2,
+      "20px": 1,
+      "28px": 1,
+      "3px": 5,
+      "1px": 70
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 9,
+      ".btn-primary": 0,
+      ".btn-secondary": 40,
+      ".disclosure-row": 7,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".equipment-row:nth-child(2) > div > .btn-secondary:nth-child(2)"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          ".restore-disclosure__label"
+        ],
+        [
+          ".restore-disclosure__description"
+        ],
+        [
+          ".fade-in > .card-body"
+        ],
+        [
+          ".restore-file-input"
+        ],
+        [
+          ".drive-restore > .btn-secondary"
+        ],
+        [
+          ".card > div > .btn-secondary"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .tool-label"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .card-body"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .meta:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Buzz when rest ends: turn off\"]"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > label"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".equipment-row:nth-child(2) > div > .btn-secondary:nth-child(2)"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          ".restore-disclosure__label"
+        ],
+        [
+          ".restore-disclosure__description"
+        ],
+        [
+          ".fade-in > .card-body"
+        ],
+        [
+          ".restore-file-input"
+        ],
+        [
+          ".drive-restore > .btn-secondary"
+        ],
+        [
+          ".card > .meta:nth-child(3)"
+        ],
+        [
+          ".meta:nth-child(8)"
+        ],
+        [
+          ".meta:nth-child(12)"
+        ],
+        [
+          ".meta:nth-child(17)"
+        ],
+        [
+          ".meta:nth-child(19)"
+        ],
+        [
+          ".meta:nth-child(23)"
+        ],
+        [
+          ".meta:nth-child(24)"
+        ],
+        [
+          ".meta:nth-child(25)"
+        ],
+        [
+          ".meta:nth-child(26)"
+        ],
+        [
+          ".meta:nth-child(27)"
+        ],
+        [
+          ".meta:nth-child(40)"
+        ],
+        [
+          ".meta:nth-child(43)"
+        ],
+        [
+          ".card > div > .btn-secondary"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .tool-label"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .card-body"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .meta:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Buzz when rest ends: turn off\"]"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > label"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".equipment-row:nth-child(2) > div > .btn-secondary:nth-child(2)"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          ".restore-disclosure__label"
+        ],
+        [
+          ".restore-disclosure__description"
+        ],
+        [
+          ".fade-in > .card-body"
+        ],
+        [
+          ".restore-file-input"
+        ],
+        [
+          ".drive-restore > .btn-secondary"
+        ],
+        [
+          ".card > div > .btn-secondary"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .tool-label"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .card-body"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .meta:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Buzz when rest ends: turn off\"]"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > label"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(5) > span"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(6) > span"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".equipment-row:nth-child(2) > div > .btn-secondary:nth-child(2)"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          ".restore-disclosure__label"
+        ],
+        [
+          ".restore-disclosure__description"
+        ],
+        [
+          ".fade-in > .card-body"
+        ],
+        [
+          ".restore-file-input"
+        ],
+        [
+          ".drive-restore > .btn-secondary"
+        ],
+        [
+          ".meta:nth-child(17)"
+        ],
+        [
+          ".meta:nth-child(19)"
+        ],
+        [
+          ".meta:nth-child(23)"
+        ],
+        [
+          ".meta:nth-child(24)"
+        ],
+        [
+          ".meta:nth-child(25)"
+        ],
+        [
+          ".meta:nth-child(26)"
+        ],
+        [
+          ".meta:nth-child(27)"
+        ],
+        [
+          ".card > div > .btn-secondary"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .tool-label"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .card-body"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .meta:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Buzz when rest ends: turn off\"]"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > label"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          "article[aria-label=\"Work schedule\"] > div > p"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".equipment-row:nth-child(2) > div > .btn-secondary:nth-child(2)"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          ".restore-disclosure__label"
+        ],
+        [
+          ".restore-disclosure__description"
+        ],
+        [
+          ".fade-in > .card-body"
+        ],
+        [
+          ".restore-file-input"
+        ],
+        [
+          ".drive-restore > .btn-secondary"
+        ],
+        [
+          ".card > div > .btn-secondary"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .tool-label"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .card-body"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .meta:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Buzz when rest ends: turn off\"]"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > label"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-backup-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".equipment-row:nth-child(2) > div > .btn-secondary:nth-child(2)"
+        ],
+        [
+          "section[aria-labelledby=\"safety-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          ".restore-disclosure__label"
+        ],
+        [
+          ".restore-disclosure__description"
+        ],
+        [
+          ".fade-in > .card-body"
+        ],
+        [
+          ".restore-file-input"
+        ],
+        [
+          ".drive-restore > .btn-secondary"
+        ],
+        [
+          ".meta:nth-child(19)"
+        ],
+        [
+          ".meta:nth-child(27)"
+        ],
+        [
+          ".card > div > .btn-secondary"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__name"
+        ],
+        [
+          "#command-settings-panel > .disclosure-row.command-group__control > .command-group__hint"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .tool-label"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .card-body"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > .meta"
+        ],
+        [
+          "section[aria-labelledby=\"reminders-heading\"] > .equipment-row:nth-child(2) > div > .btn-secondary"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .tool-label"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .card-body"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > .meta:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Buzz when rest ends: turn off\"]"
+        ],
+        [
+          "div[data-rest-buzz-setting=\"true\"] > label"
+        ]
+      ]
+    }
+  ]
+}

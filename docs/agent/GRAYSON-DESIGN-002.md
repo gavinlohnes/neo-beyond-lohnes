@@ -21,7 +21,8 @@ token and after-pass slices are kept here; its CLASSIC TABS switch and red-text 
 - **Order:** row D1 in [GRAYSON-BUILD-ORDER.md](GRAYSON-BUILD-ORDER.md), after the Launch 1.1 rows. **No slice
   starts until L6b has merged.** L7 (GRAYSON-NIGHTPLAN-001, Delta plans the night) waits on Gavin's pick
   there: if he picks Design 1 first, slices B and C go before L7; otherwise D1 starts after L7. One Design PR open at a time; no Design PR while a 1.1 PR is open.
-- **Builder:** Claude Code (Gavin names the chat when he starts it).
+- **Builder:** Codex for slice A (Gavin, 2026-12-06: "Over ride and you will do it"). Claude Code is parked for this slice. The remaining slices keep their existing assignment.
+- **Slice A exception:** Gavin approved starting the audit, screenshots and tests before L6b merges. The L6b gate still applies to later slices.
 - **Lane: PROTECTED.** It changes the primary tabs (NAV-001), adds palette tokens (BRAND-MARK-003) and touches every
   screen. Every slice: green CI, a fresh-context reviewer's exact-head PASS on the PR, **Gavin merges**.
 - **Starting commit:** latest `origin/master` when D1 starts. Written against `823545b`.

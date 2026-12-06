@@ -1,0 +1,179 @@
+{
+  "name": "TRAIN · three-day draft",
+  "screenshot": "train-three-day-draft.png",
+  "baseline": {
+    "sizes": {
+      "16px": 18,
+      "24px": 1
+    },
+    "colors": {
+      "rgb(140, 140, 140)": 1,
+      "rgb(244, 244, 244)": 4,
+      "rgb(242, 242, 242)": 6,
+      "rgb(168, 168, 168)": 8,
+      "rgb(15, 15, 15)": 6
+    },
+    "spacing": {
+      "10px": 28,
+      "14px": 12,
+      "16px": 4,
+      "2px": 4
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-plan-draft__head > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-plan-draft__head > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-plan-draft__head > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "footer > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-plan-draft__head > div > .tool-label"
+        ],
+        [
+          "#train-plan-draft-title"
+        ],
+        [
+          ".train-plan-draft__head > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".meta-strong"
+        ],
+        [
+          ".train-plan-draft > section > p:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "#train-plan-draft-title"
+        ],
+        [
+          ".train-plan-draft__head > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".meta-strong"
+        ],
+        [
+          ".train-plan-draft > section > p:nth-child(2)"
+        ],
+        [
+          "fieldset:nth-child(3) > legend"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "fieldset:nth-child(3) > .train-plan-draft__choices > .chip--selected.chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".train-plan-draft__choices > .chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".train-plan-draft__choices > .chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".train-plan-draft__choices > .chip[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".chip[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          "fieldset:nth-child(3) > .meta"
+        ],
+        [
+          "fieldset:nth-child(4) > legend"
+        ],
+        [
+          "fieldset:nth-child(4) > .train-plan-draft__choices > .chip[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          "fieldset:nth-child(4) > .train-plan-draft__choices > .chip--selected.chip[type=\"button\"]"
+        ],
+        [
+          "fieldset:nth-child(4) > .train-plan-draft__choices > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          "footer > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".train-plan-draft__head > div > .tool-label"
+        ],
+        [
+          "#train-plan-draft-title"
+        ],
+        [
+          ".train-plan-draft__head > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".meta-strong"
+        ],
+        [
+          ".train-plan-draft > section > p:nth-child(2)"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { render, cleanup } from "vitest-browser-react";
 import { ExerciseLibraryScreen } from "../../src/ui/screens/more/ExerciseLibraryScreen";
@@ -51,6 +52,7 @@ describe("ExerciseLibraryScreen (real browser)", () => {
     const screen = await render(<ExerciseLibraryScreen />);
     await screen.getByRole("button", { name: "ADD EXERCISE" }).first().click();
     await screen.getByPlaceholder("Exercise name").fill("Reverse Lunge to Press");
+    await captureDesignSurface("TRAIN · custom exercise");
     await screen.getByPlaceholder("Equipment (e.g. Barbell, Bodyweight)").fill("Kettlebell");
     await screen.getByRole("button", { name: "ADD EXERCISE" }).last().click();
     await expect.element(screen.getByRole("button", { name: /^Reverse Lunge to Press.*MINE/i })).toBeVisible();

@@ -1,0 +1,382 @@
+{
+  "name": "TRAIN · live run",
+  "screenshot": "train-live-run.png",
+  "baseline": {
+    "sizes": {
+      "16px": 33,
+      "24px": 1,
+      "40px": 1,
+      "64px": 1,
+      "18px": 2
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 30,
+      "rgb(168, 168, 168)": 15,
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(140, 140, 140)": 1
+    },
+    "spacing": {
+      "14px": 10,
+      "88px": 1,
+      "8px": 11,
+      "10px": 9,
+      "9px": 4,
+      "6px": 1,
+      "5px": 2,
+      "16px": 8,
+      "2px": 2,
+      "4px": 2,
+      "30px": 1,
+      "18px": 1
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".running-live__where"
+        ],
+        [
+          "#running-live-title"
+        ],
+        [
+          ".running-live__left"
+        ],
+        [
+          ".running-live__total"
+        ],
+        [
+          ".meta:nth-child(5)"
+        ],
+        [
+          ".meta:nth-child(8)"
+        ],
+        [
+          ".running-live__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > label"
+        ],
+        [
+          "fieldset > .meta"
+        ],
+        [
+          "label:nth-child(1)"
+        ],
+        [
+          ".run-cues__subs > label:nth-child(2)"
+        ],
+        [
+          ".run-cues__words"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".running-live__where"
+        ],
+        [
+          "#running-live-title"
+        ],
+        [
+          ".running-live__left"
+        ],
+        [
+          ".running-live__total"
+        ],
+        [
+          ".meta:nth-child(5)"
+        ],
+        [
+          ".meta:nth-child(8)"
+        ],
+        [
+          ".running-live__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > label"
+        ],
+        [
+          "fieldset > .meta"
+        ],
+        [
+          "label:nth-child(1)"
+        ],
+        [
+          ".run-cues__subs > label:nth-child(2)"
+        ],
+        [
+          ".run-cues__words"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".running-live__where"
+        ],
+        [
+          "#running-live-title"
+        ],
+        [
+          ".running-live__left"
+        ],
+        [
+          ".running-live__total"
+        ],
+        [
+          ".meta:nth-child(5)"
+        ],
+        [
+          ".meta:nth-child(8)"
+        ],
+        [
+          ".running-live__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > label"
+        ],
+        [
+          "fieldset > .meta"
+        ],
+        [
+          "label:nth-child(1)"
+        ],
+        [
+          ".run-cues__subs > label:nth-child(2)"
+        ],
+        [
+          ".run-cues__words"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".running-live__where"
+        ],
+        [
+          "#running-live-title"
+        ],
+        [
+          ".running-live__left"
+        ],
+        [
+          ".running-live__total"
+        ],
+        [
+          ".meta:nth-child(5)"
+        ],
+        [
+          ".meta:nth-child(8)"
+        ],
+        [
+          ".running-live__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > label"
+        ],
+        [
+          "fieldset > .meta"
+        ],
+        [
+          "label:nth-child(1)"
+        ],
+        [
+          ".run-cues__subs > label:nth-child(2)"
+        ],
+        [
+          ".run-cues__words"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".running-live__where"
+        ],
+        [
+          "#running-live-title"
+        ],
+        [
+          ".running-live__left"
+        ],
+        [
+          ".running-live__total"
+        ],
+        [
+          ".meta:nth-child(5)"
+        ],
+        [
+          ".meta:nth-child(8)"
+        ],
+        [
+          ".running-live__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > label"
+        ],
+        [
+          "fieldset > .meta"
+        ],
+        [
+          "label:nth-child(1)"
+        ],
+        [
+          ".run-cues__subs > label:nth-child(2)"
+        ],
+        [
+          ".run-cues__words"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".running-live__where"
+        ],
+        [
+          "#running-live-title"
+        ],
+        [
+          ".running-live__left"
+        ],
+        [
+          ".running-live__total"
+        ],
+        [
+          ".meta:nth-child(5)"
+        ],
+        [
+          ".meta:nth-child(8)"
+        ],
+        [
+          ".running-live__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "fieldset > label"
+        ],
+        [
+          "fieldset > .meta"
+        ],
+        [
+          "label:nth-child(1)"
+        ],
+        [
+          ".run-cues__subs > label:nth-child(2)"
+        ],
+        [
+          ".run-cues__words"
+        ]
+      ]
+    }
+  ]
+}
