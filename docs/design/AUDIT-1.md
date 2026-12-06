@@ -20,7 +20,7 @@ Run `scripts/design-audit` from the repository after installing dependencies and
 
 Each surface runs through 320, 360 and 412 px Chromium viewports at default text size and at 200% of rendered text size. The larger profile doubles computed font sizes, including pixel-sized text. It is a stress test for text enlargement. Actual device font settings and mobile browser behavior still need a device check. Axe runs WCAG A and AA rules, including text contrast. Control borders, icons, chart marks and focus indicators require separate manual checks against 3:1. Contrast entries axe cannot resolve require visual inspection. Horizontal overflow is recorded separately.
 
-The script counts rendered font sizes, foreground/background color literals, nonzero padding/gap values and shared component matches. Rendered color counts reflect the current cascade. Use the [source ledger](../agent/screenshots/GRAYSON-DESIGN-002/before/AUTHORED-CSS.json) to locate authored color declarations, font sizes and spacing by UI stylesheet, selector and line.
+The script counts rendered font sizes, foreground/background color literals, nonzero padding/gap values and shared component matches. Rendered color counts reflect the current cascade. Page captures include visible page chrome and neighboring sections. Modal captures audit the active dialog. Use the [source ledger](../agent/screenshots/GRAYSON-DESIGN-002/before/AUTHORED-CSS.json) to locate authored color declarations, font sizes and spacing by UI stylesheet, selector and line.
 
 ## Tap baseline
 

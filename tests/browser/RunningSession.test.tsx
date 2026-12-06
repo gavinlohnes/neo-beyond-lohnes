@@ -116,6 +116,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await expect.element(screen.getByRole("heading", { name: "Week 1, run 1 done." })).toBeVisible();
     await expect.poll(() => document.activeElement?.textContent).toBe("Week 1, run 1 done.");
     await axeClean("finish", "[data-running-finish]");
+    await captureDesignSurface("TRAIN · run finish", document.querySelector("[data-running-finish]")!);
     await screen.getByRole("button", { name: "MOVE ON TO WEEK 1, RUN 2" }).click();
     await expect.element(screen.getByRole("heading", { name: "Next: Week 1, run 2." })).toBeVisible();
     await shot("360-finish-moved-on-with-undo", "[data-running-finish]");

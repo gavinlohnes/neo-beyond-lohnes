@@ -10,7 +10,7 @@ export VITE_DESIGN_AUDIT="$output"
 suites=(
   Audit CommandCatalog FieldRehearsal GraysonNavSliceA GraysonNavSliceB
   BodyProgressExperience ConnectedHealth HealthImport EatingWindowReview ExerciseHowTo
-  MetricPage001 OldRecords001a RedesignSheets RunningSession Stretch
+  MetricPage001 MetricPage002 MoreOperator OldRecords001a RedesignSheets RunningSession Stretch
   TrainGuided TrainLayout TrainingProgramme WorkoutFix001
   CommandCenterModes HabitRhythm001 RoutinePlayer WholePicture
   GraysonTrainHome NavPaths CalibrationPreview CheckInFix ExerciseLibraryScreen PastWorkout001 Preparation ShiftCorrect001 TrainHome WeekPlanner
