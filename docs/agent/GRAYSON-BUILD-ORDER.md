@@ -15,6 +15,14 @@ D1a navigation is complete. [#804](https://github.com/gavinlohnes/neo-beyond-loh
 
 Every new screen has a home in TODAY, FUEL, +LOG, TRAIN or YOU. Its brief names the tab and the path of at most two taps, as recorded in [NAV-002](../decisions/NAV-002.md).
 
+## First-look fixes (Gavin, 2026-12-07: "Send it")
+
+A tap test of the five tabs found three things a newcomer trips on. Gavin, 20:33 CT, to sending fixes 1 to 3: **"Send it"**; his goal: "I want to be sure anyone could open the operating system and figure out what it does and how to use it." Row D1b goes **after L11 merges and before L12**: L11 > **D1b** > L12 > L8 > L13 > L14 > L1 onward. **L8 keeps its Dec 28 deadline:** if D1b hasn't merged by Dec 18, L8 goes ahead of D1b and L12. Like D1a, DESIGN-002's L6b gate and its "no Design PR while a 1.1 PR is open" don't apply to D1b. Fixes 4 to 6 (FUEL's look-alike buttons, jargon, old MORE leftovers) are queued in the brief and need their own go-ahead.
+
+| # | Piece | Brief | Builder | Waits on | Lane |
+|---|---|---|---|---|---|
+| D1b | A welcome on first open (once per device, reachable again at YOU → Settings → How this app works); past meals fixed inside FUEL (Food history stays in FUEL, 2 to 3 taps to a past meal's fix sheet); Settings and Backup one tap from the top of YOU (they stay at the bottom) | [GRAYSON-TAP-FIXES-001](GRAYSON-TAP-FIXES-001.md). One PR | Claude Code ("Project GRAYSON TRAIN builder") | L11 merged (one builder at a time); no TODAY card, data, Dexie, Engine or Health Bridge change | PROTECTED |
+
 ## Launch 1.1, after 1.0 (Gavin, 2026-11-27)
 
 Gavin, 22:17 CT: **"We will just focus on getting to 1.1"**; 22:28 CT, on these briefs: **"You start here and get
