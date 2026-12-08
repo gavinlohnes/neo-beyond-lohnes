@@ -3,6 +3,7 @@ import { db } from "../../src/persistence/db";
 import { startDay } from "../../src/application/commands";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
 import { resolveTemplateExercises } from "../../src/application/customTemplateQueries";
+import { createCustomTemplate } from "../../src/application/customTemplateCommands";
 import { undoRoutineEdit } from "../../src/application/routineEditCommands";
 import { getRoutineExerciseChoices } from "../../src/application/routineEditQueries";
 import {
@@ -111,6 +112,32 @@ describe("FROM NOW ON", () => {
     await logSet(day.id, session.id, "lib-dumbbell-bench-press", 1, 50, 10);
     await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
     expect(ids(await resolveTemplateExercises("A", "REDUCED"))[0]).toBe("lib-dumbbell-bench-press");
+  });
+});
+
+describe("review of #812", () => {
+  it("a today-only swap of an exercise added today stays undecided: KEEP saves what he did, not the move swapped away", async () => {
+    const { day, session } = await live();
+    await addExerciseToSession(session.id, await choice("lib-barbell-bench-press"));
+    await swapExerciseInSession(session.id, "lib-barbell-bench-press", await choice("lib-dumbbell-bench-press"), { scope: "TODAY" });
+    await logSet(day.id, session.id, "machine-chest-press", 1, 50, 10);
+    await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    const ask = ids((await getChangesToKeep(session.id))!);
+    expect(ask).toContain("lib-dumbbell-bench-press");
+    expect(ask).not.toContain("lib-barbell-bench-press");
+  });
+
+  it("FROM NOW ON into a routine with a long name is read back: today's plan, UNDO and History all see it", async () => {
+    const name = "My very long routine name ".repeat(4).trim();
+    const template = await createCustomTemplate({ name, exercises: WORKOUT_TEMPLATES.A!.exercises });
+    const day = await startDay();
+    const session = await startWorkout(day.id, template.id, "STANDARD", { overrideConfirmed: true });
+    const eventId = await swapExerciseInSession(session.id, "leg-press", await choice("lib-dumbbell-bench-press"), { scope: "ROUTINE" });
+    expect(ids((await getWorkoutPlan(session)).today)).toContain("lib-dumbbell-bench-press");
+    const saved = await getSwapSaved(eventId);
+    expect(saved).toEqual([expect.objectContaining({ templateId: template.id, name })]);
+    await undoSwapSaved(saved);
+    expect(ids(await resolveTemplateExercises(template.id, "STANDARD"))).toContain("leg-press");
   });
 });
 

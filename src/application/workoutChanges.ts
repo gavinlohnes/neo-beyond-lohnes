@@ -78,6 +78,8 @@ async function change(sessionId: string, build: (plan: WorkoutPlanState, sets: P
     const next = await build(plan, await liveSets(sessionId), session as unknown as WorkoutSession);
     const commandId = newId();
     const payload: WorkoutPlanChangedPayload = { commandId, sessionId, change: next };
+    // Fail closed: a change its own reader would skip is never written (review of #812).
+    if (!parseWorkoutPlanChangedPayload(payload)) throw fail("WORKOUT_CHANGE_INVALID", "That change couldn't be saved. Nothing changed.");
     return logEvent(session.beyondDayId, "WORKOUT_PLAN_CHANGED", payload, "USER", commandId);
   });
 }

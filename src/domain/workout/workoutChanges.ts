@@ -131,7 +131,21 @@ export function routineStillToAsk(
   sets: readonly { exerciseId: string; recordedAt: string; seq?: number; skipped?: boolean; setKind?: string }[],
   standing: (saved: SwapSaved) => boolean,
 ): ExercisePrescription[] | null {
-  const decided = (c: WorkoutPlanChange) => c.kind === "SWAP" && c.scope !== undefined;
+  // A today-only swap of an exercise that is only in the routine through an undecided change (added today, or swapped
+  // in without a choice) isn't a decision about the routine: it carries on as undecided, so KEEP saves what he did, not
+  // the move he swapped away (review of #812).
+  const pending = new Set<string>();
+  const undecidedToday = new Set<WorkoutPlanChange>();
+  for (const c of changes) {
+    if (c.kind === "ADD") pending.add(c.exercise.exerciseId);
+    else if (c.kind === "REMOVE") pending.delete(c.exerciseId);
+    else if (c.scope === undefined || (c.scope === "TODAY" && pending.has(c.fromExerciseId))) {
+      if (c.scope === "TODAY") undecidedToday.add(c);
+      pending.delete(c.fromExerciseId);
+      pending.add(c.exercise.exerciseId);
+    }
+  }
+  const decided = (c: WorkoutPlanChange) => c.kind === "SWAP" && c.scope !== undefined && !undecidedToday.has(c);
   const savedNow = (c: WorkoutPlanChange) => c.kind === "SWAP" && c.scope === "ROUTINE" && (c.saved ?? []).some(standing);
   const forRoutine = changes.filter((c) => !decided(c) || savedNow(c));
   const baseline = projectWorkoutPlan(routineBase, routineBase, changes.filter(savedNow)).routine;

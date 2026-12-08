@@ -95,7 +95,7 @@ export const workoutPlanChangedPayloadSchema = z.object({
     // have neither and stay undecided.
     z.object({ kind: z.literal("SWAP"), fromExerciseId: z.string().min(1), exercise: exerciseSlotSchema, keptSets,
       scope: z.enum(["TODAY", "ROUTINE"]).optional(),
-      saved: z.array(z.object({ templateId: z.string().min(1), name: z.string().min(1).max(80), eventId: z.string().min(1) })).min(1).max(12).optional() }),
+      saved: z.array(z.object({ templateId: z.string().min(1), name: z.string().min(1), eventId: z.string().min(1) })).min(1).optional() }),
     z.object({ kind: z.literal("REMOVE"), exerciseId: z.string().min(1), keptSets }),
   ]),
 });
