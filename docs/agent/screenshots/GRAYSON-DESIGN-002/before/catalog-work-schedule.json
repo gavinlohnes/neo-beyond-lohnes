@@ -1,0 +1,1106 @@
+{
+  "name": "Catalog · WORK SCHEDULE",
+  "screenshot": "catalog-work-schedule.png",
+  "baseline": {
+    "sizes": {
+      "16px": 58,
+      "15px": 1,
+      "13px": 2,
+      "18px": 15,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 40,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(168, 168, 168)": 32,
+      "rgb(140, 140, 140)": 8,
+      "rgb(7, 7, 7)": 18,
+      "rgb(15, 15, 15)": 16,
+      "rgb(208, 20, 27)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 37,
+      "14px": 12,
+      "88px": 1,
+      "4px": 9,
+      "8px": 16,
+      "10px": 62,
+      "9px": 4,
+      "6px": 9,
+      "1px": 2,
+      "16px": 74,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 3,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 17
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".card:nth-child(3) > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > .meta"
+        ],
+        [
+          ".card:nth-child(3) > div > .chip--selected.chip[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .card:nth-child(4) > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".fade-in > .card:nth-child(5) > .card-title"
+        ],
+        [
+          "div > .chip--selected.chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".fade-in > .card:nth-child(6) > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > label:nth-child(1) > .meta"
+        ],
+        [
+          "label:nth-child(2) > .meta"
+        ],
+        [
+          ".card:nth-child(8) > .card-body"
+        ],
+        [
+          ".work-record__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".card:nth-child(3) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Before the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(4) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shift's done alert\"]"
+        ],
+        [
+          ".card:nth-child(5) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(5) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Task due alert\"]"
+        ],
+        [
+          ".card:nth-child(6) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Up for the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(7) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(7) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Eating window opens alert\"]"
+        ],
+        [
+          ".card:nth-child(8) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(8) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shot day alert\"]"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .card-title"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .meta"
+        ],
+        [
+          ".card:nth-child(2) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(2) > div > .meta"
+        ],
+        [
+          ".chip--selected.chip[aria-label=\"Logging nudge\"]"
+        ],
+        [
+          ".card:nth-child(3) > label > .meta"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".card:nth-child(3) > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > .meta"
+        ],
+        [
+          ".card:nth-child(3) > div > .chip--selected.chip[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .card:nth-child(4) > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".fade-in > .card:nth-child(5) > .card-title"
+        ],
+        [
+          "div > .chip--selected.chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".fade-in > .card:nth-child(6) > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > label:nth-child(1) > .meta"
+        ],
+        [
+          "label:nth-child(2) > .meta"
+        ],
+        [
+          ".card:nth-child(8) > .card-body"
+        ],
+        [
+          ".work-record__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".card:nth-child(3) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Before the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(4) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shift's done alert\"]"
+        ],
+        [
+          ".card:nth-child(5) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(5) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Task due alert\"]"
+        ],
+        [
+          ".card:nth-child(6) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Up for the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(7) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(7) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Eating window opens alert\"]"
+        ],
+        [
+          ".card:nth-child(8) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(8) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shot day alert\"]"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .card-title"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .meta"
+        ],
+        [
+          ".card:nth-child(2) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(2) > div > .meta"
+        ],
+        [
+          ".chip--selected.chip[aria-label=\"Logging nudge\"]"
+        ],
+        [
+          ".card:nth-child(3) > label > .meta"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".card:nth-child(3) > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > .meta"
+        ],
+        [
+          ".card:nth-child(3) > div > .chip--selected.chip[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .card:nth-child(4) > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".fade-in > .card:nth-child(5) > .card-title"
+        ],
+        [
+          "div > .chip--selected.chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".fade-in > .card:nth-child(6) > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > label:nth-child(1) > .meta"
+        ],
+        [
+          "label:nth-child(2) > .meta"
+        ],
+        [
+          ".card:nth-child(8) > .card-body"
+        ],
+        [
+          ".work-record__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".card:nth-child(3) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Before the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(4) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shift's done alert\"]"
+        ],
+        [
+          ".card:nth-child(5) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(5) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Task due alert\"]"
+        ],
+        [
+          ".card:nth-child(6) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Up for the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(7) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(7) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Eating window opens alert\"]"
+        ],
+        [
+          ".card:nth-child(8) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(8) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shot day alert\"]"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .card-title"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .meta"
+        ],
+        [
+          ".card:nth-child(2) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(2) > div > .meta"
+        ],
+        [
+          ".chip--selected.chip[aria-label=\"Logging nudge\"]"
+        ],
+        [
+          ".card:nth-child(3) > label > .meta"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".card:nth-child(3) > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > .meta"
+        ],
+        [
+          ".card:nth-child(3) > div > .chip--selected.chip[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .card:nth-child(4) > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".fade-in > .card:nth-child(5) > .card-title"
+        ],
+        [
+          "div > .chip--selected.chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".fade-in > .card:nth-child(6) > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > label:nth-child(1) > .meta"
+        ],
+        [
+          "label:nth-child(2) > .meta"
+        ],
+        [
+          ".card:nth-child(8) > .card-body"
+        ],
+        [
+          ".work-record__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".card:nth-child(3) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Before the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(4) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shift's done alert\"]"
+        ],
+        [
+          ".card:nth-child(5) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(5) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Task due alert\"]"
+        ],
+        [
+          ".card:nth-child(6) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Up for the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(7) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(7) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Eating window opens alert\"]"
+        ],
+        [
+          ".card:nth-child(8) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(8) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shot day alert\"]"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .card-title"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .meta"
+        ],
+        [
+          ".card:nth-child(2) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(2) > div > .meta"
+        ],
+        [
+          ".chip--selected.chip[aria-label=\"Logging nudge\"]"
+        ],
+        [
+          ".card:nth-child(3) > label > .meta"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".card:nth-child(3) > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > .meta"
+        ],
+        [
+          ".card:nth-child(3) > div > .chip--selected.chip[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .card:nth-child(4) > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".fade-in > .card:nth-child(5) > .card-title"
+        ],
+        [
+          "div > .chip--selected.chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".fade-in > .card:nth-child(6) > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > label:nth-child(1) > .meta"
+        ],
+        [
+          "label:nth-child(2) > .meta"
+        ],
+        [
+          ".card:nth-child(8) > .card-body"
+        ],
+        [
+          ".work-record__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".card:nth-child(3) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Before the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(4) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shift's done alert\"]"
+        ],
+        [
+          ".card:nth-child(5) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(5) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Task due alert\"]"
+        ],
+        [
+          ".card:nth-child(6) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Up for the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(7) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(7) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Eating window opens alert\"]"
+        ],
+        [
+          ".card:nth-child(8) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(8) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shot day alert\"]"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .card-title"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .meta"
+        ],
+        [
+          ".card:nth-child(2) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(2) > div > .meta"
+        ],
+        [
+          ".chip--selected.chip[aria-label=\"Logging nudge\"]"
+        ],
+        [
+          ".card:nth-child(3) > label > .meta"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".more-destination > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".card:nth-child(3) > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > .meta"
+        ],
+        [
+          ".card:nth-child(3) > div > .chip--selected.chip[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .card:nth-child(4) > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".card:nth-child(4) > div > .chip--selected.chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".fade-in > .card:nth-child(5) > .card-title"
+        ],
+        [
+          "div > .chip--selected.chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".chip--selected.chip[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".fade-in > .card:nth-child(6) > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > label:nth-child(1) > .meta"
+        ],
+        [
+          "label:nth-child(2) > .meta"
+        ],
+        [
+          ".card:nth-child(8) > .card-body"
+        ],
+        [
+          ".work-record__actions > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".fade-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".card:nth-child(3) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(3) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Before the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(4) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(4) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shift's done alert\"]"
+        ],
+        [
+          ".card:nth-child(5) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(5) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Task due alert\"]"
+        ],
+        [
+          ".card:nth-child(6) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(6) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Up for the shift alert\"]"
+        ],
+        [
+          ".card:nth-child(7) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(7) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Eating window opens alert\"]"
+        ],
+        [
+          ".card:nth-child(8) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(8) > div > .meta"
+        ],
+        [
+          "button[aria-label=\"Shot day alert\"]"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .card-title"
+        ],
+        [
+          ".card:nth-child(9) > div > div > .meta"
+        ],
+        [
+          ".card:nth-child(2) > div > .card-title"
+        ],
+        [
+          ".card:nth-child(2) > div > .meta"
+        ],
+        [
+          ".chip--selected.chip[aria-label=\"Logging nudge\"]"
+        ],
+        [
+          ".card:nth-child(3) > label > .meta"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Work days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Recovery days usual meal times\"] > .meta"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .card-title"
+        ],
+        [
+          "div[aria-label=\"Days off usual meal times\"] > .meta"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openTrainRow } from "./helpers/trainLayout";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { saveTrainingProgramme } from "../../src/application/trainingProgramme";
@@ -18,6 +19,7 @@ it("sets a programme, starts its template through TRAIN, and clears it at 360px 
   await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "EDIT PROGRAMME", exact: true }).click();
   await screen.getByRole("combobox", { name: "Programme mode" }).selectOptions("WEEKDAYS");
+  await captureDesignSurface("TRAIN · programme editor");
   await screen.getByRole("combobox", { name: "Monday", exact: true }).selectOptions("A");
   expect((await getTrainingProgramme()).programme).toBeNull();
   await screen.getByRole("button", { name: "SAVE PROGRAMME", exact: true }).click();

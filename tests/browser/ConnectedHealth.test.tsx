@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { commandResult } from "./helpers/command";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
@@ -47,6 +48,7 @@ for (const width of [320, 360, 412]) it(`selects an overnight health day and its
   await past.getByText("Recorded entries · 2", { exact: true }).click();
   await past.getByRole("button", { name: "Source of Water · 12 oz", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "Water · 12 oz", exact: true })).toBeVisible();
+  await captureDesignSurface("Health history · water sources");
   expect(screen.getByRole("button", { name: "CORRECT ENTRY", exact: true }).elements()).toHaveLength(0);
   expect(document.querySelector("[data-source-root]")?.getAttribute("data-source-root")).toBe(root);
   expect((await axe.run(document.body)).violations).toEqual([]);

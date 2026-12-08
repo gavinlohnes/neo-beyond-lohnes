@@ -1,134 +1,174 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
-import { commands, page } from "vitest/browser";
-import axe from "axe-core";
+import { page } from "vitest/browser";
 import { App } from "../../src/app/App";
-import { logSleep, logWater, startDay, submitCheckIn } from "../../src/application/commands";
-import { seedRotation } from "./helpers/rotation";
+import { startDay, submitCheckIn, logBodyweight } from "../../src/application/commands";
+import { saveQuitHabit } from "../../src/application/quitCommands";
+import { saveShotPlan } from "../../src/application/shotLogCommands";
+import { defaultShotPlan } from "../../src/domain/body/shotLog";
+import { db } from "../../src/persistence/db";
+import { auditPath, captureDesignSurface } from "./helpers/designAudit";
 
-/**
- * AUDIT (on demand, not part of the gate; run with VITE_AUDIT_SHOTS=$PWD/.cache/audit): every screen BEYOND has, opened on eight weeks of the
- * owner's rotation at 360px. Records page errors, overflow and axe violations per screen without
- * stopping, and saves a full-page screenshot of each when VITE_AUDIT_SHOTS is set.
- */
-const SHOTS = import.meta.env.VITE_AUDIT_SHOTS as string | undefined;
-const run = it.runIf(!!SHOTS);
-const findings: { screen: string; overflow: boolean; axe: string[]; errors: string[]; text: string }[] = [];
-let errors: string[] = [];
+type Screen = Awaited<ReturnType<typeof render>>;
+type Control = ReturnType<typeof page.getByRole>;
+const navigation = (screen: Screen) => screen.getByRole("navigation", { name: "Primary" });
+const primary = (screen: Screen, name: string) => navigation(screen).getByRole("button", { name, exact: true });
+const chooser = (screen: Screen) => screen.getByRole("dialog", { name: "LOG", exact: true });
+const snapshot = it.runIf(Boolean(auditPath));
+const date = new Date(2026, 11, 5, 12);
+let taps: string[];
 
 beforeEach(async () => {
-  (globalThis as { __beyondShiftChange?: boolean }).__beyondShiftChange = false;
-  await seedRotation();
-  vi.setSystemTime(new Date(2026, 9, 27, 16, 35)); const day = await startDay();
-  vi.setSystemTime(new Date(2026, 9, 27, 16, 40)); await logSleep(day.id, 300);
-  vi.setSystemTime(new Date(2026, 9, 27, 16, 45)); await submitCheckIn(day.id, { energy: 3, stress: 3, mood: 3, soreness: 2, alcoholUrge: 0 });
-  vi.setSystemTime(new Date(2026, 9, 27, 19)); await logWater(day.id, 24);
-  vi.setSystemTime(new Date(2026, 9, 27, 21));
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(date);
   await page.viewport(360, 800);
-}, 120_000);
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+  localStorage.setItem("beyond.orientation.v1", "seen-elsewhere");
+  taps = [];
+});
+afterEach(async () => {
+  await cleanup();
+  vi.useRealTimers();
+  localStorage.removeItem("beyond.orientation.v1");
+});
 
-const wait = (ms: number) => new Promise((d) => setTimeout(d, ms));
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
-async function record(name: string) {
-  await wait(500);
-  await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
-  const result = await axe.run(document.body, { runOnly: ["wcag2a", "wcag2aa"] });
-  findings.push({
-    screen: name, overflow: document.documentElement.scrollWidth > window.innerWidth,
-    axe: result.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(" ")} — ${(n.any[0]?.message ?? "").slice(0, 140)}`)), errors: [...errors],
-    text: (document.querySelector("main, #root, body") as HTMLElement).innerText.replace(/\s+/g, " ").slice(0, 400),
-  });
-  errors = [];
-  const f = findings.at(-1)!;
-  console.log(`AUDIT|${f.screen}|${f.overflow ? "OVERFLOW" : ""}|${f.axe.join(",")}|${f.errors.join(";")}`);
-  if (SHOTS) {
-    // A real phone screen, scrolled: tall viewports get scaled down by the runner.
-    const pages = Math.min(5, Math.ceil(document.documentElement.scrollHeight / 760));
-    for (let i = 0; i < pages; i++) {
-      window.scrollTo(0, i * 760); await wait(120);
-      await page.screenshot({ path: `${SHOTS}/${String(findings.length).padStart(3, "0")}-${slug(name)}-${i + 1}.png` });
-    }
-    window.scrollTo(0, 0);
-  }
+async function tap(label: string, control: Control) {
+  await control.click();
+  taps.push(label);
 }
-const visible = (b: HTMLElement) => b.getClientRects().length > 0 && getComputedStyle(b).visibility !== "hidden" && !b.closest("[hidden]");
-const buttons = (root: ParentNode = document) => [...root.querySelectorAll<HTMLButtonElement>("button")].filter((b) => visible(b) && !b.disabled);
-const click = async (b: HTMLElement) => { b.click(); await wait(400); };
-async function closeSheets() {
-  for (let i = 0; i < 3; i++) {
-    const close = [...document.querySelectorAll<HTMLButtonElement>("dialog[open] button, [role=dialog] button")].find((x) => visible(x) && /^(CLOSE|CANCEL|DONE)$/i.test(x.textContent?.trim() ?? ""));
-    if (!close) break;
-    close.click(); await wait(300);
-  }
-  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await wait(100);
+
+async function logOption(screen: Screen, name: string) {
+  await tap("+LOG", primary(screen, "Open LOG"));
+  await tap(name, chooser(screen).getByRole("button", { name, exact: true }));
 }
-const tabButton = (name: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].filter((b) => visible(b)).reverse().find((b) => b.textContent?.trim() === name);
-const tab = (name: string) => ({ click: async () => { await closeSheets(); tabButton(name)?.click(); await wait(400); } });
 
-run("audits every screen on eight weeks of rotation", async () => {
-  const onError = (e: ErrorEvent) => errors.push(e.message);
-  window.addEventListener("error", onError);
-  await render(<App />);
-  await wait(1200);
-  await record("TODAY");
+snapshot.each(["TODAY", "FUEL", "TRAIN", "YOU"])("captures the %s landing", async (name) => {
+  await startDay();
+  const screen = await render(<App />);
+  await primary(screen, name).click();
+  await expect.element(primary(screen, name)).toHaveAttribute("aria-current", "page");
+  await captureDesignSurface(`${name} · landing`);
+}, 90_000);
 
-  // Every LOG sheet target (the sheet's own list only; never stealth).
-  const openLog = async () => { const b = buttons().find((x) => x.getAttribute("aria-label") === "Open LOG"); if (b) await click(b); };
-  const sheet = () => [...document.querySelectorAll<HTMLElement>("dialog[open], [role=dialog]")].find((d) => visible(d)) ?? null;
-  await openLog(); await record("LOG sheet");
-  const targets = sheet() ? buttons(sheet()!).map((b) => b.textContent?.trim() ?? "").filter((t) => t && !/CLOSE|stealth/i.test(t)) : [];
-  for (const target of targets) {
-    const closeAll = buttons().find((x) => /^CLOSE$/i.test(x.textContent?.trim() ?? "")); if (closeAll) await click(closeAll);
-    await openLog();
-    const b = sheet() && buttons(sheet()!).find((x) => x.textContent?.trim() === target);
-    if (!b) continue;
-    await click(b); await record(`LOG › ${target}`);
+snapshot.each([
+  ["WATER", "WATER"], ["MEAL", "MEAL"], ["SLEEP", "SLEEP"], ["BODYWEIGHT", "BODYWEIGHT"],
+  ["NOTE", "NOTE"], ["URGE", "URGE"], ["SHOT", "SHOT"], ["SAY IT TO ALFRED", "ALFRED"],
+])("captures +LOG → %s", async (label, title) => {
+  await startDay();
+  if (label === "SHOT") await saveShotPlan({ ...defaultShotPlan(), on: true });
+  if (label === "URGE") await saveQuitHabit({ name: "Synthetic habit" });
+  const screen = await render(<App />);
+  await logOption(screen, label);
+  await expect.element(screen.getByRole("dialog", { name: title, exact: true })).toBeVisible();
+  await captureDesignSurface(`LOG · ${label}`);
+}, 90_000);
+
+snapshot("captures the +LOG chooser", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await primary(screen, "Open LOG").click();
+  await expect.element(chooser(screen)).toBeVisible();
+  await captureDesignSurface("LOG · chooser");
+}, 90_000);
+
+snapshot.each([
+  ["Routines", "heading", "Routines"], ["Library", "region", "Exercise library"],
+  ["History", "heading", "History"], ["Records", "heading", "Records"],
+  ["Progress", "region", "Progress"], ["Garmin", "region", "Garmin history and settings"],
+  ["Home workouts", "heading", "Home workouts"],
+] as const)("captures TRAIN → %s", async (label, role, target) => {
+  await startDay();
+  const screen = await render(<App />);
+  await primary(screen, "TRAIN").click();
+  await screen.getByRole("group", { name: "Training shortcuts" }).getByRole("button", { name: label, exact: true }).click();
+  const destination = screen.getByRole(role, { name: target, exact: true });
+  await expect.element(destination).toBeVisible();
+  if (label === "Progress") await expect.element(destination).not.toHaveAttribute("aria-busy", "true");
+  await captureDesignSurface(`TRAIN · ${label}`);
+}, 90_000);
+
+it("logs water in three taps from TODAY", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await logOption(screen, "WATER");
+  await tap("+8 oz", screen.getByRole("dialog", { name: "WATER", exact: true }).getByRole("button", { name: "+8 oz", exact: true }));
+  await expect.poll(() => db.events.where("type").equals("WATER_LOGGED").count()).toBe(1);
+  expect(taps).toEqual(["+LOG", "WATER", "+8 oz"]);
+});
+
+it("logs a weigh-in with three action taps plus entry", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await logOption(screen, "BODYWEIGHT");
+  await screen.getByRole("spinbutton", { name: "Weight (lbs)", exact: true }).fill("180");
+  await tap("LOG BODYWEIGHT", screen.getByRole("button", { name: "LOG BODYWEIGHT", exact: true }));
+  await expect.poll(() => db.events.where("type").equals("BODYWEIGHT_LOGGED").count()).toBe(1);
+  expect(taps).toEqual(["+LOG", "BODYWEIGHT", "LOG BODYWEIGHT"]);
+});
+
+it("starts a workout in two taps and logs a filled set in one more", async () => {
+  const day = await startDay();
+  await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
+  const screen = await render(<App />);
+  await tap("TRAIN", primary(screen, "TRAIN"));
+  await tap("START WORKOUT", screen.getByRole("button", { name: "START WORKOUT", exact: true }));
+  await expect.poll(() => db.workoutSessions.where("status").equals("ACTIVE").count()).toBe(1);
+  expect(taps).toHaveLength(2);
+  await screen.getByRole("spinbutton", { name: /^Set \d+ weight in pounds$/ }).fill("100");
+  await screen.getByRole("spinbutton", { name: /^Set \d+ repetitions$/ }).fill("8");
+  await tap("DONE SET", screen.getByRole("button", { name: "DONE SET", exact: true }));
+  await expect.poll(() => db.performedSets.count()).toBe(1);
+  expect(taps).toEqual(["TRAIN", "START WORKOUT", "DONE SET"]);
+  await captureDesignSurface("TRAIN · active workout");
+}, auditPath ? 90_000 : undefined);
+
+it("reaches today's food totals in one tap", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tap("FUEL", primary(screen, "FUEL"));
+  await expect.element(screen.getByRole("region", { name: "Nutrition today" })).toBeVisible();
+  expect(taps).toEqual(["FUEL"]);
+});
+
+it("opens the weight trend with two taps from TODAY", async () => {
+  const day = await startDay();
+  await logBodyweight(day.id, 180);
+  const screen = await render(<App />);
+  await tap("YOU", primary(screen, "YOU"));
+  await tap("Weight", screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: "Weight", exact: true }));
+  await expect.element(screen.getByRole("region", { name: "Weight progress", exact: true })).toBeVisible();
+  expect(taps).toEqual(["YOU", "Weight"]);
+  await captureDesignSurface("YOU · weight trend");
+}, auditPath ? 90_000 : undefined);
+
+it("opens Ask Delta in one tap through the current Ask Alfred control", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tap("Ask Alfred", screen.getByRole("button", { name: "Ask Alfred", exact: true }).first());
+  await expect.element(screen.getByRole("dialog", { name: "ALFRED", exact: true })).toBeVisible();
+  expect(taps).toEqual(["Ask Alfred"]);
+});
+
+snapshot.each(["NUMBERS", "TONIGHT", "ROUTE", "BRIEF", "VITALS", "FILE", "LOG", "MONTH"])("captures the Cave's %s view", async (name) => {
+  await startDay();
+  const screen = await render(<App />);
+  await primary(screen, "YOU").click();
+  const view = screen.getByRole("group", { name: "Cave view" }).getByRole("button", { name, exact: true });
+  await view.click();
+  await expect.element(view).toHaveAttribute("aria-pressed", "true");
+  await captureDesignSurface(`YOU · Cave · ${name}`, view.element().closest(".cave")!);
+}, 90_000);
+
+snapshot("captures the photo framing guide with no camera permission", async () => {
+  const camera = vi.spyOn(navigator.mediaDevices, "getUserMedia").mockRejectedValue(new DOMException("Test permission denied", "NotAllowedError"));
+  try {
+    const screen = await render(<App />);
+    await primary(screen, "YOU").click();
+    await screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: "Photos", exact: true }).click();
+    await screen.getByRole("button", { name: "USE FRAMING GUIDE", exact: true }).click();
+    const dialog = screen.getByRole("dialog", { name: /framing guide$/ });
+    await expect.element(dialog.getByRole("alert")).toHaveTextContent("Camera unavailable here.");
+    await captureDesignSurface("YOU · photo framing guide");
+  } finally {
+    camera.mockRestore();
   }
-  { const closeAll = buttons().find((x) => /^CLOSE$/i.test(x.textContent?.trim() ?? "")); if (closeAll) await click(closeAll); }
-  await (tab("TODAY")).click();
-
-  // MORE: open every group, visit every entry.
-  await (tab("MORE")).click();
-  const openGroups = () => document.querySelectorAll<HTMLDetailsElement>("details.command-group").forEach((d) => { d.open = true; });
-  openGroups(); await wait(200);
-  await record("MORE (all groups open)");
-  const entries = [...new Set(buttons().filter((b) => b.closest("details.command-group")).map((b) => b.textContent?.trim() ?? "").filter(Boolean))];
-
-  for (const entry of entries) {
-    await (tab("MORE")).click(); await (tab("MORE")).click();
-    const back = buttons().find((x) => /^BACK TO MORE$/i.test(x.textContent?.trim() ?? "")); if (back) await click(back);
-    openGroups(); await wait(150);
-    const b = buttons().find((x) => x.closest("details.command-group") && x.textContent?.trim() === entry);
-    if (!b) continue;
-    await click(b); await record(`MORE › ${entry}`);
-  }
-
-
-  // TRAIN and its views.
-  await (tab("TRAIN")).click(); await record("TRAIN");
-  for (const name of ["HISTORY", "RECORDS", "WORKOUT"]) {
-    const b = buttons().find((x) => x.textContent?.trim() === name);
-    if (b) { await click(b); await record(`TRAIN › ${name}`); }
-  }
-  const startWorkout = buttons().find((x) => x.textContent?.trim() === "START WORKOUT");
-  if (startWorkout) {
-    await click(startWorkout);
-    const proceed = buttons().find((x) => x.textContent?.trim() === "PROCEED ANYWAY"); if (proceed) await click(proceed);
-    await record("TRAIN › workout in progress");
-  }
-
-  // DATA: NUMBERS and every button on it, then every cave view.
-  await (tab("DATA")).click(); await (tab("DATA")).click(); await record("DATA › NUMBERS");
-  const numbersButtons = buttons(document.querySelector(".cave__lead-view") ?? document).map((b) => b.textContent?.trim() ?? "").filter(Boolean);
-  for (const label of [...new Set(numbersButtons)].slice(0, 30)) {
-    await (tab("DATA")).click(); await (tab("DATA")).click();
-    const b = buttons(document.querySelector(".cave__lead-view") ?? document).find((x) => x.textContent?.trim() === label);
-    if (!b) continue;
-    await click(b); await record(`DATA › ${label}`);
-  }
-
-  window.removeEventListener("error", onError);
-  if (SHOTS) await commands.writeFile(`${SHOTS}/findings.json`, JSON.stringify(findings, null, 1));
-  expect(findings.length).toBeGreaterThan(10);
-}, 600_000);
+}, 90_000);

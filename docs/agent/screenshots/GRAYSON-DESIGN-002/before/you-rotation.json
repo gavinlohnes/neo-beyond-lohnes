@@ -1,0 +1,1475 @@
+{
+  "name": "YOU · rotation",
+  "screenshot": "you-rotation.png",
+  "baseline": {
+    "sizes": {
+      "16px": 430,
+      "15px": 2,
+      "20px": 6,
+      "13px": 10,
+      "24px": 38,
+      "12px": 135,
+      "17px": 5,
+      "10px": 3,
+      "27px": 1,
+      "14px": 12,
+      "19px": 1,
+      "21px": 2,
+      "11px": 17,
+      "44px": 1,
+      "26px": 2,
+      "13.3333px": 2,
+      "22px": 2
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 238,
+      "rgb(0, 0, 0)": 2,
+      "rgb(239, 239, 239)": 7,
+      "rgb(247, 201, 40)": 1,
+      "rgb(168, 168, 168)": 135,
+      "rgb(7, 7, 7)": 19,
+      "rgb(208, 20, 27)": 2,
+      "color(srgb 0.867765 0.867765 0.867765)": 14,
+      "rgb(170, 169, 162)": 71,
+      "rgb(241, 240, 233)": 121,
+      "rgb(57, 135, 229)": 1,
+      "rgb(232, 184, 96)": 1,
+      "rgb(127, 169, 217)": 1,
+      "rgb(17, 17, 17)": 1,
+      "rgb(140, 140, 140)": 84,
+      "rgb(15, 15, 15)": 8
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 182,
+      "14px": 157,
+      "88px": 2,
+      "8px": 326,
+      "10px": 403,
+      "9px": 6,
+      "6px": 68,
+      "1px": 66,
+      "4px": 39,
+      "2px": 180,
+      "5px": 24,
+      "18px": 6,
+      "16px": 193,
+      "20px": 3,
+      "28px": 1,
+      "3px": 5
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 5,
+      ".equipment-row": 9,
+      ".btn-primary": 0,
+      ".btn-secondary": 68,
+      ".disclosure-row": 8,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".cc-presence__when"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          ".legend-meal"
+        ],
+        [
+          ".legend-workout"
+        ],
+        [
+          "text[x=\"51.625\"]"
+        ],
+        [
+          "text[x=\"122.125\"]"
+        ],
+        [
+          "text[x=\"192.625\"]"
+        ],
+        [
+          "text[x=\"263.125\"]"
+        ],
+        [
+          "text[y=\"12\"]"
+        ],
+        [
+          "text[y=\"33\"]"
+        ],
+        [
+          "text[y=\"54\"]"
+        ],
+        [
+          "text[y=\"75\"]"
+        ],
+        [
+          "text[y=\"96\"]"
+        ],
+        [
+          "text[y=\"117\"]"
+        ],
+        [
+          "text[y=\"138\"]"
+        ],
+        [
+          "text[y=\"159\"]"
+        ],
+        [
+          "text[y=\"180\"]"
+        ],
+        [
+          "text[y=\"201\"]"
+        ],
+        [
+          "text[y=\"222\"]"
+        ],
+        [
+          "text[y=\"243\"]"
+        ],
+        [
+          "text[y=\"264\"]"
+        ],
+        [
+          "text[y=\"285\"]"
+        ],
+        [
+          "text[y=\"306\"]"
+        ],
+        [
+          "text[y=\"327\"]"
+        ],
+        [
+          "text[y=\"348\"]"
+        ],
+        [
+          "text[y=\"369\"]"
+        ],
+        [
+          "text[y=\"390\"]"
+        ],
+        [
+          "text[y=\"411\"]"
+        ],
+        [
+          "text[y=\"432\"]"
+        ],
+        [
+          "text[y=\"453\"]"
+        ],
+        [
+          "text[y=\"474\"]"
+        ],
+        [
+          "text[y=\"495\"]"
+        ],
+        [
+          "text[y=\"516\"]"
+        ],
+        [
+          "text[y=\"537\"]"
+        ],
+        [
+          "text[y=\"558\"]"
+        ],
+        [
+          "text[y=\"579\"]"
+        ],
+        [
+          "text[y=\"600\"]"
+        ],
+        [
+          "text[y=\"621\"]"
+        ],
+        [
+          "text[y=\"642\"]"
+        ],
+        [
+          "text[y=\"663\"]"
+        ],
+        [
+          "text[y=\"684\"]"
+        ],
+        [
+          "text[y=\"705\"]"
+        ],
+        [
+          "text[y=\"726\"]"
+        ],
+        [
+          "text[y=\"747\"]"
+        ],
+        [
+          "text[y=\"768\"]"
+        ],
+        [
+          "text[y=\"789\"]"
+        ],
+        [
+          "text[y=\"810\"]"
+        ],
+        [
+          "text[y=\"831\"]"
+        ],
+        [
+          "text[y=\"852\"]"
+        ],
+        [
+          "text[y=\"873\"]"
+        ],
+        [
+          "text[y=\"894\"]"
+        ],
+        [
+          "text[y=\"915\"]"
+        ],
+        [
+          "text[y=\"936\"]"
+        ],
+        [
+          "text[y=\"957\"]"
+        ],
+        [
+          "text[y=\"978\"]"
+        ],
+        [
+          "text[y=\"999\"]"
+        ],
+        [
+          "text[y=\"1020\"]"
+        ],
+        [
+          "text[y=\"1041\"]"
+        ],
+        [
+          "text[y=\"1062\"]"
+        ],
+        [
+          "text[y=\"1083\"]"
+        ],
+        [
+          "text[y=\"1104\"]"
+        ],
+        [
+          "text[y=\"1125\"]"
+        ],
+        [
+          "text[y=\"1146\"]"
+        ],
+        [
+          "text[y=\"1167\"]"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".cc-presence__when"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-weight\"] > .bf-value > .bf-none"
+        ],
+        [
+          "article[aria-labelledby=\"bd-steps\"] > .bf-value > .bf-none"
+        ],
+        [
+          ".legend-meal"
+        ],
+        [
+          ".legend-workout"
+        ],
+        [
+          "text[x=\"51.625\"]"
+        ],
+        [
+          "text[x=\"122.125\"]"
+        ],
+        [
+          "text[x=\"192.625\"]"
+        ],
+        [
+          "text[x=\"263.125\"]"
+        ],
+        [
+          "text[y=\"12\"]"
+        ],
+        [
+          "text[y=\"33\"]"
+        ],
+        [
+          "text[y=\"54\"]"
+        ],
+        [
+          "text[y=\"75\"]"
+        ],
+        [
+          "text[y=\"96\"]"
+        ],
+        [
+          "text[y=\"117\"]"
+        ],
+        [
+          "text[y=\"138\"]"
+        ],
+        [
+          "text[y=\"159\"]"
+        ],
+        [
+          "text[y=\"180\"]"
+        ],
+        [
+          "text[y=\"201\"]"
+        ],
+        [
+          "text[y=\"222\"]"
+        ],
+        [
+          "text[y=\"243\"]"
+        ],
+        [
+          "text[y=\"264\"]"
+        ],
+        [
+          "text[y=\"285\"]"
+        ],
+        [
+          "text[y=\"306\"]"
+        ],
+        [
+          "text[y=\"327\"]"
+        ],
+        [
+          "text[y=\"348\"]"
+        ],
+        [
+          "text[y=\"369\"]"
+        ],
+        [
+          "text[y=\"390\"]"
+        ],
+        [
+          "text[y=\"411\"]"
+        ],
+        [
+          "text[y=\"432\"]"
+        ],
+        [
+          "text[y=\"453\"]"
+        ],
+        [
+          "text[y=\"474\"]"
+        ],
+        [
+          "text[y=\"495\"]"
+        ],
+        [
+          "text[y=\"516\"]"
+        ],
+        [
+          "text[y=\"537\"]"
+        ],
+        [
+          "text[y=\"558\"]"
+        ],
+        [
+          "text[y=\"579\"]"
+        ],
+        [
+          "text[y=\"600\"]"
+        ],
+        [
+          "text[y=\"621\"]"
+        ],
+        [
+          "text[y=\"642\"]"
+        ],
+        [
+          "text[y=\"663\"]"
+        ],
+        [
+          "text[y=\"684\"]"
+        ],
+        [
+          "text[y=\"705\"]"
+        ],
+        [
+          "text[y=\"726\"]"
+        ],
+        [
+          "text[y=\"747\"]"
+        ],
+        [
+          "text[y=\"768\"]"
+        ],
+        [
+          "text[y=\"789\"]"
+        ],
+        [
+          "text[y=\"810\"]"
+        ],
+        [
+          "text[y=\"831\"]"
+        ],
+        [
+          "text[y=\"852\"]"
+        ],
+        [
+          "text[y=\"873\"]"
+        ],
+        [
+          "text[y=\"894\"]"
+        ],
+        [
+          "text[y=\"915\"]"
+        ],
+        [
+          "text[y=\"936\"]"
+        ],
+        [
+          "text[y=\"957\"]"
+        ],
+        [
+          "text[y=\"978\"]"
+        ],
+        [
+          "text[y=\"999\"]"
+        ],
+        [
+          "text[y=\"1020\"]"
+        ],
+        [
+          "text[y=\"1041\"]"
+        ],
+        [
+          "text[y=\"1062\"]"
+        ],
+        [
+          "text[y=\"1083\"]"
+        ],
+        [
+          "text[y=\"1104\"]"
+        ],
+        [
+          "text[y=\"1125\"]"
+        ],
+        [
+          "text[y=\"1146\"]"
+        ],
+        [
+          "text[y=\"1167\"]"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".cc-presence__when"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "#data-home-views"
+        ],
+        [
+          ".legend-meal"
+        ],
+        [
+          ".legend-workout"
+        ],
+        [
+          "text[x=\"51.625\"]"
+        ],
+        [
+          "text[x=\"122.125\"]"
+        ],
+        [
+          "text[x=\"192.625\"]"
+        ],
+        [
+          "text[x=\"263.125\"]"
+        ],
+        [
+          "text[y=\"12\"]"
+        ],
+        [
+          "text[y=\"33\"]"
+        ],
+        [
+          "text[y=\"54\"]"
+        ],
+        [
+          "text[y=\"75\"]"
+        ],
+        [
+          "text[y=\"96\"]"
+        ],
+        [
+          "text[y=\"117\"]"
+        ],
+        [
+          "text[y=\"138\"]"
+        ],
+        [
+          "text[y=\"159\"]"
+        ],
+        [
+          "text[y=\"180\"]"
+        ],
+        [
+          "text[y=\"201\"]"
+        ],
+        [
+          "text[y=\"222\"]"
+        ],
+        [
+          "text[y=\"243\"]"
+        ],
+        [
+          "text[y=\"264\"]"
+        ],
+        [
+          "text[y=\"285\"]"
+        ],
+        [
+          "text[y=\"306\"]"
+        ],
+        [
+          "text[y=\"327\"]"
+        ],
+        [
+          "text[y=\"348\"]"
+        ],
+        [
+          "text[y=\"369\"]"
+        ],
+        [
+          "text[y=\"390\"]"
+        ],
+        [
+          "text[y=\"411\"]"
+        ],
+        [
+          "text[y=\"432\"]"
+        ],
+        [
+          "text[y=\"453\"]"
+        ],
+        [
+          "text[y=\"474\"]"
+        ],
+        [
+          "text[y=\"495\"]"
+        ],
+        [
+          "text[y=\"516\"]"
+        ],
+        [
+          "text[y=\"537\"]"
+        ],
+        [
+          "text[y=\"558\"]"
+        ],
+        [
+          "text[y=\"579\"]"
+        ],
+        [
+          "text[y=\"600\"]"
+        ],
+        [
+          "text[y=\"621\"]"
+        ],
+        [
+          "text[y=\"642\"]"
+        ],
+        [
+          "text[y=\"663\"]"
+        ],
+        [
+          "text[y=\"684\"]"
+        ],
+        [
+          "text[y=\"705\"]"
+        ],
+        [
+          "text[y=\"726\"]"
+        ],
+        [
+          "text[y=\"747\"]"
+        ],
+        [
+          "text[y=\"768\"]"
+        ],
+        [
+          "text[y=\"789\"]"
+        ],
+        [
+          "text[y=\"810\"]"
+        ],
+        [
+          "text[y=\"831\"]"
+        ],
+        [
+          "text[y=\"852\"]"
+        ],
+        [
+          "text[y=\"873\"]"
+        ],
+        [
+          "text[y=\"894\"]"
+        ],
+        [
+          "text[y=\"915\"]"
+        ],
+        [
+          "text[y=\"936\"]"
+        ],
+        [
+          "text[y=\"957\"]"
+        ],
+        [
+          "text[y=\"978\"]"
+        ],
+        [
+          "text[y=\"999\"]"
+        ],
+        [
+          "text[y=\"1020\"]"
+        ],
+        [
+          "text[y=\"1041\"]"
+        ],
+        [
+          "text[y=\"1062\"]"
+        ],
+        [
+          "text[y=\"1083\"]"
+        ],
+        [
+          "text[y=\"1104\"]"
+        ],
+        [
+          "text[y=\"1125\"]"
+        ],
+        [
+          "text[y=\"1146\"]"
+        ],
+        [
+          "text[y=\"1167\"]"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".cc-presence__when"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-weight\"] > .bf-value > .bf-none"
+        ],
+        [
+          "article[aria-labelledby=\"bd-steps\"] > .bf-value > .bf-none"
+        ],
+        [
+          ".legend-meal"
+        ],
+        [
+          ".legend-workout"
+        ],
+        [
+          "text[x=\"51.625\"]"
+        ],
+        [
+          "text[x=\"122.125\"]"
+        ],
+        [
+          "text[x=\"192.625\"]"
+        ],
+        [
+          "text[x=\"263.125\"]"
+        ],
+        [
+          "text[y=\"12\"]"
+        ],
+        [
+          "text[y=\"33\"]"
+        ],
+        [
+          "text[y=\"54\"]"
+        ],
+        [
+          "text[y=\"75\"]"
+        ],
+        [
+          "text[y=\"96\"]"
+        ],
+        [
+          "text[y=\"117\"]"
+        ],
+        [
+          "text[y=\"138\"]"
+        ],
+        [
+          "text[y=\"159\"]"
+        ],
+        [
+          "text[y=\"180\"]"
+        ],
+        [
+          "text[y=\"201\"]"
+        ],
+        [
+          "text[y=\"222\"]"
+        ],
+        [
+          "text[y=\"243\"]"
+        ],
+        [
+          "text[y=\"264\"]"
+        ],
+        [
+          "text[y=\"285\"]"
+        ],
+        [
+          "text[y=\"306\"]"
+        ],
+        [
+          "text[y=\"327\"]"
+        ],
+        [
+          "text[y=\"348\"]"
+        ],
+        [
+          "text[y=\"369\"]"
+        ],
+        [
+          "text[y=\"390\"]"
+        ],
+        [
+          "text[y=\"411\"]"
+        ],
+        [
+          "text[y=\"432\"]"
+        ],
+        [
+          "text[y=\"453\"]"
+        ],
+        [
+          "text[y=\"474\"]"
+        ],
+        [
+          "text[y=\"495\"]"
+        ],
+        [
+          "text[y=\"516\"]"
+        ],
+        [
+          "text[y=\"537\"]"
+        ],
+        [
+          "text[y=\"558\"]"
+        ],
+        [
+          "text[y=\"579\"]"
+        ],
+        [
+          "text[y=\"600\"]"
+        ],
+        [
+          "text[y=\"621\"]"
+        ],
+        [
+          "text[y=\"642\"]"
+        ],
+        [
+          "text[y=\"663\"]"
+        ],
+        [
+          "text[y=\"684\"]"
+        ],
+        [
+          "text[y=\"705\"]"
+        ],
+        [
+          "text[y=\"726\"]"
+        ],
+        [
+          "text[y=\"747\"]"
+        ],
+        [
+          "text[y=\"768\"]"
+        ],
+        [
+          "text[y=\"789\"]"
+        ],
+        [
+          "text[y=\"810\"]"
+        ],
+        [
+          "text[y=\"831\"]"
+        ],
+        [
+          "text[y=\"852\"]"
+        ],
+        [
+          "text[y=\"873\"]"
+        ],
+        [
+          "text[y=\"894\"]"
+        ],
+        [
+          "text[y=\"915\"]"
+        ],
+        [
+          "text[y=\"936\"]"
+        ],
+        [
+          "text[y=\"957\"]"
+        ],
+        [
+          "text[y=\"978\"]"
+        ],
+        [
+          "text[y=\"999\"]"
+        ],
+        [
+          "text[y=\"1020\"]"
+        ],
+        [
+          "text[y=\"1041\"]"
+        ],
+        [
+          "text[y=\"1062\"]"
+        ],
+        [
+          "text[y=\"1083\"]"
+        ],
+        [
+          "text[y=\"1104\"]"
+        ],
+        [
+          "text[y=\"1125\"]"
+        ],
+        [
+          "text[y=\"1146\"]"
+        ],
+        [
+          "text[y=\"1167\"]"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".cc-presence__when"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "#data-home-views"
+        ],
+        [
+          ".legend-meal"
+        ],
+        [
+          ".legend-workout"
+        ],
+        [
+          "text[x=\"51.625\"]"
+        ],
+        [
+          "text[x=\"122.125\"]"
+        ],
+        [
+          "text[x=\"192.625\"]"
+        ],
+        [
+          "text[x=\"263.125\"]"
+        ],
+        [
+          "text[y=\"12\"]"
+        ],
+        [
+          "text[y=\"33\"]"
+        ],
+        [
+          "text[y=\"54\"]"
+        ],
+        [
+          "text[y=\"75\"]"
+        ],
+        [
+          "text[y=\"96\"]"
+        ],
+        [
+          "text[y=\"117\"]"
+        ],
+        [
+          "text[y=\"138\"]"
+        ],
+        [
+          "text[y=\"159\"]"
+        ],
+        [
+          "text[y=\"180\"]"
+        ],
+        [
+          "text[y=\"201\"]"
+        ],
+        [
+          "text[y=\"222\"]"
+        ],
+        [
+          "text[y=\"243\"]"
+        ],
+        [
+          "text[y=\"264\"]"
+        ],
+        [
+          "text[y=\"285\"]"
+        ],
+        [
+          "text[y=\"306\"]"
+        ],
+        [
+          "text[y=\"327\"]"
+        ],
+        [
+          "text[y=\"348\"]"
+        ],
+        [
+          "text[y=\"369\"]"
+        ],
+        [
+          "text[y=\"390\"]"
+        ],
+        [
+          "text[y=\"411\"]"
+        ],
+        [
+          "text[y=\"432\"]"
+        ],
+        [
+          "text[y=\"453\"]"
+        ],
+        [
+          "text[y=\"474\"]"
+        ],
+        [
+          "text[y=\"495\"]"
+        ],
+        [
+          "text[y=\"516\"]"
+        ],
+        [
+          "text[y=\"537\"]"
+        ],
+        [
+          "text[y=\"558\"]"
+        ],
+        [
+          "text[y=\"579\"]"
+        ],
+        [
+          "text[y=\"600\"]"
+        ],
+        [
+          "text[y=\"621\"]"
+        ],
+        [
+          "text[y=\"642\"]"
+        ],
+        [
+          "text[y=\"663\"]"
+        ],
+        [
+          "text[y=\"684\"]"
+        ],
+        [
+          "text[y=\"705\"]"
+        ],
+        [
+          "text[y=\"726\"]"
+        ],
+        [
+          "text[y=\"747\"]"
+        ],
+        [
+          "text[y=\"768\"]"
+        ],
+        [
+          "text[y=\"789\"]"
+        ],
+        [
+          "text[y=\"810\"]"
+        ],
+        [
+          "text[y=\"831\"]"
+        ],
+        [
+          "text[y=\"852\"]"
+        ],
+        [
+          "text[y=\"873\"]"
+        ],
+        [
+          "text[y=\"894\"]"
+        ],
+        [
+          "text[y=\"915\"]"
+        ],
+        [
+          "text[y=\"936\"]"
+        ],
+        [
+          "text[y=\"957\"]"
+        ],
+        [
+          "text[y=\"978\"]"
+        ],
+        [
+          "text[y=\"999\"]"
+        ],
+        [
+          "text[y=\"1020\"]"
+        ],
+        [
+          "text[y=\"1041\"]"
+        ],
+        [
+          "text[y=\"1062\"]"
+        ],
+        [
+          "text[y=\"1083\"]"
+        ],
+        [
+          "text[y=\"1104\"]"
+        ],
+        [
+          "text[y=\"1125\"]"
+        ],
+        [
+          "text[y=\"1146\"]"
+        ],
+        [
+          "text[y=\"1167\"]"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          ".cc-presence__when"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-steps\"] > .bf-meta"
+        ],
+        [
+          ".legend-meal"
+        ],
+        [
+          ".legend-workout"
+        ],
+        [
+          "text[x=\"51.625\"]"
+        ],
+        [
+          "text[x=\"122.125\"]"
+        ],
+        [
+          "text[x=\"192.625\"]"
+        ],
+        [
+          "text[x=\"263.125\"]"
+        ],
+        [
+          "text[y=\"12\"]"
+        ],
+        [
+          "text[y=\"33\"]"
+        ],
+        [
+          "text[y=\"54\"]"
+        ],
+        [
+          "text[y=\"75\"]"
+        ],
+        [
+          "text[y=\"96\"]"
+        ],
+        [
+          "text[y=\"117\"]"
+        ],
+        [
+          "text[y=\"138\"]"
+        ],
+        [
+          "text[y=\"159\"]"
+        ],
+        [
+          "text[y=\"180\"]"
+        ],
+        [
+          "text[y=\"201\"]"
+        ],
+        [
+          "text[y=\"222\"]"
+        ],
+        [
+          "text[y=\"243\"]"
+        ],
+        [
+          "text[y=\"264\"]"
+        ],
+        [
+          "text[y=\"285\"]"
+        ],
+        [
+          "text[y=\"306\"]"
+        ],
+        [
+          "text[y=\"327\"]"
+        ],
+        [
+          "text[y=\"348\"]"
+        ],
+        [
+          "text[y=\"369\"]"
+        ],
+        [
+          "text[y=\"390\"]"
+        ],
+        [
+          "text[y=\"411\"]"
+        ],
+        [
+          "text[y=\"432\"]"
+        ],
+        [
+          "text[y=\"453\"]"
+        ],
+        [
+          "text[y=\"474\"]"
+        ],
+        [
+          "text[y=\"495\"]"
+        ],
+        [
+          "text[y=\"516\"]"
+        ],
+        [
+          "text[y=\"537\"]"
+        ],
+        [
+          "text[y=\"558\"]"
+        ],
+        [
+          "text[y=\"579\"]"
+        ],
+        [
+          "text[y=\"600\"]"
+        ],
+        [
+          "text[y=\"621\"]"
+        ],
+        [
+          "text[y=\"642\"]"
+        ],
+        [
+          "text[y=\"663\"]"
+        ],
+        [
+          "text[y=\"684\"]"
+        ],
+        [
+          "text[y=\"705\"]"
+        ],
+        [
+          "text[y=\"726\"]"
+        ],
+        [
+          "text[y=\"747\"]"
+        ],
+        [
+          "text[y=\"768\"]"
+        ],
+        [
+          "text[y=\"789\"]"
+        ],
+        [
+          "text[y=\"810\"]"
+        ],
+        [
+          "text[y=\"831\"]"
+        ],
+        [
+          "text[y=\"852\"]"
+        ],
+        [
+          "text[y=\"873\"]"
+        ],
+        [
+          "text[y=\"894\"]"
+        ],
+        [
+          "text[y=\"915\"]"
+        ],
+        [
+          "text[y=\"936\"]"
+        ],
+        [
+          "text[y=\"957\"]"
+        ],
+        [
+          "text[y=\"978\"]"
+        ],
+        [
+          "text[y=\"999\"]"
+        ],
+        [
+          "text[y=\"1020\"]"
+        ],
+        [
+          "text[y=\"1041\"]"
+        ],
+        [
+          "text[y=\"1062\"]"
+        ],
+        [
+          "text[y=\"1083\"]"
+        ],
+        [
+          "text[y=\"1104\"]"
+        ],
+        [
+          "text[y=\"1125\"]"
+        ],
+        [
+          "text[y=\"1146\"]"
+        ],
+        [
+          "text[y=\"1167\"]"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(8)"
+        ],
+        [
+          ".cave > .btn-secondary[type=\"button\"]:nth-child(9)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

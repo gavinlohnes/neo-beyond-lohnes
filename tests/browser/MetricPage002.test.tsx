@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -258,6 +259,7 @@ describe("METRIC-PAGE-002 slice 3: finished workouts", () => {
     await page.viewport(360, 800);
     await openWorkouts();
     await expect.poll(() => text("[data-md-hero]")).toBe("1 finished workout · this lived day");
+    await captureDesignSurface("YOU · workouts over time");
     expect(text(".md-source")).toContain("LOGGED");
     expect(text(".md-source")).toContain("Completed and partial ones count; abandoned ones don't.");
     expect(document.querySelector("dialog[open] .bf-src--garmin")).toBeNull();

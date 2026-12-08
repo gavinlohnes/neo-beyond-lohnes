@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openTrainOptions } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, describe, expect, it } from "vitest";
@@ -86,6 +87,8 @@ describe("TRAIN-HOME-001", () => {
     const trigger = screen.getByRole("button", { name: /^Draft my 3-day plan/i });
     await trigger.click();
     const dialog = screen.getByRole("dialog", { name: "Your three-day plan" });
+    await expect.element(dialog).toBeVisible();
+    await captureDesignSurface("TRAIN · three-day draft");
     await expect.element(dialog).toBeVisible();
     await screen.getByRole("button", { name: "CONTINUE" }).click();
     await screen.getByRole("button", { name: "CONTINUE" }).click();

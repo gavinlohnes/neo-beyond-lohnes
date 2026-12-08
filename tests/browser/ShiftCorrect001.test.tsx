@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -55,6 +56,7 @@ describe("SHIFT-CORRECT-001", () => {
     await screen.getByRole("button", { name: "Edit Worked 18:02–04:20", exact: true }).click();
     await expect.element(sheet()).toBeVisible();
     await expect.element(sheet().getByText(/phone automation already ran/)).toBeVisible();
+    await captureDesignSurface("TODAY · fix shift");
 
     await sheet().getByRole("button", { name: /^Change the time of shift end/ }).click();
     await setTime("New time for shift end", "06:00");

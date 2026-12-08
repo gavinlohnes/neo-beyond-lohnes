@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openExerciseSheet } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -61,6 +62,7 @@ describe("GRAYSON-TRAIN-HOWTO-001 HOW TO", () => {
     await expect.element(screen.getByRole("dialog", { name: "Seated Cable Row", exact: true })).toBeVisible();
     await expect.poll(() => document.activeElement).toBe(sheet());
     await expect.element(screen.getByText("Horizontal pull · back and arms")).toBeVisible();
+    await captureDesignSurface("TRAIN · exercise how-to");
     const watch = screen.getByRole("link", { name: /WATCH ON ACE/ });
     expect(watch.element().getAttribute("href")).toBe("https://www.acefitness.org/resources/everyone/exercise-library/48/seated-row/");
     expect(watch.element().getAttribute("target")).toBe("_blank");

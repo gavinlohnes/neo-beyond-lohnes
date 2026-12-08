@@ -1,0 +1,342 @@
+{
+  "name": "YOU · Garmin sleep import preview",
+  "screenshot": "you-garmin-sleep-import-preview.png",
+  "baseline": {
+    "sizes": {
+      "24px": 1,
+      "16px": 24,
+      "18.72px": 2,
+      "13.3333px": 2
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 27,
+      "rgb(15, 15, 15)": 2,
+      "rgb(7, 7, 7)": 1,
+      "rgb(239, 239, 239)": 7,
+      "rgb(0, 0, 0)": 2
+    },
+    "spacing": {
+      "14px": 4,
+      "16px": 8,
+      "8px": 22,
+      "5.6px": 1,
+      "12px": 6,
+      "10px": 1,
+      "2px": 2,
+      "1px": 4,
+      "6px": 4
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".health-import > .btn-secondary"
+        ],
+        [
+          "#_r_2_"
+        ],
+        [
+          ".card > label"
+        ],
+        [
+          "p:nth-child(3) > label"
+        ],
+        [
+          "legend"
+        ],
+        [
+          "div:nth-child(2) > label"
+        ],
+        [
+          "div:nth-child(3) > label"
+        ],
+        [
+          "div:nth-child(4) > label"
+        ],
+        [
+          "div:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(5) > label"
+        ],
+        [
+          "p:nth-child(6) > label"
+        ],
+        [
+          "p:nth-child(7) > label"
+        ],
+        [
+          "p:nth-child(8) > label"
+        ],
+        [
+          ".card > .btn-secondary"
+        ]
+      ]
+    }
+  ]
+}

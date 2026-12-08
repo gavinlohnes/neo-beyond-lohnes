@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -138,10 +139,12 @@ describe("NAV-001 top tasks from TODAY", () => {
     await expect.element(screen.getByRole("heading", { name: "THE CAVE // FILE", exact: true })).toBeVisible();
     await expect.element(screen.getByText("The way you actually live.", { exact: true })).toBeVisible();
     await expect.poll(() => document.activeElement?.textContent).toBe("The way you actually live.");
+    await captureDesignSurface("YOU · rotation", document.querySelector(".cave")!);
     await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
     // Whole Picture is one tap from here too.
     await screen.getByRole("button", { name: "OPEN WHOLE PICTURE", exact: true }).click();
     await expect.element(screen.getByRole("tab", { name: "The picture", exact: true })).toHaveAttribute("aria-selected", "true");
+    await captureDesignSurface("YOU · whole picture");
     await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   });
   it("whole picture: DATA opens the existing overview without an intermediate menu", async () => {

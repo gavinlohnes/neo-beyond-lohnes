@@ -1,0 +1,132 @@
+{
+  "name": "Catalog · URGE",
+  "screenshot": "catalog-urge.png",
+  "baseline": {
+    "sizes": {
+      "18px": 2,
+      "16px": 13,
+      "22px": 1
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 13,
+      "rgb(15, 15, 15)": 9,
+      "rgb(168, 168, 168)": 1,
+      "rgb(140, 140, 140)": 2
+    },
+    "spacing": {
+      "12px": 4,
+      "16px": 11,
+      "14px": 6,
+      "8px": 4,
+      "6px": 2,
+      "10px": 12
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 1,
+      ".btn-primary": 0,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"URGE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"URGE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"URGE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          "button[aria-label=\"Log urge: After shift\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"URGE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"URGE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#body-quit > .meta:nth-child(3)"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          "button[aria-label=\"Log urge: After shift\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"URGE\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ]
+      ]
+    }
+  ]
+}

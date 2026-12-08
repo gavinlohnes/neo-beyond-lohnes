@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -34,6 +35,7 @@ it("shows the five tabs, places food in FUEL and preserves the shared meal corre
   await screen.getByText(/SHOW TODAY'S MEALS/).click();
   await screen.getByRole("button", { name: "Edit Chicken and rice", exact: true }).click();
   const meal = screen.getByRole("dialog", { name: "CHICKEN AND RICE" });
+  await captureDesignSurface("FUEL · meal correction");
   await meal.getByRole("button", { name: "EDIT AMOUNT" }).click();
   await meal.getByRole("spinbutton", { name: "Calories (kcal)", exact: true }).fill("700");
   await meal.getByRole("button", { name: "SAVE AMOUNT" }).click();

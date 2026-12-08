@@ -1,0 +1,297 @@
+{
+  "name": "Catalog · SYSTEMS",
+  "screenshot": "catalog-systems.png",
+  "baseline": {
+    "sizes": {
+      "16px": 30,
+      "15px": 16,
+      "13px": 2,
+      "14px": 11,
+      "18px": 5,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 38,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(168, 168, 168)": 17,
+      "rgb(140, 140, 140)": 13,
+      "rgb(15, 15, 15)": 4,
+      "rgb(7, 7, 7)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 33,
+      "14px": 10,
+      "88px": 1,
+      "4px": 11,
+      "8px": 14,
+      "10px": 40,
+      "9px": 4,
+      "6px": 8,
+      "1px": 2,
+      "2px": 28,
+      "16px": 4,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 3,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "#systems-title"
+        ],
+        [
+          "#systems-title > .cc-where"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".suit__cloak"
+        ],
+        [
+          ".systems__reading > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "#systems-title"
+        ],
+        [
+          "#systems-title > .cc-where"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "button[data-cave=\"protein\"] > .systems__text > .systems__label"
+        ],
+        [
+          ".suit__cloak"
+        ],
+        [
+          ".suit__vision > .chip[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".suit__vision > .chip[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".systems__reading > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "#systems-title"
+        ],
+        [
+          "#systems-title > .cc-where"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".suit__cloak"
+        ],
+        [
+          ".systems__reading > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "#systems-title"
+        ],
+        [
+          "#systems-title > .cc-where"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "button[data-cave=\"protein\"] > .systems__value"
+        ],
+        [
+          ".suit__cloak"
+        ],
+        [
+          ".systems__reading > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "#systems-title"
+        ],
+        [
+          "#systems-title > .cc-where"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".suit__cloak"
+        ],
+        [
+          ".systems__reading > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "#systems-title"
+        ],
+        [
+          "#systems-title > .cc-where"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          ".systems > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "button[data-cave=\"water\"] > .systems__text > .systems__label"
+        ],
+        [
+          "button[data-cave=\"water\"] > .systems__value"
+        ],
+        [
+          ".suit__cloak"
+        ],
+        [
+          ".systems__reading > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

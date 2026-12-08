@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -63,6 +64,7 @@ describe("Health Connect sleep import", () => {
     expect(screen.getByRole("article", { name: "Sleep preview 1" }).elements()).toHaveLength(0);
     await screen.getByText("Review individual sessions · 1", { exact: true }).click();
     await expect.element(screen.getByRole("article", { name: "Sleep preview 1" })).toBeVisible();
+    if (width === 360) await captureDesignSurface("YOU · Garmin sleep import preview");
     expect(await db.externalSleepRecords.count()).toBe(0); expect(await db.events.count()).toBe(0);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     const a11y = await axe.run(screen.container, { rules: { region: { enabled: false } } });

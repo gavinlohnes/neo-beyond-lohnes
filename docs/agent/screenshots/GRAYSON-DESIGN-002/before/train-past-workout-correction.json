@@ -1,0 +1,288 @@
+{
+  "name": "TRAIN · past workout correction",
+  "screenshot": "train-past-workout-correction.png",
+  "baseline": {
+    "sizes": {
+      "16px": 40
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 8,
+      "rgb(168, 168, 168)": 27,
+      "rgb(140, 140, 140)": 6
+    },
+    "spacing": {
+      "14px": 12,
+      "88px": 1,
+      "8px": 23,
+      "10px": 2,
+      "9px": 4,
+      "6px": 1,
+      "16px": 10,
+      "12px": 1
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 2,
+      ".btn-primary": 0,
+      ".btn-secondary": 4,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".set-fix__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          ".equipment-row > h3"
+        ],
+        [
+          "#set-row-0e2277c0-5561-45be-b267-4d95581f8fe0"
+        ],
+        [
+          "#set-row-7fa51cdb-2cc2-4345-ae1f-3cb5b156f39c"
+        ],
+        [
+          "#set-row-6338cfb3-e1c3-49cd-a106-68615955d7fe"
+        ],
+        [
+          ".set-fix-add"
+        ],
+        [
+          ".past-workout__add-exercise"
+        ],
+        [
+          ".btn-secondary:nth-child(9)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".set-fix__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          ".train-workout-recap > h3"
+        ],
+        [
+          ".equipment-row > h3"
+        ],
+        [
+          "#set-row-0e2277c0-5561-45be-b267-4d95581f8fe0"
+        ],
+        [
+          "#set-row-7fa51cdb-2cc2-4345-ae1f-3cb5b156f39c"
+        ],
+        [
+          "#set-row-6338cfb3-e1c3-49cd-a106-68615955d7fe"
+        ],
+        [
+          ".set-fix-add"
+        ],
+        [
+          ".past-workout__add-exercise"
+        ],
+        [
+          ".btn-secondary:nth-child(9)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".set-fix__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          ".equipment-row > h3"
+        ],
+        [
+          "#set-row-0e2277c0-5561-45be-b267-4d95581f8fe0"
+        ],
+        [
+          "#set-row-7fa51cdb-2cc2-4345-ae1f-3cb5b156f39c"
+        ],
+        [
+          "#set-row-6338cfb3-e1c3-49cd-a106-68615955d7fe"
+        ],
+        [
+          ".set-fix-add"
+        ],
+        [
+          ".past-workout__add-exercise"
+        ],
+        [
+          ".btn-secondary:nth-child(9)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".set-fix__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          ".equipment-row > h3"
+        ],
+        [
+          "#set-row-0e2277c0-5561-45be-b267-4d95581f8fe0"
+        ],
+        [
+          "#set-row-7fa51cdb-2cc2-4345-ae1f-3cb5b156f39c"
+        ],
+        [
+          "#set-row-6338cfb3-e1c3-49cd-a106-68615955d7fe"
+        ],
+        [
+          ".set-fix-add"
+        ],
+        [
+          ".past-workout__add-exercise"
+        ],
+        [
+          ".btn-secondary:nth-child(9)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".set-fix__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          ".equipment-row > h3"
+        ],
+        [
+          "#set-row-0e2277c0-5561-45be-b267-4d95581f8fe0"
+        ],
+        [
+          "#set-row-7fa51cdb-2cc2-4345-ae1f-3cb5b156f39c"
+        ],
+        [
+          "#set-row-6338cfb3-e1c3-49cd-a106-68615955d7fe"
+        ],
+        [
+          ".set-fix-add"
+        ],
+        [
+          ".past-workout__add-exercise"
+        ],
+        [
+          ".btn-secondary:nth-child(9)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".set-fix__acts > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".hold-button__label"
+        ],
+        [
+          ".train-workout-recap > .meta"
+        ],
+        [
+          ".equipment-row > h3"
+        ],
+        [
+          "#set-row-0e2277c0-5561-45be-b267-4d95581f8fe0"
+        ],
+        [
+          "#set-row-7fa51cdb-2cc2-4345-ae1f-3cb5b156f39c"
+        ],
+        [
+          "#set-row-6338cfb3-e1c3-49cd-a106-68615955d7fe"
+        ],
+        [
+          ".set-fix-add"
+        ],
+        [
+          ".past-workout__add-exercise"
+        ],
+        [
+          ".btn-secondary:nth-child(9)"
+        ]
+      ]
+    }
+  ]
+}

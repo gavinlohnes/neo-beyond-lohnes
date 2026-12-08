@@ -1,0 +1,266 @@
+{
+  "name": "Catalog · HOME",
+  "screenshot": "catalog-home.png",
+  "baseline": {
+    "sizes": {
+      "16px": 33,
+      "15px": 1,
+      "13px": 2,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 27,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(168, 168, 168)": 5,
+      "rgb(140, 140, 140)": 7,
+      "rgb(15, 15, 15)": 6,
+      "rgb(128, 128, 128)": 1,
+      "rgb(7, 7, 7)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 13,
+      "14px": 36,
+      "88px": 1,
+      "4px": 3,
+      "8px": 8,
+      "10px": 10,
+      "9px": 4,
+      "6px": 3,
+      "1px": 2,
+      "40px": 1,
+      "16px": 30,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 15,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "section[aria-label=\"Home\"] > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "section[aria-label=\"Home\"] > p:nth-child(2)"
+        ],
+        [
+          "section[aria-label=\"Home\"] > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "section[aria-label=\"Home\"] > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "section[aria-label=\"Home\"] > h3:nth-child(3)"
+        ],
+        [
+          "section[aria-label=\"Home\"] > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "section[aria-label=\"Home\"] > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(9) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          "section[aria-label=\"Home\"] > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}
