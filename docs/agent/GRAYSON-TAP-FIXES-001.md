@@ -15,7 +15,7 @@
 - **Lane: PROTECTED** (NAV-002 placement and a new first-open surface). Green CI, a fresh-context reviewer's
   exact-head PASS, **Gavin merges**.
 - **Starting commit:** latest `origin/master` when D1b starts. Written against `ed88254` (#810 merged).
-- **Branch / PR:** pending. One PR.
+- **Branch / PR:** `claude/grayson-tap-fixes-001`, started from `baa14a7` (#812, L11, merged). One PR.
 
 ## Operator benefit
 Someone opening GRAYSON for the first time is told in one screen what each tab is for and where to start. Gavin

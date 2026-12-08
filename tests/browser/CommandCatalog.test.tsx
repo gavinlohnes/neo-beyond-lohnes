@@ -65,6 +65,7 @@ const sectionTargets = {
   SHOT_SETTINGS: "command-shot-log",
   HIDDEN_FEATURES: "command-hidden-features", BACKUP: "safety-heading", NUTRITION_TARGETS: "command-nutrition-targets", QUIT_TRACKER: "command-quit-tracker",
   TIME_CAPSULE: "command-time-capsule", REMINDERS: "reminders-heading", DIAGNOSTICS: "command-diagnostics", GUIDE: "command-guide",
+  WELCOME: "command-how-it-works",
 };
 
 describe("COMMAND catalog", () => {
@@ -125,6 +126,11 @@ describe("COMMAND catalog", () => {
         await expect.poll(() => document.activeElement?.textContent ?? "").toContain(entry.label);
       } else if (destination.kind === "section") {
         const target = sectionTargets[destination.section];
+        // GRAYSON-TAP-FIXES-001: HOW THIS APP WORKS opens the welcome; Got it returns focus to its Settings row.
+        if (destination.section === "WELCOME") {
+          await expect.element(screen.getByRole("dialog", { name: "WELCOME", exact: true })).toBeVisible();
+          await screen.getByRole("button", { name: "Got it", exact: true }).click();
+        }
         await expect.poll(() => !!document.activeElement?.closest(`#${target}`) || document.activeElement?.id === target).toBe(true);
         const details = document.getElementById(target)?.closest("details") ?? document.getElementById(target)?.querySelector("details");
         if (destination.section === "TIME_CAPSULE" || destination.section === "DIAGNOSTICS" || destination.section === "GUIDE") expect(details?.open).toBe(true);
