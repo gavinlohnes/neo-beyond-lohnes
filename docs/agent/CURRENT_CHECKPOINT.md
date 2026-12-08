@@ -1,8 +1,10 @@
-# Current checkpoint · GRAYSON navigation
+# Current checkpoint · GRAYSON navigation handoff
 
-- **Objective:** D1a slice (c), navigation cleanup on `codex/grayson-nav-slice-c`, based on master `0f3f428`. Codex is the builder. See the [approved map](GRAYSON-NAV-MAP-001.md).
-- **Merged:** #804 approved the map, #805 installed the five tabs and YOU shell, and #806 added the missing routes.
-- **Merge gate:** Protected. Gavin merges after green CI and an independent review on the exact head. After that merge, record the final D1a status in the build order and hand navigation back to Claude. L15b already shipped in #801.
+- **Master:** `b8ca70e` includes all three D1a slices. The final cleanup [#807](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807) merged after [full CI](https://github.com/gavinlohnes/neo-beyond-lohnes/actions/runs/47605233357) and an [independent PASS](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807#pullrequestreview-6208187563) on `7721953`.
+- **For Claude:** Continue from fresh master and the [approved map](GRAYSON-NAV-MAP-001.md). Shot log, Weekly check-in, Health history and Record history live in YOU; training history stays in TRAIN. FUEL owns food and water, and TRAIN owns routines and the exercise library. Preserve the forwarding paths for saved pins, old browser history, shortcuts, share entries, and Delta links. Use [NAV-002](../decisions/NAV-002.md) for each new screen’s home and two-tap path.
+- **Design 1:** slice A of [GRAYSON-DESIGN-002](GRAYSON-DESIGN-002.md), the audit and baseline, is [#809](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/809). Gavin gave it to Codex and waived the L6b gate for slice A only; Codex ran out of usage, so Claude Code is finishing its review fixes (Gavin, 2026-12-06). Do not start slice A again. Slices B to J stay with Claude Code and still wait on L6b merging and on #809 closing (one Design PR at a time). One-tap repeat logs are slice G.
+- **Next action:** finish and merge #809, then L11 ([GRAYSON-SWAP-SCOPE-001](GRAYSON-SWAP-SCOPE-001.md), built on `claude/grayson-swap-scope-001`; its PR opens once #809 is closed, since no 1.1 PR opens while a Design PR is open), then L12 and L8 (L8 must merge by Dec 28).
+- **Remaining risks:** the saved-link forwarding paths must stay working as screens move in Design 1; #809's tall-screen captures are being redone.
 
 ## Earlier checkpoint · after #699 (2026-11-24)
 
