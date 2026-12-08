@@ -226,9 +226,12 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
     }
     // GRAYSON-WORKOUT-CHANGES-001: today only; KEEP FOR NEXT TIME shows as a routine edit.
     case "WORKOUT_PLAN_CHANGED": {
-      const c = (p.change ?? {}) as { kind?: string; exercise?: { name?: string }; exerciseId?: string; fromExerciseId?: string };
+      const c = (p.change ?? {}) as { kind?: string; exercise?: { name?: string }; exerciseId?: string; fromExerciseId?: string; scope?: string; saved?: { name?: string }[] };
+      // GRAYSON-SWAP-SCOPE-001: his choice at the swap, named.
+      const saved = (c.saved ?? []).flatMap((s) => (typeof s.name === "string" ? [s.name] : []));
+      const scope = c.scope === "TODAY" ? " (today only)" : c.scope === "ROUTINE" && saved.length ? ` (saved to ${saved.join(" and ")})` : "";
       return c.kind === "ADD" ? `Added to the workout: ${c.exercise?.name ?? "an exercise"}.`
-        : c.kind === "SWAP" ? `Swapped ${exercise(String(c.fromExerciseId))} for ${c.exercise?.name ?? "another exercise"}.`
+        : c.kind === "SWAP" ? `Swapped ${exercise(String(c.fromExerciseId))} for ${c.exercise?.name ?? "another exercise"}${scope}.`
           : `Removed from today's workout: ${exercise(String(c.exerciseId))}.`;
     }
     // GRAYSON-BLOCK-CYCLE-001: plain words for his block's changes.

@@ -15,7 +15,7 @@ import { holdToConfirm } from "./helpers/hold";
 /**
  * GRAYSON-WORKOUT-CHANGES-001: the brief's phone check in a real browser. In A, SWAP the chest press: three chest moves
  * with last numbers. Pick one, log it, add a cable fly. Finish: "You changed this workout." KEEP FOR NEXT TIME. Next A
- * has both changes; UNDO puts A back. VITE_WALKTHROUGH_SHOTS=<dir> saves the PR screenshots.
+ * has the fly (the swap was TODAY ONLY at the swap, GRAYSON-SWAP-SCOPE-001); UNDO puts A back. VITE_WALKTHROUGH_SHOTS=<dir> saves the PR screenshots.
  */
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const GREEN = { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 } as const;
@@ -91,10 +91,12 @@ describe("GRAYSON-WORKOUT-CHANGES-001 changes in the live workout", () => {
     await expect.element(screen.getByRole("status").filter({ hasText: "will start this way next time" })).toBeVisible();
     await shot("360-kept", keep.element());
 
+    // GRAYSON-SWAP-SCOPE-001: the swap was TODAY ONLY (the default at the swap), so it's decided and KEEP leaves it out;
+    // the add, which wasn't decided, is kept.
     const next = await resolveTemplateExercises("A", "STANDARD");
-    expect(next[0]!.name).toBe(picked);
+    expect(next[0]!.name).toBe("Machine Chest Press");
     expect(next.map((ex) => ex.name)).toContain("Cable Fly");
-    expect(next.map((ex) => ex.name)).not.toContain("Machine Chest Press");
+    expect(next.map((ex) => ex.name)).not.toContain(picked);
     await screen.getByRole("button", { name: "UNDO" }).click();
     await expect.poll(async () => JSON.stringify(await resolveTemplateExercises("A", "STANDARD"))).toBe(JSON.stringify(WORKOUT_TEMPLATES.A!.exercises));
   });

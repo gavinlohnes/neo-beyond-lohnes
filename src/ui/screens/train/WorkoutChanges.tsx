@@ -4,13 +4,18 @@ import {
   getAddChoices,
   getChangesToKeep,
   getOneOffRoutineDraft,
+  getSwapSaved,
+  getSwapScopeOptions,
   getSwapSuggestions,
   saveSessionAsRoutine,
+  undoSwapSaved,
   keepWorkoutChanges,
   removeExerciseFromSession,
   swapExerciseInSession,
   type SwapOptions,
+  type SwapScopeOptions,
 } from "../../../application/workoutChanges";
+import type { SwapSaved, SwapScope } from "../../../domain/workout/workoutChanges";
 import { undoRoutineEdit } from "../../../application/routineEditCommands";
 import { archiveCustomTemplate } from "../../../application/customTemplateCommands";
 import type { RoutineExerciseChoice } from "../../../application/routineEditQueries";
@@ -23,21 +28,36 @@ import "./routineEditor.css";
 /**
  * GRAYSON-WORKOUT-CHANGES-001 (Gavin, 2026-11-25): SWAP and ADD EXERCISE on the live workout, REMOVE FROM TODAY, and
  * the one question at the end. Every change here is today only until KEEP FOR NEXT TIME.
+ *
+ * GRAYSON-SWAP-SCOPE-001 (L11): SWAP asks right there, TODAY ONLY (selected) or FROM NOW ON, so a swap that sticks is
+ * SWAP, FROM NOW ON, a move (3 taps) and a today-only swap stays SWAP, a move (2 taps). The end card asks only about
+ * what wasn't decided.
  */
+
+/** "A" for Workout A, B and C; his own routine's name as it is. */
+const shortName = (name: string) => name.replace(/^Workout (?=[A-Z]$)/, "");
+
+/** After a swap: what FROM NOW ON saved, with one UNDO, or why it's for today. Shown under the exercise. */
+export interface SwapReceipt { exerciseId: string; saved: SwapSaved[]; note: string | null }
 
 /** What the picker hides: today's exercises, by id and by name (so a library twin doesn't show). */
 const takenBy = (today: readonly ExercisePrescription[]) => new Set(today.flatMap((ex) => [ex.exerciseId, `name:${ex.name.trim().toLowerCase()}`]));
 const describeLast = (last: { weight: number; reps: number } | null) => (last ? `Last: ${last.weight} lb × ${last.reps}` : "Not done yet");
 
 /** SWAP: three same-muscle moves with his last numbers, SEARCH for any other, and REMOVE FROM TODAY. */
-export function SwapSheet({ sessionId, exercise, today, onChanged, onClose }: {
+export function SwapSheet({ sessionId, exercise, today, onChanged, onClose, onReceipt }: {
   sessionId: string;
   exercise: ExercisePrescription;
   today: readonly ExercisePrescription[];
   onChanged: (focusExerciseId: string | null) => Promise<void> | void;
   onClose: () => void;
+  /** GRAYSON-SWAP-SCOPE-001: the line under the swapped-in exercise (null after a today-only swap). */
+  onReceipt?: (receipt: SwapReceipt | null) => void;
 }) {
   const [options, setOptions] = useState<SwapOptions | null>(null);
+  const [scopeOptions, setScopeOptions] = useState<SwapScopeOptions | null>(null);
+  const [scope, setScope] = useState<SwapScope>("TODAY");
+  const [alsoOthers, setAlsoOthers] = useState(false);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +66,7 @@ export function SwapSheet({ sessionId, exercise, today, onChanged, onClose }: {
   useEffect(() => {
     headingRef.current?.focus();
     void getSwapSuggestions(sessionId, exercise.exerciseId).then(setOptions).catch((e) => setError(describeError(e, "Suggestions are unavailable.")));
+    void getSwapScopeOptions(sessionId, exercise.exerciseId).then(setScopeOptions).catch(() => setScopeOptions(null));
   }, [sessionId, exercise.exerciseId]);
 
   const act = async (fn: () => Promise<unknown>, focus: string | null) => {
@@ -54,17 +75,59 @@ export function SwapSheet({ sessionId, exercise, today, onChanged, onClose }: {
     catch (e) { setError(describeError(e, "That didn't change. Nothing changed.")); }
     finally { setBusy(false); }
   };
+  const canSave = !!scopeOptions && scopeOptions.todayOnlyBecause === null;
+  const others = scopeOptions?.alsoIn ?? [];
   const swapTo = (choice: { exerciseId: string; name: string; repRangeLow: number; repRangeHigh: number; incrementLbs: number }) =>
-    void act(() => swapExerciseInSession(sessionId, exercise.exerciseId, choice), choice.exerciseId);
+    void act(async () => {
+      if (scope !== "ROUTINE" || !canSave) {
+        await swapExerciseInSession(sessionId, exercise.exerciseId, choice, { scope: "TODAY" });
+        onReceipt?.(null);
+        return;
+      }
+      try {
+        const eventId = await swapExerciseInSession(sessionId, exercise.exerciseId, choice, { scope: "ROUTINE", alsoIn: alsoOthers ? others.map((o) => o.templateId) : [] });
+        onReceipt?.({ exerciseId: choice.exerciseId, saved: await getSwapSaved(eventId), note: null });
+      } catch (cause) {
+        // A routine that can't change mid-workout (one in his programme, say): the swap still happens today, and the
+        // end card asks about it as before.
+        if (!(cause instanceof Error) || !/^ROUTINE_(WORKOUT_IN_PROGRESS|HOME_ONLY|SHORT_LOADED|INVALID|NOT_AVAILABLE)/.test(cause.message)) throw cause;
+        await swapExerciseInSession(sessionId, exercise.exerciseId, choice);
+        onReceipt?.({ exerciseId: choice.exerciseId, saved: [], note: `Swapped for today. Not saved to ${scopeOptions!.routineName}: ${describeError(cause, "it can't change right now.")} The end card will ask.` });
+      }
+    }, choice.exerciseId);
+
+  const scopeRow = scopeOptions && <div className="train-swap__scope" data-swap-scope>
+    <div className="train-swap__choices" role="radiogroup" aria-label="Keep this swap">
+      {(["TODAY", "ROUTINE"] as const).map((value) => <button key={value} type="button" role="radio" aria-checked={scope === value}
+        className={`chip${scope === value ? " chip--selected" : ""}`} disabled={busy || (value === "ROUTINE" && !canSave)}
+        onClick={() => setScope(value)}>{value === "TODAY" ? "TODAY ONLY" : "FROM NOW ON"}</button>)}
+    </div>
+    {scopeOptions.todayOnlyBecause && <p className="meta">{scopeOptions.todayOnlyBecause}</p>}
+    {canSave && scope === "ROUTINE" && <p className="meta">Then pick the move: it goes into {scopeOptions.routineName} in this slot, with its sets and rest.</p>}
+    {canSave && scope === "ROUTINE" && others.length > 0 && <>
+      <p className="meta">Also in {others.map((o) => o.name).join(" and ")}.</p>
+      <div className="train-swap__choices" role="radiogroup" aria-label={`Also in ${others.map((o) => o.name).join(" and ")}`}>
+        {[false, true].map((value) => <button key={String(value)} type="button" role="radio" aria-checked={alsoOthers === value}
+          className={`chip${alsoOthers === value ? " chip--selected" : ""}`} disabled={busy} onClick={() => setAlsoOthers(value)}>
+          {value ? [scopeOptions.routineName!, ...others.map((o) => o.name)].map(shortName).join(" AND ").toUpperCase() : `JUST ${shortName(scopeOptions.routineName!).toUpperCase()}`}
+        </button>)}
+      </div>
+    </>}
+  </div>;
 
   if (searching) {
-    return <ExercisePicker title={`Swap ${exercise.name} for…`} busy={busy} taken={takenBy(today)}
-      onCancel={() => setSearching(false)} onPick={swapTo} />;
+    return <>
+      {scopeRow}
+      <ExercisePicker title={`Swap ${exercise.name} for…`} busy={busy} taken={takenBy(today)}
+        onCancel={() => setSearching(false)} onPick={swapTo} />
+      {error && <p className="meta meta--error" role="alert">{error}</p>}
+    </>;
   }
 
   return <section className="card routine-picker train-swap" aria-labelledby={`${id}-title`} data-swap-sheet>
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Swap {exercise.name}</h3>
     {options && <p className="meta">{options.muscleGroup ? `Same muscle: ${options.muscleGroup}. Ranked by the equipment you've used lately.` : "No muscle group on file for this one. SEARCH for any other."}</p>}
+    {scopeRow}
     {!options && !error && <p className="meta">Finding moves…</p>}
     <ul className="routine-picker__list">
       {options?.suggestions.map((s) => <li key={s.exerciseId}>
@@ -80,6 +143,25 @@ export function SwapSheet({ sessionId, exercise, today, onChanged, onClose }: {
       <button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>CANCEL</button>
     </div>
   </section>;
+}
+
+/** "Saved to Workout A. UNDO" under the swapped-in exercise; UNDO puts every routine back, and today's swap stays. */
+export function SwapReceiptLine({ receipt, onDone }: { receipt: SwapReceipt; onDone: () => void }) {
+  const [state, setState] = useState<"SAVED" | "UNDONE">("SAVED");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const names = receipt.saved.map((s) => s.name).join(" and ");
+  if (!receipt.saved.length) return receipt.note ? <p className="meta" role="status" data-swap-receipt>{receipt.note}</p> : null;
+  return <p className="routine-saved" role="status" data-swap-receipt>
+    {state === "SAVED" ? <>Saved to {names}.{" "}
+      <button type="button" className="btn-secondary routine-inline" disabled={busy} onClick={() => {
+        setBusy(true); setError(null);
+        void undoSwapSaved(receipt.saved).then(() => { feedback("MEDIUM"); setState("UNDONE"); }, (e) => setError(describeError(e, "Nothing undone.")))
+          .finally(() => setBusy(false));
+      }}>UNDO</button></> : <>{names} {receipt.saved.length > 1 ? "are" : "is"} back as {receipt.saved.length > 1 ? "they were" : "it was"}. The swap is for today only.{" "}
+      <button type="button" className="btn-secondary routine-inline" onClick={onDone}>OK</button></>}
+    {error && <span className="meta meta--error" role="alert"> {error}</span>}
+  </p>;
 }
 
 /** ADD EXERCISE: the three done most recently, then the whole list, his own first. */

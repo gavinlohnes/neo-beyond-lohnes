@@ -71,7 +71,7 @@ import { RoutinesPanel } from "./RoutineEditor";
 import { WeekPlan } from "./WeekPlan";
 import { dropWeight } from "../../../application/dropStep";
 import { applyLightWeek, blockStartWeight, getBlockView, setNormalThisWeek, type BlockView } from "../../../application/trainingBlock";
-import { AddExerciseSheet, KeepChangesLine, SaveAsRoutineLine, SwapSheet } from "./WorkoutChanges";
+import { AddExerciseSheet, KeepChangesLine, SaveAsRoutineLine, SwapReceiptLine, SwapSheet, type SwapReceipt } from "./WorkoutChanges";
 import { getLastNumbers, getWorkoutPlan } from "../../../application/workoutChanges";
 import { getProgrammeView, type SequenceProgrammeView } from "../../../application/trainingProgrammeQueries";
 import { getCustomExercises } from "../../../application/exerciseLibraryQueries";
@@ -436,6 +436,8 @@ export function TrainScreen({
   // GRAYSON-BLOCK-CYCLE-001: the block in force (its line, and whether today is a light week).
   const [blockView, setBlockView] = useState<BlockView | null>(null);
   const [changeSheet, setChangeSheet] = useState<{ kind: "SWAP"; exerciseId: string } | { kind: "ADD" } | null>(null);
+  // GRAYSON-SWAP-SCOPE-001: "Saved to Workout A. UNDO" under the exercise a FROM NOW ON swap put in.
+  const [swapReceipt, setSwapReceipt] = useState<(SwapReceipt & { sessionId: string }) | null>(null);
   const [sequenceProgramme, setSequenceProgramme] = useState<SequenceProgrammeView | null>(null);
   const [programmeRefreshKey, setProgrammeRefreshKey] = useState(0);
   // TRAIN-CREATE-003: names only, offered as substitution quick-picks
@@ -2024,6 +2026,8 @@ export function TrainScreen({
               {ex.supersetWithNext && next ? <p className="meta train-plates">Superset: then {next.name}, back to back</p>
                 : prev?.supersetWithNext ? <p className="meta train-plates">Superset with {prev.name}</p> : null}
               {displayedSubstitution && <p className="meta">{recordedSubstitution ? "Recorded as" : "Recording as"}: {displayedSubstitution}</p>}
+              {swapReceipt && swapReceipt.sessionId === session.id && swapReceipt.exerciseId === ex.exerciseId
+                && <SwapReceiptLine key={swapReceipt.saved.map((s) => s.eventId).join() || swapReceipt.note} receipt={swapReceipt} onDone={() => setSwapReceipt(null)} />}
             </>}
             delta={<DeltaProposal proposal={proposal && proposal.exerciseId === ex.exerciseId ? proposal : null} why={proposalWhy} busy={busy} onAnswer={answerProposal} onToggleWhy={() => setProposalWhy((v) => !v)} />}
             loggedRows={liveSetRows(ex)}
@@ -2107,7 +2111,8 @@ export function TrainScreen({
                     onClick={() => { setLiveSheet(null); void handleAddDrop(parent, ex.incrementLbs); }}>ADD DROP AFTER SET {parent.setNumber}</button>)}
                   {/* GRAYSON-WORKOUT-CHANGES-001: SWAP; the free-text substitute and FIND BY MUSCLE below it. */}
                   {changeSheet?.kind === "SWAP" && changeSheet.exerciseId === ex.exerciseId
-                    ? <SwapSheet sessionId={session.id} exercise={ex} today={activeExercises} onChanged={async (id) => { setLiveSheet(null); await afterWorkoutChange(id); }} onClose={() => setChangeSheet(null)} />
+                    ? <SwapSheet sessionId={session.id} exercise={ex} today={activeExercises} onChanged={async (id) => { setLiveSheet(null); await afterWorkoutChange(id); }} onClose={() => setChangeSheet(null)}
+                        onReceipt={(r) => setSwapReceipt(r ? { ...r, sessionId: session.id } : null)} />
                     : <div className="train-change-acts">
                         <button type="button" className="btn-secondary" disabled={busy} aria-label={`Swap ${ex.name}`}
                           onClick={() => setChangeSheet({ kind: "SWAP", exerciseId: ex.exerciseId })}>SWAP</button>

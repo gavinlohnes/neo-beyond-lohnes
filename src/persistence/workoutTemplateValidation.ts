@@ -91,7 +91,11 @@ export const workoutPlanChangedPayloadSchema = z.object({
   sessionId: z.string().min(1),
   change: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("ADD"), exercise: exerciseSlotSchema }),
-    z.object({ kind: z.literal("SWAP"), fromExerciseId: z.string().min(1), exercise: exerciseSlotSchema, keptSets }),
+    // GRAYSON-SWAP-SCOPE-001 (L11): his choice at the swap, and the routine edits FROM NOW ON wrote. Optional: older swaps
+    // have neither and stay undecided.
+    z.object({ kind: z.literal("SWAP"), fromExerciseId: z.string().min(1), exercise: exerciseSlotSchema, keptSets,
+      scope: z.enum(["TODAY", "ROUTINE"]).optional(),
+      saved: z.array(z.object({ templateId: z.string().min(1), name: z.string().min(1), eventId: z.string().min(1) })).min(1).optional() }),
     z.object({ kind: z.literal("REMOVE"), exerciseId: z.string().min(1), keptSets }),
   ]),
 });
