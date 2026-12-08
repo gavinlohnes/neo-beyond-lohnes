@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render, cleanup } from "vitest-browser-react";
@@ -187,6 +188,7 @@ describe("mode pin — placement only", () => {
     await pick(screen, "ON SHIFT");
     const dialog = screen.getByRole("dialog");
     await expect.element(dialog.getByRole("heading", { name: "ON SHIFT TODAY?" })).toBeVisible();
+    await captureDesignSurface("TODAY · mode picker");
     await dialog.getByRole("button", { name: "NOT NOW" }).click();
     await expect.poll(modeName).toBe("ON SHIFT");
     expect(await db.events.count()).toBe(events);

@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, expect, it } from "vitest";
 import { page } from "vitest/browser";
 import { render, cleanup } from "vitest-browser-react";
@@ -121,6 +122,7 @@ it("keeps programme edits reachable during a workout and set details behind the 
   const screen = await start(320);
   const gym = screen.getByRole("dialog", { name: "Workout" });
   expect(screen.getByRole("region", { name: "My programme" }).elements()).toHaveLength(0);
+  await captureDesignSurface("TRAIN · gym workout");
   await gym.getByRole("button", { name: "EXIT" }).click();
   await openTrainRow(screen, "Routines");
   await expect.element(screen.getByRole("button", { name: "EDIT PROGRAMME", exact: true })).toBeVisible();
@@ -130,6 +132,7 @@ it("keeps programme edits reachable during a workout and set details behind the 
   await expect.element(gym.getByRole("group", { name: "Delta's suggestion" })).toBeVisible();
   const details = await openExerciseSheet(screen, "Machine Chest Press");
   await expect.element(details.getByRole("group", { name: /Set type/i })).toBeVisible();
+  await captureDesignSurface("TRAIN · set details");
   await closeSheet(screen);
   await expect.element(gym.getByRole("group", { name: "Delta's suggestion" })).toBeVisible();
 });

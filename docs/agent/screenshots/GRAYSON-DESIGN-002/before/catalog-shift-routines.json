@@ -1,0 +1,265 @@
+{
+  "name": "Catalog · SHIFT ROUTINES",
+  "screenshot": "catalog-shift-routines.png",
+  "baseline": {
+    "sizes": {
+      "16px": 16,
+      "15px": 1,
+      "13px": 2,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 13,
+      "rgb(0, 0, 0)": 1,
+      "rgb(239, 239, 239)": 1,
+      "rgb(247, 201, 40)": 1,
+      "rgb(168, 168, 168)": 5,
+      "rgb(140, 140, 140)": 4,
+      "rgb(15, 15, 15)": 6,
+      "rgb(7, 7, 7)": 2,
+      "rgb(128, 128, 128)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 13,
+      "14px": 12,
+      "88px": 1,
+      "4px": 3,
+      "8px": 6,
+      "10px": 12,
+      "9px": 4,
+      "6px": 3,
+      "1px": 2,
+      "16px": 4,
+      "5px": 10
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".intent-field > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".intent-field > .card-body"
+        ],
+        [
+          ".intent-field > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".intent-field > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".intent-field > .card-body"
+        ],
+        [
+          ".intent-field > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".intent-field > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-hdr-row > h1 > .cc-where"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__mode"
+        ],
+        [
+          "div:nth-child(10) > .field-header.cc-hdr > .cc-presence > .cc-presence__when"
+        ],
+        [
+          ".intent-field > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

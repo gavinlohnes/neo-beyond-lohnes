@@ -1,0 +1,156 @@
+{
+  "name": "Catalog · FOOD LOOKUP",
+  "screenshot": "catalog-food-lookup.png",
+  "baseline": {
+    "sizes": {
+      "18px": 3,
+      "16px": 17,
+      "15px": 2,
+      "22px": 1
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 6,
+      "rgb(15, 15, 15)": 10,
+      "rgb(140, 140, 140)": 4,
+      "rgb(168, 168, 168)": 11,
+      "rgb(128, 128, 128)": 1,
+      "rgb(0, 0, 0)": 1
+    },
+    "spacing": {
+      "12px": 18,
+      "16px": 15,
+      "14px": 8,
+      "8px": 16,
+      "10px": 16,
+      "18px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 1,
+      ".btn-primary": 0,
+      ".btn-secondary": 4,
+      ".disclosure-row": 2,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"FOOD LOOKUP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#body-meal-memory > .meta"
+        ],
+        [
+          "#body-meal-memory > .card-body"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .suit-panel__title"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .meta"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .suit-panel__controls > label"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .suit-panel__controls > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"FOOD LOOKUP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"FOOD LOOKUP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#body-meal-memory > .meta"
+        ],
+        [
+          "#body-meal-memory > .card-body"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .suit-panel__title"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .meta"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .suit-panel__controls > label"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .suit-panel__controls > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"FOOD LOOKUP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"FOOD LOOKUP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .suit-panel__title"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .meta"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .suit-panel__controls > label"
+        ],
+        [
+          "#body-meal-memory > .suit-panel[aria-label=\"Meal plan\"] > .suit-panel__controls > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"FOOD LOOKUP\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    }
+  ]
+}

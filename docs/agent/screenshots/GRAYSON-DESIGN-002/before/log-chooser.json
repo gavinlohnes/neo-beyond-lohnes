@@ -1,0 +1,166 @@
+{
+  "name": "LOG · chooser",
+  "screenshot": "log-chooser.png",
+  "baseline": {
+    "sizes": {
+      "18px": 2,
+      "16px": 9
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 10,
+      "rgb(15, 15, 15)": 1
+    },
+    "spacing": {
+      "12px": 20,
+      "16px": 8,
+      "14px": 18,
+      "10px": 16
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 1,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"LOG\"] > header > h2"
+        ],
+        [
+          "dialog[aria-label=\"LOG\"] > header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(5)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(8)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(1)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(3)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(4)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(8)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > h2"
+        ],
+        [
+          "dialog[aria-label=\"LOG\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".today-sheet__option[type=\"button\"]:nth-child(3)"
+        ]
+      ]
+    }
+  ]
+}

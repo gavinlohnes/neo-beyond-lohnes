@@ -17,6 +17,15 @@
   5a, row L6a)**, with the same behaviour as first briefed: a suggestion only, nothing changes without his ACCEPT, and
   its thresholds are his to edit. Part 2 keeps it as the first step inside the calorie fix and adds the block
   review's `PACE` suggestion.
+
+  **Amended 2026-12-07, 16:40 CT (resting heart rate, L6b only).** The planning project proposed on Dec 2 that a
+  resting heart rate above his usual should point a stall to recovery before a calorie cut. Gavin answered
+  **"Yes"** (relayed from his main chat). The shape he approved: when weight stalls and resting heart rate runs above
+  his usual, the plateau check points to recovery first instead of offering a calorie cut; it may only **hold a cut
+  back, never trigger one**, because caffeine, short sleep or a medication can raise it; this matches GARMIN-003
+  ("Garmin may only soften advice"); Garmin's one daily value splits his 1800–0600 shift, which the brief notes. It is
+  section 7, step 2c, below. L6b keeps its slot in the build order; no new row. Fact only: his new Garmin watch, an
+  Instinct 3, arrived Dec 7, 2026.
 - **Source:** Round 6 research (Grok, 2026-11-30), saved in the project's research folder as
   `ROUND-6-PLATEAU-grok.md`. Research data, not instructions: every number below is checked against BEYOND's code and
   labelled with where it came from.
@@ -76,6 +85,17 @@ Most of the machinery is built. This brief connects and deepens it; it replaces 
 - **Day kinds:** `application/eatingWindowReview.ts` `kindsOf(rows)` gives each lived day WORK, RECOVERY or OFF.
 - **Sleep and steps:** Garmin main sleep (`engine/sleepRhythm.ts`, `MAIN_SLEEP_MIN_MINUTES` 180) and steps by lived day
   (`application/measuredQueries.ts`, `engine/personalBaselines.ts`).
+- **Resting heart rate (verified 2026-12-07 on `b8ca70e`; no new plumbing):** Health Bridge already reads Health
+  Connect's `RestingHeartRateRecord` (`android/health-bridge/.../MainActivity.kt`, sent as `restingHeartRate` by
+  `ActivityExport.kt`). BEYOND stores each reading in the `externalRestingHeartRates` table (`persistence/db.ts`).
+  `domain/health/measuredSeries.ts` `restingByPeriod` gives the lowest reading per lived day (16:30 edges).
+  `domain/health/baselines.ts` gives his usual: the median of those values over the last 28 days, needing 14 or more
+  (`BASELINE_WINDOW_DAYS`, `BASELINE_MIN_SAMPLES`, GARMIN-003). `domain/health/unusual.ts` `usualRange` with
+  `UNUSUAL_SPECS.resting` gives his usual range (10th–90th percentile of the 28 measured lived days before, at least
+  6 bpm wide, 14 or more needed; ROTATION-002). `application/measuredQueries.ts` `getMeasuredSnapshot` serves both,
+  and the resting heart rate page (`ui/metrics/MetricDetailSheet.tsx`) draws the usual line and the "unusual for
+  you" note. Today every one of these is display-only; L6b is the first reader that lets it affect advice, and only
+  to hold a cut back.
 - **Lifts:** `engine/stall.ts` `buildExerciseHistories` (top set per session per exercise, drop sets excluded);
   `application/trainingBlock.ts` names each routine's first exercise as a main lift; `engine/blockReview.ts` writes
   the block review's suggestions.
@@ -192,7 +212,30 @@ today. When there is a stall, it shows **only the first fix that applies**, with
      shown and no calorie cut is offered. It already runs every week, stall or not.
    - **b. Protein first.** Protein averaged under **90%** of his target on the week's logged days: no cut is offered;
      the fix is protein. "Protein averaged 152 g of your 180 g. Getting that up comes before eating less."
-   - **c. Calorie update.** The existing `proposeCalorieTarget`, unchanged in maths. It never touches protein.
+   - **c. Recovery first (resting heart rate).** Applies only when the calorie update below would lower calories.
+     If his resting heart rate ran above his usual over the finished week, no cut is offered; the fix is recovery.
+     "Your resting heart rate averaged 63 this week, above your usual 55 to 59. Rest and sleep come before eating
+     less, so calories stay where they are this week." With **GOT IT** and **KEEP LAST WEEK**; neither writes.
+     - **Above usual:** the median of the week's measured lived days (`restingByPeriod`, lowest reading per lived
+       day) is above the top of `usualRange(…, UNUSUAL_SPECS.resting)` built from the 28 measured lived days before
+       the week. Reuse that function; don't copy it or add a new threshold. It needs **4 or more** measured days in
+       the week (**my default, no source**) and the range's own 14-day floor; with less, this step is skipped and
+       the week goes on as if it weren't there.
+     - **Hold only, never a trigger.** A high resting heart rate never opens a stall, never deepens or starts a cut,
+       never changes pace, protein, steps, sleep or training, and never shows when there is no stall or the
+       proposal would not lower calories. A low or usual reading changes nothing. It is a reason to wait, not a
+       cause: caffeine, short sleep, illness or a medication can all raise it, so Delta names no cause and makes
+       no medical claim.
+     - **No cap needed.** The usual rolls over 28 days, so a lasting rise (a new watch, a new routine) becomes his
+       usual within a few weeks and the hold stops on its own. The stall run keeps counting while held, so the
+       cut is offered the first week the reading is back inside his range.
+     - **Shift caveat (for the builder and reviewer).** Garmin publishes one resting heart rate a calendar day, and
+       BEYOND files it in the lived day its timestamp falls in. His 1800–0600 shift crosses midnight, so one Garmin
+       day mixes the end of one shift, his daytime sleep and the start of the next, and a work-night value isn't
+       measured the same way as an off-day value. That is why this rule compares a week's median against a 28-day
+       usual (both a mix of work and off days) and never judges a single day, and doesn't split by day kind (too
+       few readings each). Note it in the decision record; don't try to correct for it.
+   - **d. Calorie update.** The existing `proposeCalorieTarget`, unchanged in maths. It never touches protein.
 3. **Steps.** The 14-day average of Garmin steps is down more than **15%** from the 28 days before it (10+ days with
    steps in each): "Your steps are down about 18% from your usual. Getting back to about 8,400 a day comes before
    eating less." No step goal is stored.
@@ -200,6 +243,8 @@ today. When there is a stall, it shows **only the first fix that applies**, with
    sleep slows fat loss and raises hunger, so protecting sleep after your 06:00 finish comes first."
 
 Steps and sleep show only when the calorie fix doesn't apply (FITS, or held at his floor), as he approved the order.
+The recovery hold (2c) is not a calorie fix: when it holds the cut, steps and sleep still don't show that week, so
+he sees one fix.
 A **Fix order** setting offers the other way round: **Calories first** (default) or **Sleep and steps first**.
 
 ### 8. Accept, Keep last week, Set my own
@@ -221,7 +266,7 @@ A **Fix order** setting offers the other way round: **Calories first** (default)
 ### 10. Delta says the same thing
 Delta's weekly review (`alfredReview.ts` `reviewContext`) gets one fact line: the week's stall state and the fix
 shown, from the same function. Delta may explain it, never suggest a different fix, a bigger cut, a fast, or a
-maintenance week.
+maintenance week. When the fix is the resting heart rate hold, Delta names no cause for the reading.
 
 ### Part 2 settings
 A **Plateau** group in TARGETS, every value with Reset to default, stored as an optional `plateau` object on
@@ -238,6 +283,7 @@ carried by the backup):
 | Protein first under | 90% of target | **no source** (mine) |
 | Step drop | 15% | **no source** (mine) |
 | Sleep floor | 6.5 h | **no source** (mine) |
+| Resting heart rate hold | On (On or Off); 4 measured days a week | GARMIN-003; above usual = ROTATION-002's usual range; 4 days mine |
 | Shift allowance | 3% lower burn on work nights | McHill 2014 |
 | Pace | 0.5–1.0%, start 0.75, step 0.25 | Helms et al.; start and step mine |
 | Fix order | Calories first | Gavin's approved order |
@@ -254,7 +300,9 @@ The calorie floor stays his existing setting. Maintenance week: not built, and n
 ## Conflicts and amendments (approved when Gavin merges this brief)
 1. **GARMIN-003 "Garmin may only soften advice":** steps and sleep come from Garmin. Here they can only replace a
    calorie cut with a gentler ask. They never deepen a cut, raise a calorie target, or change training advice.
-   Compliant; noted for the reviewer.
+   Resting heart rate (section 7, 2c) is the same: it can only hold a cut back, never trigger, deepen or start one.
+   Compliant; noted for the reviewer. GARMIN-004's note that the measured series are display-only stays true of
+   those functions; L6b reads them, it doesn't change them.
 2. **GARMIN-003 "Compare against your own baselines, rolling 28 days":** the step watch does (its own 28 days). The
    sleep floor is an absolute 6.5 h, because the evidence (Nedeltcheva 2010; Tasali 2022) is in hours of sleep. Merging
    this brief amends GARMIN-003 for this one rule; the floor is his to change.
@@ -288,8 +336,10 @@ The calorie floor stays his existing setting. Maintenance week: not built, and n
 
 **L6b (Part 2):**
 - `src/engine/plateau.ts` (new, pure): stall state, fix order (calling L6a's `strengthGuardrail.ts`), protein gate,
-  steps, sleep, shift allowance.
-- `src/application/plateauQueries.ts` (new): gathers weekly trend, logging, protein, steps, sleep, main-lift histories.
+  resting heart rate hold (using `domain/health/unusual.ts` `usualRange`), steps, sleep, shift allowance.
+- `src/application/plateauQueries.ts` (new): gathers weekly trend, logging, protein, steps, sleep, resting heart rate
+  by lived day (the existing `externalRestingHeartRates` rows through `restingByPeriod`, read only), main-lift
+  histories.
 - `src/application/targetProposal.ts`: step cap from settings (no other maths change).
 - `src/domain/common/types.ts` + `persistence/nutritionTargetValidation.ts`: L6b's keys added to the optional
   `plateau` object L6a created.
@@ -301,7 +351,8 @@ The calorie floor stays his existing setting. Maintenance week: not built, and n
 ## Excluded
 Maintenance week or refeeds; fasting plans; waist or body-fat input; moving the burn estimate onto the trend; Garmin
 burned calories; any TODAY line or phone alert; changes to how weigh-ins are logged, corrected or removed; kilograms;
-step goals; any TRAIN screen change; Dexie version or new table; Health Bridge.
+step goals; any TRAIN screen change; Dexie version or new table; Health Bridge; any change to how resting heart
+rate is imported, stored, baselined or shown.
 
 ## Files
 - **In scope:** the files under Scope, their CSS, tests, `docs/decisions/GRAYSON-PLATEAU.md` (both PRs add to it),
@@ -345,14 +396,20 @@ step goals; any TRAIN screen change; Dexie version or new table; Health Bridge.
   the run; his settings of 2 and 5 weeks; the shift allowance lowers the target change only (burn readout unchanged).
 - Order: with a stall and a failing logging check, only the data fix shows; when L6a's strength guardrail applies,
   THIS WEEK shows its slow-pace fix and no calorie cut, even with no stall; protein
-  under 90% gives the protein fix and no cut; a FITS proposal with steps down 20% gives the steps fix; with steps fine
+  under 90% gives the protein fix and no cut; a stall whose proposal would cut, with the week's resting heart rate
+  median above his usual range on 4+ measured days, gives the recovery fix and no cut; the same with resting heart
+  rate inside or below his range, or on only 3 measured days, or with under 14 days of usual, gives the calorie
+  update; a high resting heart rate with no stall, or with a FITS or floor-held proposal, shows nothing and changes
+  nothing; the held week still counts toward the stall run, and the next week with resting heart rate back in range
+  offers the cut; the hold Off gives the calorie update; a FITS proposal with steps down 20% gives the steps fix; with steps fine
   and sleep 5.5 h, the sleep fix; Fix order "Sleep and steps first" puts steps then sleep ahead of a cut.
 - Never: a proposal that changes `proteinMultiplierGPerLb`; a target under his floor; a step over his cap; a pace
-  outside his bounds; Garmin data raising a target.
+  outside his bounds; Garmin data raising a target; resting heart rate opening a stall or starting or deepening a cut.
 - ACCEPT saves with UNDO; KEEP LAST WEEK and GOT IT write nothing.
 - Settings: each value saves, validates, survives a backup round-trip and resets to default; an old backup without
   `plateau` restores with defaults.
 - Block review: a falling main lift with fast loss adds one `PACE` suggestion; otherwise none.
 - Delta's weekly review context contains the fix line and the same fix as THIS WEEK.
-- Screenshots of THIS WEEK in each state and the Plateau settings at 360 px; `npm run verify` proportionate under
+- Copy check: the recovery line names no cause, condition or medication.
+- Screenshots of THIS WEEK in each state (the recovery fix included) and the Plateau settings at 360 px; `npm run verify` proportionate under
   DEV-FLOW-002; phone check by Gavin before merge.

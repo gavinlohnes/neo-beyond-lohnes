@@ -1,0 +1,376 @@
+{
+  "name": "TRAIN · stretch player",
+  "screenshot": "train-stretch-player.png",
+  "baseline": {
+    "sizes": {
+      "16px": 15,
+      "26px": 1,
+      "56px": 1
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 13,
+      "rgb(7, 7, 7)": 1,
+      "rgb(140, 140, 140)": 1,
+      "rgb(168, 168, 168)": 3,
+      "rgb(208, 20, 27)": 1
+    },
+    "spacing": {
+      "14px": 18,
+      "88px": 1,
+      "8px": 5,
+      "10px": 2,
+      "9px": 4,
+      "6px": 1,
+      "16px": 12,
+      "19.2px": 1
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 4,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".tool-label"
+        ],
+        [
+          "#stretch-player-title"
+        ],
+        [
+          ".stretch-player__side"
+        ],
+        [
+          ".stretch-player__count"
+        ],
+        [
+          "li:nth-child(1)"
+        ],
+        [
+          "li:nth-child(2)"
+        ],
+        [
+          "li:nth-child(3)"
+        ],
+        [
+          ".meta:nth-child(6)"
+        ],
+        [
+          ".stretch-player__cue"
+        ],
+        [
+          ".stretch-player__actions > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".btn-secondary:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Add 15 seconds\"]"
+        ],
+        [
+          ".meta:nth-child(9)"
+        ],
+        [
+          ".memory-panel > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".tool-label"
+        ],
+        [
+          "#stretch-player-title"
+        ],
+        [
+          ".stretch-player__side"
+        ],
+        [
+          ".stretch-player__count"
+        ],
+        [
+          "li:nth-child(1)"
+        ],
+        [
+          "li:nth-child(2)"
+        ],
+        [
+          "li:nth-child(3)"
+        ],
+        [
+          ".meta:nth-child(6)"
+        ],
+        [
+          ".stretch-player__cue"
+        ],
+        [
+          ".stretch-player__actions > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".btn-secondary:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Add 15 seconds\"]"
+        ],
+        [
+          ".meta:nth-child(9)"
+        ],
+        [
+          ".memory-panel > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".tool-label"
+        ],
+        [
+          "#stretch-player-title"
+        ],
+        [
+          ".stretch-player__side"
+        ],
+        [
+          ".stretch-player__count"
+        ],
+        [
+          "li:nth-child(1)"
+        ],
+        [
+          "li:nth-child(2)"
+        ],
+        [
+          "li:nth-child(3)"
+        ],
+        [
+          ".meta:nth-child(6)"
+        ],
+        [
+          ".stretch-player__cue"
+        ],
+        [
+          ".stretch-player__actions > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".btn-secondary:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Add 15 seconds\"]"
+        ],
+        [
+          ".meta:nth-child(9)"
+        ],
+        [
+          ".memory-panel > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".tool-label"
+        ],
+        [
+          "#stretch-player-title"
+        ],
+        [
+          ".stretch-player__side"
+        ],
+        [
+          ".stretch-player__count"
+        ],
+        [
+          "li:nth-child(1)"
+        ],
+        [
+          "li:nth-child(2)"
+        ],
+        [
+          "li:nth-child(3)"
+        ],
+        [
+          ".meta:nth-child(6)"
+        ],
+        [
+          ".stretch-player__cue"
+        ],
+        [
+          ".stretch-player__actions > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".btn-secondary:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Add 15 seconds\"]"
+        ],
+        [
+          ".meta:nth-child(9)"
+        ],
+        [
+          ".memory-panel > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".tool-label"
+        ],
+        [
+          "#stretch-player-title"
+        ],
+        [
+          ".stretch-player__side"
+        ],
+        [
+          ".stretch-player__count"
+        ],
+        [
+          "li:nth-child(1)"
+        ],
+        [
+          "li:nth-child(2)"
+        ],
+        [
+          "li:nth-child(3)"
+        ],
+        [
+          ".meta:nth-child(6)"
+        ],
+        [
+          ".stretch-player__cue"
+        ],
+        [
+          ".stretch-player__actions > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".btn-secondary:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Add 15 seconds\"]"
+        ],
+        [
+          ".meta:nth-child(9)"
+        ],
+        [
+          ".memory-panel > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".tool-label"
+        ],
+        [
+          "#stretch-player-title"
+        ],
+        [
+          ".stretch-player__side"
+        ],
+        [
+          ".stretch-player__count"
+        ],
+        [
+          "li:nth-child(1)"
+        ],
+        [
+          "li:nth-child(2)"
+        ],
+        [
+          "li:nth-child(3)"
+        ],
+        [
+          ".meta:nth-child(6)"
+        ],
+        [
+          ".stretch-player__cue"
+        ],
+        [
+          ".stretch-player__actions > .btn-secondary:nth-child(1)"
+        ],
+        [
+          ".btn-secondary:nth-child(2)"
+        ],
+        [
+          "button[aria-label=\"Add 15 seconds\"]"
+        ],
+        [
+          ".meta:nth-child(9)"
+        ],
+        [
+          ".memory-panel > .btn-secondary"
+        ]
+      ]
+    }
+  ]
+}

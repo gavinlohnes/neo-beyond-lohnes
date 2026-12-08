@@ -1,0 +1,171 @@
+{
+  "name": "TRAIN · calibration preview",
+  "screenshot": "train-calibration-preview.png",
+  "baseline": {
+    "sizes": {
+      "16px": 6,
+      "24px": 1
+    },
+    "colors": {
+      "rgb(168, 168, 168)": 2,
+      "rgb(242, 242, 242)": 4,
+      "rgb(15, 15, 15)": 2,
+      "rgb(140, 140, 140)": 1
+    },
+    "spacing": {
+      "14px": 6,
+      "16px": 4,
+      "18px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > button"
+        ],
+        [
+          ".meta-strong"
+        ],
+        [
+          "p:nth-child(2)"
+        ],
+        [
+          ".meta"
+        ],
+        [
+          "footer > button"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > button"
+        ],
+        [
+          ".meta-strong"
+        ],
+        [
+          "p:nth-child(2)"
+        ],
+        [
+          ".meta"
+        ],
+        [
+          "footer > button"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > button"
+        ],
+        [
+          ".meta-strong"
+        ],
+        [
+          "p:nth-child(2)"
+        ],
+        [
+          ".meta"
+        ],
+        [
+          "footer > button"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > button"
+        ],
+        [
+          ".meta-strong"
+        ],
+        [
+          "p:nth-child(2)"
+        ],
+        [
+          ".meta"
+        ],
+        [
+          "footer > button"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > button"
+        ],
+        [
+          ".meta-strong"
+        ],
+        [
+          "p:nth-child(2)"
+        ],
+        [
+          ".meta"
+        ],
+        [
+          "footer > button"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "header > button"
+        ],
+        [
+          ".meta-strong"
+        ],
+        [
+          "p:nth-child(2)"
+        ],
+        [
+          ".meta"
+        ],
+        [
+          "footer > button"
+        ]
+      ]
+    }
+  ]
+}

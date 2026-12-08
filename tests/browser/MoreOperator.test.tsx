@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openDetailedReviews } from "./helpers/review";
 import { commandResult, openCommandPanel } from "./helpers/command";
 /// <reference types="@vitest/browser-playwright" />
@@ -325,6 +326,7 @@ describe("MORE-OPERATOR-001", () => {
     };
     choose(new File([blob], "existing-backup.json"));
     await expect.element(screen.getByRole("button", { name: "CONFIRM REPLACE" })).toBeVisible();
+    await captureDesignSurface("YOU · restore preview", document.querySelector(".restore-preview")!);
     expect(applyAnyRestore).not.toHaveBeenCalled();
     await screen.getByRole("button", { name: "CANCEL", exact: true }).click();
     expect(input.value).toBe("");
