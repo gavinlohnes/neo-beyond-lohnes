@@ -28,7 +28,7 @@ const navTab = (screen: Screen, name: string) => screen.getByRole("navigation", 
 async function shot(name: string, element: Element, only = false) {
   if (!shots) return;
   await settleVisuals(element);
-  if (only) element.scrollIntoView({ block: "start", behavior: "instant" });
+  // `only`: the element where the app left it (no extra scroll), e.g. a section the tap scrolled to.
   await page.screenshot({ path: `${shots}/360-${name}.png`, ...(only ? { element } : {}) });
 }
 /** The app has finished its launch read (TODAY or TRAIN is up) and had time to open a welcome if it was going to. */
@@ -188,6 +188,13 @@ describe("FUEL food history", () => {
     let taps = 0;
     await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history", exact: true }).click(); taps++;
     await expect.element(screen.getByRole("heading", { name: "Food history", exact: true })).toHaveFocus();
+    // Its title and day controls land below the sticky header, not under it.
+    const title = document.getElementById("food-history-heading")!;
+    await expect.poll(() => {
+      const header = [...document.querySelectorAll("#workspace-FUEL .field-header")].find((el) => el.getClientRects().length)!.getBoundingClientRect();
+      const top = title.getBoundingClientRect().top;
+      return top >= header.bottom && top < header.bottom + 120;
+    }).toBe(true);
     // The default day is the most recent past day with food (Dec 6), not yesterday (Dec 7, a weigh-in only).
     await expect.element(history(screen).getByText(/^Sunday, Dec 6/)).toBeVisible();
     await stillFuel(screen);
