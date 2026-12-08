@@ -25,10 +25,11 @@ type Screen = Awaited<ReturnType<typeof render>>;
 const welcomeOn = (on: boolean) => { (globalThis as { __beyondWelcome?: boolean }).__beyondWelcome = on; };
 const welcome = (screen: Screen) => screen.getByRole("dialog", { name: "WELCOME", exact: true });
 const navTab = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name, exact: true });
-async function shot(name: string, element: Element) {
+async function shot(name: string, element: Element, only = false) {
   if (!shots) return;
   await settleVisuals(element);
-  await page.screenshot({ path: `${shots}/360-${name}.png` });
+  if (only) element.scrollIntoView({ block: "start", behavior: "instant" });
+  await page.screenshot({ path: `${shots}/360-${name}.png`, ...(only ? { element } : {}) });
 }
 /** The app has finished its launch read (TODAY or TRAIN is up) and had time to open a welcome if it was going to. */
 async function settled(_screen: Screen) {
@@ -193,7 +194,7 @@ describe("FUEL food history", () => {
     const section = document.querySelector(".food-history")!;
     await axeClean(section);
     await captureDesignSurface("FUEL · Food history · last day with food", section);
-    await shot("fuel-food-history", section);
+    await shot("fuel-food-history", section, true);
     await history(screen).getByRole("button", { name: /^Fix Oat bowl/ }).click(); taps++;
     const sheet = screen.getByRole("dialog", { name: "OAT BOWL" });
     await sheet.getByRole("button", { name: "EDIT AMOUNT" }).click();

@@ -79,7 +79,7 @@ import { HighlightsScreen } from "./HighlightsScreen";
 import { SystemsHome } from "./SystemsHome";
 import { WelcomeSheet } from "../../components/WelcomeSheet";
 import { skipWelcomeOnNextLoad } from "../../welcome";
-import { YOU_AREA_EVENT, type YouArea } from "../../youAreas";
+import { YOU_AREA_EVENT, takePendingYouArea, type YouAreaRequest } from "../../youAreas";
 
 const COMMAND_GROUP_SUMMARY: Record<(typeof CAPABILITY_GROUPS)[number], { eyebrow: string; hint: string }> = {
   Log: { eyebrow: "RECORD", hint: "Record what happened" },
@@ -731,9 +731,11 @@ export function MoreScreen({
   openAreaRef.current = openArea;
   useEffect(() => {
     if (!inYou) return;
-    const open = (event: Event) => openAreaRef.current((event as CustomEvent<YouArea>).detail);
+    const open = (event: Event) => { const request = (event as CustomEvent<YouAreaRequest>).detail; request.handled = true; openAreaRef.current(request.area); };
     window.addEventListener(YOU_AREA_EVENT, open);
-    return () => window.removeEventListener(YOU_AREA_EVENT, open);
+    const early = takePendingYouArea();
+    const frame = early ? requestAnimationFrame(() => openAreaRef.current(early)) : 0;
+    return () => { window.removeEventListener(YOU_AREA_EVENT, open); cancelAnimationFrame(frame); };
   }, [inYou]);
 
   // PERF-001: REVIEW stays mounted (hidden) while MORE shows other views, and it is heavy. Its callbacks keep one
