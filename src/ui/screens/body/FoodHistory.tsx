@@ -37,7 +37,15 @@ export function FoodHistory({ openRequest, visible, disabled, refreshKey, onAddM
     let live = true;
     setRecord(null);
     void getLastFoodDayStart().then((day) => { if (live) setSelected(day); }).catch(() => { if (live) setSelected(null); })
-      .finally(() => requestAnimationFrame(() => { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: "start" }); }));
+      .finally(() => requestAnimationFrame(() => {
+        const title = heading.current;
+        if (!title) return;
+        title.focus({ preventScroll: true });
+        // Land just below the sticky header, measured now: its presence line (Next:, shift) changes its height.
+        const header = [...(title.closest("[id^='workspace-']")?.querySelectorAll<HTMLElement>(".field-header") ?? [])].find((el) => el.getClientRects().length);
+        const clearance = (header?.getBoundingClientRect().bottom ?? 0) + 8;
+        window.scrollBy({ top: title.getBoundingClientRect().top - clearance, behavior: "instant" });
+      }));
     return () => { live = false; };
   }, [openRequest]);
 

@@ -226,6 +226,27 @@ describe("FUEL food history", () => {
     await stillFuel(screen);
   });
 
+  it("lands the title below a tall header (a Next: line and a shift line in the presence row)", async () => {
+    const screen = await openFuel();
+    await expect.poll(() => document.querySelector("#workspace-FUEL .field-header")).not.toBeNull();
+    // The presence row grows with a Next: recommendation and a shift line; stand in for both at their real size.
+    const header = document.querySelector<HTMLElement>("#workspace-FUEL .field-header")!;
+    const extra = document.createElement("p");
+    extra.className = "cc-presence";
+    extra.style.minHeight = "110px";
+    extra.textContent = "Next: a long recommendation that wraps onto its own row";
+    header.append(extra);
+    await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history", exact: true }).click();
+    const title = screen.getByRole("heading", { name: "Food history", exact: true });
+    await expect.element(title).toHaveFocus();
+    await expect.poll(() => {
+      const bottom = header.getBoundingClientRect().bottom;
+      const top = title.element().getBoundingClientRect().top;
+      return bottom > 190 && top >= bottom && top < bottom + 40;
+    }).toBe(true);
+    extra.remove();
+  });
+
   it("moves a water entry's time and fixes protein, with Undo, from FUEL", async () => {
     const screen = await openFuel();
     await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history", exact: true }).click();
