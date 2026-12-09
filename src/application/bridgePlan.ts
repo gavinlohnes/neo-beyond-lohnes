@@ -4,7 +4,7 @@ import { getKeyMomentAlerts } from "./keyMomentAlerts";
 import { livedDayShiftWindow } from "../engine/scheduledContext";
 import { getEatingWindowSettings, plannedOpening, windowKindFor } from "./eatingWindow";
 import { getSleepBlocks } from "./eatingPlanQueries";
-import { hoursFor, insideSleep, isPausedOn, opensFor } from "../domain/body/eatingPlan";
+import { hoursFor, isPausedOn, opensFor, overlapsSleep } from "../domain/body/eatingPlan";
 import { formatLocalDate as localDateOf } from "../engine/scheduledContext";
 import { deriveLifeState, lifeStateInput } from "./lifeState";
 import { getConfirmedKinds } from "./scheduleExceptions";
@@ -155,9 +155,10 @@ async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSc
     // L16d: a paused day has no window alert, and no alert ever falls inside his planned sleep.
     if (isPausedOn(settings.pauses, localDateOf(livedStart))) continue;
     const opens = plannedOpening(livedStart, opensFor(settings, kind));
-    const block = blocks?.[kind];
-    if (block && insideSleep(Math.round((opens.getTime() - livedStart.getTime()) / 60_000), block)) continue;
     const closes = new Date(opens.getTime() + hoursFor(settings, kind) * 3_600_000);
+    const block = blocks?.[kind];
+    const minute = (d: Date) => Math.round((d.getTime() - livedStart.getTime()) / 60_000);
+    if (block && overlapsSleep(minute(opens), minute(closes), block)) continue;
     out.push({ at: opens.getTime(), kind: "WINDOW_OPEN", title: "Eating window open", text: `Your window is open until ${clock12(closes)}. Tap to tell Delta your first meal.`, go: "?alfred=meal" });
   }
   return out;

@@ -6,7 +6,7 @@
 .eating-setup__presets .btn-secondary { width: auto; min-height: 44px; }
 .eating-setup__presets .btn-secondary[aria-pressed="true"] { border-color: var(--p-t1, #f2f2f2); color: var(--p-t1, #f2f2f2); }
 .eating-setup__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 16px; }
-.eating-setup__row input { min-height: 40px; font: inherit; font-size: 16px; color: var(--p-t1, #f2f2f2); background: var(--p-s2, #0f0f0f); border: 1px solid var(--p-line-2, #3a3a3a); padding: 0 8px; }
+.eating-setup__row input { min-height: 44px; font: inherit; font-size: 16px; color: var(--p-t1, #f2f2f2); background: var(--p-s2, #0f0f0f); border: 1px solid var(--p-line-2, #3a3a3a); padding: 0 8px; }
 .eating-setup__question p { margin: 0 0 6px; font-size: 16px; }
 /* GRAYSON-WINDOW-REVIEW-001 (C4.8c): what you actually do, how it's going, and WHY A WINDOW. Plain text; no red, no score. */
 .window-review { display: grid; gap: 12px; margin-top: 14px; min-width: 0; }

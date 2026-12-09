@@ -69,24 +69,31 @@ export const fromLivedMinutes = (minutes: number): string => {
 /** His planned sleep on a kind of lived day, in minutes after that day's 16:30 start (the end may run past 1440). */
 export interface SleepBlock { start: number; end: number; basis: string }
 
-/** Pure. Whether lived-day minute `p` falls inside the sleep block of this lived day or the next. */
+/** Pure. Whether lived-day minute `p` falls inside the sleep block of this lived day or a neighbour. Edges are outside. */
 export function insideSleep(p: number, block: SleepBlock): boolean {
   return [-1440, 0, 1440].some((off) => p > block.start + off && p < block.end + off);
 }
+/** Pure. Whether a window from lived-day minute `open` to `close` runs over any part of his sleep. Touching an edge is fine. */
+export function overlapsSleep(open: number, close: number, block: SleepBlock): boolean {
+  return [-1440, 0, 1440].some((off) => open < block.end + off && close > block.start + off);
+}
 
-export type SleepClash = { at: "OPENS" | "CLOSES"; time: string; fit: string | null };
+export type SleepClash = { at: "OPENS" | "CLOSES" | "SPANS"; time: string; fit: string | null };
 
 /**
- * Pure. Whether this kind's window would open or close inside his planned sleep, and the nearest opening (in 15-minute
- * steps, either way, up to 12 hours) whose opening and closing both fall outside it. Touching sleep's edge is fine.
+ * Pure. Whether this kind's window would run over his planned sleep (open inside it, close inside it, or span it), and
+ * the nearest opening (in 15-minute steps, either way, up to 12 hours) whose whole window stays clear of it. Opening as
+ * he wakes or closing as he goes to sleep is fine.
  */
 export function sleepClash(opensAt: string, hours: number, block: SleepBlock | null): SleepClash | null {
   if (!block) return null;
   const open = toLivedMinutes(opensAt);
-  const fits = (o: number) => !insideSleep(o, block) && !insideSleep(o + hours * 60, block);
+  const fits = (o: number) => !overlapsSleep(o, o + hours * 60, block);
   if (fits(open)) return null;
-  const at = insideSleep(open, block) ? "OPENS" as const : "CLOSES" as const;
-  const time = at === "OPENS" ? opensAt : fromLivedMinutes(open + hours * 60);
+  const close = open + hours * 60;
+  const at = insideSleep(open, block) || [-1440, 0, 1440].some((off) => open === block.start + off) ? "OPENS" as const
+    : insideSleep(close, block) || [-1440, 0, 1440].some((off) => close === block.end + off) ? "CLOSES" as const : "SPANS" as const;
+  const time = at === "CLOSES" ? fromLivedMinutes(close) : opensAt;
   for (let d = 15; d <= 720; d += 15) {
     for (const o of [open - d, open + d]) if (fits(o)) return { at, time, fit: fromLivedMinutes(o) };
   }
@@ -95,7 +102,7 @@ export function sleepClash(opensAt: string, hours: number, block: SleepBlock | n
 
 /** One line for a clash, with the fix. */
 export const sleepClashLine = (kind: WindowKind, c: SleepClash): string =>
-  `${WINDOW_KIND_LABEL[kind]}: the window would ${c.at === "OPENS" ? "open" : "close"} at ${c.time}, inside your planned sleep.${c.fit ? ` Opening at ${c.fit} fits.` : " No opening time fits this length."}`;
+  `${WINDOW_KIND_LABEL[kind]}: ${c.at === "SPANS" ? `a window opening at ${c.time} would run over your planned sleep` : `the window would ${c.at === "OPENS" ? "open" : "close"} at ${c.time}, inside your planned sleep`}.${c.fit ? ` Opening at ${c.fit} fits.` : " No opening time fits this length."}`;
 
 // ---- Lift days -----------------------------------------------------------------------------------------------------
 

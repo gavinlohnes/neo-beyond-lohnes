@@ -5,7 +5,7 @@ import { EATING_HOURS_MAX, EATING_HOURS_MIN, eatingWindowSettingsSchema, parseDa
 import type { DomainEvent, EatingWindowDayAdjustedPayload, EatingWindowDayKind, EatingWindowMarkVoidedPayload, EatingWindowMarkedPayload, EatingWindowSettings } from "../domain/common/types";
 import {
   WINDOW_KINDS, WINDOW_KIND_LABEL, currentPause, endPauses, hoursFor, isAllowedItem, isPausedOn, liftWindow, opensFor, pauseLine, sleepClash,
-  sleepClashLine, toLivedMinutes, insideSleep, withPause, withPauseRange, type PauseSpan, type SleepBlock, type WindowKind,
+  sleepClashLine, toLivedMinutes, overlapsSleep, withPause, withPauseRange, type PauseSpan, type SleepBlock, type WindowKind,
 } from "../domain/body/eatingPlan";
 import { timeInLivedDay } from "../domain/body/drinks";
 import { DAY_WRITE_TABLES, writeAtomically } from "./atomicWrite";
@@ -164,8 +164,8 @@ export function planForDay(input: {
   if (adjustment?.liftOff) return { ...plan, liftLine: "Lift day rule off for today." };
   const w = liftWindow(settings.liftDay, input.lift.at, hours)!;
   const minute = (d: Date) => Math.round((d.getTime() - livedStart.getTime()) / 60_000);
-  if (input.sleep && (insideSleep(minute(w.open), input.sleep) || insideSleep(minute(w.close), input.sleep))) {
-    return { ...plan, liftLine: `Lift day: opening at ${clock(w.open)} would fall inside your planned sleep, so today keeps the plan.` };
+  if (input.sleep && overlapsSleep(minute(w.open), minute(w.close), input.sleep)) {
+    return { ...plan, liftLine: `Lift day: a window from ${clock(w.open)} would run over your planned sleep, so today keeps the plan.` };
   }
   return { open: w.open, hours: (w.close.getTime() - w.open.getTime()) / 3_600_000, source: "LIFT", liftLine: `Lift day: opens ${clock(w.open)}.`, liftApplied: true };
 }

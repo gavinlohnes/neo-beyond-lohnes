@@ -119,6 +119,11 @@ export function actualWindows(rows: readonly PictureRow[], marks: readonly Eatin
   return out;
 }
 
+/** Pure. L16d: paused lived days are left out of what he actually does, the offer and "Window kept". */
+export function withoutPausedDays(days: readonly ActualDay[], pauses: EatingWindowSettings["pauses"]): ActualDay[] {
+  return days.filter((d) => !isPausedOn(pauses, formatLocalDate(new Date(d.start))));
+}
+
 export interface ActualSummary {
   kind: EatingWindowDayKind;
   /** Days of this kind in the look-back, known or not. */
@@ -320,7 +325,7 @@ export async function getWindowReviewView(now: Date = new Date()): Promise<Windo
   const rows = [...picture.rows].sort((a, b) => a.start.localeCompare(b.start));
   const { marks } = readMarks(events, null);
   // L16d: paused days are left out of what he actually does, the offer and "Window kept".
-  const allDays = actualWindows(rows, marks, settings).filter((d) => !isPausedOn(settings.pauses, formatLocalDate(new Date(d.start))));
+  const allDays = withoutPausedDays(actualWindows(rows, marks, settings), settings.pauses);
   const lookbackFrom = rows.at(-WINDOW_REVIEW.LOOKBACK_DAYS)?.start ?? "";
   const recent = allDays.filter((d) => d.start >= lookbackFrom);
   const pref = readWindowReviewPreference();
