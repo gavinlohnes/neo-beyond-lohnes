@@ -384,7 +384,9 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
   const weight = wStart !== null && wEnd !== null ? { start: wStart, end: wEnd } : null;
 
   // Focus: direct working sets a week for each area, and the first exercise that counts for it.
-  const weeksElapsed = Math.max(1, Math.ceil((end.getTime() - start.getTime() + DAY_MS) / (7 * DAY_MS)));
+  // Count lived calendar dates, which can be 23 or 25 elapsed hours apart.
+  const nDays = (Date.parse(formatLocalDate(end)) - Date.parse(block.startDate)) / DAY_MS + 1;
+  const weeksElapsed = Math.max(1, Math.ceil(nDays / 7));
   // The planned light week (fewer sets by design) is left out of the focus average (review of #746).
   const focusWeeks = Math.max(1, weeksElapsed - (lightRan ? 1 : 0));
   const doneIds = new Set(done.filter((s) => !light.has(s.id)).map((s) => s.id));
@@ -400,11 +402,8 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
   }));
 
   const blockDays = summaries.filter((day) => inBlock(day.livedDayStart));
-  const nDays = Math.round((end.getTime() - start.getTime()) / DAY_MS) + 1;
   const finishedWeeks = Math.max(0, Math.floor(nDays / 7));
   const guardrailSettings = targets.plateau ?? DEFAULT_STRENGTH_GUARDRAIL;
-  const guardrailFired = guardrailSettings.strengthGuardrailOn && finishedWeeks >= 3 && (await Promise.all([1, 8].map((days) =>
-    getStrengthGuardrail(addDays(end, days), weights, targets, sessions, sets)))).some(Boolean);
   const loggingWeeks = Array.from({ length: finishedWeeks }, (_, week) => addDays(start, (week + 1) * 7))
     .filter((boundary) => !weeklyLogging(summaries, partial, answered, boundary).enough).length;
   const protein = new Map<string, number>();
@@ -448,11 +447,21 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
     return [getRoutineSwapOptions(exerciseId, new Set(routine?.exercises.map((exercise) => exercise.exerciseId)), now)
       .then((moves) => ({ kind, exerciseId, name, routineId: routine?.id ?? "", moves: routine ? moves : [] }))];
   }))).flat();
-  const review = buildBlockReview({
+  const input = {
     settings, focus: block.focus, sessions: { done: done.length, planned, skippedByWeekday, weeksRun: weeksElapsed },
     mainLifts, stalls, weight, focusSets, sleep, loggingWeeks, concerns,
-    pace: { target: targets.weightChangeTargetPercentPerWeek, settings: guardrailSettings, finishedWeeks, proteinMet, guardrailFired },
-  });
+    pace: { target: targets.weightChangeTargetPercentPerWeek, settings: guardrailSettings, finishedWeeks, proteinMet, guardrailFired: false },
+  } satisfies Parameters<typeof buildBlockReview>[0];
+  let review = buildBlockReview(input);
+  if (review.suggestions.some((row) => row.kind === "PACE" && row.expected !== undefined && row.pace > row.expected)) {
+    // L6a runs over a rolling seven lived days. Check each ending day only when a faster offer
+    // would actually be shown, so a guardrail hit between two weekly boundaries still counts.
+    for (let daysAgo = 0; daysAgo < 14; daysAgo++) {
+      if (!await getStrengthGuardrail(addDays(end, 1 - daysAgo), weights, targets, sessions, sets)) continue;
+      review = buildBlockReview({ ...input, pace: { ...input.pace, guardrailFired: true } });
+      break;
+    }
+  }
   return { ...review, block, through: formatLocalDate(end), exercises, settings, saved };
 }
 

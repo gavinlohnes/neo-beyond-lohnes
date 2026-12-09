@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "dexie-export-import";
 import { db } from "../../src/persistence/db";
-import { startDay } from "../../src/application/commands";
+import { logBodyweight, startDay } from "../../src/application/commands";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
 import { getProgressionSuggestion } from "../../src/application/trainQueries";
 import { resolveTemplateExercises } from "../../src/application/customTemplateQueries";
@@ -173,6 +173,18 @@ describe("the review and ACCEPT", () => {
     expect((await getBlockReview())?.saved?.payload.decisions).toEqual(kept.payload.decisions);
     expect(await resolveTemplateExercises("A", "STANDARD")).toEqual(WORKOUT_TEMPLATES.A!.exercises);
     expect(await db.events.count()).toBeGreaterThan(before);
+  });
+
+  it("counts the weeks between weigh-ins by lived dates across fall-back", async () => {
+    vi.setSystemTime(at(2026, 9, 25));
+    await startBlock({ weeks: 4 });
+    for (const [month, date, weight] of [[9, 27, 200], [10, 18, 194]] as const) {
+      vi.setSystemTime(at(2026, month, date));
+      await logBodyweight((await startDay()).id, weight);
+    }
+    vi.setSystemTime(at(2026, 10, 22));
+    const line = (await getBlockReview())!.lines.find((row) => row.kind === "WEIGHT")!.text;
+    expect(line).toContain("200 lb → 194 lb, about 1% lost a week");
   });
 
   it("compares the old and replacement main lifts within the same block after FROM NOW ON", async () => {
