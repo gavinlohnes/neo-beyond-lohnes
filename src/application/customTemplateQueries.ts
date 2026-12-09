@@ -22,7 +22,7 @@ export async function getRoutineEditEntries(): Promise<RoutineEditEntry[]> {
 }
 
 /** A point in the event log: a workout's start (its WORKOUT_STARTED seq, else its start time). */
-export interface RoutinePoint { seq?: number | undefined; at: string }
+export interface RoutinePoint { seq?: number | undefined; at: string; includeArchived?: boolean }
 
 /** Where a workout started, so its routine is read as it was then: an edit saved mid-workout applies from the next. */
 export async function getSessionRoutinePoint(session: { id: string; startedAt: string }): Promise<RoutinePoint> {
@@ -44,7 +44,7 @@ export async function resolveTemplateDefinition(templateId: WorkoutTemplateId, a
   const raw = await db.customWorkoutTemplates.get(templateId);
   if (!raw) return undefined;
   const parsed = parseCustomWorkoutTemplate(raw);
-  if (!parsed || parsed.archivedAt) return undefined;
+  if (!parsed || (parsed.archivedAt && !asOf?.includeArchived)) return undefined;
   const exercises = asOf
     ? customRoutineAt(templateId, { name: parsed.name, exercises: parsed.exercises }, await getRoutineEditEntries(), asOf).exercises
     : parsed.exercises;

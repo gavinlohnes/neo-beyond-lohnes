@@ -120,7 +120,7 @@ export interface BlockReviewAnswers {
 
 export type BlockReviewApplied =
   | { kind: "ROUTINE"; eventId: string }
-  | { kind: "BLOCK"; eventId: string; exerciseId: string }
+  | { kind: "BLOCK"; eventId: string; exerciseId: string; field?: "weightDrops" | "pendingDrops" | undefined }
   | { kind: "WEEK"; changes: { revisionId: string; previousId: string | null }[] }
   | { kind: "PACE"; targetsEventId: string; previous: number | null };
 

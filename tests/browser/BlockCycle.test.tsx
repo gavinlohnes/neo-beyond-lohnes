@@ -147,5 +147,8 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     await screen.getByRole("button", { name: "PAST REVIEWS" }).click();
     await screen.getByRole("button", { name: /Dec 7 .* Jan 3/ }).click();
     await expect.element(screen.getByText("Joint concerns · Machine Chest Press")).toBeVisible();
+    await screen.getByRole("button", { name: "EDIT DECISIONS" }).click();
+    await screen.getByRole("button", { name: /^Keep as is: Swap Machine Chest Press/ }).click();
+    await expect.element(screen.getByText("Kept as is.", { exact: true })).toBeVisible();
   });
 });

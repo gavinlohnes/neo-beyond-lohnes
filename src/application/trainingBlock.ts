@@ -21,7 +21,7 @@ import { saveRoutineEdit, undoRoutineExerciseEdit } from "./routineEditCommands"
 import { getRoutineExerciseChoices } from "./routineEditQueries";
 import { undoWeekPlanChange } from "./weekPlan";
 import { getRoutineSwapOptions, getWorkoutPlan, muscleGroupOf } from "./workoutChanges";
-import { getBlockState, lightWeekSessionIds } from "./trainingBlockState";
+import { effectiveBlocks, getBlockState, lightWeekSessionIds } from "./trainingBlockState";
 export { getBlockState, lightWeekSessionIds, isLightSession, type BlockState } from "./trainingBlockState";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import { formatLocalDate, isOperatorSavedSchedule, scheduleWeekIndex } from "../engine/scheduledContext";
@@ -230,11 +230,11 @@ async function mainLiftSpans(sessions: WorkoutSession[], start: Date): Promise<M
   for (const session of [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
     if (!session.templateId) continue;
     if (!initialLifts.has(session.templateId)) {
-      const initial = await resolveTemplateExercises(session.templateId, "STANDARD", { at: start.toISOString() });
+      const initial = await resolveTemplateExercises(session.templateId, "STANDARD", { at: start.toISOString(), includeArchived: true });
       initialLifts.set(session.templateId, initial[0]?.exerciseId);
     }
     const point = await getSessionRoutinePoint(session);
-    let lift = (await resolveTemplateExercises(session.templateId, "STANDARD", point))[0];
+    let lift = (await resolveTemplateExercises(session.templateId, "STANDARD", { ...point, includeArchived: true }))[0];
     if (!lift) continue;
     const add = (exercise: ExercisePrescription, openedAt = point.at) => {
       let span = active.get(session.templateId);
@@ -268,8 +268,22 @@ async function mainLiftSpans(sessions: WorkoutSession[], start: Date): Promise<M
   return spans;
 }
 
-export async function getBlockReview(now = new Date()): Promise<BlockReviewView | null> {
-  const { block, settings } = await getBlockState();
+export async function canEditPreviousReview(blockStartDate: string, now = new Date()): Promise<boolean> {
+  const state = await getBlockState();
+  return canEditBeforeNextStart(state, blockStartDate, now);
+}
+
+function canEditBeforeNextStart(state: Awaited<ReturnType<typeof getBlockState>>, blockStartDate: string, now: Date): boolean {
+  return Boolean(state.block && livedDate(now.toISOString()) < state.block.startDate &&
+    effectiveBlocks(state.history).at(-2)?.startDate === blockStartDate);
+}
+
+export async function getBlockReview(now = new Date(), blockStartDate?: string, answerOverride?: BlockReviewAnswers): Promise<BlockReviewView | null> {
+  const state = await getBlockState();
+  const { settings } = state;
+  const block = blockStartDate && state.block?.startDate !== blockStartDate
+    ? effectiveBlocks(state.history).find((candidate) => candidate.startDate === blockStartDate)
+    : state.block;
   if (!block) return null;
   const today = mostRecentBoundaryAtOrBefore(now);
   const start = parseDate(block.startDate);
@@ -408,7 +422,7 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
     .map((exerciseId) => ({ exerciseId, name: names.get(exerciseId) ?? choiceNames.get(exerciseId) ?? exerciseId }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const saved = savedReview;
-  const answers = saved?.payload.removed ? {} : saved?.payload.answers ?? {};
+  const answers = answerOverride ?? (saved?.payload.removed ? {} : saved?.payload.answers ?? {});
   const concerns = (await Promise.all(exercises.flatMap(({ exerciseId, name }) => {
     const kind: "JOINT" | "DISLIKE" | null = answers.joint?.includes(exerciseId) ? "JOINT" : answers.dislike?.includes(exerciseId) ? "DISLIKE" : null;
     if (!kind) return [];
@@ -430,7 +444,7 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
 export type AcceptUndo = BlockReviewApplied;
 
 /** ACCEPT one suggestion: saves through the routine or week commands. KEEP changes nothing. */
-export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()): Promise<AcceptUndo> {
+export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date(), dropOnUpcomingBlock = false): Promise<AcceptUndo> {
   if (s.kind === "PACE") {
     if (!Number.isFinite(s.pace) || s.pace < 0.5 || s.pace > 1) throw fail("BLOCK_PACE", "Pick a pace from 0.5 to 1.0%.");
     const saved = await saveStrengthGuardrailPace(s.pace, s.expected);
@@ -441,7 +455,7 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
     const to = !s.lighter ? s.moves[0] : undefined;
     return acceptBlockSuggestion(to
       ? { ...s, kind: "SWAP", to }
-      : { ...s, kind: "DROP", percent: s.percent }, now);
+      : { ...s, kind: "DROP", percent: s.percent }, now, dropOnUpcomingBlock);
   }
   if (s.kind === "SWAP" || s.kind === "ADD_SET") {
     const exercises = await resolveTemplateExercises(s.routineId, "STANDARD");
@@ -474,25 +488,30 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
   // DROP: start that lift lighter in this block until he logs it.
   const { block, settings } = await getBlockState();
   if (!block) throw fail("BLOCK_NONE", "There's no block.");
-  return { kind: "BLOCK", exerciseId: s.exerciseId, eventId: await write({ ...block, pendingDrops: { ...(block.pendingDrops ?? {}), [s.exerciseId]: s.percent } }, settings, "CHANGE") };
+  const field = dropOnUpcomingBlock ? "weightDrops" : "pendingDrops";
+  return { kind: "BLOCK", exerciseId: s.exerciseId, field, eventId: await write({
+    ...block, [field]: { ...block[field], [s.exerciseId]: s.percent },
+  }, settings, "CHANGE") };
 }
 
-export async function undoBlockSuggestion(undo: AcceptUndo): Promise<void> {
+export async function undoBlockSuggestion(undo: AcceptUndo, dropOnUpcomingBlock = false): Promise<void> {
   if (undo.kind === "ROUTINE") await undoRoutineExerciseEdit(undo.eventId);
   else if (undo.kind === "WEEK") for (const change of [...undo.changes].reverse()) await undoWeekPlanChange(change);
   else if (undo.kind === "BLOCK") {
     const { block, settings, history } = await getBlockState();
     const index = history.findIndex((row) => row.eventId === undo.eventId);
     const applied = history[index]?.payload.block;
-    const previous = history[index - 1]?.payload.block?.pendingDrops?.[undo.exerciseId];
-    const current = block?.pendingDrops?.[undo.exerciseId];
-    if (!block || !applied || block.startDate !== applied.startDate || current !== applied.pendingDrops?.[undo.exerciseId]) {
+    const appliedField = undo.field ?? "pendingDrops";
+    const field = dropOnUpcomingBlock ? "weightDrops" : appliedField;
+    const previous = history[index - 1]?.payload.block?.[appliedField]?.[undo.exerciseId];
+    const current = block?.[field]?.[undo.exerciseId];
+    if (!block || !applied || (!dropOnUpcomingBlock && block.startDate !== applied.startDate) || current !== applied[appliedField]?.[undo.exerciseId]) {
       throw fail("BLOCK_DROP_STALE", "That lighter start has changed since.");
     }
-    const pendingDrops = { ...block.pendingDrops };
-    if (previous === undefined) delete pendingDrops[undo.exerciseId];
-    else pendingDrops[undo.exerciseId] = previous;
-    await write({ ...block, pendingDrops }, settings, "CHANGE", undo.eventId);
+    const drops = { ...block[field] };
+    if (previous === undefined) delete drops[undo.exerciseId];
+    else drops[undo.exerciseId] = previous;
+    await write({ ...block, [field]: drops }, settings, "CHANGE", undo.eventId);
   }
   else if (undo.kind === "PACE") {
     const current = await getNutritionTargets();
@@ -511,27 +530,31 @@ function reviewDraft(review: BlockReviewView) {
   };
 }
 
-async function requireCurrentReview(review: BlockReviewView) {
+async function requireEditableReview(review: BlockReviewView, now = new Date()): Promise<boolean> {
   const state = await getBlockState();
-  if (state.block?.startDate !== review.block.startDate) throw fail("BLOCK_REVIEW_STALE", "This block has ended. Open its past review.");
+  if (state.block?.startDate === review.block.startDate) return false;
+  if (canEditBeforeNextStart(state, review.block.startDate, now)) return true;
+  throw fail("BLOCK_REVIEW_STALE", "The next block has started. Open this block's past review.");
 }
 
-export function saveReviewAnswers(review: BlockReviewView, patch: BlockReviewAnswers) {
+export async function saveReviewAnswers(review: BlockReviewView, patch: BlockReviewAnswers) {
+  const answers = { ...(review.saved?.payload.removed ? {} : review.saved?.payload.answers), ...patch };
+  const updated = await getBlockReview(new Date(), review.block.startDate, answers);
+  if (!updated) throw fail("BLOCK_REVIEW_STALE", "This block is unavailable.");
   return updateBlockReview(reviewDraft(review), review.saved?.eventId, async (current) => {
-    await requireCurrentReview(review);
-    const answers = current.removed ? {} : current.answers;
-    return { ...current, removed: false, lines: review.lines, closing: review.closing, answers: { ...answers, ...patch },
-      exerciseNames: { ...current.exerciseNames, ...reviewDraft(review).exerciseNames } };
+    await requireEditableReview(review);
+    return { ...current, removed: false, lines: updated.lines, closing: updated.closing, answers,
+      exerciseNames: { ...current.exerciseNames, ...reviewDraft(updated).exerciseNames } };
   });
 }
 
 export function decideBlockSuggestion(review: BlockReviewView, suggestion: BlockSuggestion, decision: BlockReviewSavedPayload["decisions"][number]["decision"]) {
   return updateBlockReview(reviewDraft(review), review.saved?.eventId, async (current) => {
-    await requireCurrentReview(review);
+    const upcoming = await requireEditableReview(review);
     const existing = current.decisions.find((row) => row.suggestionId === suggestion.id);
     if (existing?.applied) throw fail("BLOCK_DECIDED", "Undo the applied change before changing this decision.");
-    const applied = decision === "KEPT" ? undefined : await acceptBlockSuggestion(suggestion);
-    return { ...current, removed: false, lines: review.lines, closing: review.closing, decisions: [...current.decisions.filter((row) => row.suggestionId !== suggestion.id), {
+    const applied = decision === "KEPT" ? undefined : await acceptBlockSuggestion(suggestion, new Date(), upcoming);
+    return { ...current, removed: false, decisions: [...current.decisions.filter((row) => row.suggestionId !== suggestion.id), {
       suggestionId: suggestion.id, kind: suggestion.kind, text: suggestion.text, why: suggestion.why, decision, applied,
     }] };
   }, REVIEW_TABLES);
@@ -541,9 +564,9 @@ export function startNextBlockFromReview(review: BlockReviewView, options: NextB
   return writeAtomically([], async () => {
     let nextId = "";
     await updateBlockReview(reviewDraft(review), review.saved?.eventId, async (current) => {
-      await requireCurrentReview(review);
+      if (await requireEditableReview(review)) throw fail("BLOCK_NEXT_SCHEDULED", "The next block is already scheduled.");
       nextId = await nextBlock(new Date(), options);
-      return { ...current, removed: false, lines: review.lines, closing: review.closing };
+      return { ...current, removed: false };
     });
     return nextId;
   });
@@ -551,9 +574,9 @@ export function startNextBlockFromReview(review: BlockReviewView, options: NextB
 
 export function undoReviewDecision(review: BlockReviewView, suggestionId: string) {
   return updateBlockReview(reviewDraft(review), review.saved?.eventId, async (current) => {
-    await requireCurrentReview(review);
+    const upcoming = await requireEditableReview(review);
     const decision = current.decisions.find((row) => row.suggestionId === suggestionId);
-    if (decision?.applied) await undoBlockSuggestion(decision.applied);
+    if (decision?.applied) await undoBlockSuggestion(decision.applied, upcoming);
     return { ...current, decisions: current.decisions.filter((row) => row.suggestionId !== suggestionId), undoesEventId: review.saved?.eventId };
   }, REVIEW_TABLES);
 }

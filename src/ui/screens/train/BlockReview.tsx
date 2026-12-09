@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  decideBlockSuggestion, getBlockReview, saveReviewAnswers, undoReviewDecision,
+  canEditPreviousReview, decideBlockSuggestion, getBlockReview, saveReviewAnswers, undoReviewDecision,
   type BlockReviewView, type NextBlockOptions,
 } from "../../../application/trainingBlock";
 import { listBlockReviews, updateBlockReview, type SavedBlockReview } from "../../../application/blockReviewHistory";
@@ -127,9 +127,10 @@ function NextBlock({ block, busy, onNext }: { block: BlockReviewView["block"]; b
   </fieldset>;
 }
 
-export function BlockReviewScreen({ onClose, onNext, busy: outerBusy, error: outerError }: {
+export function BlockReviewScreen({ onClose, onNext, blockStartDate, busy: outerBusy, error: outerError }: {
   onClose: () => void;
-  onNext: (review: BlockReviewView, options: NextBlockOptions) => void;
+  onNext?: (review: BlockReviewView, options: NextBlockOptions) => void;
+  blockStartDate?: string;
   busy: boolean;
   error?: string | null;
 }) {
@@ -141,10 +142,10 @@ export function BlockReviewScreen({ onClose, onNext, busy: outerBusy, error: out
   const id = useId();
   useEffect(() => {
     let active = true;
-    void getBlockReview().then((value) => { if (active) setReview(value); })
+    void getBlockReview(undefined, blockStartDate).then((value) => { if (active) setReview(value); })
       .catch((cause) => { if (active) setError(describeError(cause, "The review is unavailable.")); });
     return () => { active = false; };
-  }, []);
+  }, [blockStartDate]);
   const ready = review !== null;
   useEffect(() => { if (ready) headingRef.current?.focus(); }, [ready]);
   const run = async (action: () => Promise<SavedBlockReview>, refresh = false) => {
@@ -154,7 +155,7 @@ export function BlockReviewScreen({ onClose, onNext, busy: outerBusy, error: out
       const saved = await action();
       setReview((current) => current ? { ...current, saved } : null);
       setEditing(null);
-      if (refresh) setReview(await getBlockReview());
+      if (refresh) setReview(await getBlockReview(undefined, blockStartDate));
     } catch (cause) {
       setError(describeError(cause, "The review could not be updated."));
     } finally {
@@ -203,7 +204,7 @@ export function BlockReviewScreen({ onClose, onNext, busy: outerBusy, error: out
           <button className="btn-secondary" type="button" disabled={disabled} aria-label={`Undo: ${decision.text}`}
             onClick={() => void run(() => undoReviewDecision(review, decision.suggestionId), true)}>UNDO</button>
         </div>)}
-      <NextBlock block={review.block} busy={disabled} onNext={(options) => onNext(review, options)} />
+      {onNext && <NextBlock block={review.block} busy={disabled} onNext={(options) => onNext(review, options)} />}
     </>}
     {(error || outerError) && <p role="alert" className="meta meta--error">{error ?? outerError}</p>}
     <button type="button" className="btn-secondary" disabled={disabled} onClick={onClose}>BACK</button>
@@ -215,6 +216,8 @@ const dateLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateStr
 export function PastBlockReviews({ onClose }: { onClose: () => void }) {
   const [reviews, setReviews] = useState<SavedBlockReview[]>([]);
   const [selected, setSelected] = useState<SavedBlockReview | null>(null);
+  const [editingBlock, setEditingBlock] = useState<string | null>(null);
+  const [canEdit, setCanEdit] = useState(false);
   const [removed, setRemoved] = useState<SavedBlockReview | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -225,6 +228,16 @@ export function PastBlockReviews({ onClose }: { onClose: () => void }) {
     heading.current?.focus();
     void listBlockReviews().then(setReviews).catch((cause) => setError(describeError(cause, "Past reviews could not be loaded.")));
   }, []);
+  const open = async (review: SavedBlockReview) => {
+    setCanEdit(false);
+    setSelected(review);
+    setNote(review.payload.note ?? "");
+    try {
+      setCanEdit(await canEditPreviousReview(review.payload.blockStartDate));
+    } catch (cause) {
+      setError(describeError(cause, "Decision editing could not be checked."));
+    }
+  };
   const save = async (review: SavedBlockReview, patch: { note?: string; removed?: boolean }) => {
     setBusy(true);
     setError(null);
@@ -247,6 +260,11 @@ export function PastBlockReviews({ onClose }: { onClose: () => void }) {
       setBusy(false);
     }
   };
+  if (editingBlock) return <BlockReviewScreen busy={false} blockStartDate={editingBlock} onClose={() => {
+    setEditingBlock(null);
+    setSelected(null);
+    void listBlockReviews().then(setReviews).catch((cause) => setError(describeError(cause, "Past reviews could not be loaded.")));
+  }} />;
   return <section className="card block-cycle block-review" aria-labelledby={id} data-past-block-reviews>
     <h3 className="card-title" id={id} ref={heading} tabIndex={-1}>{selected ? `${dateLabel(selected.payload.blockStartDate)} – ${dateLabel(selected.payload.through)}` : "Past reviews"}</h3>
     {selected ? <>
@@ -259,6 +277,7 @@ export function PastBlockReviews({ onClose }: { onClose: () => void }) {
         <textarea className="input" value={note} maxLength={1000} disabled={busy} onChange={(event) => setNote(event.target.value)} />
       </label>
       <div className="routine-list__acts">
+        {canEdit && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setEditingBlock(selected.payload.blockStartDate)}>EDIT DECISIONS</button>}
         <button type="button" className="btn-primary" disabled={busy || note === (selected.payload.note ?? "")} onClick={() => void save(selected, { note })}>SAVE NOTE</button>
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => void save(selected, { removed: true })}>REMOVE REVIEW</button>
       </div>
@@ -269,7 +288,7 @@ export function PastBlockReviews({ onClose }: { onClose: () => void }) {
         const { payload } = review;
         const kept = payload.decisions.filter((decision) => decision.decision === "KEPT").length;
         return <button type="button" key={payload.blockStartDate} className="btn-secondary" disabled={busy}
-          onClick={() => { setSelected(review); setNote(payload.note ?? ""); }}>
+          onClick={() => void open(review)}>
           {dateLabel(payload.blockStartDate)} – {dateLabel(payload.through)} · {payload.decisions.length - kept} accepted, {kept} kept
         </button>;
       })}

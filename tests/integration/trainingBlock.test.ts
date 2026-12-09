@@ -7,13 +7,14 @@ import { getProgressionSuggestion } from "../../src/application/trainQueries";
 import { resolveTemplateExercises } from "../../src/application/customTemplateQueries";
 import { getWorkoutPlan, swapExerciseInSession } from "../../src/application/workoutChanges";
 import {
-  decideBlockSuggestion, saveReviewAnswers, undoReviewDecision, acceptBlockSuggestion, changeBlock, comingMonday, endBlock, getBlockReview, getBlockState, getBlockView, lightWeekSessionIds,
+  canEditPreviousReview, decideBlockSuggestion, saveReviewAnswers, startNextBlockFromReview, undoReviewDecision, acceptBlockSuggestion, changeBlock, comingMonday, endBlock, getBlockReview, getBlockState, getBlockView, lightWeekSessionIds,
   nextBlock, resetBlockSettings, saveBlockSettings, setNormalThisWeek, startBlock, undoBlockChange, undoBlockSuggestion,
 } from "../../src/application/trainingBlock";
 import { applyAnyRestore, previewAnyRestore } from "../../src/persistence/restore";
 import { blockStartWeight } from "../../src/application/trainingBlock";
 import { blockWeekOf, DEFAULT_BLOCK_SETTINGS, isLightWeek, lightSets, validateBlock } from "../../src/domain/workout/trainingBlock";
 import { buildBlockReview, type BlockReviewInput } from "../../src/engine/blockReview";
+import { archiveCustomTemplate, createCustomTemplate } from "../../src/application/customTemplateCommands";
 import { saveRoutineEdit } from "../../src/application/routineEditCommands";
 import { getRoutineExerciseChoices } from "../../src/application/routineEditQueries";
 import { DEFAULT_STRENGTH_GUARDRAIL } from "../../src/engine/strengthGuardrail";
@@ -228,6 +229,61 @@ describe("the review and ACCEPT", () => {
     await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
     vi.setSystemTime(at(2027, 0, 3));
     expect((await getBlockReview())!.lines.find((row) => row.kind === "LIFTS")!.text).toContain("Machine Chest Press 117 → 128 lb (up)");
+  });
+
+  it("keeps an archived custom routine's historical main lift in the comparison", async () => {
+    const exercise = WORKOUT_TEMPLATES.A!.exercises[0]!;
+    const routine = await createCustomTemplate({ name: "Test chest routine", exercises: [exercise] });
+    await startBlock({ weeks: 4, lightLastWeek: false });
+    for (const [d, weight] of [[8, 100], [29, 110]] as const) {
+      vi.setSystemTime(at(2026, 11, d));
+      const day = await startDay();
+      const session = await startWorkout(day.id, routine.id, "STANDARD", { overrideConfirmed: true });
+      await logSet(day.id, session.id, exercise.exerciseId, 1, weight, 5);
+      await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    }
+    vi.setSystemTime(at(2027, 0, 3));
+    await archiveCustomTemplate(routine.id);
+    expect(await resolveTemplateExercises(routine.id, "STANDARD")).toEqual([]);
+    expect((await getBlockReview())!.lines.find((row) => row.kind === "LIFTS")!.text).toContain("Machine Chest Press 117 → 128 lb (up)");
+  });
+
+  it("keeps review decisions editable until the scheduled block's first lived day", async () => {
+    await startBlock({ weeks: 4 });
+    vi.setSystemTime(at(2027, 0, 3));
+    const review = (await getBlockReview())!;
+    const drop = { id: "DROP:leg-press", kind: "DROP" as const, exerciseId: "leg-press", percent: 10, text: "Start lighter", why: "Test drop" };
+    const accepted = await decideBlockSuggestion(review, drop, "ACCEPTED");
+    await startNextBlockFromReview({ ...review, saved: accepted }, { weekLater: true });
+    expect((await getBlockState()).block).toMatchObject({ startDate: "2027-01-11", weightDrops: { "leg-press": 10 } });
+    expect(await canEditPreviousReview(review.block.startDate)).toBe(true);
+    const prior = (await getBlockReview(undefined, review.block.startDate))!;
+    const undone = await undoReviewDecision(prior, drop.id);
+    expect((await getBlockState()).block?.weightDrops?.["leg-press"]).toBeUndefined();
+    const edited = await decideBlockSuggestion({ ...prior, saved: undone }, { ...drop, percent: 7 }, "EDITED");
+    expect((await getBlockState()).block?.weightDrops?.["leg-press"]).toBe(7);
+    vi.setSystemTime(at(2027, 0, 11));
+    expect(await canEditPreviousReview(review.block.startDate)).toBe(false);
+    await expect(undoReviewDecision({ ...prior, saved: edited }, drop.id)).rejects.toThrow("BLOCK_REVIEW_STALE");
+    expect((await getBlockState()).block?.weightDrops?.["leg-press"]).toBe(7);
+  });
+
+  it("saves the facts computed with the new answer on the same tap", async () => {
+    await startBlock({ weeks: 4, lightLastWeek: false });
+    const exercise = WORKOUT_TEMPLATES.A!.exercises[0]!;
+    for (const [d, weight] of [[8, 100], [29, 110]] as const) {
+      vi.setSystemTime(at(2026, 11, d));
+      const day = await startDay();
+      const session = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
+      await logSet(day.id, session.id, exercise.exerciseId, 1, weight, 5);
+      await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    }
+    vi.setSystemTime(at(2027, 0, 3));
+    const review = (await getBlockReview())!;
+    expect(review.closing).toContain("Nothing needs changing");
+    const saved = await saveReviewAnswers(review, { joint: [exercise.exerciseId], dislike: [] });
+    expect(saved.payload.closing).toBeUndefined();
+    expect((await listBlockReviews())[0]?.payload).toMatchObject({ answers: { joint: [exercise.exerciseId] }, exerciseNames: { [exercise.exerciseId]: exercise.name } });
   });
 
   it("edits and undoes pace with a saved review, including after a backup round trip", async () => {
