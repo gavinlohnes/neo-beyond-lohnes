@@ -71,7 +71,7 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
   });
 
   // Seeds four workouts and checks three widths: real work, so a busy CI runner gets 30 s.
-  it("the review on the last day: lines with numbers, ACCEPT with UNDO, SKIP, NEXT BLOCK", { timeout: 30_000 }, async () => {
+  it("the review on the last day: lines with numbers, ACCEPT with UNDO, KEEP AS IS, next block", { timeout: 30_000 }, async () => {
     const { startBlock } = await import("../../src/application/trainingBlock");
     await startBlock({ weeks: 4, focus: ["Chest"] });
     for (const [d, w] of [[8, 100], [15, 105], [22, 110], [29, 115]] as const) {
@@ -86,18 +86,39 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     await screen.getByRole("button", { name: "REVIEW THE BLOCK" }).click();
     const review = () => document.querySelector("[data-block-review]")!;
     await expect.element(screen.getByRole("heading", { name: "Your block review" })).toHaveFocus();
+    await screen.getByRole("button", { name: "SKIP QUESTIONS" }).click();
     await expect.element(screen.getByText("Sessions: 4 done.")).toBeVisible();
-    await expect.element(screen.getByText(/^Main lifts \(estimated 1RM\): Machine Chest Press/)).toBeVisible();
+    await expect.element(screen.getByText(/^Main lifts \(estimated\): Machine Chest Press/)).toBeVisible();
     await axeClean("review", review());
     await noOverflow("review", review(), "review");
+    await screen.getByRole("button", { name: "Edit: Add one set to Machine Chest Press." }).click();
+    await expect.element(screen.getByRole("spinbutton", { name: "Sets to add" })).toBeVisible();
+    await axeClean("edit", review());
+    await noOverflow("edit", review(), "edit");
+    await screen.getByRole("button", { name: "CANCEL", exact: true }).click();
     await screen.getByRole("button", { name: "Accept: Add one set to Machine Chest Press." }).click();
     await expect.poll(async () => (await resolveTemplateExercises("A", "STANDARD"))[0]!.sets).toBe(4);
     await shot("360-accepted", review());
-    await screen.getByRole("button", { name: "UNDO" }).click();
+    await screen.getByRole("button", { name: /^Undo: Add one set/ }).click();
     await expect.poll(async () => (await resolveTemplateExercises("A", "STANDARD"))[0]!.sets).toBe(3);
-    await screen.getByRole("button", { name: "Skip: Add one set to Machine Chest Press." }).click();
+    await screen.getByRole("button", { name: "Keep as is: Add one set to Machine Chest Press." }).click();
     expect((await resolveTemplateExercises("A", "STANDARD"))[0]!.sets).toBe(3);
-    await screen.getByRole("button", { name: "NEXT BLOCK" }).click();
-    await expect.poll(async () => (await getBlockState()).block?.startDate).toBe("2027-01-04");
+    await screen.getByRole("combobox", { name: "Start" }).selectOptions("later");
+    await screen.getByRole("button", { name: "START NEXT BLOCK" }).click();
+    await expect.poll(async () => (await getBlockState()).block?.startDate).toBe("2027-01-11");
+    await screen.getByRole("button", { name: "PAST REVIEWS" }).click();
+    await screen.getByRole("button", { name: /Dec 7 .* Jan 3.*1 kept/ }).click();
+    await expect.element(screen.getByText(/Add one set to Machine Chest Press. Kept as is./)).toBeVisible();
+    const past = document.querySelector("[data-past-block-reviews]")!;
+    await axeClean("past review", past);
+    await noOverflow("past review", past, "past");
+    await screen.getByRole("textbox", { name: "For next block" }).fill("Keep the same focus.");
+    await screen.getByRole("button", { name: "SAVE NOTE" }).click();
+    await expect.element(screen.getByRole("button", { name: "SAVE NOTE" })).toBeDisabled();
+    await screen.getByRole("button", { name: "REMOVE REVIEW" }).click();
+    await expect.element(screen.getByText("No past reviews yet.")).toBeVisible();
+    await screen.getByRole("button", { name: "UNDO" }).click();
+    await screen.getByRole("button", { name: /Dec 7 .* Jan 3.*1 kept/ }).click();
+    await expect.element(screen.getByRole("textbox", { name: "For next block" })).toHaveValue("Keep the same focus.");
   });
 });

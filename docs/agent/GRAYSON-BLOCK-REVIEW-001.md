@@ -8,6 +8,7 @@
   be able to edit and tweak or correct everything in this app"**; Delta never acts without his yes; always says why; no
   scores, streaks or guilt. **Merging this brief approves the scope and the defaults below**, each marked as his to
   change.
+- **Order follow-up:** Gavin, 2026-12-08, moved L8 ahead of L12 and assigned Codex sole ownership until merge. L12 adds the rough-week display. L11 permanent swaps end the old lift comparison at the swap and start the replacement comparison with its first session.
 - **Lane: PROTECTED.** Programme dosage, the weight-loss pace, a new event type and a payload validator. No Dexie
   version, no new table, no Engine progression change, no TODAY change, no Health Bridge change, no new dependency or
   provider. One PR, green CI, a fresh-context reviewer's exact-head PASS, and **Gavin merges**.

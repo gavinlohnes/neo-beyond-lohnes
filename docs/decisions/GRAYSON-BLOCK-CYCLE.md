@@ -23,3 +23,8 @@ last week is planned only inside a block he starts, shown before it begins and t
   an editable display default, never a change to progression.
 - **Every threshold is his** (Block settings, with RESET TO DEFAULTS): the sessions share (75%), the weight drop (10%),
   the light week's share (a third), and the focus ranges (§7's chest 8–10, triceps 4–6, traps 6–8 a week; others his).
+
+
+## 2026-12-08 amendment · GRAYSON-BLOCK-REVIEW-001
+
+The review starts with optional joint and lift preference questions. It compares each main lift within its time in the routine, leaving out a lighter last week, and shows weight pace and Garmin sleep when the records support them. It offers up to three changes with Accept, Edit or Keep as is. Pace follows the strength guardrail and has a 1% weekly cap. Each answer and decision is saved. Past reviews can be reopened, annotated or removed with Undo. Delta reads the decisions and note, and Gavin chooses the next block's settings and start. L12 will add the rough-week display.

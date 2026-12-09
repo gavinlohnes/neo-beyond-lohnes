@@ -5,15 +5,19 @@ import { startDay } from "../../src/application/commands";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
 import { getProgressionSuggestion } from "../../src/application/trainQueries";
 import { resolveTemplateExercises } from "../../src/application/customTemplateQueries";
-import { getWorkoutPlan } from "../../src/application/workoutChanges";
+import { getWorkoutPlan, swapExerciseInSession } from "../../src/application/workoutChanges";
 import {
-  acceptBlockSuggestion, changeBlock, comingMonday, endBlock, getBlockReview, getBlockState, getBlockView, lightWeekSessionIds,
+  decideBlockSuggestion, saveReviewAnswers, undoReviewDecision, acceptBlockSuggestion, changeBlock, comingMonday, endBlock, getBlockReview, getBlockState, getBlockView, lightWeekSessionIds,
   nextBlock, resetBlockSettings, saveBlockSettings, setNormalThisWeek, startBlock, undoBlockChange, undoBlockSuggestion,
 } from "../../src/application/trainingBlock";
 import { applyAnyRestore, previewAnyRestore } from "../../src/persistence/restore";
 import { blockStartWeight } from "../../src/application/trainingBlock";
 import { blockWeekOf, DEFAULT_BLOCK_SETTINGS, isLightWeek, lightSets, validateBlock } from "../../src/domain/workout/trainingBlock";
 import { buildBlockReview, type BlockReviewInput } from "../../src/engine/blockReview";
+import { getRoutineExerciseChoices } from "../../src/application/routineEditQueries";
+import { DEFAULT_STRENGTH_GUARDRAIL } from "../../src/engine/strengthGuardrail";
+import { getNutritionTargets } from "../../src/application/nutritionTargetQueries";
+import { listBlockReviews } from "../../src/application/blockReviewHistory";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
 
 /** GRAYSON-BLOCK-CYCLE-001 (Gavin, 2026-11-25). "Now" starts Wednesday 2 Dec 2026, 20:00. */
@@ -47,9 +51,26 @@ describe("the review rules (engine)", () => {
   };
   it("gives the lines from fixed data, weight only with both weeks", () => {
     const r = buildBlockReview(base);
-    expect(r.lines.map((l) => l.text)).toEqual(["Sessions: 12 of 15 planned (80%).", "Main lifts (estimated 1RM): Machine Chest Press 150 → 160 lb.", "Stalls: none."]);
-    expect(buildBlockReview({ ...base, weight: { start: 210, end: 206.5 } }).lines.at(-1)!.text).toBe("Trend weight: 210 lb → 206.5 lb.");
+    expect(r.lines.map((l) => l.text)).toEqual(["Sessions: 12 of 15 planned (80%).", "Main lifts (estimated): Machine Chest Press 150 → 160 lb (up).", "Stalls: none."]);
+    expect(buildBlockReview({ ...base, weight: { start: 210, end: 206.5 } }).lines.find((line) => line.kind === "WEIGHT")!.text).toContain("Trend weight: 210 lb → 206.5 lb");
   });
+  it("uses the noise band and requires evidence before changing pace", () => {
+    const lift = { routineName: "Workout A", name: "Bench", start: 1000 };
+    for (const [end, direction] of [[1024, "held"], [1026, "up"], [974, "down"]] as const) {
+      expect(buildBlockReview({ ...base, mainLifts: [{ ...lift, end }] }).lines[1]?.text).toContain(`(${direction})`);
+    }
+    const pace = { target: 0.75, settings: DEFAULT_STRENGTH_GUARDRAIL, finishedWeeks: 5, guardrailFired: false, proteinMet: true };
+    const fast = { ...base, pace, weight: { start: 200, end: 190 }, mainLifts: [{ ...lift, end: 950 }, { ...lift, name: "Squat", end: 950 }] };
+    expect(buildBlockReview(fast).suggestions[0]).toMatchObject({ kind: "PACE", pace: 0.5 });
+    expect(buildBlockReview({ ...fast, weight: null }).suggestions).toEqual([]);
+    expect(buildBlockReview({ ...fast, pace: { ...pace, finishedWeeks: 2 } }).suggestions).toEqual([]);
+    expect(buildBlockReview({ ...fast, pace: { ...pace, settings: { ...pace.settings, strengthGuardrailOn: false } } }).suggestions).toEqual([]);
+    const steady = { ...fast, weight: { start: 200, end: 196 }, mainLifts: [{ ...lift, end: 1000 }] };
+    expect(buildBlockReview(steady).suggestions[0]).toMatchObject({ kind: "PACE", pace: 1 });
+    expect(buildBlockReview({ ...steady, pace: { ...pace, guardrailFired: true } }).suggestions).toEqual([]);
+    expect(buildBlockReview({ ...steady, pace: { ...pace, proteinMet: false } }).suggestions).toEqual([]);
+  });
+
   it("each rule fires, ranked stalls, sessions, keep, focus; at most three", () => {
     const stall = { routineId: "A", routineName: "Workout A", exerciseId: "pec-deck", name: "Pec Deck", swapTo: { exerciseId: "lib-cable-crossover", name: "Cable Crossover" } };
     const dropStall = { ...stall, exerciseId: "leg-press", name: "Leg Press", swapTo: null };
@@ -62,7 +83,8 @@ describe("the review rules (engine)", () => {
     // Never "keep as they are" beside a change: KEEP only when nothing else is suggested.
     expect(keep.suggestions.map((s) => s.kind)).toEqual(["ADD_SET"]);
     expect(keep.suggestions[0]!.why).toBe("Chest: 5 direct sets a week, under its starting range of 8.");
-    expect(buildBlockReview(base).suggestions.map((s) => s.kind)).toEqual(["KEEP"]);
+    expect(buildBlockReview(base).suggestions).toEqual([]);
+    expect(buildBlockReview(base).closing).toMatch(/Nothing needs changing/);
     // A falling lift: no KEEP. Sessions on plan: no FEWER_DAYS.
     expect(buildBlockReview({ ...base, mainLifts: [{ routineName: "A", name: "X", start: 160, end: 150 }] }).suggestions).toEqual([]);
   });
@@ -130,7 +152,7 @@ describe("the review and ACCEPT", () => {
     vi.setSystemTime(at(2027, 0, 3));
     const review = (await getBlockReview())!;
     expect(review.lines[0]!.text).toBe("Sessions: 4 done.");
-    expect(review.lines[1]!.text).toBe(`Main lifts (estimated 1RM): Machine Chest Press ${Math.round(100 * (1 + 10 / 30))} → ${Math.round(115 * (1 + 10 / 30))} lb.`);
+    expect(review.lines[1]!.text).toBe(`Main lifts (estimated): Machine Chest Press ${Math.round(100 * (1 + 10 / 30))} → ${Math.round(110 * (1 + 10 / 30))} lb (up).`);
     expect(review.lines.some((l) => l.kind === "WEIGHT")).toBe(false);
     const add = review.suggestions.find((s) => s.kind === "ADD_SET")!;
     expect(add.text).toBe("Add one set to Machine Chest Press.");
@@ -139,10 +161,47 @@ describe("the review and ACCEPT", () => {
     expect((await resolveTemplateExercises("A", "STANDARD"))[0]!.sets).toBe(4);
     await undoBlockSuggestion(undo);
     expect(await resolveTemplateExercises("A", "STANDARD")).toEqual(WORKOUT_TEMPLATES.A!.exercises);
-    // KEEP saves nothing.
-    const keep = review.suggestions.find((s) => s.kind === "KEEP");
-    if (keep) { const n = await db.events.count(); await acceptBlockSuggestion(keep); expect(await db.events.count()).toBe(n); }
+    const saved = await saveReviewAnswers(review, { joint: [], dislike: [] });
+    const kept = await decideBlockSuggestion({ ...review, saved }, add, "KEPT");
+    expect(kept.payload.decisions[0]).toMatchObject({ decision: "KEPT" });
+    expect((await getBlockReview())?.saved?.payload.decisions).toEqual(kept.payload.decisions);
+    expect(await resolveTemplateExercises("A", "STANDARD")).toEqual(WORKOUT_TEMPLATES.A!.exercises);
     expect(await db.events.count()).toBeGreaterThan(before);
+  });
+
+  it("compares the old and replacement main lifts within the same block after FROM NOW ON", async () => {
+    await startBlock({ weeks: 4, lightLastWeek: false });
+    const replacement = (await getRoutineExerciseChoices()).find((row) => row.exerciseId === "lib-dumbbell-bench-press")!;
+    for (const [d, w] of [[8, 100], [16, 110], [23, 50], [31, 60]] as const) {
+      vi.setSystemTime(at(2026, 11, d));
+      const day = await startDay();
+      const session = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
+      if (d === 23) await swapExerciseInSession(session.id, "machine-chest-press", replacement, { scope: "ROUTINE" });
+      await logSet(day.id, session.id, d < 23 ? "machine-chest-press" : replacement.exerciseId, 1, w, 5);
+      await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    }
+    vi.setSystemTime(at(2027, 0, 3));
+    const line = (await getBlockReview())!.lines.find((row) => row.kind === "LIFTS")!.text;
+    expect(line).toContain("Machine Chest Press 117 → 128 lb (up)");
+    expect(line).toContain(`${replacement.name} 58 → 70 lb (up)`);
+  });
+
+  it("edits and undoes pace with a saved review, including after a backup round trip", async () => {
+    await startBlock();
+    vi.setSystemTime(at(2027, 0, 10));
+    const review = (await getBlockReview())!;
+    const saved = await saveReviewAnswers(review, { joint: [], dislike: [] });
+    const edited = await decideBlockSuggestion({ ...review, saved }, {
+      id: "PACE", kind: "PACE", pace: 0.6, text: "Set your pace to 0.6% a week.", why: "Test pace decision.",
+    }, "EDITED");
+    expect((await getNutritionTargets()).weightChangeTargetPercentPerWeek).toBe(0.6);
+    const backup = new File([await db.export()], "synthetic-block-review.json", { type: "application/json" });
+    await previewAnyRestore(backup);
+    await applyAnyRestore(backup);
+    expect((await listBlockReviews())[0]?.payload.decisions[0]).toMatchObject({ decision: "EDITED" });
+    await undoReviewDecision({ ...review, saved: edited }, "PACE");
+    expect((await getNutritionTargets()).weightChangeTargetPercentPerWeek).toBeUndefined();
+    expect((await listBlockReviews())[0]?.payload.decisions).toEqual([]);
   });
 
   it("round-trips through the native backup; an older backup imports with no block", async () => {

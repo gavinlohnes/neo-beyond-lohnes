@@ -1,20 +1,22 @@
 import { useEffect, useId, useRef, useState } from "react";
 import {
-  acceptBlockSuggestion, changeBlock, endBlock, getBlockReview, getBlockView, nextBlock, resetBlockSettings, saveBlockSettings,
-  setNormalThisWeek, startBlock, undoBlockChange, undoBlockSuggestion, type AcceptUndo, type BlockReviewView, type BlockView,
+  changeBlock, endBlock, getBlockView, startNextBlockFromReview, resetBlockSettings, saveBlockSettings,
+  setNormalThisWeek, startBlock, undoBlockChange, type BlockView,
 } from "../../../application/trainingBlock";
 import { BLOCK_FOCUS_MAX, BLOCK_WEEKS_MAX, BLOCK_WEEKS_MIN, type BlockSettings } from "../../../domain/workout/trainingBlock";
 import { TRAINING_FOCUS_OPTIONS } from "../../../domain/workout/graysonPlanDraft";
 import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import "./routineEditor.css";
+import { BlockReviewScreen, PastBlockReviews } from "./BlockReview";
+import type { BlockReviewView, NextBlockOptions } from "../../../application/trainingBlock";
 
 /**
  * GRAYSON-BLOCK-CYCLE-001 (Gavin, 2026-11-25): TRAIN · PROGRESS's block. START A BLOCK (5 weeks, no focus, lighter last
  * week by default), the running block's line, and its review: lines with their numbers and 2 to 3 suggestions he
  * accepts or skips by tap. Every change has UNDO; every threshold is his (BLOCK SETTINGS).
  */
-type Mode = "VIEW" | "SETUP" | "CHANGE" | "REVIEW" | "SETTINGS";
+type Mode = "VIEW" | "SETUP" | "CHANGE" | "REVIEW" | "SETTINGS" | "PAST";
 
 export function BlockCycle({ onChanged }: { onChanged?: () => void }) {
   const [view, setView] = useState<BlockView | null>(null);
@@ -39,8 +41,9 @@ export function BlockCycle({ onChanged }: { onChanged?: () => void }) {
     onSave={(input) => void act(mode === "CHANGE" ? "Block changed." : `Block saved: ${input.weeks} weeks.`, () => (mode === "CHANGE" ? changeBlock(input) : startBlock(input)))} />;
   if (mode === "SETTINGS") return <BlockSettingsSheet settings={view.settings} busy={busy} error={error} onCancel={() => setMode("VIEW")}
     onSave={(s) => void act("Block settings saved.", () => saveBlockSettings(s))} onReset={() => void act("Block settings are back to the defaults.", resetBlockSettings)} />;
+  if (mode === "PAST") return <PastBlockReviews onClose={() => setMode("VIEW")} />;
   if (mode === "REVIEW") return <BlockReviewScreen onClose={() => { setMode("VIEW"); void reload(); }}
-    onNext={() => void act("Next block saved.", () => nextBlock())} busy={busy} />;
+    onNext={(review: BlockReviewView, options: NextBlockOptions) => void act("Next block saved.", () => startNextBlockFromReview(review, options))} busy={busy} error={error} />;
 
   return <section className="card block-cycle" aria-labelledby={`${id}-title`} data-block-cycle>
     <h3 id={`${id}-title`} className="card-title">{view.line ?? "No block running"}</h3>
@@ -58,6 +61,7 @@ export function BlockCycle({ onChanged }: { onChanged?: () => void }) {
         {!view.reviewReady && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void act("Block ended today.", () => endBlock())}>END EARLY</button>}
       </>}
       {view.block && view.reviewReady && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setMode("REVIEW")}>REVIEW THE BLOCK</button>}
+      <button type="button" className="btn-secondary" disabled={busy} onClick={() => setMode("PAST")}>PAST REVIEWS</button>
       <button type="button" className="btn-secondary" disabled={busy} onClick={() => setMode("SETTINGS")}>BLOCK SETTINGS</button>
     </div>
   </section>;
@@ -96,6 +100,7 @@ function BlockSetup({ view, changing, busy, error, onSave, onCancel }: {
 function BlockSettingsSheet({ settings, busy, error, onSave, onReset, onCancel }: {
   settings: BlockSettings; busy: boolean; error: string | null; onSave: (s: BlockSettings) => void; onReset: () => void; onCancel: () => void;
 }) {
+  const [reviewSettings, setReviewSettings] = useState(settings);
   const [share, setShare] = useState(Math.round(settings.sessionsShare * 100));
   const [drop, setDrop] = useState(settings.weightDropPercent);
   const [lightPct, setLightPct] = useState(Math.round(settings.lightFraction * 100));
@@ -109,6 +114,11 @@ function BlockSettingsSheet({ settings, busy, error, onSave, onReset, onCancel }
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Block settings</h3>
     {num("Suggest one fewer day when sessions done are under", share, setShare, "% of planned")}
     {num("A stalled lift's suggested weight drop", drop, setDrop, "%")}
+    {num("Treat lift changes within this band as held", reviewSettings.noiseBandPercent, (noiseBandPercent) => setReviewSettings({ ...reviewSettings, noiseBandPercent }), "%")}
+    {num("Lifts down before suggesting a slower pace", reviewSettings.liftsDownForPace, (liftsDownForPace) => setReviewSettings({ ...reviewSettings, liftsDownForPace }), "lifts")}
+    {num("Count a short sleep week under", reviewSettings.shortSleepHours, (shortSleepHours) => setReviewSettings({ ...reviewSettings, shortSleepHours }), "hours")}
+    <label className="routine-option"><input type="checkbox" checked={reviewSettings.askJoint} disabled={busy} onChange={(event) => setReviewSettings({ ...reviewSettings, askJoint: event.target.checked })} /> Ask about joints</label>
+    <label className="routine-option"><input type="checkbox" checked={reviewSettings.askDislike} disabled={busy} onChange={(event) => setReviewSettings({ ...reviewSettings, askDislike: event.target.checked })} /> Ask about lifts you'd rather skip</label>
     {num("Light week: sets left out", lightPct, setLightPct, "% (rounded down, at least 1 set stays)")}
     <fieldset className="block-cycle__set"><legend className="section-label">Focus ranges (direct sets a week)</legend>
       {TRAINING_FOCUS_OPTIONS.map((area) => { const r = ranges[area]; return <div key={area} className="block-cycle__range">
@@ -121,53 +131,9 @@ function BlockSettingsSheet({ settings, busy, error, onSave, onReset, onCancel }
     </fieldset>
     {error && <p className="meta meta--error" role="alert">{error}</p>}
     <div className="routine-list__acts">
-      <button type="button" className="btn-secondary" disabled={busy} onClick={() => onSave({ sessionsShare: share / 100, weightDropPercent: drop, lightFraction: lightPct / 100, focusRanges: ranges })}>SAVE</button>
+      <button type="button" className="btn-secondary" disabled={busy} onClick={() => onSave({ ...reviewSettings, sessionsShare: share / 100, weightDropPercent: drop, lightFraction: lightPct / 100, focusRanges: ranges })}>SAVE</button>
       <button type="button" className="btn-secondary" disabled={busy} onClick={onReset}>RESET TO DEFAULTS</button>
       <button type="button" className="btn-secondary" disabled={busy} onClick={onCancel}>CANCEL</button>
-    </div>
-  </section>;
-}
-
-/** The block review: lines with their numbers, then each suggestion with ACCEPT or SKIP. Nothing changes unless he taps. */
-export function BlockReviewScreen({ onClose, onNext, busy: outerBusy }: { onClose: () => void; onNext: () => void; busy: boolean }) {
-  const [review, setReview] = useState<BlockReviewView | null>(null);
-  const [decided, setDecided] = useState<Record<string, { state: "ACCEPTED" | "SKIPPED"; undo?: AcceptUndo }>>({});
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const id = useId();
-  useEffect(() => { void getBlockReview().then(setReview).catch((e) => setError(describeError(e, "The review is unavailable."))); }, []);
-  // Focus the heading once it has rendered (review of #746 CI: a frame queued before the render could miss it).
-  const hasReview = review !== null;
-  useEffect(() => { if (hasReview) headingRef.current?.focus(); }, [hasReview]);
-  const run = async (fn: () => Promise<void>) => {
-    setBusy(true); setError(null);
-    try { await fn(); feedback("MEDIUM"); } catch (e) { setError(describeError(e, "That didn't save. Nothing changed.")); } finally { setBusy(false); }
-  };
-  if (!review) return <p className="meta">{error ?? "Preparing your block review…"}</p>;
-  return <section className="card block-cycle block-review" aria-labelledby={`${id}-title`} data-block-review>
-    <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Your block review</h3>
-    <ul className="block-review__lines">{review.lines.map((l) => <li key={l.kind}>{l.text}</li>)}</ul>
-    {review.suggestions.length === 0 ? <p className="card-body">No changes suggested. Your routines carry on as they are.</p>
-      : <ol className="block-review__suggestions" aria-label="Suggested changes">{review.suggestions.map((s) => {
-        const d = decided[s.id];
-        return <li key={s.id} className="block-review__suggestion">
-          <p className="card-body" style={{ margin: 0 }}>{s.text}</p>
-          <p className="meta" style={{ margin: 0 }}>Why: {s.why}</p>
-          {d ? <p className="routine-saved" role="status">{d.state === "ACCEPTED" ? "Accepted." : "Skipped."}{" "}
-            {d.state === "ACCEPTED" && d.undo && d.undo.kind !== "NONE" && <button type="button" className="btn-secondary routine-inline" disabled={busy}
-              onClick={() => void run(async () => { await undoBlockSuggestion(d.undo!); setDecided((all) => { const next = { ...all }; delete next[s.id]; return next; }); })}>UNDO</button>}</p>
-            : <div className="routine-list__acts">
-              <button type="button" className="btn-secondary" disabled={busy} aria-label={`Accept: ${s.text}`}
-                onClick={() => void run(async () => { const undo = await acceptBlockSuggestion(s); setDecided((all) => ({ ...all, [s.id]: { state: "ACCEPTED", undo } })); })}>ACCEPT</button>
-              <button type="button" className="btn-secondary" disabled={busy} aria-label={`Skip: ${s.text}`}
-                onClick={() => setDecided((all) => ({ ...all, [s.id]: { state: "SKIPPED" } }))}>SKIP</button>
-            </div>}
-        </li>; })}</ol>}
-    {error && <p className="meta meta--error" role="alert">{error}</p>}
-    <div className="routine-list__acts">
-      <button type="button" className="btn-secondary" disabled={busy || outerBusy} onClick={onNext}>NEXT BLOCK</button>
-      <button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>BACK</button>
     </div>
   </section>;
 }

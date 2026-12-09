@@ -29,6 +29,11 @@ export interface TrainingBlock {
 export interface BlockSettings {
   /** Sessions done under this share of planned suggests one fewer day a week. */
   sessionsShare: number;
+  noiseBandPercent: number;
+  liftsDownForPace: number;
+  shortSleepHours: number;
+  askJoint: boolean;
+  askDislike: boolean;
   /** A stalled lift's suggested weight drop, in percent. */
   weightDropPercent: number;
   /** The light week's share of working sets left out (rounded down, never below 1 set). */
@@ -39,6 +44,11 @@ export interface BlockSettings {
 
 export const DEFAULT_BLOCK_SETTINGS: BlockSettings = {
   sessionsShare: 0.75,
+  noiseBandPercent: 2.5,
+  liftsDownForPace: 2,
+  shortSleepHours: 6.5,
+  askJoint: true,
+  askDislike: true,
   weightDropPercent: 10,
   lightFraction: 1 / 3,
   // TRAIN Intelligence §7: "roughly 8-10 direct chest sets, 4-6 direct triceps sets ... and 6-8 relevant trap/upper-back
@@ -52,7 +62,7 @@ export interface TrainingBlockSetPayload {
   block: TrainingBlock | null;
   settings: BlockSettings;
   reason: "START" | "CHANGE" | "END" | "NORMAL_WEEK" | "SETTINGS" | "UNDO" | "NEXT";
-  undoesEventId?: string;
+  undoesEventId?: string | undefined;
 }
 
 const DAY_MS = 86_400_000;
@@ -93,9 +103,42 @@ export function validateBlock(block: TrainingBlock): string | null {
 }
 
 export function validateBlockSettings(s: BlockSettings): string | null {
+  if (!(s.noiseBandPercent >= 1 && s.noiseBandPercent <= 5)) return "The lift noise band goes from 1% to 5%.";
+  if (!Number.isInteger(s.liftsDownForPace) || s.liftsDownForPace < 1) return "Enter at least one lift for a pace change.";
+  if (!(s.shortSleepHours >= 5 && s.shortSleepHours <= 8)) return "Short sleep goes from 5 to 8 hours.";
   if (!(s.sessionsShare > 0 && s.sessionsShare <= 1)) return "The sessions share goes from 1% to 100%.";
   if (!(s.weightDropPercent >= 1 && s.weightDropPercent <= 50)) return "The weight drop goes from 1% to 50%.";
   if (!(s.lightFraction > 0 && s.lightFraction < 1)) return "The light week leaves out between 1% and 99% of sets.";
   for (const [area, [lo, hi]] of Object.entries(s.focusRanges)) if (!(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 0 && hi >= lo && hi <= 40)) return `${area}: the range goes from 0 to 40 sets, low at or below high.`;
   return null;
+}
+
+export interface BlockReviewAnswers {
+  joint?: string[] | undefined;
+  dislike?: string[] | undefined;
+}
+
+export type BlockReviewApplied =
+  | { kind: "ROUTINE" | "BLOCK"; eventId: string }
+  | { kind: "WEEK"; changes: { revisionId: string; previousId: string | null }[] }
+  | { kind: "PACE"; targetsEventId: string; previous: number | null };
+
+export interface BlockReviewSavedPayload {
+  commandId: string;
+  blockStartDate: string;
+  through: string;
+  answers: BlockReviewAnswers;
+  lines: { kind: "SESSIONS" | "LIFTS" | "STALLS" | "WEIGHT" | "SLEEP" | "FOCUS"; text: string }[];
+  closing?: string | undefined;
+  decisions: {
+    suggestionId: string;
+    kind: "JOINT" | "DISLIKE" | "PACE" | "SWAP" | "DROP" | "FEWER_DAYS" | "ADD_SET";
+    text: string;
+    why: string;
+    decision: "ACCEPTED" | "EDITED" | "KEPT";
+    applied?: BlockReviewApplied | undefined;
+  }[];
+  note?: string | undefined;
+  removed?: boolean | undefined;
+  undoesEventId?: string | undefined;
 }

@@ -1,17 +1,26 @@
+import { getDaySummaries } from "./dayLedgerQueries";
+import { getAnsweredDayIds, getPartialDayIds } from "./foodDayMark";
+import { getEffectiveProteinTargetG, getNutritionTargets } from "./nutritionTargetQueries";
+import { saveNutritionTargets, saveStrengthGuardrailPace } from "./nutritionTargetCommands";
+import { DEFAULT_STRENGTH_GUARDRAIL, getStrengthGuardrail } from "./strengthGuardrailQueries";
+import { weeklyLogging } from "./weeklyQueries";
+import { getSavedBlockReview, updateBlockReview, type SavedBlockReview } from "./blockReviewHistory";
+import { parseWorkoutPlanChangedPayload } from "../persistence/workoutTemplateValidation";
+import { sessionPlanChanges } from "../domain/workout/workoutChanges";
 import { db } from "../persistence/db";
 import type { WorkoutSession } from "../domain/common/types";
 import { newId } from "./commands";
 import { logIntentEvent } from "./intentCommands";
 import { writeAtomically } from "./atomicWrite";
 import { getBodyweightHistory } from "./bodyTrendQueries";
-import { getCustomTemplates, resolveTemplateExercises } from "./customTemplateQueries";
-import { getSchedulePattern } from "./queries";
-import { getTrainingProgramme } from "./trainingProgramme";
+import { getCustomTemplates, getRoutineEditEntries, getSessionRoutinePoint, resolveTemplateExercises } from "./customTemplateQueries";
+import { getSchedulePattern, getSleepEntries } from "./queries";
+import { getTrainingProgramme, saveTrainingProgramme } from "./trainingProgramme";
 import { getUndoneSetIds } from "./trainQueries";
 import { saveRoutineEdit, undoRoutineEdit } from "./routineEditCommands";
 import { getRoutineExerciseChoices } from "./routineEditQueries";
-import { setWeekPlanDay, undoWeekPlanChange, type WeekPlanChange } from "./weekPlan";
-import { getSameMuscleMove, getWorkoutPlan, muscleGroupOf } from "./workoutChanges";
+import { undoWeekPlanChange } from "./weekPlan";
+import { getRoutineSwapOptions, getWorkoutPlan, muscleGroupOf } from "./workoutChanges";
 import { getBlockState, lightWeekSessionIds } from "./trainingBlockState";
 export { getBlockState, lightWeekSessionIds, isLightSession, type BlockState } from "./trainingBlockState";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
@@ -31,6 +40,9 @@ import {
   validateBlock,
   validateBlockSettings,
   type BlockSettings,
+  type BlockReviewAnswers,
+  type BlockReviewApplied,
+  type BlockReviewSavedPayload,
   type TrainingBlock,
   type TrainingBlockSetPayload,
 } from "../domain/workout/trainingBlock";
@@ -102,13 +114,16 @@ export async function saveBlockSettings(settings: BlockSettings): Promise<string
 export function resetBlockSettings(): Promise<string> { return saveBlockSettings(structuredClone(DEFAULT_BLOCK_SETTINGS)); }
 
 /** NEXT BLOCK: the same settings, starting the Monday after this one ends; review drops carry over. */
-export async function nextBlock(now = new Date()): Promise<string> {
+export type NextBlockOptions = Partial<Pick<TrainingBlock, "weeks" | "focus" | "lightLastWeek">> & { weekLater?: boolean };
+
+export async function nextBlock(now = new Date(), options: NextBlockOptions = {}): Promise<string> {
   const { block, settings } = await getBlockState();
   if (!block) throw fail("BLOCK_NONE", "There's no block to follow.");
   const start = block.endedOn ? comingMonday(addDays(parseDate(block.endedOn), 1)) : formatLocalDate(addDays(blockLastDay(block), 1));
-  const startDate = start < comingMonday(now) ? comingMonday(now) : start;
+  const monday = start < comingMonday(now) ? comingMonday(now) : start;
+  const startDate = options.weekLater ? formatLocalDate(addDays(parseDate(monday), 7)) : monday;
   // Drops accepted in this block's review start the next block lighter, once (review of #746: never carried further).
-  return write({ startDate, weeks: block.weeks, focus: block.focus, lightLastWeek: block.lightLastWeek, ...(block.pendingDrops ? { weightDrops: block.pendingDrops } : {}) }, settings, "NEXT");
+  return write({ startDate, weeks: options.weeks ?? block.weeks, focus: options.focus ?? block.focus, lightLastWeek: options.lightLastWeek ?? block.lightLastWeek, ...(block.pendingDrops ? { weightDrops: block.pendingDrops } : {}) }, settings, "NEXT");
 }
 
 /** UNDO the newest block change: back to what was there before it. */
@@ -175,20 +190,71 @@ export async function getGuardrailSessionPrescription(session: WorkoutSession, e
   return (await getWorkoutPlan(session)).today.find((exercise) => exercise.exerciseId === exerciseId);
 }
 
-export interface BlockReviewView extends BlockReview { block: TrainingBlock; through: string }
+export interface BlockReviewView extends BlockReview {
+  block: TrainingBlock;
+  through: string;
+  settings: BlockSettings;
+  exercises: { exerciseId: string; name: string }[];
+  saved?: SavedBlockReview | undefined;
+}
+
+type MainLiftSpan = {
+  lift: ExercisePrescription;
+  sessions: WorkoutSession[];
+  replacedPrior: boolean;
+  replacedLater: boolean;
+};
+
+/** Keep each main-lift tenure separate, including both sides of a saved swap during a workout. */
+async function mainLiftSpans(sessions: WorkoutSession[]): Promise<MainLiftSpan[]> {
+  const [events, edits] = await Promise.all([
+    db.events.where("type").equals("WORKOUT_PLAN_CHANGED").toArray(),
+    getRoutineEditEntries(),
+  ]);
+  const undone = new Set(edits.flatMap(({ payload }) => payload.undoesEventId ? [payload.undoesEventId] : []));
+  const active = new Map<string, MainLiftSpan>();
+  const spans: MainLiftSpan[] = [];
+  for (const session of [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
+    if (!session.templateId) continue;
+    const point = await getSessionRoutinePoint(session);
+    let lift = (await resolveTemplateExercises(session.templateId, "STANDARD", point))[0];
+    if (!lift) continue;
+    const add = (exercise: ExercisePrescription) => {
+      let span = active.get(session.templateId);
+      if (span?.lift.exerciseId !== exercise.exerciseId) {
+        if (span) span.replacedLater = true;
+        span = { lift: exercise, sessions: [], replacedPrior: Boolean(span), replacedLater: false };
+        spans.push(span);
+        active.set(session.templateId, span);
+      }
+      span.sessions.push(session);
+    };
+    add(lift);
+    for (const change of sessionPlanChanges(events, session.id, parseWorkoutPlanChangedPayload)) {
+      if (change.kind === "SWAP" && change.scope === "ROUTINE" && change.fromExerciseId === lift.exerciseId &&
+          change.saved?.some((row) => row.templateId === session.templateId && !undone.has(row.eventId))) {
+        lift = change.exercise;
+        add(lift);
+      }
+    }
+  }
+  return spans;
+}
 
 export async function getBlockReview(now = new Date()): Promise<BlockReviewView | null> {
   const { block, settings } = await getBlockState();
   if (!block) return null;
   const today = mostRecentBoundaryAtOrBefore(now);
   const start = parseDate(block.startDate);
-  const lastPlanned = blockLastDay(block);
+  const lastPlanned = parseDate(formatLocalDate(blockLastDay(block)));
   const end = new Date(Math.min(today.getTime(), (block.endedOn ? parseDate(block.endedOn) : lastPlanned).getTime()));
   const inBlock = (iso: string) => { const d = livedDate(iso); return d >= block.startDate && d <= formatLocalDate(end); };
 
-  const [sessions, rawSets, undone, light, custom, programme, schedule, weights] = await Promise.all([
+  const [sessions, rawSets, undone, light, custom, programme, schedule, weights, targets, targetProtein, summaries, partial, answered, savedReview, exerciseChoices] = await Promise.all([
     getEffectiveWorkoutSessions(), db.performedSets.toArray().then((rows) => shiftMovedSets(rows as unknown as PerformedSet[])), getUndoneSetIds(), lightWeekSessionIds(),
     getCustomTemplates({ includeArchived: true }), getTrainingProgramme(), getSchedulePattern(), getBodyweightHistory(),
+    getNutritionTargets(), getEffectiveProteinTargetG(), getDaySummaries(), getPartialDayIds(), getAnsweredDayIds(),
+    getSavedBlockReview(block.startDate), getRoutineExerciseChoices({ open: true }),
   ]);
   const sets = rawSets.filter((s) => !undone.has(s.id) && isWorkingSet(s) && !s.substitutedName);
   const finished = sessions.filter((s) => (s.status === "COMPLETED" || s.status === "PARTIAL") && s.sessionType !== "RECOVERY");
@@ -218,18 +284,31 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
   // Windows by lived date (review of #746): the block's first seven days, and its last seven up to today.
   const inWindow = (iso: string, from: Date, to: Date) => { const d = livedDate(iso); return d >= formatLocalDate(from) && d <= formatLocalDate(to); };
   const firstWeekLast = addDays(start, 6);
-  const best = (exerciseId: string, from: Date, to: Date) => {
-    let top: number | null = null;
-    for (const s of sets) {
-      if (s.exerciseId !== exerciseId || !inWindow(s.recordedAt, from, to)) continue;
-      if (!countsTowardBest(s)) continue;
-      const e = estimatedOneRepMax(s.weight, s.reps);
-      if (e !== null && (top === null || e > top)) top = e;
-    }
-    return top;
-  };
-  const mainLifts = routines.flatMap((r) => r.exercises[0] ? [{ routineName: r.name, name: r.exercises[0].name,
-    start: best(r.exercises[0].exerciseId, start, firstWeekLast), end: best(r.exercises[0].exerciseId, lastWeekStart, end) }] : []);
+  const lightRan = isLightWeek(block, end);
+  const liftEnd = lightRan ? addDays(start, (block.weeks - 1) * 7 - 1) : end;
+  const spans = await mainLiftSpans(done.filter((session) => !light.has(session.id)));
+  const mainLifts = spans.flatMap(({ lift, sessions: spanSessions, replacedPrior, replacedLater }) => {
+    const byId = new Map(spanSessions.map((session) => [session.id, session]));
+    const estimates = sets.flatMap((set) => {
+      const session = byId.get(set.sessionId);
+      if (!session || set.exerciseId !== lift.exerciseId || !countsTowardBest(set)) return [];
+      const value = estimatedOneRepMax(set.weight, set.reps);
+      return value === null ? [] : [{ value, day: livedDate(session.startedAt), sessionId: session.id }];
+    }).sort((a, b) => a.day.localeCompare(b.day));
+    if (!estimates.length) return [];
+    const first = parseDate(livedDate(spanSessions[0]!.startedAt));
+    const last = parseDate(estimates.at(-1)!.day);
+    const from = replacedPrior ? first : start;
+    const to = replacedLater ? last : liftEnd;
+    const best = (a: Date, b: Date) => {
+      const values = estimates.filter((row) => row.day >= formatLocalDate(a) && row.day <= formatLocalDate(b));
+      return values.length ? Math.max(...values.map((row) => row.value)) : null;
+    };
+    const early = best(from, addDays(from, 6));
+    const closingStart = addDays(to, -6) > addDays(from, 6) ? addDays(to, -6) : addDays(from, 7);
+    const late = new Set(estimates.map((row) => row.sessionId)).size > 1 ? best(closingStart, to) : null;
+    return [{ routineName: routineName(spanSessions[0]!.templateId), name: lift.name, start: early, end: late }];
+  });
 
   // Stalls: deloadStall on every exercise of those routines (light-week sessions left out).
   const histories = buildExerciseHistories(finished.filter((s) => !light.has(s.id)).map((s) => ({ sessionId: s.id, startedAt: s.startedAt })), sets);
@@ -237,8 +316,8 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
   for (const r of routines) for (const ex of r.exercises) {
     const history = histories.get(ex.exerciseId);
     if (!history || !deloadStall(history, now) || stalls.some((s) => s.exerciseId === ex.exerciseId)) continue;
-    const move = await getSameMuscleMove(ex.exerciseId, new Set(r.exercises.map((e) => e.exerciseId)), now);
-    stalls.push({ routineId: r.id, routineName: r.name, exerciseId: ex.exerciseId, name: ex.name, swapTo: move ? { exerciseId: move.exerciseId, name: move.name } : null });
+    const moves = await getRoutineSwapOptions(ex.exerciseId, new Set(r.exercises.map((e) => e.exerciseId)), now);
+    stalls.push({ routineId: r.id, routineName: r.name, exerciseId: ex.exerciseId, name: ex.name, swapTo: moves[0] ?? null, moves });
   }
 
   // Trend weight: the average of each week's weigh-ins (as weeklyQueries does), only with both weeks logged.
@@ -250,7 +329,6 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
   // Focus: direct working sets a week for each area, and the first exercise that counts for it.
   const weeksElapsed = Math.max(1, Math.ceil((end.getTime() - start.getTime() + DAY_MS) / (7 * DAY_MS)));
   // The planned light week (fewer sets by design) is left out of the focus average (review of #746).
-  const lightRan = block.lightLastWeek && weeksElapsed >= block.weeks && !(block.normalWeeks ?? []).includes(block.weeks);
   const focusWeeks = Math.max(1, weeksElapsed - (lightRan ? 1 : 0));
   const doneIds = new Set(done.filter((s) => !light.has(s.id)).map((s) => s.id));
   const groupCache = new Map<string, string | null>();
@@ -264,17 +342,81 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
     return { area, setsPerWeek: count / focusWeeks, firstExercise: first };
   }));
 
-  const review = buildBlockReview({ settings, focus: block.focus, sessions: { done: done.length, planned, skippedByWeekday, weeksRun: weeksElapsed }, mainLifts, stalls, weight, focusSets });
-  return { ...review, block, through: formatLocalDate(end) };
+  const blockDays = summaries.filter((day) => inBlock(day.livedDayStart));
+  const nDays = Math.round((end.getTime() - start.getTime()) / DAY_MS) + 1;
+  const finishedWeeks = Math.max(0, Math.floor(nDays / 7));
+  const guardrailSettings = targets.plateau ?? DEFAULT_STRENGTH_GUARDRAIL;
+  const guardrailFired = guardrailSettings.strengthGuardrailOn && finishedWeeks >= 3 && (await Promise.all([1, 8].map((days) =>
+    getStrengthGuardrail(addDays(end, days), weights, targets, sessions, sets)))).some(Boolean);
+  const loggingWeeks = Array.from({ length: finishedWeeks }, (_, week) => addDays(start, (week + 1) * 7))
+    .filter((boundary) => !weeklyLogging(summaries, partial, answered, boundary).enough).length;
+  const protein = new Map<string, number>();
+  for (const day of blockDays) {
+    if (day.proteinG === undefined) continue;
+    const date = livedDate(day.livedDayStart);
+    protein.set(date, (protein.get(date) ?? 0) + day.proteinG);
+  }
+  const proteinMet = targetProtein !== undefined && protein.size >= 7 &&
+    [...protein.values()].filter((grams) => grams >= targetProtein).length / protein.size >= 5 / 7;
+  const sleepDays = new Map<string, number>();
+  const entries = await Promise.all(blockDays.map((day) => getSleepEntries(day.beyondDayId)));
+  blockDays.forEach((day, index) => {
+    const garmin = entries[index]!.filter((entry) => entry.fromGarmin);
+    if (garmin.length) {
+      const key = livedDate(day.livedDayStart);
+      sleepDays.set(key, (sleepDays.get(key) ?? 0) + garmin.reduce((sum, entry) => sum + entry.effectiveDurationMinutes, 0));
+    }
+  });
+  const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length / 60;
+  const weeklySleep = Array.from({ length: weeksElapsed }, (_, week) =>
+    [...sleepDays].filter(([day]) => day >= formatLocalDate(addDays(start, week * 7)) && day < formatLocalDate(addDays(start, (week + 1) * 7)))
+      .map(([, minutes]) => minutes)).filter((values) => values.length > 0);
+  const sleep = sleepDays.size >= Math.ceil(nDays / 2) && sleepDays.size > 0 ? {
+    averageHours: average([...sleepDays.values()]),
+    shortWeeks: weeklySleep.filter((values) => average(values) < settings.shortSleepHours).length,
+    coveredWeeks: weeklySleep.length,
+  } : undefined;
+  const choiceNames = new Map(exerciseChoices.map((exercise) => [exercise.exerciseId, exercise.name]));
+  const blockSets = sets.filter((set) => done.some((session) => session.id === set.sessionId));
+  const exercises = [...new Set(blockSets.map((set) => set.exerciseId))]
+    .map((exerciseId) => ({ exerciseId, name: names.get(exerciseId) ?? choiceNames.get(exerciseId) ?? exerciseId }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const saved = savedReview;
+  const answers = saved?.payload.removed ? {} : saved?.payload.answers ?? {};
+  const concerns = (await Promise.all(exercises.flatMap(({ exerciseId, name }) => {
+    const kind: "JOINT" | "DISLIKE" | null = answers.joint?.includes(exerciseId) ? "JOINT" : answers.dislike?.includes(exerciseId) ? "DISLIKE" : null;
+    if (!kind) return [];
+    const routine = routines.find((row) => row.exercises.some((exercise) => exercise.exerciseId === exerciseId));
+    if (!routine && kind === "DISLIKE") return [];
+    return [getRoutineSwapOptions(exerciseId, new Set(routine?.exercises.map((exercise) => exercise.exerciseId)), now)
+      .then((moves) => ({ kind, exerciseId, name, routineId: routine?.id ?? "", moves: routine ? moves : [] }))];
+  }))).flat();
+  const review = buildBlockReview({
+    settings, focus: block.focus, sessions: { done: done.length, planned, skippedByWeekday, weeksRun: weeksElapsed },
+    mainLifts, stalls, weight, focusSets, sleep, loggingWeeks, concerns,
+    pace: { target: targets.weightChangeTargetPercentPerWeek, settings: guardrailSettings, finishedWeeks, proteinMet, guardrailFired },
+  });
+  return { ...review, block, through: formatLocalDate(end), exercises, settings, saved };
 }
 
 // ---- ACCEPT ------------------------------------------------------------------------------------------------------
 
-export type AcceptUndo = { kind: "ROUTINE"; eventId: string } | { kind: "WEEK"; changes: WeekPlanChange[] } | { kind: "BLOCK"; eventId: string } | { kind: "NONE" };
+export type AcceptUndo = BlockReviewApplied;
 
 /** ACCEPT one suggestion: saves through the routine or week commands. KEEP changes nothing. */
 export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()): Promise<AcceptUndo> {
-  if (s.kind === "KEEP") return { kind: "NONE" };
+  if (s.kind === "PACE") {
+    if (!Number.isFinite(s.pace) || s.pace < 0.5 || s.pace > 1) throw fail("BLOCK_PACE", "Pick a pace from 0.5 to 1.0%.");
+    const saved = await saveStrengthGuardrailPace(s.pace, s.expected);
+    if (!saved) throw fail("BLOCK_PACE", "That pace is already set.");
+    return { kind: "PACE", targetsEventId: saved.saved.updatedAt, previous: s.expected ?? null };
+  }
+  if (s.kind === "JOINT" || s.kind === "DISLIKE") {
+    const to = s.moves[0];
+    return acceptBlockSuggestion(to
+      ? { ...s, kind: "SWAP", to }
+      : { ...s, kind: "DROP", percent: s.percent }, now);
+  }
   if (s.kind === "SWAP" || s.kind === "ADD_SET") {
     const exercises = await resolveTemplateExercises(s.routineId, "STANDARD");
     const index = exercises.findIndex((e) => e.exerciseId === s.exerciseId);
@@ -285,7 +427,7 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
       if (!to) throw fail("BLOCK_SUGGESTION_STALE", `${s.to.name} isn't available any more. Nothing changed.`);
       next = applyRoutineEdit(exercises, { kind: "SWAP", index, with: { exerciseId: to.exerciseId, name: to.name, repRangeLow: to.repRangeLow, repRangeHigh: to.repRangeHigh, incrementLbs: to.incrementLbs } });
     } else {
-      next = applyRoutineEdit(exercises, { kind: "SET", index, change: { sets: Math.min(10, exercises[index]!.sets + 1) } });
+      next = applyRoutineEdit(exercises, { kind: "SET", index, change: { sets: Math.min(10, exercises[index]!.sets + (s.count ?? 1)) } });
     }
     return { kind: "ROUTINE", eventId: (await saveRoutineEdit(s.routineId, { exercises: next })).eventId };
   }
@@ -293,12 +435,16 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
     // Rest on that weekday in every week of his plan (one EVERY WEEK change per week of the cycle).
     const programme = await getTrainingProgramme();
     if (programme.programme?.mode !== "WEEK_PLAN") throw fail("BLOCK_SUGGESTION_STALE", "Your week plan has changed since. Nothing changed.");
-    const changes: WeekPlanChange[] = [];
+
     const today = mostRecentBoundaryAtOrBefore(now);
     const first = addDays(today, (Number(s.weekday) - today.getDay() + 7) % 7 || 7);
-    for (let w = 0; w < programme.programme.weeks.length; w++) changes.push(await setWeekPlanDay(formatLocalDate(addDays(first, 7 * w)), WEEK_PLAN_REST, "EVERY_WEEK", now));
-    return { kind: "WEEK", changes };
+    const plan = structuredClone(programme.programme);
+    for (const week of plan.weeks) week[s.weekday] = WEEK_PLAN_REST;
+    if (plan.overrides) for (let w = 0; w < plan.weeks.length; w++) delete plan.overrides[formatLocalDate(addDays(first, 7 * w))];
+    const saved = await saveTrainingProgramme(plan, programme.id);
+    return { kind: "WEEK", changes: [{ revisionId: saved.id!, previousId: programme.id }] };
   }
+  if (s.kind !== "DROP") throw fail("BLOCK_SUGGESTION", "This change is unavailable.");
   // DROP: start that lift lighter in this block until he logs it.
   const { block, settings } = await getBlockState();
   if (!block) throw fail("BLOCK_NONE", "There's no block.");
@@ -309,6 +455,66 @@ export async function undoBlockSuggestion(undo: AcceptUndo): Promise<void> {
   if (undo.kind === "ROUTINE") await undoRoutineEdit(undo.eventId);
   else if (undo.kind === "WEEK") for (const change of [...undo.changes].reverse()) await undoWeekPlanChange(change);
   else if (undo.kind === "BLOCK") await undoBlockChange(undo.eventId);
+  else if (undo.kind === "PACE") {
+    const current = await getNutritionTargets();
+    if (current.updatedAt !== undo.targetsEventId) throw fail("BLOCK_PACE_STALE", "Your targets changed. Edit your pace in Targets.");
+    await saveNutritionTargets({ weightChangeTargetPercentPerWeek: undo.previous });
+  }
+}
+
+const REVIEW_TABLES = ["customWorkoutTemplates", "workoutSessions", "performedSets", "schedulePatterns", "nutritionTargets"] as const;
+
+function reviewDraft(review: BlockReviewView) {
+  return {
+    blockStartDate: review.block.startDate, through: review.through, lines: review.lines,
+    closing: review.closing, answers: {}, decisions: [],
+  };
+}
+
+async function requireCurrentReview(review: BlockReviewView) {
+  const state = await getBlockState();
+  if (state.block?.startDate !== review.block.startDate) throw fail("BLOCK_REVIEW_STALE", "This block has ended. Open its past review.");
+}
+
+export function saveReviewAnswers(review: BlockReviewView, patch: BlockReviewAnswers) {
+  return updateBlockReview(reviewDraft(review), review.saved?.eventId, async (current) => {
+    await requireCurrentReview(review);
+    const answers = current.removed ? {} : current.answers;
+    return { ...current, removed: false, lines: review.lines, closing: review.closing, answers: { ...answers, ...patch } };
+  });
+}
+
+export function decideBlockSuggestion(review: BlockReviewView, suggestion: BlockSuggestion, decision: BlockReviewSavedPayload["decisions"][number]["decision"]) {
+  return updateBlockReview(reviewDraft(review), review.saved?.eventId, async (current) => {
+    await requireCurrentReview(review);
+    const existing = current.decisions.find((row) => row.suggestionId === suggestion.id);
+    if (existing?.applied) throw fail("BLOCK_DECIDED", "Undo the applied change before changing this decision.");
+    const applied = decision === "KEPT" ? undefined : await acceptBlockSuggestion(suggestion);
+    return { ...current, removed: false, lines: review.lines, closing: review.closing, decisions: [...current.decisions.filter((row) => row.suggestionId !== suggestion.id), {
+      suggestionId: suggestion.id, kind: suggestion.kind, text: suggestion.text, why: suggestion.why, decision, applied,
+    }] };
+  }, REVIEW_TABLES);
+}
+
+export function startNextBlockFromReview(review: BlockReviewView, options: NextBlockOptions): Promise<string> {
+  return writeAtomically([], async () => {
+    let nextId = "";
+    await updateBlockReview(reviewDraft(review), review.saved?.eventId, async (current) => {
+      await requireCurrentReview(review);
+      nextId = await nextBlock(new Date(), options);
+      return { ...current, removed: false, lines: review.lines, closing: review.closing };
+    });
+    return nextId;
+  });
+}
+
+export function undoReviewDecision(review: BlockReviewView, suggestionId: string) {
+  return updateBlockReview(reviewDraft(review), review.saved?.eventId, async (current) => {
+    await requireCurrentReview(review);
+    const decision = current.decisions.find((row) => row.suggestionId === suggestionId);
+    if (decision?.applied) await undoBlockSuggestion(decision.applied);
+    return { ...current, decisions: current.decisions.filter((row) => row.suggestionId !== suggestionId), undoesEventId: review.saved?.eventId };
+  }, REVIEW_TABLES);
 }
 
 /** A lift's pre-fill weight in this block after an accepted DROP, until he logs it in the block. */

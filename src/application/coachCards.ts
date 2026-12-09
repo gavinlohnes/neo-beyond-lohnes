@@ -76,7 +76,7 @@ export async function getCoachCards(now = new Date(), suggestedVariant: "STANDAR
   const block = await getBlockView(now).catch(() => null);
   if (block?.block && block.reviewReady && block.week !== null) {
     cards.push({ id: `BLOCK:${block.block.startDate}`, key: key("BLOCK", [block.block.startDate, block.block.weeks]), title: "Your block ends today. Review it?",
-      evidence: `${block.block.weeks} weeks from ${shortDate(`${block.block.startDate}T12:00:00`)}. The review shows sessions, main lifts, stalls and weight, with up to three changes you accept or skip.`, destination: "TRAIN",
+      evidence: `${block.block.weeks} weeks from ${shortDate(`${block.block.startDate}T12:00:00`)}. The review shows what happened, your pace, and up to three changes you accept, edit or keep.`, destination: "TRAIN",
       why: { rule: "Block review (GRAYSON-BLOCK-CYCLE-001): offered on a block's last day; nothing changes unless you accept.", facts: [{ label: "Block", value: block.line ?? "" }] } });
   }
   return cards;
