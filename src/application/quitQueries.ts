@@ -1,12 +1,23 @@
 import { db } from "../persistence/db";
 import { parseQuitHabit } from "../persistence/quitHabitValidation";
 import { byTimeThenSeq } from "./queries";
-import type { QuitHabit, UrgeLoggedPayload, UrgeTrigger, UrgeUndonePayload } from "../domain/common/types";
+import { activeVoidedIds } from "../domain/logVoids";
+import type { DomainEvent, QuitHabit, UrgeLoggedPayload, UrgeTrigger, UrgeUndonePayload } from "../domain/common/types";
 
 /** Drop 6: the habit settings row, or undefined when none is set up (or the stored row is malformed). */
 export async function getQuitHabit(): Promise<QuitHabit | undefined> {
   const raw = await db.quitHabits.get("current");
   return raw ? (parseQuitHabit(raw) ?? undefined) : undefined;
+}
+
+/**
+ * GRAYSON-HABIT-EDIT-001 (L16a): the clean days that still count. A removed one (CLEAN_DAY_VOIDED) leaves every count,
+ * milestone and money saved until LOG_VOID_UNDONE puts it back. Every reader of clean days goes through here.
+ */
+export async function getStandingCleanDayEvents(): Promise<DomainEvent[]> {
+  const events = (await db.events.where("type").anyOf(["CLEAN_DAY_LOGGED", "CLEAN_DAY_VOIDED", "LOG_VOID_UNDONE"]).toArray()) as DomainEvent[];
+  const removed = activeVoidedIds(events, "CLEAN_DAY_VOIDED");
+  return events.filter((e) => e.type === "CLEAN_DAY_LOGGED" && !removed.has(e.id));
 }
 
 export interface UrgeEntry {
@@ -18,6 +29,10 @@ export interface UrgeEntry {
 export interface QuitSummary {
   habit: QuitHabit;
   cleanToday: boolean;
+  /** L16a: today's standing clean day, for REMOVE. */
+  cleanTodayEventId?: string;
+  /** L16a: the standing clean days of the last 28 days, newest first, each removable. */
+  recentCleanDays: { eventId: string; startedAt: string }[];
   cleanThisMonth: number;
   cleanTotal: number;
   /** Undefined when no daily cost is set. */
@@ -37,7 +52,7 @@ export async function getQuitSummary(activeDayId: string | undefined, now: Date 
   const habit = await getQuitHabit();
   if (!habit) return undefined;
 
-  const cleanEvents = await db.events.where("type").equals("CLEAN_DAY_LOGGED").toArray();
+  const cleanEvents = await getStandingCleanDayEvents();
   const cleanDayIds = [...new Set(cleanEvents.flatMap((e) => (e.beyondDayId ? [e.beyondDayId] : [])))];
   const days = await db.beyondDays.bulkGet(cleanDayIds);
   const inThisMonth = (iso: string) => {
@@ -46,6 +61,13 @@ export async function getQuitSummary(activeDayId: string | undefined, now: Date 
   };
   const cleanThisMonth = days.filter((d) => d && inThisMonth(d.startedAt)).length;
   const cleanTotal = cleanDayIds.length;
+  const since = now.getTime() - 28 * 24 * 60 * 60 * 1000;
+  const startOf = new Map(days.flatMap((d) => (d ? [[d.id, d.startedAt] as const] : [])));
+  const recentCleanDays = cleanEvents
+    .flatMap((e) => { const at = e.beyondDayId ? startOf.get(e.beyondDayId) : undefined; return at && Date.parse(at) >= since ? [{ eventId: e.id, dayId: e.beyondDayId!, startedAt: at }] : []; })
+    .filter((d, i, all) => all.findIndex((o) => o.dayId === d.dayId) === i)
+    .map(({ eventId, startedAt }) => ({ eventId, startedAt }))
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 
   let urgesToday: UrgeEntry[] = [];
   if (activeDayId) {
@@ -60,12 +82,15 @@ export async function getQuitSummary(activeDayId: string | undefined, now: Date 
       .map((e) => ({ eventId: e.id, trigger: (e.payload as UrgeLoggedPayload).trigger, recordedAt: e.recordedAt }));
   }
 
+  const cleanTodayEventId = activeDayId === undefined ? undefined : cleanEvents.find((e) => e.beyondDayId === activeDayId)?.id;
   const cost = habit.dailyCostUsd;
   return {
     habit,
     cleanToday: activeDayId !== undefined && cleanDayIds.includes(activeDayId),
+    ...(cleanTodayEventId ? { cleanTodayEventId } : {}),
     cleanThisMonth,
     cleanTotal,
+    recentCleanDays,
     ...(cost !== undefined ? { savedThisMonthUsd: cost * cleanThisMonth, savedTotalUsd: cost * cleanTotal } : {}),
     urgesToday,
   };

@@ -367,3 +367,18 @@ describe("projectDaySummaries — FOUNDATION-A-F1 entry counts", () => {
     expect(summary!.entryCounts).toEqual({ water: 1, food: 2 });
   });
 });
+
+describe("projectDaySummaries — a removed clean day (GRAYSON-HABIT-EDIT-001, L16a)", () => {
+  const D = "clean-day";
+  const clean = ev(D, "CLEAN_DAY_LOGGED", at(10, 14, 20, 0), { habitName: "Beer" }, "USER", "clean-1");
+  const removal = ev(D, "CLEAN_DAY_VOIDED", at(10, 14, 20, 5), { loggedEventId: "clean-1" }, "USER", "void-1");
+  const putBack = ev(D, "LOG_VOID_UNDONE", at(10, 14, 20, 6), { voidEventId: "void-1", voidedType: "CLEAN_DAY_VOIDED" });
+  const project = (events: DomainEvent[]) => projectDaySummaries(input({ days: [day(D, at(10, 14, 16, 30), "OFF")], events }))[0]!;
+
+  it("is not a clean day; put back, it is again; each removal and put-back is one correction", () => {
+    expect(project([clean]).cleanDay).toBe(true);
+    expect(project([clean, removal]).cleanDay).toBe(false);
+    expect(project([clean, removal, putBack]).cleanDay).toBe(true);
+    expect(project([clean, removal]).burden.corrections).toBe(project([clean]).burden.corrections + 1);
+  });
+});

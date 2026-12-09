@@ -51,10 +51,11 @@ export function HistoryScreen({ focusDayId = null, focusEventId = null, active =
     const acknowledge = captureCommitFeedback();
     setPutBackBusy(voidEventId);
     try {
-      await undoLogVoid(beyondDayId, voidEventId);
-      acknowledge("LIGHT");
+      const result = await undoLogVoid(beyondDayId, voidEventId);
+      if (result === "PUT_BACK") acknowledge("LIGHT");
       await refresh();
-      setPutBackNote({ id: voidEventId, text: "Put back. It counts again everywhere." });
+      // GRAYSON-HABIT-EDIT-001 (L16a): a clean day isn't put back when the day was logged clean again since.
+      setPutBackNote({ id: voidEventId, text: result === "PUT_BACK" ? "Put back. It counts again everywhere." : "Nothing to put back. It already counts." });
     } catch (error) {
       setPutBackNote({ id: voidEventId, text: describeError(error, "It was not put back."), error: true });
     } finally {

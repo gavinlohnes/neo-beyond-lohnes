@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** none yet. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16a on `claude/grayson-daily-checks-a` (2026-12-09). Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 

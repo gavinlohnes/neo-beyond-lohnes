@@ -17,3 +17,10 @@
 .habits-panel .habit-day-toggle span, .habits-panel .habit-days-fieldset legend { font-size: 16px; }
 .habits-panel button, .habits-panel input, .habits-panel select, .habit-history button { font-size: 16px; min-height: 44px; }
 .habits-panel button:focus-visible, .habit-history button:focus-visible { outline: 2px solid var(--p-t1, #f2f2f2); outline-offset: 2px; }
+/* GRAYSON-HABIT-EDIT-001 (L16a): EDIT in place, the put-away list, UNDO. */
+.habits-panel .habits-edit { display: grid; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bf-line); min-width: 0; }
+.habits-panel .habit-undo { justify-self: start; }
+.habits-panel .habits-away { display: grid; gap: 8px; min-width: 0; }
+.habits-panel .habits-away > button { justify-self: start; }
+.habits-panel .habits-away__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.habits-panel .habits-away__list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
