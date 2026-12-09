@@ -19,6 +19,7 @@ import {
   type RoughWeek as RoughWeekPlan,
 } from "../../../domain/workout/roughWeek";
 import { changeRoughWeek, endRoughWeekNow, saveRoughWeek, undoRoughWeek, type RoughWeekUndo } from "../../../application/roughWeekCommands";
+import { getEatingWindowSettings, pauseEatingWindowDays, undoPauseChange, type PauseUndo } from "../../../application/eatingWindow";
 import { listRoughWeeks, livedToday, type RoughWeekDraft, type RoughWeekToday } from "../../../application/roughWeekQueries";
 import { removeRoughWeek } from "../../../application/roughWeekCommands";
 import { getBlockView } from "../../../application/trainingBlock";
@@ -42,7 +43,8 @@ export function RoughWeekSheet({ existing, draft, blockRunning, onSaved, onCance
   /** Delta's card: what he said, filled in. Nothing saves until SAVE. */
   draft?: RoughWeekDraft | null;
   blockRunning: boolean;
-  onSaved: (undo: RoughWeekUndo, text: string) => void;
+  /** L16d: `days` are the covered lived days, for the eating window offer. */
+  onSaved: (undo: RoughWeekUndo, text: string, days?: { from: string; until: string }) => void;
   onCancel: () => void;
   now?: Date;
 }) {
@@ -77,7 +79,7 @@ export function RoughWeekSheet({ existing, draft, blockRunning, onSaved, onCance
     try {
       const undo = existing ? await changeRoughWeek(plan) : await saveRoughWeek(plan, now);
       feedback("MEDIUM");
-      onSaved(undo, existing ? "Rough week changed." : "Rough week saved.");
+      onSaved(undo, existing ? "Rough week changed." : "Rough week saved.", { from: plan.startDate, until: plan.endDate });
     } catch (e) { setError(describeError(e, "That didn't save. Nothing changed.")); }
     finally { setBusy(false); }
   };
@@ -167,12 +169,49 @@ export function RoughWeekLine({ today, busy, onChange, onChanged }: {
 }
 
 /** After the sheet's SAVE: the line's UNDO for that save. */
-export function RoughWeekSaved({ saved, busy, onUndone }: { saved: { text: string; undo: RoughWeekUndo }; busy: boolean; onUndone: () => void }) {
+export function RoughWeekSaved({ saved, busy, onUndone }: { saved: { text: string; undo: RoughWeekUndo; days?: { from: string; until: string } | undefined }; busy: boolean; onUndone: () => void }) {
   const [error, setError] = useState<string | null>(null);
-  return <p className="routine-saved" role="status"><span>{saved.text}</span>{" "}
-    <button type="button" className="btn-secondary routine-inline" disabled={busy}
-      onClick={() => void undoRoughWeek(saved.undo).then(() => { feedback("MEDIUM"); onUndone(); }).catch((e) => setError(describeError(e, "That didn't undo.")))}>UNDO</button>
-    {error && <span className="meta meta--error" role="alert"> {error}</span>}</p>;
+  return <>
+    <p className="routine-saved" role="status"><span>{saved.text}</span>{" "}
+      <button type="button" className="btn-secondary routine-inline" disabled={busy}
+        onClick={() => void undoRoughWeek(saved.undo).then(() => { feedback("MEDIUM"); onUndone(); }).catch((e) => setError(describeError(e, "That didn't undo.")))}>UNDO</button>
+      {error && <span className="meta meta--error" role="alert"> {error}</span>}</p>
+    {saved.days && <RoughWeekWindowOffer days={saved.days} busy={busy} />}
+  </>;
+}
+
+/**
+ * GRAYSON-DAILY-CHECKS-001 L16d (idea 12): with the Eating Window on, a rough week offers to pause it for the same
+ * days, on his yes only. The plan is kept exactly; UNDO takes the pause back.
+ */
+function RoughWeekWindowOffer({ days, busy }: { days: { from: string; until: string }; busy: boolean }) {
+  const [state, setState] = useState<"ASK" | "DONE" | "NO" | null>(null);
+  const [undo, setUndo] = useState<PauseUndo | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void getEatingWindowSettings().then((s) => { if (!cancelled) setState(s?.enabled ? "ASK" : null); }, () => undefined);
+    return () => { cancelled = true; };
+  }, [days.from, days.until]);
+  if (!state || state === "NO") return null;
+  const run = async (write: () => Promise<void>) => {
+    setWorking(true); setError(null);
+    try { await write(); } catch (e) { setError(describeError(e, "That didn't save. Nothing changed.")); } finally { setWorking(false); }
+  };
+  return <div className="routine-saved" role="group" aria-label="Eating window on these days">
+    {state === "ASK" ? <>
+      <span>Pause the eating window for these days too? Your plan stays as it is.</span>{" "}
+      <button type="button" className="btn-secondary routine-inline" disabled={busy || working}
+        onClick={() => void run(async () => { setUndo(await pauseEatingWindowDays(days.from, days.until)); setState("DONE"); })}>PAUSE IT</button>{" "}
+      <button type="button" className="btn-secondary routine-inline" disabled={working} onClick={() => setState("NO")}>NO THANKS</button>
+    </> : <>
+      <span role="status">Eating window paused for those days.</span>{" "}
+      {undo && <button type="button" className="btn-secondary routine-inline" disabled={busy || working}
+        onClick={() => void run(async () => { if (!(await undoPauseChange(undo))) throw new Error("It changed again since, so nothing was undone."); setUndo(null); setState("ASK"); })}>UNDO</button>}
+    </>}
+    {error && <span className="meta meta--error" role="alert"> {error}</span>}
+  </div>;
 }
 
 /** TRAIN · History: his rough weeks, each one he can change or remove, with UNDO. */
@@ -180,7 +219,7 @@ export function RoughWeekHistory({ refreshKey = 0 }: { refreshKey?: number }) {
   const [rows, setRows] = useState<RoughWeekPlan[] | null>(null);
   const [editing, setEditing] = useState<RoughWeekPlan | null>(null);
   const [blockRunning, setBlockRunning] = useState(false);
-  const [saved, setSaved] = useState<{ text: string; undo: RoughWeekUndo } | null>(null);
+  const [saved, setSaved] = useState<{ text: string; undo: RoughWeekUndo; days?: { from: string; until: string } | undefined } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reload = async () => {
@@ -191,7 +230,7 @@ export function RoughWeekHistory({ refreshKey = 0 }: { refreshKey?: number }) {
   useEffect(() => { void reload().catch((e) => setError(describeError(e, "Your rough weeks are unavailable."))); }, [refreshKey]);
   if (!rows || (!rows.length && !saved)) return null;
   if (editing) return <RoughWeekSheet existing={editing} blockRunning={blockRunning} onCancel={() => setEditing(null)}
-    onSaved={(undo, text) => { setEditing(null); setSaved({ text, undo }); void reload(); }} />;
+    onSaved={(undo, text, days) => { setEditing(null); setSaved({ text, undo, days }); void reload(); }} />;
   const today = livedToday(new Date());
   const span = (rw: RoughWeekPlan) => { const last = lastCoveredDay(rw) ?? rw.startDate; return rw.startDate === last ? roughDayName(rw.startDate, addRoughDays(today, 400)) : `${roughDayName(rw.startDate, addRoughDays(today, 400))} to ${roughDayName(last, addRoughDays(today, 400))}`; };
   return <section className="rough-week-history" aria-label="Rough weeks" data-rough-week-history>
