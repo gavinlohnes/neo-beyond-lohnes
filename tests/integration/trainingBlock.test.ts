@@ -63,6 +63,10 @@ describe("the review rules (engine)", () => {
     const fast = { ...base, pace, weight: { start: 200, end: 190 }, mainLifts: [{ ...lift, end: 950 }, { ...lift, name: "Squat", end: 950 }] };
     expect(buildBlockReview(fast).suggestions[0]).toMatchObject({ kind: "PACE", pace: 0.5 });
     expect(buildBlockReview({ ...fast, weight: null }).suggestions).toEqual([]);
+    const higherFloor = { ...pace, target: 0.6, settings: { ...pace.settings, minimumPacePercent: 0.75 } };
+    expect(buildBlockReview({ ...fast, pace: higherFloor }).suggestions).toEqual([]);
+    expect(buildBlockReview({ ...fast, pace: { ...higherFloor, settings: { ...higherFloor.settings, minimumPacePercent: 0.25 } } }).suggestions[0]).toMatchObject({ kind: "PACE", pace: 0.5 });
+    expect(buildBlockReview({ ...fast, pace: { ...pace, target: undefined, settings: { ...pace.settings, slowByPoints: 0.5 } } }).suggestions[0]).toMatchObject({ kind: "PACE", pace: 0.75 });
     expect(buildBlockReview({ ...fast, pace: { ...pace, finishedWeeks: 2 } }).suggestions).toEqual([]);
     expect(buildBlockReview({ ...fast, pace: { ...pace, settings: { ...pace.settings, strengthGuardrailOn: false } } }).suggestions).toEqual([]);
     const steady = { ...fast, weight: { start: 200, end: 196 }, mainLifts: [{ ...lift, end: 1000 }] };
@@ -172,7 +176,7 @@ describe("the review and ACCEPT", () => {
   it("compares the old and replacement main lifts within the same block after FROM NOW ON", async () => {
     await startBlock({ weeks: 4, lightLastWeek: false });
     const replacement = (await getRoutineExerciseChoices()).find((row) => row.exerciseId === "lib-dumbbell-bench-press")!;
-    for (const [d, w] of [[8, 100], [16, 110], [23, 50], [31, 60]] as const) {
+    for (const [d, w] of [[8, 100], [17, 110], [23, 50], [31, 60]] as const) {
       vi.setSystemTime(at(2026, 11, d));
       const day = await startDay();
       const session = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
@@ -184,6 +188,23 @@ describe("the review and ACCEPT", () => {
     const line = (await getBlockReview())!.lines.find((row) => row.kind === "LIFTS")!.text;
     expect(line).toContain("Machine Chest Press 117 → 128 lb (up)");
     expect(line).toContain(`${replacement.name} 58 → 70 lb (up)`);
+  });
+
+  it("uses the permanent swap date even if the old lift last qualified weeks before it", async () => {
+    await startBlock({ weeks: 4, lightLastWeek: false });
+    const replacement = (await getRoutineExerciseChoices()).find((row) => row.exerciseId === "lib-dumbbell-bench-press")!;
+    for (const [d, weight] of [[8, 100], [16, 110], [31, 60]] as const) {
+      vi.setSystemTime(at(2026, 11, d));
+      const day = await startDay();
+      const session = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
+      if (d === 31) await swapExerciseInSession(session.id, "machine-chest-press", replacement, { scope: "ROUTINE" });
+      await logSet(day.id, session.id, d === 31 ? replacement.exerciseId : "machine-chest-press", 1, weight, 5);
+      await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    }
+    vi.setSystemTime(at(2027, 0, 3));
+    const line = (await getBlockReview())!.lines.find((row) => row.kind === "LIFTS")!.text;
+    expect(line).toContain("Machine Chest Press 117 lb (too few sets to compare)");
+    expect(line).not.toContain("117 → 128");
   });
 
   it("edits and undoes pace with a saved review, including after a backup round trip", async () => {
@@ -202,6 +223,27 @@ describe("the review and ACCEPT", () => {
     await undoReviewDecision({ ...review, saved: edited }, "PACE");
     expect((await getNutritionTargets()).weightChangeTargetPercentPerWeek).toBeUndefined();
     expect((await listBlockReviews())[0]?.payload.decisions).toEqual([]);
+  });
+
+  it("undoes two decisions on distinct exercises of the same routine out of order", async () => {
+    const [chest, row] = (await resolveTemplateExercises("A", "STANDARD"));
+    const first = await acceptBlockSuggestion({ id: "ADD:first", kind: "ADD_SET", routineId: "A", exerciseId: chest!.exerciseId, text: "First", why: "Test decision" });
+    const second = await acceptBlockSuggestion({ id: "ADD:second", kind: "ADD_SET", routineId: "A", exerciseId: row!.exerciseId, text: "Second", why: "Test decision" });
+    await undoBlockSuggestion(first);
+    expect((await resolveTemplateExercises("A", "STANDARD")).slice(0, 2).map((exercise) => exercise.sets)).toEqual([chest!.sets, row!.sets + 1]);
+    await undoBlockSuggestion(second);
+    expect(await resolveTemplateExercises("A", "STANDARD")).toEqual(WORKOUT_TEMPLATES.A!.exercises);
+  });
+
+  it("undoes accepted lighter starts independently and retains unrelated block changes", async () => {
+    await startBlock();
+    const first = await acceptBlockSuggestion({ id: "DROP:A", kind: "DROP", exerciseId: "a", percent: 10, text: "A", why: "Test drop" });
+    const second = await acceptBlockSuggestion({ id: "DROP:B", kind: "DROP", exerciseId: "b", percent: 15, text: "B", why: "Test drop" });
+    await changeBlock({ focus: ["Chest"] });
+    await undoBlockSuggestion(first);
+    expect((await getBlockState()).block).toMatchObject({ pendingDrops: { b: 15 }, focus: ["Chest"] });
+    await undoBlockSuggestion(second);
+    expect((await getBlockState()).block).toMatchObject({ pendingDrops: {}, focus: ["Chest"] });
   });
 
   it("round-trips through the native backup; an older backup imports with no block", async () => {

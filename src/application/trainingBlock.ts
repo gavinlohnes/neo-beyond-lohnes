@@ -17,7 +17,7 @@ import { getCustomTemplates, getRoutineEditEntries, getSessionRoutinePoint, reso
 import { getSchedulePattern, getSleepEntries } from "./queries";
 import { getTrainingProgramme, saveTrainingProgramme } from "./trainingProgramme";
 import { getUndoneSetIds } from "./trainQueries";
-import { saveRoutineEdit, undoRoutineEdit } from "./routineEditCommands";
+import { saveRoutineEdit, undoRoutineExerciseEdit } from "./routineEditCommands";
 import { getRoutineExerciseChoices } from "./routineEditQueries";
 import { undoWeekPlanChange } from "./weekPlan";
 import { getRoutineSwapOptions, getWorkoutPlan, muscleGroupOf } from "./workoutChanges";
@@ -202,28 +202,33 @@ type MainLiftSpan = {
   lift: ExercisePrescription;
   sessions: WorkoutSession[];
   replacedPrior: boolean;
-  replacedLater: boolean;
+  through?: string;
 };
 
 /** Keep each main-lift tenure separate, including both sides of a saved swap during a workout. */
-async function mainLiftSpans(sessions: WorkoutSession[]): Promise<MainLiftSpan[]> {
+async function mainLiftSpans(sessions: WorkoutSession[], start: Date): Promise<MainLiftSpan[]> {
   const [events, edits] = await Promise.all([
     db.events.where("type").equals("WORKOUT_PLAN_CHANGED").toArray(),
     getRoutineEditEntries(),
   ]);
   const undone = new Set(edits.flatMap(({ payload }) => payload.undoesEventId ? [payload.undoesEventId] : []));
   const active = new Map<string, MainLiftSpan>();
+  const initialLifts = new Map<string, string | undefined>();
   const spans: MainLiftSpan[] = [];
   for (const session of [...sessions].sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
     if (!session.templateId) continue;
+    if (!initialLifts.has(session.templateId)) {
+      const initial = await resolveTemplateExercises(session.templateId, "STANDARD", { at: start.toISOString() });
+      initialLifts.set(session.templateId, initial[0]?.exerciseId);
+    }
     const point = await getSessionRoutinePoint(session);
     let lift = (await resolveTemplateExercises(session.templateId, "STANDARD", point))[0];
     if (!lift) continue;
     const add = (exercise: ExercisePrescription) => {
       let span = active.get(session.templateId);
       if (span?.lift.exerciseId !== exercise.exerciseId) {
-        if (span) span.replacedLater = true;
-        span = { lift: exercise, sessions: [], replacedPrior: Boolean(span), replacedLater: false };
+        if (span) span.through = livedDate(session.startedAt);
+        span = { lift: exercise, sessions: [], replacedPrior: Boolean(span) || initialLifts.get(session.templateId) !== exercise.exerciseId };
         spans.push(span);
         active.set(session.templateId, span);
       }
@@ -286,8 +291,8 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
   const firstWeekLast = addDays(start, 6);
   const lightRan = isLightWeek(block, end);
   const liftEnd = lightRan ? addDays(start, (block.weeks - 1) * 7 - 1) : end;
-  const spans = await mainLiftSpans(done.filter((session) => !light.has(session.id)));
-  const mainLifts = spans.flatMap(({ lift, sessions: spanSessions, replacedPrior, replacedLater }) => {
+  const spans = await mainLiftSpans(finished.filter((session) => inBlock(session.startedAt) && !light.has(session.id)), start);
+  const mainLifts = spans.flatMap(({ lift, sessions: spanSessions, replacedPrior, through }) => {
     const byId = new Map(spanSessions.map((session) => [session.id, session]));
     const estimates = sets.flatMap((set) => {
       const session = byId.get(set.sessionId);
@@ -297,9 +302,8 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
     }).sort((a, b) => a.day.localeCompare(b.day));
     if (!estimates.length) return [];
     const first = parseDate(livedDate(spanSessions[0]!.startedAt));
-    const last = parseDate(estimates.at(-1)!.day);
     const from = replacedPrior ? first : start;
-    const to = replacedLater ? last : liftEnd;
+    const to = through && through < formatLocalDate(liftEnd) ? parseDate(through) : liftEnd;
     const best = (a: Date, b: Date) => {
       const values = estimates.filter((row) => row.day >= formatLocalDate(a) && row.day <= formatLocalDate(b));
       return values.length ? Math.max(...values.map((row) => row.value)) : null;
@@ -412,7 +416,7 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
     return { kind: "PACE", targetsEventId: saved.saved.updatedAt, previous: s.expected ?? null };
   }
   if (s.kind === "JOINT" || s.kind === "DISLIKE") {
-    const to = s.moves[0];
+    const to = !s.lighter ? s.moves[0] : undefined;
     return acceptBlockSuggestion(to
       ? { ...s, kind: "SWAP", to }
       : { ...s, kind: "DROP", percent: s.percent }, now);
@@ -448,13 +452,26 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
   // DROP: start that lift lighter in this block until he logs it.
   const { block, settings } = await getBlockState();
   if (!block) throw fail("BLOCK_NONE", "There's no block.");
-  return { kind: "BLOCK", eventId: await write({ ...block, pendingDrops: { ...(block.pendingDrops ?? {}), [s.exerciseId]: s.percent } }, settings, "CHANGE") };
+  return { kind: "BLOCK", exerciseId: s.exerciseId, eventId: await write({ ...block, pendingDrops: { ...(block.pendingDrops ?? {}), [s.exerciseId]: s.percent } }, settings, "CHANGE") };
 }
 
 export async function undoBlockSuggestion(undo: AcceptUndo): Promise<void> {
-  if (undo.kind === "ROUTINE") await undoRoutineEdit(undo.eventId);
+  if (undo.kind === "ROUTINE") await undoRoutineExerciseEdit(undo.eventId);
   else if (undo.kind === "WEEK") for (const change of [...undo.changes].reverse()) await undoWeekPlanChange(change);
-  else if (undo.kind === "BLOCK") await undoBlockChange(undo.eventId);
+  else if (undo.kind === "BLOCK") {
+    const { block, settings, history } = await getBlockState();
+    const index = history.findIndex((row) => row.eventId === undo.eventId);
+    const applied = history[index]?.payload.block;
+    const previous = history[index - 1]?.payload.block?.pendingDrops?.[undo.exerciseId];
+    const current = block?.pendingDrops?.[undo.exerciseId];
+    if (!block || !applied || block.startDate !== applied.startDate || current !== applied.pendingDrops?.[undo.exerciseId]) {
+      throw fail("BLOCK_DROP_STALE", "That lighter start has changed since.");
+    }
+    const pendingDrops = { ...block.pendingDrops };
+    if (previous === undefined) delete pendingDrops[undo.exerciseId];
+    else pendingDrops[undo.exerciseId] = previous;
+    await write({ ...block, pendingDrops }, settings, "CHANGE", undo.eventId);
+  }
   else if (undo.kind === "PACE") {
     const current = await getNutritionTargets();
     if (current.updatedAt !== undo.targetsEventId) throw fail("BLOCK_PACE_STALE", "Your targets changed. Edit your pace in Targets.");
@@ -468,6 +485,7 @@ function reviewDraft(review: BlockReviewView) {
   return {
     blockStartDate: review.block.startDate, through: review.through, lines: review.lines,
     closing: review.closing, answers: {}, decisions: [],
+    exerciseNames: Object.fromEntries(review.exercises.map(({ exerciseId, name }) => [exerciseId, name])),
   };
 }
 
@@ -480,7 +498,8 @@ export function saveReviewAnswers(review: BlockReviewView, patch: BlockReviewAns
   return updateBlockReview(reviewDraft(review), review.saved?.eventId, async (current) => {
     await requireCurrentReview(review);
     const answers = current.removed ? {} : current.answers;
-    return { ...current, removed: false, lines: review.lines, closing: review.closing, answers: { ...answers, ...patch } };
+    return { ...current, removed: false, lines: review.lines, closing: review.closing, answers: { ...answers, ...patch },
+      exerciseNames: { ...current.exerciseNames, ...reviewDraft(review).exerciseNames } };
   });
 }
 

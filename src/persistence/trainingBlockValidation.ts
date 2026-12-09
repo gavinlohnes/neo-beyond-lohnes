@@ -39,7 +39,8 @@ export function parseTrainingBlockSetPayload(raw: unknown): TrainingBlockSetPayl
 const dateKey = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id = z.string().min(1);
 const appliedSchema = z.union([
-  z.object({ kind: z.enum(["ROUTINE", "BLOCK"]), eventId: id }),
+  z.object({ kind: z.literal("ROUTINE"), eventId: id }),
+  z.object({ kind: z.literal("BLOCK"), eventId: id, exerciseId: id }),
   z.object({ kind: z.literal("WEEK"), changes: z.array(z.object({ revisionId: id, previousId: id.nullable() })).min(1) }),
   z.object({ kind: z.literal("PACE"), targetsEventId: id, previous: z.number().nullable() }),
 ]);
@@ -47,6 +48,7 @@ export const blockReviewSavedSchema = z.object({
   commandId: id,
   blockStartDate: dateKey,
   through: dateKey,
+  exerciseNames: z.record(id, id),
   answers: z.object({ joint: z.array(id).optional(), dislike: z.array(id).optional() }),
   lines: z.array(z.object({ kind: z.enum(["SESSIONS", "LIFTS", "STALLS", "WEIGHT", "SLEEP", "FOCUS"]), text: id })).max(6),
   closing: id.optional(),

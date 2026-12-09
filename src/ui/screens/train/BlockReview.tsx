@@ -49,22 +49,25 @@ function SuggestionEdit({ suggestion, busy, onSave, onClose }: {
 }) {
   const s = suggestion;
   const moves = s.kind === "SWAP" ? s.moves ?? [s.to] : s.kind === "JOINT" || s.kind === "DISLIKE" ? s.moves : [];
-  const swap = moves.length > 0;
+  const [lighter, setLighter] = useState(false);
+  const swap = moves.length > 0 && !lighter;
   const [value, setValue] = useState(swap ? moves[0]!.exerciseId : s.kind === "PACE" ? String(s.pace)
     : s.kind === "DROP" || s.kind === "JOINT" ? String(s.percent) : s.kind === "FEWER_DAYS" ? s.weekday : "1");
-  const number = Number(value);
+  const [drop, setDrop] = useState(s.kind === "JOINT" ? String(s.percent) : "");
+  const numericValue = lighter ? drop : value;
+  const number = Number(numericValue);
   const min = s.kind === "PACE" ? 0.5 : s.kind === "ADD_SET" ? 1 : 5;
   const max = s.kind === "PACE" ? 1 : s.kind === "ADD_SET" ? 3 : 20;
   const field = s.kind === "PACE" ? "Pace (% per week)" : s.kind === "ADD_SET" ? "Sets to add" : "Lighter by (%)";
-  const valid = swap || s.kind === "FEWER_DAYS" || (value !== "" && number >= min && number <= max && (s.kind !== "ADD_SET" || Number.isInteger(number)));
+  const valid = swap || s.kind === "FEWER_DAYS" || (numericValue !== "" && number >= min && number <= max && (s.kind !== "ADD_SET" || Number.isInteger(number)));
   const edited = (): BlockSuggestion => {
     if (s.kind === "SWAP") {
       const to = moves.find((move) => move.exerciseId === value)!;
       return { ...s, to, text: `Swap to ${to.name}.` };
     }
     if (s.kind === "JOINT" || s.kind === "DISLIKE") {
-      const to = moves.find((move) => move.exerciseId === value);
-      return to ? { ...s, moves: [to], text: `Swap to ${to.name}.` } : { ...s, percent: number, text: `Start ${number}% lighter.` };
+      const to = lighter ? undefined : moves.find((move) => move.exerciseId === value);
+      return to ? { ...s, moves: [to], text: `Swap to ${to.name}.` } : { ...s, lighter: true, percent: number, text: `Start ${number}% lighter.` };
     }
     if (s.kind === "PACE") return { ...s, pace: number, text: `Set your pace to ${number}% a week.` };
     if (s.kind === "FEWER_DAYS") return { ...s, weekday: value, text: `Make ${WEEKDAYS[number]} a rest day.` };
@@ -72,14 +75,19 @@ function SuggestionEdit({ suggestion, busy, onSave, onClose }: {
     return { ...s, percent: number, text: `Start ${number}% lighter.` };
   };
   return <div className="block-cycle__set">
+    {s.kind === "JOINT" && moves.length > 0 && <label className="routine-field">Change
+      <select className="input" value={lighter ? "lighter" : "swap"} disabled={busy} onChange={(event) => setLighter(event.target.value === "lighter")}>
+        <option value="swap">Swap lift</option><option value="lighter">Start lighter</option>
+      </select>
+    </label>}
     {swap || s.kind === "FEWER_DAYS" ? <label className="routine-field">{swap ? "Replacement lift" : "Rest day"}
       <select className="input" value={value} disabled={busy} onChange={(event) => setValue(event.target.value)}>
         {swap ? moves.map((move) => <option key={move.exerciseId} value={move.exerciseId}>{move.name}</option>)
           : WEEKDAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}
       </select>
     </label> : <label className="routine-field">{field}
-      <input className="input" type="number" inputMode="decimal" value={value} min={min} max={max} step={s.kind === "PACE" ? 0.01 : 1}
-        disabled={busy} onChange={(event) => setValue(event.target.value)} />
+      <input className="input" type="number" inputMode="decimal" value={numericValue} min={min} max={max} step={s.kind === "PACE" ? 0.01 : 1}
+        disabled={busy} onChange={(event) => lighter ? setDrop(event.target.value) : setValue(event.target.value)} />
     </label>}
     <div className="routine-list__acts">
       <button className="btn-primary" type="button" disabled={busy || !valid} onClick={() => onSave(edited())}>SAVE</button>
@@ -160,7 +168,10 @@ export function BlockReviewScreen({ onClose, onNext, busy: outerBusy, error: out
   const decisions = review.saved?.payload.decisions ?? [];
   const answer = (patch: BlockReviewAnswers) => void run(() => saveReviewAnswers(review, patch), true);
   const waiting = (review.settings.askJoint && !answers.joint) || (review.settings.askDislike && !answers.dislike);
-  const rows = review.suggestions.filter((s) => !decisions.some((decision) => decision.suggestionId === s.id && decision.applied));
+  const keptIds = new Set(decisions.filter((decision) => decision.decision === "KEPT").map((decision) => decision.suggestionId));
+  const savedIds = new Set(decisions.map((decision) => decision.suggestionId));
+  const newRows = review.suggestions.filter((suggestion) => !savedIds.has(suggestion.id)).slice(0, Math.max(0, 3 - decisions.length));
+  const rows = review.suggestions.filter((suggestion) => keptIds.has(suggestion.id) || newRows.includes(suggestion));
   return <section className="card block-cycle block-review" aria-labelledby={id} data-block-review>
     <h3 id={id} ref={headingRef} tabIndex={-1} className="card-title">Your block review</h3>
     {review.settings.askJoint && <ReviewQuestion label="Any lift bother a joint?" value={answers.joint} exercises={review.exercises} disabled={disabled} onAnswer={(joint) => answer({ joint })} />}
@@ -239,7 +250,7 @@ export function PastBlockReviews({ onClose }: { onClose: () => void }) {
   return <section className="card block-cycle block-review" aria-labelledby={id} data-past-block-reviews>
     <h3 className="card-title" id={id} ref={heading} tabIndex={-1}>{selected ? `${dateLabel(selected.payload.blockStartDate)} – ${dateLabel(selected.payload.through)}` : "Past reviews"}</h3>
     {selected ? <>
-      {(["joint", "dislike"] as const).map((key) => <p key={key}>{key === "joint" ? "Joint concerns" : "Lifts you'd rather skip"}{ " · "}{selected.payload.answers[key]?.join(", ") || "None"}</p>)}
+      {(["joint", "dislike"] as const).map((key) => <p key={key}>{key === "joint" ? "Joint concerns" : "Lifts you'd rather skip"}{ " · "}{selected.payload.answers[key]?.map((exerciseId) => selected.payload.exerciseNames[exerciseId] ?? "Saved lift").join(", ") || "None"}</p>)}
       <ReviewLines lines={selected.payload.lines} closing={selected.payload.closing} />
       {selected.payload.decisions.length > 0 && <ul>{selected.payload.decisions.map((decision) => <li key={decision.suggestionId}>
         {decision.text} {decision.decision === "KEPT" ? "Kept as is." : decision.decision === "EDITED" ? "Edited and saved." : "Accepted."}

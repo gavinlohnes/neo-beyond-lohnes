@@ -25,7 +25,7 @@ export type BlockSuggestion =
   | { id: string; kind: "DROP"; exerciseId: string; percent: number; text: string; why: string }
   | { id: string; kind: "FEWER_DAYS"; weekday: string; text: string; why: string }
   | { id: string; kind: "PACE"; pace: number; expected?: number | undefined; text: string; why: string }
-  | { id: string; kind: "JOINT" | "DISLIKE"; routineId: string; exerciseId: string; moves: SwapChoice[]; percent: number; text: string; why: string }
+  | { id: string; kind: "JOINT" | "DISLIKE"; routineId: string; exerciseId: string; moves: SwapChoice[]; percent: number; lighter?: boolean; text: string; why: string }
   | { id: string; kind: "ADD_SET"; count?: number; routineId: string; exerciseId: string; text: string; why: string };
 
 export interface BlockReview { lines: { kind: "SESSIONS" | "LIFTS" | "STALLS" | "WEIGHT" | "SLEEP" | "FOCUS"; text: string }[]; suggestions: BlockSuggestion[]; closing?: string | undefined }
@@ -73,9 +73,11 @@ export function buildBlockReview(input: BlockReviewInput): BlockReview {
   if (guardrail?.strengthGuardrailOn && input.pace!.finishedWeeks >= 3 && loss !== null && compared.length > 0) {
     const tooFast = loss > pace && falling.length >= (compared.length < 2 ? 1 : input.settings.liftsDownForPace);
     const canGoFaster = !falling.length && loss >= pace / 2 && loss <= pace && pace < 1 && input.pace!.proteinMet && !input.pace!.guardrailFired;
-    const next = tooFast ? Math.min(1, Math.max(guardrail.minimumPacePercent, pace - guardrail.slowByPoints))
-      : canGoFaster ? Math.min(1, pace + guardrail.slowByPoints) : pace;
-    if (next !== pace) suggestions.push({
+    const slower = input.pace!.target === undefined ? 0.75
+      : Math.min(pace, Math.max(0.5, guardrail.minimumPacePercent, pace - guardrail.slowByPoints));
+    const faster = Math.max(0.5, Math.min(1, pace + guardrail.slowByPoints));
+    const next = Number((tooFast ? Math.min(1, slower) : canGoFaster ? faster : pace).toFixed(2));
+    if ((tooFast && next < pace && next >= 0.5) || (canGoFaster && next > pace)) suggestions.push({
       id: "PACE", kind: "PACE", pace: Number(next.toFixed(2)), expected: input.pace!.target,
       text: input.pace!.target === undefined ? `Set your pace to ${rate(next)} a week.` : `${tooFast ? "Slow" : "Raise"} your pace to ${rate(next)} a week.`,
       why: tooFast ? `${falling.map((lift) => lift.name).join(", ")} fell while you lost ${rate(loss)} a week, faster than your ${rate(pace)} pace.`

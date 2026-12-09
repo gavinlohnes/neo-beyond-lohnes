@@ -147,3 +147,26 @@ export function undoRoutineEdit(eventId: string): Promise<RoutineEditResult> {
     return commit(entry.payload.templateId, entry.payload.previous, "UNDO", eventId);
   });
 }
+
+
+/** A block review changes one exercise at a time. Undo its slot without replacing unrelated edits. */
+export function undoRoutineExerciseEdit(eventId: string): Promise<RoutineEditResult> {
+  return writeAtomically(TABLES, async () => {
+    const entries = await getRoutineEditEntries();
+    const entry = entries.find((edit) => edit.eventId === eventId);
+    const stale = () => fail("ROUTINE_UNDO_STALE", "That exercise has changed since. Edit it directly instead.");
+    if (!entry || entries.some((edit) => edit.payload.undoesEventId === eventId)) throw stale();
+    const { templateId, exercises, previous } = entry.payload;
+    if (exercises.length !== previous.exercises.length) throw stale();
+    const changes = exercises.flatMap((exercise, index) => JSON.stringify(exercise) === JSON.stringify(previous.exercises[index])
+      ? [] : [{ before: previous.exercises[index]!, after: exercise }]);
+    if (changes.length !== 1) throw stale();
+    const { before, after } = changes[0]!;
+    const { version } = await currentVersion(templateId);
+    const index = version.exercises.findIndex((exercise) => exercise.exerciseId === after.exerciseId);
+    if (JSON.stringify(version.exercises[index]) !== JSON.stringify(after)) throw stale();
+    if (before.exerciseId !== after.exerciseId && version.exercises.some((exercise) => exercise.exerciseId === before.exerciseId)) throw stale();
+    const restored = version.exercises.map((exercise, i) => i === index ? before : exercise);
+    return commit(templateId, { ...version, exercises: restored }, "UNDO", eventId);
+  });
+}

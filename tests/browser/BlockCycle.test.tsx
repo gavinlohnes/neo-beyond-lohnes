@@ -121,4 +121,31 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     await screen.getByRole("button", { name: /Dec 7 .* Jan 3.*1 kept/ }).click();
     await expect.element(screen.getByRole("textbox", { name: "For next block" })).toHaveValue("Keep the same focus.");
   });
+
+  it("can edit a joint swap into a lighter start and undo it", { timeout: 30_000 }, async () => {
+    const { startBlock } = await import("../../src/application/trainingBlock");
+    await startBlock({ weeks: 4 });
+    vi.setSystemTime(at(11, 8));
+    const day = await startDay();
+    const session = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
+    await logSet(day.id, session.id, "machine-chest-press", 1, 100, 10);
+    await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    vi.setSystemTime(at(0, 3, 2027));
+    const screen = await render(<TrainProgress active />);
+    await screen.getByRole("button", { name: "REVIEW THE BLOCK" }).click();
+    await screen.getByRole("group", { name: "Any lift bother a joint?" }).getByRole("button", { name: "PICK LIFTS" }).click();
+    await screen.getByRole("checkbox", { name: "Machine Chest Press" }).click();
+    await screen.getByRole("button", { name: "SKIP QUESTIONS" }).click();
+    await screen.getByRole("button", { name: /^Edit: Swap Machine Chest Press/ }).click();
+    await screen.getByRole("combobox", { name: "Change" }).selectOptions("lighter");
+    await screen.getByRole("spinbutton", { name: "Lighter by (%)" }).fill("7");
+    await screen.getByRole("button", { name: "SAVE", exact: true }).click();
+    await expect.poll(async () => (await getBlockState()).block?.pendingDrops?.["machine-chest-press"]).toBe(7);
+    await screen.getByRole("button", { name: "Undo: Start 7% lighter." }).click();
+    await expect.poll(async () => (await getBlockState()).block?.pendingDrops?.["machine-chest-press"]).toBeUndefined();
+    await screen.getByRole("button", { name: "START NEXT BLOCK" }).click();
+    await screen.getByRole("button", { name: "PAST REVIEWS" }).click();
+    await screen.getByRole("button", { name: /Dec 7 .* Jan 3/ }).click();
+    await expect.element(screen.getByText("Joint concerns · Machine Chest Press")).toBeVisible();
+  });
 });

@@ -119,7 +119,8 @@ export interface BlockReviewAnswers {
 }
 
 export type BlockReviewApplied =
-  | { kind: "ROUTINE" | "BLOCK"; eventId: string }
+  | { kind: "ROUTINE"; eventId: string }
+  | { kind: "BLOCK"; eventId: string; exerciseId: string }
   | { kind: "WEEK"; changes: { revisionId: string; previousId: string | null }[] }
   | { kind: "PACE"; targetsEventId: string; previous: number | null };
 
@@ -128,6 +129,7 @@ export interface BlockReviewSavedPayload {
   blockStartDate: string;
   through: string;
   answers: BlockReviewAnswers;
+  exerciseNames: Record<string, string>;
   lines: { kind: "SESSIONS" | "LIFTS" | "STALLS" | "WEIGHT" | "SLEEP" | "FOCUS"; text: string }[];
   closing?: string | undefined;
   decisions: {
