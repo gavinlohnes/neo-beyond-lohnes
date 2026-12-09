@@ -238,7 +238,7 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
     case "BLOCK_REVIEW_SAVED":
       return p.removed ? "Block review removed." : p.undoesEventId ? "Block review updated with Undo." : "Block review saved.";
     case "TRAINING_BLOCK_SET":
-      return ({ START: "Block started.", NEXT: "Next block started.", CHANGE: "Block changed.", END: "Block ended early.", NORMAL_WEEK: "Full sets this light week.", SETTINGS: "Block settings saved.", UNDO: "Block change undone." } as Record<string, string>)[String(p.reason)] ?? "Block changed.";
+      return ({ START: "Block started.", NEXT: "Next block started.", CHANGE: "Block changed.", END: "Block ended early.", NORMAL_WEEK: "Full sets this light week.", SETTINGS: "Block settings saved.", UNDO: "Block change undone.", ROUGH_WEEK: "Block end moved for a rough week." } as Record<string, string>)[String(p.reason)] ?? "Block changed.";
     // GRAYSON-HOME-STRETCH-001: the routines themselves are in TRAIN · STRETCH.
     case "STRETCH_ROUTINES_SET":
       return "Stretch routines saved.";

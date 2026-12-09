@@ -47,6 +47,8 @@ import {
   type TrainingBlockSetPayload,
 } from "../domain/workout/trainingBlock";
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
+import { listRoughWeeks, roughWeekDates, roughWeekSessionIds } from "./roughWeekQueries";
+import { lastCoveredDay, roughDaysBetween, ROUGH_KEEP_LABEL, type RoughWeek } from "../domain/workout/roughWeek";
 
 /**
  * GRAYSON-BLOCK-CYCLE-001 (Gavin, 2026-11-25). A block he starts, its lighter last week, and the block review. Every
@@ -105,6 +107,29 @@ export async function setNormalThisWeek(now = new Date()): Promise<string> {
   const week = block ? blockWeekOf(block, mostRecentBoundaryAtOrBefore(now)) : null;
   if (!block || week === null) throw fail("BLOCK_NONE", "There's no block this week.");
   return write({ ...block, normalWeeks: [...new Set([...(block.normalWeeks ?? []), week])] }, settings, "NORMAL_WEEK");
+}
+
+/**
+ * GRAYSON-COMEBACK-001 Part B (L12): PUSH THE BLOCK END BACK. The running block's pushed days follow his rough weeks
+ * that ask for it (the days each covers inside the block), so a change, END IT NOW, a removal or an UNDO keeps the
+ * block's end and review date in step. Null when nothing changes.
+ */
+export async function syncBlockPushes(): Promise<string | null> {
+  const { block, settings } = await getBlockState();
+  if (!block || block.endedOn) return null;
+  const pushing = (await listRoughWeeks()).map(({ roughWeek }) => roughWeek).filter((rw) => rw.pushBlockEnd)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const pushed: { from: string; to: string }[] = [];
+  for (const rw of pushing) {
+    const last = lastCoveredDay(rw);
+    const from = rw.startDate < block.startDate ? block.startDate : rw.startDate;
+    if (!last || last < from || from > formatLocalDate(blockLastDay({ ...block, pushed }))) continue;
+    pushed.push({ from, to: last });
+  }
+  if (JSON.stringify(pushed) === JSON.stringify(block.pushed ?? [])) return null;
+  const next: TrainingBlock = { ...block };
+  if (pushed.length) next.pushed = pushed; else delete next.pushed;
+  return write(next, settings, "ROUGH_WEEK");
 }
 
 export async function saveBlockSettings(settings: BlockSettings): Promise<string> {
@@ -303,6 +328,9 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
     getNutritionTargets(), getEffectiveProteinTargetG(), getDaySummaries(), getPartialDayIds(), getAnsweredDayIds(),
     getSavedBlockReview(block.startDate), getRoutineExerciseChoices({ open: true }),
   ]);
+  // GRAYSON-COMEBACK-001 Part B (L12): a rough week's days are a plan, not a shortfall: they aren't planned sessions,
+  // and its sessions don't count toward lifts or stalls.
+  const [roughOn, rough, roughList] = await Promise.all([roughWeekDates(), roughWeekSessionIds(sessions), listRoughWeeks()]);
   const sets = rawSets.filter((s) => !undone.has(s.id) && isWorkingSet(s) && !s.substitutedName);
   const finished = sessions.filter((s) => (s.status === "COMPLETED" || s.status === "PARTIAL") && s.sessionType !== "RECOVERY");
   const worked = new Set(sets.map((s) => s.sessionId));
@@ -317,7 +345,7 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
     const saved = isOperatorSavedSchedule(schedule);
     for (let day = start; day.getTime() <= end.getTime(); day = addDays(day, 1)) {
       const value = resolveWeekPlanDay(programme.programme, day, saved ? scheduleWeekIndex(day, schedule) : 0).value;
-      if (value === WEEK_PLAN_REST) continue;
+      if (value === WEEK_PLAN_REST || roughOn(formatLocalDate(day))) continue;
       planned++;
       if (!doneDates.has(formatLocalDate(day))) skippedByWeekday[String(day.getDay())] = (skippedByWeekday[String(day.getDay())] ?? 0) + 1;
     }
@@ -332,8 +360,11 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
   const inWindow = (iso: string, from: Date, to: Date) => { const d = livedDate(iso); return d >= formatLocalDate(from) && d <= formatLocalDate(to); };
   const firstWeekLast = addDays(start, 6);
   const lightRan = isLightWeek(block, end);
-  const liftEnd = lightRan ? addDays(start, (block.weeks - 1) * 7 - 1) : end;
-  const spans = await mainLiftSpans(finished.filter((session) => inBlock(session.startedAt) && !light.has(session.id)), start);
+  // The day before the light week (later by any days a rough week pushed the block), else up to today.
+  let liftEnd = lightRan ? addDays(parseDate(formatLocalDate(blockLastDay(block))), -7) : end;
+  // Full weeks only (L12): a comparison never ends inside a rough week.
+  for (let covering = roughOn(formatLocalDate(liftEnd)); covering; covering = roughOn(formatLocalDate(liftEnd))) liftEnd = addDays(parseDate(covering.startDate), -1);
+  const spans = await mainLiftSpans(finished.filter((session) => inBlock(session.startedAt) && !light.has(session.id) && !rough.has(session.id)), start);
   const mainLifts = spans.flatMap(({ lift, sessions: spanSessions, replacedPrior, through }) => {
     const byId = new Map(spanSessions.map((session) => [session.id, session]));
     const estimates = sets.flatMap((set) => {
@@ -357,7 +388,7 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
   });
 
   // Stalls: deloadStall on every exercise of those routines (light-week sessions left out).
-  const histories = buildExerciseHistories(finished.filter((s) => !light.has(s.id)).map((s) => ({ sessionId: s.id, startedAt: s.startedAt })), sets);
+  const histories = buildExerciseHistories(finished.filter((s) => !light.has(s.id) && !rough.has(s.id)).map((s) => ({ sessionId: s.id, startedAt: s.startedAt })), sets);
   const stalls: Parameters<typeof buildBlockReview>[0]["stalls"][number][] = [];
   for (const r of routines) for (const ex of r.exercises) {
     const history = histories.get(ex.exerciseId);
@@ -451,7 +482,25 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
       break;
     }
   }
+  const roughLine = roughWeeksLine(roughList.map(({ roughWeek }) => roughWeek), block.startDate, formatLocalDate(end));
+  if (roughLine) review = { ...review, lines: [...review.lines, { kind: "ROUGH", text: roughLine }] };
   return { ...review, block, through: formatLocalDate(end), exercises, settings, saved };
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const short = (date: string) => { const d = parseDate(date); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+const REASON_WORDS: Record<RoughWeek["reason"], string> = { SICK: "sick", SORE: "sore or hurt", SLAMMED: "slammed", AWAY: "away", ROUGH: "rough" };
+
+/** The review's rough-week line (L12): "Rough week: Dec 15–19 (sick, REST)." Null when none fell in the block. */
+export function roughWeeksLine(list: readonly RoughWeek[], from: string, through: string): string | null {
+  const rows = list.flatMap((rw) => {
+    const last = lastCoveredDay(rw);
+    if (!last || last < from || rw.startDate > through) return [];
+    const a = rw.startDate < from ? from : rw.startDate, b = last > through ? through : last;
+    const span = roughDaysBetween(a, b) === 0 ? short(a) : `${short(a)}–${parseDate(a).getMonth() === parseDate(b).getMonth() ? parseDate(b).getDate() : short(b)}`;
+    return [{ a, text: `${span} (${REASON_WORDS[rw.reason]}, ${ROUGH_KEEP_LABEL[rw.keep]})` }];
+  }).sort((x, y) => x.a.localeCompare(y.a));
+  return rows.length ? `${rows.length > 1 ? "Rough weeks" : "Rough week"}: ${rows.map((r) => r.text).join("; ")}.` : null;
 }
 
 // ---- ACCEPT ------------------------------------------------------------------------------------------------------

@@ -1,3 +1,4 @@
+import { offerRoughWeekDraft } from "../roughWeekQueries";
 import { resolveDeltaDate } from "../../domain/deltaDates";
 import { readDeltaDateContext } from "./deltaDateContext";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -633,6 +634,27 @@ export const REGISTRY: Registry = {
     parse: () => ({ kind: "open_training" }),
     describe: () => "Open TRAIN for today's workout",
     confirm: async () => ({ open: "TRAIN" }),
+    label: "OPEN",
+  },
+  rough_week: {
+    autonomy: "confirm",
+    tool: {
+      description: "Only when he says he's sick, sore or hurt, slammed with work, away, or having a rough week: offer TRAIN's ROUGH WEEK sheet already filled in. It opens the sheet; nothing is saved until he taps SAVE there. Never offer it unprompted, and never advise on training while sick.",
+      input_schema: obj(["reason"], {
+        reason: { type: "string", enum: ["SICK", "SORE", "SLAMMED", "AWAY", "ROUGH"], description: "his reason, from his words" },
+        days: { type: "integer", minimum: 1, maximum: 14, description: "only if he said how long" },
+        areas: { type: "array", items: { type: "string", enum: ["Chest", "Back", "Shoulders", "Arms", "Core", "Legs", "Glutes"] }, description: "SORE only: the area he named" },
+      }),
+    },
+    parse: (i) => {
+      const reason = (["SICK", "SORE", "SLAMMED", "AWAY", "ROUGH"] as const).find((r) => r === i.reason);
+      const days = num(i.days);
+      const areas = Array.isArray(i.areas) ? i.areas.filter((a): a is string => typeof a === "string" && ["Chest", "Back", "Shoulders", "Arms", "Core", "Legs", "Glutes"].includes(a)) : [];
+      return reason ? { kind: "rough_week", reason, ...(days && Number.isInteger(days) && days <= 14 ? { days } : {}), ...(reason === "SORE" && areas.length ? { areas } : {}) } : null;
+    },
+    describe: (p) => `Plan a rough week in TRAIN (${({ SICK: "sick", SORE: "sore or hurt", SLAMMED: "slammed", AWAY: "away", ROUGH: "just rough" } as const)[p.reason]})`,
+    note: () => "Opens the sheet filled in. Nothing is saved until you tap SAVE.",
+    confirm: async (p) => { offerRoughWeekDraft({ reason: p.reason, days: p.days, areas: p.areas }); return { open: "TRAIN" }; },
     label: "OPEN",
   },
   person_date: {

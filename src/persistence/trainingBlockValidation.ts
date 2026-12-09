@@ -11,6 +11,8 @@ const blockSchema = z.object({
   endedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   weightDrops: z.record(z.string().min(1), z.number().min(1).max(50)).optional(),
   pendingDrops: z.record(z.string().min(1), z.number().min(1).max(50)).optional(),
+  // GRAYSON-COMEBACK-001 Part B (L12): rough weeks that pushed the block end back.
+  pushed: z.array(z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).max(20).optional(),
 });
 const settingsSchema = z.object({
   noiseBandPercent: z.number().min(1).max(5).default(DEFAULT_BLOCK_SETTINGS.noiseBandPercent),
@@ -27,7 +29,7 @@ export const trainingBlockSetPayloadSchema = z.object({
   commandId: z.string().min(1),
   block: blockSchema.nullable(),
   settings: settingsSchema,
-  reason: z.enum(["START", "CHANGE", "END", "NORMAL_WEEK", "SETTINGS", "UNDO", "NEXT"]),
+  reason: z.enum(["START", "CHANGE", "END", "NORMAL_WEEK", "SETTINGS", "UNDO", "NEXT", "ROUGH_WEEK"]),
   undoesEventId: z.string().min(1).optional(),
 });
 
@@ -50,7 +52,7 @@ export const blockReviewSavedSchema = z.object({
   through: dateKey,
   exerciseNames: z.record(id, id),
   answers: z.object({ joint: z.array(id).optional(), dislike: z.array(id).optional() }),
-  lines: z.array(z.object({ kind: z.enum(["SESSIONS", "LIFTS", "STALLS", "WEIGHT", "SLEEP", "FOCUS"]), text: id })).max(6),
+  lines: z.array(z.object({ kind: z.enum(["SESSIONS", "LIFTS", "STALLS", "WEIGHT", "SLEEP", "FOCUS", "ROUGH"]), text: id })).max(7),
   closing: id.optional(),
   decisions: z.array(z.object({
     suggestionId: id,

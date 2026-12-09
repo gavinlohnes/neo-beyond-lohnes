@@ -1,3 +1,4 @@
+import { roughWeekSessionIds } from "./roughWeekQueries";
 import type { NutritionTargets, WorkoutSession } from "../domain/common/types";
 import type { ExercisePrescription, PerformedSet } from "../domain/workout/types";
 import { lightWeekSessionIds } from "./trainingBlockState";
@@ -35,7 +36,9 @@ export async function getStrengthGuardrail(now: Date, history: readonly WeighIn[
   if (!start || !end || Date.parse(end.recordedAt) <= from || from - Date.parse(start.recordedAt) > 7 * 86_400_000) return null;
   if (start.trendLbs - end.trendLbs <= start.trendLbs * (targets.weightChangeTargetPercentPerWeek ?? 1) / 100) return null;
   const previousSessions = sessions.filter((row) => Date.parse(row.endedAt ?? row.startedAt) < to);
-  const finished = previousSessions.filter((row) => row.status === "COMPLETED" || row.status === "PARTIAL");
+  // GRAYSON-COMEBACK-001 Part B (L12): a lift dipping inside a rough week he planned isn't a cut signal.
+  const rough = await roughWeekSessionIds(previousSessions);
+  const finished = previousSessions.filter((row) => (row.status === "COMPLETED" || row.status === "PARTIAL") && !rough.has(row.id));
   const [prescriptions, light] = await Promise.all([
     getMainLiftPrescriptions(finished.filter((row) => row.sessionType === "STANDARD" && !row.programmeContext?.form).map((row) => row.templateId).filter(Boolean)),
     lightWeekSessionIds(),

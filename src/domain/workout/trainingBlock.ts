@@ -24,6 +24,11 @@ export interface TrainingBlock {
   weightDrops?: Record<string, number>;
   /** Accepted in this block's review: handed to the next block by NEXT BLOCK, once (never carried further). */
   pendingDrops?: Record<string, number>;
+  /**
+   * GRAYSON-COMEBACK-001 Part B (L12): rough weeks he chose to PUSH THE BLOCK END BACK for (lived dates, inclusive).
+   * Those days don't count as block days, so the weeks after them, the light week, the end and the review move later.
+   */
+  pushed?: { from: string; to: string }[];
 }
 
 export interface BlockSettings {
@@ -61,7 +66,7 @@ export interface TrainingBlockSetPayload {
   commandId: string;
   block: TrainingBlock | null;
   settings: BlockSettings;
-  reason: "START" | "CHANGE" | "END" | "NORMAL_WEEK" | "SETTINGS" | "UNDO" | "NEXT";
+  reason: "START" | "CHANGE" | "END" | "NORMAL_WEEK" | "SETTINGS" | "UNDO" | "NEXT" | "ROUGH_WEEK";
   undoesEventId?: string | undefined;
 }
 
@@ -69,19 +74,33 @@ const DAY_MS = 86_400_000;
 const parseDate = (date: string) => { const [y, m, d] = date.split("-").map(Number); return new Date(y!, m! - 1, d!); };
 const dayNumber = (date: Date) => Math.round(new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() / DAY_MS);
 
+/** Pushed (rough week) days before a date; a date inside a pushed range counts only the days before it. */
+function pushedDaysBefore(block: TrainingBlock, date: Date): number {
+  const day = dayNumber(date);
+  return (block.pushed ?? []).reduce((sum, { from, to }) => {
+    const a = dayNumber(parseDate(from)), b = dayNumber(parseDate(to));
+    return sum + Math.max(0, Math.min(b, day - 1) - a + 1);
+  }, 0);
+}
+
+/** Every pushed day (L12's PUSH THE BLOCK END BACK). */
+export function blockPushedDays(block: TrainingBlock): number {
+  return (block.pushed ?? []).reduce((sum, { from, to }) => sum + Math.max(0, dayNumber(parseDate(to)) - dayNumber(parseDate(from)) + 1), 0);
+}
+
 /** The block week (1-based) a date falls in, or null before it starts, after it ends, or after he ended it. */
 export function blockWeekOf(block: TrainingBlock, date: Date): number | null {
   if (block.endedOn && dayNumber(date) > dayNumber(parseDate(block.endedOn))) return null;
   const days = dayNumber(date) - dayNumber(parseDate(block.startDate));
   if (days < 0) return null;
-  const week = Math.floor(days / 7) + 1;
+  const week = Math.floor((days - pushedDaysBefore(block, date)) / 7) + 1;
   return week > block.weeks ? null : week;
 }
 
-/** The block's last day (the Sunday of its last week). */
+/** The block's last day (the Sunday of its last week, later by any days a rough week pushed it). */
 export function blockLastDay(block: TrainingBlock): Date {
   const start = parseDate(block.startDate);
-  return new Date(start.getFullYear(), start.getMonth(), start.getDate() + block.weeks * 7 - 1);
+  return new Date(start.getFullYear(), start.getMonth(), start.getDate() + block.weeks * 7 - 1 + blockPushedDays(block));
 }
 
 export function isLightWeek(block: TrainingBlock, date: Date): boolean {
@@ -130,7 +149,7 @@ export interface BlockReviewSavedPayload {
   through: string;
   answers: BlockReviewAnswers;
   exerciseNames: Record<string, string>;
-  lines: { kind: "SESSIONS" | "LIFTS" | "STALLS" | "WEIGHT" | "SLEEP" | "FOCUS"; text: string }[];
+  lines: { kind: "SESSIONS" | "LIFTS" | "STALLS" | "WEIGHT" | "SLEEP" | "FOCUS" | "ROUGH"; text: string }[];
   closing?: string | undefined;
   decisions: {
     suggestionId: string;

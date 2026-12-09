@@ -32,7 +32,7 @@ export interface TodayViewUi {
   hydrationOperationOpen: boolean;
   measured: MeasuredSnapshot | null;
   modePin: { dayId: string; phase: ShiftClockPhase | null } | null;
-  nextWorkout: { label: string; minutes: Partial<Record<"STANDARD" | "REDUCED", number>> } | null;
+  nextWorkout: { label: string; minutes: Partial<Record<"STANDARD" | "REDUCED", number>>; rough?: { rest: boolean; short: boolean } | undefined } | null;
   paceHistories: PaceHistories | null;
   workContextOpen: boolean;
   workoutQuestion: { open: boolean };
@@ -293,9 +293,12 @@ export function deriveTodayView(snapshot: TodaySnapshot, ui: TodayViewUi, now: D
   const capacityVariant = suggestSessionVariant(capacityResult ? capacityResult.capacity : null, traceShortSleepStreak(recommendation?.trace)).variant;
   // GRAYSON-LIGHTER-NIGHT-001: on a lighter last night he took the SHORT form, so TODAY's workout rows say SHORT too
   // (a RESET or RECOVERY suggestion still comes first).
-  const suggestedVariant = capacityVariant === "STANDARD" && day && getLighterLift(day.id)?.form === "REDUCED" ? "REDUCED" : capacityVariant;
+  // GRAYSON-COMEBACK-001 Part B (L12): a rough week's SHORT form says SHORT too, and its rest says so.
+  const suggestedVariant = capacityVariant === "STANDARD" && (nextWorkout?.rough?.short || (day && getLighterLift(day.id)?.form === "REDUCED")) ? "REDUCED" : capacityVariant;
   const workoutLine = nextWorkout
-    ? suggestedVariant === "RESET"
+    ? nextWorkout.rough?.rest
+      ? "Rough week: rest today"
+      : suggestedVariant === "RESET"
       ? `${nextWorkout.label} · RESET suggested first`
       : describePlannedWorkout(nextWorkout.label, suggestedVariant, nextWorkout.minutes[suggestedVariant])
     : null;

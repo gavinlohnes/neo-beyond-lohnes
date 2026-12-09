@@ -28,7 +28,7 @@ export type BlockSuggestion =
   | { id: string; kind: "JOINT" | "DISLIKE"; routineId: string; exerciseId: string; moves: SwapChoice[]; percent: number; liftName: string; lighter?: boolean; text: string; why: string }
   | { id: string; kind: "ADD_SET"; count?: number; maxCount?: number; routineId: string; exerciseId: string; text: string; why: string };
 
-export interface BlockReview { lines: { kind: "SESSIONS" | "LIFTS" | "STALLS" | "WEIGHT" | "SLEEP" | "FOCUS"; text: string }[]; suggestions: BlockSuggestion[]; closing?: string | undefined }
+export interface BlockReview { lines: { kind: "SESSIONS" | "LIFTS" | "STALLS" | "WEIGHT" | "SLEEP" | "FOCUS" | "ROUGH"; text: string }[]; suggestions: BlockSuggestion[]; closing?: string | undefined }
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const lb = (n: number) => `${Math.round(n * 10) / 10} lb`;
