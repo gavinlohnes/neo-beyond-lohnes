@@ -95,6 +95,22 @@ export async function addCheck(input: HabitInput): Promise<{ habit: Habit; undo:
   return { habit: habit!, undo };
 }
 
+/**
+ * UNDO of ADD A CHECK: the list as it was and the new habit gone, as if never added. If he answered it since, the habit
+ * is put away instead (its answers stay). False when the list changed again since.
+ */
+export async function undoAddCheck(added: { habit: Habit; undo: ChecksUndo }): Promise<boolean> {
+  return writeAtomically(["schedulePatterns", "habits"], async () => {
+    if (!(await undoChecksChange(added.undo))) return false;
+    const answered = await db.events.where("type").equals("HABIT_SET").filter((e) => (e.payload as { habitId?: unknown }).habitId === added.habit.id).count();
+    const habit = await db.habits.get(added.habit.id);
+    if (!habit) return true;
+    if (answered) await db.habits.put({ ...habit, status: "ARCHIVED", updatedAt: laterStamp(habit.updatedAt) });
+    else await db.habits.delete(added.habit.id);
+    return true;
+  });
+}
+
 /** Show an existing habit, the quit tracker or the Eating Window on the list. */
 export function showCheck(key: CheckKey): Promise<ChecksUndo> {
   return changeSettings((s) => ({ ...s, checks: s.checks.includes(key) ? s.checks : [...s.checks, key] }));
@@ -105,11 +121,19 @@ export function hideCheck(key: CheckKey): Promise<ChecksUndo> {
   return changeSettings((s) => ({ ...s, checks: s.checks.filter((k) => k !== key) }));
 }
 
-/** Move a check up (-1) or down (+1). */
-export function moveCheck(key: CheckKey, by: -1 | 1): Promise<ChecksUndo> {
+/**
+ * Move a check up (-1) or down (+1) past the next check he can see. A put-away habit, or the Eating Window while it is
+ * off, keeps its place on the stored list but is skipped, so every move changes what he sees.
+ */
+export async function moveCheck(key: CheckKey, by: -1 | 1): Promise<ChecksUndo> {
+  const [habits, quit, eating] = await Promise.all([getActiveHabits(), getQuitHabit(), getEatingWindowSettings()]);
+  const active = new Set(habits.map((h) => h.id));
+  const visible = (k: CheckKey) => k === QUIT_CHECK ? !!quit : k === EATING_CHECK ? !!eating?.enabled : active.has(habitIdOf(k) ?? "");
   return changeSettings((s) => {
-    const i = s.checks.indexOf(key), j = i + by;
-    if (i < 0 || j < 0 || j >= s.checks.length) return s;
+    const i = s.checks.indexOf(key);
+    let j = i + by;
+    while (j >= 0 && j < s.checks.length && !visible(s.checks[j]!)) j += by;
+    if (i < 0 || j < 0 || j >= s.checks.length) throw new Error(`${by < 0 ? "Already at the top" : "Already at the bottom"}.`);
     const checks = [...s.checks];
     [checks[i], checks[j]] = [checks[j]!, checks[i]!];
     return { ...s, checks };
@@ -171,14 +195,13 @@ export async function answerCheck(habitId: string, answer: HabitAnswer, dayId: s
   return await setHabitAnswer(habitId, answer, dayId) ? { habitId, dayId, prior, next: answer } : null;
 }
 
-/** UNDO of answers: each goes back only while it is still what was set. */
+/** UNDO of answers, all or nothing: if any answer changed since, nothing is undone. */
 export async function undoAnswers(undos: readonly AnswerUndo[]): Promise<boolean> {
-  let all = true;
-  for (const u of [...undos].reverse()) {
-    if (await getHabitAnswer(u.habitId, u.dayId) !== u.next) { all = false; continue; }
-    await setHabitAnswer(u.habitId, u.prior, u.dayId);
-  }
-  return all;
+  return writeAtomically(["habits", "beyondDays"], async () => {
+    for (const u of undos) if (await getHabitAnswer(u.habitId, u.dayId) !== u.next) return false;
+    for (const u of [...undos].reverse()) await setHabitAnswer(u.habitId, u.prior, u.dayId);
+    return true;
+  });
 }
 
 /** CONFIRM ALL: saves Done for each check lit from records and still unanswered on that day. */
