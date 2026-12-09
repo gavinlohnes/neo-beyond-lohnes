@@ -183,7 +183,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
         {entry.kind === "MEAL" && entrySourceLabel(entry.source) && <p className="meta" data-meal-source>{entrySourceLabel(entry.source)}</p>}
         <p className="meta">Logged at {timeUnavailable ? new Date(entry.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : <LogTimeEditor dayId={entry.beyondDayId} dayStartedAt={entry.dayStartedAt} rootEventId={entry.rootEventId} at={entry.at} label={entry.name}
           {...(pastDay ? { retime: retimePast, dayCreatedAt: target.dayCreatedAt, primarySave: true } : {})}
-          disabled={(pastDay || !!onBusyChange) && (busy || mode === "AMOUNT")}
+          disabled={(pastDay || !!onBusyChange) && (busy || mode === "AMOUNT" || mode === "NAME")}
           onBusyChange={onBusyChange ? (next) => { onBusyChange(next); setTimeBusy(next); } : undefined}
           onSaved={() => !pastDay ? changed("Time changed. The original stays in HISTORY.") : undefined} />}
           {timeUnavailable && <span> · This time is outside its recorded day, so it can't be changed with Undo.</span>}</p>

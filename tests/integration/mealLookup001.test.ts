@@ -12,6 +12,8 @@ import { parseTool, resolveProposal, confirmKind, labelKind, noteKind } from "..
 import { resolveFix, confirmFix } from "../../src/application/alfred/fixEntries";
 import { describeSourceLine, entrySourceLabel } from "../../src/application/mealSourceCopy";
 import { getRecordsExport, toCsv } from "../../src/application/recordsExport";
+import { voidMealLog } from "../../src/application/nutritionCommands";
+import { undoLogVoid } from "../../src/application/logVoidCommands";
 import { getFoodDiary } from "../../src/application/foodDiaryQueries";
 import type { AlfredProposal, MealLine } from "../../src/application/alfred/alfredActions";
 import type { MealLogCorrectedPayload, MealLoggedPayload } from "../../src/domain/common/types";
@@ -258,5 +260,46 @@ describe('"the usual" (default 8)', () => {
     vi.setSystemTime(at(10, 8));
     const found = await lookupFood("my usual breakfast", { online: false });
     expect(found.matches[0]).toMatchObject({ source: "saved", name: "Oats", usual: true });
+  });
+});
+
+describe("#828 review follow-ups", () => {
+  it("a meal he typed into the free helper (no Delta, no lookup) is never called Delta's estimate", async () => {
+    const day = await startDay();
+    // The free helper's typed-numbers card carries no source.
+    await confirmKind({ kind: "log_meal", name: "burrito", calories: 500, protein_g: 30 } as Meal);
+    const [entry] = await getMealEntries(day.id);
+    expect(entry).toMatchObject({ name: "burrito", effectiveCalories: 500 });
+    expect(entry!.source).toBeUndefined();
+    const logged = (await db.events.where("type").equals("MEAL_LOGGED").toArray()).map((e) => e.payload as MealLoggedPayload);
+    expect(logged[0]!.source).toBeUndefined();
+    expect(entrySourceLabel(entry!.source) ?? "").not.toMatch(/estimate/i);
+  });
+
+  it("\"the usual\" counts a meal again once its removal is put back", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const at = (d: number, h: number) => new Date(2026, 10, d, h, 0);
+    vi.setSystemTime(at(1, 8));
+    const day = await startDay();
+    const oats = await createSavedMeal({ name: "Oats", calories: 400, proteinG: 25, carbsG: 60, fatG: 8 });
+    const eggs = await createSavedMeal({ name: "Eggs", calories: 450, proteinG: 28, carbsG: 30, fatG: 22 });
+    vi.setSystemTime(at(2, 8)); const first = await logMeal(day.id, oats.id);
+    vi.setSystemTime(at(3, 8)); await logMeal(day.id, oats.id);
+    vi.setSystemTime(at(4, 8)); await logMeal(day.id, eggs.id);
+    expect((await usualSavedMeal(at(10, 8), 30))?.name).toBe("Oats"); // 2 to 1
+    await voidMealLog(day.id, first.eventId);
+    expect((await usualSavedMeal(at(10, 8), 30))?.name).toBe("Eggs"); // 1 to 1: the most recent wins
+    const removal = (await db.events.where("type").equals("MEAL_LOG_VOIDED").toArray())[0]!;
+    await undoLogVoid(day.id, removal.id);
+    expect((await usualSavedMeal(at(10, 8), 30))?.name).toBe("Oats"); // put back: 2 to 1 again
+  });
+
+  it("a failed or empty lookup isn't kept for the session: the next ask tries again", async () => {
+    const failing = databases([], [], true);
+    const first = await lookupFood("protein oats", { fetchImpl: failing.impl, online: true });
+    expect(first.matches.filter((m) => m.source !== "saved")).toEqual([]);
+    const working = databases([EGG]);
+    await lookupFood("protein oats", { fetchImpl: working.impl, online: true });
+    expect(working.calls.usda).toBe(1);
   });
 });

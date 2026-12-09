@@ -1,6 +1,7 @@
 import type { MealSource, SavedMeal } from "../domain/common/types";
 import type { DomainEvent, MealLoggedPayload } from "../domain/common/types";
 import { db } from "../persistence/db";
+import { activeVoidedIds } from "../domain/logVoids";
 import { readFoodLookupSettings, type FoodLookupSettings } from "../persistence/foodLookupPreference";
 import { getSavedMeals } from "./nutritionQueries";
 import { searchFoods, type FoodSearchResult } from "./foodLookupQueries";
@@ -97,7 +98,8 @@ export const asksForUsual = (query: string) => /\busual\b/i.test(query);
 export async function usualSavedMeal(now: Date, days: number): Promise<SavedMeal | null> {
   const since = now.getTime() - days * 86_400_000;
   const events = (await db.events.where("type").equals("MEAL_LOGGED").toArray()) as DomainEvent<MealLoggedPayload>[];
-  const voided = new Set((await db.events.where("type").equals("MEAL_LOG_VOIDED").toArray()).map((e) => (e.payload as { mealEventId?: string }).mealEventId));
+  // A removal that was put back (LOG_VOID_UNDONE) counts the meal again (#828 review).
+  const voided = activeVoidedIds(await db.events.where("type").anyOf(["MEAL_LOG_VOIDED", "LOG_VOID_UNDONE"]).toArray(), "MEAL_LOG_VOIDED");
   const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
   const nowMinutes = minutesOf(now);
   const tally = new Map<string, { count: number; last: number }>();
@@ -157,7 +159,8 @@ export async function lookupFood(query: string, options?: {
     }
     // A good name match leads; otherwise the databases' own order stands.
     remote = [...remote.filter((m) => covers(m.name, words)), ...remote.filter((m) => !covers(m.name, words))];
-    sessionCache.set(cacheKey, { query: q, matches: remote, offline: false });
+    // Only a real answer is kept: an empty result may be a failed or capped search (#828 review), so it's asked again.
+    if (remote.length) sessionCache.set(cacheKey, { query: q, matches: remote, offline: false });
   }
   for (const m of remote) handedOut.set(matchKey(m.source, m.sourceId), m);
   return remember({ query: q, matches: [...matches, ...remote].slice(0, MAX_MATCHES), offline: false });

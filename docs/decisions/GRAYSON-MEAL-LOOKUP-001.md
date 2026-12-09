@@ -68,3 +68,15 @@ backups (`beyond.foodLookup.v1`).
 ## Locks kept
 FIELD-AUTHORITY-001 (LOG is the card's one red action), NAV-001 (no new tab, screen or menu entry), BRAND-MARK-003
 (existing tokens only). No Dexie version change; no change to targets, the burn estimate or FITS-NOW.
+
+## After review (#828, 2026-12-09)
+- **Provenance comes only from what actually produced the numbers.** A meal he types himself in the free helper
+  carries no source and reads "not recorded", like a NEW MEAL in the meal sheet. It is never "Delta's estimate"; only
+  Delta's own estimates are.
+- **A saved meal keeps the source it was saved from.** A meal kept from a USDA or Open Food Facts match logs with
+  that source until he changes its numbers. Lookup and "the usual" list it as his saved meal, because the name and
+  amount are his. FUEL, HISTORY and the CSV show where the numbers came from. That is default 7's "every entry keeps
+  its source", read strictly.
+- **Session cache:** only a non-empty answer is kept. A failed or capped search is asked again next time.
+- **"The usual":** a removal he put back counts again. Times are the logged times; a later re-time (`LOG_RETIMED`)
+  isn't applied here.

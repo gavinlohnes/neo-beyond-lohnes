@@ -212,8 +212,11 @@ export const REGISTRY: Registry = {
         const kept = await createSavedMeal({ name: p.name.slice(0, 80), ...numbers });
         return { undo: { kind: "meal", dayId: day.id, eventId: (await logMeal(day.id, kept.id, 1, p.at)).eventId } };
       }
-      const source = p.source === "usda" || p.source === "off" ? p.source : "estimate";
-      return { undo: { kind: "meal", dayId: day.id, eventId: (await logManualMeal(day.id, { name: p.name, ...numbers, source, ...(record ? { sourceId: record.sourceId } : {}) }, false, p.at)).eventId } };
+      // Provenance comes only from the proposal: Delta's path always sets it in resolve (a record's source, or
+      // "estimate"). A card built from numbers he typed (the free helper) has none and reads "not recorded", like the
+      // meal sheet's NEW MEAL (#828 review B1): it is never called Delta's estimate.
+      const source = p.source;
+      return { undo: { kind: "meal", dayId: day.id, eventId: (await logManualMeal(day.id, { name: p.name, ...numbers, ...(source ? { source } : {}), ...(record ? { sourceId: record.sourceId } : {}) }, false, p.at)).eventId } };
     },
   },
   log_water: {
