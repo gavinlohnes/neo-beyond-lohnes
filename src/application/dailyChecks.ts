@@ -15,7 +15,8 @@ import { getQuitHabit, getStandingCleanDayEvents } from "./quitQueries";
 import { removeCleanDay, undoCleanDayRemove } from "./quitCommands";
 import { getStandingDrinks } from "./drinkQueries";
 import type { DrinkDetails } from "../domain/body/drinks";
-import { getEatingWindowSettings, getEatingWindowView, type EatingWindowState } from "./eatingWindow";
+import { getEatingWindowSettings, getEatingWindowView, livedDateOf, readMarks, pauseEatingWindow, resumeEatingWindow, undoPauseChange, type EatingWindowView, type PauseUndo } from "./eatingWindow";
+import { currentPause, endPauses, isPausedOn, withPause, type PauseSpan } from "../domain/body/eatingPlan";
 import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 import { getCustomTemplates } from "./customTemplateQueries";
 import { getRunningHome } from "./runningQueries";
@@ -227,6 +228,44 @@ export async function dismissDrinkNote(): Promise<void> {
   await changeSettings((current) => ({ ...current, drinkNoteSeen: true }));
 }
 
+/** L16d: UNDO of the checks' PAUSE or RESUME (and the eating window's, when the same tap paused it). */
+export interface ChecksPauseUndo { checks: ChecksUndo; eating: PauseUndo | null }
+
+/**
+ * L16d (idea 12) · PAUSE on Daily checks: for today (1), 1 to 14 days, or until he resumes (null). The checks read
+ * "Paused" and aren't counted to answer; the Eating Window, when it's on, pauses for the same days. One write.
+ */
+export async function pauseDailyChecks(days: number | null, now: Date = new Date()): Promise<ChecksPauseUndo> {
+  return writeAtomically(["schedulePatterns"], async () => {
+    const date = livedDateOf(now);
+    const checks = await changeSettings((s) => ({ ...s, pauses: withPause(s.pauses, date, days, now.toISOString()) }));
+    const eating = (await getEatingWindowSettings())?.enabled ? await pauseEatingWindow(days, now) : null;
+    return { checks, eating };
+  });
+}
+/** RESUME: today on, the checks (and the window, when it was paused) are back exactly as they were. */
+export async function resumeDailyChecks(now: Date = new Date()): Promise<ChecksPauseUndo> {
+  return writeAtomically(["schedulePatterns"], async () => {
+    const date = livedDateOf(now);
+    const checks = await changeSettings((s) => ({ ...s, pauses: endPauses(s.pauses, date) }));
+    const eating = isPausedOn((await getEatingWindowSettings())?.pauses, date) ? await resumeEatingWindow(now) : null;
+    return { checks, eating };
+  });
+}
+/** UNDO of either; false (and nothing changed) when something moved on since. */
+export async function undoChecksPause(undo: ChecksPauseUndo): Promise<boolean> {
+  try {
+    return await writeAtomically(["schedulePatterns"], async () => {
+      if (!(await undoChecksChange(undo.checks))) throw new Error("STALE");
+      if (undo.eating && !(await undoPauseChange(undo.eating))) throw new Error("STALE");
+      return true;
+    });
+  } catch (e) {
+    if (e instanceof Error && e.message === "STALE") return false;
+    throw e;
+  }
+}
+
 // ---------------------------------------------------------------- reading
 
 export const CHECK_VIEW_DAYS = 84;
@@ -242,11 +281,15 @@ export interface CheckDay {
   cleanEventId?: string;
   /** Quit row only (L16c): the standing drink record on this date. */
   drink?: { eventId: string; details: DrinkDetails };
+  /** L16d: a paused day (it doesn't apply and reads "Paused"). */
+  paused?: true;
 }
 export type CheckRow =
   | { key: CheckKey; kind: "HABIT"; habitId: string; name: string; note: string | null; schedule: HabitSchedule; days: CheckDay[] }
   | { key: CheckKey; kind: "QUIT"; name: string; note: string; days: CheckDay[] }
-  | { key: CheckKey; kind: "EATING"; name: string; note: string; state: EatingWindowState | null };
+  | { key: CheckKey; kind: "EATING"; name: string; note: string; view: EatingWindowView | null;
+      /** L16d: each recorded day's fast starts and ends, by day id (for fixing a past day). */
+      marks: Record<string, { id: string; boundary: "CLOSED" | "OPENED"; at: string }[]> };
 
 export interface DailyChecksView {
   settings: DailyChecksSettings | null;
@@ -257,6 +300,8 @@ export interface DailyChecksView {
   /** Every active habit, for the record mapping choice. */
   habits: { id: string; name: string }[];
   twoWeek: { habitId: string; name: string } | null;
+  /** L16d: the checks' pause covering today or later, if any. */
+  pause: PauseSpan | null;
 }
 
 async function readRecords(dates: ReadonlySet<string>): Promise<Map<string, DayRecord[]>> {
@@ -313,7 +358,10 @@ export async function getDailyChecks(now: Date = new Date()): Promise<DailyCheck
     }
   }
   const eatingOn = !!eatingSettings?.enabled;
-  const eatingState = settings?.checks.includes(EATING_CHECK) && eatingOn ? (await getEatingWindowView(now))?.state ?? null : null;
+  const eatingView = settings?.checks.includes(EATING_CHECK) && eatingOn ? await getEatingWindowView(now).catch(() => null) : null;
+  // L16d: a paused day doesn't apply and reads "Paused"; an answer already given stays.
+  const pausedOn = (date: string) => isPausedOn(settings?.pauses, date);
+  const pausing = (d: CheckDay): CheckDay => pausedOn(d.date) ? { ...d, applies: false, paused: true } : d;
 
   const rows: CheckRow[] = [];
   for (const key of settings?.checks ?? []) {
@@ -325,7 +373,7 @@ export async function getDailyChecks(now: Date = new Date()): Promise<DailyCheck
       const recordDays = dates.map((d) => recordsByHabit(records.get(d.date) ?? [], settings!.records).get(habitId) ?? []);
       rows.push({
         key, kind: "HABIT", habitId, name: h.habit.name, note: note ?? null, schedule: h.habit.schedule,
-        days: h.history.map((d, i) => ({ date: d.date, dayId: d.dayId, answer: d.answer, applies: d.applies, records: recordDays[i] ?? [] })),
+        days: h.history.map((d, i) => pausing({ date: d.date, dayId: d.dayId, answer: d.answer, applies: d.applies, records: recordDays[i] ?? [] })),
       });
     } else if (key === QUIT_CHECK && quit) {
       const since = formatLocalDate(livedDayStartOf(new Date(quit.createdAt)));
@@ -336,11 +384,17 @@ export async function getDailyChecks(now: Date = new Date()): Promise<DailyCheck
           // never "no alcohol". An older build could leave both on one day: the drink is the honest one to show.
           const drink = drinkByDate.get(d.date);
           const cleanEventId = drink ? undefined : cleanByDate.get(d.date);
-          return { ...d, answer: drink ? "DONE" : cleanEventId ? "NOT_DONE" : "UNRECORDED", applies: d.date >= since, records: [], ...(cleanEventId ? { cleanEventId } : {}), ...(drink ? { drink } : {}) };
+          return pausing({ ...d, answer: drink ? "DONE" : cleanEventId ? "NOT_DONE" : "UNRECORDED", applies: d.date >= since, records: [], ...(cleanEventId ? { cleanEventId } : {}), ...(drink ? { drink } : {}) });
         }),
       });
     } else if (key === EATING_CHECK && eatingOn) {
-      rows.push({ key, kind: "EATING", name: "Eating Window", note: note ?? DEFAULT_NOTES.eating, state: eatingState });
+      const marks: Record<string, { id: string; boundary: "CLOSED" | "OPENED"; at: string }[]> = {};
+      const dayIds = new Set(dates.flatMap((d) => d.dayId ? [d.dayId] : []));
+      const events = await db.events.where("type").anyOf(["EATING_WINDOW_MARKED", "EATING_WINDOW_MARK_VOIDED"]).toArray();
+      for (const m of readMarks(events, null).marks.sort((a, b) => a.at.localeCompare(b.at) || (a.seq ?? 0) - (b.seq ?? 0))) {
+        if (m.dayId && dayIds.has(m.dayId)) (marks[m.dayId] ??= []).push({ id: m.id, boundary: m.boundary, at: m.at });
+      }
+      rows.push({ key, kind: "EATING", name: "Eating Window", note: note ?? DEFAULT_NOTES.eating, view: eatingView, marks });
     }
   }
 
@@ -360,7 +414,8 @@ export async function getDailyChecks(now: Date = new Date()): Promise<DailyCheck
       break;
     }
   }
-  return { settings, dates, rows, available, habits: allHabits.map((h) => ({ id: h.id, name: h.name })), twoWeek };
+  const today = livedDateOf(now);
+  return { settings, dates, rows, available, habits: allHabits.map((h) => ({ id: h.id, name: h.name })), twoWeek, pause: currentPause(settings?.pauses, today) };
 }
 
 /** With no habits the calendar has no rows; the dates still come from the same lived-day rule. */

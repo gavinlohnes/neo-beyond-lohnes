@@ -618,6 +618,11 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   Read standing drinks only through `application/drinkQueries.getStandingDrinks`; write through
   `application/drinkCommands.ts`, which keeps one record per lived day and never a clean day and a drink together.
   Drink events stay out of Delta's search (`isDrinkEvent`).
+- L16d (GRAYSON-DAILY-CHECKS-001): the fasting plan's pure rules are `domain/body/eatingPlan.ts` (window kinds incl.
+  FLIP, templates, `sleepClash`/`overlapsSleep`, `liftWindow`, `isAllowedItem`, pause spans). Today's window comes
+  from `application/eatingWindow.planForDay` and `getEatingWindowView().plan` (MOVE TODAY, lift day, plan); read the
+  closing time there, not from `opensAt`. Recorded sleep by kind is `eatingPlanQueries.getSleepBlocks`. Paused days
+  are `isPausedOn(settings.pauses, date)`; leave them out of any review or alert (`withoutPausedDays`).
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

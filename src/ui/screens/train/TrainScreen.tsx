@@ -443,7 +443,7 @@ export function TrainScreen({
   // GRAYSON-COMEBACK-001 Part B (L12): the rough week TRAIN plans around, the sheet, and the sheet's UNDO.
   const [roughPlan, setRoughPlan] = useState<RoughWeekPlan | null>(null);
   const [roughOpen, setRoughOpen] = useState<{ existing?: RoughWeekRecord | null; draft?: RoughWeekDraft | null } | null>(null);
-  const [roughSaved, setRoughSaved] = useState<{ text: string; undo: RoughWeekUndo } | null>(null);
+  const [roughSaved, setRoughSaved] = useState<{ text: string; undo: RoughWeekUndo; days?: { from: string; until: string } | undefined } | null>(null);
   const [roughLeaveOut, setRoughLeaveOut] = useState<ReadonlySet<string>>(new Set());
   const [changeSheet, setChangeSheet] = useState<{ kind: "SWAP"; exerciseId: string } | { kind: "ADD" } | null>(null);
   // GRAYSON-SWAP-SCOPE-001: "Saved to Workout A. UNDO" under the exercise a FROM NOW ON swap put in.
@@ -1810,7 +1810,7 @@ export function TrainScreen({
       {!session && !completionSummary && !trainPanelOpen && trainView === "WORKOUT" && roughOpen && (
         <RoughWeekSheet existing={roughOpen.existing ?? null} draft={roughOpen.draft ?? null} blockRunning={!!blockView?.block && !blockView.block.endedOn && blockView.line !== "Block finished"}
           onCancel={() => setRoughOpen(null)}
-          onSaved={(undo, text) => { setRoughOpen(null); setRoughSaved({ text, undo }); void refresh(false); }} />
+          onSaved={(undo, text, days) => { setRoughOpen(null); setRoughSaved({ text, undo, days }); void refresh(false); }} />
       )}
       {!session && !completionSummary && !trainPanelOpen && trainView === "WORKOUT" && !roughOpen && (
         <CommandSurface>

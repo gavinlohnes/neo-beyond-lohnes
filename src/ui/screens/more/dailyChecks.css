@@ -34,3 +34,12 @@
 .dc-edit__name { flex: 1 1 100%; overflow-wrap: anywhere; font-size: 16px; }
 .dc-edit__row .dc-form { flex-basis: 100%; }
 .dc-records-map { display: grid; gap: 8px; border: 1px solid var(--bf-line); padding: 10px; min-width: 0; }
+/* L16d: fast times on a day, and the pause control. */
+.dc-marks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dc-marks li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+.dc-kind { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
+.dc-pause { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dc-pause-pick { display: grid; gap: 8px; min-width: 0; }
+.dc-pause-pick summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 16px; }
+.dc-pause-pick .dc-answer { flex-wrap: wrap; align-items: end; }
+.dc-pause-days { width: 88px; }

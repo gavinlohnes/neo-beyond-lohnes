@@ -6,7 +6,7 @@
 .eating-setup__presets .btn-secondary { width: auto; min-height: 44px; }
 .eating-setup__presets .btn-secondary[aria-pressed="true"] { border-color: var(--p-t1, #f2f2f2); color: var(--p-t1, #f2f2f2); }
 .eating-setup__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 16px; }
-.eating-setup__row input { min-height: 40px; font: inherit; font-size: 16px; color: var(--p-t1, #f2f2f2); background: var(--p-s2, #0f0f0f); border: 1px solid var(--p-line-2, #3a3a3a); padding: 0 8px; }
+.eating-setup__row input { min-height: 44px; font: inherit; font-size: 16px; color: var(--p-t1, #f2f2f2); background: var(--p-s2, #0f0f0f); border: 1px solid var(--p-line-2, #3a3a3a); padding: 0 8px; }
 .eating-setup__question p { margin: 0 0 6px; font-size: 16px; }
 /* GRAYSON-WINDOW-REVIEW-001 (C4.8c): what you actually do, how it's going, and WHY A WINDOW. Plain text; no red, no score. */
 .window-review { display: grid; gap: 12px; margin-top: 14px; min-width: 0; }
@@ -25,3 +25,19 @@
 .window-review__hide, .window-review__show, .window-review > .btn-secondary { width: auto; justify-self: start; padding-inline: 16px; }
 .why-window__sources { display: grid; justify-items: start; }
 .why-window__source { display: flex; align-items: center; min-height: 44px; font-size: 16px; color: var(--p-t1, #f2f2f2); text-decoration: underline; overflow-wrap: anywhere; }
+/* L16d: each kind of day, sleep clashes, lift days, what breaks a fast, pause. */
+.eating-setup__kind { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--p-line-2, #3a3a3a); }
+.eating-setup__kind-name { font-size: 16px; font-weight: 700; }
+.eating-setup__line { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.eating-setup__clash { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--warning); }
+.eating-setup__clash p { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.eating-setup__clash .btn-secondary { width: auto; justify-self: start; min-height: 44px; }
+.eating-setup__check { justify-content: flex-start; }
+.eating-setup__check input { width: 24px; height: 24px; min-height: 24px; }
+.eating-setup__field { display: grid; gap: 4px; font-size: 16px; }
+.eating-setup__field input, .eating-setup__field select { min-height: 44px; font-size: 16px; width: 100%; box-sizing: border-box; color: var(--p-t1, #f2f2f2); background: var(--p-s2, #0f0f0f); border: 1px solid var(--p-line-2, #3a3a3a); }
+.eating-setup__allowed { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.eating-setup__allowed li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 16px; overflow-wrap: anywhere; }
+.eating-setup__group > .btn-secondary { width: auto; justify-self: start; min-height: 44px; }
+.eating-setup__presets .btn-secondary[aria-checked="true"] { border-color: var(--p-t1, #f2f2f2); color: var(--p-t1, #f2f2f2); font-weight: 700; }
+.eating-setup__presets > .meta { flex-basis: 100%; margin: 0; }

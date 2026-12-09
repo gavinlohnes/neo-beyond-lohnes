@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d` (2026-12-09; L16a to L16c merged as #819, #821, #822). Earlier: L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 
@@ -206,6 +206,22 @@ resume, and fix a past day, all with undo.
 16:30 and midnight; the sleep guard on a work night, a recovery day and a day off; the lift-day rule with no plan, a
 moved plan and a one-day off; MOVE TODAY changes one day only; allowed items never offer END FAST; pause excludes days
 from the review; DST and midnight; 320/360/412 px with axe.
+
+**Build notes (L16d, 2026-12-09):** no Dexie version, no Engine change. The new settings fields (`opensAt.FLIP`,
+`hoursByKind`, `liftDay`, `breaksFast`, `pauses`) are optional on `eatingWindowSettings`; a bad optional field is
+dropped alone and an old setting reads as before. The one new event is `EATING_WINDOW_DAY_ADJUSTED` (MOVE TODAY's
+opening and length, or the lift rule off for one day), undone through the existing `EATING_WINDOW_MARK_VOIDED`. The
+pure rules live in `domain/body/eatingPlan.ts` (kinds, templates, the sleep guard, the lift window, what breaks a fast,
+pause spans). The flip day is its own kind for the window only: nutrition targets and the log nudge still read it as a
+day off (`dayKindFor` unchanged). **Sleep:** the guard uses his recorded sleep by kind (the median of at least 3 nights,
+recovery = a day off after a work night, `application/eatingPlanQueries.ts`); with too few nights there is nothing to
+check. It refuses any overlap, not only an opening or closing inside sleep, because a window spanning sleep would put
+alerts there. **Lift days:** the workout time comes from TRAIN's week plan (a planned lift, not a rest day) and the
+train window before the shift; when either is missing the plan stays and the card says nothing. A lift window that
+would cross sleep is not applied, with a line saying so. **MOVE TODAY** moves the opening; on a lift day it keeps the
+lift window's length. **Pause:** RESUME ends a pause at yesterday, so days already paused stay paused in the review.
+The Daily checks pause was not in L16b, so it is built here: it pauses the checks and, when the window is on, the
+window too, with one UNDO. TRAIN's rough week offers to pause the window for its days after it saves, on his yes.
 
 ### L16e · Protect protein and the heads-up (PROTECTED: alert timing and nutrition wording)
 1. **The heads-up (idea 10):** the existing `WINDOW_OPEN` alert gets an editable lead time: 0 to 120 minutes, **30

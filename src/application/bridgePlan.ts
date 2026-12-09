@@ -2,7 +2,10 @@ import { getSchedulePattern } from "./queries";
 import { getUnresolvedObligations } from "./intentQueries";
 import { getKeyMomentAlerts } from "./keyMomentAlerts";
 import { livedDayShiftWindow } from "../engine/scheduledContext";
-import { dayKindFor, getEatingWindowSettings, plannedOpening } from "./eatingWindow";
+import { getEatingWindowSettings, plannedOpening, windowKindFor } from "./eatingWindow";
+import { getSleepBlocks } from "./eatingPlanQueries";
+import { hoursFor, isPausedOn, opensFor, overlapsSleep } from "../domain/body/eatingPlan";
+import { formatLocalDate as localDateOf } from "../engine/scheduledContext";
 import { deriveLifeState, lifeStateInput } from "./lifeState";
 import { getConfirmedKinds } from "./scheduleExceptions";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
@@ -135,7 +138,7 @@ const clock12 = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", mi
 /**
  * GRAYSON-WINDOW-ALERT-001 (Gavin, 2026-11-24: "I don't want it to be annoying and pester me"): with the Eating Window
  * on, one moment per lived day in the horizon at that day kind's opening, the kind named from the saved rotation and
- * his confirmed schedule changes the way TODAY names it (WORK_RUN → WORK, RECOVERY, FREE or FLIP → OFF). A day whose
+ * his confirmed schedule changes the way TODAY names it (WORK_RUN → WORK, RECOVERY, FREE → OFF; L16d: FLIP → its own kind). A day whose
  * kind can't be named gets none. The tap opens Delta ready for the first meal. Planned ahead: a SKIP TODAY or an early
  * OPENED mark reaches the phone only at the next SYNC GARMIN, when the plan is rebuilt.
  */
@@ -143,13 +146,19 @@ async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSc
   const settings = await getEatingWindowSettings().catch(() => null);
   if (!settings?.enabled) return [];
   const confirmed = await getConfirmedKinds().catch(() => new Map<string, "WORK" | "OFF">());
+  const blocks = await getSleepBlocks(now).catch(() => null);
   const out: BridgeMoment[] = [];
   for (let d = 0; d <= HORIZON_DAYS; d++) {
     const livedStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d - 1, 16, 30);
-    const kind = dayKindFor(deriveLifeState(lifeStateInput(livedStart, pattern, null, null, undefined, confirmed))?.state);
+    const kind = windowKindFor(deriveLifeState(lifeStateInput(livedStart, pattern, null, null, undefined, confirmed))?.state);
     if (!kind) continue;
-    const opens = plannedOpening(livedStart, settings.opensAt[kind]);
-    const closes = new Date(opens.getTime() + settings.eatingHours * 3_600_000);
+    // L16d: a paused day has no window alert, and no alert ever falls inside his planned sleep.
+    if (isPausedOn(settings.pauses, localDateOf(livedStart))) continue;
+    const opens = plannedOpening(livedStart, opensFor(settings, kind));
+    const closes = new Date(opens.getTime() + hoursFor(settings, kind) * 3_600_000);
+    const block = blocks?.[kind];
+    const minute = (d: Date) => Math.round((d.getTime() - livedStart.getTime()) / 60_000);
+    if (block && overlapsSleep(minute(opens), minute(closes), block)) continue;
     out.push({ at: opens.getTime(), kind: "WINDOW_OPEN", title: "Eating window open", text: `Your window is open until ${clock12(closes)}. Tap to tell Delta your first meal.`, go: "?alfred=meal" });
   }
   return out;
