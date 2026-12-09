@@ -93,6 +93,17 @@ whatever is left of L15 and L12.
 |---|---|---|---|---|---|
 | L15 | Shot log: one-tap dose, site and time with the next site suggested and one shot-day alert; side effects 0–10 against days since the shot; an optional food-noise slider; dose changes marked on the weight trend (never a dose suggestion); a shot-day mover that checks the 72-hour gap and moves only on his yes; an editable doctor page. Delta reads it only with his yes | [GRAYSON-SHOT-LOG-001](GRAYSON-SHOT-LOG-001.md). Two PRs: L15a Parts 1 to 3, setup, alert and export; L15b Parts 4 to 6, weekly and Delta. No drug-level chart | The builder free after L9d (default Claude Code "Project GRAYSON TRAIN builder"; Gavin may name another) | L9d merged; L15b after L15a; no TODAY, TRAIN UI, Dexie or Health Bridge change; alert cap stays 3 until L4 | PROTECTED |
 
+## Daily checks and the fasting plan (Gavin, 2026-12-08: "Write it with all 13")
+
+From his screenshot of a lifestyle logging screen and thirteen ideas grown from it. Gavin, 18:57 CT: **"Write it with
+all 13"**; it was offered as a build after L8. **L16 comes after L8 and moves no existing row:** read the order as
+... > L8 > **L16** > L13 > L14 > L1 onward. Its slices go one at a time, a to i, by one builder. L16f is a Health
+Bridge change, so it waits while any other Health Bridge PR is open; L16h is a TODAY change, so one TODAY PR at a time.
+
+| # | Piece | Brief | Builder | Waits on | Lane |
+|---|---|---|---|---|---|
+| L16 | Daily checks: his own list with an X and a check, the week row, 1d/7d/4w/12w, exercise pre-filled from records for his tap, fix any past day; a fasting plan around the shift (per-kind windows and lengths, flip day, templates incl. Night shift, never over sleep, lift days, what breaks a fast, pause); a protein-protecting heads-up; lock screen timer and wrist test; one day line with Google Calendar on his yes; "Log the night" at shift-down; patterns, not streaks | [GRAYSON-DAILY-CHECKS-001](GRAYSON-DAILY-CHECKS-001.md). Nine PRs: L16a (HABIT-EDIT-001 as written, skipped if already merged), L16b screen, L16c "Had a drink", L16d fasting plan, L16e heads-up, L16f lock screen (Health Bridge), L16g day line and calendar, L16h shift-down line, L16i patterns | The builder free after L8 (default Claude Code "Project GRAYSON TRAIN builder"; Gavin may name another) | L8 merged; each slice after the one before; no Dexie version, Engine or recommendation-priority change | L16a to L16i PROTECTED |
+
 ## Launch 1.0 first (Gavin, 2026-11-26)
 
 Gavin, 05:39 CT: **"I like the idea of the smaller launch. I think we shift into that mode."** 05:51 CT, **"Yes"** to
