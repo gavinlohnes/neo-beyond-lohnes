@@ -117,7 +117,8 @@ describe("GRAYSON-WORKOUT-CHANGES-001 changes in the live workout", () => {
     await screen.getByRole("button", { name: "Swap Triceps Pressdown" }).click();
     await screen.getByRole("button", { name: "REMOVE FROM TODAY" }).click();
     const finish = await openExerciseList(screen);
-    expect(finish.getByRole("button", { name: /^Triceps Pressdown — / }).elements()).toHaveLength(0);
+    // The removal re-renders the list after the write: wait for it rather than reading the list mid-update.
+    await expect.poll(() => finish.getByRole("button", { name: /^Triceps Pressdown — / }).elements()).toHaveLength(0);
     await holdToConfirm(finish.getByRole("button", { name: "PARTIAL" }));
     await screen.getByRole("button", { name: "JUST TODAY" }).click();
     await expect.element(screen.getByText("Just today. A stays as it was.")).toBeVisible();
