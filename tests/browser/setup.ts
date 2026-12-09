@@ -48,6 +48,15 @@ vi.mock("../../src/application/shiftChange", async (importOriginal) => {
 });
 beforeEach(() => { (globalThis as { __beyondShiftChange?: boolean }).__beyondShiftChange = false; });
 
+// GRAYSON-TAP-FIXES-001: the first-open welcome would cover the app in every test that renders it on a
+// fresh device. It is off by default here; welcome tests opt in with `globalThis.__beyondWelcome = true`.
+// Test-only: the app itself is unchanged.
+vi.mock("../../src/ui/welcome", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/ui/welcome")>();
+  return { ...actual, welcomeDue: () => (globalThis as { __beyondWelcome?: boolean }).__beyondWelcome ? actual.welcomeDue() : false };
+});
+beforeEach(() => { (globalThis as { __beyondWelcome?: boolean }).__beyondWelcome = false; });
+
 // Real Chromium has real IndexedDB — no fake-indexeddb polyfill needed
 // here (unlike tests/setup.ts, which is Node-only). But a real database
 // also really persists across test runs in the same browser session, so
@@ -61,4 +70,5 @@ afterEach(async () => {
   await Dexie.delete("beyond");
   await Promise.all((await caches.keys()).filter((name) => name.startsWith("beyond-")).map((name) => caches.delete(name)));
   localStorage.clear();
+  sessionStorage.clear();
 });

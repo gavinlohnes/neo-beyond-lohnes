@@ -8,7 +8,7 @@ import type { MoreView } from "./screens/more/MoreScreen";
  * TODAY's SYSTEM dialog). Navigation metadata only. No commands, personal
  * records or usage history.
  */
-export type CommandSection = "SHOT_SETTINGS" | "NUTRITION_TARGETS" | "QUIT_TRACKER" | "TIME_CAPSULE" | "REMINDERS" | "BACKUP" | "BACKUP_ACTION" | "DIAGNOSTICS" | "GUIDE" | "HIDDEN_FEATURES";
+export type CommandSection = "SHOT_SETTINGS" | "NUTRITION_TARGETS" | "QUIT_TRACKER" | "TIME_CAPSULE" | "REMINDERS" | "BACKUP" | "BACKUP_ACTION" | "DIAGNOSTICS" | "GUIDE" | "WELCOME" | "HIDDEN_FEATURES";
 
 /** REFLECT-001: where a reflective search entry lands inside its MORE view. */
 export type ReflectFocus = "DELTA" | "PATTERNS" | "INTERVIEW";
@@ -104,6 +104,7 @@ export const SYSTEM_CAPABILITIES = [
   { label: "TIME CAPSULE", description: "Seal a note for future you", aliases: ["capsule", "future", "seal"], group: "Notes", destination: { kind: "section", section: "TIME_CAPSULE" } },
   { label: "CHECK-IN REMINDER", description: "Daily reminder when you open BEYOND", aliases: ["reminder", "notification", "settings"], group: "Settings", destination: { kind: "section", section: "REMINDERS" }, browse: false },
   { label: "DIAGNOSTICS", description: "Record checks, app version and build", aliases: ["diagnostic", "version", "build", "debug", "mismatch"], group: "Settings", destination: { kind: "section", section: "DIAGNOSTICS" }, browse: false },
+  { label: "HOW THIS APP WORKS", description: "The welcome: what each tab is for", aliases: ["welcome", "help", "how it works", "tabs", "tour", "intro"], group: "Settings", destination: { kind: "section", section: "WELCOME" }, browse: false },
   { label: "A PLACE TO START", description: "Guided suggestions and where things live", aliases: ["guide", "help", "suggestions", "start"], group: "Settings", destination: { kind: "section", section: "GUIDE" }, browse: false },
   { label: "WORK CONTEXT", description: "Declare work or a day off", aliases: ["work", "day off", "context"], group: "On shift", destination: { kind: "daily", tool: "WORK_CONTEXT" }, browse: false },
   { label: "MARK WORK ENDED", description: "Record the end of your shift", aliases: ["shift ended", "finished work"], group: "On shift", destination: { kind: "daily", tool: "WORK_CONTEXT" }, browse: false },

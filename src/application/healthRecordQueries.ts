@@ -87,3 +87,20 @@ export async function getHealthSources(point: InsightPoint, metric: InsightMetri
 export async function getRecordedHealthDay(dayId: string): Promise<BeyondDay | undefined> {
   return db.beyondDays.get(dayId);
 }
+
+/**
+ * GRAYSON-TAP-FIXES-001 (row D1b): FUEL's Food history opens on the most recent past lived day with a meal or a
+ * protein-only entry. Read-only; newest recorded day first, stopping at the first with food. Null: none yet.
+ */
+export async function getLastFoodDayStart(now = new Date()): Promise<string | null> {
+  const current = healthDayStart(now);
+  return db.transaction("r", [db.beyondDays, db.events], async () => {
+    const days = (await db.beyondDays.toArray()).filter((day) => healthDayStart(new Date(day.startedAt)) < current)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id));
+    for (const day of days) {
+      const [protein, meals] = await Promise.all([getProteinEntries(day.id), getMealEntries(day.id)]);
+      if (protein.length || meals.length) return healthDayStart(new Date(day.startedAt));
+    }
+    return null;
+  });
+}

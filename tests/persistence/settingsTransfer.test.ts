@@ -198,6 +198,8 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.stretchPlay.v1": "live workout state",
       // GRAYSON-LIGHTER-NIGHT-001: NOT TONIGHT and what each part's UNDO needs, one lived day's state (like LATER).
       "beyond.lighterNight.day.": "one lived day's state",
+      // GRAYSON-TAP-FIXES-001: the welcome was seen on this phone (per device, not in backup); a restore's reload skips it.
+      "beyond.welcomeSeen": "seen", "beyond.welcomeSkipThisLoad": "this visit only (session)",
     };
     const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:find-food", "beyond:hidden-features",
       "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved"]);

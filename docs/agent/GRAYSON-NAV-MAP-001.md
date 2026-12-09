@@ -48,7 +48,7 @@ Sources: [record sheets](../../src/ui/components/RecordSheets.tsx), [body and fo
 | Nutrition explanation, WHY THIS TARGET | LOG / MEAL / More meal tools & corrections / WHY THIS TARGET (**deep**, 4 including LOG, when a target has parts) | FUEL / Why this target (1). Settings editor stays in YOU |
 | Protein-only form and entries | MORE search / PROTEIN ONLY (2); standalone button is in full DATA render | FUEL / Protein only (1); Entries (2) |
 | Eating window, schedule and settings, review, why and exceptions | DATA / EATING WINDOW · OFF/ON (1, setup is visible even when off); TODAY has contextual lines and review when enabled (duplicates) | FUEL / Eating window (1), then schedule, review or why (2) |
-| Historical food day, mark incomplete, add meal to a past day | DATA / Health history / day / ADD A MEAL TO THIS DAY (**deep**); controls tied to selected lived day | YOU owns day browser; FUEL / Food history (1) opens same browser, then choose day (2). Add meal reopens existing FUEL sheet with exact day attached |
+| Historical food day, mark incomplete, add meal to a past day | DATA / Health history / day / ADD A MEAL TO THIS DAY (**deep**); controls tied to selected lived day | YOU owns the full day browser (Health history, unchanged). FUEL / Food history (1) opens FUEL's own food history on the most recent past day with food (GRAYSON-TAP-FIXES-001): a meal there is 2 taps to its fix sheet, any of the last 7 days is 3; it stays in FUEL. Add meal reopens existing FUEL sheet with exact day attached |
 
 ## TRAIN
 

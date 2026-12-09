@@ -22,6 +22,8 @@ import { useDayRolloverRefresh } from "../../hooks/useDayRolloverRefresh";
 import { FieldDisclosure } from "../../components/FieldDisclosure";
 import { Cave, type CaveRequest } from "../systems/CaveVitals";
 import { OperatorHeader } from "../../components/OperatorHeader";
+import { openYouArea } from "../../youAreas";
+import { FoodHistory } from "./FoodHistory";
 import { DataHome } from "./DataHome";
 import { BodyDashboard, type DashLog } from "./BodyDashboard";
 import { Icon } from "../../icons/Icon";
@@ -274,7 +276,7 @@ function MealSection({ direct, summary, open, onToggle, children }: {
   );
 }
 
-export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistoryRequest = 0, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenFoodHistory, onOpenNutritionTargets, onOpenShotLog, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
+export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenNutritionTargets, onOpenShotLog, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
   overviewOnly?: boolean;
   fuelOnly?: boolean;
   /** FRICTION-001: BODY home's WEIGHT card opens the weight log directly. */
@@ -282,8 +284,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
   /** BODY-DASH-001: opens the app's existing LOG sheets from the dashboard. */
   onOpenNutritionTargets?: (() => void) | undefined;
   onOpenMealPanel?: ((page: "scan" | "mealTools") => void) | undefined;
-  onOpenFoodHistory?: (() => void) | undefined;
-  foodHistoryRequest?: number;
   onOpenFoodMetric?: ((metric: InsightMetric) => void) | undefined;
   onOpenRecord?: ((target: DashLog | "myMeals" | "protein" | "foodLookup") => void) | undefined;
   /** BODY-DASH-001: Lifestyle's HABITS opens YOUR LIFE, where Habits live. */
@@ -2589,9 +2589,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
     requestAnimationFrame(() => document.querySelector<HTMLElement>('#workspace-BODY section[aria-label="History"]')?.scrollIntoView({ block: "start" }));
   }
 
-  useEffect(() => {
-    if (foodHistoryRequest && visible) openHealthDays();
-  }, [foodHistoryRequest]);
+  // GRAYSON-TAP-FIXES-001: FUEL's Food history opens inside FUEL (it used to switch to YOU's Health history).
+  const [foodHistoryOpen, setFoodHistoryOpen] = useState(0);
 
   function openComposition(view: "photos" | "measurements") { rememberOrigin(); setProgressVisited(true); setProgressOpen(true); setCompositionRequest((old) => ({ key: (old?.key ?? 0) + 1, view })); }
   function openRotation() { setCaveView({ key: ++caveViewKey.current, tab: "file", section: "rotation" }); }
@@ -2621,12 +2620,13 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("protein")}>PROTEIN ONLY</button>
       <button type="button" className="btn-secondary" onClick={onOpenNutritionTargets}>TARGETS</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("water")}>Water</button>
-      <button type="button" className="btn-secondary" onClick={onOpenFoodHistory}>Food history</button>
+      <button type="button" className="btn-secondary" onClick={() => setFoodHistoryOpen((n) => n + 1)}>Food history</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenMealPanel?.("scan")}>Scan barcode</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenMealPanel?.("mealTools")}>Meal tools</button>
       <button type="button" className="btn-secondary" onClick={() => focusFuelPanel('[aria-label="Meal plan"]')}>Meal plan + grocery list</button>
       {foodLookupEnabled && <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("foodLookup")}>FOOD LOOKUP</button>}
     </div>
+    <FoodHistory openRequest={foodHistoryOpen} visible={visible} disabled={busy || foodSearchBusy} refreshKey={dataRevision} onAddMeal={onAddMealToDay} onRecordsChanged={refresh} />
     {mealSheetContent}
     {dashboard("water")}
     <EatingWindowSetup active={visible} />
@@ -2646,6 +2646,11 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodHistory
   if (overviewOnly) return <div className="screen body-field body-home">
     <SleepMetricSheet open={sleepMetricOpen} onClose={() => setSleepMetricOpen(false)} onAllRecords={() => { setSleepMetricOpen(false); showProgress("sleep"); }} />
     <OperatorHeader destination="body" focusable>YOU</OperatorHeader>
+    {/* GRAYSON-TAP-FIXES-001: Settings and Backup one tap from the top; both stay at the bottom of YOU. */}
+    <div className="you-top-shortcuts" role="group" aria-label="Settings and backup" hidden={progressOpen || pictureOpen}>
+      <button type="button" className="btn-secondary" onClick={() => openYouArea("Settings")}>Settings</button>
+      <button type="button" className="btn-secondary" onClick={() => openYouArea("Backup & recovery")}>Backup</button>
+    </div>
     {onReturnToToday && !(progressOpen && returnLabel === "BACK TO FUEL") && <button type="button" className="btn-secondary" onClick={onReturnToToday}>{returnLabel}</button>}
     {/* DATA-HOME-001: DATA opens like YOUR LIFE and MORE; each shortcut uses the handler DATA already had. */}
     {/* BODY-DASH-001: DATA opens on the numbers; the shortcuts and the cave follow, unchanged. */}

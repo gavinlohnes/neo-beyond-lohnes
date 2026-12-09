@@ -239,7 +239,8 @@ it("opens the named Shift change path even when no shift moment is due", async (
 });
 
 
-it("opens recorded days from FUEL after browsing Garmin in YOU", async () => {
+// GRAYSON-TAP-FIXES-001 (row D1b): FUEL's Food history now opens FUEL's own food history; FUEL stays active.
+it("opens food history inside FUEL after browsing Garmin in YOU", async () => {
   await startDay();
   const screen = await render(<App />);
   await tab(screen, "YOU");
@@ -250,8 +251,11 @@ it("opens recorded days from FUEL after browsing Garmin in YOU", async () => {
   await captureDesignSurface("Health history · Garmin", views.element().closest(".health-history")!);
   await tab(screen, "FUEL");
   await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history" }).click();
-  await expect.element(views.getByRole("button", { name: "DAYS" })).toHaveAttribute("aria-pressed", "true");
-  await captureDesignSurface("Health history · days", views.element().closest(".health-history")!);
+  const history = screen.getByRole("heading", { name: "Food history", exact: true });
+  await expect.element(history).toHaveFocus();
+  await expect.element(screen.getByRole("button", { name: "FUEL", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect.element(screen.getByRole("group", { name: "Seven lived days" }).first()).toBeVisible();
+  await captureDesignSurface("FUEL · Food history", history.element().closest(".food-history")!);
 });
 
 it("opens Garmin management in TRAIN without starting a workout", async () => {

@@ -12,6 +12,30 @@ function dayDate(start: string) { return new Date(start).toLocaleDateString([], 
 const recordTime = (row: HealthRecord) => row.kind === "WATER" || row.kind === "MEAL" || row.kind === "PROTEIN" ? row.entry.at : row.entry.recordedAt;
 const localDate = (start: string) => { const d = new Date(start); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
+
+/** The day strip and date control shared by Health history's DAYS and FUEL's Food history (GRAYSON-TAP-FIXES-001). */
+export function HealthDayPicker({ selected, onSelect, disabled }: { selected: string | null; onSelect: (start: string | null) => void; disabled: boolean }) {
+  const current = healthDayStart();
+  const start = selected ?? current;
+  const recent = Array.from({ length: 7 }, (_, i) => offsetHealthDay(current, i - 6));
+  return <>
+    <div className="health-day-heading"><span className="meta">{selected ? dayDate(start) : "Your current day"}</span><button disabled={disabled} type="button" className="btn-secondary" aria-pressed={!selected} onClick={() => onSelect(null)}>CURRENT DAY</button></div>
+    <div className="health-day-strip" role="group" aria-label="Seven lived days">
+      {recent.map((at) => <button disabled={disabled} type="button" key={at} aria-label={`Open ${dayDate(at)}`} aria-pressed={at === start} onClick={() => onSelect(at === current ? null : at)}>
+        <span>{new Date(at).toLocaleDateString([], { weekday: "short" })}</span><strong>{new Date(at).getDate()}</strong>
+      </button>)}
+    </div>
+    <details className="health-earlier"><summary>Choose another day</summary><label>Health record date<input disabled={disabled} className="input" type="date" max={localDate(current)} value={localDate(start)} onChange={(event) => {
+      const value = event.target.value;
+      if (!value || value > localDate(current)) return;
+      const [year, month, date] = value.split("-").map(Number);
+      if (!year || !month || !date) return;
+      const next = new Date(year, month - 1, date, 16, 30).toISOString();
+      onSelect(next === current ? null : next);
+    }} /></label></details>
+  </>;
+}
+
 /** UX-COHESION-001: the DAYS view of HEALTH HISTORY; its controls show directly, without their own disclosure. */
 export function HealthDayBrowser({ selected, onSelect, onExplore, refreshKey, visible, onInspect, disabled, onHistory, onAddMeal, onRecordsChanged }: {
   onAddMeal?: ((dayId: string) => void) | undefined;
@@ -37,7 +61,6 @@ export function HealthDayBrowser({ selected, onSelect, onExplore, refreshKey, vi
     return () => { live = false; };
   }, [selected, visible, refreshKey, retry]);
   const start = selected ?? current;
-  const recent = Array.from({ length: 7 }, (_, i) => offsetHealthDay(current, i - 6));
   const records = record?.records.map((source) => source.record) ?? [];
   const sum = (kind: "WATER" | "MEAL" | "PROTEIN", field: "water" | "calories" | "protein") => {
     const matching = records.filter((r) => r.kind === kind || (field === "protein" && r.kind === "MEAL"));
@@ -49,22 +72,7 @@ export function HealthDayBrowser({ selected, onSelect, onExplore, refreshKey, vi
   const naps = records.flatMap((r) => r.kind === "SLEEP" && r.entry.kind === "SUPPLEMENTAL" ? [r.entry] : []);
   const weights = records.flatMap((r) => r.kind === "WEIGHT" ? [r.entry] : []);
   const main = mains.at(-1);
-  const controls = <>
-    <div className="health-day-heading"><span className="meta">{selected ? dayDate(start) : "Your current day"}</span><button disabled={disabled} type="button" className="btn-secondary" aria-pressed={!selected} onClick={() => onSelect(null)}>CURRENT DAY</button></div>
-    <div className="health-day-strip" role="group" aria-label="Seven lived days">
-      {recent.map((at) => <button disabled={disabled} type="button" key={at} aria-label={`Open ${dayDate(at)}`} aria-pressed={at === start} onClick={() => onSelect(at === current ? null : at)}>
-        <span>{new Date(at).toLocaleDateString([], { weekday: "short" })}</span><strong>{new Date(at).getDate()}</strong>
-      </button>)}
-    </div>
-    <details className="health-earlier"><summary>Choose another day</summary><label>Health record date<input disabled={disabled} className="input" type="date" max={localDate(current)} value={localDate(start)} onChange={(event) => {
-      const value = event.target.value;
-      if (!value || value > localDate(current)) return;
-      const [year, month, date] = value.split("-").map(Number);
-      if (!year || !month || !date) return;
-      const next = new Date(year, month - 1, date, 16, 30).toISOString();
-      onSelect(next === current ? null : next);
-    }} /></label></details>
-  </>;
+  const controls = <HealthDayPicker selected={selected} onSelect={onSelect} disabled={disabled} />;
   return <section className="health-day-browser" aria-label="Health days">
     <div className="health-day-controls">{controls}</div>
     {selected && <div className="health-past-day" role="region" aria-label="Selected health day" aria-live="polite">

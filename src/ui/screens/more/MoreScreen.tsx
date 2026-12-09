@@ -77,6 +77,9 @@ import { DailyNoteScreen } from "./DailyNoteScreen";
 import { CollectionsScreen } from "./CollectionsScreen";
 import { HighlightsScreen } from "./HighlightsScreen";
 import { SystemsHome } from "./SystemsHome";
+import { WelcomeSheet } from "../../components/WelcomeSheet";
+import { skipWelcomeOnNextLoad } from "../../welcome";
+import { YOU_AREA_EVENT, takePendingYouArea, type YouAreaRequest } from "../../youAreas";
 
 const COMMAND_GROUP_SUMMARY: Record<(typeof CAPABILITY_GROUPS)[number], { eyebrow: string; hint: string }> = {
   Log: { eyebrow: "RECORD", hint: "Record what happened" },
@@ -323,6 +326,7 @@ export function MoreScreen({
   // REFLECT-001: a reflective search entry (or a daily-note link) opens its view at the right place.
   useEffect(() => { if (coachDeltaRequest) setReflectFocus({ key: coachDeltaRequest, focus: "DELTA" }); }, [coachDeltaRequest]);
   const [shotSettingsRequest, setShotSettingsRequest] = useState(0);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
   const [focusAlerts, setFocusAlerts] = useState(false);
   const [projectsRequest, setProjectsRequest] = useState(0);
   const [monthlyRequest, setMonthlyRequest] = useState(0);
@@ -589,6 +593,7 @@ export function MoreScreen({
       await exportBackup();
       setStatus("Restoring...");
       await applyAnyRestore(pendingFile);
+      skipWelcomeOnNextLoad();
       window.location.reload();
     } catch (e) {
       setStatus(`Restore failed: ${describeError(e, "the backup could not be applied.")}`);
@@ -635,12 +640,14 @@ export function MoreScreen({
     REMINDERS: "reminders-heading",
     DIAGNOSTICS: "command-diagnostics",
     GUIDE: "command-guide",
+    WELCOME: "command-how-it-works",
     HIDDEN_FEATURES: "command-hidden-features",
   };
 
   /** A setting lives on this index: show it, open its disclosure, and put focus there. */
   function revealSection(section: CommandSection) {
     if (section === "SHOT_SETTINGS") setShotSettingsRequest((key) => key + 1);
+    if (section === "WELCOME") setWelcomeOpen(true);
     setQuery("");
     window.requestAnimationFrame(() => {
       const target = document.getElementById(SECTION_TARGETS[section]);
@@ -720,6 +727,16 @@ export function MoreScreen({
     panel.scrollIntoView({ block: "start" });
     panel.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
   }
+  const openAreaRef = useRef(openArea);
+  openAreaRef.current = openArea;
+  useEffect(() => {
+    if (!inYou) return;
+    const open = (event: Event) => { const request = (event as CustomEvent<YouAreaRequest>).detail; request.handled = true; openAreaRef.current(request.area); };
+    window.addEventListener(YOU_AREA_EVENT, open);
+    const early = takePendingYouArea();
+    const frame = early ? requestAnimationFrame(() => openAreaRef.current(early)) : 0;
+    return () => { window.removeEventListener(YOU_AREA_EVENT, open); cancelAnimationFrame(frame); };
+  }, [inYou]);
 
   // PERF-001: REVIEW stays mounted (hidden) while MORE shows other views, and it is heavy. Its callbacks keep one
   // identity and call the latest code through a ref, and its focus object changes only with the focus, so
@@ -1130,6 +1147,8 @@ export function MoreScreen({
       {/* DECLUTTER Drop 3 (owner ruling 2026-09-30): a Settings group.
           Nutrition Targets moved here from BODY; the SYSTEM readings moved
           inside Diagnostic detail so the main list stays short. */}
+      <WelcomeSheet open={welcomeOpen} onClose={() => setWelcomeOpen(false)} onPlaceToStart={() => { setWelcomeOpen(false); revealSection("GUIDE"); }}
+        returnFocusTo={() => document.getElementById("command-how-it-works")} />
       <details className="command-group" id="command-settings-panel" data-area="Settings"><summary className="disclosure-row command-group__control">
         <span className="command-group__name">Settings</span>
         <span className="command-group__hint">{COMMAND_GROUP_SUMMARY.Settings.hint}</span>
@@ -1141,6 +1160,8 @@ export function MoreScreen({
         {archiveStatus && <p role="status" className="sys-caption">{archiveStatus}</p>}
         {fileFallback && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void handleExportBackup()}>SAVE A FILE INSTEAD</button>}
       </section>}
+      {/* GRAYSON-TAP-FIXES-001: the welcome again, the first row after Back up my data. */}
+      <button id="command-how-it-works" type="button" className="btn-secondary" onClick={() => setWelcomeOpen(true)}>How this app works</button>
       {inYou && <button type="button" className="btn-secondary" onClick={() => { setFocusAlerts(true); setView("WORK_SCHEDULE"); }}>Alerts</button>}
       {visibleCapabilities.filter((entry) => entry.group === "Settings").map((entry) => renderCapability(entry, true))}
       <section className="operational-index-zone" aria-labelledby="settings-heading">

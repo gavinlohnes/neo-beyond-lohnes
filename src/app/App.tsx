@@ -70,6 +70,9 @@ import { SessionDraftProvider, useHasSessionDrafts } from "../ui/sessionDrafts";
 import type { IntentFocus } from "../ui/screens/more/IntentScreen";
 import type { CommandSection, SystemDestination } from "../ui/systemCatalog";
 import { SnippetExpander } from "../ui/components/SnippetExpander";
+import { WelcomeSheet } from "../ui/components/WelcomeSheet";
+import { whenBootDone } from "../ui/components/BootSequence";
+import { markWelcomeSeen, welcomeDue } from "../ui/welcome";
 
 // BODY and COMMAND stay valid in saved navigation. Both belong to the visible YOU tab.
 type Tab = "TODAY" | "FUEL" | "TRAIN" | "BODY" | "COMMAND";
@@ -355,7 +358,6 @@ function AppWorkspaces() {
   // FIND-001: a LIFT/PR search result opens TRAIN → RECORDS at that lift; the top-bar icon opens SEARCH.
   const [trainRecordsFocus, setTrainRecordsFocus] = useState<string | null>(null);
   const [coachDeltaRequest, setCoachDeltaRequest] = useState(0);
-  const [foodHistoryRequest, setFoodHistoryRequest] = useState(0);
   const [commandSection, setCommandSection] = useState<CommandSection | null>(null);
   const [moreView, setMoreView] = useState<MoreView>(sharedHealth && !oneTapSync ? "HEALTH_IMPORT" : sharedInbox ? "SAVED" : "MENU");
   const [reviewDestination, setReviewDestination] = useState<{ key: number; view: WholePictureDestination } | null>(null);
@@ -430,6 +432,16 @@ function AppWorkspaces() {
       current = false;
     };
   }, []);
+
+  // GRAYSON-TAP-FIXES-001: the welcome, once per device, after the boot sequence, on a plain open only: never
+  // over a resumed workout, a share-sheet entry, a ?go= shortcut, a Delta deep link or a restore.
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
+  useEffect(() => {
+    if (!continuityResolved) return;
+    const special = !!shortcut || sharedHealth || sharedInbox || !!alfredLaunch || bridgeUpdate || syncShortcut || tabRef.current !== "TODAY";
+    if (special || !welcomeDue()) return;
+    return whenBootDone(() => { markWelcomeSeen(); setWelcomeOpen(true); });
+  }, [continuityResolved]);
 
   // REMIND-001: a best-effort, fire-and-forget check on every app mount —
   // idempotent per calendar day (maybeSendCheckInReminder's own
@@ -856,12 +868,12 @@ function AppWorkspaces() {
           <RootErrorBoundary active={fuel}><BodyScreen fuelOnly visible={fuel} refreshKey={stealthWrites}
             foodLookupEnabled={hiddenFeatures.foodLookup} onOpenFoodMetric={openBodyEvidence}
             onOpenMealPanel={(page) => { if (canNavigate()) { setRecordMealRequest({ page, key: ++correctionKey.current }); openRecordSheet("meal"); } }}
-            onOpenFoodHistory={() => { if (canNavigate()) { showYouHealth(false, false); setFoodHistoryRequest((key) => key + 1); } }}
+            onAddMealToDay={(id) => openRecordSheet("meal", id)}
             onOpenNutritionTargets={() => openMore("MENU", null, false, "NUTRITION_TARGETS")}
             onOpenRecord={(target) => openRecordSheet(target)} onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
         </div>}
         {(visited.has("BODY") || visited.has("COMMAND")) && <div id="workspace-BODY" className={youLanding ? "tab-enter" : undefined} hidden={!youLanding}>
-          <RootErrorBoundary active={youLanding}><BodyScreen overviewOnly foodHistoryRequest={foodHistoryRequest} onOpenShotLog={() => openMore("SHOT_LOG", null, false)}
+          <RootErrorBoundary active={youLanding}><BodyScreen overviewOnly onOpenShotLog={() => openMore("SHOT_LOG", null, false)}
             onOpenWeekly={() => openMore("WEEKLY", null, false)} onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={youLanding} refreshKey={stealthWrites}
             evidenceRequest={healthEvidence} onHealthHistory={openHealthHistory} onLogWeight={() => openRecordSheet("weight")} onOpenRecord={(target) => openRecordSheet(target)} onOpenLife={() => openMore("LIFE")}
             onReturnToToday={mealOrigin ? returnFromBody : undefined} returnLabel={mealOrigin ? `BACK TO ${TAB_LABEL[mealOrigin.tab]}` : "BACK TO TODAY"}
@@ -957,6 +969,7 @@ function AppWorkspaces() {
         : source.kind === "SCHEDULE" ? openMore("WORK_SCHEDULE") : openMore("HISTORY");
       if (opened) { if ((source.kind === "MEMORY" || source.kind === "PERSONAL_FACT")) setMemoryFocusId(source.id); if (source.kind === "DAY") setHealthHistory({ dayId: source.id }); setAlfredOpen(false); }
     }} draft={alfredDraft} />
+    <WelcomeSheet open={welcomeOpen} onClose={() => setWelcomeOpen(false)} onPlaceToStart={() => { setWelcomeOpen(false); openMore("MENU", null, false, "GUIDE"); }} />
     </HeaderAlfredContext.Provider>
     </HeaderSearchContext.Provider>
     </PresenceContext.Provider>
