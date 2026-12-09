@@ -221,10 +221,15 @@ export async function getProgressionSuggestion(
       const days = await getDaysSinceExerciseLastPerformed(exerciseId, now);
       const ease = await getEaseBack(now);
       const eases = ease === "ALL" || (Array.isArray(ease) && ease.includes((await roughAreaOf(exerciseId)) ?? ""));
-      return evaluateProgression(prescription, sets, {
+      const suggestion = evaluateProgression(prescription, sets, {
         daysSinceLastPerformed: eases ? Math.max(RE_ENTRY_DAYS, days ?? RE_ENTRY_DAYS) : days,
         stall: deloadStall(history, now),
       });
+      // The reason says why it's lighter: the rough week, not a 14-day gap it didn't have.
+      if (eases && suggestion.recommendation === "RE_ENTRY" && (days === undefined || days < RE_ENTRY_DAYS) && suggestion.suggestedNextWeight !== undefined && suggestion.lastWeight !== undefined) {
+        return { ...suggestion, reason: `Easing back after your rough week — suggests ${suggestion.suggestedNextWeight}lb (about 90% of ${suggestion.lastWeight}lb) to start back.`, ...(days !== undefined ? { daysSinceLastPerformed: days } : {}) };
+      }
+      return suggestion;
     }
   }
   return { recommendation: "NO_HISTORY", reason: "No prior performance recorded for this exercise in this context yet." };

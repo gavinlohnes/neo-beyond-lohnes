@@ -139,42 +139,37 @@ const COME_BACK_HELP: Record<RoughWeekPlan["comeBack"], string> = {
   REPEAT: "Last full week's routines again, in the same order, then on.",
 };
 
-/** The one line while it runs (or before it starts), with CHANGE and END IT NOW, and UNDO after each. */
+/** The one line while it runs (or before it starts), with CHANGE and END IT NOW. Its UNDO lives with TRAIN's status. */
 export function RoughWeekLine({ today, busy, onChange, onChanged }: {
   today: RoughWeekToday | null;
   busy: boolean;
   onChange: () => void;
-  onChanged: () => void;
+  onChanged: (saved: { text: string; undo: RoughWeekUndo }) => void;
 }) {
-  const [saved, setSaved] = useState<{ text: string; undo: RoughWeekUndo } | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const act = async (fn: () => Promise<{ text: string; undo: RoughWeekUndo | null }>) => {
+  if (!today) return null;
+  const end = async () => {
     setWorking(true); setError(null);
-    try { const r = await fn(); feedback("MEDIUM"); setSaved(r.undo ? { text: r.text, undo: r.undo } : null); onChanged(); }
+    try { const undo = await endRoughWeekNow(today.roughWeek.id); feedback("MEDIUM"); onChanged({ text: "Rough week ended today.", undo }); }
     catch (e) { setError(describeError(e, "That didn't save. Nothing changed.")); }
     finally { setWorking(false); }
   };
-  if (!today && !saved) return null;
   return <div className="rough-week-line" data-rough-week-line>
-    {today && <p className="meta train-block-line">{today.line}</p>}
-    {today?.why && <p className="meta">{today.why}</p>}
-    {saved && <p className="routine-saved" role="status">{saved.text}{" "}
-      <button type="button" className="btn-secondary routine-inline" disabled={busy || working}
-        onClick={() => void act(async () => { await undoRoughWeek(saved.undo); return { text: "Undone.", undo: null }; })}>UNDO</button></p>}
+    <p className="meta train-block-line">{today.line}</p>
+    {today.why && <p className="meta">{today.why}</p>}
     {error && <p className="meta meta--error" role="alert">{error}</p>}
-    {today && <div className="routine-list__acts">
+    <div className="routine-list__acts">
       <button type="button" className="btn-secondary" disabled={busy || working} onClick={onChange}>CHANGE</button>
-      {today.plan && <button type="button" className="btn-secondary" disabled={busy || working}
-        onClick={() => void act(async () => ({ text: "Rough week ended today.", undo: await endRoughWeekNow(today.roughWeek.id) }))}>END IT NOW</button>}
-    </div>}
+      {today.plan && <button type="button" className="btn-secondary" disabled={busy || working} onClick={() => void end()}>END IT NOW</button>}
+    </div>
   </div>;
 }
 
 /** After the sheet's SAVE: the line's UNDO for that save. */
 export function RoughWeekSaved({ saved, busy, onUndone }: { saved: { text: string; undo: RoughWeekUndo }; busy: boolean; onUndone: () => void }) {
   const [error, setError] = useState<string | null>(null);
-  return <p className="routine-saved" role="status">{saved.text}{" "}
+  return <p className="routine-saved" role="status"><span>{saved.text}</span>{" "}
     <button type="button" className="btn-secondary routine-inline" disabled={busy}
       onClick={() => void undoRoughWeek(saved.undo).then(() => { feedback("MEDIUM"); onUndone(); }).catch((e) => setError(describeError(e, "That didn't undo.")))}>UNDO</button>
     {error && <span className="meta meta--error" role="alert"> {error}</span>}</p>;
@@ -201,7 +196,7 @@ export function RoughWeekHistory({ refreshKey = 0 }: { refreshKey?: number }) {
   const span = (rw: RoughWeekPlan) => { const last = lastCoveredDay(rw) ?? rw.startDate; return rw.startDate === last ? roughDayName(rw.startDate, addRoughDays(today, 400)) : `${roughDayName(rw.startDate, addRoughDays(today, 400))} to ${roughDayName(last, addRoughDays(today, 400))}`; };
   return <section className="rough-week-history" aria-label="Rough weeks" data-rough-week-history>
     <h3 className="tool-label">ROUGH WEEKS</h3>
-    {saved && <p className="routine-saved" role="status">{saved.text}{" "}
+    {saved && <p className="routine-saved" role="status"><span>{saved.text}</span>{" "}
       <button type="button" className="btn-secondary routine-inline" disabled={busy}
         onClick={() => { setBusy(true); void undoRoughWeek(saved.undo).then(() => { feedback("MEDIUM"); setSaved(null); return reload(); })
           .catch((e) => setError(describeError(e, "That didn't undo."))).finally(() => setBusy(false)); }}>UNDO</button></p>}

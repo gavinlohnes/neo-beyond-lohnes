@@ -362,8 +362,9 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
   const lightRan = isLightWeek(block, end);
   // The day before the light week (later by any days a rough week pushed the block), else up to today.
   let liftEnd = lightRan ? addDays(parseDate(formatLocalDate(blockLastDay(block))), -7) : end;
-  // Full weeks only (L12): a comparison never ends inside a rough week.
-  for (let covering = roughOn(formatLocalDate(liftEnd)); covering; covering = roughOn(formatLocalDate(liftEnd))) liftEnd = addDays(parseDate(covering.startDate), -1);
+  // Full weeks only (L12): the closing seven days never touch a rough week; they end the day before it.
+  const roughInWeek = (to: Date) => { for (let i = 0; i < 7; i++) { const covering = roughOn(formatLocalDate(addDays(to, -i))); if (covering) return covering; } return null; };
+  for (let covering = roughInWeek(liftEnd); covering && liftEnd >= start; covering = roughInWeek(liftEnd)) liftEnd = addDays(parseDate(covering.startDate), -1);
   const spans = await mainLiftSpans(finished.filter((session) => inBlock(session.startedAt) && !light.has(session.id) && !rough.has(session.id)), start);
   const mainLifts = spans.flatMap(({ lift, sessions: spanSessions, replacedPrior, through }) => {
     const byId = new Map(spanSessions.map((session) => [session.id, session]));

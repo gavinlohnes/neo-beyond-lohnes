@@ -20,7 +20,6 @@ import type { WorkoutSession } from "../domain/common/types";
 import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 import { groupForExercise } from "./exerciseByMuscle";
 import { getCustomExercises } from "./exerciseLibraryQueries";
-import { getOpenMuscleGroups } from "./openLibrary";
 
 /**
  * GRAYSON-COMEBACK-001 Part B (L12): reads only. Kept free of trainQueries and trainingBlock so the progression read,
@@ -152,7 +151,9 @@ export async function roughWeekFact(now = new Date()): Promise<string> {
 
 /** The body-map muscle group an exercise counts for (his own, an open-set one's, or the library's). */
 export async function roughAreaOf(exerciseId: string): Promise<string | null> {
-  const [customs, open] = await Promise.all([getCustomExercises(), getOpenMuscleGroups([exerciseId])]);
+  // The open set loads only through a dynamic import, so the first screen does not grow with it (openLibraryBundle test).
+  const [customs, open] = await Promise.all([getCustomExercises(),
+    import("./openLibrary").then(({ getOpenMuscleGroups }) => getOpenMuscleGroups([exerciseId]))]);
   return groupForExercise(exerciseId, customs, undefined, open);
 }
 

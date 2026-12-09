@@ -243,3 +243,16 @@ plan changes (it waits; the run plan picks up where he left it). Part A's TODAY 
 ## Risks
 - **Plans that don't fit his rota:** covered days use the same work/off rotation as the rest of TRAIN; tested.
 - **A rough week forgotten on:** it ends on its own at the end date; nothing carries past it.
+
+## Build notes (Claude Code, 2026-12-09)
+- **TODAY (Gavin, 2026-12-09):** asked whether TODAY's existing workout row may follow the rough week, he answered
+  **"Yes, small change (Recommended)"**. TODAY's row now reads "Rough week: rest today" on a rest day and shows the short
+  or home form otherwise, the same way the lighter-last-night change does. No new TODAY component, no Engine rule change
+  (`engine/blockReview.ts` gains the "ROUGH" line kind as a type only).
+- **Standards tests:** a standards test is recorded when he does it and has no planned date, so a rough week can't
+  overlap one. Nothing to ask.
+- **REPEAT LAST WEEK:** the covered days follow the routine order of the 7 days before the rough week began.
+- **EASE BACK:** the first session after the week uses the existing re-entry step (about 90% of the last weight); the
+  suggestion says "Easing back after your rough week", not "14 days away". After SORE OR HURT only the sore area eases.
+- **Older builds:** a block's new `pushed` field is optional; an older build reading a newer backup drops it and the block
+  end is where it was before the push.

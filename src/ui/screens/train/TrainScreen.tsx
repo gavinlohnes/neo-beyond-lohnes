@@ -1821,7 +1821,7 @@ export function TrainScreen({
           {roughSaved && <RoughWeekSaved saved={roughSaved} busy={busy} onUndone={() => { setRoughSaved(null); void refresh(false); }} />}
           <RoughWeekLine today={roughPlan?.today ?? null} busy={busy}
             onChange={() => { setRoughSaved(null); setRoughOpen({ existing: roughPlan?.today?.roughWeek ?? null }); }}
-            onChanged={() => { setRoughSaved(null); void refresh(false); }} />
+            onChanged={(saved) => { setRoughSaved(saved); void refresh(false); }} />
           {roughPlan?.rest && <p className="meta">Nothing planned today. START still works if you want to train.</p>}
           {roughPlan?.noHomeForm && <p className="meta">No home form for this routine yet. Build one in Home workouts, or start the gym form.</p>}
           {blockView?.lightToday && chosenVariant !== "RECOVERY" && <p className="train-light-week">
