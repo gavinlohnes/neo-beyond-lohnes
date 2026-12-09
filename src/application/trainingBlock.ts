@@ -396,8 +396,8 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
   const focusSets = await Promise.all(block.focus.map(async (area) => {
     let count = 0;
     for (const s of sets) if (doneIds.has(s.sessionId) && countsFor(area, names.get(s.exerciseId) ?? "", await group(s.exerciseId))) count++;
-    let first: { routineId: string; exerciseId: string; name: string } | null = null;
-    for (const r of routines) for (const ex of r.exercises) if (!first && countsFor(area, ex.name, await group(ex.exerciseId))) first = { routineId: r.id, exerciseId: ex.exerciseId, name: ex.name };
+    let first: { routineId: string; exerciseId: string; name: string; currentSets: number } | null = null;
+    for (const r of routines) for (const ex of r.exercises) if (!first && ex.sets < 10 && countsFor(area, ex.name, await group(ex.exerciseId))) first = { routineId: r.id, exerciseId: ex.exerciseId, name: ex.name, currentSets: ex.sets };
     return { area, setsPerWeek: count / focusWeeks, firstExercise: first };
   }));
 
@@ -493,7 +493,12 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
       if (!to) throw fail("BLOCK_SUGGESTION_STALE", `${s.to.name} isn't available any more. Nothing changed.`);
       next = applyRoutineEdit(exercises, { kind: "SWAP", index, with: { exerciseId: to.exerciseId, name: to.name, repRangeLow: to.repRangeLow, repRangeHigh: to.repRangeHigh, incrementLbs: to.incrementLbs } });
     } else {
-      next = applyRoutineEdit(exercises, { kind: "SET", index, change: { sets: Math.min(10, exercises[index]!.sets + (s.count ?? 1)) } });
+      const count = s.count ?? 1;
+      const total = exercises[index]!.sets + count;
+      if (!Number.isInteger(count) || count < 1 || count > 3 || total > 10) {
+        throw fail("BLOCK_SETS", "This lift can have up to 10 sets. Pick a smaller change.");
+      }
+      next = applyRoutineEdit(exercises, { kind: "SET", index, change: { sets: total } });
     }
     return { kind: "ROUTINE", eventId: (await saveRoutineEdit(s.routineId, { exercises: next })).eventId };
   }

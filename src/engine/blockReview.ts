@@ -15,7 +15,7 @@ export interface BlockReviewInput {
   sleep?: { averageHours: number; coveredWeeks: number; shortWeeks: number } | undefined;
   concerns?: readonly { kind: "JOINT" | "DISLIKE"; routineId: string; exerciseId: string; name: string; moves: SwapChoice[] }[];
 
-  focusSets: readonly { area: string; setsPerWeek: number; firstExercise: { routineId: string; exerciseId: string; name: string } | null }[];
+  focusSets: readonly { area: string; setsPerWeek: number; firstExercise: { routineId: string; exerciseId: string; name: string; currentSets?: number } | null }[];
 }
 
 export type SwapChoice = { exerciseId: string; name: string };
@@ -25,8 +25,8 @@ export type BlockSuggestion =
   | { id: string; kind: "DROP"; exerciseId: string; percent: number; text: string; why: string }
   | { id: string; kind: "FEWER_DAYS"; weekday: string; text: string; why: string }
   | { id: string; kind: "PACE"; pace: number; expected?: number | undefined; text: string; why: string }
-  | { id: string; kind: "JOINT" | "DISLIKE"; routineId: string; exerciseId: string; moves: SwapChoice[]; percent: number; lighter?: boolean; text: string; why: string }
-  | { id: string; kind: "ADD_SET"; count?: number; routineId: string; exerciseId: string; text: string; why: string };
+  | { id: string; kind: "JOINT" | "DISLIKE"; routineId: string; exerciseId: string; moves: SwapChoice[]; percent: number; liftName: string; lighter?: boolean; text: string; why: string }
+  | { id: string; kind: "ADD_SET"; count?: number; maxCount?: number; routineId: string; exerciseId: string; text: string; why: string };
 
 export interface BlockReview { lines: { kind: "SESSIONS" | "LIFTS" | "STALLS" | "WEIGHT" | "SLEEP" | "FOCUS"; text: string }[]; suggestions: BlockSuggestion[]; closing?: string | undefined }
 
@@ -65,7 +65,7 @@ export function buildBlockReview(input: BlockReviewInput): BlockReview {
   const suggestions: BlockSuggestion[] = [];
   const concerns = (input.concerns ?? []).filter((lift) => lift.kind === "JOINT" ? input.settings.askJoint : input.settings.askDislike && lift.moves.length > 0);
   const concernRows = concerns.map(({ kind, routineId, exerciseId, name, moves }): BlockSuggestion => ({
-    id: `${kind}:${routineId}:${exerciseId}`, kind, routineId, exerciseId, moves, percent: input.settings.weightDropPercent,
+    id: `${kind}:${routineId}:${exerciseId}`, kind, routineId, exerciseId, moves, liftName: name, percent: input.settings.weightDropPercent,
     text: moves[0] ? `Swap ${name} for ${moves[0].name}.` : `Start ${name} ${input.settings.weightDropPercent}% lighter next block.`,
     why: kind === "JOINT" ? "You said it bothered a joint." : "You said you'd rather not do it.",
   }));
@@ -100,8 +100,13 @@ export function buildBlockReview(input: BlockReviewInput): BlockReview {
   const focusAdds: BlockSuggestion[] = [];
   for (const f of ranged) {
     const [lo] = input.settings.focusRanges[f.area]!;
-    if (f.setsPerWeek < lo && f.firstExercise) focusAdds.push({ id: `ADD:${f.firstExercise.routineId}:${f.firstExercise.exerciseId}`, kind: "ADD_SET", routineId: f.firstExercise.routineId, exerciseId: f.firstExercise.exerciseId,
-      text: `Add one set to ${f.firstExercise.name}.`, why: `${f.area}: ${sets(f.setsPerWeek)} a week, under its starting range of ${lo}.` });
+    const exercise = f.firstExercise;
+    const maxCount = Math.min(3, 10 - (exercise?.currentSets ?? 0));
+    if (f.setsPerWeek < lo && exercise && maxCount > 0) focusAdds.push({
+      id: `ADD:${exercise.routineId}:${exercise.exerciseId}`, kind: "ADD_SET", maxCount,
+      routineId: exercise.routineId, exerciseId: exercise.exerciseId, text: `Add one set to ${exercise.name}.`,
+      why: `${f.area}: ${sets(f.setsPerWeek)} a week, under its starting range of ${lo}.`,
+    });
   }
   suggestions.push(...concernRows.filter((row) => row.kind === "DISLIKE" && !suggestions.some((earlier) => "exerciseId" in earlier && "exerciseId" in row && earlier.exerciseId === row.exerciseId)));
   suggestions.push(...focusAdds.filter((row) => !concerns.some((lift) => "exerciseId" in row && row.exerciseId === lift.exerciseId)));

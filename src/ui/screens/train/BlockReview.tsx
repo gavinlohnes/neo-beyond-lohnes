@@ -57,22 +57,22 @@ function SuggestionEdit({ suggestion, busy, onSave, onClose }: {
   const numericValue = lighter ? drop : value;
   const number = Number(numericValue);
   const min = s.kind === "PACE" ? 0.5 : s.kind === "ADD_SET" ? 1 : 5;
-  const max = s.kind === "PACE" ? 1 : s.kind === "ADD_SET" ? 3 : 20;
+  const max = s.kind === "PACE" ? 1 : s.kind === "ADD_SET" ? s.maxCount ?? 3 : 20;
   const field = s.kind === "PACE" ? "Pace (% per week)" : s.kind === "ADD_SET" ? "Sets to add" : "Lighter by (%)";
   const valid = swap || s.kind === "FEWER_DAYS" || (numericValue !== "" && number >= min && number <= max && (s.kind !== "ADD_SET" || Number.isInteger(number)));
   const edited = (): BlockSuggestion => {
     if (s.kind === "SWAP") {
       const to = moves.find((move) => move.exerciseId === value)!;
-      return { ...s, to, text: `Swap to ${to.name}.` };
+      return { ...s, to, text: s.text.replace(s.to.name, to.name) };
     }
     if (s.kind === "JOINT" || s.kind === "DISLIKE") {
       const to = lighter ? undefined : moves.find((move) => move.exerciseId === value);
-      return to ? { ...s, moves: [to], text: `Swap to ${to.name}.` } : { ...s, lighter: true, percent: number, text: `Start ${number}% lighter.` };
+      return to ? { ...s, moves: [to], text: `Swap ${s.liftName} for ${to.name}.` } : { ...s, lighter: true, percent: number, text: `Start ${s.liftName} ${number}% lighter next block.` };
     }
     if (s.kind === "PACE") return { ...s, pace: number, text: `Set your pace to ${number}% a week.` };
     if (s.kind === "FEWER_DAYS") return { ...s, weekday: value, text: `Make ${WEEKDAYS[number]} a rest day.` };
-    if (s.kind === "ADD_SET") return { ...s, count: number, text: `Add ${number} ${number === 1 ? "set" : "sets"}.` };
-    return { ...s, percent: number, text: `Start ${number}% lighter.` };
+    if (s.kind === "ADD_SET") return { ...s, count: number, text: s.text.replace("Add one set", `Add ${number} ${number === 1 ? "set" : "sets"}`) };
+    return { ...s, percent: number, text: s.text.replace(`${s.percent}%`, `${number}%`) };
   };
   return <div className="block-cycle__set">
     {s.kind === "JOINT" && moves.length > 0 && <label className="routine-field">Change

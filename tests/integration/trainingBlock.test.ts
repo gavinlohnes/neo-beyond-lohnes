@@ -331,6 +331,24 @@ describe("the review and ACCEPT", () => {
     expect((await listBlockReviews())[0]?.payload.decisions).toEqual([]);
   });
 
+  it("rejects an add-set edit that would apply fewer sets than the saved decision says", async () => {
+    await startBlock({ weeks: 4, focus: ["Chest"] });
+    const original = await resolveTemplateExercises("A", "STANDARD");
+    await saveRoutineEdit("A", { exercises: original.map((exercise, index) => index === 0 ? { ...exercise, sets: 8 } : exercise) });
+    vi.setSystemTime(at(2026, 11, 8));
+    const day = await startDay();
+    const session = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
+    await logSet(day.id, session.id, original[0]!.exerciseId, 1, 100, 5);
+    await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    vi.setSystemTime(at(2027, 0, 3));
+    const review = (await getBlockReview())!;
+    const add = review.suggestions.find((suggestion) => suggestion.kind === "ADD_SET")!;
+    expect(add.maxCount).toBe(2);
+    await expect(decideBlockSuggestion(review, { ...add, count: 3 }, "EDITED")).rejects.toThrow("BLOCK_SETS");
+    expect((await resolveTemplateExercises("A", "STANDARD"))[0]?.sets).toBe(8);
+    expect(await listBlockReviews()).toEqual([]);
+  });
+
   it("undoes two decisions on distinct exercises of the same routine out of order", async () => {
     const [chest, row] = (await resolveTemplateExercises("A", "STANDARD"));
     const first = await acceptBlockSuggestion({ id: "ADD:first", kind: "ADD_SET", routineId: "A", exerciseId: chest!.exerciseId, text: "First", why: "Test decision" });

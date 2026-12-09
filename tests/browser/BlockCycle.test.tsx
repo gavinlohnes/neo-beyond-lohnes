@@ -141,7 +141,7 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     await screen.getByRole("spinbutton", { name: "Lighter by (%)" }).fill("7");
     await screen.getByRole("button", { name: "SAVE", exact: true }).click();
     await expect.poll(async () => (await getBlockState()).block?.pendingDrops?.["machine-chest-press"]).toBe(7);
-    await screen.getByRole("button", { name: "Undo: Start 7% lighter." }).click();
+    await screen.getByRole("button", { name: "Undo: Start Machine Chest Press 7% lighter next block." }).click();
     await expect.poll(async () => (await getBlockState()).block?.pendingDrops?.["machine-chest-press"]).toBeUndefined();
     await screen.getByRole("button", { name: "START NEXT BLOCK" }).click();
     await screen.getByRole("button", { name: "PAST REVIEWS" }).click();
