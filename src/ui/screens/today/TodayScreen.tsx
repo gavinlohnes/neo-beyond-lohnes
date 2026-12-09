@@ -1,3 +1,4 @@
+import { getRoughWeekPlan } from "../../../application/roughWeekPlan";
 import { getTodayPlannedTemplate } from "../../../application/weekPlan";
 import { CoachCard } from "./CoachCard";
 import { HabitLadderLine } from "./HabitLadderLine";
@@ -474,6 +475,8 @@ export function TodayScreen({
   const [nextWorkout, setNextWorkout] = useState<{
     label: string;
     minutes: Partial<Record<"STANDARD" | "REDUCED", number>>;
+    /** GRAYSON-COMEBACK-001 Part B (L12, Gavin 2026-12-09: TODAY's row follows the rough week): rest or the short form. */
+    rough?: { rest: boolean; short: boolean } | undefined;
   } | null>(null);
   const [customTemplateList, setCustomTemplateList] = useState<Parameters<typeof templateLabel>[1]>([]);
   const [quitHabitSetUp, setQuitHabitSetUp] = useState(false);
@@ -631,13 +634,17 @@ export function TodayScreen({
       const schedulePattern = await getSchedulePattern();
       patchSnapshot({ schedulePattern });
       // GRAYSON-WEEK-PLAN-001: his week plan's routine for today when he has one; otherwise unchanged.
-      const [templateId, customTemplates] = await Promise.all([getTodayPlannedTemplate().then((p) => (p.fromWeekPlan ? p.templateId : suggestTemplateForNextWorkout())), getCustomTemplates()]);
+      const [baseTemplateId, customTemplates] = await Promise.all([getTodayPlannedTemplate().then((p) => (p.fromWeekPlan ? p.templateId : suggestTemplateForNextWorkout())), getCustomTemplates()]);
+      // L12: a rough week's HOME form or REPEAT LAST WEEK's routine, its rest or its short form, as TRAIN plans them.
+      const rough = await getRoughWeekPlan(baseTemplateId).catch(() => null);
+      const templateId = rough?.templateId ?? baseTemplateId;
       setCustomTemplateList(customTemplates);
       const [standard, reduced] = await Promise.all([
         getSessionMinutesEstimate(templateId, "STANDARD"),
         getSessionMinutesEstimate(templateId, "REDUCED"),
       ]);
       setNextWorkout({
+        ...(rough?.rest || rough?.variant ? { rough: { rest: rough.rest, short: rough.variant === "REDUCED" } } : {}),
         label: templateLabel(templateId, customTemplates),
         minutes: {
           ...(standard !== undefined ? { STANDARD: standard } : {}),

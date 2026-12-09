@@ -62,6 +62,8 @@ export type AlfredProposal =
   | { kind: "log_set"; session_id: string; exercise_id: string; exercise_name: string; weight: number; reps: number }
   | { kind: "clean_day" }
   | { kind: "open_training" }
+  // GRAYSON-COMEBACK-001 Part B (L12): offer TRAIN's ROUGH WEEK sheet, filled in from what he said. Saves nothing.
+  | { kind: "rough_week"; reason: "SICK" | "SORE" | "SLAMMED" | "AWAY" | "ROUGH"; days?: number | undefined; areas?: string[] | undefined }
   // ALFRED-004: memory and urges.
   | { kind: "remember"; text: string; topic: MemoryTopic }
   | { kind: "memory_retire"; memory_id: string; revision: string; source: "PERSONAL_FACT"; text: string }

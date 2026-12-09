@@ -170,6 +170,11 @@ No mandatory Drop harvest, fresh Drive search or parallel research process is re
   with a working set advances. Changed/unavailable links cannot start, FULL remains available, HOME
   is named in active/history views and loaded progression/re-entry/deload output is suppressed.
 
+- **Rough weeks (GRAYSON-COMEBACK-001 Part B / L12):** `domain/workout/roughWeek.ts` (dates, defaults, day plan),
+  `application/roughWeekQueries.ts` / `roughWeekCommands.ts` / `roughWeekPlan.ts`. Reuses REDUCED (short form), HOME
+  twins, the RE_ENTRY step for EASE BACK, `removeExerciseFromSession` for AROUND IT and the block's `pushed` days for
+  a moved block end. Anything that must ignore a planned gap reads `roughWeekSessionIds` / `roughWeekDates`.
+
 - **Task date views (SMART-LISTS-001 / A7a):** `application/planTodayQueries.ts` exposes
   `getTaskSmartLists` over canonical current-obligation eligibility; PlanTodayScreen owns Today /
   Next 7 / No date. These are calendar-date filters, preserving the existing Plan Today convention,

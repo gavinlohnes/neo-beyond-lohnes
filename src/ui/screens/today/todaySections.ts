@@ -48,7 +48,7 @@ export interface TodaySectionsInput {
     paceHistories: PaceHistories | null;
     logNudgeRead: LogNudgeRead | null;
     postShiftPlan: string | undefined;
-    nextWorkout: { label: string; minutes: Partial<Record<"STANDARD" | "REDUCED", number>> } | null;
+    nextWorkout: { label: string; minutes: Partial<Record<"STANDARD" | "REDUCED", number>>; rough?: { rest: boolean; short: boolean } | undefined } | null;
     customTemplateList: Parameters<typeof templateLabel>[1];
     shiftHandoffRefreshKey: number | undefined;
     captureText: string;
