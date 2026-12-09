@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d` (2026-12-09; L16a to L16c merged as #819, #821, #822). Earlier: L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e` (2026-12-09; L16d merged as #824, and the import-cycle fix as #825). Earlier: L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 
@@ -240,6 +240,40 @@ window too, with one UNDO. TRAIN's rough week offers to pause the window for its
 **Done when:** the heads-up arrives at his lead time with protein left, opens meals that fit, and the widen offer appears
 only when protein can't fit. **Tests:** lead time 0/30/120; cap and quiet-hours interplay; no alert in sleep; the floor
 rule with 0, 6 and 28 days of data; widen writes today only; copy test (no "failed", no physiology claims).
+
+**L16e build notes (2026-12-09).** No Dexie version, no Engine change, no new event: WIDEN TODAY writes L16d's
+`EATING_WINDOW_DAY_ADJUSTED`. **Lead time:** `windowLeadMinutes` (0 to 120) is an optional field on the existing
+key-moment alert settings (the "current" schedule row, carried by native backups); absent reads as 30, and a bad stored
+value drops alone (`parseKeyMomentAlerts`). KEY-MOMENT ALERTS offers 0, 15, 30, 45, 60, 90 and 120 minutes under the
+Eating window row. **The heads-up** (`bridgePlan.windowMoments`): at the opening less the lead, titled "Eating window
+soon", text "Window opens at 14:00. 120 g protein to go.", tap `?go=meal`. Today's protein is the target less what's
+logged when the plan is built; a later day's is the whole target; no target (no weigh-in) or a met target leaves the
+protein part out. It stays `WINDOW_OPEN`, so its switch, quiet hours, quiet on the clock and the cap (lowest priority)
+apply unchanged. Quiet hours drop a heads-up inside them; it isn't moved to the opening. A heads-up that would land in
+his recorded sleep comes at the opening instead, worded as before. Lead 0 is the alert at the opening, as before. Like
+every plan change it reaches the phone at the next hand-off. **Its name:** no alert's name is editable yet; that is
+L4's list, and this alert joins it there. **FUEL:** `?go=meal` shows FITS NOW in full (three meals, each with LOG) under
+"Log a saved meal". FITS-NOW no longer hides during a fast inside the lead-in before today's opening (the larger of the
+alert's lead and an hour; TODAY passes its own). **TODAY** (`application/proteinFloor.ts`): in the hour before opening
+(three hours while `getStrengthGuardrail` has an offer, loaded only when it changes the answer) the card says the
+protein to go and lists the meals that fit. **The floor rule:** his usual is the median, over finished lived days of
+the last 28 (calendar days, so a clock change doesn't drop one) with protein logged, of that day's protein over its
+planned window hours (its own MOVE TODAY / WIDEN length when it had one); skipped and paused days are left out; 50 g an
+hour under 7 such days. Before opening the hours are today's whole window; once open, the hours left. When protein left
+is more, the card says "200 g protein left and 10 hours of window." (and the opening line then gives only the time),
+with WIDEN TODAY +1 H / +2 H where it fits (never past 16 hours or into his recorded sleep) and PROTEIN FIRST. **WIDEN
+TODAY** before opening opens earlier by the hours added, never earlier than now, with the rest on the end; once open
+(or once the planned opening has passed) only the length grows. UNDO voids it. **PROTEIN FIRST** asks FITS-NOW for
+the meals that fit sorted by protein alone (the application layer calls the Engine without a protein target, so it
+sorts by raw protein, then restates each row's line with the target); USUAL ORDER goes back. It's for this card only,
+not saved. **L16d review follow-ups:** FUEL's Pause shows TODAY / days / UNTIL I RESUME while a pause is set for later
+days, with CANCEL THAT PAUSE; the window review's MOVE no longer sends the pauses it loaded with.
+**Review fixes (#826 review, FAIL B1):** the heads-up's protein figure is left out of what counts as a plan change
+(`planMomentKey`), so a weigh-in or a protein log alone never brings back "Phone alerts are behind your plan"; the phone
+shows the figure from the last hand-off. Today's figure counts only today's own record (an earlier day still open after
+16:30 isn't today's protein). WIDEN's receipt says the length it makes ("Today's window is 11 hours now."), since
+lengths are whole hours. The alert's description follows its lead time. FUEL opened on the meals no longer repeats the
+top meal in the one-line summary above the full block.
 
 ### L16f · Lock screen timer, window-close alert and wrist test (PROTECTED: Health Bridge, the only Health Bridge PR open)
 1. **Lock screen (idea 2):** while a fast or an open window is live, Health Bridge shows one quiet ongoing notification

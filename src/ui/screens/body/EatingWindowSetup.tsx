@@ -8,7 +8,7 @@ import { getSleepBlocks } from "../../../application/eatingPlanQueries";
 import { getSavedMeals } from "../../../application/nutritionQueries";
 import {
   ALLOWED_MAX, ALLOWED_NAME_MAX, BREAKS_FAST_LINES, DEFAULT_BREAKS_FAST, DEFAULT_LIFT_RULE, LIFT_HOURS_MAX, MEDICATION_FIRST, PAUSE_DAYS_MAX, TEMPLATES,
-  WINDOW_KINDS, WINDOW_KIND_LABEL, applyTemplate, currentPause, hoursFor, oneLength, opensFor, pauseLine,
+  WINDOW_KINDS, WINDOW_KIND_LABEL, applyTemplate, currentPause, hoursFor, isPausedOn, oneLength, opensFor, pauseLine,
   type BreaksFastMode, type BreaksFastRule, type LiftDayRule, type SleepBlock, type TemplateId, type WindowKind,
 } from "../../../domain/body/eatingPlan";
 import type { EatingWindowSettings } from "../../../domain/common/types";
@@ -106,11 +106,12 @@ export function EatingWindowSetup({ active, onOpenDailyChecks }: { active: boole
   const allAnswered = answers.every((a) => a !== null);
   const today = livedDateOf(new Date());
   const pause = saved ? currentPause(saved.pauses, today) : null;
+  const pausedToday = saved ? isPausedOn(saved.pauses, today) : false;
   const length = saved ? oneLength(saved) : null;
 
   return (
     <details className="eating-setup" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className="disclosure-row">EATING WINDOW {saved?.enabled ? `· ON · ${pause ? "PAUSED" : length !== null ? presetLabel(length) : "YOUR PLAN"}` : "· OFF"}</summary>
+      <summary className="disclosure-row">EATING WINDOW {saved?.enabled ? `· ON · ${pausedToday ? "PAUSED" : length !== null ? presetLabel(length) : "YOUR PLAN"}` : "· OFF"}</summary>
       {open && <>
       <p className="meta">A time to eat and a time not to, set around your shifts. It's a tool, not a test: ending a fast early is fine, and there are no levels.</p>
       {onOpenDailyChecks && <button type="button" className="btn-secondary" onClick={onOpenDailyChecks}>DAILY CHECKS</button>}
@@ -209,10 +210,13 @@ export function EatingWindowSetup({ active, onOpenDailyChecks }: { active: boole
       {/* L16d (idea 12): pause without losing the plan. */}
       {saved?.enabled && <fieldset className="eating-setup__group">
         <legend>Pause</legend>
-        {pause ? <div className="eating-setup__presets">
+        {pause && pausedToday ? <div className="eating-setup__presets">
           <p className="meta">{pauseLine(pause, today)} No timer or window alerts, and these days stay out of the review.</p>
           <button type="button" className="btn-secondary" disabled={saving} onClick={() => void pauseWrite(() => resumeEatingWindow(), "Resumed. Your plan is back exactly as it was.")}>RESUME</button>
         </div> : <div className="eating-setup__presets">
+          {/* L16e (L16d review): a pause set for later days doesn't hide pausing today; it can be called off here. */}
+          {pause && <><p className="meta">{pauseLine(pause, today)}</p>
+            <button type="button" className="btn-secondary" disabled={saving} onClick={() => void pauseWrite(() => resumeEatingWindow(), "That pause is off. Your plan stays as it is.")}>CANCEL THAT PAUSE</button></>}
           <button type="button" className="btn-secondary" disabled={saving} onClick={() => void pauseWrite(() => pauseEatingWindow(1), "Paused for today.")}>TODAY</button>
           <label className="eating-setup__row">Days
             <input type="number" min={1} max={PAUSE_DAYS_MAX} value={pauseDays} onChange={(e) => setPauseDays(Math.max(1, Math.min(PAUSE_DAYS_MAX, Math.round(Number(e.target.value) || 1))))} />

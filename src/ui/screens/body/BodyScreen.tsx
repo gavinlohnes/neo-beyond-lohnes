@@ -2377,7 +2377,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
           {/* GRAYSON-FITS-NOW-001: one line, the best of his own meals that fit what's left today. */}
           {/* GRAYSON-PROTEIN-HEADSUP-001: one quiet line when protein has run well under target on several logged days. */}
           <ProteinHeadsUpLine refreshKey={dataRevision} onShowMeals={onOpenRecord ? () => onOpenRecord("meal") : undefined} />
-          <FitsNowBlock compact busy={busy} refreshKey={dataRevision} />
+          {/* L16e (review N4): when FUEL opens on the meals, the full FITS NOW block below says it; no repeat here. */}
+          {!(mealFocused && savedMeals.length > 0) && <FitsNowBlock compact busy={busy} refreshKey={dataRevision} />}
         </div>}
         {onReturnToToday && mealDirty && <p className="meta" style={{ marginBottom: 12 }}>
           Unsaved details stay here while you return to TODAY.
@@ -2415,6 +2416,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
         )}
 
         {mealFocused && savedMeals.length > 0 && <h2 className="section-label">Log a saved meal</h2>}
+        {/* L16e: the eating window alert's tap (?go=meal) lands here with the meals that fit, best for protein first. */}
+        {mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void handleLogMeal(mealId)} />}
         {savedMeals.length === 0 ? (
           <p className="card-body" style={{ marginBottom: 12 }}>{SAVED_MEALS_EMPTY}</p>
         ) : (

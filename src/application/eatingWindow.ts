@@ -336,6 +336,30 @@ export async function moveToday(opensAt: string, now: Date = new Date()): Promis
   if (clash) throw new Error(`SLEEP_CLASH: ${sleepClashLine(view.kind, clash)}`);
   return adjustToday({ opensAt, ...(hours !== undefined ? { eatingHours: hours } : {}) });
 }
+/**
+ * L16e · WIDEN TODAY (+1 h or +2 h): today only, through the same one-day adjustment MOVE TODAY writes. Before the
+ * window opens it opens earlier by `extra` hours (never earlier than now) and runs `extra` hours longer; once open (or
+ * once the planned opening has passed) only its length grows. Never narrows. Null when it can't: past 16 hours.
+ * Pure.
+ */
+export function widenChange(input: { open: Date; hours: number; extra: 1 | 2; now: Date; opened: boolean }): { opensAt: string; eatingHours: number } | null {
+  const eatingHours = Math.round(input.hours) + input.extra;
+  if (eatingHours > EATING_HOURS_MAX) return null;
+  const before = !input.opened && input.now.getTime() < input.open.getTime();
+  const open = before ? new Date(Math.max(input.open.getTime() - input.extra * 3_600_000, input.now.getTime())) : input.open;
+  return { opensAt: clock(open), eatingHours };
+}
+/** L16e: WIDEN TODAY. Refused inside his planned sleep (SLEEP_CLASH) or past 16 hours. Returns the event id for UNDO. */
+export async function widenToday(extra: 1 | 2, now: Date = new Date()): Promise<string> {
+  const view = await getEatingWindowView(now);
+  if (!view) throw new Error("EATING_WINDOW_OFF: the eating window isn't on today.");
+  if (view.state.kind === "PAUSED" || view.state.kind === "SKIPPED") throw new Error("EATING_WINDOW_OFF: there's no window today to widen.");
+  const change = widenChange({ open: new Date(view.plan.opensAtIso), hours: view.plan.hours, extra, now, opened: view.state.kind === "OPEN" });
+  if (!change) throw new Error(`WIDEN_TOO_LONG: a window can be at most ${EATING_HOURS_MAX} hours.`);
+  const clash = sleepClash(change.opensAt, change.eatingHours, (await getSleepBlocks(now))[view.kind]);
+  if (clash) throw new Error(`SLEEP_CLASH: ${sleepClashLine(view.kind, clash)}`);
+  return adjustToday(change);
+}
 /** L16d: the lift-day rule off for today only. */
 export const liftOffToday = (): Promise<string> => adjustToday({ liftOff: true });
 async function adjustToday(change: Omit<EatingWindowDayAdjustedPayload, "commandId">): Promise<string> {
@@ -452,7 +476,7 @@ export async function getEatingWindowView(now: Date = new Date(), dismissed: Rea
     ? { proteinG: Math.round(diary.proteinG), targetG: Math.round(target), leftG: Math.max(0, Math.round(target - diary.proteinG)) } : null;
   return {
     settings, state, prompt, fuel, kind, date, dayId: day.id,
-    plan: { opensAt: clock(plan.open), closesAt: clock(plannedClose), closesAtIso: plannedClose.toISOString(), hours: plan.hours, source: plan.source,
+    plan: { opensAt: clock(plan.open), opensAtIso: plan.open.toISOString(), closesAt: clock(plannedClose), closesAtIso: plannedClose.toISOString(), hours: plan.hours, source: plan.source,
       liftLine: plan.liftLine, liftApplied: plan.liftApplied, adjustmentIds: adjustment?.ids ?? [] },
     pause,
   };
@@ -462,7 +486,7 @@ export interface EatingWindowView {
   /** L16d: today's kind (a flip day is its own), its lived date and record. */
   kind: WindowKind; date: string; dayId: string;
   /** L16d: today's window and where it comes from. */
-  plan: { opensAt: string; closesAt: string; closesAtIso: string; hours: number; source: DayPlan["source"]; liftLine: string | null; liftApplied: boolean; adjustmentIds: string[] };
+  plan: { opensAt: string; opensAtIso: string; closesAt: string; closesAtIso: string; hours: number; source: DayPlan["source"]; liftLine: string | null; liftApplied: boolean; adjustmentIds: string[] };
   /** L16d: the pause covering today, if any. */
   pause: PauseSpan | null;
 }

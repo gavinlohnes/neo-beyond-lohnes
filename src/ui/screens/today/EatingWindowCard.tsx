@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import {
   getEatingWindowView, liftOffToday, markEatingWindow, moveToday, presetLabel, resumeEatingWindow, saveMoveAsPlan, skipEatingWindowToday, undoPauseChange, undoPlanChange,
-  voidEatingWindowEvent, windowFuelLine, TYPICAL_LABEL, WINDOW_KIND_LABEL, type EatingWindowView, type MealPrompt, type PauseUndo, type PlanUndo,
+  voidEatingWindowEvent, widenToday, windowFuelLine, TYPICAL_LABEL, WINDOW_KIND_LABEL, type EatingWindowView, type MealPrompt, type PauseUndo, type PlanUndo,
 } from "../../../application/eatingWindow";
 import { oneLength, opensFor } from "../../../domain/body/eatingPlan";
 import { describeError } from "../../errorMessage";
+import { getProteinFloor, type ProteinFloorView } from "../../../application/proteinFloor";
+import { getFitsNow } from "../../../application/fitsNowQueries";
+import type { FitsNow } from "../../../engine/fitsNow";
 
 const clockOf = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 /** C4.8b: offers he waved off, on this device only (a convenience; losing it only means the offer comes back). */
@@ -29,13 +32,24 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
   const [moving, setMoving] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // L16e: protein before and in the window, the meals that fit, and PROTEIN FIRST (this card only, not saved).
+  const [floor, setFloor] = useState<ProteinFloorView | null>(null);
+  const [fits, setFits] = useState<FitsNow | null>(null);
+  const [proteinFirst, setProteinFirst] = useState(false);
 
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    void getEatingWindowView(new Date(), readDismissed()).then((v) => { if (!cancelled) setView(v); }, () => { if (!cancelled) setView(null); });
+    const now = new Date();
+    void getEatingWindowView(now, readDismissed()).then(async (v) => {
+      if (cancelled) return;
+      setView(v);
+      const f = v ? await getProteinFloor(now, v).catch(() => null) : null;
+      const meals = f && (f.phase === "BEFORE" || f.short) ? await getFitsNow(now, { beforeOpeningMinutes: f.leadIn, proteinFirst }).catch(() => null) : null;
+      if (!cancelled) { setFloor(f); setFits(meals); }
+    }, () => { if (!cancelled) { setView(null); setFloor(null); setFits(null); } });
     return () => { cancelled = true; };
-  }, [active, refreshKey, reload]);
+  }, [active, refreshKey, reload, proteinFirst]);
   if (!view) return null;
 
   const act = async (run: () => Promise<string | void>, label: string | null) => {
@@ -77,6 +91,20 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
         <p className="bf-meta">{state.leftMinutes > 0 ? `Window planned to close at ${state.closesAt}.` : `The planned ${hoursWord(today.hours)} hours are up. Close it when you're done.`}</p>
       </>}
       {fuelLine && <p className="bf-meta today-eating__fuel">{fuelLine}</p>}
+      {/* L16e: the protein still to go before the window opens, and the floor rule's plain fact with its offers. */}
+      {floor && (floor.opensLine || floor.short) && <div className="today-eating__protein" role="group" aria-label="Protein for today's window">
+        {floor.opensLine && <p className="bf-meta">{floor.opensLine}</p>}
+        {floor.short && <p className="bf-meta today-eating__floor">{floor.short.line}</p>}
+        {fits?.kind === "LIST" && <ul className="today-eating__meals" aria-label={proteinFirst ? "Meals that fit, most protein first" : "Meals that fit"}>
+          {fits.rows.map((row) => <li key={row.meal.id}><b>{row.meal.name}</b> <span className="bf-meta">{Math.round(row.meal.calories)} kcal · {Math.round(row.meal.proteinG)} g protein</span></li>)}
+        </ul>}
+        {floor.short && <div className="today-eating__acts">
+          {floor.short.widen.map(({ extra, hours }) => <button key={extra} type="button" className="btn-secondary" disabled={busy || saving}
+            onClick={() => void act(() => widenToday(extra), `Today's window is ${hours} hours now. Only today.`)}>WIDEN TODAY +{extra} H</button>)}
+          {fits?.kind === "LIST" && fits.rows.length > 1 && <button type="button" className="btn-secondary" aria-pressed={proteinFirst} disabled={saving}
+            onClick={() => setProteinFirst((on) => !on)}>{proteinFirst ? "USUAL ORDER" : "PROTEIN FIRST"}</button>}
+        </div>}
+      </div>}
       {/* C4.8b: what he logged, offered as a boundary; he decides. */}
       {prompt && <div className="today-eating__offer" role="group" aria-label="From your meal log">
         <p className="bf-meta">{prompt.kind === "END_AT" ? `You logged ${prompt.name} at ${clockOf(prompt.at)}, during this fast.` : `Last meal logged: ${prompt.name} at ${clockOf(prompt.at)}.`}</p>

@@ -20,10 +20,19 @@ export const keyMomentAlertSettingsSchema = z
   .refine((s) => (s.quietFrom === null) === (s.quietTo === null), { message: "quiet hours need both a start and an end", path: ["quietTo"] })
   .refine((s) => s.quietFrom === null || s.quietFrom !== s.quietTo, { message: "quiet hours can't start and end at the same time", path: ["quietTo"] });
 
+/** L16e: the eating window alert's lead time. A bad value drops alone (it reads as the default); the rest still parses. */
+export const WINDOW_LEAD_MAX = 120;
+export const WINDOW_LEAD_DEFAULT = 30;
+export const windowLeadSchema = z.number().int().min(0).max(WINDOW_LEAD_MAX);
+export const windowLeadOf = (s: Pick<KeyMomentAlertSettings, "windowLeadMinutes">): number => s.windowLeadMinutes ?? WINDOW_LEAD_DEFAULT;
+
 export const DEFAULT_KEY_MOMENT_ALERTS: KeyMomentAlertSettings = { off: [], quietFrom: null, quietTo: null };
 
 /** Never throws: anything missing or malformed reads as the defaults. */
 export function parseKeyMomentAlerts(raw: unknown): KeyMomentAlertSettings {
-  const result = keyMomentAlertSettingsSchema.safeParse(raw);
-  return result.success ? { off: [...new Set(result.data.off)], quietFrom: result.data.quietFrom, quietTo: result.data.quietTo } : DEFAULT_KEY_MOMENT_ALERTS;
+  const { windowLeadMinutes: leadRaw, ...rest } = raw && typeof raw === "object" ? raw as Record<string, unknown> : { windowLeadMinutes: undefined };
+  const result = keyMomentAlertSettingsSchema.safeParse(raw && typeof raw === "object" ? rest : raw);
+  const lead = windowLeadSchema.safeParse(leadRaw);
+  const base = result.success ? { off: [...new Set(result.data.off)], quietFrom: result.data.quietFrom, quietTo: result.data.quietTo } : DEFAULT_KEY_MOMENT_ALERTS;
+  return lead.success ? { ...base, windowLeadMinutes: lead.data } : base;
 }
