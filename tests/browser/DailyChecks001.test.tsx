@@ -55,7 +55,8 @@ describe("GRAYSON-DAILY-CHECKS-001 L16b", () => {
     await screen.getByRole("button", { name: "No alcohol: Alcohol" }).click();
     await expect.element(screen.getByRole("button", { name: "No alcohol: Alcohol" })).toHaveAttribute("aria-pressed", "true");
     expect((await getQuitSummary(day.id))!.cleanToday).toBe(true);
-    await expect.element(screen.getByText("Recording a drink comes in a later update.")).toBeVisible();
+    // L16c: the quit row's check is "Had a drink" (tests/browser/DrinkCheck001.test.tsx).
+    await expect.element(screen.getByRole("button", { name: "Had a drink: Alcohol" })).toHaveAttribute("aria-pressed", "false");
 
     for (const width of [320, 360, 412]) await fits(width);
     const text = document.querySelector(".daily-checks")!.textContent!.toLowerCase();

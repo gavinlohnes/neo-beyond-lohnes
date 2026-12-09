@@ -4,6 +4,7 @@ import type { CheckInCorrectedPayload, DomainEvent, StateCheckIn, UrgeTrigger } 
 import { URGE_TRIGGER_LABELS } from "../body/quitCopy";
 import { formatDuration } from "../body/bodyScreenCopy";
 import { formatDate } from "../../formatDate";
+import { drinkDetailsOf, drinkLine } from "../../../domain/body/drinks";
 
 /** Drop 1.6a: plain names for recommendation kinds — the same titles TODAY shows. */
 const RECOMMENDATION_KIND_LABELS: Record<string, string> = {
@@ -31,6 +32,7 @@ const PUT_BACK_NAMES: Record<string, string> = {
   MEAL_LOG_VOIDED: "Meal", PROTEIN_LOG_VOIDED: "Protein", WATER_LOG_VOIDED: "Water",
   SLEEP_LOG_VOIDED: "Sleep", BODYWEIGHT_LOG_VOIDED: "Bodyweight", MEASUREMENT_LOG_VOIDED: "Measurement",
   STANDARD_TEST_VOIDED: "Standards test", CLEAN_DAY_VOIDED: "Clean day",
+  DRINK_LOG_VOIDED: "Drink",
 };
 
 /**
@@ -97,6 +99,11 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
     // GRAYSON-HABIT-EDIT-001 (L16a).
     case "CLEAN_DAY_VOIDED":
       return "Clean day removed.";
+    // GRAYSON-DAILY-CHECKS-001 (L16c).
+    case "DRINK_LOGGED":
+      return drinkLine(drinkDetailsOf(event.payload));
+    case "DRINK_LOG_VOIDED":
+      return "Drink record removed.";
     // GRAYSON-SHOT-LOG-001 L15a: the shot log's events, named plainly (they belong to no lived day's list today).
     case "SHOT_LOGGED":
       return "Shot logged.";

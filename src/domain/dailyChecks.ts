@@ -30,6 +30,8 @@ export interface DailyChecksSettings {
   notes: Partial<Record<CheckKey, string>>;
   /** Habit ids already asked the two-week question (KEEP or TAKE OFF): never asked again. */
   asked: string[];
+  /** L16c: the one-time withdrawal note on the quit row was read. */
+  drinkNoteSeen?: boolean;
   setAt: string;
 }
 

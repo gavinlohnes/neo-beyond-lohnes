@@ -249,8 +249,9 @@ describe("answers on any lived day", () => {
     await saveQuitHabit({ name: "Alcohol" });
     clock(5); const five = await startDay(at(5));
     await setUpDailyChecks();
-    const id = await markNoAlcohol(five.id);
-    expect(await markNoAlcohol(five.id)).toBe(id);
+    const id = (await markNoAlcohol(five.id)).addedCleanId!;
+    // Once per day: a second tap adds nothing, so its UNDO has nothing to take out.
+    expect(await markNoAlcohol(five.id)).toEqual({ dayId: five.id, voidIds: [] });
     let quit = (await getDailyChecks()).rows.find((r) => r.kind === "QUIT") as { days: { date: string; answer: string; cleanEventId?: string }[] };
     expect(quit.days.at(-1)).toMatchObject({ date: "2026-12-05", answer: "NOT_DONE", cleanEventId: id });
     const voidId = await clearNoAlcohol(id);

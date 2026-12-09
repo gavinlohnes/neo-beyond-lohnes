@@ -55,7 +55,10 @@ export function HistoryScreen({ focusDayId = null, focusEventId = null, active =
       if (result === "PUT_BACK") acknowledge("LIGHT");
       await refresh();
       // GRAYSON-HABIT-EDIT-001 (L16a): a clean day isn't put back when the day was logged clean again since.
-      setPutBackNote({ id: voidEventId, text: result === "PUT_BACK" ? "Put back. It counts again everywhere." : "Nothing to put back. It already counts." });
+      setPutBackNote({ id: voidEventId, text: result === "PUT_BACK" ? "Put back. It counts again everywhere."
+        // L16c: a day holds a clean day or a drink, never both.
+        : result === "DAY_TAKEN" ? "Not put back: that day has the other answer now (a clean day or a drink). Change it in YOU › Daily checks."
+        : "Nothing to put back. It already counts." });
     } catch (error) {
       setPutBackNote({ id: voidEventId, text: describeError(error, "It was not put back."), error: true });
     } finally {

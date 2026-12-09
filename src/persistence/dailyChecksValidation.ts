@@ -14,6 +14,7 @@ export const dailyChecksSettingsSchema = z.object({
   records: z.object(Object.fromEntries(RECORD_KINDS.map((k) => [k, id.optional()])) as Record<(typeof RECORD_KINDS)[number], z.ZodOptional<typeof id>>).strict(),
   notes: z.record(z.string().max(210), z.string().max(NOTE_MAX)),
   asked: z.array(id).max(500),
+  drinkNoteSeen: z.boolean().optional(),
   setAt: z.string().refine((v) => Number.isFinite(Date.parse(v))),
 });
 
@@ -26,5 +27,5 @@ export function parseDailyChecksSettings(raw: unknown): DailyChecksSettings | nu
   for (const [k, v] of Object.entries(r.data.notes)) if (isCheckKey(k) && v.trim()) notes[k] = v.trim();
   const records: DailyChecksSettings["records"] = {};
   for (const kind of RECORD_KINDS) { const v = r.data.records[kind]; if (v) records[kind] = v; }
-  return { checks, records, notes, asked: [...new Set(r.data.asked)], setAt: r.data.setAt };
+  return { checks, records, notes, asked: [...new Set(r.data.asked)], ...(r.data.drinkNoteSeen ? { drinkNoteSeen: true } : {}), setAt: r.data.setAt };
 }

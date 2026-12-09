@@ -613,6 +613,11 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   `domain/dailyChecks.ts` (`recordFromSession`, `recordFromRun`, `recordFromWatch`). Its list and mapping are a
   preference on the schedulePatterns "current" row (`application/dailyChecks.ts`). Reuse these for any "what did I
   do today" list rather than reading sessions again.
+- L16c (GRAYSON-DAILY-CHECKS-001): "Had a drink" is `DRINK_LOGGED` (`domain/body/drinks.ts`) with removal
+  `DRINK_LOG_VOIDED` on the shared log-void path (`domain/logVoids.ts`, so History's PUT IT BACK works unchanged).
+  Read standing drinks only through `application/drinkQueries.getStandingDrinks`; write through
+  `application/drinkCommands.ts`, which keeps one record per lived day and never a clean day and a drink together.
+  Drink events stay out of Delta's search (`isDrinkEvent`).
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 
