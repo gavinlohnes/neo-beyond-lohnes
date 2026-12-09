@@ -7,6 +7,8 @@
   and 2026-11-30 00:33 CT, in the planning project's chat:
   > "Write the backup brief"
 
+  On 2026-11-30 Gavin handed L0 to Codex as sole active builder and retained the Protected merge.
+
   **Merging this brief approves the defaults below**, including the one amendment to a locked rule (SUIT-001, below).
   His standing rule still holds: **"I should be able to edit and tweak or correct everything in this app."**
 - **Lane: PROTECTED** (backup integrity, [DEV-FLOW-002](DEV-FLOW-002.md) line 196). No Dexie version, no event, no change
@@ -14,7 +16,7 @@
   **Gavin merges.**
 - **Starting commit:** brief written against `48e9e6b` (master after #778). **Do not start until GRAYSON-DELTA-FIX-001
   (X8) has merged.** Then re-fetch `origin/master` and record the exact start SHA in the PR.
-- **Builder:** Claude Code, the chat that finished X8. Branch `claude/grayson-backup-fix-001`. **Reviewer:** a
+- **Builder:** Codex. Branch `codex/grayson-backup-fix-001`. **Reviewer:** a
   fresh-context reviewer, not the builder. One builder at a time (Gavin, Nov 27).
 - **Order:** row **L0** of Launch 1.1 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md): first after 1.0, before L1. His
   4-week block starts Mon Dec 7, and right now none of that block's records would reach Drive without a tap he isn't

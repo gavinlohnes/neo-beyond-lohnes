@@ -3,6 +3,7 @@ import { getActiveDay, getDayProteinTotalG, getEffectiveHydrationTotal, getPlann
 import { getMealEntries } from "./nutritionQueries";
 import { getEffectiveProteinTargetG } from "./nutritionTargetQueries";
 import { suggestTemplateForNextWorkout } from "./trainQueries";
+import { getEffectiveSessionsOnDay } from "./effectiveSessions";
 
 /**
  * TONIGHT-001 (owner approval, 2026-10-19): read-only facts for TODAY's
@@ -30,7 +31,7 @@ export interface TonightState {
 export async function getTonightState(beyondDayId: string): Promise<TonightState> {
   const [planned, sessions, meals] = await Promise.all([
     getPlannedWorkDeclaration(beyondDayId),
-    db.workoutSessions.where("beyondDayId").equals(beyondDayId).toArray(),
+    getEffectiveSessionsOnDay(beyondDayId),
     getMealEntries(beyondDayId),
   ]);
   const finished = sessions

@@ -123,12 +123,12 @@ export async function answerQuestion(text: string, now = new Date()): Promise<st
   // SHIFT-RUN-001: where today sits in the saved rotation.
   if (/\b(next day off|days? off|when am i off|how many (nights|shifts) left|when am i back on|back on shift|back at work|next night off)\b/.test(q)) {
     const run = shiftRun(now, await getSchedulePattern(), 21, await getConfirmedKinds());
-    return run ? `From your saved schedule${run.confirmed ? " and confirmed changes" : ""}: ${describeShiftRun(run)}.` : "There's no saved schedule to read that from. Set it in MORE → WORK SCHEDULE.";
+    return run ? `From your saved schedule${run.confirmed ? " and confirmed changes" : ""}: ${describeShiftRun(run)}.` : "There's no saved schedule to read that from. Set it in YOU → Plan → Work schedule.";
   }
   if (/\b(next shift|when do i work|am i working)\b/.test(q)) {
     const w = await getWeekAhead(now);
     // CONTEXT-INTEGRATION-001: say where it came from, and never read a shift into a day that isn't known.
-    if (w.days.every((d) => d.basis === "UNKNOWN")) return "There's no saved schedule to read that from. Set it in MORE → WORK SCHEDULE.";
+    if (w.days.every((d) => d.basis === "UNKNOWN")) return "There's no saved schedule to read that from. Set it in YOU → Plan → Work schedule.";
     const next = w.days.find((d) => d.basis !== "UNKNOWN" && d.work === "WORK" && (d.date > formatLocalDate(now) || now.getHours() < (d.shiftStartHour ?? 24)));
     const at = next?.shiftStartHour === null || next?.shiftStartHour === undefined ? " (start time not saved)" : `, ${String(next.shiftStartHour).padStart(2, "0")}:00`;
     return next ? `Next shift: ${day(next.date)}${at}. ${next.basis === "RECORDED" ? "Recorded for that day." : next.basis === "CONFIRMED" ? "A schedule change you confirmed." : "From your saved schedule (a forecast)."}` : "No shift on your schedule in the next 7 days.";

@@ -1,3 +1,4 @@
+import { listBlockReviews } from "../blockReviewHistory";
 import { db } from "../../persistence/db";
 import { newId } from "../commands";
 import { formatLocalDate } from "../../engine/scheduledContext";
@@ -36,13 +37,21 @@ export async function saveReview(week: { start: string; end: string }, text: str
   return review;
 }
 
+export async function latestBlockReviewFact(through?: string): Promise<string> {
+  const review = (await listBlockReviews()).find(({ payload }) => !through || payload.through <= through)?.payload;
+  if (!review) return "";
+  const decisions = review.decisions.map(({ decision, text }) => ({ decision, text }));
+  return `BLOCK REVIEW RECORD ${review.blockStartDate} to ${review.through}: ${JSON.stringify({ decisions, note: review.note })}`;
+}
+
 /** What Alfred reads for a week's review: that week and the one before. Null when the week has no days. */
 export async function reviewContext(week: { start: string; end: string }): Promise<string | null> {
   const prevStart = formatLocalDate(addDays(new Date(`${week.start}T12:00:00`), -7));
   const prevEnd = formatLocalDate(addDays(new Date(`${week.start}T12:00:00`), -1));
   const thisWeek = await getDays(week.start, week.end);
   if (thisWeek.startsWith("No BEYOND days")) return null;
-  return `THE WEEK (${week.start} → ${week.end}):\n${thisWeek}\n\nTHE WEEK BEFORE (${prevStart} → ${prevEnd}):\n${await getDays(prevStart, prevEnd)}`;
+  const block = await latestBlockReviewFact(week.end);
+  return `THE WEEK (${week.start} → ${week.end}):\n${thisWeek}\n\nTHE WEEK BEFORE (${prevStart} → ${prevEnd}):\n${await getDays(prevStart, prevEnd)}${block ? `\n\n${block}` : ""}`;
 }
 
 export const weekLabel = (week: { start: string; end: string }) => {

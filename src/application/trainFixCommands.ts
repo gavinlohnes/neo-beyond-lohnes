@@ -14,6 +14,7 @@ import type {
 } from "../domain/common/types";
 import type { PerformedSet } from "../domain/workout/types";
 import { findSetFix, newestStandingFix, projectSetFixes } from "../domain/workout/setFixes";
+import { getSessionFixes } from "./effectiveSessions";
 
 /**
  * GRAYSON-TRAIN-EDIT-001 (Gavin, 2026-11-24): fix any logged set, in a live or a past workout. Append-only: a fix
@@ -63,6 +64,8 @@ async function load(performedSetId: string): Promise<Context> {
   if (!set) throw new Error("SET_NOT_FOUND: That set isn't in your workout any more.");
   const session = await db.workoutSessions.get(set.sessionId);
   if (!session) throw new Error("SET_NOT_FOUND: That set's workout isn't saved any more.");
+  // GRAYSON-OLD-RECORDS-001 L9b: the stored row (a moved workout's sets keep their stored times; readers shift them).
+  if ((await getSessionFixes()).removedSessionIds.has(session.id)) throw new Error("SET_WORKOUT_REMOVED: That workout was removed. Put it back first to fix its sets.");
   const projection = projectSetFixes(await getSetFixEvents());
   if (projection.retractedSetIds.has(set.id)) {
     if (projection.removed.has(set.id)) throw new Error("SET_REMOVED: That set was removed. Put it back first to fix it.");
@@ -153,13 +156,15 @@ export async function removeSet(performedSetId: string): Promise<SetFixResult> {
  * Adds a set he forgot to a finished (COMPLETED or PARTIAL) session: the next free set number for that exercise, and
  * a time just after that exercise's last set, always inside the session's start and end.
  */
-export async function addSetToSession(sessionId: string, exerciseId: string, input: SetFixInput): Promise<SetFixResult> {
+export async function addSetToSession(sessionId: string, exerciseId: string, input: SetFixInput, options: { exerciseName?: string } = {}): Promise<SetFixResult> {
   validate(input);
   // A drop set needs the set it follows (review notes on #748): add the set, then change its kind with FIX.
   if (input.setKind === "DROP") throw new Error("SET_DROP_INVALID: Add the set first, then mark it as a drop with FIX.");
   return write(async () => {
     const session = await db.workoutSessions.get(sessionId);
     if (!session) throw new Error("SET_NOT_FOUND: That workout isn't saved any more.");
+    // GRAYSON-OLD-RECORDS-001 L9b: a moved workout's new set is placed in its stored window; readers shift it with the rest.
+    if ((await getSessionFixes()).removedSessionIds.has(sessionId)) throw new Error("SET_WORKOUT_REMOVED: That workout was removed. Put it back first to add sets.");
     if (!HISTORY_STATUSES.has(session.status)) throw new Error("SET_SESSION_NOT_FINISHED: Add sets to a finished workout. During a workout, log them as usual.");
     const projection = projectSetFixes(await getSetFixEvents());
     const rows = (await db.performedSets.where("sessionId").equals(sessionId).toArray()) as unknown as PerformedSet[];
@@ -184,6 +189,8 @@ export async function addSetToSession(sessionId: string, exerciseId: string, inp
       commandId, sessionId, exerciseId, setNumber, performedSetId: row.id, weight: row.weight, reps: row.reps,
       ...(row.setKind ? { setKind: row.setKind } : {}), ...(row.repsInReserve !== undefined ? { repsInReserve: row.repsInReserve } : {}),
       ...(row.durationSec !== undefined ? { durationSec: row.durationSec } : {}),
+      // GRAYSON-OLD-RECORDS-001 L9c: ADD EXERCISE on a past workout; the first set of an exercise it didn't have names it.
+      ...(forExercise.length === 0 && options.exerciseName?.trim() ? { exerciseName: options.exerciseName.trim() } : {}),
     };
     const fixEventId = await logEvent(session.beyondDayId, "SET_ADDED", payload, "USER", commandId);
     const event = await db.events.get(fixEventId);

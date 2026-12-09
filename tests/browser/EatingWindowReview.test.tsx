@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -142,6 +143,7 @@ describe("GRAYSON-WINDOW-REVIEW-001", () => {
     const sheet = page.getByRole("dialog", { name: "Why a window" });
     await expect.element(sheet).toBeVisible();
     await expect.element(sheet.getByText("General information, not medical advice.")).toBeVisible();
+    await captureDesignSurface("FUEL · why an eating window");
     const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-why-window] a")];
     expect(links.length).toBe(4);
     for (const a of links) { expect(a.target).toBe("_blank"); expect(a.rel).toContain("noopener"); expect(a.href).toMatch(/^https:\/\//); }

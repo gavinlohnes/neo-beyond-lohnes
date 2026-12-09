@@ -36,6 +36,13 @@ const proteinHeadsUp = z.object({
   dismissedAt: z.string().datetime().optional(),
 }).strict().refine((v) => v.days <= v.windowDays, "The days can't be more than the window");
 
+const plateau = z.object({
+  strengthGuardrailOn: z.boolean(),
+  fallingSessions: z.number().int().min(2).max(4),
+  slowByPoints: z.number().min(0.1).max(0.5),
+  minimumPacePercent: z.number().min(0.25).max(1),
+});
+
 const nutritionTargetFields = {
   calorieTargetKcal: z.number().positive().optional(),
   proteinMultiplierGPerLb: z.number().min(0.1).max(3),
@@ -69,10 +76,11 @@ export const nutritionTargetsInputSchema = z
     calorieFloorKcal: nutritionTargetFields.calorieFloorKcal.nullable(),
     waterTargetOz: nutritionTargetFields.waterTargetOz.nullable(),
     dayTargets: nutritionTargetFields.dayTargets,
+    plateau: plateau.optional(),
     proteinHeadsUp: proteinHeadsUp.optional(),
   })
   .refine(
-    (v) => v.calorieTargetKcal !== undefined || v.proteinMultiplierGPerLb !== undefined || v.goalWeightLbs !== undefined || v.weightChangeTargetPercentPerWeek !== undefined || v.muscleSetsTargetPerWeek !== undefined || v.strengthSessionsTargetPerWeek !== undefined || v.calorieFloorKcal !== undefined || v.waterTargetOz !== undefined || v.dayTargets !== undefined || v.proteinHeadsUp !== undefined,
+    (v) => v.calorieTargetKcal !== undefined || v.proteinMultiplierGPerLb !== undefined || v.goalWeightLbs !== undefined || v.weightChangeTargetPercentPerWeek !== undefined || v.muscleSetsTargetPerWeek !== undefined || v.strengthSessionsTargetPerWeek !== undefined || v.calorieFloorKcal !== undefined || v.waterTargetOz !== undefined || v.dayTargets !== undefined || v.proteinHeadsUp !== undefined || v.plateau !== undefined,
     "At least one field must change",
   );
 export type NutritionTargetsInput = z.infer<typeof nutritionTargetsInputSchema>;
@@ -89,6 +97,7 @@ export const nutritionTargetsSchema = z.object({
   waterTargetOz: nutritionTargetFields.waterTargetOz,
   dayTargets: nutritionTargetFields.dayTargets,
   proteinHeadsUp: proteinHeadsUp.optional(),
+  plateau: plateau.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

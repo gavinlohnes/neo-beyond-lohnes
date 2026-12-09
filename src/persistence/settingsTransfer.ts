@@ -21,6 +21,7 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.alfredCap": "Alfred monthly spend cap",
   "beyond.alfredAuto": "Alfred automatic mode",
   "beyond.alfredSpeak": "Alfred spoken replies",
+  "beyond.deltaCalendarTomorrow": "Alfred overnight date preference",
   "beyond.delta.voice.v1": "Delta's voice",
   "beyond:checkInReminderPreference": "Check-in reminder",
   "beyond:autoBackupPreference": "Automatic backup preference",

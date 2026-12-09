@@ -1,3 +1,5 @@
+import { readDeltaDateContext, setCalendarTomorrow, usesCalendarTomorrow } from "../../application/alfred/deltaDateContext";
+import { resolveDeltaDate } from "../../domain/deltaDates";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useDictation } from "../speech/useDictation";
 import { operatorContextVersion } from "../../application/operatorContext";
@@ -50,7 +52,7 @@ export const PLAN_MY_WEEK_ASK = "Plan my next 7 days. Use my shifts and sleep, m
 export const PLAN_MY_DAY_OFF_ASK = "Plan my next day off. Use my sleep and recovery, open tasks and project steps, routines, people's dates, home jobs that are due, my calendar and recent daily notes if I've shared them. Leave room to rest after nights. Offer each item as a card for a specific time of that day; I'll save the ones I want. Treat unknown time as unknown, not free, and say what you left out and why.";
 /** ALFRED-COACH-001: three bounded jobs, grounded in existing BEYOND authority and records. */
 export const COACH_NOW_ASK = "Explain today's situation from BEYOND's current records and existing Engine recommendation. Separate what is recorded, what BEYOND already recommends, and what is still unknown. Tell me what is already handled and what choice is actually mine. Do not create or rank a new recommendation.";
-export const COACH_REVIEW_ASK = "Review my last 7 lived days against the 7 before. Use get_days, cite the recorded numbers and sample sizes, name uncertainty, and distinguish observation from interpretation. End with one optional question for me to consider, not a new BEYOND recommendation.";
+export const COACH_REVIEW_ASK = "Review my last 7 lived days against the 7 before. Use get_days, cite the recorded numbers and sample sizes, name uncertainty, and distinguish observation from interpretation. Do not create a new BEYOND recommendation.";
 // LIFE-HUB-001: grouped Plan · Remember · Review so the message box stays in view.
 type StarterGroup = "Plan" | "Remember" | "Review";
 const STARTER_GROUPS: StarterGroup[] = ["Plan", "Remember", "Review"];
@@ -113,17 +115,19 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
   const listening = dictation.listening;
   // ALFRED-004 talk mode: Alfred reads his answers aloud, and a spoken message sends itself.
   const [speak, setSpeak] = useState(() => { try { return localStorage.getItem(SPEAK) === "1"; } catch { return false; } });
+  const [calendarTomorrow, setCalendarTomorrowState] = useState(usesCalendarTomorrow);
+  const [editingReminder, setEditingReminder] = useState<string | null>(null);
   const [limitsOpen, setLimitsOpen] = useState(false);
   const [cap, setCap] = useState<number | null>(() => getMonthlyCap());
   const [capDraft, setCapDraft] = useState("");
   const [auto, setAuto] = useState(() => automaticAlfredOn());
-  const heard = useRef("");
-  const prefix = useRef("");
+  const dictationRun = useRef(0);
   const session = useRef<AlfredSession | null>(null);
+  const recordsRefreshed = useRef(false);
   const end = useRef<HTMLDivElement>(null);
 
   // A fresh conversation (and a fresh read of the records) each time the sheet opens.
-  useEffect(() => { if (open) { session.current = null; setTurns([]); setError(null); setSpent(0); setMonthSpent(getMonthSpend()); setIncluded(false); setSnapshot(null); setSelectedSource(null); lastContext.current = null; setContextNotice(null); } }, [open]);
+  useEffect(() => { if (open) { session.current = null; recordsRefreshed.current = false; setEditingReminder(null); setTurns([]); setError(null); setSpent(0); setMonthSpent(getMonthSpend()); setIncluded(false); setSnapshot(null); setSelectedSource(null); lastContext.current = null; setContextNotice(null); } }, [open]);
   useEffect(() => {
     if (!open || !draft) return;
     // COMMAND-BAR-001: DO IT from search sends straight through the usual route: free helper first.
@@ -196,34 +200,67 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
     const q = question.trim();
     if (!q || busy || working.current) return;
     if (!key) { setText(q); setError("Alfred needs a Claude key. Add it under Connect Alfred, above. The free helper works without one."); return; }
-    if (!navigator.onLine) { setText(q); setError("Alfred needs a connection. Your local records and draft are still here."); return; }
     working.current = true;
     setBusy(true); setError(null); setText("");
     // An undone card counts as not saved; ALFRED-ACT-001: one BEYOND saved at once is "logged", not "confirmed".
     const decisions = Object.fromEntries(turns.flatMap((t) => t.proposals ?? []).map((p) => [p.id, p.immediate && p.state === "saved" ? "logged" as const : p.state]));
-    setTurns((all) => [...all, { role: "user", text: q, ...(depth === "deep" ? { deep: true } : {}) }]);
+    const userTurn: AlfredTurn = { role: "user", text: q, ...(depth === "deep" ? { deep: true } : {}) };
+    setTurns((all) => [...all.filter((turn) => !(turn.failed && turn.text === q && !!turn.deep === !!userTurn.deep)), userTurn]);
     let meteredSession: AlfredSession | null = null, usageBefore = 0;
-    try {
-      const next = await buildPlanningContext(included).catch(() => { throw new Error("CONTEXT_UNAVAILABLE"); });
-      const personalChanged = lastContext.current !== null && lastContext.current.personalVersion !== next.personalVersion;
-      const changed = personalChanged || (lastContext.current !== null && lastContext.current.recordVersion !== next.recordVersion);
+    function chargeUsage() {
+      if (!meteredSession) return;
+      const charged = meteredSession.usageUsd - usageBefore;
+      usageBefore = meteredSession.usageUsd;
+      if (charged > 0) { setSpent((s) => s + charged); setMonthSpent(addSpend(charged)); }
+    }
+    function resetForPersonalChange() {
+      session.current = null;
+      lastContext.current = null;
+      recordsRefreshed.current = false;
+      setTurns([userTurn]);
+      setSelectedSource(null);
+      setSnapshot(null);
+      setContextNotice("Personal context changed. This request starts a fresh model conversation. Earlier requests cannot be recalled.");
+    }
+    async function readContext() {
+      return buildPlanningContext(included).catch(() => { throw new Error("CONTEXT_UNAVAILABLE"); });
+    }
+    async function send(next: PlanningContext) {
+      if (lastContext.current && lastContext.current.personalVersion !== next.personalVersion) resetForPersonalChange();
+      if (lastContext.current && lastContext.current.recordVersion !== next.recordVersion) recordsRefreshed.current = true;
       const policy = { includePersonal: included, assertFresh: async () => {
         if (await personalContextVersion(included) !== next.personalVersion || await operatorContextVersion(included) !== next.recordVersion) throw new Error("CONTEXT_CHANGED");
       } };
-      if (changed) {
-        session.current = null;
-        // Personal changes clear the visible exchange as before. Operational changes reset model
-        // history but retain old cards with their ORIGINAL guards, so an old day cannot gain a new one.
-        if (personalChanged) setTurns([{ role: "user", text: q }]);
-        setContextNotice(personalChanged
-          ? "Personal context changed. This request starts a fresh model conversation. Earlier requests cannot be recalled."
-          : "Current records changed. This request starts a fresh model conversation. Earlier cards remain bound to their original records.");
+      if (!session.current) {
+        const { AlfredSession } = await loadClient();
+        session.current = new AlfredSession(key!, next.text, policy);
+      } else session.current.updateContext(next.text, policy);
+      lastContext.current = next;
+      setSnapshot(next);
+      meteredSession = session.current;
+      usageBefore = meteredSession.usageUsd;
+      const clock = new Date(next.readAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      const message = recordsRefreshed.current
+        ? `[BEYOND: records refreshed at ${clock}. Numbers quoted in earlier turns may be out of date; use the BEYOND RECORDS above.]\n${q}`
+        : q;
+      return session.current.send(message, decisions, depth);
+    }
+    try {
+      if (!navigator.onLine) throw new Error("ALFRED_OFFLINE");
+      let next = await readContext();
+      let reply;
+      try {
+        reply = await send(next);
+      } catch (error) {
+        if (!(error instanceof Error && error.message === "CONTEXT_CHANGED")) throw error;
+        chargeUsage();
+        const fresh = await readContext();
+        if (fresh.personalVersion !== next.personalVersion) { resetForPersonalChange(); throw error; }
+        if (fresh.recordVersion === next.recordVersion) throw error;
+        next = fresh;
+        reply = await send(next);
       }
-      if (!session.current) { const { AlfredSession } = await loadClient(); session.current = new AlfredSession(key, next.text, policy); }
-      else session.current.updateContext(next.text, policy);
-      lastContext.current = next; setSnapshot(next);
-      meteredSession = session.current; usageBefore = meteredSession.usageUsd;
-      const reply = await session.current.send(q, decisions, depth);
+      recordsRefreshed.current = false;
       const context: ProposalContext = { recordVersion: next.recordVersion, personalVersion: next.personalVersion, actionVersion: next.actionVersion, taskVersions: next.taskVersions, routineVersions: next.routineVersions };
       // ALFRED-ACT-001: his clear low-risk logs run now with UNDO, through the same guarded confirm as SAVE.
       const acted = reply.proposals.length ? await act(reply.proposals, context, "alfred", true) : null;
@@ -231,15 +268,18 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
       setTurns((all) => [...all, { role: "alfred", text: reply.text, ...(notice ? { notice } : {}), sources: [...new Map([...next.sources, ...(reply.sources ?? [])].map((s) => [s.key, s])).values()], context: acted?.result?.context ?? context, proposals: reply.proposals.map((p) => withAct(p, acted)) }]);
       if (speak && reply.text && typeof speechSynthesis !== "undefined") { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(plain(reply.text))); }
     } catch (e) {
-      // A failed send may leave the model session half-written, so it's dropped. Say so when earlier
-      // turns stay on screen, so they don't read as if Alfred still has them.
-      if (session.current && turns.length > 0) setContextNotice("That request didn't go through. Your next message starts a fresh conversation; Alfred won't see the exchange above.");
-      session.current = null;
-      setError((await loadClient()).describeAlfredError(e));
-      setTurns((all) => all.slice(0, -1)); setText(q);
+      if (e instanceof Error && e.message === "CONTEXT_CHANGED" && lastContext.current) {
+        const personalVersion = await personalContextVersion(included).catch(() => null);
+        if (personalVersion !== null && personalVersion !== lastContext.current.personalVersion) resetForPersonalChange();
+      }
+      const reason = e instanceof Error && e.message === "ALFRED_OFFLINE"
+        ? "Alfred needs a connection. Your local records and draft are still here."
+        : await loadClient().then(({ describeAlfredError }) => describeAlfredError(e), () => "Alfred could not load. Your draft is still here.");
+      const fresh = e instanceof Error && e.message === "CONTEXT_TOO_LARGE";
+      setTurns((all) => all.map((turn) => turn === userTurn ? { ...turn, failed: { reason, fresh } } : turn));
+      setText(q);
     } finally {
-      const charged = meteredSession ? meteredSession.usageUsd - usageBefore : 0;
-      if (charged > 0) { setSpent((s) => s + charged); setMonthSpent(addSpend(charged)); }
+      chargeUsage();
       working.current = false; setBusy(false);
     }
   }
@@ -292,6 +332,10 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
     try {
       if (save && !turn.context) throw new Error("CONTEXT_CHANGED");
       const proposal = remember && card.proposal.kind === "log_meal" ? { ...card.proposal, remember: true } : card.proposal;
+      if (save && proposal.kind === "add_reminder" && proposal.due_date && proposal.due_date < resolveDeltaDate("today", await readDeltaDateContext())!) {
+        setError("That date has passed. Change the date before saving.");
+        return;
+      }
       const confirmed = save ? await confirmContextProposal(proposal, turn.context!, included) : null;
       const result = confirmed?.result ?? {};
       if (save) { acknowledge("LIGHT"); if (["remember", "forget", "memory_retire", "memory_restore", "person_date", "home_item"].includes(card.proposal.kind)) window.dispatchEvent(new Event("beyond:memory-changed")); if (card.proposal.kind === "routine_tick" || card.proposal.kind === "routine_edit") window.dispatchEvent(new Event("beyond:routines-changed")); onSaved(); }
@@ -363,21 +407,42 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
   function talk(lead = "") {
     if (!dictation.supported) { setError("Voice isn't available in this browser. Type instead."); return; }
     if (listening) { dictation.stop(); return; }
-    prefix.current = lead; heard.current = "";
+    const run = ++dictationRun.current;
     dictation.start({
       interim: true,
-      onWords: (words) => { heard.current = words; setText(lead + heard.current); },
+      onWords: (words) => { if (dictationRun.current === run) setText(lead + words); },
       // A shift debrief is a conversation, so it goes straight to Alfred; plain talk tries the free helper first.
-      onDone: () => { if ((speak || lead) && heard.current.trim()) void (lead ? sendToAlfred(prefix.current + heard.current) : ask(heard.current)); },
+      onDone: (words) => {
+        if (dictationRun.current === run && (speak || lead) && words.trim()) void (lead ? sendToAlfred(lead + words) : ask(words));
+      },
     });
   }
 
-  function chooseContext(value: boolean) {
-    dictation.stop();
-    setIncluded(value); session.current = null; lastContext.current = null;
-    setTurns([]); setSnapshot(null); setSelectedSource(null);
+  function startFresh(resetMeter = true) {
+    dictationRun.current++;
+    dictation.abort();
+    setText("");
+    session.current = null;
+    lastContext.current = null;
+    recordsRefreshed.current = false;
+    setTurns([]); setSnapshot(null); setSelectedSource(null); setError(null); setEditingReminder(null);
+    if (resetMeter) setSpent(0);
     setContextNotice("Fresh conversation. Earlier requests sent to Claude cannot be recalled.");
   }
+
+  function chooseContext(value: boolean) {
+    startFresh(false);
+    setIncluded(value);
+  }
+
+  function editReminder(turnIndex: number, id: string, values: { due_date?: string | undefined; when_note?: string | undefined }) {
+    setTurns((all) => all.map((turn, i) => i === turnIndex ? {
+      ...turn,
+      proposals: turn.proposals?.map((card) => card.id === id && card.state === "pending" && card.proposal.kind === "add_reminder"
+        ? { ...card, proposal: { ...card.proposal, ...values } } : card),
+    } as AlfredTurn : turn));
+  }
+
   function toggleSpeak() {
     const next = !speak; setSpeak(next);
     try { localStorage.setItem(SPEAK, next ? "1" : "0"); } catch { /* not kept */ }
@@ -426,6 +491,12 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
         {turns.map((t, i) => <div key={i} className={`alfred-turn alfred-turn--${t.role}`}>
           <p className="alfred-turn__who">{t.role === "user" ? (t.deep ? "YOU · THINK HARDER" : "YOU") : t.free ? "BEYOND · FREE" : "ALFRED"}</p>
           {t.text && <AlfredText text={t.text} sources={t.sources} onSource={setSelectedSource} />}
+          {t.failed && <div className="alfred-card__row">
+            <p role="alert">Didn't send. {t.failed.reason}</p>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => t.failed!.fresh ? startFresh() : void sendToAlfred(t.text, t.deep ? "deep" : "everyday")}>
+              {t.failed.fresh ? "START FRESH" : "RETRY"}
+            </button>
+          </div>}
           {t.notice && <p className="meta">{t.notice}</p>}
           {t.foods && <div className="alfred-card__row alfred-find">
             {t.foods.map((f) => <button key={f} type="button" className="btn-secondary" disabled={busy || !navigator.onLine} onClick={() => void findFree(i, f)}>FIND “{f}” FREE</button>)}
@@ -444,13 +515,25 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
               onChange={(next) => updateCard(i, p.id, next)} />}
             {p.state === "pending" && p.proposal.kind === "add_reminder" && p.proposal.due_date && p.proposal.when_note && <ReminderAlertLine dueAt={p.proposal.due_date} remindAt={p.proposal.when_note} title={p.proposal.title} />}
             {["remember", "person_date", "home_item"].includes(p.proposal.kind) && <p className="meta">Personal facts are available to Alfred by default. Corrections keep history. Stop using removes them from active context; it does not erase them. New exports require this build or newer.</p>}
+            {p.state === "pending" && p.proposal.kind === "add_reminder" && <>
+              <button type="button" className="btn-secondary alfred-reminder-change" disabled={busy} aria-expanded={editingReminder === p.id}
+                onClick={() => setEditingReminder(editingReminder === p.id ? null : p.id)}>CHANGE</button>
+              {editingReminder === p.id && <div className="alfred-reminder-fields">
+                <label className="field">Reminder date<input className="input" type="date" value={p.proposal.due_date ?? ""} disabled={busy}
+                  onChange={(e) => editReminder(i, p.id, e.target.value
+                    ? { due_date: e.target.value } : { due_date: undefined, when_note: undefined })} /></label>
+                <label className="field">Reminder time (optional)<input className="input" type="time" disabled={busy || !p.proposal.due_date}
+                  value={/^\d{2}:\d{2}$/.test(p.proposal.when_note ?? "") ? p.proposal.when_note ?? "" : ""}
+                  onChange={(e) => editReminder(i, p.id, { when_note: e.target.value || undefined })} /></label>
+              </div>}
+            </>}
             {p.state === "pending" ? <div className="alfred-card__row">
               <button type="button" className="btn-primary" disabled={busy} onClick={() => void decide(i, p.id, true)}>{confirmLabel(p.proposal)}</button>
               {p.proposal.kind === "log_meal" && !p.proposal.saved_meal_id && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void decide(i, p.id, true, true)}>SAVE + REMEMBER MEAL</button>}
               <button type="button" className="btn-secondary" disabled={busy} onClick={() => void decide(i, p.id, false)}>SKIP</button>
             </div> : p.state === "saved" && p.auto && p.undo ? <ActUndo window={p.auto} label={describeProposal(p.proposal)} busy={busy}
                 onUndo={() => void undoCard(i, p.id)} onPause={() => setWindow(i, p.id, (w) => pauseWindow(w))} onResume={() => setWindow(i, p.id, (w) => resumeWindow(w))} onExpire={() => setWindow(i, p.id, () => undefined)} />
-            : <div className="alfred-card__row"><p className="meta">{p.state === "saved" ? (p.proposal.kind === "open_training" ? "Opened." : p.immediate ? "Logged. To change it, use LOG or HISTORY." : p.memoryFactId ? "Remembered." : "Saved.") : p.state === "undone" ? (p.proposal.kind === "log_meal" && p.proposal.remember ? "Undone. The saved meal stays in MY MEALS." : "Undone. Nothing of it is counted.") : "Skipped."}</p>
+            : <div className="alfred-card__row"><p className="meta">{p.state === "saved" ? (p.proposal.kind === "open_training" || p.proposal.kind === "rough_week" ? "Opened." : p.immediate ? "Logged. To change it, use LOG or HISTORY." : p.memoryFactId ? "Remembered." : "Saved.") : p.state === "undone" ? (p.proposal.kind === "log_meal" && p.proposal.remember ? "Undone. The saved meal stays in MY MEALS." : "Undone. Nothing of it is counted.") : "Skipped."}</p>
               {p.state === "saved" && p.memoryFactId && onOpenRecord && <button type="button" className="btn-secondary" disabled={busy} aria-label={`Open in Memory: ${describeProposal(p.proposal)}`} onClick={() => onOpenRecord(memorySource(p.memoryFactId))}>OPEN</button>}
               {p.state === "saved" && p.undo && !p.immediate && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void undoCard(i, p.id)} aria-label={`Undo: ${describeProposal(p.proposal)}`}>UNDO</button>}</div>}
           </div>)}
@@ -471,6 +554,16 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
       <p className="meta alfred-foot"><button type="button" className="alfred-link" aria-pressed={speak} onClick={toggleSpeak}>{speak ? "Speaking answers" : "Speak answers"}</button>{onOpenRecord && <>{" · "}<button type="button" className="alfred-link" onClick={() => onOpenRecord(memorySource())}>Memory</button></>}{" · "}<button type="button" className="alfred-link" aria-expanded={limitsOpen} onClick={() => { setLimitsOpen(!limitsOpen); setCapDraft(cap ? cap.toFixed(2) : ""); }}>Limits</button>{key && <>{" · "}<button type="button" className="alfred-link" onClick={() => { writeAlfredKey(null); setKey(null); }}>Remove key</button></>}</p>
       {limitsOpen && <div className="alfred-limits" role="group" aria-label="Alfred limits">
         <p className="meta">BEYOND's estimate of this month: ${usd(monthSpent)}{cap ? ` of your $${cap.toFixed(2)} limit` : ", no limit set"}. At the limit Alfred stops until next month; everything else keeps working. For a hard ceiling, also set a spend limit in the Anthropic console.</p>
+        <label className="field">After midnight, 'tomorrow' means
+          <select className="input" aria-label="After midnight, 'tomorrow' means" value={calendarTomorrow ? "calendar" : "sleep"} onChange={(e) => {
+            const calendar = e.target.value === "calendar";
+            setCalendarTomorrow(calendar);
+            setCalendarTomorrowState(calendar);
+          }}>
+            <option value="sleep">the day after I sleep</option>
+            <option value="calendar">the next calendar day</option>
+          </select>
+        </label>
         <form className="alfred-limits__row" onSubmit={(e) => { e.preventDefault(); const v = Number(capDraft); if (Number.isFinite(v) && v > 0) { setMonthlyCap(v); setCap(getMonthlyCap()); } }}>
           <label className="field">Monthly limit ($)<input className="input" type="number" inputMode="decimal" min={0.01} step="0.01" value={capDraft} onChange={(e) => setCapDraft(e.target.value)} /></label>
           <button type="submit" className="btn-secondary" disabled={!(Number(capDraft) > 0)}>SET LIMIT</button>
@@ -482,6 +575,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
         </label>
         <p className="meta">{auto ? "On. These run without you asking (Haiku, the cheap model)." : "Off. Alfred only speaks when you open him and ask."}</p>
       </div>}
+      <button type="button" className="btn-secondary alfred-new" disabled={busy} onClick={() => startFresh()}>NEW CONVERSATION</button>
       <p className="meta alfred-cost">This conversation ≈ ${usd(spent)} · this month ≈ ${usd(monthSpent)}{cap ? ` of $${cap.toFixed(2)}` : ""}</p>
     </>
   </LogSheet>;

@@ -1,5 +1,5 @@
 import { db } from "../persistence/db";
-import { habitAnswerOf, projectHabitAnswers, type Habit } from "../domain/habits";
+import { habitAnswerOf, habitOn, projectHabitAnswers, type Habit } from "../domain/habits";
 import { getActiveDay, getSchedulePattern } from "./queries";
 import { formatLocalDate } from "../engine/scheduledContext";
 import { getConfirmedExceptions } from "./scheduleExceptions";
@@ -58,7 +58,9 @@ async function readHabitCalendar(now: Date, count: number) {
     };
   });
   const weekStart = mondayOf(today);
-  const applies = (habit: Habit, window: typeof windows[number], doneEarlierThisWeek: number) => {
+  const applies = (current: Habit, window: typeof windows[number], doneEarlierThisWeek: number) => {
+    // GRAYSON-HABIT-EDIT-001 (L16a): each day reads the schedule the habit had that day.
+    const habit = habitOn(current, window.date);
     if ((habit.schedule.kind === "WORK_DAYS" || habit.schedule.kind === "DAYS_OFF") && window.work === "UNKNOWN") return false;
     // A quota habit done today still applies today, even past its target: it never reads "Not scheduled" once done.
     if (habit.schedule.kind === "TIMES_A_WEEK" && window.answers.get(habit.id) === "DONE") return true;
@@ -95,6 +97,11 @@ async function readHabitCalendar(now: Date, count: number) {
   };
 }
 
+/** L16b: Daily checks reads up to 12 weeks of the same calendar (one lived day per entry, oldest first). */
+export function getHabitCalendar(now: Date, days: number) {
+  return readHabitCalendar(now, days);
+}
+
 /** Full history is requested only by the habits workspace, never by a dashboard chip. */
 export function getHabitWorkspace(now = new Date()) {
   return readHabitCalendar(now, 28);
@@ -113,4 +120,10 @@ export async function getHabitToday(now = new Date()) {
 export async function getActiveHabits(): Promise<Habit[]> {
   const list = await db.habits.where("status").equals("ACTIVE").toArray();
   return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
+/** GRAYSON-HABIT-EDIT-001 (L16a): the put-away habits, most recently put away first, each one he can bring back. */
+export async function getArchivedHabits(): Promise<Habit[]> {
+  const list = await db.habits.where("status").equals("ARCHIVED").toArray();
+  return list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }

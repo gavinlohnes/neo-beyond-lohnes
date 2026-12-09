@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -46,6 +47,7 @@ it("records all three answers and corrects a past lived day without changing tod
   await history.click();
   const sheet = screen.getByRole("dialog", { name: "Stretch history", exact: true });
   await expect.element(sheet).toBeVisible();
+  await captureDesignSurface("YOU · habit history");
   await sheet.getByRole("button", { name: /^Fri, Nov 13 · Done · work day/ }).click();
   expect(await db.events.toArray()).toEqual(before);
   await sheet.getByRole("button", { name: "Didn't do it", exact: true }).click();
@@ -136,7 +138,7 @@ it("DATA shows explicit No honestly and opens the existing habits workspace with
   const { habit, today } = await seed();
   await setHabitAnswer(habit.id, "NOT_DONE", today.id);
   const screen = await render(<App />);
-  await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.poll(() => document.querySelector('[data-dash="lifestyle"]')?.textContent).toContain("Stretch, didn't do it today×");
   const before = await db.events.toArray();
   await screen.getByRole("button", { name: "HABITS", exact: true }).click();

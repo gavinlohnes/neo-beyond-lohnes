@@ -19,7 +19,7 @@ export function weeklyRate(weight: { change?: number | undefined; previousMean?:
  * means of consecutive lived days that both have a weigh-in. A median, so one
  * odd day does not set it. Needs SWING_FLOOR_PAIRS pairs.
  */
-export function dailySwing(rows: readonly ReviewRow[]) {
+export function dailySwing(rows: readonly Pick<ReviewRow, "weight">[]) {
   const diffs: number[] = [];
   for (let index = 1; index < rows.length; index++) {
     const before = rows[index - 1]!.weight, after = rows[index]!.weight;
@@ -37,12 +37,14 @@ export function dailySwing(rows: readonly ReviewRow[]) {
  * sleep, before eating". Counts weigh-ins logged after that lived day's
  * main-sleep log. A count of what the records show; it cannot verify eating.
  */
+export const isAfterMainSleep = (at: string, sleepAt?: string) => sleepAt !== undefined && Date.parse(at) >= Date.parse(sleepAt);
+
 export function weighInTiming(days: readonly { weighIns: readonly string[]; mainSleepLoggedAt?: string | undefined }[]) {
   let total = 0, afterSleep = 0;
   for (const day of days) {
     for (const at of day.weighIns) {
       total++;
-      if (day.mainSleepLoggedAt !== undefined && Date.parse(at) >= Date.parse(day.mainSleepLoggedAt)) afterSleep++;
+      if (isAfterMainSleep(at, day.mainSleepLoggedAt)) afterSleep++;
     }
   }
   return { weighIns: total, afterSleep };

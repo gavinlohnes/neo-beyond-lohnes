@@ -1,0 +1,45 @@
+/* GRAYSON-DAILY-CHECKS-001 (L16b): Daily checks. Black base, neutral marks, no red (the X and check are not red). */
+.daily-checks { display: grid; gap: 12px; min-width: 0; }
+.daily-checks button, .daily-checks input, .daily-checks select { font-size: 16px; min-height: 44px; }
+.daily-checks button:focus-visible { outline: 2px solid var(--p-t1, #f2f2f2); outline-offset: 2px; }
+.daily-checks .dc-copy { margin: 0; font-size: 16px; line-height: 1.45; color: var(--bf-quiet); overflow-wrap: anywhere; }
+.daily-checks h2 { margin: 0; font-size: 20px; }
+.daily-checks h3 { margin: 0; font-size: 18px; overflow-wrap: anywhere; min-width: 0; }
+.dc-views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dc-views button, .dc-x, .dc-check, .dc-square, .dc-info { border: 1px solid var(--bf-line); background: var(--bf-s1); color: var(--p-t1, #f2f2f2); cursor: pointer; }
+.dc-views button[aria-pressed="true"], .dc-x[aria-pressed="true"], .dc-check[aria-pressed="true"] { outline: 2px solid var(--p-t1, #f2f2f2); outline-offset: -2px; font-weight: 700; }
+.dc-day { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; text-align: center; }
+.dc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+.dc-row { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--bf-line); background: var(--bf-s1); min-width: 0; }
+.dc-row__head { display: grid; grid-template-columns: minmax(0, 1fr) 44px auto; align-items: center; gap: 8px; }
+.dc-answer { display: flex; gap: 6px; }
+.dc-x, .dc-check { width: 48px; font-size: 20px; }
+/* Pre-lit from a record, not saved: a dashed outline, and the words on the row say so. */
+.dc-check[data-prefilled="true"] { outline: 2px dashed var(--p-t1, #f2f2f2); outline-offset: -4px; }
+.dc-info { width: 44px; font-style: italic; font-family: serif; }
+.dc-note, .dc-form { display: grid; gap: 8px; min-width: 0; }
+.dc-records { margin: 0; font-size: 16px; color: var(--p-t1, #f2f2f2); overflow-wrap: anywhere; }
+.dc-week, .dc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; list-style: none; margin: 0; padding: 0; }
+.dc-square { width: 100%; min-width: 0; display: grid; justify-items: center; gap: 2px; padding: 4px 0; font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; }
+.dc-square[aria-current="date"] { outline: 2px solid var(--p-t1, #f2f2f2); outline-offset: -2px; }
+.dc-square[data-mark="NOT_TODAY"] { opacity: .7; }
+.dc-question { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--bf-line); }
+.dc-question .dc-copy { flex-basis: 100%; }
+.dc-status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.dc-counts { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.dc-counts th, .dc-counts td { text-align: left; padding: 4px; border-bottom: 1px solid var(--bf-line); font-size: 16px; }
+.dc-edit, .dc-not-today { display: grid; gap: 10px; min-width: 0; }
+.dc-edit summary, .dc-not-today summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 16px; }
+.dc-edit__row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.dc-edit__name { flex: 1 1 100%; overflow-wrap: anywhere; font-size: 16px; }
+.dc-edit__row .dc-form { flex-basis: 100%; }
+.dc-records-map { display: grid; gap: 8px; border: 1px solid var(--bf-line); padding: 10px; min-width: 0; }
+/* L16d: fast times on a day, and the pause control. */
+.dc-marks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dc-marks li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+.dc-kind { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
+.dc-pause { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dc-pause-pick { display: grid; gap: 8px; min-width: 0; }
+.dc-pause-pick summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 16px; }
+.dc-pause-pick .dc-answer { flex-wrap: wrap; align-items: end; }
+.dc-pause-days { width: 88px; }

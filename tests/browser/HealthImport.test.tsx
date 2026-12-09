@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -63,6 +64,7 @@ describe("Health Connect sleep import", () => {
     expect(screen.getByRole("article", { name: "Sleep preview 1" }).elements()).toHaveLength(0);
     await screen.getByText("Review individual sessions · 1", { exact: true }).click();
     await expect.element(screen.getByRole("article", { name: "Sleep preview 1" })).toBeVisible();
+    if (width === 360) await captureDesignSurface("YOU · Garmin sleep import preview");
     expect(await db.externalSleepRecords.count()).toBe(0); expect(await db.events.count()).toBe(0);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     const a11y = await axe.run(screen.container, { rules: { region: { enabled: false } } });
@@ -186,7 +188,7 @@ describe("SLEEP-FILING-001 — Garmin sleep that isn't counted says why", () => 
     await importSleepSnapshot({ ...base, window: { startTime: "2026-10-15T00:00:00Z", endTime: "2026-10-23T00:00:00Z" }, exportedAt: "2026-10-23T00:00:00Z",
       records: [record("at-work", "2026-10-18T02:47:00Z", "2026-10-18T08:24:00Z"), record("gap", "2026-10-20T12:00:00Z", "2026-10-20T18:00:00Z")] });
     const screen = await render(<ImportedSleepEvidence />);
-    await expect.element(screen.getByText("During your shift, so BEYOND didn't count it as sleep. If you did sleep, log it in DATA → Sleep.", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("During your shift, so BEYOND didn't count it as sleep. If you did sleep, log it in +LOG → Sleep.", { exact: true })).toBeVisible();
     await expect.element(screen.getByText("No BEYOND day was open then, so it isn't counted as sleep.", { exact: true })).toBeVisible();
   });
 });

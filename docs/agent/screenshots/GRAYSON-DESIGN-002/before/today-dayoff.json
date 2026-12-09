@@ -1,0 +1,575 @@
+{
+  "name": "TODAY · dayOff",
+  "screenshot": "today-dayoff.png",
+  "baseline": {
+    "sizes": {
+      "16px": 73,
+      "15px": 5,
+      "12px": 8,
+      "30px": 5,
+      "13px": 10,
+      "20px": 1,
+      "10px": 3,
+      "11px": 26,
+      "22px": 1,
+      "14px": 13,
+      "24px": 1,
+      "13.3333px": 4
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 50,
+      "rgb(0, 0, 0)": 6,
+      "rgb(239, 239, 239)": 3,
+      "rgb(168, 168, 168)": 47,
+      "rgb(58, 58, 58)": 22,
+      "rgb(140, 140, 140)": 47,
+      "rgb(7, 7, 7)": 9,
+      "rgb(15, 15, 15)": 12,
+      "color(srgb 0.867765 0.867765 0.867765)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(200, 144, 30)": 4
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 26,
+      "14px": 25,
+      "24px": 1,
+      "8px": 34,
+      "10px": 38,
+      "9px": 4,
+      "6px": 13,
+      "1px": 8,
+      "16px": 21,
+      "2px": 6,
+      "4px": 64,
+      "5px": 19,
+      "3px": 14,
+      "18px": 5
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 1,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 8,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".cc-panel > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-run-debrief__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-life-state__follow"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-29\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-29\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          ".cc-panel > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-run-debrief__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-life-state__follow"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > .cc-num > b"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4) > .cc-num > b"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4) > .cc-flab:nth-child(3)"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".cc-panel > p"
+        ],
+        [
+          ".cc-panel > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-run-debrief__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-life-state__follow"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          ".cc-panel > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-run-debrief__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-life-state__follow"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > .cc-num > b"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".cc-panel > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-run-debrief__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-life-state__follow"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".cc-panel > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-run-debrief__row > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-life-state__follow"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > .cc-num > b"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    }
+  ]
+}

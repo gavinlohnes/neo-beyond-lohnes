@@ -71,7 +71,7 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
   });
 
   // Seeds four workouts and checks three widths: real work, so a busy CI runner gets 30 s.
-  it("the review on the last day: lines with numbers, ACCEPT with UNDO, SKIP, NEXT BLOCK", { timeout: 30_000 }, async () => {
+  it("the review on the last day: lines with numbers, ACCEPT with UNDO, KEEP AS IS, next block", { timeout: 30_000 }, async () => {
     const { startBlock } = await import("../../src/application/trainingBlock");
     await startBlock({ weeks: 4, focus: ["Chest"] });
     for (const [d, w] of [[8, 100], [15, 105], [22, 110], [29, 115]] as const) {
@@ -86,18 +86,73 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     await screen.getByRole("button", { name: "REVIEW THE BLOCK" }).click();
     const review = () => document.querySelector("[data-block-review]")!;
     await expect.element(screen.getByRole("heading", { name: "Your block review" })).toHaveFocus();
+    await screen.getByRole("button", { name: "SKIP QUESTIONS" }).click();
     await expect.element(screen.getByText("Sessions: 4 done.")).toBeVisible();
-    await expect.element(screen.getByText(/^Main lifts \(estimated 1RM\): Machine Chest Press/)).toBeVisible();
+    await expect.element(screen.getByText(/^Main lifts \(estimated\): Machine Chest Press/)).toBeVisible();
     await axeClean("review", review());
     await noOverflow("review", review(), "review");
+    await screen.getByRole("button", { name: "Edit: Add one set to Machine Chest Press." }).click();
+    await expect.element(screen.getByRole("spinbutton", { name: "Sets to add" })).toBeVisible();
+    await axeClean("edit", review());
+    await noOverflow("edit", review(), "edit");
+    await screen.getByRole("button", { name: "CANCEL", exact: true }).click();
     await screen.getByRole("button", { name: "Accept: Add one set to Machine Chest Press." }).click();
     await expect.poll(async () => (await resolveTemplateExercises("A", "STANDARD"))[0]!.sets).toBe(4);
     await shot("360-accepted", review());
-    await screen.getByRole("button", { name: "UNDO" }).click();
+    await screen.getByRole("button", { name: /^Undo: Add one set/ }).click();
     await expect.poll(async () => (await resolveTemplateExercises("A", "STANDARD"))[0]!.sets).toBe(3);
-    await screen.getByRole("button", { name: "Skip: Add one set to Machine Chest Press." }).click();
+    await screen.getByRole("button", { name: "Keep as is: Add one set to Machine Chest Press." }).click();
     expect((await resolveTemplateExercises("A", "STANDARD"))[0]!.sets).toBe(3);
-    await screen.getByRole("button", { name: "NEXT BLOCK" }).click();
-    await expect.poll(async () => (await getBlockState()).block?.startDate).toBe("2027-01-04");
+    await screen.getByRole("combobox", { name: "Start" }).selectOptions("later");
+    await screen.getByRole("button", { name: "START NEXT BLOCK" }).click();
+    await expect.poll(async () => (await getBlockState()).block?.startDate).toBe("2027-01-11");
+    await screen.getByRole("button", { name: "PAST REVIEWS" }).click();
+    await screen.getByRole("button", { name: /Dec 7 .* Jan 3.*1 kept/ }).click();
+    await expect.element(screen.getByText(/Add one set to Machine Chest Press. Kept as is./)).toBeVisible();
+    const past = document.querySelector("[data-past-block-reviews]")!;
+    await axeClean("past review", past);
+    await noOverflow("past review", past, "past");
+    await screen.getByRole("textbox", { name: "For next block" }).fill("Keep the same focus.");
+    await screen.getByRole("button", { name: "SAVE NOTE" }).click();
+    await expect.element(screen.getByRole("button", { name: "SAVE NOTE" })).toBeDisabled();
+    await screen.getByRole("button", { name: "REMOVE REVIEW" }).click();
+    await expect.element(screen.getByText("No past reviews yet.")).toBeVisible();
+    await screen.getByRole("button", { name: "UNDO" }).click();
+    await screen.getByRole("button", { name: /Dec 7 .* Jan 3.*1 kept/ }).click();
+    await expect.element(screen.getByRole("textbox", { name: "For next block" })).toHaveValue("Keep the same focus.");
+  });
+
+  it("can edit a joint swap into a lighter start and undo it", { timeout: 30_000 }, async () => {
+    const { startBlock } = await import("../../src/application/trainingBlock");
+    await startBlock({ weeks: 4 });
+    vi.setSystemTime(at(11, 8));
+    const day = await startDay();
+    const session = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
+    await logSet(day.id, session.id, "machine-chest-press", 1, 100, 10);
+    await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    vi.setSystemTime(at(0, 3, 2027));
+    const screen = await render(<TrainProgress active />);
+    await screen.getByRole("button", { name: "REVIEW THE BLOCK" }).click();
+    await screen.getByRole("group", { name: "Any lift bother a joint?" }).getByRole("button", { name: "PICK LIFTS" }).click();
+    await screen.getByRole("checkbox", { name: "Machine Chest Press" }).click();
+    await screen.getByRole("button", { name: "SKIP QUESTIONS" }).click();
+    await screen.getByRole("button", { name: /^Accept: Swap Machine Chest Press/ }).click();
+    await expect.poll(async () => (await resolveTemplateExercises("A", "STANDARD"))[0]?.exerciseId).not.toBe("machine-chest-press");
+    await screen.getByRole("button", { name: /^Undo: Swap Machine Chest Press/ }).click();
+    await expect.poll(async () => (await resolveTemplateExercises("A", "STANDARD"))[0]?.exerciseId).toBe("machine-chest-press");
+    await screen.getByRole("button", { name: /^Edit: Swap Machine Chest Press/ }).click();
+    await screen.getByRole("combobox", { name: "Change" }).selectOptions("lighter");
+    await screen.getByRole("spinbutton", { name: "Lighter by (%)" }).fill("7");
+    await screen.getByRole("button", { name: "SAVE", exact: true }).click();
+    await expect.poll(async () => (await getBlockState()).block?.pendingDrops?.["machine-chest-press"]).toBe(7);
+    await screen.getByRole("button", { name: "Undo: Start Machine Chest Press 7% lighter next block." }).click();
+    await expect.poll(async () => (await getBlockState()).block?.pendingDrops?.["machine-chest-press"]).toBeUndefined();
+    await screen.getByRole("button", { name: "START NEXT BLOCK" }).click();
+    await screen.getByRole("button", { name: "PAST REVIEWS" }).click();
+    await screen.getByRole("button", { name: /Dec 7 .* Jan 3/ }).click();
+    await expect.element(screen.getByText("Joint concerns · Machine Chest Press")).toBeVisible();
+    await screen.getByRole("button", { name: "EDIT DECISIONS" }).click();
+    await screen.getByRole("button", { name: /^Keep as is: Swap Machine Chest Press/ }).click();
+    await expect.element(screen.getByText("Kept as is.", { exact: true })).toBeVisible();
   });
 });

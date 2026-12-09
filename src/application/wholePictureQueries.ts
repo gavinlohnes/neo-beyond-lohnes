@@ -4,7 +4,7 @@ import { effectiveLogTimes } from "./logTimes";
 import type { StateCheckIn } from "../domain/common/types";
 import type { DecisionJournalEntry } from "../domain/journal/types";
 import { getDaySummaries } from "./dayLedgerQueries";
-import { getBodyweightHistoryWithSources } from "./bodyTrendQueries";
+import { getCountedBodyweightSources } from "./bodyTrendQueries";
 import { getMissions, getObligations, getCurrentlyEligibleUnresolvedObligations } from "./intentQueries";
 import { getReviewedDecisionJournalEntries } from "./journalQueries";
 import { getUndoneSetIds } from "./trainQueries";
@@ -36,7 +36,7 @@ export interface PictureLift {
 export async function getWholePicture(now = new Date()) {
   return db.transaction("r", db.tables, async () => {
     const [summaries, weights, checkIns, hours, resting, missions, obligations, journal, sets, undone, names, weekAhead, reviews, activeDay, eligible] = await Promise.all([
-      getDaySummaries(), getBodyweightHistoryWithSources(), getEffectiveCheckIns(),
+      getDaySummaries(), getCountedBodyweightSources(), getEffectiveCheckIns(),
       db.externalActivityHours.toArray(), db.externalRestingHeartRates.toArray(),
       getMissions(), getObligations(), getReviewedDecisionJournalEntries(),
       db.performedSets.toArray(), getUndoneSetIds(), getExerciseNames(),

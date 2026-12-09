@@ -10,7 +10,7 @@ import { applyRestore, exportNativeBackup } from "../../src/persistence/backup";
 
 /**
  * GRAYSON-WEIGHT-TREND-001: DATA's weight card (BodyScreen) shows a smoothed trend weight beside the scale weight and as a second,
- * lighter line, with Show trend and Smoothing under the chart. VITE_WALKTHROUGH_SHOTS=<dir> saves the PR screenshots.
+ * lighter line, with Show trend and Window under the chart. VITE_WALKTHROUGH_SHOTS=<dir> saves the PR screenshots.
  */
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const NOW = new Date(2026, 10, 22, 20).getTime();
@@ -21,7 +21,7 @@ const ZIGZAG = [185.4, 184.2, 185.8, 184.0, 184.9, 183.2, 185.1, 183.7, 184.6, 1
 /** NUMBERS-CLEANUP-001 folds BODY's weight card into the closed "Today's readings" disclosure. */
 async function openBody() {
   const screen = await render(<App />);
-  await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
   await expect.poll(() => [...document.querySelectorAll("summary")].some((s) => s.textContent === "Today's readings")).toBe(true);
   [...document.querySelectorAll("summary")].find((s) => s.textContent === "Today's readings")!.click();
@@ -87,15 +87,16 @@ describe("GRAYSON-WEIGHT-TREND-001", () => {
     expect(card().querySelector(".weight-trend")!.textContent).not.toMatch(/[▲▼↑↓]|gained|lost/i);
     await shot("360-card-with-trend");
 
-    // Keyboard only: Tab to the toggle, the smoothing radios and the disclosure.
+    // Keyboard only: Tab through the trend controls and the disclosure.
     const toggle = screen.getByRole("button", { name: "Show trend: On" });
     (toggle.element() as HTMLElement).focus();
     await expect.poll(() => document.activeElement).toBe(toggle.element());
     await userEvent.keyboard("{Tab}");
-    await expect.poll(() => (document.activeElement as HTMLInputElement).value).toBe("STEADY");
-    await userEvent.keyboard("{ArrowRight}");
-    await expect.poll(() => (screen.getByRole("radio", { name: "Quicker" }).element() as HTMLInputElement).checked).toBe(true);
-    await userEvent.keyboard("{Tab}");
+    const window = screen.getByRole("combobox", { name: "Window" });
+    await expect.poll(() => document.activeElement).toBe(window.element());
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    await expect.element(window).toHaveValue("5");
+    await userEvent.keyboard("{Tab}{Tab}{Tab}");
     await expect.poll(() => (document.activeElement as HTMLElement).textContent).toBe("What's the trend?");
     await userEvent.keyboard("{Enter}");
     await expect.element(screen.getByText("Your weigh-ins averaged so one day's water or salt barely moves it. It only moves when your weight really does.")).toBeVisible();
@@ -136,8 +137,8 @@ describe("GRAYSON-WEIGHT-TREND-001", () => {
     expect(readout()).toBeNull();
     expect(plot().querySelectorAll("polyline")).toHaveLength(1);
     expect(plot().getAttribute("aria-label")).toBe("Weight over the last 60 days ending Nov 22, from 185.4 to 183.6 lb");
-    expect(screen.getByRole("radio", { name: "Quicker" }).elements()).toHaveLength(0);
-    expect(JSON.parse(localStorage.getItem("beyond:weightTrendPreference")!)).toEqual({ show: false, smoothing: "STEADY" });
+    expect(screen.getByRole("combobox", { name: "Window" }).elements()).toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem("beyond:weightTrendPreference")!)).toEqual({ show: false, windowDays: 10, waterLine: true, waterBand: 2 });
     await shot("360-trend-off");
     await screen.getByRole("button", { name: "Show trend: Off" }).click();
     await expect.poll(() => readout()).not.toBeNull();
@@ -149,7 +150,7 @@ describe("GRAYSON-WEIGHT-TREND-001", () => {
     const screen = await openBody();
     await expect.poll(() => readout()).not.toBeNull();
     const steady = readout();
-    await screen.getByRole("radio", { name: "Quicker" }).click();
+    await screen.getByRole("combobox", { name: "Window" }).selectOptions("5");
     await expect.poll(() => readout()).not.toBe(steady);
     expect(readout()).toMatch(/^Trend \d{3}\.\d lb · scale 183\.6 lb Nov 22$/);
 
@@ -157,9 +158,9 @@ describe("GRAYSON-WEIGHT-TREND-001", () => {
     localStorage.clear();
     await cleanup();
     await applyRestore(file);
-    expect(JSON.parse(localStorage.getItem("beyond:weightTrendPreference")!)).toEqual({ show: true, smoothing: "QUICKER" });
+    expect(JSON.parse(localStorage.getItem("beyond:weightTrendPreference")!)).toEqual({ show: true, windowDays: 5, waterLine: true, waterBand: 2 });
     const restored = await openBody();
-    await expect.poll(() => (restored.getByRole("radio", { name: "Quicker" }).element() as HTMLInputElement).checked).toBe(true);
+    await expect.element(restored.getByRole("combobox", { name: "Window" })).toHaveValue("5");
   });
 
   it("the facts-only use (hideChart, as BodyProgress draws it) shows no trend, settings or disclosure", async () => {

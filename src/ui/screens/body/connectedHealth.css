@@ -39,3 +39,15 @@
 .body-home .data-progress { padding-block: 22px; }
 .health-overview .readout__value .health-empty, .body-home .health-overview .health-nutrition .readout__value .health-empty { display: block; font: 500 20px/1.3 var(--p-display, var(--font-display)); letter-spacing: 0; color: var(--text-2); }
 .body-home .data-more-progress { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--border-strong); }
+
+.health-past-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.health-past-actions .btn-secondary { width: auto; min-height: 44px; }
+.you-top-shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+.you-top-shortcuts[hidden] { display: none; }
+.you-top-shortcuts button { width: 100%; min-height: 44px; }
+/* GRAYSON-TAP-FIXES-001: FUEL's food history; each entry is one tap to its fix sheet. */
+.food-history { margin-top: 16px; }
+.food-history__list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.food-history__entry { width: 100%; min-height: 44px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; text-align: left; padding: 8px 12px; background: var(--surface-1); color: var(--text-1); border: 1px solid var(--border-subtle); }
+.food-history__entry .meta { grid-column: 2; }
+.food-history__time { font-family: var(--font-mono, monospace); color: var(--text-2); }

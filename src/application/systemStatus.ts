@@ -2,6 +2,7 @@ import { deriveCapacity } from "../engine/capacity";
 import type { BeyondDay, Capacity } from "../domain/common/types";
 import { db } from "../persistence/db";
 import { getActiveDay, getLatestCheckIn, getSleepEntries } from "./queries";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 /**
  * STATUS-001 (owner brief 2026-10-05; approved merge: System Status is one
@@ -103,7 +104,7 @@ export async function getSystemStatus(activeDay?: BeyondDay | null, now: Date = 
   const [sleep, checkIn, sessions] = await Promise.all([
     getLastMainSleep(day.id, now).then((entry) => entry?.minutes ?? null),
     getLatestCheckIn(day.id),
-    db.workoutSessions.toArray(),
+    getEffectiveWorkoutSessions(),
   ]);
   const since = now.getTime() - HARD_SESSIONS_WINDOW_DAYS * 24 * 60 * 60 * 1000;
   const hardSessions = sessions.filter(

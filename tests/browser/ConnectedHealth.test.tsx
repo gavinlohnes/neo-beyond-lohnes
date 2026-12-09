@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { commandResult } from "./helpers/command";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
@@ -36,7 +37,7 @@ for (const width of [320, 360, 412]) it(`selects an overnight health day and its
   clock(); const current = await startDay(); await logWater(current.id, 8);
   const before = await db.events.toArray();
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
   await screen.getByText("Health history", { exact: true }).click(); // UX-COHESION-001: DAYS is the default view
   await screen.getByRole("button", { name: dayName(offsetHealthDay(healthDayStart(), -1)) }).click();
   const past = screen.getByRole("region", { name: "Selected health day" });
@@ -47,6 +48,7 @@ for (const width of [320, 360, 412]) it(`selects an overnight health day and its
   await past.getByText("Recorded entries · 2", { exact: true }).click();
   await past.getByRole("button", { name: "Source of Water · 12 oz", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "Water · 12 oz", exact: true })).toBeVisible();
+  await captureDesignSurface("Health history · water sources");
   expect(screen.getByRole("button", { name: "CORRECT ENTRY", exact: true }).elements()).toHaveLength(0);
   expect(document.querySelector("[data-source-root]")?.getAttribute("data-source-root")).toBe(root);
   expect((await axe.run(document.body)).violations).toEqual([]);
@@ -54,7 +56,7 @@ for (const width of [320, 360, 412]) it(`selects an overnight health day and its
   const head = (await getHydrationEntries(prior.id))[0]!.headEventId;
   await expect.poll(() => document.activeElement?.id).toBe(`history-event-${head}`);
   expect((await axe.run(document.body)).violations).toEqual([]);
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "Water · 12 oz", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "BACK TO DAY", exact: true }).click();
   await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Source of Water · 12 oz");
@@ -78,7 +80,7 @@ it("retains range, exact same-time weight selection and source focus through the
   const correction = (await db.events.where("type").equals("BODYWEIGHT_LOG_CORRECTED").toArray())[0]!;
   const before = await db.events.toArray();
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
   await screen.getByRole("button", { name: "WEIGHT HISTORY", exact: true }).click();
   await screen.getByRole("button", { name: "7 DAYS", exact: true }).click();
   const slider = screen.getByRole("slider", { name: "Open recorded observation" });
@@ -90,8 +92,8 @@ it("retains range, exact same-time weight selection and source focus through the
   expect(document.querySelector("[data-source-root]")?.getAttribute("data-source-root")).toBe(first);
   await screen.getByRole("button", { name: "FULL HISTORY", exact: true }).click();
   await expect.poll(() => document.activeElement?.id).toBe(`history-event-${correction.id}`);
-  await expect.element(screen.getByRole("button", { name: "BACK TO DATA", exact: true })).toBeVisible();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "Bodyweight · 179 lbs", exact: true })).toBeVisible();
   await expect.poll(() => document.activeElement?.textContent).toBe("FULL HISTORY");
   await screen.getByRole("button", { name: "BACK TO TREND", exact: true }).click();
@@ -105,16 +107,16 @@ it("retains range, exact same-time weight selection and source focus through the
 it("keeps an unfinished sleep form through trend, sources and History, and uses the canonical correction form", async () => {
   clock(); const day = await startDay(); await logWater(day.id, 16);
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
   await (await commandResult(screen, "SLEEP")).click();
   await screen.getByRole("spinbutton", { name: "Hours", exact: true }).fill("6");
   await screen.getByRole("spinbutton", { name: "Minutes", exact: true }).fill("35");
   await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
-  await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
   await screen.getByRole("button", { name: "water history", exact: true }).click();
   await screen.getByRole("button", { name: "VIEW RECORDS", exact: true }).click();
   await screen.getByRole("button", { name: "FULL HISTORY", exact: true }).click();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   const beforeInspect = await db.events.toArray();
   const vibrate = vi.spyOn(navigator, "vibrate").mockReturnValue(true);
   await screen.getByRole("button", { name: "CORRECT / DELETE", exact: true }).click();
@@ -194,7 +196,7 @@ it.each([false, true])("keeps TODAY FUEL accessible values current after protein
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await openLogTarget(screen, "WATER");
   await screen.getByRole("dialog").getByRole("button", { name: "+16 oz", exact: true }).click();
-  await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
   await expect.element(screen.getByRole("button", { name: "water history", exact: true })).toHaveTextContent("24 oz");
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: `Protein 55${target} g, explore records`, exact: true })).toBeVisible();
@@ -205,16 +207,16 @@ it("reopens the current correction in retained History and does not steal focus 
   clock(new Date(2026, 9, 15, 20)); const previous = await startDay(); await logWater(previous.id, 16); await endDay(previous.id);
   clock(); const day = await startDay(); await logWater(day.id, 8);
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
   await screen.getByRole("button", { name: "water history", exact: true }).click();
   await screen.getByRole("button", { name: "VIEW RECORDS", exact: true }).click();
   await screen.getByRole("button", { name: "FULL HISTORY", exact: true }).click();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await screen.getByRole("button", { name: "CORRECT / DELETE", exact: true }).click();
   await screen.getByRole("spinbutton", { name: "Corrected amount (oz)", exact: true }).fill("12");
   await screen.getByRole("button", { name: "SAVE", exact: true }).click();
   await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await screen.getByRole("button", { name: "water history", exact: true }).click();
   await screen.getByRole("button", { name: "VIEW RECORDS", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "Water · 12 oz", exact: true })).toBeVisible();
@@ -227,7 +229,7 @@ it("reopens the current correction in retained History and does not steal focus 
   toggle.click(); toggle.focus();
   await expect.poll(() => document.activeElement).toBe(toggle);
   document.getElementById(`history-day-${day.id}`)!.querySelector<HTMLButtonElement>("button")!.click();
-  await screen.getByRole("button", { name: "BACK TO DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await screen.getByRole("button", { name: "FULL HISTORY", exact: true }).click();
   await expect.poll(() => document.activeElement?.id).toBe(`history-event-${head}`);
 });
@@ -273,7 +275,7 @@ it("keeps explicit historical browsing read-only when an active workout defers r
   const screen = await render(<App />);
   await expect.element(screen.getByRole("spinbutton", { name: "Set 1 repetitions", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "EXIT", exact: true }).click();
-  await screen.getByRole("button", { name: "DATA", exact: true }).click(); await openReadings();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
   await screen.getByText("Health history", { exact: true }).click(); // UX-COHESION-001: DAYS is the default view
   await screen.getByRole("button", { name: dayName(offsetHealthDay(healthDayStart(), -1)) }).click();
   await screen.getByText("Recorded entries · 1", { exact: true }).click();

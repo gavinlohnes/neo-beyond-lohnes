@@ -44,7 +44,7 @@ it("answers from records in place, goes to screens, and offers Alfred only on re
   await expect.element(screen.getByRole("button", { name: "ASK ALFRED ABOUT THIS" })).toBeVisible();
   expect((await axe.run(document.querySelector(".command-bar")!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   await userEvent.keyboard("{Enter}");
-  await expect.element(screen.getByText("MORE // WEEKLY", { exact: false }).first()).toBeVisible();
+  await expect.element(screen.getByText("YOU // WEEKLY", { exact: false }).first()).toBeVisible();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 });
 

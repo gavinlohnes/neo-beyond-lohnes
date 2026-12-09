@@ -1,4 +1,5 @@
 import { projectSetFixes } from "../domain/workout/setFixes";
+import { effectiveSessions, projectSessionFixes, type SessionFixProjection } from "../domain/workout/sessionFixes";
 import { activeVoidedIds } from "../domain/logVoids";
 import type {
   BeyondDay,
@@ -197,6 +198,8 @@ const CORRECTION_TYPES: ReadonlySet<DomainEventType> = new Set<DomainEventType>(
   // SHIFT-CORRECT-001: an explicit correction of a work mark.
   "WORK_PERIOD_RETIMED",
   "WORK_PERIOD_VOIDED",
+  // GRAYSON-HABIT-EDIT-001 (L16a): removing a clean day is a correction.
+  "CLEAN_DAY_VOIDED",
   // GRAYSON-CHECKIN-EDIT-001: a check-in fix is one correction; undoing it is another.
   "CHECK_IN_CORRECTED",
   "CHECK_IN_CORRECTION_UNDONE",
@@ -207,11 +210,51 @@ const CORRECTION_TYPES: ReadonlySet<DomainEventType> = new Set<DomainEventType>(
   "SET_REMOVED",
   "SET_ADDED",
   "SET_FIX_UNDONE",
+  // GRAYSON-OLD-RECORDS-001 L9b: removing or re-timing a whole workout, and undoing either, is a correction.
+  "WORKOUT_REMOVED",
+  "WORKOUT_RETIMED",
+  "WORKOUT_FIX_UNDONE",
 ]);
 
 const TRAINING_SET_TYPES: ReadonlySet<DomainEventType> = new Set<DomainEventType>(["SET_LOGGED", "SET_SKIPPED"]);
 
-function deriveBurden(dayEvents: readonly DomainEvent[]): LedgerBurden {
+/**
+ * How one event moves the training-set count, and whose session it belongs to (GRAYSON-TRAIN-EDIT-001's rules, moved
+ * here unchanged so GRAYSON-OLD-RECORDS-001 L9b can count a removed or moved workout's sets on the right day).
+ */
+function trainingSetDelta(e: DomainEvent, dayEvents: readonly DomainEvent[]): { sessionId: string | undefined; delta: number } {
+  const sessionOf = (event: DomainEvent | undefined) => {
+    const id = (event?.payload as { sessionId?: unknown } | undefined)?.sessionId;
+    return typeof id === "string" ? id : undefined;
+  };
+  if (TRAINING_SET_TYPES.has(e.type) || e.type === "SET_ADDED") return { sessionId: sessionOf(e), delta: 1 };
+  if (e.type === "SET_UNDONE" || e.type === "SET_REMOVED") return { sessionId: sessionOf(e), delta: -1 };
+  if (e.type === "SET_FIX_UNDONE") {
+    const cancelled = dayEvents.find((d) => d.id === (e.payload as { fixEventId?: string })?.fixEventId);
+    if (cancelled?.type === "SET_ADDED") return { sessionId: sessionOf(cancelled), delta: -1 };
+    if (cancelled?.type === "SET_REMOVED") return { sessionId: sessionOf(cancelled), delta: 1 };
+  }
+  return { sessionId: undefined, delta: 0 };
+}
+
+/**
+ * GRAYSON-OLD-RECORDS-001 L9b: each session's net training sets, from its set events on whatever day they were
+ * logged, so a workout moved to another day takes its sets with it.
+ */
+function trainingSetsBySession(eventsByDay: ReadonlyMap<string, DomainEvent[]>): Map<string, number> {
+  const bySession = new Map<string, number>();
+  for (const dayEvents of eventsByDay.values()) {
+    for (const e of dayEvents) {
+      if (e.source !== "USER") continue;
+      const { sessionId, delta } = trainingSetDelta(e, dayEvents);
+      if (sessionId && delta) bySession.set(sessionId, (bySession.get(sessionId) ?? 0) + delta);
+    }
+  }
+  return bySession;
+}
+
+/** awaySessions: removed, or moved off this day (their sets don't count here). movedInSets: sets of workouts moved here. */
+function deriveBurden(dayEvents: readonly DomainEvent[], awaySessions: ReadonlySet<string> = new Set(), movedInSets = 0): LedgerBurden {
   let manualEntries = 0;
   let corrections = 0;
   let trainingSets = 0;
@@ -236,17 +279,12 @@ function deriveBurden(dayEvents: readonly DomainEvent[]): LedgerBurden {
       manualEntries += 1;
       firstEntryAt ??= e.occurredAt;
     } else if (CORRECTION_TYPES.has(e.type)) corrections += 1;
-    else if (TRAINING_SET_TYPES.has(e.type)) trainingSets += 1;
-    else if (e.type === "SET_UNDONE") trainingSets -= 1;
-    // GRAYSON-TRAIN-EDIT-001: an added set is one more training set, a removed one one fewer; undoing either reverses it.
-    if (e.type === "SET_ADDED") trainingSets += 1;
-    else if (e.type === "SET_REMOVED") trainingSets -= 1;
-    else if (e.type === "SET_FIX_UNDONE") {
-      const cancelled = dayEvents.find((d) => d.id === (e.payload as { fixEventId?: string })?.fixEventId);
-      if (cancelled?.type === "SET_ADDED") trainingSets -= 1;
-      else if (cancelled?.type === "SET_REMOVED") trainingSets += 1;
-    }
+    // GRAYSON-TRAIN-EDIT-001: a logged or added set is one more training set, an undone or removed one one fewer;
+    // undoing a fix reverses it. GRAYSON-OLD-RECORDS-001 L9b: not for a workout removed or moved off this day.
+    const { sessionId, delta } = trainingSetDelta(e, dayEvents);
+    if (!sessionId || !awaySessions.has(sessionId)) trainingSets += delta;
   }
+  trainingSets += movedInSets;
   return { manualEntries, corrections, trainingSets: Math.max(0, trainingSets), ...(firstEntryAt ? { firstEntryAt } : {}) };
 }
 
@@ -303,6 +341,12 @@ export function projectDaySummaries(input: DayLedgerInput): DaySummary[] {
 
   // GRAYSON-TRAIN-EDIT-001: the same retraction every set reader uses (undone, replaced or removed sets).
   const undoneSetIds = projectSetFixes(input.events).retractedSetIds;
+  // GRAYSON-OLD-RECORDS-001 L9b: a removed workout leaves with its sets; a moved one counts on its new day.
+  const sessionFixes = projectSessionFixes(input.events);
+  for (const set of input.performedSets) if (sessionFixes.removedSessionIds.has(set.sessionId)) undoneSetIds.add(set.id);
+  const workoutSessions = effectiveSessions(input.workoutSessions, sessionFixes);
+  const rawDayOf = new Map(input.workoutSessions.map((s) => [s.id, s.beyondDayId]));
+  const setsByMovedSession = sessionFixes.moved.size ? trainingSetsBySession(eventsByDay) : new Map<string, number>();
   const setsBySession = new Map<string, PerformedSet[]>();
   for (const set of input.performedSets) {
     if (undoneSetIds.has(set.id) || set.setKind === "WARMUP") continue;
@@ -310,11 +354,13 @@ export function projectDaySummaries(input: DayLedgerInput): DaySummary[] {
     list.push(set);
     setsBySession.set(set.sessionId, list);
   }
-  const prCountBySession = countSessionRecords(input.workoutSessions, setsBySession);
+  const prCountBySession = countSessionRecords(workoutSessions, setsBySession);
+  const effectiveInput: DayLedgerInput = { ...input, workoutSessions };
 
   return [...input.days]
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
-    .map((day) => summarizeDay(day, eventsByDay.get(day.id) ?? [], input, setsBySession, prCountBySession));
+    .map((day) => summarizeDay(day, eventsByDay.get(day.id) ?? [], effectiveInput, setsBySession, prCountBySession,
+      workoutPlacement(day.id, sessionFixes, rawDayOf, setsByMovedSession)));
 }
 
 /** Same judging as the weekly check-in: finished sessions in start order, each against the earlier finished ones. */
@@ -335,12 +381,28 @@ function countSessionRecords(
   return counts;
 }
 
+/** GRAYSON-OLD-RECORDS-001 L9b: which workouts' set events on this day no longer count here, and the sets moved in. */
+function workoutPlacement(
+  dayId: string, fixes: SessionFixProjection, rawDayOf: ReadonlyMap<string, string>, setsByMovedSession: ReadonlyMap<string, number>,
+): { away: Set<string>; movedInSets: number } {
+  const away = new Set(fixes.removedSessionIds);
+  let movedInSets = 0;
+  for (const [sessionId, to] of fixes.moved) {
+    const from = rawDayOf.get(sessionId);
+    if (from === to.beyondDayId) continue;
+    away.add(sessionId);
+    if (to.beyondDayId === dayId) movedInSets += setsByMovedSession.get(sessionId) ?? 0;
+  }
+  return { away, movedInSets };
+}
+
 function summarizeDay(
   day: BeyondDay,
   events: readonly DomainEvent[],
   input: DayLedgerInput,
   setsBySession: ReadonlyMap<string, PerformedSet[]>,
   prCountBySession: ReadonlyMap<string, number>,
+  placement: { away: Set<string>; movedInSets: number } = { away: new Set(), movedInSets: 0 },
 ): DaySummary {
   const startedAt = new Date(day.startedAt);
 
@@ -475,7 +537,8 @@ function summarizeDay(
     ...(entryCounts.water > 0 || entryCounts.food > 0 ? { entryCounts } : {}),
     workouts,
     urges,
-    cleanDay: events.some((e) => e.type === "CLEAN_DAY_LOGGED"),
+    // GRAYSON-HABIT-EDIT-001 (L16a): a removed clean day is not a clean day (until it is put back).
+    cleanDay: ((removed) => events.some((e) => e.type === "CLEAN_DAY_LOGGED" && !removed.has(e.id)))(activeVoidedIds(events, "CLEAN_DAY_VOIDED")),
     ...(latestCheckIn && capacity
       ? {
           checkIn: {
@@ -487,7 +550,7 @@ function summarizeDay(
         }
       : {}),
     ...(recommendation ? { recommendation } : {}),
-    burden: deriveBurden(events),
+    burden: deriveBurden(events, placement.away, placement.movedInSets),
   };
 }
 

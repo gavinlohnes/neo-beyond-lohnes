@@ -998,6 +998,8 @@ export async function updateSchedulePattern(input: SchedulePatternInput): Promis
     ...(existing?.sleepPlanSettings ? { sleepPlanSettings: existing.sleepPlanSettings } : {}),
     // GRAYSON C4.8a: and the Eating Window's.
     ...(existing?.eatingWindowSettings ? { eatingWindowSettings: existing.eatingWindowSettings } : {}),
+    // L16b: and Daily checks' list.
+    ...(existing?.dailyChecks ? { dailyChecks: existing.dailyChecks } : {}),
   };
   await db.schedulePatterns.put(record);
   return record;

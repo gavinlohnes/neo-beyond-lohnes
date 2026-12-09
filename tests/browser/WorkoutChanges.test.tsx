@@ -11,11 +11,12 @@ import { resolveTemplateExercises } from "../../src/application/customTemplateQu
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
 import { holdToConfirm } from "./helpers/hold";
+import { settleVisuals } from "./helpers/settleVisuals";
 
 /**
  * GRAYSON-WORKOUT-CHANGES-001: the brief's phone check in a real browser. In A, SWAP the chest press: three chest moves
  * with last numbers. Pick one, log it, add a cable fly. Finish: "You changed this workout." KEEP FOR NEXT TIME. Next A
- * has both changes; UNDO puts A back. VITE_WALKTHROUGH_SHOTS=<dir> saves the PR screenshots.
+ * has the fly (the swap was TODAY ONLY at the swap, GRAYSON-SWAP-SCOPE-001); UNDO puts A back. VITE_WALKTHROUGH_SHOTS=<dir> saves the PR screenshots.
  */
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const GREEN = { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 } as const;
@@ -25,6 +26,8 @@ async function shot(name: string, el: Element | null) {
   await page.screenshot({ path: `${SHOTS}/${name}.png`, element: el as HTMLElement });
 }
 async function axeClean(label: string, root: Element) {
+  // The end card fades in from opacity 0: measure the settled screen he reads, not a frame of the fade.
+  await settleVisuals(root);
   const r = await axe.run(root, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }
@@ -91,10 +94,12 @@ describe("GRAYSON-WORKOUT-CHANGES-001 changes in the live workout", () => {
     await expect.element(screen.getByRole("status").filter({ hasText: "will start this way next time" })).toBeVisible();
     await shot("360-kept", keep.element());
 
+    // GRAYSON-SWAP-SCOPE-001: the swap was TODAY ONLY (the default at the swap), so it's decided and KEEP leaves it out;
+    // the add, which wasn't decided, is kept.
     const next = await resolveTemplateExercises("A", "STANDARD");
-    expect(next[0]!.name).toBe(picked);
+    expect(next[0]!.name).toBe("Machine Chest Press");
     expect(next.map((ex) => ex.name)).toContain("Cable Fly");
-    expect(next.map((ex) => ex.name)).not.toContain("Machine Chest Press");
+    expect(next.map((ex) => ex.name)).not.toContain(picked);
     await screen.getByRole("button", { name: "UNDO" }).click();
     await expect.poll(async () => JSON.stringify(await resolveTemplateExercises("A", "STANDARD"))).toBe(JSON.stringify(WORKOUT_TEMPLATES.A!.exercises));
   });
@@ -115,7 +120,8 @@ describe("GRAYSON-WORKOUT-CHANGES-001 changes in the live workout", () => {
     await screen.getByRole("button", { name: "Swap Triceps Pressdown" }).click();
     await screen.getByRole("button", { name: "REMOVE FROM TODAY" }).click();
     const finish = await openExerciseList(screen);
-    expect(finish.getByRole("button", { name: /^Triceps Pressdown — / }).elements()).toHaveLength(0);
+    // The removal re-renders the list after the write: wait for it rather than reading the list mid-update.
+    await expect.poll(() => finish.getByRole("button", { name: /^Triceps Pressdown — / }).elements()).toHaveLength(0);
     await holdToConfirm(finish.getByRole("button", { name: "PARTIAL" }));
     await screen.getByRole("button", { name: "JUST TODAY" }).click();
     await expect.element(screen.getByText("Just today. A stays as it was.")).toBeVisible();

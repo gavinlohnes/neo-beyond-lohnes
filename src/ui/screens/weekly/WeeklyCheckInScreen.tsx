@@ -1,3 +1,5 @@
+import { StrengthGuardrailCard } from "./StrengthGuardrailCard";
+import { ShortDaysRow } from "../review/ShortDaysRow";
 import { RecoveryComparison } from "./RecoveryComparison";
 import { useEffect, useState } from "react";
 import { describeError } from "../../errorMessage";
@@ -5,6 +7,7 @@ import { getWeeklySummary, type WeeklySummary } from "../../../application/weekl
 import { describePersonalRecord } from "../../../application/personalRecordQueries";
 import { formatShortDate } from "../../../application/bodyTrendQueries";
 import { formatUsd } from "../body/quitCopy";
+import { dayAfterShotWords } from "../../../domain/body/shotLog";
 import { describeExpenditure, describeGarminBurned } from "./weeklyCopy";
 import { describeBurdenLine, describeFindings, describeWaitingFindings } from "./weeklyCopy";
 import { PersonalBaselines } from "./PersonalBaselines";
@@ -28,8 +31,11 @@ import { FieldDisclosure } from "../../components/FieldDisclosure";
 const MAX_RECORD_LINES = 5;
 
 /** REFLECT-001: openInterviewKey opens the interview straight away (a new key opens it again); onOpenDelta shows all of DELTA. */
-export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpenPatterns, onOpenPlanItem, onOpenPlans, onOpenWeekPlanner }: { now?: Date; openInterviewKey?: number | undefined; onOpenDelta?: () => void; onOpenPatterns?: () => void; onOpenPlanItem?: (obligationId: string) => void; onOpenPlans?: () => void; onOpenWeekPlanner?: () => void } = {}) {
+export type WeeklyCalendarDestination = "Calendar export" | "Google Calendar sync" | "Family calendar";
+export function WeeklyCheckInScreen({ now, openInterviewKey, calendarRequest, onOpenDelta, onOpenPatterns, onOpenPlanItem, onOpenPlans, onOpenWeekPlanner }: { now?: Date; openInterviewKey?: number | undefined; calendarRequest?: { key: number; panel: WeeklyCalendarDestination } | null; onOpenDelta?: () => void; onOpenPatterns?: () => void; onOpenPlanItem?: (obligationId: string) => void; onOpenPlans?: () => void; onOpenWeekPlanner?: () => void } = {}) {
   const [summary, setSummary] = useState<WeeklySummary | null>(null);
+  const [showDays, setShowDays] = useState(false);
+  const [shownDays, setShownDays] = useState<WeeklySummary["logging"]["short"]>([]);
   const [readError, setReadError] = useState<string | null>(null);
   const [readKey, setReadKey] = useState(0);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
@@ -37,6 +43,14 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
   const [mirrorOpen, setMirrorOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [weekAheadOpen, setWeekAheadOpen] = useState(false);
+  const [calendarPanel, setCalendarPanel] = useState<{ key: number; panel: WeeklyCalendarDestination } | null>(null);
+  function openCalendar(panel: WeeklyCalendarDestination) {
+    setWeekAheadOpen(true);
+    setCalendarPanel((previous) => ({ key: (previous?.key ?? 0) + 1, panel }));
+  }
+  useEffect(() => {
+    if (calendarRequest) openCalendar(calendarRequest.panel);
+  }, [calendarRequest?.key]);
   const [interviewOpen, setInterviewOpen] = useState(openInterviewKey !== undefined);
   useEffect(() => { if (openInterviewKey !== undefined) setInterviewOpen(true); }, [openInterviewKey]);
 
@@ -59,13 +73,23 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
 
   return (
     <div className="screen">
-      <h1 className="eyebrow">MORE // WEEKLY CHECK-IN</h1>
+      <h1 className="eyebrow">YOU // WEEKLY CHECK-IN</h1>
       <p className="meta" style={{ marginBottom: 16 }}>The last 7 days. Some sections, like LAST 28 DAYS, look further back.</p>
       {readError && <div><p role="alert">{readError} Weekly information is unavailable.</p><button type="button" className="btn-secondary" onClick={() => { setReadError(null); setReadKey((key) => key + 1); }}>RETRY WEEKLY</button></div>}
       {!summary ? (
         !readError && <p className="empty-state" role="status">Loading…</p>
       ) : (
         <>
+          <Section label="FOOD LOGGING">
+            <p className="meta">Food is logged on {summary.logging.logged} of the last 7 days{summary.logging.enough
+              ? ". That's enough for the numbers."
+              : ", so the burn estimate is working from less. Fill in or mark the short days and it firms up."}</p>
+            {(!summary.logging.enough || showDays) && <FieldDisclosure summary={showDays ? "HIDE THE DAYS" : "SHOW THE DAYS"} open={showDays} onToggle={(open) => { setShowDays(open); if (open) setShownDays(summary.logging.short); }}>
+              {showDays && (shownDays.length
+                ? <ShortDaysRow days={shownDays} onChanged={() => { void getWeeklySummary(now).then(setSummary).catch(() => {}); }} />
+                : <p className="meta">No short logged days to mark here. Days with no food recorded do not count.</p>)}
+            </FieldDisclosure>}
+          </Section>
           {/* BIG-IDEAS-001 item 5: the week as recorded and a short interview; saves only on CONFIRM. */}
           <Section label="WEEKLY INTERVIEW">
             <p className="meta" style={{ margin: "0 0 8px" }}>Your week as recorded, then a few short questions. Nothing saves until you confirm.</p>
@@ -99,8 +123,14 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
 
           {/* WEEKAHEAD-001: read-only suggestions from the saved schedule and locked rotation. */}
           <Section label="WEEK AHEAD">
+            <div role="group" aria-label="Week ahead tools">
+              {onOpenWeekPlanner && <button type="button" className="btn-secondary" onClick={onOpenWeekPlanner}>Week planner</button>}
+              <button type="button" className="btn-secondary" onClick={() => openCalendar("Calendar export")}>Calendar export</button>
+              <button type="button" className="btn-secondary" onClick={() => openCalendar("Google Calendar sync")}>Google Calendar</button>
+              <button type="button" className="btn-secondary" onClick={() => openCalendar("Family calendar")}>Family calendar</button>
+            </div>
             <FieldDisclosure summary={weekAheadOpen ? "HIDE WEEK AHEAD" : "SHOW WEEK AHEAD"} open={weekAheadOpen} onToggle={setWeekAheadOpen}>
-              {weekAheadOpen && <WeekAheadView now={now} {...(onOpenWeekPlanner ? { onOpenWeekPlanner } : {})} {...(onOpenPlanItem ? { onOpenPlanItem } : {})} {...(onOpenPlans ? { onOpenPlans } : {})} />}
+              {weekAheadOpen && <WeekAheadView now={now} panelRequest={calendarPanel} {...(onOpenWeekPlanner ? { onOpenWeekPlanner } : {})} {...(onOpenPlanItem ? { onOpenPlanItem } : {})} {...(onOpenPlans ? { onOpenPlans } : {})} />}
             </FieldDisclosure>
           </Section>
 
@@ -187,6 +217,24 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
             </Section>
           )}
 
+          {/* GRAYSON-SHOT-LOG-001 L15b: only while Shot log is on. Facts from his own logs; no grade. */}
+          {summary.shots && (
+            <Section label="SHOTS">
+              <p className="recommendation-title" style={{ marginBottom: 2 }}>
+                {summary.shots.shots.length
+                  ? summary.shots.shots.map((s) => `${formatShortDate(s.takenAt)} · ${s.dose}`).join("; ")
+                  : "No shot logged this week"}
+              </p>
+              {summary.shots.top.map((r) => (
+                <p key={r.id} className="meta" style={{ margin: 0 }}>
+                  {r.name}: highest {r.highest}, average {r.average}{r.highestDay !== null ? ` · ran highest on ${dayAfterShotWords(r.highestDay)}` : ""}
+                </p>
+              ))}
+              {!summary.shots.top.length && <p className="meta" style={{ margin: 0 }}>No side effects rated this week</p>}
+              {summary.shots.foodNoiseAverage !== null && <p className="meta" style={{ margin: 0 }}>Food noise: average {summary.shots.foodNoiseAverage} of 10</p>}
+            </Section>
+          )}
+
           <Section label="PROTEIN">
             {summary.protein.avgGrams === undefined ? (
               <p className="meta">Not enough data yet — no protein logged this week.</p>
@@ -219,7 +267,7 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, onOpenDelta, onOpen
 
           {/* TARGET-PROPOSAL-001: a calorie target BEYOND offers; nothing changes until you save. */}
           <Section label="CALORIES FOR THIS WEEK">
-            <CalorieProposal proposal={summary.calorieProposal} />
+            {summary.strengthGuardrail ? <StrengthGuardrailCard offer={summary.strengthGuardrail} /> : <CalorieProposal proposal={summary.calorieProposal} />}
           </Section>
 
           {/* Drop 1 (Burden Meter): one neutral, read-only line. */}

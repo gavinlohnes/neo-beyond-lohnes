@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -89,7 +90,7 @@ describe("METRIC-PAGE-002 slice 1: weight", () => {
     await seedLivedMonth();
     await page.viewport(360, 800);
     const screen = await render(<App />); await todaySettled(); // #624 rule (CI flake on #638: tapped WEIGHT before TODAY settled)
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("button", { name: "Open weight", exact: true }).click();
     await expect.element(sheet()).toBeVisible();
     await expect.poll(() => text("[data-md-hero]")).toContain("205.2");
@@ -244,9 +245,9 @@ async function seedWorkouts() {
 }
 const openWorkouts = async () => {
   const screen = await render(<App />); await todaySettled(); // #624 rule (CI flake on #638: tapped WEIGHT before TODAY settled)
-  await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   // DATA's progress (where BODY already shows finished workouts over time) opens from DATA's Weight shortcut.
-  await screen.getByRole("navigation", { name: "DATA shortcuts", exact: true }).getByRole("button", { name: "Weight", exact: true }).click();
+  await screen.getByRole("navigation", { name: "YOU shortcuts", exact: true }).getByRole("button", { name: "Weight", exact: true }).click();
   await screen.getByRole("button", { name: "WORKOUTS OVER TIME", exact: true }).click();
   await expect.element(sheet("WORKOUTS")).toBeVisible();
   return screen;
@@ -258,6 +259,7 @@ describe("METRIC-PAGE-002 slice 3: finished workouts", () => {
     await page.viewport(360, 800);
     await openWorkouts();
     await expect.poll(() => text("[data-md-hero]")).toBe("1 finished workout · this lived day");
+    await captureDesignSurface("YOU · workouts over time");
     expect(text(".md-source")).toContain("LOGGED");
     expect(text(".md-source")).toContain("Completed and partial ones count; abandoned ones don't.");
     expect(document.querySelector("dialog[open] .bf-src--garmin")).toBeNull();

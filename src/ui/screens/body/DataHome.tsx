@@ -23,9 +23,12 @@ export function DataHome({ onLogWeight, onSleep, shortcuts, busy, compact = fals
   busy: boolean;
 }) {
   const nav = (
-    <nav className="sys-area-nav" aria-label="DATA shortcuts">
+    <nav className="sys-area-nav" aria-label="YOU shortcuts">
       {shortcuts.map((s) => (
-        <button type="button" key={s.label} onClick={s.onOpen}><span>{s.label}</span><ChevronRight size={18} aria-hidden="true" /></button>
+        <button type="button" key={s.label} onClick={s.onOpen}>
+          <span>{s.label === "Weekly check-in" ? <>Weekly <span className="data-home__unbroken">check-in</span></> : s.label}</span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
       ))}
     </nav>
   );

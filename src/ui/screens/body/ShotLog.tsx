@@ -1,0 +1,320 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { captureCommitFeedback } from "../../feel/feedback";
+import { useDayRolloverRefresh } from "../../hooks/useDayRolloverRefresh";
+import { LogSheet } from "../../components/LogSheet";
+import { describeError } from "../../errorMessage";
+import { getDayRatings, getShotLogView, type ShotLogView } from "../../../application/shotLogQueries";
+import { correctShot, logShot, rateSymptoms, removeShot, setFoodNoise, type Undoable } from "../../../application/shotLogCommands";
+import {
+  currentDose,
+  HIGH_RATING,
+  HIGH_RATING_LINE,
+  siteName,
+  TABLE_DAYS,
+  visibleSites,
+  type CurrentDose,
+  type Rating,
+  type ShotEntry,
+  type TableRow,
+} from "../../../domain/body/shotLog";
+import { CHANGED, dayWords, notifyShotLogChanged, Receipt, shotAlertChanged, shotWhen, two } from "./shotLogShared";
+import { ShotMoverSheet } from "./ShotMover";
+import { DoctorPageSheet } from "./DoctorPage";
+import "./shotLog.css";
+
+export { dayWords, notifyShotLogChanged, shotAlertChanged, shotWhen };
+
+/**
+ * GRAYSON-SHOT-LOG-001 L15a (Gavin, 2026-12-02 "Yes, write L15"): the shot log in DATA and the LOG sheet. Only while
+ * Shot log is on (MORE → Shot log). It records and shows: neutral ink, no colours, no "missed", no verdict. Every entry
+ * can be fixed or removed, and every write offers UNDO.
+ */
+
+/** The shot log's view, re-read after any shot-log write anywhere and at the 16:30 rollover. */
+export function useShotLog(): { view: ShotLogView | null; refresh: () => void; failed: boolean } {
+  const [view, setView] = useState<ShotLogView | null>(null);
+  const [failed, setFailed] = useState(false);
+  const live = useRef(true);
+  const refresh = useCallback(() => {
+    setFailed(false);
+    void getShotLogView().then(
+      (next) => { if (live.current) setView(next); },
+      () => { if (live.current) setFailed(true); },
+    );
+  }, []);
+  useDayRolloverRefresh(refresh);
+  useEffect(() => {
+    live.current = true;
+    refresh();
+    window.addEventListener(CHANGED, refresh);
+    return () => { live.current = false; window.removeEventListener(CHANGED, refresh); };
+  }, [refresh]);
+  return { view, refresh, failed };
+}
+
+/** L15b: his dose for BODY's weight chart (ticks and the dose line), while Shot log is on. */
+export function useDoseOnTrend(): CurrentDose | null {
+  const { view } = useShotLog();
+  return view?.plan.on ? currentDose([...view.shots].reverse()) : null;
+}
+
+const ymdDate = (ymd: string) => { const [y, m, d] = ymd.split("-").map(Number) as [number, number, number]; return new Date(y, m - 1, d); };
+const doseWords = (dose: number, unit: string) => `${Number(dose.toFixed(3))} ${unit}`;
+const ago = (days: number) => (days <= 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`);
+const localInput = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
+const dateInput = (d: Date) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+
+/** "Last shot Sun Nov 29, 17:10 · 5 mg · belly left (4 days ago). Next: Sun Dec 6." */
+export function lastShotLine(view: ShotLogView): string {
+  const next = `Next: ${dayWords(ymdDate(view.nextOn))}.`;
+  if (!view.last) return `No shot logged yet. ${next}`;
+  const l = view.last;
+  return `Last shot ${shotWhen(l.takenAt)} · ${doseWords(l.dose, l.unit)} · ${siteName(view.plan, l.siteId)} (${ago(view.daysSince ?? 0)}). ${next}`;
+}
+
+/** Dose, site, time and note: LOG SHOT for a new shot, SAVE FIX for one he's fixing. */
+function ShotForm({ view, editing, onSaved, onCancel }: {
+  view: ShotLogView; editing?: ShotEntry | undefined; onSaved: (result: Undoable, summary: string) => void; onCancel?: (() => void) | undefined;
+}) {
+  const { plan } = view;
+  const [dose, setDose] = useState(editing ? String(editing.dose) : view.prefillDose !== null ? String(view.prefillDose) : "");
+  const [siteId, setSiteId] = useState(editing?.siteId ?? view.nextSiteId ?? "");
+  const [when, setWhen] = useState(localInput(editing ? new Date(editing.takenAt) : new Date()));
+  const [note, setNote] = useState(editing?.note ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const sites = visibleSites(plan);
+  // A fixed shot keeps its site even if he hid it since.
+  const offered = editing && !sites.some((s) => s.id === editing.siteId) ? [...sites, { id: editing.siteId, name: siteName(plan, editing.siteId), hidden: true }] : sites;
+  const unit = editing?.unit ?? plan.unit;
+
+  async function save() {
+    const acknowledge = captureCommitFeedback();
+    if (busy) return;
+    const value = Number(dose);
+    const takenAt = new Date(when);
+    if (!dose.trim() || !Number.isFinite(value) || value <= 0 || value > 1000) { setError("Enter the dose: more than 0, up to 1000."); return; }
+    if (!siteId) { setError("Pick a site."); return; }
+    if (!Number.isFinite(takenAt.getTime())) { setError("Enter when you took it."); return; }
+    if (takenAt.getTime() > Date.now()) { setError("That time hasn't come yet. Pick now or earlier."); return; }
+    setBusy(true); setError(null);
+    try {
+      const input = { takenAt: takenAt.toISOString(), dose: value, unit, siteId, ...(note.trim() ? { note: note.trim() } : {}) };
+      const result = editing ? await correctShot(editing.rootEventId, editing.headEventId, input) : await logShot(input);
+      acknowledge("LIGHT");
+      shotAlertChanged();
+      onSaved(result, `${editing ? "Fixed" : "Logged"}: ${shotWhen(input.takenAt)} · ${doseWords(value, unit)} · ${siteName(plan, siteId)}.`);
+    } catch (cause) {
+      setError(describeError(cause, editing ? "Shot not fixed." : "Shot not logged."));
+    } finally { setBusy(false); }
+  }
+
+  return <div className="shot-log__form">
+    <label className="field">Dose ({unit})
+      <input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label={`Dose in ${unit}`} value={dose} onChange={(e) => setDose(e.target.value)} />
+    </label>
+    <fieldset className="shot-log__sites">
+      <legend className="meta">Site{!editing && view.lastSiteId ? ` · Last: ${siteName(plan, view.lastSiteId)}` : ""}</legend>
+      <div className="shot-log__chips" role="radiogroup" aria-label="Site">
+        {offered.map((s) => <button key={s.id} type="button" role="radio" aria-checked={siteId === s.id} className={`chip${siteId === s.id ? " chip--selected" : ""}`} onClick={() => setSiteId(s.id)}>{s.name}</button>)}
+      </div>
+    </fieldset>
+    <label className="field">Time
+      <input className="input" type="datetime-local" aria-label="Time taken" max={localInput(new Date())} value={when} onChange={(e) => setWhen(e.target.value)} />
+    </label>
+    <label className="field">Note (optional)
+      <input className="input" type="text" maxLength={280} aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
+    </label>
+    {error && <p className="meta" role="alert">{error}</p>}
+    <div className="shot-log__actions">
+      <button type="button" className="btn-primary" disabled={busy} onClick={() => void save()}>{editing ? "SAVE FIX" : "LOG SHOT"}</button>
+      {onCancel && <button type="button" className="btn-secondary" disabled={busy} onClick={onCancel}>CANCEL</button>}
+    </div>
+  </div>;
+}
+
+/** A 0–10 tap scale; tapping the chosen value again clears it. */
+function Scale({ label, value, onPick, disabled, low, high }: { label: string; value: Rating; onPick: (v: Rating) => void; disabled: boolean; low?: string; high?: string }) {
+  return <div className="shot-log__scale" role="group" aria-label={label}>
+    {Array.from({ length: 11 }, (_, n) => <button key={n} type="button" disabled={disabled} aria-pressed={value === n} aria-label={`${label} ${n}`}
+      className={`shot-log__step${value === n ? " shot-log__step--on" : ""}`} onClick={() => onPick(value === n ? null : n)}>{n}</button>)}
+    {(low || high) && <span className="meta shot-log__ends"><span>{low}</span><span>{high}</span></span>}
+  </div>;
+}
+
+/** Side-effect ratings (and food noise when on) for one lived day: today, or a past day he picks to fix. */
+export function RatingsPanel({ view, title = "SIDE EFFECTS" }: { view: ShotLogView; title?: string }) {
+  const todayDate = new Date(view.today);
+  const [day, setDay] = useState(dateInput(todayDate));
+  const [values, setValues] = useState<{ ratings: Record<string, Rating>; foodNoise: Rating } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState<{ key: number; text: string; undo: () => Promise<boolean>; high: string | null } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const key = useRef(0);
+  // An instant inside the lived day that starts on the chosen date (its 16:30 start plus a few hours).
+  const at = useCallback(() => { const d = ymdDate(day); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 20, 0); }, [day]);
+  const isToday = day === dateInput(todayDate);
+  // #800 review: at 16:30 the panel rolls to the new lived day when it was showing the day that just ended. A past day
+  // he picked to fix stays where he put it.
+  const shownToday = useRef(dateInput(todayDate));
+  useEffect(() => {
+    const next = dateInput(new Date(view.today));
+    if (next === shownToday.current) return;
+    const was = shownToday.current;
+    shownToday.current = next;
+    setDay((current) => (current === was ? next : current));
+    setReceipt(null);
+  }, [view.today]);
+  const read = useCallback(() => { void getDayRatings(at()).then((v) => setValues({ ratings: v.ratings, foodNoise: v.foodNoise }), () => setValues({ ratings: {}, foodNoise: null })); }, [at]);
+  useEffect(() => { read(); }, [read, view]);
+
+  async function pick(name: string, write: () => Promise<Undoable>, value: Rating, highId: string | null) {
+    if (busy) return;
+    const acknowledge = captureCommitFeedback();
+    setBusy(true); setError(null);
+    try {
+      const result = await write();
+      acknowledge("LIGHT");
+      setReceipt({ key: ++key.current, text: value === null ? `${name} cleared.` : `${name} ${value} saved.`, undo: result.undo, high: value !== null && value >= HIGH_RATING ? highId : null });
+      notifyShotLogChanged();
+      read();
+    } catch (cause) { setError(describeError(cause, "Rating not saved.")); } finally { setBusy(false); }
+  }
+
+  const symptoms = view.plan.symptoms.filter((s) => !s.hidden);
+  return <section className="shot-log__ratings" aria-label={title}>
+    <div className="shot-log__row">
+      <p className="tool-label">{title}</p>
+      <label className="meta shot-log__day">Day from 16:30 <input className="input" type="date" aria-label="Day to rate" max={dateInput(todayDate)} value={day} onChange={(e) => { if (e.target.value) { setDay(e.target.value); setReceipt(null); } }} /></label>
+    </div>
+    <p className="meta">{isToday ? "Today, 0 to 10. Leave any blank." : `${dayWords(ymdDate(day))}, 0 to 10. Leave any blank.`}</p>
+    {values && symptoms.map((s) => <div key={s.id} className="shot-log__rating">
+      <span className="shot-log__name">{s.name}</span>
+      <Scale label={s.name} value={values.ratings[s.id] ?? null} disabled={busy} onPick={(v) => void pick(s.name, () => rateSymptoms(at(), { [s.id]: v }), v, s.id)} />
+      {receipt?.high === s.id && <p className="meta">{HIGH_RATING_LINE}</p>}
+    </div>)}
+    {values && view.plan.foodNoiseOn && <div className="shot-log__rating">
+      <span className="shot-log__name">{isToday ? "Food noise today" : "Food noise"}</span>
+      <Scale label="Food noise" value={values.foodNoise} disabled={busy} low="0 quiet" high="10 loud" onPick={(v) => void pick("Food noise", () => setFoodNoise(at(), v), v, null)} />
+      <p className="meta">Information only. Nothing reads a loud day as anything more.</p>
+    </div>}
+    {error && <p className="meta" role="alert">{error}</p>}
+    {receipt && <Receipt key={receipt.key} text={receipt.text} undo={receipt.undo} onDone={read} />}
+  </section>;
+}
+
+/** Rows: his symptoms (and food noise); columns: days since the shot. Each cell: average (how many ratings). */
+export function SideEffectsTable({ rows, shots }: { rows: TableRow[]; shots: number }) {
+  if (rows.length === 0) return null;
+  return <div className="shot-log__table-wrap">
+    <table className="shot-log__table">
+      <caption className="meta">Average over your last {shots} shots, by days since the shot. In brackets: how many ratings. Blank: nothing logged.</caption>
+      <thead><tr><th scope="col">Days since shot</th>{Array.from({ length: TABLE_DAYS }, (_, d) => <th key={d} scope="col">{d}</th>)}</tr></thead>
+      <tbody>{rows.map((r) => <tr key={r.id}><th scope="row">{r.name}</th>{r.cells.map((c, d) => <td key={d} aria-label={c.average === null ? `${r.name}, day ${d}: nothing logged` : `${r.name}, day ${d}: ${c.average} from ${c.count}`}>
+        {c.average === null ? "" : <>{c.average}<span className="shot-log__count"> ({c.count})</span></>}
+      </td>)}</tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+/** The LOG SHOT sheet's body: the form, then the receipt with UNDO and the offered rating step. */
+export function ShotLogSheetBody({ view, onClose }: { view: ShotLogView; onClose: () => void }) {
+  const [saved, setSaved] = useState<{ text: string; undo: () => Promise<boolean> } | null>(null);
+  const [rating, setRating] = useState(false);
+  if (!saved) return <ShotForm view={view} onSaved={(r, text) => setSaved({ text, undo: r.undo })} />;
+  return <div className="shot-log__after">
+    <Receipt text={saved.text} undo={saved.undo} onDone={() => {}} alert />
+    {rating ? <RatingsPanel view={view} /> : <>
+      <p className="card-body">How are you feeling? You can rate this later.</p>
+      <div className="shot-log__actions">
+        <button type="button" className="btn-secondary" onClick={() => setRating(true)}>RATE NOW</button>
+        <button type="button" className="btn-secondary" onClick={onClose}>DONE</button>
+      </div>
+    </>}
+    {rating && <button type="button" className="btn-secondary" onClick={onClose}>DONE</button>}
+  </div>;
+}
+
+/** The SHOT sheet, opened from DATA's SHOT button or the SHOT LOG section. */
+function ShotSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { view } = useShotLog();
+  const [round, setRound] = useState(0);
+  useEffect(() => { if (open) setRound((r) => r + 1); }, [open]);
+  return <LogSheet open={open} title="SHOT" onClose={onClose}>
+    {open && view && <ShotLogSheetBody key={round} view={view} onClose={onClose} />}
+  </LogSheet>;
+}
+
+/** DATA's SHOT recording action: only while Shot log is on. */
+export function ShotRecordButton({ disabled = false }: { disabled?: boolean }) {
+  const { view } = useShotLog();
+  const [open, setOpen] = useState(false);
+  if (!view?.plan.on) return null;
+  return <>
+    <button className="btn-secondary" aria-label="Open SHOT" disabled={disabled} onClick={() => setOpen(true)}>SHOT</button>
+    <ShotSheet open={open} onClose={() => setOpen(false)} />
+  </>;
+}
+
+/** DATA's SHOT LOG section: the last-shot line, LOG SHOT, ratings, the table, and the last 8 shots to fix or remove. */
+export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void } = {}) {
+  const { view, refresh, failed } = useShotLog();
+  const [sheet, setSheet] = useState(false);
+  const [mover, setMover] = useState(false);
+  const [doctor, setDoctor] = useState(false);
+  const [fixing, setFixing] = useState<ShotEntry | null>(null);
+  const [receipt, setReceipt] = useState<{ key: number; text: string; undo: () => Promise<boolean> } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const key = useRef(0);
+  if (!view?.plan.on) {
+    if (!onOpenSettings) return null;
+    if (failed) return <><p role="alert">Could not read Shot log.</p><button type="button" className="btn-secondary" onClick={refresh}>RETRY SHOT LOG</button></>;
+    if (!view) return <p role="status">Reading Shot log…</p>;
+    return <><p>Shot log is off.</p><button type="button" className="btn-secondary" onClick={onOpenSettings}>Shot log settings</button></>;
+  }
+  const recent = view.shots.slice(0, 8);
+
+  async function remove(shot: ShotEntry) {
+    const acknowledge = captureCommitFeedback();
+    setError(null);
+    try {
+      const result = await removeShot(shot.rootEventId);
+      acknowledge("HEAVY");
+      setFixing(null);
+      setReceipt({ key: ++key.current, text: `Removed: ${shotWhen(shot.takenAt)}.`, undo: result.undo });
+      shotAlertChanged();
+    } catch (cause) { setError(describeError(cause, "Shot not removed.")); }
+  }
+
+  return <section className="shot-log" aria-labelledby="shot-log-title">
+    <div className="shot-log__row">
+      <h3 id="shot-log-title" className="tool-label">SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h3>
+      <button type="button" className="btn-secondary" onClick={() => setSheet(true)}>LOG SHOT</button>
+    </div>
+    <p className="card-body" data-shot-last>{lastShotLine(view)}</p>
+    <RatingsPanel view={view} />
+    <SideEffectsTable rows={view.table} shots={view.plan.tableShots} />
+    {recent.length > 0 && <div className="shot-log__list">
+      <p className="tool-label">LAST {recent.length === 1 ? "SHOT" : `${recent.length} SHOTS`}</p>
+      <ul>{recent.map((s) => <li key={s.rootEventId}>
+        {fixing?.rootEventId === s.rootEventId
+          ? <div className="shot-log__fix">
+            <ShotForm view={view} editing={s} onCancel={() => setFixing(null)} onSaved={(r, text) => { setFixing(null); setReceipt({ key: ++key.current, text, undo: r.undo }); }} />
+            <button type="button" className="btn-secondary" onClick={() => void remove(s)}>REMOVE SHOT</button>
+          </div>
+          : <button type="button" className="shot-log__entry" aria-label={`Fix shot ${shotWhen(s.takenAt)}`} onClick={() => { setFixing(s); setReceipt(null); }}>
+            {shotWhen(s.takenAt)} · {doseWords(s.dose, s.unit)} · {siteName(view.plan, s.siteId)}{s.corrected ? " · fixed" : ""}{s.note ? ` · ${s.note}` : ""}
+          </button>}
+      </li>)}</ul>
+    </div>}
+    {error && <p className="meta" role="alert">{error}</p>}
+    {receipt && <Receipt key={receipt.key} text={receipt.text} undo={receipt.undo} onDone={() => {}} alert />}
+    <div className="shot-log__actions">
+      <button type="button" className="btn-secondary" onClick={() => setMover(true)}>MOVE THIS WEEK'S SHOT</button>
+      <button type="button" className="btn-secondary" onClick={() => setDoctor(true)}>DOCTOR PAGE</button>
+    </div>
+    <ShotSheet open={sheet} onClose={() => setSheet(false)} />
+    <ShotMoverSheet open={mover} view={view} onClose={() => setMover(false)} />
+    <DoctorPageSheet open={doctor} name={view.plan.name} onClose={() => setDoctor(false)} />
+  </section>;
+}

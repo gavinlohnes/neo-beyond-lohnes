@@ -1,18 +1,19 @@
 import { db } from "../persistence/db";
 import { readFitsNowOn, writeFitsNowOn } from "../persistence/fitsNowPreference";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
-import { fitsNow, type FitsNow, type FitsNowInput } from "../engine/fitsNow";
+import { fitsNow, leavesLine, type FitsNow, type FitsNowInput } from "../engine/fitsNow";
 import type { EatingWindowDayKind } from "../domain/common/types";
 import type { MealLoggedPayload } from "../domain/common/types";
 import { activeVoidedIds } from "../domain/logVoids";
 import { getDayCalorieTarget, getEffectiveProteinTargetG } from "./nutritionTargetQueries";
 import { getSavedMeals, getTotalMealCalories } from "./nutritionQueries";
 import { getActiveDay, getDayProteinTotalG, getSchedulePattern } from "./queries";
-import { dayKindFor, getEatingWindowView, plannedOpening } from "./eatingWindow";
+import { dayKindFor, getEatingWindowView } from "./eatingWindow";
 import { getTodayPicture } from "./todayPicture";
 import { deriveLifeState, lifeStateInput } from "./lifeState";
 import { getConfirmedKinds } from "./scheduleExceptions";
 import { lighterFoodFor } from "../persistence/lighterNightPreference";
+import { LEAD_IN_MINUTES } from "./proteinFloor";
 
 export { readFitsNowOn, writeFitsNowOn };
 
@@ -58,7 +59,18 @@ export async function usesOnKind(kind: EatingWindowDayKind | null, now: Date): P
   return counts;
 }
 
-export async function getFitsNow(now: Date = new Date()): Promise<FitsNow | null> {
+/**
+ * L16e: how long before the window opens FITS-NOW shows during a fast: the eating window alert's lead time (its tap
+ * opens these meals), and at least the hour TODAY's card shows them. TODAY passes its own lead-in (three hours while the
+ * strength guardrail offers a slower pace).
+ */
+export async function beforeOpeningMinutes(): Promise<number> {
+  const { getKeyMomentAlerts } = await import("./keyMomentAlerts");
+  const { windowLeadOf } = await import("../persistence/keyMomentAlertsValidation");
+  return Math.max(LEAD_IN_MINUTES, windowLeadOf(await getKeyMomentAlerts().catch(() => ({}))));
+}
+
+export async function getFitsNow(now: Date = new Date(), options: { beforeOpeningMinutes?: number; proteinFirst?: boolean } = {}): Promise<FitsNow | null> {
   if (!readFitsNowOn()) return null;
   const day = await getActiveDay();
   if (!day) return null;
@@ -72,12 +84,26 @@ export async function getFitsNow(now: Date = new Date()): Promise<FitsNow | null
   const kind = dayKindFor((await getTodayPicture(now).catch(() => null))?.now?.state);
   const state = windowView?.state;
   // Closed: fasting, an opened window past its close, or (#737 review N1) a planned window whose planned close has passed.
-  const plannedClosed = state?.kind === "PLANNED" && windowView && kind
-    ? now.getTime() >= plannedOpening(mostRecentBoundaryAtOrBefore(new Date(day.startedAt)), windowView.settings.opensAt[kind]).getTime() + windowView.settings.eatingHours * 3_600_000
-    : false;
-  const window: FitsNowInput["window"] = !state ? null
+  // L16d: today's own window (its kind's length, MOVE TODAY or a lift day), as the card shows it.
+  const plannedClosed = state?.kind === "PLANNED" && windowView ? now.getTime() >= Date.parse(windowView.plan.closesAtIso) : false;
+  // L16e: in the lead-in before today's opening, a fast doesn't hide the meals that fit (he's choosing his first meal).
+  const toOpen = state?.kind === "FASTING" && state.opensAt !== null && windowView ? Date.parse(windowView.plan.opensAtIso) - now.getTime() : null;
+  const leadIn = toOpen !== null && toOpen > 0 ? options.beforeOpeningMinutes ?? await beforeOpeningMinutes() : 0;
+  const beforeOpening = toOpen !== null && toOpen > 0 && toOpen <= leadIn * 60_000;
+  const window: FitsNowInput["window"] = !state || beforeOpening ? null
     : state.kind === "FASTING" || (state.kind === "OPEN" && state.leftMinutes <= 0) || plannedClosed ? { state: "CLOSED" }
     : state.kind === "OPEN" ? { state: "OPEN", leftMinutes: state.leftMinutes } : null;
+  // L16e · PROTEIN FIRST: the meals that fit, most protein first (no usuals, no cap at what's left). The Engine sorts
+  // raw protein when it has no protein target, so it's asked that way and each row's line is said again with the target.
+  if (options.proteinFirst) {
+    const sorted = fitsNow({
+      targetKcal: target.kcal, eatenKcal: eaten, proteinTargetG: undefined, proteinG: protein,
+      meals: meals.map((m) => ({ id: m.id, name: m.name, calories: m.calories, proteinG: m.proteinG })),
+      usesOnThisKind: new Map(), window,
+    });
+    const proteinLeft = proteinTarget === undefined ? undefined : Math.max(0, proteinTarget - protein);
+    return sorted?.kind === "LIST" ? { ...sorted, rows: sorted.rows.map((row) => ({ ...row, leaves: leavesLine(row.meal, sorted.leftKcal, proteinLeft) })) } : sorted;
+  }
   return fitsNow({
     targetKcal: target.kcal, eatenKcal: eaten, proteinTargetG: proteinTarget, proteinG: protein,
     meals: meals.map((m) => ({ id: m.id, name: m.name, calories: m.calories, proteinG: m.proteinG })),

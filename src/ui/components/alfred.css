@@ -15,6 +15,18 @@
 .alfred-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .alfred-act__left { min-width: 4ch; font-variant-numeric: tabular-nums; }
 
+.alfred-reminder-fields {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.alfred-reminder-fields .input,
+.alfred-reminder-change,
+.alfred-new,
+.alfred-limits select { min-height: 48px; }
+.alfred-reminder-fields .input { max-width: 100%; min-width: 0; }
+.btn-secondary.alfred-new,
+.btn-secondary.alfred-reminder-change { width: auto; }
 /* GRAYSON-MEAL-LOOKUP-001: a meal card's lookup (amount, an estimate's lines, OTHER MATCHES). Existing tokens only. */
 .meal-card-extras { display: grid; gap: 8px; margin-top: 8px; }
 .meal-card-extras__amount { display: grid; gap: 4px; max-width: 16rem; }

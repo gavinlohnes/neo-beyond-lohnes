@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
@@ -73,6 +74,7 @@ describe("GRAYSON-CHECKIN-EDIT-001 on TODAY", () => {
     if (SHOTS) { await settle(); await page.screenshot({ path: `${SHOTS}/after-today-card-360.png`, element: fix.element().closest(".equipment-row") as HTMLElement }); }
     await fix.click();
     await expect.element(fixDialog()).toBeVisible();
+    await captureDesignSurface("TODAY · fix check-in");
     // The sheet fills in once the check-in's chain is read.
     await expect.poll(() => pressed("Energy")).toBe("1");
     expect(pressed("Mood")).toBe("3");

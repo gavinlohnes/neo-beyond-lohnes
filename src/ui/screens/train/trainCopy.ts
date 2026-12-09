@@ -378,6 +378,10 @@ export function describeHistoryFacts(entry: TrainingHistoryEntry): string {
   parts.push(`${entry.workingSetCount} working ${entry.workingSetCount === 1 ? "set" : "sets"}`);
   if (entry.volumeLbs > 0) parts.push(`${entry.volumeLbs.toLocaleString("en-US")} lb volume`);
   if (entry.recordCount > 0) parts.push(`${entry.recordCount} ${entry.recordCount === 1 ? "record" : "records"}`);
+  // GRAYSON-OLD-RECORDS-001 L9b: its time or day was changed.
+  if (entry.moved) parts.push("moved");
+  // GRAYSON-OLD-RECORDS-001 L9c.
+  if (entry.loggedLater) parts.push("logged later");
   return parts.join(" · ");
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, CalendarDays, ChevronRight, HardDriveDownload, MessageCircle, Search, Watch } from "lucide-react";
 import { getSystemsOverview, type SystemsOverview } from "../../../application/systemsOverviewQueries";
+import { formatDriveBackupAt, type getBackupStatus } from "../../../application/autoBackupQueries";
 import { readAlfredKey } from "../../components/AlfredSheet";
 import "./systemsHome.css";
 import "./moreFoundation.css";
@@ -14,12 +15,15 @@ import { CommandBar } from "../../foundation/primitives";
  */
 export interface SystemsHomeArea { group: string; hint: string }
 
-export function SystemsHome({ active, refreshKey, areas, busy, backupStatus, onBackUp, onSearch, onArea, onGarmin, onSchedule, onWorkRecord, onDriveSettings }: {
+export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, backup, backupStatus, onFileFallback, onBackUp, onSearch, onArea, onGarmin, onSchedule, onWorkRecord, onDriveSettings }: {
+  inYou?: boolean;
   active: boolean;
   refreshKey: number;
   areas: readonly SystemsHomeArea[];
   busy: boolean;
+  backup: ReturnType<typeof getBackupStatus>;
   backupStatus: string | null;
+  onFileFallback?: (() => void) | undefined;
   onBackUp: () => void;
   onSearch: () => void;
   onArea: (group: string) => void;
@@ -40,7 +44,11 @@ export function SystemsHome({ active, refreshKey, areas, busy, backupStatus, onB
   const now = new Date();
   const hasAlfredKey = Boolean(readAlfredKey());
   const facts = overview === "ERROR" ? null : overview;
-  const drivePaused = facts?.backup.drive.on === true && facts.backup.drive.failure === "PAUSED";
+  const backupAction = backup.drive.on && (backup.stale || backup.drive.failure === "FAILED")
+    ? { label: "Back up now", onClick: onBackUp, disabled: busy }
+    : backup.drive.on && backup.drive.failure === "PAUSED"
+      ? { label: "Reconnect Drive", onClick: onDriveSettings, disabled: busy }
+      : undefined;
 
   return (
     <div className="sys-home">
@@ -48,18 +56,19 @@ export function SystemsHome({ active, refreshKey, areas, busy, backupStatus, onB
           YOUR SYSTEMS. stays the heading for screen readers; the purpose line, both actions and the status stay. */}
       <section className="bf sys-hero sys-hero--bar" aria-labelledby="sys-home-title">
         <h2 id="sys-home-title" className="visually-hidden">YOUR SYSTEMS.</h2>
-        <CommandBar eyebrow="MORE // SYSTEMS" context={<>
+        <CommandBar eyebrow={inYou ? "YOU // SYSTEMS" : "MORE // SYSTEMS"} context={<>
           <p className="bf-bar__day" data-more-day><span className="bf-bar__date">{now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span></p>
           <p className="sys-intro">Everything that keeps BEYOND running, in one place.</p>
         </>} />
         <div className="sys-hero-actions">
-          <button type="button" className="sys-primary" disabled={busy} onClick={onBackUp}><HardDriveDownload size={20} aria-hidden="true" />Back up my data</button>
+          {!inYou && <button type="button" className="sys-primary" disabled={busy} onClick={onBackUp}><HardDriveDownload size={20} aria-hidden="true" />{backup.drive.on ? "Back up to Drive" : "Back up my data"}</button>}
           <button type="button" onClick={onSearch}><Search size={20} aria-hidden="true" />Find anything</button>
         </div>
-        {backupStatus && <p role="status" className="sys-caption">{backupStatus}</p>}
+        {!inYou && backupStatus && <p role="status" className="sys-caption">{backupStatus}</p>}
+        {!inYou && onFileFallback && <button type="button" className="btn-secondary sys-backup-fallback" disabled={busy} onClick={onFileFallback}>SAVE A FILE INSTEAD</button>}
       </section>
 
-      <nav className="sys-area-nav" aria-label="MORE areas">
+      <nav className="sys-area-nav" aria-label={inYou ? "YOU areas" : "MORE areas"}>
         {areas.map((area) => (
           <button type="button" key={area.group} title={area.hint} onClick={() => onArea(area.group)}>
             <span>{area.group}</span><ChevronRight size={18} aria-hidden="true" />
@@ -71,7 +80,7 @@ export function SystemsHome({ active, refreshKey, areas, busy, backupStatus, onB
         <p className="sys-eyebrow">HOW THINGS ARE</p>
         <h3 id="sys-status-title">Status</h3>
         <ul className="sys-cards">
-          <li><StatusCard icon={<HardDriveDownload size={22} />} name="Backup" line={describeBackup(overview)} {...(drivePaused ? { action: { label: "Reconnect Drive", onClick: onDriveSettings } } : {})} /></li>
+          <li><StatusCard icon={<HardDriveDownload size={22} />} name="Backup" line={describeBackup(backup)} warning={backup.stale} action={backupAction} /></li>
           <li><StatusCard icon={<Watch size={22} />} name="Garmin" line={describeGarmin(overview, now)} action={{ label: "Sync or import", onClick: onGarmin }} /></li>
           <li><StatusCard icon={<CalendarDays size={22} />} name="Work schedule" line={describeSchedule(overview)} action={{ label: "Open schedule", onClick: onSchedule }} /></li>
           {onWorkRecord && <li><StatusCard icon={<CalendarDays size={22} />} name="Work record" line="Training hours, certifications, court and training dates, and milestones." action={{ label: "Open work record", onClick: onWorkRecord }} /></li>}
@@ -84,14 +93,14 @@ export function SystemsHome({ active, refreshKey, areas, busy, backupStatus, onB
   );
 }
 
-function StatusCard({ icon, name, line, action }: { icon: React.ReactNode; name: string; line: string; action?: { label: string; onClick: () => void } }) {
+function StatusCard({ icon, name, line, action, warning = false }: { icon: React.ReactNode; name: string; line: string; warning?: boolean; action?: { label: string; onClick: () => void; disabled?: boolean } | undefined }) {
   return (
     <article className="sys-card" aria-label={name}>
       <span className="sys-card__icon" aria-hidden="true">{icon}</span>
       <div>
         <h4>{name}</h4>
-        <p>{line}</p>
-        {action && <button type="button" onClick={action.onClick}>{action.label}<ArrowUpRight size={18} aria-hidden="true" /></button>}
+        <p className={warning ? "sys-card__warning" : undefined}>{line}</p>
+        {action && <button type="button" disabled={action.disabled} onClick={action.onClick}>{action.label}<ArrowUpRight size={18} aria-hidden="true" /></button>}
       </div>
     </article>
   );
@@ -110,14 +119,12 @@ export function since(at: number, now: Date): string {
 type Overview = SystemsOverview | null | "ERROR";
 const UNREAD = "Couldn't read status. Your records are unchanged.";
 
-export function describeBackup(overview: Overview): string {
-  if (overview === "ERROR") return UNREAD;
-  if (!overview) return "Reading…";
-  const { drive, daysSinceLastBackup } = overview.backup;
+function describeBackup({ drive, daysSinceLastBackup }: ReturnType<typeof getBackupStatus>): string {
   if (drive.on) {
-    if (drive.failure === "PAUSED") return "Google Drive · paused until you reconnect.";
-    if (drive.lastSuccessAt) return `Google Drive, locked · last backup ${new Date(drive.lastSuccessAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${drive.failure === "FAILED" ? " · last attempt didn't finish" : ""}.`;
-    return "Google Drive, locked · no backup yet.";
+    const last = drive.lastSuccessAt ? `last backup ${formatDriveBackupAt(drive.lastSuccessAt, true)}` : "no backup yet";
+    const attempt = drive.failure === "PAUSED" ? " · paused until you reconnect"
+      : drive.failure === "FAILED" ? " · last attempt didn't finish" : "";
+    return `Google Drive, locked · ${last}${attempt}.`;
   }
   if (daysSinceLastBackup === null) return "No backup on record yet.";
   return daysSinceLastBackup === 0 ? "Last backup today." : `Last backup ${daysSinceLastBackup === 1 ? "1 day" : `${daysSinceLastBackup} days`} ago.`;

@@ -3,15 +3,57 @@ export type HabitScheduleKind = (typeof HABIT_SCHEDULE_KINDS)[number];
 /** HABIT-QUOTA-001: "N times a week" (Monday-start weeks of lived days). 7 a week is ANY_DAY. */
 export const HABIT_PER_WEEK_MIN = 1;
 export const HABIT_PER_WEEK_MAX = 6;
+/** `perWeek` is set only for TIMES_A_WEEK; `weekdays` only for WEEKDAYS. */
+export type HabitSchedule = { kind: HabitScheduleKind; weekdays?: number[]; perWeek?: number };
 export type Habit = {
   id: string;
   name: string;
-  /** `perWeek` is set only for TIMES_A_WEEK; `weekdays` only for WEEKDAYS. */
-  schedule: { kind: HabitScheduleKind; weekdays?: number[]; perWeek?: number };
+  /** The schedule in force from today's lived day on. */
+  schedule: HabitSchedule;
+  /**
+   * GRAYSON-HABIT-EDIT-001 (L16a): every schedule the habit has had, oldest first, each from the lived day (YYYY-MM-DD)
+   * it started. A schedule change never rewrites the past: an old day reads the schedule it had. Absent on a habit
+   * never rescheduled, which reads its one schedule for every day, as before.
+   */
+  scheduleHistory?: { from: string; schedule: HabitSchedule }[];
   status: "ACTIVE" | "ARCHIVED";
   createdAt: string;
   updatedAt: string;
 };
+
+/** The lived day before any habit existed: the first entry of a history covers every earlier day. */
+export const HABIT_SCHEDULE_ORIGIN = "0000-01-01";
+
+/** L16a: the schedule a habit had on a lived day (YYYY-MM-DD). */
+export function habitScheduleOn(habit: Habit, date: string): HabitSchedule {
+  const history = habit.scheduleHistory;
+  if (!history?.length) return habit.schedule;
+  let schedule = history[0]!.schedule;
+  for (const entry of history) if (entry.from <= date) schedule = entry.schedule;
+  return schedule;
+}
+
+/** L16a: the habit as it stood on a lived day (its schedule then), for readers that take a whole habit. */
+export function habitOn(habit: Habit, date: string): Habit {
+  return habit.scheduleHistory?.length ? { ...habit, schedule: habitScheduleOn(habit, date) } : habit;
+}
+
+export function sameSchedule(a: HabitSchedule, b: HabitSchedule): boolean {
+  return a.kind === b.kind && (a.perWeek ?? null) === (b.perWeek ?? null) && (a.weekdays ?? []).join(",") === (b.weekdays ?? []).join(",");
+}
+
+/**
+ * L16a: the history after a change to `next` from lived day `from`. The first change keeps the old schedule for every
+ * earlier day; a second change the same day replaces that day's entry; a change back to what the day before had
+ * drops the entry.
+ */
+export function rescheduleHistory(habit: Habit, next: HabitSchedule, from: string): { from: string; schedule: HabitSchedule }[] {
+  const history = habit.scheduleHistory?.length ? [...habit.scheduleHistory] : [{ from: HABIT_SCHEDULE_ORIGIN, schedule: habit.schedule }];
+  while (history.length > 1 && history.at(-1)!.from >= from) history.pop();
+  if (history.length === 1 && history[0]!.from >= from) return [{ from: HABIT_SCHEDULE_ORIGIN, schedule: next }];
+  if (sameSchedule(history.at(-1)!.schedule, next)) return history;
+  return [...history, { from, schedule: next }];
+}
 
 /** Explicit answers are additive. A legacy false meant undo, never an explicit negative answer. */
 export const HABIT_ANSWERS = ["DONE", "NOT_DONE", "UNRECORDED"] as const;

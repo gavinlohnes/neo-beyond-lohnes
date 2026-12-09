@@ -12,9 +12,17 @@ import type { ExercisePrescription } from "./types";
  */
 export type WorkoutPlanChange =
   | { kind: "ADD"; exercise: ExercisePrescription }
-  /** `keptSets`: sets of the old exercise already done today, which stay today (0: it leaves today's plan). */
-  | { kind: "SWAP"; fromExerciseId: string; exercise: ExercisePrescription; keptSets: number }
+  /**
+   * `keptSets`: sets of the old exercise already done today, which stay today (0: it leaves today's plan).
+   * GRAYSON-SWAP-SCOPE-001 (L11): `scope` is his choice at the swap. TODAY: today only. ROUTINE: saved into the routine
+   * at once (`saved`: each routine's ROUTINE_EDITED event). Absent (before L11): undecided, asked on the end card.
+   */
+  | { kind: "SWAP"; fromExerciseId: string; exercise: ExercisePrescription; keptSets: number; scope?: SwapScope; saved?: SwapSaved[] }
   | { kind: "REMOVE"; exerciseId: string; keptSets: number };
+
+export type SwapScope = "TODAY" | "ROUTINE";
+/** A routine FROM NOW ON saved into: its id, its name then (for History), and the ROUTINE_EDITED event UNDO reverses. */
+export interface SwapSaved { templateId: string; name: string; eventId: string }
 
 export interface WorkoutPlanChangedPayload {
   commandId: string;
@@ -103,6 +111,53 @@ export function routineToKeep(routineBase: readonly ExercisePrescription[], stat
   const kept = tidy([...done, ...state.routine.filter((ex) => !first.has(ex.exerciseId))]);
   if (kept.length === 0) return null;
   return JSON.stringify(kept) === JSON.stringify(tidy(routineBase.map((ex) => ({ ...ex })))) ? null : kept;
+}
+
+/** GRAYSON-SWAP-SCOPE-001: a routine with one exercise swapped in its slot, keeping the slot's sets, rest and superset. */
+export function swapIntoRoutine(list: readonly ExercisePrescription[], fromExerciseId: string, exercise: ExercisePrescription): ExercisePrescription[] {
+  return tidy(swapIn(list.map((ex) => ({ ...ex })), fromExerciseId, exercise, 0, true));
+}
+
+/**
+ * GRAYSON-SWAP-SCOPE-001: the routine the end card's KEEP would save, counting only the changes he hasn't decided. A
+ * swap chosen TODAY ONLY leaves the routine alone (its new exercise's sets stand in for the old one's place in the
+ * order); a swap saved FROM NOW ON is already in the routine, so it's in the baseline too. A saved swap he has since
+ * undone (`standing` false) counts as today only. Adds, removals, undecided swaps and order still ask. Null: nothing
+ * to ask.
+ */
+export function routineStillToAsk(
+  routineBase: readonly ExercisePrescription[],
+  changes: readonly WorkoutPlanChange[],
+  sets: readonly { exerciseId: string; recordedAt: string; seq?: number; skipped?: boolean; setKind?: string }[],
+  standing: (saved: SwapSaved) => boolean,
+): ExercisePrescription[] | null {
+  // A today-only swap of an exercise that is only in the routine through an undecided change (added today, or swapped
+  // in without a choice) isn't a decision about the routine: it carries on as undecided, so KEEP saves what he did, not
+  // the move he swapped away (review of #812).
+  const pending = new Set<string>();
+  const undecidedToday = new Set<WorkoutPlanChange>();
+  for (const c of changes) {
+    if (c.kind === "ADD") pending.add(c.exercise.exerciseId);
+    else if (c.kind === "REMOVE") pending.delete(c.exerciseId);
+    else if (c.scope === undefined || (c.scope === "TODAY" && pending.has(c.fromExerciseId))) {
+      if (c.scope === "TODAY") undecidedToday.add(c);
+      pending.delete(c.fromExerciseId);
+      pending.add(c.exercise.exerciseId);
+    }
+  }
+  const decided = (c: WorkoutPlanChange) => c.kind === "SWAP" && c.scope !== undefined && !undecidedToday.has(c);
+  const savedNow = (c: WorkoutPlanChange) => c.kind === "SWAP" && c.scope === "ROUTINE" && (c.saved ?? []).some(standing);
+  const forRoutine = changes.filter((c) => !decided(c) || savedNow(c));
+  const baseline = projectWorkoutPlan(routineBase, routineBase, changes.filter(savedNow)).routine;
+  const state = projectWorkoutPlan(routineBase, routineBase, forRoutine);
+  // A today-only swap's new exercise takes the old one's place in the order done (in order, so a chain unwinds to the
+  // first exercise).
+  const alias = new Map<string, string>();
+  for (const c of changes) {
+    if (c.kind === "SWAP" && decided(c) && !savedNow(c)) alias.set(c.exercise.exerciseId, alias.get(c.fromExerciseId) ?? c.fromExerciseId);
+  }
+  const mapped = sets.map((s) => (alias.has(s.exerciseId) ? { ...s, exerciseId: alias.get(s.exerciseId)! } : s));
+  return routineToKeep(baseline, state, mapped);
 }
 
 /** One swap suggestion: same muscle, with his last numbers when he has them. */

@@ -1,3 +1,4 @@
+import type { WeeklyCalendarDestination } from "./WeeklyCheckInScreen";
 import { CalendarExportPanel } from "./CalendarExportPanel";
 import { useEffect, useRef, useState } from "react";
 import { getWeekAhead, getWeekTasks, type WeekAhead, type WeekTasksDay } from "../../../application/weekAheadQueries";
@@ -28,7 +29,7 @@ function shiftLabel(hour: number): string {
 
 /** FORECAST-DECIDE-001: onOpenPlanItem / onOpenPlans let the forecast's suggestions open your plans; left out without them. */
 /** OPERATOR-EXPERIENCE-001: onScheduleChanged tells a host (TODAY) that a confirmed change was saved, moved or cancelled. */
-export function WeekAheadView({ now, onOpenPlanItem, onOpenPlans, onScheduleChanged, onOpenWeekPlanner }: { now?: Date | undefined; onOpenPlanItem?: (id: string) => void; onOpenPlans?: () => void; onScheduleChanged?: () => void; onOpenWeekPlanner?: () => void }) {
+export function WeekAheadView({ now, panelRequest, onOpenPlanItem, onOpenPlans, onScheduleChanged, onOpenWeekPlanner }: { now?: Date | undefined; panelRequest?: { key: number; panel: WeeklyCalendarDestination } | null; onOpenPlanItem?: (id: string) => void; onOpenPlans?: () => void; onScheduleChanged?: () => void; onOpenWeekPlanner?: () => void }) {
   const [week, setWeek] = useState<WeekAhead | null>(null);
   const [tasks, setTasks] = useState<WeekTasksDay[] | null>(null);
   const [tasksFailed, setTasksFailed] = useState(false);
@@ -39,6 +40,17 @@ export function WeekAheadView({ now, onOpenPlanItem, onOpenPlans, onScheduleChan
   // SCHEDULE-EXCEPTIONS-001: bumped after a confirmed change, so the week, forecast and list re-read.
   const [changes, setChanges] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
+  const focusedPanel = useRef(0);
+  useEffect(() => {
+    if (!week || !panelRequest || focusedPanel.current === panelRequest.key) return;
+    const selector = panelRequest.panel === "Family calendar" ? "[data-family-calendar]" : `[aria-label="${panelRequest.panel}"]`;
+    const panel = rootRef.current?.querySelector<HTMLElement>(selector);
+    if (!panel) return;
+    focusedPanel.current = panelRequest.key;
+    panel.tabIndex = -1;
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  }, [week, panelRequest]);
   // Review of #474: after CLOSE, focus returns to that day's WHAT IF button.
   const [returnTo, setReturnTo] = useState<string | null>(null);
   useEffect(() => {

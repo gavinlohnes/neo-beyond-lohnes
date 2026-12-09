@@ -34,6 +34,7 @@ export async function updateNutritionTargets(input: NutritionTargetsInput): Prom
   const waterTargetOz = reviewTarget("waterTargetOz");
   const dayTargets = parsed.dayTargets ?? existing?.dayTargets;
   // GRAYSON-PROTEIN-HEADSUP-001: carried through every other save, like dayTargets.
+  const plateau = parsed.plateau ?? existing?.plateau;
   const proteinHeadsUp = parsed.proteinHeadsUp ?? existing?.proteinHeadsUp;
   const record: NutritionTargets = {
     id: "current",
@@ -46,6 +47,7 @@ export async function updateNutritionTargets(input: NutritionTargetsInput): Prom
     ...(calorieFloorKcal !== undefined ? { calorieFloorKcal } : {}),
     ...(waterTargetOz !== undefined ? { waterTargetOz } : {}),
     ...(dayTargets !== undefined ? { dayTargets } : {}),
+    ...(plateau !== undefined ? { plateau } : {}),
     ...(proteinHeadsUp !== undefined ? { proteinHeadsUp } : {}),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
@@ -82,6 +84,17 @@ export async function saveNutritionTargets(input: NutritionTargetsInput): Promis
       });
     },
   };
+}
+
+/** A weekly offer is based on the pace and opt-in that were current when it was shown. */
+export async function saveStrengthGuardrailPace(next: number, expected: number | undefined): Promise<NutritionTargetsSave | null> {
+  return db.transaction("rw", db.nutritionTargets, async () => {
+    const current = await getNutritionTargets();
+    if (current.weightChangeTargetPercentPerWeek !== expected || current.plateau?.strengthGuardrailOn === false) {
+      throw new Error("STALE_STRENGTH_OFFER");
+    }
+    return next === expected ? null : saveNutritionTargets({ weightChangeTargetPercentPerWeek: next });
+  });
 }
 
 export async function balanceNutritionDayTargets(): Promise<NutritionTargetsSave> {

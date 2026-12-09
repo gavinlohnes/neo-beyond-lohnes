@@ -4,8 +4,9 @@ import type { PerformedSet } from "../domain/workout/types";
 import { getBodyweightHistory } from "./bodyTrendQueries";
 import { getExerciseNames } from "./exerciseLibraryQueries";
 import { getSleepEntries } from "./queries";
-import { getQuitHabit } from "./quitQueries";
+import { getQuitHabit, getStandingCleanDayEvents } from "./quitQueries";
 import { getUndoneSetIds } from "./trainQueries";
+import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 
 /**
  * MIRROR-001 (owner brief 2026-10-05; approved merge: the Mirror lives in
@@ -50,11 +51,11 @@ export async function getMirror(now: Date = new Date()): Promise<Mirror> {
   const [weighIns, days, sessions, undone, names, habit, cleanEvents] = await Promise.all([
     getBodyweightHistory(),
     db.beyondDays.toArray(),
-    db.workoutSessions.toArray(),
+    getEffectiveWorkoutSessions(),
     getUndoneSetIds(),
     getExerciseNames(),
     getQuitHabit(),
-    db.events.where("type").equals("CLEAN_DAY_LOGGED").toArray(),
+    getStandingCleanDayEvents(),
   ]);
   const firstDayAt = days.length ? Math.min(...days.map((d) => new Date(d.startedAt).getTime())) : null;
 

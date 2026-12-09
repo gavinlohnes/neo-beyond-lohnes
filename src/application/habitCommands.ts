@@ -1,5 +1,7 @@
 import { db } from "../persistence/db";
-import { HABIT_ANSWERS, HABIT_PER_WEEK_MAX, HABIT_PER_WEEK_MIN, HABIT_SCHEDULE_KINDS, projectHabitAnswers, type Habit, type HabitScheduleKind, type HabitAnswer } from "../domain/habits";
+import { HABIT_ANSWERS, HABIT_PER_WEEK_MAX, HABIT_PER_WEEK_MIN, HABIT_SCHEDULE_KINDS, projectHabitAnswers, rescheduleHistory, sameSchedule, type Habit, type HabitSchedule, type HabitScheduleKind, type HabitAnswer } from "../domain/habits";
+import { formatLocalDate } from "../engine/scheduledContext";
+import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import { writeAtomically } from "./atomicWrite";
 import { ensureActiveDay, logEvent, newId } from "./commands";
 
@@ -9,8 +11,10 @@ function cleanName(value: string) {
   return name;
 }
 
-export async function createHabit(input: { name: string; kind: HabitScheduleKind; weekdays?: number[]; perWeek?: number }): Promise<Habit> {
-  const now = new Date().toISOString();
+export type HabitInput = { name: string; kind: HabitScheduleKind; weekdays?: number[]; perWeek?: number };
+
+/** Shared by Add a habit and EDIT (GRAYSON-HABIT-EDIT-001): the same rules for a name and a schedule. */
+function cleanSchedule(input: HabitInput): HabitSchedule {
   if (!HABIT_SCHEDULE_KINDS.includes(input.kind)) throw new Error("Choose when the habit applies.");
   const weekdays = [...new Set(input.weekdays ?? [])].filter((day) => Number.isInteger(day) && day >= 0 && day <= 6).sort();
   if (input.kind === "WEEKDAYS" && !weekdays.length) throw new Error("Choose at least one day.");
@@ -18,10 +22,58 @@ export async function createHabit(input: { name: string; kind: HabitScheduleKind
   if (input.kind === "TIMES_A_WEEK" && (perWeek === undefined || !Number.isInteger(perWeek) || perWeek < HABIT_PER_WEEK_MIN || perWeek > HABIT_PER_WEEK_MAX)) {
     throw new Error(`Choose ${HABIT_PER_WEEK_MIN} to ${HABIT_PER_WEEK_MAX} times a week.`);
   }
-  const schedule: Habit["schedule"] = { kind: input.kind, ...(input.kind === "WEEKDAYS" ? { weekdays } : {}), ...(input.kind === "TIMES_A_WEEK" ? { perWeek: perWeek! } : {}) };
+  return { kind: input.kind, ...(input.kind === "WEEKDAYS" ? { weekdays } : {}), ...(input.kind === "TIMES_A_WEEK" ? { perWeek: perWeek! } : {}) };
+}
+
+export async function createHabit(input: HabitInput): Promise<Habit> {
+  const now = new Date().toISOString();
+  const schedule = cleanSchedule(input);
   const habit: Habit = { id: newId(), name: cleanName(input.name), schedule, status: "ACTIVE", createdAt: now, updatedAt: now };
   await db.habits.add(habit);
   return habit;
+}
+
+/** What EDIT's UNDO needs: the row as it was, and the stamp of the edit (so a later change is never undone). */
+export interface HabitEditUndo { before: Habit; editedAt: string }
+
+/**
+ * GRAYSON-HABIT-EDIT-001 (L16a): rename a habit and change its schedule. The id stays, so every answer stays with it.
+ * A schedule change takes effect from today's lived day; earlier days keep the schedule they had (scheduleHistory).
+ * Returns null when nothing changed.
+ */
+export async function updateHabit(id: string, input: HabitInput, now: Date = new Date()): Promise<HabitEditUndo | null> {
+  const name = cleanName(input.name);
+  const schedule = cleanSchedule(input);
+  const today = formatLocalDate(mostRecentBoundaryAtOrBefore(now));
+  return writeAtomically(["habits"], async () => {
+    const before = await db.habits.get(id);
+    if (!before) throw new Error("HABIT_NOT_FOUND");
+    const rescheduled = !sameSchedule(before.schedule, schedule);
+    if (!rescheduled && before.name === name) return null;
+    const editedAt = laterStamp(before.updatedAt, now);
+    const next: Habit = {
+      ...before, name, schedule, updatedAt: editedAt,
+      ...(rescheduled ? { scheduleHistory: rescheduleHistory(before, schedule, today) } : {}),
+    };
+    await db.habits.put(next);
+    return { before, editedAt };
+  });
+}
+
+/** EDIT's UNDO: the row as it was, only while the edit is still the latest change. Returns false when it wasn't. */
+export async function undoHabitEdit(undo: HabitEditUndo): Promise<boolean> {
+  return writeAtomically(["habits"], async () => {
+    const current = await db.habits.get(undo.before.id);
+    if (!current || current.updatedAt !== undo.editedAt) return false;
+    await db.habits.put(undo.before);
+    return true;
+  });
+}
+
+/** A stamp strictly after the row's last one, so an UNDO can tell this edit from any later change. */
+function laterStamp(previous: string, now: Date): string {
+  const at = Math.max(now.getTime(), Date.parse(previous) + 1);
+  return new Date(Number.isFinite(at) ? at : now.getTime()).toISOString();
 }
 
 export async function setHabitArchived(id: string, archived: boolean) {

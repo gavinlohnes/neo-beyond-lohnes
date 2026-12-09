@@ -1,3 +1,4 @@
+import { waterExplanation, type getWeighInEvidence } from "../../../application/weighInEvidence";
 import {
   describeBestSince,
   describeMilestone,
@@ -6,8 +7,9 @@ import {
   trendDirection,
   type WeighIn,
 } from "../../../application/bodyTrendQueries";
-import { latestTrend, readWeightTrendPreference, smoothWeights, TREND_ALPHA, writeWeightTrendPreference, type WeightTrendPreference } from "../../../application/weightTrend";
+import { latestTrend, readWeightTrendPreference, smoothWeights, TREND_ALPHA, WATER_BANDS, WEIGHT_TREND_WINDOWS, writeWeightTrendPreference, type WeightTrendPreference } from "../../../application/weightTrend";
 import { useId, useState } from "react";
+import { doseLine, doseMarks, type CurrentDose } from "../../../application/shotLogInsights";
 import "../../charts/suitData.css";
 
 const WINDOW_DAYS = 60;
@@ -30,8 +32,20 @@ export function WeightTrend({
   goalWeightLbs,
   hideChart = false,
   hideFacts = false,
+  evidence,
+  onExclude,
+  dose = null,
+  now = new Date(),
 }: {
+  /**
+   * GRAYSON-SHOT-LOG-001 L15b: his dose (with its changes) while Shot log is on. A thin tick marks each change inside the
+   * 60 days, and one line under the chart says the dose, since when, and the trend's pace since then. Never advice.
+   */
+  dose?: CurrentDose | null;
+  now?: Date;
   history: readonly WeighIn[];
+  evidence?: Awaited<ReturnType<typeof getWeighInEvidence>> | null;
+  onExclude?: (id: string) => void;
   goalWeightLbs?: number | undefined;
   /** CLEANUP-003: the facts stay; the 60-day line hides while the timeline is open. */
   hideChart?: boolean;
@@ -55,9 +69,12 @@ export function WeightTrend({
   const weights = shown.map((w) => w.weightLbs);
   // GRAYSON-WEIGHT-TREND-001: the smoothed trend, only where the chart draws and only while he has it on. Off leaves
   // every line of the chart below exactly as it was.
-  const alpha = TREND_ALPHA[preference.smoothing];
+  const alpha = TREND_ALPHA[preference.windowDays];
   const trendOn = !hideChart && preference.show;
   const trend = trendOn ? latestTrend(history, alpha) : null;
+  const candidate = evidence?.rows.filter((row) => !row.excluded).at(-1);
+  const water = preference.waterLine && candidate && evidence && trend && !("waiting" in trend) && candidate.recordedAt === trend.scaleAt
+    ? waterExplanation(trend.scaleLbs - trend.trendLbs, evidence.swing, preference.waterBand, evidence.yesterday, evidence.typical) : null;
   const trendShown = trendOn && trend && !("waiting" in trend)
     ? smoothWeights(history, { alpha }).filter((p) => new Date(p.recordedAt).getTime() >= start)
     : [];
@@ -73,6 +90,8 @@ export function WeightTrend({
   const y = (lbs: number) => PAD + ((hi - lbs) / span) * (H - 2 * PAD);
   const points = shown.map((w) => `${x(w.recordedAt).toFixed(1)},${y(w.weightLbs).toFixed(1)}`).join(" ");
   const trendPoints = trendShown.map((p) => `${x(p.recordedAt).toFixed(1)},${y(p.trendLbs).toFixed(1)}`).join(" ");
+  const marks = doseMarks(dose).filter((m) => { const t = new Date(m.at).getTime(); return t >= firstT && t <= end; });
+  const doseSentence = !hideChart ? doseLine(dose, history, alpha, now) : null;
   const chartLabel = `Weight over the last ${WINDOW_DAYS} days ending ${formatShortDate(latest.recordedAt)}, from ${shown[0]!.weightLbs} to ${latest.weightLbs} lb`;
   const update = (next: WeightTrendPreference) => { writeWeightTrendPreference(next); setPreference(next); };
 
@@ -82,12 +101,15 @@ export function WeightTrend({
       {trend && ("waiting" in trend
         ? <p className="meta weight-trend__waiting">Trend shows after 5 weigh-ins over a week</p>
         : <p className="weight-trend__readout"><strong>Trend {trend.trendLbs.toFixed(1)} lb</strong> · scale {trend.scaleLbs} lb {formatShortDate(trend.scaleAt)}</p>)}
-      {!hideChart && <div className="suit-data-frame"><svg
+      {water && candidate && <div className="weight-water-line"><p className="meta">{water}</p>
+        {onExclude && <button type="button" className="btn-secondary" onClick={() => onExclude(candidate.rootEventId)}>DOESN'T COUNT</button>}
+      </div>}
+      {!hideChart && <div className="suit-data-frame"><div className="weight-trend__plot"><svg
         className="suit-data-plot"
         role="img"
-        aria-label={trendShown.length > 1
+        aria-label={(trendShown.length > 1
           ? `${chartLabel}. Two lines: scale weight, and the smoothed trend from ${trendShown[0]!.trendLbs.toFixed(1)} to ${trendShown.at(-1)!.trendLbs.toFixed(1)} lb`
-          : chartLabel}
+          : chartLabel) + (marks.length ? `. Dose changes: ${marks.map((m) => m.spoken).join("; ")}` : "")}
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
         style={{ height: H }}
@@ -112,24 +134,36 @@ export function WeightTrend({
           />
         )}
         {trendShown.length > 1 && <polyline className="suit-data-line suit-data-line--trend" data-weight-trend-line points={trendPoints} />}
+        {marks.map((m) => <line key={m.at} data-dose-mark x1={x(m.at)} x2={x(m.at)} y1={0} y2={H} className="suit-data-grid" />)}
         <rect x={x(latest.recordedAt) - 3.5} y={y(latest.weightLbs) - 3.5} width="7" height="7" transform={`rotate(45 ${x(latest.recordedAt)} ${y(latest.weightLbs)})`} className="suit-data-selection" />
-      </svg><p className="suit-data-readout"><span>{formatShortDate(shown[0]!.recordedAt)}–{formatShortDate(latest.recordedAt)}</span><strong>{latest.weightLbs} lb</strong></p>
+      </svg>{marks.map((m) => { const left = (x(m.at) / W) * 100; return <span key={m.at} aria-hidden="true" className={`weight-trend__dose${left > 70 ? " weight-trend__dose--end" : ""}`} style={{ left: `${left}%` }}>{m.label}</span>; })}</div><p className="suit-data-readout"><span>{formatShortDate(shown[0]!.recordedAt)}–{formatShortDate(latest.recordedAt)}</span><strong>{latest.weightLbs} lb</strong></p>
         {trendShown.length > 1 && <p className="weight-trend__legend meta" aria-hidden="true"><span className="weight-trend__key weight-trend__key--scale" />Scale<span className="weight-trend__key weight-trend__key--trend" />Trend</p>}</div>}
+      {doseSentence && <p className="meta weight-trend__dose-line" data-dose-line>{doseSentence}</p>}
       {!hideChart && <div className="weight-trend__settings" role="group" aria-labelledby={`${settingsId}-label`}>
         <p id={`${settingsId}-label`} className="visually-hidden">Weight trend settings</p>
         <button type="button" className="btn-secondary weight-trend__toggle" aria-pressed={preference.show}
           onClick={() => update({ ...preference, show: !preference.show })}>Show trend: {preference.show ? "On" : "Off"}</button>
-        {preference.show && <fieldset className="weight-trend__smoothing">
-          <legend className="meta">Smoothing</legend>
-          {(["STEADY", "QUICKER"] as const).map((option) => <label key={option} className="weight-trend__option">
-            <input type="radio" name={`${settingsId}-smoothing`} value={option} checked={preference.smoothing === option}
-              onChange={() => update({ ...preference, smoothing: option })} />
-            {option === "STEADY" ? "Steady" : "Quicker"}
-          </label>)}
-        </fieldset>}
+        {preference.show && <div className="weight-trend__smoothing">
+          <label className="field" htmlFor={`${settingsId}-window`}>Window
+            <select className="input" id={`${settingsId}-window`} value={preference.windowDays}
+              onChange={(e) => { const value = WEIGHT_TREND_WINDOWS.find((days) => String(days) === e.target.value); if (value) update({ ...preference, windowDays: value }); }}>
+              {WEIGHT_TREND_WINDOWS.map((days) => <option key={days} value={days}>{days} days</option>)}
+            </select>
+          </label>
+          <button type="button" className="btn-secondary" aria-pressed={preference.waterLine} onClick={() => update({ ...preference, waterLine: !preference.waterLine })}>
+            Water line: {preference.waterLine ? "On" : "Off"}
+          </button>
+          {preference.waterLine && <label className="field" htmlFor={`${settingsId}-band`}>Water jump band
+            <select className="input" id={`${settingsId}-band`} value={preference.waterBand}
+              onChange={(e) => { const value = WATER_BANDS.find((band) => String(band) === e.target.value); if (value) update({ ...preference, waterBand: value }); }}>
+              {WATER_BANDS.map((band) => <option key={band} value={band}>{band}× usual swing</option>)}
+            </select>
+          </label>}
+        </div>}
         {preference.show && <details className="weight-trend__why">
           <summary>What's the trend?</summary>
           <p className="meta">Your weigh-ins averaged so one day's water or salt barely moves it. It only moves when your weight really does.</p>
+          <p className="meta">Weigh in after your main sleep, before you eat. On work days that's afternoon.</p>
         </details>}
       </div>}
       {!hideFacts && bestSince && <p className="meta-strong" style={{ margin: "8px 0 0" }}>{bestSince}</p>}

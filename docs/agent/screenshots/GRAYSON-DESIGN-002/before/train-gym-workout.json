@@ -1,0 +1,193 @@
+{
+  "name": "TRAIN · gym workout",
+  "screenshot": "train-gym-workout.png",
+  "baseline": {
+    "sizes": {
+      "16px": 9,
+      "34px": 1,
+      "24px": 1,
+      "32px": 4,
+      "22px": 1,
+      "18px": 1
+    },
+    "colors": {
+      "color(srgb 0.867765 0.867765 0.867765)": 3,
+      "rgb(242, 242, 242)": 11,
+      "rgb(58, 58, 58)": 1,
+      "rgb(208, 20, 27)": 2,
+      "rgb(168, 168, 168)": 3,
+      "rgb(200, 144, 30)": 1,
+      "rgb(7, 7, 7)": 1
+    },
+    "spacing": {
+      "12px": 2,
+      "2px": 6,
+      "8px": 18,
+      "22px": 2,
+      "1px": 4,
+      "14px": 4,
+      "16px": 2,
+      "10px": 1,
+      "4px": 1
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 6,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".gym-mode__exit"
+        ],
+        [
+          ".gym-mode__more"
+        ],
+        [
+          "button[aria-label=\"Decrease set 1 weight\"]"
+        ],
+        [
+          "button[aria-label=\"Decrease set 1 repetitions\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          ".gym-mode__peek-hint"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".gym-mode__exit"
+        ],
+        [
+          ".gym-mode__more"
+        ],
+        [
+          "button[aria-label=\"Decrease set 1 weight\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          ".gym-mode__peek-hint"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".gym-mode__exit"
+        ],
+        [
+          ".gym-mode__more"
+        ],
+        [
+          "button[aria-label=\"Decrease set 1 weight\"]"
+        ],
+        [
+          "button[aria-label=\"Decrease set 1 repetitions\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          ".gym-mode__peek-hint"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".gym-mode__exit"
+        ],
+        [
+          ".gym-mode__more"
+        ],
+        [
+          "button[aria-label=\"Decrease set 1 weight\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          ".gym-mode__peek-hint"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".gym-mode__exit"
+        ],
+        [
+          ".gym-mode__more"
+        ],
+        [
+          "button[aria-label=\"Decrease set 1 weight\"]"
+        ],
+        [
+          "button[aria-label=\"Decrease set 1 repetitions\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          ".gym-mode__peek-hint"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".gym-mode__exit"
+        ],
+        [
+          ".gym-mode__more"
+        ],
+        [
+          "button[aria-label=\"Decrease set 1 weight\"]"
+        ],
+        [
+          ".train-delta__pain"
+        ],
+        [
+          ".gym-mode__peek-hint"
+        ]
+      ]
+    }
+  ]
+}

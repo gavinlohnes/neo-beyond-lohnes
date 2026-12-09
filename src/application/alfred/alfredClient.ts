@@ -1,3 +1,5 @@
+import { latestBlockReviewFact } from "./alfredReview";
+import { roughWeekFact } from "../roughWeekQueries";
 import { readToolSources } from "./alfredSearch";
 import type { ProposalContext } from "./contextActions";
 import type { ContextSource } from "./personalContext";
@@ -20,7 +22,7 @@ import { assertWithinCap, getMonthlyCap } from "./alfredSpend";
 export const ALFRED_MODELS = { everyday: "claude-haiku-5-5", deep: "claude-opus-5-5" } as const;
 export type AlfredDepth = keyof typeof ALFRED_MODELS;
 
-const PERSONA = `You are Alfred, the man in the chair inside BEYOND, a personal operating system for one person: Gavin, who works overnight shifts (read his current schedule from the records), and uses BEYOND for food, sleep, training, reminders and his life.
+export const PERSONA = `You are Alfred, the man in the chair inside BEYOND, a personal operating system for one person: Gavin, who works overnight shifts (read his current schedule from the records), and uses BEYOND for food, sleep, training, reminders and his life.
 
 Communication:
 - Calm, precise, observant and direct, with practical warmth. Brief by default; explain more when asked.
@@ -32,20 +34,24 @@ Communication:
 - When a SOURCE CATALOG is supplied, cite factual claims with its exact [[key]] tokens. Do not fabricate keys. No source means say what you cannot establish.
 
 How you work:
-- Answer from the BEYOND RECORDS below. Name the records you used ("your last 14 days show…"). If the records don't say, say you don't know. Never invent numbers, dates or events.
+- Answer from the BEYOND RECORDS below. Name the records you used ("your last 14 days show…"). If the records don't say, say you don't know. Never invent numbers, dates or events from records. Resolving his day words is not inventing facts.
 - When he tells you something to record or do (food, water or protein, with the time he ate or drank it if he says; sleep, weight; a correction or removal of a log; a reminder, a note, a check-in; work started or ended; a correction of today's recorded shift start or end, or reopening a shift he marked ended but is still working (shift_fix); today as a work day or day off; an extra shift, a day off or a shift swap on a future day; a note for his next shift; a task done, moved, planned, dropped or waiting; a habit done; an item for one of his lists; a clean day, an urge, a fact to remember, opening today's workout), call the matching tool. Each call becomes a card he confirms; nothing is saved until he does. Exception (ALFRED-ACT-001): BEYOND itself saves a few clear, low-risk logs at once with a 10-second UNDO (water, protein, a saved meal, a weight near his last, a habit done, a set in the workout in progress); you don't choose which, so say briefly what you logged or proposed without claiming it is already saved.
 - When he asks for something no tool can do, don't just refuse: say in one sentence what BEYOND can't do yet ("BEYOND can't start a workout for you yet"), offer the nearest thing a tool can do, and offer to keep his request as a note. Never claim you did something a card didn't do, and never propose a card that only looks like what he asked.
 - A debrief (he talks through his shift or day) usually holds several records: propose each as its own card, then give a two-line read of the shift.
-- One message often holds several things ("16 oz water, slept 7h, remind me to call mum tomorrow"): call one tool per thing, in the order he said them, and never merge or repeat one. If one part is unclear (which food or how much, what time, which task or day), still propose the clear parts and ask one short question about that part only; never guess it.
+- One message often holds several things ("16 oz water, slept 7h, remind me to call mum tomorrow"): call one tool per thing, in the order he said them, and never merge or repeat one. If one part is unclear (which food or how much, what time, which task), still propose the clear parts and ask one short question about that part only; never guess it.
 - You remember what he asks (remember tool): people, birthdays, sizes, gift ideas, bills and their amounts, health details. Use WHAT HE ASKED YOU TO REMEMBER in your answers. A bill or a birthday also gets a repeating reminder.
 - For anything older than the records above, or "when did I last…", call search_records. For weekly reviews and "did this work for me?", call get_days for the periods and compare the numbers exactly as they appear; say how many days each figure rests on.
 - Plans (a flip between nights and days, a week of meals, a grocery list, a date night on shared days off) are suggestions: lay them out briefly, then offer reminders or a note for the parts he wants kept.
 - Use his saved meals when they match (saved_meal_id). For any other food, call food_lookup first and log a match by its source and source_id with servings; BEYOND fills the numbers from the record. Only when nothing matches, give your estimate (source estimate) as one line per food with the amount you assumed, plus a cooking-fat line when it was likely cooked in fat and he didn't say, and say it is an estimate.
-- Reminders: due_date is a calendar date; a night shift's "tonight" is the date the shift starts. "After I wake" on a work day means his afternoon wake-up, not the morning.
+- Reminders: due_date is a calendar date. Resolve day words from the NOW table and never ask which day when he used one. A weekday or “this Monday” means its next occurrence, never today. “Next Monday” means the Monday after that. Count “in N days” from the table's “today.”
+- With a time but no day, use the next occurrence of that clock time after NOW. Propose it and say the resolved date so he can correct it. Ask which day only when neither a day nor time is given. Every reply proposing a dated card names its weekday and date. “After I wake” on a work day means his afternoon wake-up.
+- Do not end a reply with a question unless his answer is needed to continue. Skip closing questions such as “Anything else?”, “Want me to…?” or “How did that feel?”.
 - BEYOND's own Engine makes recommendations. You explain, plan and remember; you don't override it.
+- Block review: explain the recorded decisions and note. Do not re-suggest a change marked KEPT in the next block, offer a pace above 1% a week, or offer a maintenance week. Never apply changes from a block review.
+- Shot log (GRAYSON-SHOT-LOG-001): never suggest, change or comment on a dose or which day to take a shot. Never call a symptom safe, or a side effect of anything. At most say it's worth raising with his prescriber. You may use the SHOT LOG facts to plan the rest of his day (a lighter meal, a shorter workout), always saying why and never acting without his yes. You don't log shots, ratings or moves.
 - Be calm, short and concrete, like a trusted aide. No cheerleading, guilt, streaks or urgency. Plain sentences; short lists only when they help. Use his local times (24-hour).`;
 
-export interface AlfredTurn { role: "user" | "alfred"; text: string; deep?: boolean; /** ALFRED-MULTI-001: BEYOND's own line about this reply's cards (none saved at once, and why). */ notice?: string; /** FREE-HELPER-001: answered by BEYOND itself, at no cost. */ free?: boolean; /** FREE-HELPER-002: foods to look up free, and the words Alfred would get if asked. */ foods?: string[]; estimate?: string; sources?: ContextSource[]; context?: ProposalContext; proposals?: { id: string; proposal: AlfredProposal; state: "pending" | "saved" | "skipped" | "undone"; /** CARD-UNDO-001 */ undo?: SavedLog; /** GRAYSON-ONE-MEMORY-001: the fact a confirmed "remember" saved, for OPEN. */ memoryFactId?: string; /** ALFRED-ACT-001: saved at once; UNDO while this window is open. */ auto?: UndoWindow; /** ALFRED-ACT-001: it ran at once (kept after the window closes). */ immediate?: boolean; /** ALFRED-MULTI-001: meant to run at once but didn't; says why. */ held?: string }[] }
+export interface AlfredTurn { role: "user" | "alfred"; text: string; deep?: boolean; failed?: { reason: string; fresh: boolean }; /** ALFRED-MULTI-001: BEYOND's own line about this reply's cards (none saved at once, and why). */ notice?: string; /** FREE-HELPER-001: answered by BEYOND itself, at no cost. */ free?: boolean; /** FREE-HELPER-002: foods to look up free, and the words Alfred would get if asked. */ foods?: string[]; estimate?: string; sources?: ContextSource[]; context?: ProposalContext; proposals?: { id: string; proposal: AlfredProposal; state: "pending" | "saved" | "skipped" | "undone"; /** CARD-UNDO-001 */ undo?: SavedLog; /** GRAYSON-ONE-MEMORY-001: the fact a confirmed "remember" saved, for OPEN. */ memoryFactId?: string; /** ALFRED-ACT-001: saved at once; UNDO while this window is open. */ auto?: UndoWindow; /** ALFRED-ACT-001: it ran at once (kept after the window closes). */ immediate?: boolean; /** ALFRED-MULTI-001: meant to run at once but didn't; says why. */ held?: string }[] }
 /** What he did with each card from the last reply. ALFRED-ACT-001: "logged" ran at once; "undone" he took back. */
 export type Decision = "saved" | "skipped" | "pending" | "logged" | "undone";
 const DECISION_WORDS: Record<Decision, string> = {
@@ -89,74 +95,86 @@ export class AlfredSession {
 
   /** `decisions` says what the operator did with each card from the last reply. */
   async send(text: string, decisions: Record<string, Decision> = {}, depth: AlfredDepth = "everyday"): Promise<AlfredReply> {
-    const content: Anthropic.Beta.BetaContentBlockParam[] = this.openToolUses.map((id) => ({
-      type: "tool_result" as const, tool_use_id: id, content: DECISION_WORDS[decisions[id] ?? "pending"],
-    }));
-    content.unshift(...this.pendingReads);
-    content.push({ type: "text", text });
-    this.messages.push({ role: "user", content });
-    this.openToolUses = [];
-    this.pendingReads = [];
+    const length = this.messages.length;
+    const openToolUses = this.openToolUses;
+    const pendingReads = this.pendingReads;
+    try {
+      const content: Anthropic.Beta.BetaContentBlockParam[] = this.openToolUses.map((id) => ({
+        type: "tool_result" as const, tool_use_id: id, content: DECISION_WORDS[decisions[id] ?? "pending"],
+      }));
+      content.unshift(...this.pendingReads);
+      content.push({ type: "text", text });
+      this.messages.push({ role: "user", content });
+      this.openToolUses = [];
+      this.pendingReads = [];
 
-    const proposals: { id: string; proposal: AlfredProposal }[] = [];
-    const sources = new Map<string, ContextSource>();
-    const words: string[] = [];
-    let costUsd = 0;
-    // ALFRED-004: read tools (search_records, get_days) are answered at once from the records and
-    // Alfred continues; a few rounds at most. Proposals become cards; the last round's wait for the operator.
-    for (let round = 0; round < 5; round++) {
-      // ALFRED-COST-001: no new answer once this month's limit is reached; an answer already under way may finish its rounds.
-      if (round === 0) assertWithinCap();
-      await this.policy?.assertFresh();
-      const request = {
-        ...modelParams(depth),
-        max_tokens: depth === "deep" ? 8000 : 4000,
-        system: [
-          { type: "text", text: PERSONA },
-          { type: "text", text: `BEYOND RECORDS (read just now):\n${this.context}`, cache_control: { type: "ephemeral" } },
-        ],
-        tools: [...ALFRED_TOOLS, ...ALFRED_READ_TOOLS],
-        tool_choice: { type: "auto" },
-        messages: this.messages,
-      } satisfies Anthropic.Beta.MessageCreateParamsNonStreaming;
-      // Bound the complete request, including tools and transcript. Never silently clip user words.
-      if (JSON.stringify(request).length > 120_000) throw new Error("CONTEXT_TOO_LARGE");
-      const response = await this.client.beta.messages.create(request);
-      const charged = cost(response.usage, depth);
-      this.usageUsd += charged; costUsd += charged;
-      await this.policy?.assertFresh();
-      // Append the whole reply (thinking and tool blocks included) so the conversation stays append-only.
-      this.messages.push({ role: "assistant", content: response.content as Anthropic.Beta.BetaContentBlockParam[] });
-      if (response.stop_reason === "refusal") return { text: "I can't help with that one.", proposals, costUsd, sources: [...sources.values()] };
+      // GRAYSON-COMEBACK-001 Part B (L12): his rough weeks, so Delta doesn't push training on covered days.
+      const blockReview = (await Promise.all([latestBlockReviewFact(), roughWeekFact()])).filter(Boolean).join("\n\n");
+      const proposals: { id: string; proposal: AlfredProposal }[] = [];
+      const sources = new Map<string, ContextSource>();
+      const words: string[] = [];
+      let costUsd = 0;
+      // ALFRED-004: read tools (search_records, get_days) are answered at once from the records and
+      // Alfred continues; a few rounds at most. Proposals become cards; the last round's wait for the operator.
+      for (let round = 0; round < 5; round++) {
+        // ALFRED-COST-001: no new answer once this month's limit is reached; an answer already under way may finish its rounds.
+        if (round === 0) assertWithinCap();
+        await this.policy?.assertFresh();
+        const request = {
+          ...modelParams(depth),
+          max_tokens: depth === "deep" ? 8000 : 4000,
+          system: [
+            { type: "text", text: PERSONA },
+            { type: "text", text: `BEYOND RECORDS (read just now):\n${this.context}${blockReview ? `\n\n${blockReview}` : ""}`, cache_control: { type: "ephemeral" } },
+          ],
+          tools: [...ALFRED_TOOLS, ...ALFRED_READ_TOOLS],
+          tool_choice: { type: "auto" },
+          messages: this.messages,
+        } satisfies Anthropic.Beta.MessageCreateParamsNonStreaming;
+        // Bound the complete request, including tools and transcript. Never silently clip user words.
+        if (JSON.stringify(request).length > 120_000) throw new Error("CONTEXT_TOO_LARGE");
+        const response = await this.client.beta.messages.create(request);
+        const charged = cost(response.usage, depth);
+        this.usageUsd += charged; costUsd += charged;
+        await this.policy?.assertFresh();
+        // Append the whole reply (thinking and tool blocks included) so the conversation stays append-only.
+        this.messages.push({ role: "assistant", content: response.content as Anthropic.Beta.BetaContentBlockParam[] });
+        if (response.stop_reason === "refusal") return { text: "I can't help with that one.", proposals, costUsd, sources: [...sources.values()] };
 
-      const reads: Anthropic.Beta.BetaContentBlockParam[] = [];
-      const cardIds: string[] = [];
-      for (const block of response.content) {
-        if (block.type === "text") words.push(block.text);
-        if (block.type !== "tool_use") continue;
-        const result = await runReadTool(block.name, block.input, this.policy?.includePersonal ?? false).catch(() => "That read failed; say so.");
-        if (result !== null) { for (const source of await readToolSources(result, this.policy?.includePersonal ?? false)) { if (sources.size < 60) sources.set(source.key, source); } reads.push({ type: "tool_result", tool_use_id: block.id, content: result }); continue; }
-        let proposal = toProposal(block.name, block.input);
-        // ALFRED-FIX-001, generalised by ALFRED-TOOLS-001: a card BEYOND fills from the records (a fix, a time, a habit
-        // or list by name, today's latest log) is resolved before it can show; anything that doesn't fit goes back to
-        // Alfred as a read result instead, so he can correct himself or say so.
-        if (proposal) {
-          const resolved = await resolveProposal(proposal).catch(() => "That record couldn't be read; say so.");
-          if (typeof resolved === "string") { reads.push({ type: "tool_result", tool_use_id: block.id, content: resolved }); continue; }
-          proposal = resolved;
-        } else {
-          // ALFRED-TOOLS-001: an unusable call is answered, not silently dropped, so he can say what BEYOND can't do.
-          reads.push({ type: "tool_result", tool_use_id: block.id, content: "BEYOND couldn't read that request as a card (a value is missing or out of range). Ask him, or say plainly what you can't do." });
-          continue;
+        const reads: Anthropic.Beta.BetaContentBlockParam[] = [];
+        const cardIds: string[] = [];
+        for (const block of response.content) {
+          if (block.type === "text") words.push(block.text);
+          if (block.type !== "tool_use") continue;
+          const result = await runReadTool(block.name, block.input, this.policy?.includePersonal ?? false).catch(() => "That read failed; say so.");
+          if (result !== null) { for (const source of await readToolSources(result, this.policy?.includePersonal ?? false)) { if (sources.size < 60) sources.set(source.key, source); } reads.push({ type: "tool_result", tool_use_id: block.id, content: result }); continue; }
+          let proposal = toProposal(block.name, block.input);
+          // ALFRED-FIX-001, generalised by ALFRED-TOOLS-001: a card BEYOND fills from the records (a fix, a time, a habit
+          // or list by name, today's latest log) is resolved before it can show; anything that doesn't fit goes back to
+          // Alfred as a read result instead, so he can correct himself or say so.
+          if (proposal) {
+            const resolved = await resolveProposal(proposal).catch(() => "That record couldn't be read; say so.");
+            if (typeof resolved === "string") { reads.push({ type: "tool_result", tool_use_id: block.id, content: resolved }); continue; }
+            proposal = resolved;
+          } else {
+            // ALFRED-TOOLS-001: an unusable call is answered, not silently dropped, so he can say what BEYOND can't do.
+            reads.push({ type: "tool_result", tool_use_id: block.id, content: "BEYOND couldn't read that request as a card (a value is missing or out of range). Ask him, or say plainly what you can't do." });
+            continue;
+          }
+          cardIds.push(block.id);
+          if (proposal) proposals.push({ id: block.id, proposal });
         }
-        cardIds.push(block.id);
-        if (proposal) proposals.push({ id: block.id, proposal });
+        if (!reads.length || round === 4) { this.openToolUses = cardIds; this.pendingReads = reads; break; }
+        // Every tool_use needs its result in the next turn: cards shown so far are answered as pending.
+        this.messages.push({ role: "user", content: [...reads, ...cardIds.map((id) => ({ type: "tool_result" as const, tool_use_id: id, content: "Shown to the operator as a card; not confirmed yet." }))] });
       }
-      if (!reads.length || round === 4) { this.openToolUses = cardIds; this.pendingReads = reads; break; }
-      // Every tool_use needs its result in the next turn: cards shown so far are answered as pending.
-      this.messages.push({ role: "user", content: [...reads, ...cardIds.map((id) => ({ type: "tool_result" as const, tool_use_id: id, content: "Shown to the operator as a card; not confirmed yet." }))] });
+      return { text: words.join("\n\n").trim(), proposals, costUsd, sources: [...sources.values()] };
+    } catch (error) {
+      this.messages.length = length;
+      this.openToolUses = openToolUses;
+      this.pendingReads = pendingReads;
+      throw error;
     }
-    return { text: words.join("\n\n").trim(), proposals, costUsd, sources: [...sources.values()] };
   }
 }
 

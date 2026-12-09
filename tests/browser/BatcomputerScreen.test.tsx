@@ -18,7 +18,7 @@ beforeEach(async () => {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 async function openRotationCommand(screen: Awaited<ReturnType<typeof render>>) {
-  await screen.getByRole("button", { name: "MORE", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("batcomputer");
   await screen.getByRole("button", { name: "ROTATION COMMAND Whole-rotation desktop briefing", exact: true }).click();
 }
@@ -38,7 +38,7 @@ describe("BATCOMPUTER-001 Rotation Command", () => {
     const result = await axe.run(document.body, { rules: { region: { enabled: false } } });
     expect(result.violations).toEqual([]);
     await screen.getByRole("button", { name: /INSPECT SOURCES/ }).click();
-    await expect.element(screen.getByRole("heading", { name: "MORE // REVIEW", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "YOU // REVIEW", exact: true })).toBeVisible();
   });
 
   it("keeps FIELD compact on a phone and returns directly to TODAY", async () => {

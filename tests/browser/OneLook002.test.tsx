@@ -104,16 +104,16 @@ describe("ONE-LOOK-002: the rest of the look", () => {
     const screen = await render(<App />);
     await (await commandResult(screen, "REVIEW")).click();
     const review = document.querySelector<HTMLElement>(".picture-review")!;
-    await expect.poll(() => review.querySelector(".bf-bar")?.textContent ?? review.textContent).toContain("MORE // REVIEW");
+    await expect.poll(() => review.querySelector(".bf-bar")?.textContent ?? review.textContent).toContain("YOU // REVIEW");
     await shot("review");
-    expect(review.querySelector(".bf-bar .bf-bar__eyebrow")!.textContent).toContain("MORE // REVIEW");
-    await expect.element(screen.getByRole("heading", { name: "MORE // REVIEW", exact: true })).toBeVisible();
+    expect(review.querySelector(".bf-bar .bf-bar__eyebrow")!.textContent).toContain("YOU // REVIEW");
+    await expect.element(screen.getByRole("heading", { name: "YOU // REVIEW", exact: true })).toBeVisible();
   });
 
   it("the header's Ask Alfred is a 44 px target on every tab", async () => {
     await page.viewport(360, 800);
     const screen = await render(<App />);
-    for (const tab of ["TODAY", "TRAIN", "DATA", "MORE"]) {
+    for (const tab of ["TODAY", "FUEL", "TRAIN", "YOU"]) {
       await screen.getByRole("navigation").getByRole("button", { name: tab, exact: true }).click(); await settle();
       const ask = [...document.querySelectorAll<HTMLElement>(".cc-alfred-btn")].find((b) => b.getClientRects().length)!;
       const r = ask.getBoundingClientRect();

@@ -1,0 +1,158 @@
+{
+  "name": "YOU · habit history",
+  "screenshot": "you-habit-history.png",
+  "baseline": {
+    "sizes": {
+      "18px": 3,
+      "16px": 90
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 32,
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 90,
+      "rgb(15, 15, 15)": 1,
+      "color(srgb 0.867765 0.867765 0.867765)": 2
+    },
+    "spacing": {
+      "12px": 6,
+      "16px": 8,
+      "14px": 2,
+      "4px": 64,
+      "8px": 62,
+      "2px": 56,
+      "6px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 1,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".log-sheet__header > .btn-secondary"
+        ],
+        [
+          "div[aria-label=\"28 lived days\"] > .habit-calendar__day[data-answer=\"DONE\"][aria-label=\"Fri, Nov 13 · Done · work day\"] > span[aria-hidden=\"true\"]:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".log-sheet__header > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".log-sheet__header > .btn-secondary"
+        ],
+        [
+          "div[aria-label=\"28 lived days\"] > .habit-calendar__day[data-answer=\"DONE\"][aria-label=\"Fri, Nov 13 · Done · work day\"] > span[aria-hidden=\"true\"]:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".log-sheet__header > .btn-secondary"
+        ],
+        [
+          "div[aria-label=\"28 lived days\"] > .habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(1) > span:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"28 lived days\"] > .habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(2) > span:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"28 lived days\"] > .habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(3) > span:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"28 lived days\"] > .habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(4) > span:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"28 lived days\"] > .habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(5) > span:nth-child(1)"
+        ],
+        [
+          ".habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(6) > span:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"28 lived days\"] > .habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(7) > span:nth-child(1)"
+        ],
+        [
+          ".habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(8) > span:nth-child(1)"
+        ],
+        [
+          ".habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(9) > span:nth-child(1)"
+        ],
+        [
+          ".habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(10) > span:nth-child(1)"
+        ],
+        [
+          ".habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(11) > span:nth-child(1)"
+        ],
+        [
+          ".habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(12) > span:nth-child(1)"
+        ],
+        [
+          ".habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(13) > span:nth-child(1)"
+        ],
+        [
+          ".habit-calendar__day[data-answer=\"UNRECORDED\"]:nth-child(14) > span:nth-child(1)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".log-sheet__header > .btn-secondary"
+        ],
+        [
+          ".habit-copy:nth-child(1)"
+        ],
+        [
+          "div[aria-label=\"28 lived days\"] > .habit-calendar__day[data-answer=\"DONE\"][aria-label=\"Fri, Nov 13 · Done · work day\"] > span[aria-hidden=\"true\"]:nth-child(2)"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".log-sheet__header > .btn-secondary"
+        ]
+      ]
+    }
+  ]
+}

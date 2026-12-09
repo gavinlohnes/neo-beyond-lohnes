@@ -149,3 +149,14 @@
 .today-field.redesign-today .today-close__carry-acts .btn-secondary { width: auto; min-height: 44px; }
 /* #720 review: the three choices share one line at 320 px, so five rows don't push the questions far down. */
 .today-field.redesign-today .today-close__carry-acts[aria-label^="What to do"] .btn-secondary { flex: 1 1 0; min-width: 0; padding-inline: 6px; white-space: nowrap; }
+
+.today-drive-backup-warning { color: var(--warning); }
+/* L16d: MOVE TODAY, the lift-day line and the moved-today line. */
+.today-field.redesign-today .today-eating__move { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--p-line-2, #3a3a3a); }
+.today-field.redesign-today .today-eating__field { display: grid; gap: 4px; font-size: 16px; }
+.today-field.redesign-today .today-eating__field input { min-height: 44px; font-size: 16px; color: var(--p-t1, #f2f2f2); background: var(--p-s2, #0f0f0f); border: 1px solid var(--p-line-2, #3a3a3a); padding: 0 8px; }
+.today-field.redesign-today .today-eating__moved .btn-secondary { width: auto; min-height: 44px; }
+/* L16e: protein before and in the window; facts, no colour, no alarm. */
+.today-field.redesign-today .today-eating__protein { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--tf-line); }
+.today-field.redesign-today .today-eating__meals { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.today-field.redesign-today .today-eating__meals li { overflow-wrap: anywhere; }

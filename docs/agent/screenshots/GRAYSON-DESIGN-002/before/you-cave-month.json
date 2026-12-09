@@ -1,0 +1,346 @@
+{
+  "name": "YOU · Cave · MONTH",
+  "screenshot": "you-cave-month.png",
+  "baseline": {
+    "sizes": {
+      "16px": 352,
+      "15px": 2,
+      "20px": 6,
+      "13px": 4,
+      "24px": 38,
+      "12px": 50,
+      "17px": 4,
+      "11px": 12,
+      "44px": 1,
+      "26px": 2,
+      "13.3333px": 2,
+      "14px": 1,
+      "22px": 2
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 256,
+      "rgb(0, 0, 0)": 2,
+      "rgb(239, 239, 239)": 7,
+      "rgb(247, 201, 40)": 1,
+      "rgb(7, 7, 7)": 18,
+      "rgb(208, 20, 27)": 2,
+      "color(srgb 0.867765 0.867765 0.867765)": 14,
+      "rgb(168, 168, 168)": 118,
+      "rgb(140, 140, 140)": 84,
+      "rgb(15, 15, 15)": 8
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 179,
+      "14px": 154,
+      "88px": 2,
+      "8px": 187,
+      "10px": 253,
+      "9px": 4,
+      "6px": 62,
+      "1px": 128,
+      "4px": 36,
+      "2px": 94,
+      "5px": 22,
+      "18px": 3,
+      "16px": 193,
+      "3px": 69,
+      "20px": 1,
+      "28px": 1
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 5,
+      ".equipment-row": 9,
+      ".btn-primary": 0,
+      ".btn-secondary": 71,
+      ".disclosure-row": 8,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          ".cave__block > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-weight\"] > .bf-value > .bf-none"
+        ],
+        [
+          "article[aria-labelledby=\"bd-steps\"] > .bf-value > .bf-none"
+        ],
+        [
+          ".cave__block > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          ".cave__block > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-steps\"] > .bf-value > .bf-none"
+        ],
+        [
+          ".cave__block > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "#data-home-views"
+        ],
+        [
+          ".cave__block > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-weight\"] > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-steps\"] > .bf-meta"
+        ],
+        [
+          ".cave__block > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(6)"
+        ],
+        [
+          ".month > .btn-secondary[type=\"button\"]:nth-child(7)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

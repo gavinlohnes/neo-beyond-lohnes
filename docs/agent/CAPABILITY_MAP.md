@@ -170,6 +170,11 @@ No mandatory Drop harvest, fresh Drive search or parallel research process is re
   with a working set advances. Changed/unavailable links cannot start, FULL remains available, HOME
   is named in active/history views and loaded progression/re-entry/deload output is suppressed.
 
+- **Rough weeks (GRAYSON-COMEBACK-001 Part B / L12):** `domain/workout/roughWeek.ts` (dates, defaults, day plan),
+  `application/roughWeekQueries.ts` / `roughWeekCommands.ts` / `roughWeekPlan.ts`. Reuses REDUCED (short form), HOME
+  twins, the RE_ENTRY step for EASE BACK, `removeExerciseFromSession` for AROUND IT and the block's `pushed` days for
+  a moved block end. Anything that must ignore a planned gap reads `roughWeekSessionIds` / `roughWeekDates`.
+
 - **Task date views (SMART-LISTS-001 / A7a):** `application/planTodayQueries.ts` exposes
   `getTaskSmartLists` over canonical current-obligation eligibility; PlanTodayScreen owns Today /
   Next 7 / No date. These are calendar-date filters, preserving the existing Plan Today convention,
@@ -333,6 +338,8 @@ No mandatory Drop harvest, fresh Drive search or parallel research process is re
   see `docs/UX_DECISIONS.md`'s WORKOUT LIBRARY entry).
 
 ## TRAIN experience
+
+- **L8 block review** reuses TRAIN Progress, historical routine prescriptions, the event log, and the existing routine, week and target commands. See [the review brief](GRAYSON-BLOCK-REVIEW-001.md) and [application code](../../src/application/trainingBlock.ts) before extending the review in L12.
 
 ### GRAYSON integrated health mission design (2026-11-20 candidate)
 
@@ -601,6 +608,26 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   do not create history. `HabitsPanel` reuses foundation panels and native LogSheet focus handling.
 - Quit tracker, reminders, new schedule semantics and health correlations remain excluded.
   Integration/review status belongs in the checkpoint and PR, not this capability index.
+- L16b (GRAYSON-DAILY-CHECKS-001): YOU › Daily checks (`ui/screens/more/DailyChecksScreen.tsx`) reads habits through
+  `getHabitCalendar(now, days)` (the same calendar, up to 84 days) and lights checks from workout records through
+  `domain/dailyChecks.ts` (`recordFromSession`, `recordFromRun`, `recordFromWatch`). Its list and mapping are a
+  preference on the schedulePatterns "current" row (`application/dailyChecks.ts`). Reuse these for any "what did I
+  do today" list rather than reading sessions again.
+- L16c (GRAYSON-DAILY-CHECKS-001): "Had a drink" is `DRINK_LOGGED` (`domain/body/drinks.ts`) with removal
+  `DRINK_LOG_VOIDED` on the shared log-void path (`domain/logVoids.ts`, so History's PUT IT BACK works unchanged).
+  Read standing drinks only through `application/drinkQueries.getStandingDrinks`; write through
+  `application/drinkCommands.ts`, which keeps one record per lived day and never a clean day and a drink together.
+  Drink events stay out of Delta's search (`isDrinkEvent`).
+- L16d (GRAYSON-DAILY-CHECKS-001): the fasting plan's pure rules are `domain/body/eatingPlan.ts` (window kinds incl.
+  FLIP, templates, `sleepClash`/`overlapsSleep`, `liftWindow`, `isAllowedItem`, pause spans). Today's window comes
+  from `application/eatingWindow.planForDay` and `getEatingWindowView().plan` (MOVE TODAY, lift day, plan); read the
+  closing time there, not from `opensAt`. Recorded sleep by kind is `eatingPlanQueries.getSleepBlocks`. Paused days
+  are `isPausedOn(settings.pauses, date)`; leave them out of any review or alert (`withoutPausedDays`).
+- L16e (GRAYSON-DAILY-CHECKS-001): the eating window alert's lead time is `windowLeadOf(keyMomentAlerts)` (default
+  30). His usual protein per window hour and the floor rule are `application/proteinFloor.ts`
+  (`usualProteinRate`, `getProteinFloor`); whether L6a's slower-pace offer is active now is
+  `proteinFloor.strengthGuardrailActive`. A one-day longer window is `eatingWindow.widenToday` / `widenChange`.
+  FITS-NOW sorted by protein alone is `getFitsNow(now, { proteinFirst: true })`.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

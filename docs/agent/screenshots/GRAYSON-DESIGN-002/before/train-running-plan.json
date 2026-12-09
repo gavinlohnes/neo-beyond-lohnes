@@ -1,0 +1,720 @@
+{
+  "name": "TRAIN · running plan",
+  "screenshot": "train-running-plan.png",
+  "baseline": {
+    "sizes": {
+      "16px": 52,
+      "18px": 1,
+      "14px": 89
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 103,
+      "rgb(7, 7, 7)": 1,
+      "rgb(168, 168, 168)": 37,
+      "rgb(208, 20, 27)": 27,
+      "rgb(140, 140, 140)": 2,
+      "rgb(0, 0, 0)": 2
+    },
+    "spacing": {
+      "14px": 8,
+      "88px": 1,
+      "8px": 66,
+      "10px": 14,
+      "9px": 4,
+      "6px": 233,
+      "16px": 6,
+      "12px": 178,
+      "2px": 4
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 27,
+      ".btn-secondary": 63,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 1
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(3)"
+        ],
+        [
+          "a"
+        ],
+        [
+          "details[open=\"\"] > summary"
+        ],
+        [
+          "#running-plan-1-1"
+        ],
+        [
+          "strong"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 1\"]"
+        ],
+        [
+          "#running-plan-1-2"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 2 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 2\"]"
+        ],
+        [
+          "#running-plan-1-3"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 3 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 3\"]"
+        ],
+        [
+          "details[open=\"\"] > .btn-secondary.running-inline"
+        ],
+        [
+          ".running-week:nth-child(2) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(3) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(4) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(5) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(6) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(7) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(8) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(9) > details > summary"
+        ],
+        [
+          "fieldset:nth-child(6) > legend"
+        ],
+        [
+          ".running-field:nth-child(2)"
+        ],
+        [
+          "fieldset:nth-child(6) > .running-option"
+        ],
+        [
+          ".running-field:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > legend"
+        ],
+        [
+          ".running-option:nth-child(2)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .running-option:nth-child(3)"
+        ],
+        [
+          ".running-option:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .meta"
+        ],
+        [
+          ".running-plan__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(3)"
+        ],
+        [
+          "a"
+        ],
+        [
+          "details[open=\"\"] > summary"
+        ],
+        [
+          "#running-plan-1-1"
+        ],
+        [
+          "strong"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 1\"]"
+        ],
+        [
+          "#running-plan-1-2"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 2 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 2\"]"
+        ],
+        [
+          "#running-plan-1-3"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 3 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 3\"]"
+        ],
+        [
+          "details[open=\"\"] > .btn-secondary.running-inline"
+        ],
+        [
+          ".running-week:nth-child(2) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(3) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(4) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(5) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(6) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(7) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(8) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(9) > details > summary"
+        ],
+        [
+          "fieldset:nth-child(6) > legend"
+        ],
+        [
+          ".running-field:nth-child(2)"
+        ],
+        [
+          "fieldset:nth-child(6) > .running-option"
+        ],
+        [
+          ".running-field:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > legend"
+        ],
+        [
+          ".running-option:nth-child(2)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .running-option:nth-child(3)"
+        ],
+        [
+          ".running-option:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .meta"
+        ],
+        [
+          ".running-plan__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(3)"
+        ],
+        [
+          "a"
+        ],
+        [
+          "details[open=\"\"] > summary"
+        ],
+        [
+          "#running-plan-1-1"
+        ],
+        [
+          "strong"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 1\"]"
+        ],
+        [
+          "#running-plan-1-2"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 2 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 2\"]"
+        ],
+        [
+          "#running-plan-1-3"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 3 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 3\"]"
+        ],
+        [
+          "details[open=\"\"] > .btn-secondary.running-inline"
+        ],
+        [
+          ".running-week:nth-child(2) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(3) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(4) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(5) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(6) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(7) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(8) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(9) > details > summary"
+        ],
+        [
+          "fieldset:nth-child(6) > legend"
+        ],
+        [
+          ".running-field:nth-child(2)"
+        ],
+        [
+          "fieldset:nth-child(6) > .running-option"
+        ],
+        [
+          ".running-field:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > legend"
+        ],
+        [
+          ".running-option:nth-child(2)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .running-option:nth-child(3)"
+        ],
+        [
+          ".running-option:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .meta"
+        ],
+        [
+          ".running-plan__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(3)"
+        ],
+        [
+          "a"
+        ],
+        [
+          "details[open=\"\"] > summary"
+        ],
+        [
+          "#running-plan-1-1"
+        ],
+        [
+          "strong"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 1\"]"
+        ],
+        [
+          "#running-plan-1-2"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 2 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 2\"]"
+        ],
+        [
+          "#running-plan-1-3"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 3 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 3\"]"
+        ],
+        [
+          "details[open=\"\"] > .btn-secondary.running-inline"
+        ],
+        [
+          ".running-week:nth-child(2) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(3) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(4) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(5) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(6) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(7) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(8) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(9) > details > summary"
+        ],
+        [
+          "fieldset:nth-child(6) > legend"
+        ],
+        [
+          ".running-field:nth-child(2)"
+        ],
+        [
+          "fieldset:nth-child(6) > .running-option"
+        ],
+        [
+          ".running-field:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > legend"
+        ],
+        [
+          ".running-option:nth-child(2)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .running-option:nth-child(3)"
+        ],
+        [
+          ".running-option:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .meta"
+        ],
+        [
+          ".running-plan__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(3)"
+        ],
+        [
+          "a"
+        ],
+        [
+          "details[open=\"\"] > summary"
+        ],
+        [
+          "#running-plan-1-1"
+        ],
+        [
+          "strong"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 1\"]"
+        ],
+        [
+          "#running-plan-1-2"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 2 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 2\"]"
+        ],
+        [
+          "#running-plan-1-3"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 3 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 3\"]"
+        ],
+        [
+          "details[open=\"\"] > .btn-secondary.running-inline"
+        ],
+        [
+          ".running-week:nth-child(2) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(3) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(4) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(5) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(6) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(7) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(8) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(9) > details > summary"
+        ],
+        [
+          "fieldset:nth-child(6) > legend"
+        ],
+        [
+          ".running-field:nth-child(2)"
+        ],
+        [
+          "fieldset:nth-child(6) > .running-option"
+        ],
+        [
+          ".running-field:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > legend"
+        ],
+        [
+          ".running-option:nth-child(2)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .running-option:nth-child(3)"
+        ],
+        [
+          ".running-option:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .meta"
+        ],
+        [
+          ".running-plan__acts > .btn-secondary"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          "#_r_3_-title"
+        ],
+        [
+          ".meta:nth-child(2)"
+        ],
+        [
+          ".meta:nth-child(3)"
+        ],
+        [
+          "a"
+        ],
+        [
+          "details[open=\"\"] > summary"
+        ],
+        [
+          "#running-plan-1-1"
+        ],
+        [
+          "strong"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 1\"]"
+        ],
+        [
+          "#running-plan-1-2"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 2 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 2\"]"
+        ],
+        [
+          "#running-plan-1-3"
+        ],
+        [
+          "button[aria-label=\"Make week 1, run 3 my next run\"]"
+        ],
+        [
+          "button[aria-label=\"Edit week 1, run 3\"]"
+        ],
+        [
+          "details[open=\"\"] > .btn-secondary.running-inline"
+        ],
+        [
+          ".running-week:nth-child(2) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(3) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(4) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(5) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(6) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(7) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(8) > details > summary"
+        ],
+        [
+          ".running-week:nth-child(9) > details > summary"
+        ],
+        [
+          "fieldset:nth-child(6) > legend"
+        ],
+        [
+          ".running-field:nth-child(2)"
+        ],
+        [
+          "fieldset:nth-child(6) > .running-option"
+        ],
+        [
+          ".running-field:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > legend"
+        ],
+        [
+          ".running-option:nth-child(2)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .running-option:nth-child(3)"
+        ],
+        [
+          ".running-option:nth-child(4)"
+        ],
+        [
+          "fieldset[data-running-cues=\"true\"] > .meta"
+        ],
+        [
+          ".running-plan__acts > .btn-secondary"
+        ]
+      ]
+    }
+  ]
+}

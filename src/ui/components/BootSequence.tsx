@@ -60,11 +60,27 @@ export function resetBootSequenceForTests(keepDay = false): void {
   startedAt = null;
   skipped = false;
   shownToday = null;
+  playing = false;
+  whenDone.length = 0;
   if (!keepDay) try { localStorage.removeItem(SHOWN); } catch { /* none */ }
 }
 
 function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** GRAYSON-TAP-FIXES-001: the welcome waits for the boot sequence to end. */
+let playing = false;
+const whenDone: (() => void)[] = [];
+function finished() {
+  playing = false;
+  for (const run of whenDone.splice(0)) run();
+}
+/** Runs `run` once the boot sequence has ended, at once when none is playing. Returns a cancel. */
+export function whenBootDone(run: () => void): () => void {
+  if (!playing) { run(); return () => {}; }
+  whenDone.push(run);
+  return () => { const at = whenDone.indexOf(run); if (at >= 0) whenDone.splice(at, 1); };
 }
 
 function stillPlaying(): boolean {
@@ -74,7 +90,8 @@ function stillPlaying(): boolean {
 }
 
 export function BootSequence() {
-  const [show, setShow] = useState(stillPlaying);
+  const [show, setShow] = useState(() => { const now = stillPlaying(); playing = now; return now; });
+  useEffect(() => { if (!show && playing) finished(); }, [show]);
   const [elapsed, setElapsed] = useState(0);
   const [mode, setMode] = useState<string | null>(null);
   useEffect(() => {

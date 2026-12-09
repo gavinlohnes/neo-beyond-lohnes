@@ -89,7 +89,7 @@ it('presents existing readings at a glance and opens the full DATA library witho
   await expect.element(screen.getByRole('heading', { name: 'AT A GLANCE', exact: true })).toBeVisible();
   const before = await db.events.toArray();
   await screen.getByRole('button', { name: 'SEE ALL', exact: true }).click();
-  await expect.element(screen.getByRole('button', { name: 'DATA', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect.element(screen.getByRole('button', { name: 'YOU', exact: true })).toHaveAttribute('aria-current', 'page');
   expect(await db.events.toArray()).toEqual(before);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
 });
@@ -133,13 +133,13 @@ it('keeps note entry available as a sheet over TODAY with its draft after close'
 it('keeps displaced daily controls reachable in COMMAND without rendering them on TODAY', async () => {
   await startDay();
   const screen = await render(<App />);
-  await screen.getByRole('button', { name: 'MORE', exact: true }).click();
+  await screen.getByRole('button', { name: 'YOU', exact: true }).click();
   await screen.getByRole('searchbox', { name: 'Find a screen or action' }).fill('TODAY TOOLS');
   await screen.getByRole('button', { name: /^TODAY TOOLS / }).click();
   await expect.element(screen.getByRole('button', { name: 'Open END DAY', exact: true })).toBeVisible();
-  await expect.element(screen.getByRole('button', { name: 'MORE', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect.element(screen.getByRole('button', { name: 'YOU', exact: true })).toHaveAttribute('aria-current', 'page');
   await screen.getByRole('button', { name: 'SEE ALL', exact: true }).click();
-  await expect.element(screen.getByRole('button', { name: 'DATA', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect.element(screen.getByRole('button', { name: 'YOU', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 it('TODAY-FOLD-001: missing guidance is calm, center LOG owns logging, with one quiet check-in and no red', async () => {
@@ -205,7 +205,7 @@ it('keeps short-sleep System Status separate from all-clear Engine guidance over
   await expect.element(screen.getByRole('button', { name: 'GOT IT', exact: true })).toBeVisible();
   const status = screen.getByRole('button', { name: /STATUS · RED · 3h sleep/ }); await expect.element(status).toBeVisible();
   const before = await db.events.toArray(); await status.click();
-  await expect.element(screen.getByRole('heading', { name: 'MORE // SYSTEMS', exact: true })).toBeVisible();
+  await expect.element(screen.getByRole('heading', { name: 'YOU // SYSTEMS', exact: true })).toBeVisible();
   expect(await db.events.toArray()).toEqual(before);
 });
 

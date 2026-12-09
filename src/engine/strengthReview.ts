@@ -20,7 +20,7 @@ export interface StrengthReview {
 }
 
 const DAY = 86_400_000;
-const estimatedMax = (weight: number, reps: number) => weight * (1 + reps / 30);
+export const estimatedMax = (weight: number, reps: number) => weight * (1 + reps / 30);
 const percent = (current: number, previous: number) => previous > 0 ? (current / previous - 1) * 100 : undefined;
 const best = (rows: readonly StrengthObservation[]): BestSet | undefined => {
   const row = rows.slice().sort((a, b) => b.weight - a.weight || b.reps - a.reps)[0];

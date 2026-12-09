@@ -31,7 +31,7 @@ export function ShortDaysRow({ days, onChanged }: { days: readonly ShortDay[]; o
   return (
     <section className="weekly-dashboard__panel short-days" aria-label="Days that look short">
       <p className="card-body">{days.length} {days.length === 1 ? "day looks" : "days look"} short. Mark {days.length === 1 ? "it" : "them"} as not fully logged?</p>
-      <p className="meta">Logged calories under half your usual day in these four weeks. A marked day is left out of the burn estimate.</p>
+      <p className="meta">Logged calories under half your usual day in the last four weeks. A marked day is left out of the burn estimate.</p>
       <ul className="short-days__list">
         {days.map((d) => (
           <li key={d.beyondDayId}>

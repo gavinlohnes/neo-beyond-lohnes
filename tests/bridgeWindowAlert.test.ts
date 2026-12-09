@@ -27,6 +27,8 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   await updateSchedulePattern(ROTATION);
+  // L16e: these check the alert at the opening itself (lead 0, as before L16e); bridgeHeadsUp.test.ts covers the lead.
+  await setKeyMomentAlerts({ off: [], quietFrom: null, quietTo: null, windowLeadMinutes: 0 });
 });
 afterEach(() => { vi.useRealTimers(); db.close(); });
 
@@ -71,12 +73,12 @@ describe("GRAYSON-WINDOW-ALERT-001 · window moments", () => {
   it("its own switch, quiet hours and a shift each drop it", async () => {
     await saveEatingWindowSettings(window(), NOW);
     expect(opens(await buildBridgePlan(HOME, "", NOW)).length).toBeGreaterThan(0);
-    await setKeyMomentAlerts({ off: ["WINDOW_OPEN"], quietFrom: null, quietTo: null });
+    await setKeyMomentAlerts({ off: ["WINDOW_OPEN"], quietFrom: null, quietTo: null, windowLeadMinutes: 0 });
     expect(opens(await buildBridgePlan(HOME, "", NOW))).toEqual([]);
-    await setKeyMomentAlerts({ off: [], quietFrom: "11:00", quietTo: "15:00" });
+    await setKeyMomentAlerts({ off: [], quietFrom: "11:00", quietTo: "15:00", windowLeadMinutes: 0 });
     expect(opens(await buildBridgePlan(HOME, "", NOW))).toEqual([]);
     // A work-day opening inside the shift (20:00 on an 18:00–06:00 night) is dropped; the others stay.
-    await setKeyMomentAlerts({ off: [], quietFrom: null, quietTo: null });
+    await setKeyMomentAlerts({ off: [], quietFrom: null, quietTo: null, windowLeadMinutes: 0 });
     await saveEatingWindowSettings(window({ opensAt: { WORK: "20:00", RECOVERY: "12:00", OFF: "14:00" } }), NOW);
     const pattern = await getSchedulePattern();
     const kept = opens(await buildBridgePlan(HOME, "", NOW));
@@ -85,7 +87,8 @@ describe("GRAYSON-WINDOW-ALERT-001 · window moments", () => {
   });
 
   it("lowest priority: a work day with BEFORE_SHIFT, SHIFT_DONE and WAKE keeps those and drops it; other kinds are unchanged", async () => {
-    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN"]);
+    // GRAYSON-SHOT-LOG-001 L15a inserted SHOT_DAY after SHIFT_DONE; WINDOW_OPEN is still last.
+    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN"]);
     const before = await buildBridgePlan(HOME, "", NOW);
     await saveEatingWindowSettings(window(), NOW);
     const after = await buildBridgePlan(HOME, "", NOW);

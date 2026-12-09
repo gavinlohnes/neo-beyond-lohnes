@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -67,13 +68,26 @@ const overflow = () => document.documentElement.scrollWidth > window.innerWidth;
  * TRAIN's START panel was still fading in).
  */
 let settleCalls = 0;
+const finiteAnimations = () => document.getAnimations().filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+async function settleEntryMotion() {
+  for (const animation of finiteAnimations()) animation.finish();
+  await nextPaint();
+}
+/** Finish entry motion until none is left running: a late render can start a new transition after one round. */
+async function settleAllEntryMotion() {
+  for (let round = 0; round < 20; round++) {
+    if (!finiteAnimations().some((a) => a.playState === "running")) break;
+    await settleEntryMotion();
+  }
+}
 async function settle() {
   settleCalls += 1;
   await expect.poll(() => document.querySelector('[aria-busy="true"]'), { timeout: 5000 }).toBeNull();
   for (let round = 0; round < 20; round++) {
-    const running = document.getAnimations().filter((a) => a.playState === "running");
+    const running = finiteAnimations().filter((a) => a.playState === "running");
     if (running.length === 0) break;
-    await Promise.all(running.map((a) => a.finished.catch(() => undefined)));
+    await settleEntryMotion();
   }
   await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
@@ -94,17 +108,18 @@ it.each([
   expect(await db.beyondDays.count()).toBe(moment === "dayOff" ? 58 : 57);
   try { localStorage.removeItem("beyond.shiftChange"); } catch { /* none */ }
   const screen = await render(<App />);
-  await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toBeVisible();
   await new Promise((done) => setTimeout(done, 400));
   // SHIFT-CHANGE-001: the end of the shift takes the screen once; nowhere else.
   const moment_ = screen.getByRole("dialog", { name: /^(Preflight|Landing|Shift secured)\./ });
   if (moment === "preflight") {
     // PREFLIGHT: the 90 minutes before the shift; STARTED WORK right in the moment, one tap, logged.
     await expect.element(moment_).toBeVisible();
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
+    await settleEntryMotion();
     expect(overflow(), "preflight overflows").toBe(false);
     expect(await axeClean(), "preflight").toEqual([]);
     await shot(`${moment}-shift-change-${width}`);
+    if (width === 360) await captureDesignSurface(`TODAY · shift change · ${moment}`);
     const events = await db.events.count();
     await moment_.getByRole("button", { name: "STARTED WORK", exact: true }).click();
     await expect.element(moment_).not.toBeInTheDocument();
@@ -112,10 +127,11 @@ it.each([
     expect(await db.events.count()).toBe(events + 1);
   } else if (moment === "landing" || moment === "secured") {
     await expect.element(moment_).toBeVisible();
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
+    await settleEntryMotion();
     expect(overflow(), "shift change overflows").toBe(false);
     expect(await axeClean(), "shift change").toEqual([]);
     await shot(`${moment}-shift-change-${width}`);
+    if (width === 360) await captureDesignSurface(`TODAY · shift change · ${moment}`);
     await screen.getByRole("button", { name: "CONTINUE", exact: true }).click();
     await expect.element(moment_).not.toBeInTheDocument();
   } else {
@@ -125,10 +141,12 @@ it.each([
   // SUIT-VOLUME-001 at runtime: one accented suit band at most, and nothing still moving once settled.
   await expect.poll(() => document.querySelector(".comms-line"), { timeout: 5000 }).not.toBeNull();
   expect(document.querySelectorAll(".comms-line--off, .brief-line--late").length).toBeLessThanOrEqual(1);
-  await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
-  expect(document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? "?")).toEqual([]);
+  await settleAllEntryMotion();
+  expect(document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? "?")).toEqual([]);
   expect(await axeClean(), "TODAY").toEqual([]);
   await shot(`${moment}-today-${width}`);
+  // "landing" here is the shift moment, not the tab: its own name, so it never overwrites Audit's TODAY landing (review of #809).
+    if (width === 360) await captureDesignSurface(`TODAY · ${moment === "landing" ? "shift landing" : moment}`);
   // SHIFT-CHANGE-001: one tap and it's logged — offered around the start, gone mid-shift and off.
   // The shift line: STARTED WORK around the start, WORK ENDED from 2 hours before the end until tapped,
   // nothing mid-shift or on a day off.
@@ -137,11 +155,11 @@ it.each([
   expect(shiftButton).toBe(moment === "landing" ? "WORK ENDED" : null);
   if (moment === "secured") expect([...document.querySelectorAll("button")].filter((b) => /WORK ENDED$/.test(b.textContent?.trim() ?? "") && b.getClientRects().length).length).toBeLessThanOrEqual(1);
   // OWNER-GO-001: LOG is the middle of the bottom bar on every screen; nothing floats over TODAY.
-  const settleToday = async () => { await new Promise((done) => setTimeout(done, 80)); await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))); };
+  const settleToday = async () => { await new Promise((done) => setTimeout(done, 80)); await settleEntryMotion(); };
   expect(document.querySelector(".cc-fab"), "no floating LOG").toBeNull();
   expect(document.querySelector(".shell-nav")!.contains(screen.getByRole("button", { name: "Open LOG" }).element())).toBe(true);
   window.scrollTo(0, 0); await settleToday();
-  await screen.getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
   for (const tab of ["lead", "tonight", "route", "brief", "vitals", "file", "log"]) {
     const button = document.querySelector<HTMLButtonElement>(`[data-cave-tab="${tab}"]`);
     expect(button, tab).not.toBeNull();
@@ -149,16 +167,16 @@ it.each([
     await expect.poll(() => document.querySelector(".cave [role=status]")?.textContent === "Reading…", { timeout: 5000 }).toBe(false);
     // Judge the settled screen: the brief's rows stamp in one after another.
     await new Promise((done) => setTimeout(done, 100));
-    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
+    await settleEntryMotion();
     expect(overflow(), `${tab} overflows`).toBe(false);
     expect(await axeClean(), tab).toEqual([]);
     await shot(`${moment}-cave-${tab}-${width}`);
     // A day is only ever painted off-normal against the band of its own kind.
     if (tab === "vitals") expect(document.querySelectorAll(`.cave__bar--off:not([data-kind="${moment === "dayOff" ? "OFF" : "WORK"}"])`)).toHaveLength(0);
   }
-  // TRAIN (the room that may be loudest) and MORE settle too (the module-level settle(); #631 review: guarded below).
+  // TRAIN (the room that may be loudest) and YOU settle too (the module-level settle(); #631 review: guarded below).
   const settledBefore = settleCalls;
-  for (const tab of ["TRAIN", "MORE"]) {
+  for (const tab of ["TRAIN", "YOU"]) {
     await screen.getByRole("button", { name: tab, exact: true }).click();
     await new Promise((done) => setTimeout(done, 300));
     await settle();
@@ -166,7 +184,7 @@ it.each([
     expect(await axeClean(), tab).toEqual([]);
     await shot(`${moment}-${tab.toLowerCase()}-${width}`);
   }
-  expect(settleCalls - settledBefore, "TRAIN and MORE waited on the full settle()").toBe(2);
+  expect(settleCalls - settledBefore, "TRAIN and YOU waited on the full settle()").toBe(2);
   window.removeEventListener("error", onError);
   expect(errors).toEqual([]);
 }, 60_000);

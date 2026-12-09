@@ -16,7 +16,7 @@ beforeEach(async () => { await page.viewport(360, 800); vi.useFakeTimers({ toFak
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 
 const openData = async (screen: Awaited<ReturnType<typeof render>>) => {
-  await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
 };
 
@@ -37,7 +37,7 @@ it("folds NUMBERS' copy of today's numbers and weight into a closed disclosure t
   await expect.element(screen.getByRole("region", { name: "Progress" }).getByRole("button", { name: "LOG WEIGHT", exact: true })).toBeVisible();
   expect((await axe.run(document.body, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => v.id)).toEqual([]);
   await screen.getByRole("button", { name: "water history", exact: true }).click();
-  await expect.element(screen.getByRole("button", { name: "BACK TO DATA", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
   expect(await db.events.count()).toBe(before);
 });
 

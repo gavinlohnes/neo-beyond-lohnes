@@ -248,8 +248,17 @@ function IntentItemRow({
   );
 }
 
-export function IntentScreen({ initialFocus, navigationFocus, active = true, onDraftChange }: { initialFocus?: IntentFocus; navigationFocus?: IntentFocus | null; active?: boolean; onDraftChange?: (hasDraft: boolean) => void } = {}) {
+export function IntentScreen({ initialFocus, navigationFocus, active = true, onDraftChange, projectsRequest = 0 }: { projectsRequest?: number; initialFocus?: IntentFocus; navigationFocus?: IntentFocus | null; active?: boolean; onDraftChange?: (hasDraft: boolean) => void } = {}) {
   const [view, setView] = useState<View>(() => initialViewFor(initialFocus));
+  const projectsSection = useRef<HTMLDivElement>(null);
+  const focusedProjects = useRef(0);
+  useEffect(() => { if (projectsRequest) setView({ kind: "LIST" }); }, [projectsRequest]);
+  useEffect(() => {
+    if (!active || view.kind !== "LIST" || !projectsRequest || focusedProjects.current === projectsRequest || !projectsSection.current) return;
+    focusedProjects.current = projectsRequest;
+    projectsSection.current.focus({ preventScroll: true });
+    projectsSection.current.scrollIntoView({ block: "start" });
+  }, [active, view.kind, projectsRequest]);
   // Review of #362: unique ids, so a second copy (LIFE and MORE) never points a label at the hidden one.
   const uid = useId();
   const [missions, setMissions] = useState<Mission[]>([]);
@@ -485,7 +494,7 @@ export function IntentScreen({ initialFocus, navigationFocus, active = true, onD
       </div>
       </section>
 
-      <ProjectsSection missions={allMissions} refreshKey={projectsKey} active={active} onChanged={() => void refreshList()} onOpenObligation={(id) => setView({ kind: "OBLIGATION_DETAIL", obligationId: id })} />
+      <div ref={projectsSection} tabIndex={-1}><ProjectsSection missions={allMissions} refreshKey={projectsKey} active={active} onChanged={() => void refreshList()} onOpenObligation={(id) => setView({ kind: "OBLIGATION_DETAIL", obligationId: id })} /></div>
 
       <section aria-labelledby={`${uid}-obligations`}>
       <h2 id={`${uid}-obligations`} className="section-label">Obligations · commitments</h2>

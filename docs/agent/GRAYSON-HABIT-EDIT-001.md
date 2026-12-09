@@ -88,3 +88,17 @@ history already does that). Reminders. Changing `HABIT_PER_WEEK_MAX`.
 ## Risks
 - **Past drift:** the test that old days read the same before and after a schedule change is the guard.
 - **Missed reader:** the list of `CLEAN_DAY_LOGGED` readers above is from master `e7160c68`; the builder greps again.
+
+## Build notes (Claude Code, 2026-12-09, as L16a of GRAYSON-DAILY-CHECKS-001)
+- Built by the L16 builder, not the Delta-track session: GRAYSON-DAILY-CHECKS-001 makes this brief its slice L16a.
+  Branch `claude/grayson-daily-checks-a`.
+- **Schedule history:** the first change stores the old schedule from `0000-01-01` (every earlier day) and the new one
+  from today's lived day. A second change the same day replaces that day's entry; changing back to what the day before
+  had drops it. A habit never rescheduled has no history and reads as before.
+- **UNDO after EDIT** puts the whole row back, only while that edit is still the latest change (a later edit is never
+  undone behind his back).
+- **Clean days:** the quit tracker had no 28-day history to remove from, so it gains a collapsed **CLEAN DAYS, LAST 28
+  DAYS (n)** list, each with REMOVE, next to REMOVE on today's "Today is logged as clean." History's existing PUT IT
+  BACK also puts a removed clean day back. A removed clean day can be logged again (a new clean day).
+- The day ledger's `cleanDay` (weekly ribbon, month view, Delta's day lines) leaves removed clean days out; it is a
+  display field, not an Engine rule input, so no Engine rule's decision changes.

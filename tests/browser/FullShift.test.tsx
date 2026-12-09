@@ -29,7 +29,7 @@ async function open(at: Date, label: string) {
   await cleanup();
   vi.setSystemTime(at);
   const screen = await render(<App />);
-  await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toBeVisible();
   await new Promise((done) => setTimeout(done, 500));
   await settle();
   await check(label);

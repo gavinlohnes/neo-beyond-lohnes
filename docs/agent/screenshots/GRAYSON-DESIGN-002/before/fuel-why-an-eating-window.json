@@ -1,0 +1,101 @@
+{
+  "name": "FUEL · why an eating window",
+  "screenshot": "fuel-why-an-eating-window.png",
+  "baseline": {
+    "sizes": {
+      "16px": 16,
+      "24px": 1,
+      "14px": 5
+    },
+    "colors": {
+      "rgb(168, 168, 168)": 6,
+      "rgb(244, 244, 244)": 6,
+      "rgb(242, 242, 242)": 9,
+      "rgb(15, 15, 15)": 1,
+      "rgb(140, 140, 140)": 1
+    },
+    "spacing": {
+      "10px": 2,
+      "8px": 2,
+      "14px": 2
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 0,
+      ".btn-secondary": 1,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".howto-sheet__close"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".howto-sheet__close"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".howto-sheet__close"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".howto-sheet__close"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".howto-sheet__close"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".howto-sheet__close"
+        ]
+      ]
+    }
+  ]
+}

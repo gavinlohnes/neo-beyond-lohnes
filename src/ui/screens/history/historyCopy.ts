@@ -3,6 +3,8 @@ import { formatStandardValue, isStandardTestKind, STANDARD_TEST } from "../../..
 import type { CheckInCorrectedPayload, DomainEvent, StateCheckIn, UrgeTrigger } from "../../../domain/common/types";
 import { URGE_TRIGGER_LABELS } from "../body/quitCopy";
 import { formatDuration } from "../body/bodyScreenCopy";
+import { formatDate } from "../../formatDate";
+import { drinkDetailsOf, drinkLine } from "../../../domain/body/drinks";
 import { entrySourceLabel } from "../../../application/mealSourceCopy";
 import { MEAL_SOURCES, type MealSource } from "../../../domain/common/types";
 const isMealSource = (v: unknown): v is MealSource => typeof v === "string" && (MEAL_SOURCES as readonly string[]).includes(v);
@@ -32,7 +34,8 @@ export function describeHistoryDayMeta(status: string, workContext: string, even
 const PUT_BACK_NAMES: Record<string, string> = {
   MEAL_LOG_VOIDED: "Meal", PROTEIN_LOG_VOIDED: "Protein", WATER_LOG_VOIDED: "Water",
   SLEEP_LOG_VOIDED: "Sleep", BODYWEIGHT_LOG_VOIDED: "Bodyweight", MEASUREMENT_LOG_VOIDED: "Measurement",
-  STANDARD_TEST_VOIDED: "Standards test",
+  STANDARD_TEST_VOIDED: "Standards test", CLEAN_DAY_VOIDED: "Clean day",
+  DRINK_LOG_VOIDED: "Drink",
 };
 
 /**
@@ -61,6 +64,8 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       }).`;
     case "SLEEP_LOG_CORRECTED":
       return `Sleep corrected to ${formatDuration(Number(p.durationMinutes))}.`;
+    case "BODYWEIGHT_EXCLUDED_SET":
+      return p?.excluded === true ? "Weigh-in marked as not counting." : "Weigh-in counts again.";
     case "BODYWEIGHT_LOGGED":
       return `Bodyweight logged: ${p.weightLbs} lbs.`;
     case "BODYWEIGHT_LOG_CORRECTED":
@@ -98,6 +103,30 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
         : "Standards test recorded.";
     case "STANDARD_TEST_VOIDED":
       return "Standards test result removed.";
+    // GRAYSON-HABIT-EDIT-001 (L16a).
+    case "CLEAN_DAY_VOIDED":
+      return "Clean day removed.";
+    // GRAYSON-DAILY-CHECKS-001 (L16c).
+    case "DRINK_LOGGED":
+      return drinkLine(drinkDetailsOf(event.payload));
+    case "DRINK_LOG_VOIDED":
+      return "Drink record removed.";
+    // GRAYSON-SHOT-LOG-001 L15a: the shot log's events, named plainly (they belong to no lived day's list today).
+    case "SHOT_LOGGED":
+      return "Shot logged.";
+    case "SHOT_LOG_CORRECTED":
+      return "Shot fixed.";
+    case "SHOT_LOG_VOIDED":
+      return "Shot removed.";
+    case "SHOT_LOG_RESTORED":
+      return "Shot put back.";
+    case "SHOT_SYMPTOMS_SET":
+      return "Side effects rated.";
+    case "FOOD_NOISE_SET":
+      return "Food noise rated.";
+    case "SHOT_PLAN_SET":
+      // L15b: a change from MOVE THIS WEEK'S SHOT is named as the move.
+      { const via = (event.payload as { via?: unknown } | null)?.via; return via === "MOVE" ? "Shot moved." : via === "MOVE_UNDONE" ? "Shot move undone." : "Shot log settings changed."; }
     // GRAYSON-FIX-UNDO-001: a removal taken back; the removal stays above it.
     case "LOG_VOID_UNDONE":
       return `${PUT_BACK_NAMES[String(p.voidedType)] ?? "Log"} log put back.`;
@@ -163,6 +192,20 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return `Workout ${p.status}: ${p.sessionType}${p.durationMinutes !== undefined ? ` (${p.durationMinutes} min)` : ""}.`;
     case "WORKOUT_ABANDONED":
       return `Workout stopped: ${p.sessionType}${p.durationMinutes !== undefined ? ` (${p.durationMinutes} min)` : ""}.`;
+    // GRAYSON-OLD-RECORDS-001 L9b: whole-workout fixes.
+    case "WORKOUT_REMOVED":
+      return `Workout removed from your records.${p.keptNextRevisionId ? " Your next workout stayed the same." : ""}`;
+    case "WORKOUT_RETIMED": {
+      const after = (p.after ?? {}) as { beyondDayId?: unknown; startedAt?: unknown; endedAt?: unknown };
+      const before = (p.before ?? {}) as { beyondDayId?: unknown };
+      const clock = (v: unknown) => typeof v === "string" && Number.isFinite(Date.parse(v))
+        ? formatDate(v, "en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "?";
+      return `Workout ${before.beyondDayId !== after.beyondDayId ? "moved" : "times changed"}: now ${clock(after.startedAt)} to ${clock(after.endedAt)}.`;
+    }
+    case "WORKOUT_FIX_UNDONE":
+      return "Workout change undone.";
+    case "WORKOUT_BACKLOGGED":
+      return `Workout logged later.${p.keptNextRevisionId ? " Your next workout stayed the same." : ""}`;
     case "SET_LOGGED":
       return `Set logged: ${exercise(p.exerciseId)}${p.substitutedName ? ` (as ${p.substitutedName})` : ""} #${p.setNumber} — ${p.weight} lb x ${p.reps}.`;
     case "SET_SKIPPED":
@@ -200,14 +243,24 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
     }
     // GRAYSON-WORKOUT-CHANGES-001: today only; KEEP FOR NEXT TIME shows as a routine edit.
     case "WORKOUT_PLAN_CHANGED": {
-      const c = (p.change ?? {}) as { kind?: string; exercise?: { name?: string }; exerciseId?: string; fromExerciseId?: string };
+      const c = (p.change ?? {}) as { kind?: string; exercise?: { name?: string }; exerciseId?: string; fromExerciseId?: string; scope?: string; saved?: { name?: string }[] };
+      // GRAYSON-SWAP-SCOPE-001: his choice at the swap, named.
+      const saved = (c.saved ?? []).flatMap((s) => (typeof s.name === "string" ? [s.name] : []));
+      const scope = c.scope === "TODAY" ? " (today only)" : c.scope === "ROUTINE" && saved.length ? ` (saved to ${saved.join(" and ")})` : "";
       return c.kind === "ADD" ? `Added to the workout: ${c.exercise?.name ?? "an exercise"}.`
-        : c.kind === "SWAP" ? `Swapped ${exercise(String(c.fromExerciseId))} for ${c.exercise?.name ?? "another exercise"}.`
+        : c.kind === "SWAP" ? `Swapped ${exercise(String(c.fromExerciseId))} for ${c.exercise?.name ?? "another exercise"}${scope}.`
           : `Removed from today's workout: ${exercise(String(c.exerciseId))}.`;
     }
     // GRAYSON-BLOCK-CYCLE-001: plain words for his block's changes.
+    case "BLOCK_REVIEW_SAVED":
+      return p.removed ? "Block review removed." : p.undoesEventId ? "Block review updated with Undo." : "Block review saved.";
     case "TRAINING_BLOCK_SET":
-      return ({ START: "Block started.", NEXT: "Next block started.", CHANGE: "Block changed.", END: "Block ended early.", NORMAL_WEEK: "Full sets this light week.", SETTINGS: "Block settings saved.", UNDO: "Block change undone." } as Record<string, string>)[String(p.reason)] ?? "Block changed.";
+      return ({ START: "Block started.", NEXT: "Next block started.", CHANGE: "Block changed.", END: "Block ended early.", NORMAL_WEEK: "Full sets this light week.", SETTINGS: "Block settings saved.", UNDO: "Block change undone.", ROUGH_WEEK: "Block end moved for a rough week." } as Record<string, string>)[String(p.reason)] ?? "Block changed.";
+    // GRAYSON-COMEBACK-001 Part B (L12): a plan, in plain words; never a count of what he didn't do.
+    case "ROUGH_WEEK_SET":
+      return ({ SAVE: "Rough week planned.", CHANGE: "Rough week changed.", REMOVE: "Rough week removed.", UNDO: "Rough week change undone." } as Record<string, string>)[String(p.action)] ?? "Rough week changed.";
+    case "ROUGH_WEEK_ENDED":
+      return "Rough week ended.";
     // GRAYSON-HOME-STRETCH-001: the routines themselves are in TRAIN · STRETCH.
     case "STRETCH_ROUTINES_SET":
       return "Stretch routines saved.";

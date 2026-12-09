@@ -44,7 +44,7 @@ export type AlfredProposal =
   | { kind: "log_protein"; grams: number } & Timed
   | { kind: "log_sleep"; minutes: number; nap?: boolean }
   | { kind: "log_weight"; lbs: number }
-  | { kind: "add_reminder"; title: string; due_date?: string | undefined; repeat_rrule?: string | undefined; when_note?: string | undefined; project_id?: string | undefined; project_title?: string | undefined }
+  | { kind: "add_reminder"; title: string; note?: string | undefined; due_date?: string | undefined; repeat_rrule?: string | undefined; when_note?: string | undefined; project_id?: string | undefined; project_title?: string | undefined }
   | { kind: "capture_note"; text: string }
   // ALFRED-003 (owner go "go cheap + 1 and 2"): Alfred can do what the buttons do, still one card at a time.
   | { kind: "check_in"; energy: Scale; stress: Scale; mood: Scale; soreness: Zero; alcohol_urge: Zero }
@@ -78,6 +78,8 @@ export type AlfredProposal =
   | { kind: "log_set"; session_id: string; exercise_id: string; exercise_name: string; weight: number; reps: number }
   | { kind: "clean_day" }
   | { kind: "open_training" }
+  // GRAYSON-COMEBACK-001 Part B (L12): offer TRAIN's ROUGH WEEK sheet, filled in from what he said. Saves nothing.
+  | { kind: "rough_week"; reason: "SICK" | "SORE" | "SLAMMED" | "AWAY" | "ROUGH"; days?: number | undefined; areas?: string[] | undefined }
   // ALFRED-004: memory and urges.
   | { kind: "remember"; text: string; topic: MemoryTopic }
   | { kind: "memory_retire"; memory_id: string; revision: string; source: "PERSONAL_FACT"; text: string }
@@ -170,7 +172,8 @@ export const confirmLabel = (p: AlfredProposal) => labelKind(p);
 export function describeConfirmError(e: unknown): string {
   const m = e instanceof Error ? e.message : "";
   if (m.startsWith("NOT_AN_ACTIVE_WORK_DAY")) return "Today isn't set as a work day, so there's no shift to mark. Nothing changed.";
-  if (m.startsWith("QUIT_HABIT_NOT_SET")) return "Set up the quit tracker first (MORE → Settings). Nothing changed.";
+  if (m.startsWith("DRINK_RECORDED")) return "Today has a drink recorded, so it can't be a clean day too. Change it in YOU › Daily checks. Nothing changed.";
+  if (m.startsWith("QUIT_HABIT_NOT_SET")) return "Set up the quit tracker first (YOU → Settings → Quit tracker). Nothing changed.";
   if (m.startsWith("OBLIGATION_ALREADY_RESOLVED")) return "That task is already closed. Nothing changed.";
   if (m.startsWith("INVALID_OBLIGATION_TRANSITION")) return "That task can't be marked waiting from where it is. Nothing changed.";
   if (m.startsWith("MEMORY_NOT_FOUND")) return "That fact is already gone. Nothing changed.";

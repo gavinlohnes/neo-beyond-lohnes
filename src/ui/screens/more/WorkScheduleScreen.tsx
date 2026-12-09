@@ -1,5 +1,5 @@
 import { captureCommitFeedback } from "../../feel/feedback";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSchedulePattern, getScheduledContext } from "../../../application/queries";
 import { updateSchedulePattern } from "../../../application/commands";
 import {
@@ -46,7 +46,13 @@ function toggled(set: number[], value: number): number[] {
   return set.includes(value) ? set.filter((v) => v !== value) : [...set, value].sort((a, b) => a - b);
 }
 
-export function WorkScheduleScreen({ onOpenWorkRecord }: { onOpenWorkRecord?: () => void } = {}) {
+export function WorkScheduleScreen({ onOpenWorkRecord, onOpenFamilyCalendar, focusAlerts = false }: { onOpenWorkRecord?: () => void; onOpenFamilyCalendar?: (() => void) | undefined; focusAlerts?: boolean } = {}) {
+  const alerts = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusAlerts || !alerts.current) return;
+    alerts.current.focus({ preventScroll: true });
+    alerts.current.scrollIntoView({ block: "start" });
+  }, [focusAlerts]);
   const [loaded, setLoaded] = useState(false);
   const [weekAWorkdays, setWeekAWorkdays] = useState<number[]>([]);
   const [weekBWorkdays, setWeekBWorkdays] = useState<number[]>([]);
@@ -233,8 +239,8 @@ export function WorkScheduleScreen({ onOpenWorkRecord }: { onOpenWorkRecord?: ()
       {status && <p className="meta" style={{ marginTop: 8 }}>{status}</p>}
       {/* GRAYSON-WORK-RECORD-001: court and training dates on their day, with MARK AS WORK on a day off. */}
       <WorkDatesOnSchedule {...(onOpenWorkRecord ? { onOpenWorkRecord } : {})} />
-      <KeyMomentAlerts />
-      <LogNudgeSettings />
+      {onOpenFamilyCalendar && <button type="button" className="btn-secondary" onClick={onOpenFamilyCalendar}>Family calendar</button>}
+      <div ref={alerts} tabIndex={-1}><KeyMomentAlerts /><LogNudgeSettings /></div>
     </div>
   );
 }

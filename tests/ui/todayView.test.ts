@@ -91,4 +91,17 @@ describe("deriveTodayView", () => {
     expect(pinned.scheduledClock).toEqual(plain.scheduledClock);
     expect(pinned.shiftClock.displayPhase).toBe("OFF");
   });
+
+  it("GRAYSON-COMEBACK-001 Part B (L12, Gavin 2026-12-09): TODAY's workout row follows a rough week", () => {
+    const now = new Date(2026, 11, 9, 12, 0);
+    const s = snap({ day: dayAt(new Date(2026, 11, 8, 17, 0), "OFF") });
+    const base = { label: "A", minutes: { STANDARD: 25, REDUCED: 10 } };
+    const plain = deriveTodayView(s, { ...UI, nextWorkout: base }, now);
+    const rest = deriveTodayView(s, { ...UI, nextWorkout: { ...base, rough: { rest: true, short: false } } }, now);
+    const short = deriveTodayView(s, { ...UI, nextWorkout: { ...base, rough: { rest: false, short: true } } }, now);
+    expect(plain.workoutLine).not.toMatch(/Rough week|REDUCED/);
+    expect(rest.workoutLine).toBe("Rough week: rest today");
+    expect(short.suggestedVariant).toBe("REDUCED");
+    expect(short.workoutLine).toBe("A · REDUCED · ~10 min");
+  });
 });

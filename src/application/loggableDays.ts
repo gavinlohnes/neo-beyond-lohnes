@@ -52,8 +52,18 @@ export function deriveLoggableDays(days: readonly BeyondDay[], activeId: string 
 }
 
 /** Read only. */
-export async function getLoggableDays(now: Date = new Date()): Promise<LoggableDay[]> {
+export async function getLoggableDays(now: Date = new Date(), includeDayId?: string): Promise<LoggableDay[]> {
   const [pattern, days] = await Promise.all([getSchedulePattern(), db.beyondDays.toArray()]);
   const active = days.find((d) => d.status === "ACTIVE") ?? null;
-  return deriveLoggableDays(days, active?.id ?? null, now, (startedAt) => livedDayShiftWindow(new Date(startedAt), pattern));
+  const shiftOf = (startedAt: string) => livedDayShiftWindow(new Date(startedAt), pattern);
+  const recent = deriveLoggableDays(days, active?.id ?? null, now, shiftOf);
+  if (!includeDayId || recent.some((day) => day.id === includeDayId && !day.isToday)) return recent;
+  const included = days.find((day) => day.id === includeDayId);
+  if (!included) return recent;
+  const lived = mostRecentBoundaryAtOrBefore(new Date(included.startedAt));
+  const today = mostRecentBoundaryAtOrBefore(now);
+  if (lived >= today) return recent;
+  return [...recent.filter((day) => day.id !== included.id), { id: included.id, startedAt: included.startedAt, createdAt: included.createdAt, isToday: false,
+    label: lived.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }),
+    shift: included.workContext === "OFF" ? null : shiftOf(included.startedAt) }];
 }

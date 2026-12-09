@@ -91,7 +91,7 @@ describe("HUD-001 — HUD design system", () => {
     // check-in parent. Verify the same shared frame geometry on MORE's
     // actual consecutive capability rows, not accidental TODAY siblings.
     const system = await render(<MoreScreen />);
-    await expect.element(await commandResult(system, "HISTORY")).toBeVisible();
+    await expect.element(await commandResult(system, "RECORD HISTORY")).toBeVisible();
     await openCommandPanel(system, "backup");
     const rows = system.container.querySelectorAll(".equipment-row:not(:first-child)");
     const row = rows[0];
@@ -139,7 +139,7 @@ describe("HUD-001 — HUD design system", () => {
   it("Weekly keeps its pre-HUD ground, faces and corners until the F1 review", async () => {
     const screen = await render(<MoreScreen />);
     await (await commandResult(screen, "WEEKLY CHECK-IN")).click();
-    await expect.element(screen.getByText("MORE // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("YOU // WEEKLY CHECK-IN", { exact: true })).toBeVisible();
     const weekly = document.querySelector(".hud-legacy")!;
     expect(weekly).not.toBeNull();
     expect(getComputedStyle(weekly).backgroundColor).toBe("rgb(10, 10, 10)");

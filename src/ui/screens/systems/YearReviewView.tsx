@@ -8,11 +8,14 @@ import { describeError } from "../../errorMessage";
  */
 const STATUS = { COUNTED: "counted", THIN: "too little logged", EMPTY: "nothing recorded", AHEAD: "not yet" } as const;
 
-export function YearReviewView({ year }: { year: number }) {
+export function YearReviewView({ year, openOnEntry = false }: { year: number; openOnEntry?: boolean }) {
   const [review, setReview] = useState<YearReview | null>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { setOpen(false); setReview(null); setError(null); }, [year]);
+  useEffect(() => {
+    setOpen(false); setReview(null); setError(null);
+    if (openOnEntry) start();
+  }, [year, openOnEntry]);
 
   const start = () => {
     setOpen(true); setError(null);

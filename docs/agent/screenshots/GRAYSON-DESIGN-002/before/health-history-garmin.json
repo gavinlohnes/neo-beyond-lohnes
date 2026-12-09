@@ -1,0 +1,330 @@
+{
+  "name": "Health history · Garmin",
+  "screenshot": "health-history-garmin.png",
+  "baseline": {
+    "sizes": {
+      "16px": 358,
+      "15px": 4,
+      "20px": 10,
+      "13px": 5,
+      "24px": 38,
+      "12px": 18,
+      "17px": 4,
+      "22px": 4,
+      "14px": 2,
+      "44px": 1,
+      "26px": 2,
+      "13.3333px": 2,
+      "11px": 5
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 226,
+      "rgb(0, 0, 0)": 2,
+      "rgb(239, 239, 239)": 7,
+      "rgb(247, 201, 40)": 1,
+      "rgb(7, 7, 7)": 18,
+      "rgb(208, 20, 27)": 2,
+      "color(srgb 0.867765 0.867765 0.867765)": 14,
+      "rgb(168, 168, 168)": 115,
+      "rgb(140, 140, 140)": 94,
+      "rgb(42, 42, 42)": 2,
+      "rgb(15, 15, 15)": 8
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 195,
+      "14px": 153,
+      "88px": 2,
+      "8px": 204,
+      "10px": 262,
+      "9px": 4,
+      "6px": 62,
+      "1px": 70,
+      "4px": 36,
+      "2px": 32,
+      "5px": 22,
+      "18px": 5,
+      "16px": 195,
+      "22px": 2,
+      "20px": 1,
+      "28px": 1,
+      "3px": 5
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 6,
+      ".equipment-row": 9,
+      ".btn-primary": 0,
+      ".btn-secondary": 69,
+      ".disclosure-row": 10,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-weight\"] > .bf-value > .bf-none"
+        ],
+        [
+          "article[aria-labelledby=\"bd-steps\"] > .bf-value > .bf-none"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-steps\"] > .bf-value > .bf-none"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "#data-home-views"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          ".body-field > .field-header.cc-hdr > .cc-hdr-row > h1"
+        ],
+        [
+          ".cc-presence__mode"
+        ],
+        [
+          "#bd-sleep"
+        ],
+        [
+          ".bf-panel--primary > .bf-value > .bf-none"
+        ],
+        [
+          ".bf-panel--primary > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-weight\"] > .bf-meta"
+        ],
+        [
+          "article[aria-labelledby=\"bd-steps\"] > .bf-meta"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(1)"
+        ],
+        [
+          ".health-history-views > .btn-secondary[type=\"button\"]:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(1) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ]
+      ]
+    }
+  ]
+}

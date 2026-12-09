@@ -1,3 +1,4 @@
+import { getStandingCleanDayEvents } from "./quitQueries";
 import { db } from "../persistence/db";
 import {
   describeMilestone,
@@ -107,7 +108,7 @@ export async function getTimeline(now: Date = new Date()): Promise<Timeline> {
     getBodyweightHistory(),
     getNutritionTargets(),
     getAllRecords(),
-    db.events.where("type").equals("CLEAN_DAY_LOGGED").toArray(),
+    getStandingCleanDayEvents(),
   ]);
   // Same counting as the quit tracker: one clean day per BeyondDay, dated by when that day began.
   const dayIds = [...new Set(cleanEvents.flatMap((e) => (e.beyondDayId ? [e.beyondDayId] : [])))];

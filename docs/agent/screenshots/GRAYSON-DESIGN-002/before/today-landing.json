@@ -1,0 +1,450 @@
+{
+  "name": "TODAY · landing",
+  "screenshot": "today-landing.png",
+  "baseline": {
+    "sizes": {
+      "16px": 12,
+      "15px": 2,
+      "12px": 6,
+      "13px": 6,
+      "22px": 1,
+      "20px": 1,
+      "11px": 19,
+      "24px": 2,
+      "10px": 1,
+      "30px": 4,
+      "14px": 2,
+      "13.3333px": 3
+    },
+    "colors": {
+      "rgb(242, 242, 242)": 34,
+      "rgb(0, 0, 0)": 5,
+      "rgb(239, 239, 239)": 2,
+      "rgb(7, 7, 7)": 9,
+      "color(srgb 0.867765 0.867765 0.867765)": 2,
+      "rgb(168, 168, 168)": 8,
+      "rgb(58, 58, 58)": 22,
+      "rgb(140, 140, 140)": 14,
+      "rgb(208, 20, 27)": 1,
+      "rgb(15, 15, 15)": 1
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 25,
+      "14px": 14,
+      "24px": 1,
+      "8px": 10,
+      "10px": 24,
+      "9px": 4,
+      "6px": 9,
+      "1px": 6,
+      "4px": 18,
+      "16px": 14,
+      "2px": 5,
+      "18px": 4,
+      "5px": 12
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 1,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 4,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".today-check-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".today-check-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".today-check-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".today-check-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".today-check-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".today-check-in > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".preparation-entry"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    }
+  ]
+}

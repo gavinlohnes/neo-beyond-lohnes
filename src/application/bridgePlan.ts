@@ -2,11 +2,18 @@ import { getSchedulePattern } from "./queries";
 import { getUnresolvedObligations } from "./intentQueries";
 import { getKeyMomentAlerts } from "./keyMomentAlerts";
 import { livedDayShiftWindow } from "../engine/scheduledContext";
-import { dayKindFor, getEatingWindowSettings, plannedOpening } from "./eatingWindow";
+import { getEatingWindowSettings, plannedOpening, windowKindFor } from "./eatingWindow";
+import { getSleepBlocks } from "./eatingPlanQueries";
+import { hoursFor, isPausedOn, opensFor, overlapsSleep } from "../domain/body/eatingPlan";
+import { formatLocalDate as localDateOf } from "../engine/scheduledContext";
 import { deriveLifeState, lifeStateInput } from "./lifeState";
 import { getConfirmedKinds } from "./scheduleExceptions";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
+import { shotDayAlertTimes } from "./shotLogQueries";
+import { SHOT_DAY_ALERT_TEXT, SHOT_DAY_ALERT_TITLE } from "../domain/body/shotLog";
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../domain/common/types";
+import { windowLeadOf } from "../persistence/keyMomentAlertsValidation";
+import { opensLine } from "./proteinFloor";
 
 /**
  * BRIDGE-MOMENTS-001 (owner go 2026-10-31, ideas 12 and 13): what BEYOND hands Health Bridge, so the phone can
@@ -32,8 +39,10 @@ export const HORIZON_DAYS = 28;
  * handover; a task due is a real commitment but also sits on TODAY; the wake prompt only asks for a sleep log.
  * GRAYSON-WINDOW-ALERT-001: the eating window opening comes last, so it never pushes out an alert he already gets;
  * on a day with three others it waits (TODAY's Eating Window card and the logging nudge still cover it).
+ * GRAYSON-SHOT-LOG-001 L15a: the weekly shot-day alert sits after the end of the shift and before a task due (his to
+ * change once L4 makes the list editable). On a work day it outranks only the wake prompt, so it isn't dropped.
  */
-export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN"];
+export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN"];
 
 function minutesOf(clock: string): number {
   const [h, m] = clock.split(":").map(Number) as [number, number];
@@ -117,7 +126,12 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
     const text = titles.length === 1 ? titles[0]!.slice(0, 120) : `${titles[0]!.slice(0, 100)} + ${titles.length - 1} more`;
     moments.push({ at, kind: "TASK_DUE", title: timed ? "Reminder" : "Due today", text, go: "" });
   }
-  moments.push(...await windowMoments(now, pattern));
+  moments.push(...await windowMoments(now, pattern, windowLeadOf(settings)));
+  // GRAYSON-SHOT-LOG-001 L15a: his time on the next shot day while Shot log and its reminder are on; it moves on once
+  // a shot is logged. The tap opens GRAYSON.
+  for (const at of await shotDayAlertTimes(now, HORIZON_DAYS).catch(() => [])) {
+    moments.push({ at, kind: "SHOT_DAY", title: SHOT_DAY_ALERT_TITLE, text: SHOT_DAY_ALERT_TEXT, go: "" });
+  }
   return { settings, shifts: [...shifts.values()], moments: moments.filter((m) => m.at > now.getTime()) };
 }
 
@@ -126,24 +140,58 @@ const clock12 = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", mi
 /**
  * GRAYSON-WINDOW-ALERT-001 (Gavin, 2026-11-24: "I don't want it to be annoying and pester me"): with the Eating Window
  * on, one moment per lived day in the horizon at that day kind's opening, the kind named from the saved rotation and
- * his confirmed schedule changes the way TODAY names it (WORK_RUN → WORK, RECOVERY, FREE or FLIP → OFF). A day whose
+ * his confirmed schedule changes the way TODAY names it (WORK_RUN → WORK, RECOVERY, FREE → OFF; L16d: FLIP → its own kind). A day whose
  * kind can't be named gets none. The tap opens Delta ready for the first meal. Planned ahead: a SKIP TODAY or an early
  * OPENED mark reaches the phone only at the next SYNC GARMIN, when the plan is rebuilt.
  */
-async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSchedulePattern>>): Promise<BridgeMoment[]> {
+async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSchedulePattern>>, lead = 0): Promise<BridgeMoment[]> {
   const settings = await getEatingWindowSettings().catch(() => null);
   if (!settings?.enabled) return [];
   const confirmed = await getConfirmedKinds().catch(() => new Map<string, "WORK" | "OFF">());
+  const blocks = await getSleepBlocks(now).catch(() => null);
+  // L16e: the protein still to go, for the heads-up. Today's is the target less what's logged so far; a later day's is
+  // the whole target. No target, no protein part. Loaded when called (nutritionTargetQueries reaches a lot).
+  const protein = lead > 0 ? await headsUpProtein(now).catch(() => null) : null;
+  const todayStart = mostRecentBoundaryAtOrBefore(now).getTime();
   const out: BridgeMoment[] = [];
   for (let d = 0; d <= HORIZON_DAYS; d++) {
     const livedStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d - 1, 16, 30);
-    const kind = dayKindFor(deriveLifeState(lifeStateInput(livedStart, pattern, null, null, undefined, confirmed))?.state);
+    const kind = windowKindFor(deriveLifeState(lifeStateInput(livedStart, pattern, null, null, undefined, confirmed))?.state);
     if (!kind) continue;
-    const opens = plannedOpening(livedStart, settings.opensAt[kind]);
-    const closes = new Date(opens.getTime() + settings.eatingHours * 3_600_000);
-    out.push({ at: opens.getTime(), kind: "WINDOW_OPEN", title: "Eating window open", text: `Your window is open until ${clock12(closes)}. Tap to tell Delta your first meal.`, go: "?alfred=meal" });
+    // L16d: a paused day has no window alert, and no alert ever falls inside his planned sleep.
+    if (isPausedOn(settings.pauses, localDateOf(livedStart))) continue;
+    const opens = plannedOpening(livedStart, opensFor(settings, kind));
+    const closes = new Date(opens.getTime() + hoursFor(settings, kind) * 3_600_000);
+    const block = blocks?.[kind];
+    const minute = (d: Date) => Math.round((d.getTime() - livedStart.getTime()) / 60_000);
+    if (block && overlapsSleep(minute(opens), minute(closes), block)) continue;
+    // L16e (brief L16e): the alert comes `lead` minutes before the opening and says the protein to go; its tap opens
+    // FUEL's meals that fit. Lead 0 is the alert at the opening, worded as before. A heads-up that would land in his
+    // planned sleep comes at the opening instead (it never fires in his sleep). Quiet hours and the cap still apply.
+    const early = new Date(opens.getTime() - lead * MIN);
+    const asleep = !!block && overlapsSleep(minute(early), minute(early) + 1, block);
+    if (lead > 0 && !asleep) {
+      const left = protein === null ? null : livedStart.getTime() === todayStart ? protein.todayLeftG : protein.targetG;
+      out.push({ at: early.getTime(), kind: "WINDOW_OPEN", title: "Eating window soon", text: opensLine(clock24(opens), left), go: "?go=meal" });
+    } else {
+      out.push({ at: opens.getTime(), kind: "WINDOW_OPEN", title: "Eating window open", text: `Your window is open until ${clock12(closes)}. Tap to tell Delta your first meal.`, go: "?alfred=meal" });
+    }
   }
   return out;
+}
+
+const clock24 = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+/** L16e: the protein target, and what's left of it today. Null without a target. */
+async function headsUpProtein(now: Date): Promise<{ targetG: number; todayLeftG: number } | null> {
+  const [{ getEffectiveProteinTargetG }, { getActiveDay, getDayProteinTotalG }] = await Promise.all([import("./nutritionTargetQueries"), import("./queries")]);
+  const target = await getEffectiveProteinTargetG();
+  if (target === undefined) return null;
+  // Only today's own record counts (review N1): yesterday's, still open after 16:30, isn't today's protein.
+  const day = await getActiveDay();
+  const today = mostRecentBoundaryAtOrBefore(now).getTime();
+  const logged = day && mostRecentBoundaryAtOrBefore(new Date(day.startedAt)).getTime() === today ? await getDayProteinTotalG(day.id) : 0;
+  return { targetG: Math.round(target), todayLeftG: Math.max(0, Math.round(target - logged)) };
 }
 
 export async function buildBridgePlan(home: string, brief: string, now = new Date()): Promise<BridgePlan> {
@@ -234,9 +282,17 @@ function fnv(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** One moment's key: its time, then a fingerprint of its kind, title and text. */
+/**
+ * L16e (review B1): the heads-up's protein figure moves with every weigh-in and protein log, so it isn't part of what
+ * counts as a change; otherwise the "behind" line would come back almost daily. The figure the phone shows is the one
+ * from the last hand-off.
+ */
+const PROTEIN_PART = / \d+ g protein to go\.$/;
+const changeText = (m: Pick<BridgeMoment, "kind" | "text">) => (m.kind === "WINDOW_OPEN" ? m.text.replace(PROTEIN_PART, "") : m.text);
+
+/** One moment's key: its time, then a fingerprint of its kind, title and text (the heads-up's protein figure left out). */
 export function planMomentKey(m: Pick<BridgeMoment, "at" | "kind" | "title" | "text">): string {
-  return `${m.at}|${fnv(`${m.kind}\u0000${m.title}\u0000${m.text}`)}`;
+  return `${m.at}|${fnv(`${m.kind}\u0000${m.title}\u0000${changeText(m)}`)}`;
 }
 
 /** The plan's fingerprint: its moments (time, kind, title, text) and the brief. The order of the moments doesn't count. */

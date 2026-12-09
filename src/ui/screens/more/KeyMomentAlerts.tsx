@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getKeyMomentAlerts, setKeyMomentAlerts } from "../../../application/keyMomentAlerts";
+import { getKeyMomentAlerts, setKeyMomentAlerts, windowLeadOf } from "../../../application/keyMomentAlerts";
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../../../domain/common/types";
 import { describeError } from "../../errorMessage";
 import { PhoneAlertsCurrency } from "./PhoneAlertsCurrency";
@@ -21,8 +21,15 @@ const KINDS: { kind: KeyMomentKind; label: string; when: string }[] = [
   { kind: "TASK_DUE", label: "Task due", when: "16:00 on its day" },
   { kind: "WAKE", label: "Up for the shift", when: "3 hours before it starts" },
   // GRAYSON-WINDOW-ALERT-001: only fires once the Eating Window is on.
-  { kind: "WINDOW_OPEN", label: "Eating window opens", when: "When your eating window opens, if the Eating Window is on. Lowest priority: on a day with three other alerts, this one waits." },
+  // L16e: a heads-up before it opens, with the protein to go; the lead time is his (below).
+  { kind: "WINDOW_OPEN", label: "Eating window opens", when: "Before your eating window opens, with the protein you have to go, if the Eating Window is on. Tap it for meals that fit. Never in your planned sleep. Lowest priority: on a day with three other alerts, this one waits." },
+  // GRAYSON-SHOT-LOG-001 L15a: only fires once Shot log and its reminder are on.
+  { kind: "SHOT_DAY", label: "Shot day", when: "At your shot time on shot day, if Shot log and its reminder are on, until you log the shot" },
 ];
+/** L16e (review N3): the description when he picks "When it opens". */
+const WINDOW_AT_OPENING = "When your eating window opens, if the Eating Window is on. Never in your planned sleep. Lowest priority: on a day with three other alerts, this one waits.";
+/** L16e: the eating window alert's lead time, 0 to 120 minutes (0 is at the opening). */
+const LEADS = [0, 15, 30, 45, 60, 90, 120] as const;
 const DEFAULT_QUIET = { quietFrom: "08:00", quietTo: "14:00" };
 type Update = (current: KeyMomentAlertSettings) => KeyMomentAlertSettings;
 
@@ -83,7 +90,16 @@ export function KeyMomentAlerts() {
           <div className="card" key={kind} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             <div>
               <h2 className="card-title">{label}</h2>
-              <p className="meta">{when}</p>
+              <p className="meta">{kind === "WINDOW_OPEN" && windowLeadOf(settings) === 0 ? WINDOW_AT_OPENING : when}</p>
+              {kind === "WINDOW_OPEN" && on && (
+                <label style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
+                  <span className="meta">Alert me</span>
+                  <select className="input" aria-label="Eating window alert lead time" value={windowLeadOf(settings)}
+                    onChange={(e) => { const v = Number(e.target.value); change((s) => ({ ...s, windowLeadMinutes: v })); }}>
+                    {[...new Set([...LEADS, windowLeadOf(settings)])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m === 0 ? "When it opens" : `${m} min before`}</option>)}
+                  </select>
+                </label>
+              )}
             </div>
             <button
               type="button"

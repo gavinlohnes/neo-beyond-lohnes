@@ -14,6 +14,7 @@ import { countsTowardBest } from "../domain/workout/types";
 import type { WhyTrace } from "../domain/intelligence/types";
 import { DELOAD_FRACTION, RE_ENTRY_DAYS, RE_ENTRY_FRACTION } from "../engine/progression";
 import { STALL_SESSIONS } from "../engine/stall";
+import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 
 export type CoachDestination = "TRAIN" | "JOURNAL" | "WEEKLY" | "DELTA";
 /** GRAYSON C6.4: every card carries why it exists (its rule and the dated facts it read). */
@@ -23,6 +24,7 @@ const shortDate = (iso: string | Date) => new Date(iso).toLocaleDateString("en-U
 export const TRAIN_RULE: Record<string, string> = {
   REDUCE: "Progression (locked): every required set came in under the rep range, so the next increment down.",
   RE_ENTRY: `Re-entry: ${RE_ENTRY_DAYS} or more days since this lift, so about ${pct(RE_ENTRY_FRACTION)} of the last load.`,
+  EASE_BACK: `Ease back: you chose EASE BACK for your rough week, so about ${pct(RE_ENTRY_FRACTION)} of the last load on the first session back.`,
   DELOAD: `Deload: ${STALL_SESSIONS} sessions in a row without a record, so about ${pct(DELOAD_FRACTION)} of the stalled load, once.`,
 };
 const key = (kind: string, evidence: unknown) => JSON.stringify([kind, evidence]);
@@ -35,17 +37,19 @@ export async function getCoachCards(now = new Date(), suggestedVariant: "STANDAR
   const template = active?.templateId ?? programme.planned.templateId ?? (declared ? suggestNextTemplate(await getLastAdvancingTemplate()) : null);
   if (template && active?.sessionType !== "RECOVERY" && (active || suggestedVariant !== "RESET")) {
     const variant = active ? (active.sessionType === "REDUCED" ? "REDUCED" : "STANDARD") : suggestedVariant === "REDUCED" ? "REDUCED" : "STANDARD";
-    const [exercises, undone, sessions] = await Promise.all([active ? getWorkoutPlan(active).then((plan) => plan.today) : resolveTemplateExercises(template, variant), getUndoneSetIds(), db.workoutSessions.toArray()]);
+    const [exercises, undone, sessions] = await Promise.all([active ? getWorkoutPlan(active).then((plan) => plan.today) : resolveTemplateExercises(template, variant), getUndoneSetIds(), getEffectiveWorkoutSessions()]);
     const finished = new Set(sessions.filter((s) => s.status === "COMPLETED" || s.status === "PARTIAL").map((s) => s.id));
     for (const ex of exercises) {
       const advice = await getProgressionSuggestion(template, variant, ex.exerciseId, now);
       if (!["DELOAD", "RE_ENTRY", "REDUCE"].includes(advice.recommendation)) continue;
-      const sets = (await db.performedSets.where("exerciseId").equals(ex.exerciseId).toArray() as unknown as PerformedSet[])
+      // GRAYSON-OLD-RECORDS-001 L9b: a moved workout's sets show its new day.
+      const sets = (await shiftMovedSets(await db.performedSets.where("exerciseId").equals(ex.exerciseId).toArray() as unknown as PerformedSet[]))
         .filter((s) => finished.has(s.sessionId) && !undone.has(s.id) && countsTowardBest(s) && !s.substitutedName && s.reps > 0)
         .sort((a, b) => a.recordedAt.localeCompare(b.recordedAt) || a.id.localeCompare(b.id));
       const last = sets.slice(-3).reverse();
       cards.push({ id: `TRAIN:${template}:${variant}:${ex.exerciseId}`, key: key("TRAIN", [template, variant, ex.exerciseId, advice, sets.slice(-16).map((s) => [s.id, s.weight, s.reps])]), title: ex.name, evidence: advice.reason, destination: "TRAIN",
-        why: { rule: TRAIN_RULE[advice.recommendation] ?? advice.reason, facts: [
+        // L12: EASE BACK after a rough week is its own reason, not a 14-day gap.
+        why: { rule: advice.reason.startsWith("Easing back after your rough week") ? TRAIN_RULE.EASE_BACK! : TRAIN_RULE[advice.recommendation] ?? advice.reason, facts: [
           { label: "Lift", value: `${ex.name} · ${variant === "REDUCED" ? "reduced" : "standard"} session` },
           ...(last.length ? [{ label: "Last sets", value: last.map((s) => `${s.weight} lb × ${s.reps} (${shortDate(s.recordedAt)})`).join(", ") }] : []),
         ] } });
@@ -74,7 +78,7 @@ export async function getCoachCards(now = new Date(), suggestedVariant: "STANDAR
   const block = await getBlockView(now).catch(() => null);
   if (block?.block && block.reviewReady && block.week !== null) {
     cards.push({ id: `BLOCK:${block.block.startDate}`, key: key("BLOCK", [block.block.startDate, block.block.weeks]), title: "Your block ends today. Review it?",
-      evidence: `${block.block.weeks} weeks from ${shortDate(`${block.block.startDate}T12:00:00`)}. The review shows sessions, main lifts, stalls and weight, with up to three changes you accept or skip.`, destination: "TRAIN",
+      evidence: `${block.block.weeks} weeks from ${shortDate(`${block.block.startDate}T12:00:00`)}. The review shows what happened, your pace, and up to three changes you accept, edit or keep.`, destination: "TRAIN",
       why: { rule: "Block review (GRAYSON-BLOCK-CYCLE-001): offered on a block's last day; nothing changes unless you accept.", facts: [{ label: "Block", value: block.line ?? "" }] } });
   }
   return cards;

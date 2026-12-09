@@ -341,4 +341,37 @@ describe("TRAIN-OPERATOR-001", () => {
     await expect.element(screen.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
     await expect.poll(() => document.activeElement?.tagName).toBe("H1");
   });
+
+  it("DONE tapped before the post-finish read settles keeps the finished workout gone and focus on TRAIN's heading", async () => {
+    const { day, session } = await ready(true);
+    await logSet(day.id, session!.id, "machine-chest-press", 1, 100, 10);
+    const screen = await render(<TrainScreen />);
+    // Hold every read of the day that starts after the workout is saved, so the end card is up while TRAIN's own
+    // read after finishing is still waiting (as on a slow phone or a busy CI runner).
+    const realComplete = vi.mocked(completeWorkout).getMockImplementation()!;
+    const realDay = vi.mocked(getActiveDay).getMockImplementation()!;
+    let finished = false;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    vi.mocked(completeWorkout).mockImplementation(async (...args) => { const result = await realComplete(...args); finished = true; return result; });
+    vi.mocked(getActiveDay).mockImplementation(async () => { if (finished) await held; return realDay(); });
+
+    await holdToConfirm((await openExerciseList(screen)).getByRole("button", { name: "COMPLETE", exact: true }));
+    await expect.element(screen.getByRole("heading", { name: /Workout A done/i })).toHaveFocus();
+    expect(vi.mocked(getActiveDay).mock.calls.length).toBeGreaterThan(0);
+    await screen.getByRole("button", { name: "DONE", exact: true }).click();
+    // The read is still held: the finished workout and its EXERCISES list must not come back, and focus stays put.
+    await expect.poll(() => document.activeElement?.tagName).toBe("H1");
+    expect(document.querySelector("[data-gym-mode]")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "EXERCISES" }).elements()).toHaveLength(0);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(document.activeElement?.tagName).toBe("H1");
+    expect(document.querySelector("[data-gym-mode]")).toBeNull();
+
+    release();
+    await expect.element(screen.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
+    expect(document.activeElement?.tagName).toBe("H1");
+    expect(await getActiveWorkoutSession()).toBeUndefined();
+    expect(vi.mocked(completeWorkout)).toHaveBeenCalledTimes(1);
+  });
 });

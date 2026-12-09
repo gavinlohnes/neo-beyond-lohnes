@@ -56,7 +56,7 @@ describe("ALFRED-001", () => {
       { type: "text", text: "Logged both for you to confirm." },
       // ALFRED-ACT-001: a clear water log now saves at once (tests/browser/AlfredAct001); sleep still waits for SAVE.
       { type: "tool_use", id: "toolu_1", name: "log_sleep", input: { minutes: 420 } },
-      { type: "tool_use", id: "toolu_2", name: "add_reminder", input: { title: "Call CPAP place", due_date: "2026-11-01", when_note: "after you wake" } },
+      { type: "tool_use", id: "toolu_2", name: "add_reminder", input: { title: "Call CPAP place", due_date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), when_note: "after you wake" } },
     ]);
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
@@ -87,6 +87,8 @@ describe("ALFRED-001", () => {
       "task_done", /* + */ "task_release", /* + */ "task_waiting", "task_new_date", "task_plan", /* + */ "habit_done", /* + */ "collection_add",
       // ALFRED-FIX-001: fix_entry (a confirmed move/correct/remove of a logged entry) and its day_entries read.
       "fix_entry", "clean_day", "open_training",
+      // L12: rough_week (a confirmed card that opens TRAIN's ROUGH WEEK sheet filled in; it saves nothing).
+      "rough_week",
       "person_date", "home_item", "remember", "forget", "memory_retire", "memory_restore", "log_urge", "search_records", "day_entries", "get_days"]);
 
     // The next turn tells Alfred what happened to each card.

@@ -1,13 +1,23 @@
+import { RoughWeekHistory } from "./RoughWeek";
+import { GarminWorkoutSettings } from "../health/GarminWorkoutSettings";
 import { GarminWorkoutCard, garminKind, useGarminTraining } from "./GarminWorkouts";
 import { WorkoutRecap } from "./WorkoutRecap";
 import { SetFixHistory, SetFixSheet, useSetFixUndo } from "./SetFixSheet";
 import { undoSetFix } from "../../../application/trainFixCommands";
 import { RunningHistory } from "./RunningSession";
+import { WorkoutFixPanel, useWorkoutFixUndo } from "./WorkoutFixSheet";
+import { removeWorkout, undoWorkoutFix } from "../../../application/workoutFixCommands";
+import { PastWorkoutSheet, type PastWorkoutDone } from "./PastWorkoutSheet";
+import { ExercisePicker } from "./RoutineEditor";
+import { FIX_UNDO_MS, useUndoWindow } from "../../hooks/useUndoWindow";
+import type { RoutineExerciseChoice } from "../../../application/routineEditQueries";
 import { useEffect, useRef, useState } from "react";
 import type { CustomWorkoutTemplate } from "../../../domain/workout/customTemplate";
 import {
+  getRemovedWorkouts,
   getTrainingHistory,
   getWorkoutSessionRecord,
+  type RemovedWorkout,
   type TrainingHistoryEntry,
   type WorkoutSessionRecord,
 } from "../../../application/trainHistoryQueries";
@@ -26,21 +36,48 @@ import { formatDate } from "../../formatDate";
  */
 export function TrainingHistory({
   active,
+  focusGarmin = false,
   customTemplates,
   onClose,
 }: {
   active: boolean;
+  focusGarmin?: boolean;
   customTemplates: readonly CustomWorkoutTemplate[];
   onClose: () => void;
 }) {
   const garmin = useGarminTraining(active);
+  const garminRegion = useRef<HTMLElement>(null);
+  const garminPositioned = useRef(false);
   const garminRows = garmin.data?.workouts.filter((row) => ["STRENGTH", "OTHER"].includes(garminKind(row))) ?? [];
   const [entries, setEntries] = useState<TrainingHistoryEntry[] | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  useEffect(() => { if (!focusGarmin) garminPositioned.current = false; }, [focusGarmin]);
+  useEffect(() => {
+    if (!active || !focusGarmin || garminPositioned.current) return;
+    if (openId) { setOpenId(null); return; }
+    const region = garminRegion.current;
+    garminPositioned.current = Boolean(region);
+    region?.focus({ preventScroll: true });
+    region?.scrollIntoView({ block: "start" });
+  }, [active, focusGarmin, openId]);
   const returnFocusId = useRef<string | null>(null);
   // UX-COHESION-001: ten sessions at a time; the count survives opening a record and coming back.
   const [limit, setLimit] = useState(10);
+  // GRAYSON-OLD-RECORDS-001 L9b: removed workouts, each with PUT IT BACK once its 8-second UNDO has gone.
+  const [removed, setRemoved] = useState<RemovedWorkout[]>([]);
+  const [putBackError, setPutBackError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+  // GRAYSON-OLD-RECORDS-001 L9c: LOG A PAST WORKOUT, with an 8-second UNDO (it removes the workout, as L9b does).
+  const [logging, setLogging] = useState(false);
+  const [logged, setLogged] = useUndoWindow<PastWorkoutDone>(FIX_UNDO_MS);
+  const [loggedError, setLoggedError] = useState<string | null>(null);
+  const logButtonRef = useRef<HTMLButtonElement>(null);
+  const undoLogged = async () => {
+    if (!logged) return;
+    try { await removeWorkout(logged.sessionId); setLogged(null); setLoggedError(null); setReload((n) => n + 1); }
+    catch (e) { setLogged(null); setLoggedError(describeError(e, "That couldn't be undone. Nothing changed.")); }
+  };
 
   useEffect(() => {
     if (!active) return;
@@ -50,10 +87,16 @@ export function TrainingHistory({
       (next) => current && setEntries(next),
       (error) => current && setReadError(describeError(error, "Training history is unavailable. Please retry.")),
     );
+    getRemovedWorkouts().then((next) => current && setRemoved(next), () => current && setRemoved([]));
     return () => {
       current = false;
     };
-  }, [active]);
+  }, [active, reload]);
+
+  const putBack = async (workout: RemovedWorkout) => {
+    try { await undoWorkoutFix(workout.removalEventId); setPutBackError(null); setReload((n) => n + 1); }
+    catch (e) { setPutBackError(describeError(e, "That couldn't be put back. Nothing changed.")); }
+  };
 
   // BACK from a record returns focus to the row it was opened from.
   useEffect(() => {
@@ -71,7 +114,18 @@ export function TrainingHistory({
         onBack={() => {
           returnFocusId.current = openId;
           setOpenId(null);
+          setReload((n) => n + 1);
         }}
+      />
+    );
+  }
+
+  if (logging) {
+    return (
+      <PastWorkoutSheet
+        customTemplates={customTemplates}
+        onCancel={() => { setLogging(false); requestAnimationFrame(() => logButtonRef.current?.focus()); }}
+        onDone={(done) => { setLogging(false); setLoggedError(null); setLogged(done); setReload((n) => n + 1); requestAnimationFrame(() => logButtonRef.current?.focus()); }}
       />
     );
   }
@@ -79,6 +133,13 @@ export function TrainingHistory({
   return (
     <section aria-labelledby="training-history-heading">
       <h2 id="training-history-heading" className="section-label">History</h2>
+      {(logged || loggedError)
+        ? <p className="set-fix-undo" role="status"><span>{logged ? logged.text : loggedError}</span>
+            {logged && <button type="button" className="btn-secondary set-fix-undo__btn" onClick={() => void undoLogged()}>UNDO</button>}</p>
+        : <p className="set-fix-undo set-fix-undo--empty" role="status" />}
+      <button ref={logButtonRef} type="button" className="btn-secondary past-workout__open" onClick={() => setLogging(true)}>LOG A PAST WORKOUT</button>
+      {/* GRAYSON-COMEBACK-001 Part B (L12): his rough weeks, each changeable or removable with UNDO. */}
+      <RoughWeekHistory />
       {readError ? (
         <p className="meta" role="alert">{readError}</p>
       ) : entries === null ? (
@@ -111,13 +172,27 @@ export function TrainingHistory({
       {entries && !readError && entries.length > limit && (
         <button type="button" className="btn-secondary" onClick={() => setLimit((n) => n + 10)}>SHOW MORE SESSIONS</button>
       )}
-      {/* GRAYSON-TRAIN-RUN-001: running sessions, read-only, each correctable. */}
-      {garmin.error && <p role="alert">{garmin.error}</p>}
-    {garmin.undo && <p role="status">Garmin workout updated. <button type="button" className="chip"
-      onClick={() => void garmin.undoEdit()}>Undo Garmin edit</button></p>}
-      {garminRows.filter((row) => !garmin.data?.matches.has(row.id)).map((row) =>
-        <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked={false} refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
-      <RunningHistory active={active} garmin={garmin} />
+      {removed.length > 0 && <details className="set-fix-history workout-fix-removed">
+        <summary>Removed workouts</summary>
+        <ul>
+          {removed.map((w) => <li key={w.id} className="meta set-fix-removed">
+            <span>{describeHistoryTitle({ templateId: w.templateId, sessionType: w.sessionType as TrainingHistoryEntry["sessionType"] }, customTemplates)} · {formatSessionDate(w.startedAt)}</span>
+            <button type="button" className="btn-secondary set-fix-history__back" aria-label={`Put back the workout of ${formatSessionDate(w.startedAt)}`}
+              onClick={() => void putBack(w)}>PUT IT BACK</button>
+          </li>)}
+        </ul>
+        {putBackError && <p className="meta" role="alert">{putBackError}</p>}
+      </details>}
+      <section ref={garminRegion} aria-label="Garmin history and settings" tabIndex={-1}>
+        {focusGarmin && <GarminWorkoutSettings active={active} onChanged={() => void garmin.refresh()} />}
+        {/* GRAYSON-TRAIN-RUN-001: running sessions, read-only, each correctable. */}
+        {garmin.error && <p role="alert">{garmin.error}</p>}
+      {garmin.undo && <p role="status">Garmin workout updated. <button type="button" className="chip"
+        onClick={() => void garmin.undoEdit()}>Undo Garmin edit</button></p>}
+        {garminRows.filter((row) => !garmin.data?.matches.has(row.id)).map((row) =>
+          <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked={false} refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
+        <RunningHistory active={active} garmin={garmin} />
+      </section>
       <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={onClose}>
         BACK TO WORKOUT
       </button>
@@ -145,9 +220,23 @@ function SessionRecordView({
   // GRAYSON-TRAIN-EDIT-001: `reload` re-reads after a fix; the fix sheet and its Undo live here.
   const [reload, setReload] = useState(0);
   const [fixing, setFixing] = useState<{ setId: string } | { addTo: string } | null>(null);
+  // GRAYSON-OLD-RECORDS-001 L9c: ADD EXERCISE on a past workout: pick one, then its first set through the add sheet.
+  const [addingExercise, setAddingExercise] = useState<"PICK" | RoutineExerciseChoice | null>(null);
+  const addExerciseRef = useRef<HTMLButtonElement>(null);
+  const [focusAddExercise, setFocusAddExercise] = useState(false);
+  const closeAddExercise = () => { setAddingExercise(null); setFocusAddExercise(true); };
+  useEffect(() => {
+    if (focusAddExercise && addingExercise === null) { addExerciseRef.current?.focus(); setFocusAddExercise(false); }
+  }, [focusAddExercise, addingExercise]);
   const [fixError, setFixError] = useState<string | null>(null);
   const refreshRecord = () => setReload((n) => n + 1);
   const undo = useSetFixUndo(refreshRecord);
+  // GRAYSON-OLD-RECORDS-001 L9b: EDIT WORKOUT / REMOVE WORKOUT, with their own 8-second UNDO.
+  const workoutUndo = useWorkoutFixUndo(refreshRecord);
+  const undoMove = async (fixEventId: string) => {
+    try { await undoWorkoutFix(fixEventId); setFixError(null); refreshRecord(); }
+    catch (e) { setFixError(describeError(e, "That couldn't be put back. Nothing changed.")); }
+  };
   const putBack = async (fixEventId: string) => {
     try { await undoSetFix(fixEventId); setFixError(null); refreshRecord(); }
     catch (e) { setFixError(describeError(e, "That couldn't be put back. Nothing changed.")); }
@@ -176,15 +265,25 @@ function SessionRecordView({
   return (
     <section aria-labelledby="session-record-heading">
       <h2 id="session-record-heading" ref={headingRef} tabIndex={-1} className="section-label">{title}</h2>
+      {workoutUndo.node}
       {readError ? (
         <p className="meta" role="alert">{readError}</p>
       ) : record === undefined ? (
         <p className="meta">Loading…</p>
       ) : record === null ? (
-        <p className="empty-state">This session is no longer in your history.</p>
+        <p className="empty-state">This workout is no longer in your history.</p>
       ) : (
         <>
           <p className="card-body" style={{ marginBottom: 12 }}>{describeHistoryFacts(record.entry)}</p>
+          {record.entry.moved && record.entry.newestSessionFixEventId && (
+            <p className="meta set-fix-removed">
+              <span>Its time or day was changed.</span>
+              <button type="button" className="btn-secondary set-fix-history__back" aria-label="Put this workout's time and day back"
+                onClick={() => void undoMove(record.entry.newestSessionFixEventId!)}>PUT IT BACK</button>
+            </p>
+          )}
+          {(record.entry.status === "COMPLETED" || record.entry.status === "PARTIAL") &&
+            <WorkoutFixPanel key={`workout-fix-${reload}`} sessionId={sessionId} onDone={(done) => { workoutUndo.show(done); refreshRecord(); headingRef.current?.focus(); }} />}
           <WorkoutRecap key={reload} sessionId={sessionId} />
           {undo.node}
           {fixError && <p className="meta" role="alert">{fixError}</p>}
@@ -231,6 +330,17 @@ function SessionRecordView({
             ))
           )}
         </>
+      )}
+      {record && (record.entry.status === "COMPLETED" || record.entry.status === "PARTIAL") && (
+        addingExercise === "PICK"
+          ? <ExercisePicker title="Add an exercise" taken={new Set(record.exercises.filter((x) => x.sets.length > 0).map((x) => x.exerciseId))}
+              onCancel={closeAddExercise} onPick={(choice) => setAddingExercise(choice)} />
+          : addingExercise
+            ? <SetFixSheet target={{ add: { sessionId, exerciseId: addingExercise.exerciseId, exerciseName: addingExercise.name, weight: null,
+                reps: addingExercise.measure === "TIME" ? 0 : addingExercise.repRangeLow, timed: addingExercise.measure === "TIME" } }}
+                exerciseName={addingExercise.name}
+                onDone={(done) => { closeAddExercise(); undo.show(done); refreshRecord(); }} onCancel={closeAddExercise} />
+            : <button ref={addExerciseRef} type="button" className="btn-secondary past-workout__add-exercise" onClick={() => setAddingExercise("PICK")}>ADD EXERCISE</button>
       )}
       <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px", marginTop: 12 }} onClick={onBack}>
         BACK TO HISTORY

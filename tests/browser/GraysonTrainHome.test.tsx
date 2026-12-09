@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openTrainOptions } from "./helpers/trainLayout";
 /// <reference types="@vitest/browser-playwright" />
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -67,7 +68,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("program");
     await screen.getByRole("button", { name: /^ROUTINES · WORKOUTS/ }).click();
     await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
@@ -96,7 +97,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     const activeId = (await getActiveWorkoutSession())!.id;
     await screen.getByRole("button", { name: "EXIT", exact: true }).click();
 
-    await screen.getByRole("button", { name: "MORE", exact: true }).click();
+    await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("program");
     await screen.getByRole("button", { name: /^ROUTINES · WORKOUTS/ }).click();
     await expect.element(screen.getByRole("heading", { name: "Routines" })).toHaveFocus();
@@ -104,6 +105,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
 
     await screen.getByRole("button", { name: "Edit Leg Day" }).click();
     await expect.element(screen.getByText("Your workout in progress keeps its exercises. This applies from the next one.")).toBeVisible();
+    await captureDesignSurface("TRAIN · routine editor");
     await screen.getByRole("textbox", { name: "Name" }).fill("Leg Day Later");
     await screen.getByRole("button", { name: "SAVE", exact: true }).click();
     await expect.poll(async () => (await getCustomTemplates()).find((r) => r.id === legDay.id)?.name).toBe("Leg Day Later");
@@ -119,7 +121,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     await createRoutine({ title: "Wind down", moment: "AFTER_SHIFT", steps: ["Stretch"] });
     const before = await db.events.count();
     const screen = await render(<MoreScreen initialView="ROUTINES" />);
-    await expect.element(screen.getByRole("heading", { name: "MORE // SHIFT ROUTINES" })).toBeVisible();
+    await expect.element(screen.getByRole("heading", { name: "YOU // SHIFT ROUTINES" })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "YOUR SHIFT ROUTINES" })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "Pre-shift" })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "Wind down" })).toBeVisible();

@@ -27,12 +27,14 @@ export async function getExerciseNames(): Promise<Record<string, string>> {
   // GRAYSON-ROUTINE-EDIT-001: a bundled-library exercise can appear in history once a routine has held it (his own, or
   // an edit of A, B or C). Only those are named, so search still lists each lift once.
   // GRAYSON-WORKOUT-CHANGES-001: or once added or swapped into a live workout.
-  const [templates, edits] = await Promise.all([db.customWorkoutTemplates.toArray(), db.events.where("type").anyOf(["ROUTINE_EDITED", "WORKOUT_PLAN_CHANGED"]).toArray()]);
+  const [templates, edits] = await Promise.all([db.customWorkoutTemplates.toArray(), db.events.where("type").anyOf(["ROUTINE_EDITED", "WORKOUT_PLAN_CHANGED", "WORKOUT_BACKLOGGED", "SET_ADDED"]).toArray()]);
   const used = [
     ...templates.flatMap((t) => (Array.isArray(t?.exercises) ? t.exercises : [])),
     ...edits.flatMap((e) => {
-      const p = e.payload as { exercises?: unknown; previous?: { exercises?: unknown }; change?: { exercise?: unknown } } | undefined;
-      return [p?.exercises, p?.previous?.exercises, p?.change?.exercise ? [p.change.exercise] : undefined].flatMap((list) => (Array.isArray(list) ? list : []));
+      const p = e.payload as { exercises?: unknown; previous?: { exercises?: unknown }; change?: { exercise?: unknown }; exerciseId?: unknown; exerciseName?: unknown } | undefined;
+      // GRAYSON-OLD-RECORDS-001 L9c: a past workout names what it held, and a set that adds an exercise names it.
+      const added = typeof p?.exerciseName === "string" ? [{ exerciseId: p.exerciseId, name: p.exerciseName }] : undefined;
+      return [p?.exercises, p?.previous?.exercises, p?.change?.exercise ? [p.change.exercise] : undefined, added].flatMap((list) => (Array.isArray(list) ? list : []));
     }),
   ];
   for (const ex of used) {

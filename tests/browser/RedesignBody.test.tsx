@@ -13,7 +13,7 @@ beforeEach(async()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Da
 afterEach(()=>{cleanup();vi.useRealTimers();});
 for(const width of [320,360,390,412])it(`puts numbers, progress and history first without entry forms at ${width}`,async()=>{
   await page.viewport(width,844);await logWater(dayId,12);
-  const screen=await render(<App />);await screen.getByRole('button',{name:'DATA',exact:true}).click(); await openReadings();
+  const screen=await render(<App />);await screen.getByRole('button',{name:'YOU',exact:true}).click(); await openReadings();
   await expect.element(screen.getByRole('button',{name:'WEIGHT HISTORY',exact:true})).toBeVisible();
   const root=document.querySelector('.body-home')!;
   // CAVE-DATA D1: DATA's page is the cave's first view, NUMBERS. NUMBERS-CLEANUP-001 folds its copy of today's numbers
@@ -29,12 +29,12 @@ for(const width of [320,360,390,412])it(`puts numbers, progress and history firs
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   const before=await db.events.toArray();
   await screen.getByRole('button',{name:'water history',exact:true}).click();
-  await expect.element(screen.getByRole('button',{name:'BACK TO DATA',exact:true})).toBeVisible();
+  await expect.element(screen.getByRole('button',{name:'BACK TO YOU',exact:true})).toBeVisible();
   expect(await db.events.toArray()).toEqual(before);
 });
 it('opens the canonical current-day correction sheet after one tap, preserving original provenance',async()=>{
   const original=await logWater(dayId,8);const screen=await render(<App />);
-  await screen.getByRole('button',{name:'DATA',exact:true}).click(); await openReadings();
+  await screen.getByRole('button',{name:'YOU',exact:true}).click(); await openReadings();
   const entry=screen.getByRole('button',{name:'Open Water · 8 oz',exact:true});await expect.element(entry).toBeVisible();
   const beforeInspect=await db.events.toArray();
   const vibrate=vi.spyOn(navigator,'vibrate').mockReturnValue(true);
@@ -48,12 +48,12 @@ it('opens the canonical current-day correction sheet after one tap, preserving o
   expect(await db.events.where('type').equals('WATER_LOGGED').count()).toBe(1);
 });
 it('keeps a measurement draft when returning to the BODY overview',async()=>{
-  const screen=await render(<App />);await screen.getByRole('button',{name:'DATA',exact:true}).click(); await openReadings();
+  const screen=await render(<App />);await screen.getByRole('button',{name:'YOU',exact:true}).click(); await openReadings();
   await screen.getByRole('button',{name:/^measurements$/i}).click();
   const inputs=[...document.querySelectorAll<HTMLInputElement>('#progress-measurements input')];
   await expect.poll(()=>document.querySelector('#progress-measurements')?.getClientRects().length).toBeGreaterThan(0);
   const field=screen.getByRole('spinbutton',{name:/inches/i});await field.fill('36.5');
-  await screen.getByRole('button',{name:'BACK TO DATA',exact:true}).click();
+  await screen.getByRole('button',{name:'BACK TO YOU',exact:true}).click();
   await screen.getByRole('button',{name:/^measurements$/i}).click();
   await expect.element(field).toHaveValue(36.5);
   expect(inputs.length).toBeGreaterThan(0);

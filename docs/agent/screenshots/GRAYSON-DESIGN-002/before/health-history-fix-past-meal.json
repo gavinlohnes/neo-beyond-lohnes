@@ -1,0 +1,113 @@
+{
+  "name": "Health history · fix past meal",
+  "screenshot": "health-history-fix-past-meal.png",
+  "baseline": {
+    "sizes": {
+      "18px": 3,
+      "16px": 12
+    },
+    "colors": {
+      "rgb(7, 7, 7)": 1,
+      "rgb(208, 20, 27)": 1,
+      "rgb(242, 242, 242)": 5,
+      "rgb(168, 168, 168)": 9,
+      "rgb(15, 15, 15)": 4,
+      "rgb(0, 0, 0)": 1
+    },
+    "spacing": {
+      "12px": 14,
+      "16px": 10,
+      "14px": 8,
+      "8px": 6,
+      "10px": 10,
+      "4px": 8
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 0,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 2,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"OAT BOWL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"OAT BOWL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"OAT BOWL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"OAT BOWL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"OAT BOWL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          ".log-entry__actions > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "dialog[aria-label=\"OAT BOWL\"] > .log-sheet__header > .btn-secondary[type=\"button\"]"
+        ]
+      ]
+    }
+  ]
+}

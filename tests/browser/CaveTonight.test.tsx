@@ -28,7 +28,7 @@ for (const width of [320, 390]) it(`comms opens Tonight with the call, writing n
   await comms.click();
 
   await expect.element(screen.getByRole("heading", { name: "THE CAVE // TONIGHT", exact: true })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "DATA", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   await expect.poll(() => document.activeElement?.getAttribute("data-cave-tab")).toBe("tonight");
   await expect.element(screen.getByRole("button", { name: "TONIGHT", exact: true })).toHaveAttribute("aria-pressed", "true");
   const cave = screen.getByRole("region", { name: "THE CAVE // TONIGHT" });

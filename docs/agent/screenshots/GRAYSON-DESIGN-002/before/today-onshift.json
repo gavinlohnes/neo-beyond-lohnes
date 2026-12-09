@@ -1,0 +1,587 @@
+{
+  "name": "TODAY · onShift",
+  "screenshot": "today-onshift.png",
+  "baseline": {
+    "sizes": {
+      "16px": 40,
+      "15px": 2,
+      "12px": 8,
+      "30px": 5,
+      "13px": 4,
+      "20px": 1,
+      "10px": 5,
+      "11px": 27,
+      "32px": 1,
+      "28px": 2,
+      "24px": 1,
+      "14px": 2,
+      "13.3333px": 3
+    },
+    "colors": {
+      "rgb(182, 182, 182)": 42,
+      "rgb(0, 0, 0)": 5,
+      "rgb(239, 239, 239)": 2,
+      "rgb(138, 138, 138)": 33,
+      "rgb(14, 14, 14)": 2,
+      "rgb(41, 41, 41)": 22,
+      "rgb(118, 118, 118)": 13,
+      "rgb(3, 3, 3)": 11,
+      "rgb(8, 8, 8)": 7,
+      "color(srgb 0.665412 0.665412 0.665412)": 11,
+      "rgb(226, 226, 226)": 1,
+      "rgb(159, 17, 23)": 2,
+      "rgb(200, 144, 30)": 4
+    },
+    "spacing": {
+      "64px": 1,
+      "12px": 25,
+      "14px": 12,
+      "24px": 1,
+      "8px": 10,
+      "10px": 27,
+      "9px": 4,
+      "6px": 15,
+      "1px": 6,
+      "16px": 17,
+      "2px": 6,
+      "4px": 29,
+      "5px": 19,
+      "3px": 14,
+      "18px": 3
+    },
+    "shared": {
+      ".cc-header": 0,
+      ".bf-panel": 2,
+      ".equipment-row": 0,
+      ".btn-primary": 1,
+      ".btn-secondary": 3,
+      ".disclosure-row": 0,
+      ".log-sheet": 0,
+      ".card": 0
+    }
+  },
+  "variants": [
+    {
+      "width": 320,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 320,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-27\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-27\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-28\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-28\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-29\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-29\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__wd[aria-hidden=\"true\"]"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "#today-draft-title"
+        ],
+        [
+          "article[aria-labelledby=\"today-draft-title\"] > .bf-panel__head > .bf-src"
+        ],
+        [
+          ".today-rec-draft__title"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > .cc-num > b"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4) > .cc-num > b"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(4) > .cc-flab:nth-child(3)"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 360,
+      "textScale": 2,
+      "overflow": true,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          "button[data-week-strip-day=\"2026-10-30\"] > .today-week-strip__num[aria-hidden=\"true\"]"
+        ],
+        [
+          "#today-draft-title"
+        ],
+        [
+          "article[aria-labelledby=\"today-draft-title\"] > .bf-panel__head > .bf-src"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > .cc-num > b"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 1,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    },
+    {
+      "width": 412,
+      "textScale": 2,
+      "overflow": false,
+      "violations": [],
+      "contrastNeedsManualCheck": [
+        [
+          "h1"
+        ],
+        [
+          ".cc-where"
+        ],
+        [
+          ".mode-header__eyebrow"
+        ],
+        [
+          ".mode-header__value"
+        ],
+        [
+          ".mode-header__change"
+        ],
+        [
+          ".mode-header__source"
+        ],
+        [
+          ".cc-tl-names > .cc-on"
+        ],
+        [
+          ".cc-tl-names > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-key > span"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(1)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(2)"
+        ],
+        [
+          ".cc-tl-legend > span:nth-child(3)"
+        ],
+        [
+          ".cc-tl-plan-link"
+        ],
+        [
+          ".comms-line__key"
+        ],
+        [
+          ".comms-line__go"
+        ],
+        [
+          ".comms-line__text"
+        ],
+        [
+          "#today-draft-title"
+        ],
+        [
+          ".today-briefing-entry > .btn-secondary[type=\"button\"]"
+        ],
+        [
+          "button[type=\"button\"]:nth-child(3) > .cc-num > b"
+        ],
+        [
+          "span[data-system-status=\"AMBER\"]"
+        ],
+        [
+          "button[aria-label=\"Capture a note\"]"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(2) > span"
+        ],
+        [
+          ".shell-nav__log > span:nth-child(2)"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(4) > span"
+        ],
+        [
+          ".shell-nav__item[type=\"button\"]:nth-child(5) > span"
+        ]
+      ]
+    }
+  ]
+}

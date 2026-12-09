@@ -186,6 +186,7 @@ export type DomainEventType =
   | "SLEEP_LOGGED"
   | "SLEEP_LOG_CORRECTED"
   | "BODYWEIGHT_LOGGED"
+  | "BODYWEIGHT_EXCLUDED_SET"
   | "BODYWEIGHT_LOG_CORRECTED"
   | "PROTEIN_LOGGED"
   | "PROTEIN_LOG_CORRECTED"
@@ -264,6 +265,15 @@ export type DomainEventType =
   | "DECISION_JOURNAL_REVIEWED"
   | "PLANNED_WORK_SET"
   | "CLEAN_DAY_LOGGED"
+  /** GRAYSON-HABIT-EDIT-001 (L16a): a clean day removed (payload BodyLogVoidedPayload, loggedEventId); LOG_VOID_UNDONE puts it back. */
+  | "CLEAN_DAY_VOIDED"
+  /**
+   * GRAYSON-DAILY-CHECKS-001 (L16c): a drink recorded on a lived day (payload DrinkLoggedPayload in domain/body/drinks.ts),
+   * and its removal (BodyLogVoidedPayload, loggedEventId); LOG_VOID_UNDONE puts it back. Never the inverse of a clean
+   * day: a day holds one or the other. A fix is a removal plus a new record.
+   */
+  | "DRINK_LOGGED"
+  | "DRINK_LOG_VOIDED"
   | "URGE_LOGGED"
   | "URGE_UNDONE"
   | "URGE_PLAN_RESPONDED"
@@ -292,6 +302,7 @@ export type DomainEventType =
   | "EATING_WINDOW_MARKED"
   | "EATING_WINDOW_DAY_SKIPPED"
   | "EATING_WINDOW_MARK_VOIDED"
+  | "EATING_WINDOW_DAY_ADJUSTED"
   // GRAYSON-CHECKIN-EDIT-001 (Gavin, 2026-11-24): a sent check-in corrected, and that fix undone. USER-sourced, under the
   // check-in's own beyondDayId. Append-only: no check-in row is edited or deleted. Payloads below.
   | "CHECK_IN_CORRECTED"
@@ -305,6 +316,13 @@ export type DomainEventType =
   | "SET_REMOVED"
   | "SET_ADDED"
   | "SET_FIX_UNDONE"
+  // GRAYSON-OLD-RECORDS-001 L9b (Gavin, 2026-11-30 "Do both"): a finished workout removed, or its start, end or lived
+  // day changed, and the newest such fix undone. USER-sourced. Append-only: no workoutSessions row is edited or
+  // deleted; domain/workout/sessionFixes.ts projects them on read. Payloads in the block at the end.
+  | "WORKOUT_REMOVED"
+  | "WORKOUT_RETIMED"
+  | "WORKOUT_FIX_UNDONE"
+  | "WORKOUT_BACKLOGGED"
   // GRAYSON-TRAIN-RUN-001 (Gavin, 2026-11-24): running sessions and his editable run/walk plan. "RUNNING", never
   // "RUN": a run is a work run in this codebase. Session events are day-scoped to the session's lived day; plan
   // edits and position jumps are global configuration (like TRAIN_PROGRAM_SET). Payloads in the block at the end.
@@ -331,6 +349,11 @@ export type DomainEventType =
   // GRAYSON-BLOCK-CYCLE-001 (Gavin, 2026-11-25): a training block he started, changed, ended or undid, and his block
   // settings. Global (no beyondDayId), USER; latest wins. Payload in domain/workout/trainingBlock.ts.
   | "TRAINING_BLOCK_SET"
+  | "BLOCK_REVIEW_SAVED"
+  // GRAYSON-COMEBACK-001 Part B, L12 (Gavin, 2026-12-02): a rough week he plans ahead (each save a full snapshot; UNDO
+  // writes the snapshot from before) and END IT NOW. Global (no beyondDayId), USER. Payloads in domain/workout/roughWeek.ts.
+  | "ROUGH_WEEK_SET"
+  | "ROUGH_WEEK_ENDED"
   // GRAYSON-TRAIN-STANDARDS-001 (Gavin, 2026-11-24): a sit-and-reach, one-minute sit-up or 1.5-mile run test result,
   // day-scoped to the lived day it was recorded in. Removed through the shared void family (STANDARD_TEST_VOIDED,
   // domain/logVoids.ts) and put back with LOG_VOID_UNDONE; a fix voids the old result and records a new one.
@@ -344,7 +367,18 @@ export type DomainEventType =
   | "PROGRESS_PHOTO_ADDED"
   | "PROGRESS_PHOTO_CORRECTED"
   | "PROGRESS_PHOTO_HIDDEN"
-  | "PROGRESS_PHOTO_DELETED";
+  | "PROGRESS_PHOTO_DELETED"
+
+  // GRAYSON-SHOT-LOG-001 L15a (Gavin, 2026-12-02 "Yes, write L15"): the shot log. Not day-scoped (dated by takenAt or
+  // a lived day's start, like measurements); payloads and their projection in domain/body/shotLog.ts. A shot is logged,
+  // corrected (newest link wins), removed and put back; ratings, food noise and the plan are newest-wins with UNDO.
+  | "SHOT_LOGGED"
+  | "SHOT_LOG_CORRECTED"
+  | "SHOT_LOG_VOIDED"
+  | "SHOT_LOG_RESTORED"
+  | "SHOT_SYMPTOMS_SET"
+  | "FOOD_NOISE_SET"
+  | "SHOT_PLAN_SET";
 
 /**
  * DERIVED, not stored. Computed by walking a WATER_LOGGED event and any
@@ -653,6 +687,7 @@ export interface NutritionTargets {
    * GRAYSON-PROTEIN-HEADSUP-001 (Gavin, 2026-11-26): the protein heads-up's switch and his numbers (under `underPercent`
    * on `days` of the last `windowDays` logged days), and when he last tapped THAT'S FINE. Optional and additive.
    */
+  plateau?: { strengthGuardrailOn: boolean; fallingSessions: number; slowByPoints: number; minimumPacePercent: number };
   proteinHeadsUp?: { on: boolean; underPercent: number; days: number; windowDays: number; dismissedAt?: string | undefined };
   createdAt: string;
   updatedAt: string;
@@ -1025,6 +1060,12 @@ export interface SchedulePattern {
   sleepPlanSettings?: SleepPlanSettings;
   /** GRAYSON C4.8a: the Eating Window programme's settings; configuration, not history (like the caffeine cut-off). */
   eatingWindowSettings?: EatingWindowSettings;
+  /**
+   * GRAYSON-DAILY-CHECKS-001 (L16b): which checks show on Daily checks, their order and notes; a presentation
+   * preference, read and validated on its own (application/dailyChecks.ts). Unknown type here so a restored row of any
+   * shape is parsed before use.
+   */
+  dailyChecks?: unknown;
 }
 
 /** GRAYSON C4.8a: the day kinds a planned eating window is set for. */
@@ -1034,17 +1075,36 @@ export interface EatingWindowSettings {
   enabled: boolean;
   /** Hours the window is open (6–16). 12, 10, 8 and 6 are the presets 12:12, 14:10, 16:8 and 18:6. */
   eatingHours: number;
-  /** When eating opens on each kind of lived day, "HH:MM" local. Times before 16:30 fall on the lived day's second date. */
-  opensAt: Record<EatingWindowDayKind, string>;
+  /**
+   * When eating opens on each kind of lived day, "HH:MM" local. Times before 16:30 fall on the lived day's second date.
+   * L16d: FLIP is optional; without it a flip day reads as OFF (as before L16d).
+   */
+  opensAt: Record<EatingWindowDayKind, string> & { FLIP?: string };
   /** When he completed the safety check (answers are never stored). */
   safetyCheckedAt: string;
   setAt: string;
+  /** L16d: each kind's own length (6–16 hours). Absent: `eatingHours` for every kind. */
+  hoursByKind?: Record<EatingWindowDayKind | "FLIP", number>;
+  /** L16d: on lift days, open N hours before the workout and stay open at least M hours after it. Off by default. */
+  liftDay?: { on: boolean; beforeHours: number; afterHours: number };
+  /** L16d: what breaks a fast. Absent: PRACTICAL. `allowed` is his own list (CUSTOM), by name. */
+  breaksFast?: { mode: "PRACTICAL" | "STRICT" | "CUSTOM"; allowed: string[] };
+  /**
+   * L16d: paused lived days by start date ("YYYY-MM-DD"), oldest first; `until` null means until he resumes. Past spans
+   * stay so the review keeps leaving those days out. The plan itself is untouched by a pause.
+   */
+  pauses?: { from: string; until: string | null; setAt: string }[];
 }
 /** EATING_WINDOW_MARKED: CLOSED = he stopped eating (a fast starts); OPENED = he started eating (the fast ends). */
 export interface EatingWindowMarkedPayload { commandId: string; boundary: "CLOSED" | "OPENED" }
 export interface EatingWindowDaySkippedPayload { commandId: string }
 /** Undo of a mark or a skip, naming the event it voids. The voided event is never deleted. */
 export interface EatingWindowMarkVoidedPayload { commandId: string; voidsEventId: string }
+/**
+ * L16d: a one-day change to the plan on one lived day, undone like a mark. MOVE TODAY sets `opensAt` (and, from a
+ * lift day, `eatingHours`); `liftOff` turns the lift-day rule off for that day. The plan itself is never touched.
+ */
+export interface EatingWindowDayAdjustedPayload { commandId: string; opensAt?: string; eatingHours?: number; liftOff?: boolean }
 
 /** C4.2a: owner-set caffeine cutoff configuration and its timestamp. No automated proposal or experiment. */
 export interface SleepPlanSettings {
@@ -1060,14 +1120,22 @@ export interface SleepPlanSettings {
   };
 }
 
-/** BRIDGE-NOTIFY-001: the four existing Health Bridge moment kinds (BRIDGE-MOMENTS-001/002). No others. */
-export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN";
+/**
+ * BRIDGE-NOTIFY-001: the Health Bridge moment kinds (BRIDGE-MOMENTS-001/002). GRAYSON-WINDOW-ALERT-001 added
+ * WINDOW_OPEN and GRAYSON-SHOT-LOG-001 L15a SHOT_DAY, each with its own switch. No others.
+ */
+export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY";
 
 /** BRIDGE-NOTIFY-001: which kinds are off, and the owner's quiet hours ("HH:MM" local, may cross midnight). */
 export interface KeyMomentAlertSettings {
   off: KeyMomentKind[];
   quietFrom: string | null;
   quietTo: string | null;
+  /**
+   * GRAYSON-DAILY-CHECKS-001 L16e: how many minutes before the eating window opens its alert comes (0 to 120). Absent
+   * reads as WINDOW_LEAD_DEFAULT (30); 0 is the alert at the opening itself, as before L16e.
+   */
+  windowLeadMinutes?: number;
 }
 
 /**
@@ -1299,6 +1367,8 @@ export interface SetAddedPayload {
   setKind?: import("../workout/types").SetKind;
   repsInReserve?: number;
   durationSec?: number;
+  /** GRAYSON-OLD-RECORDS-001 L9c: the exercise's name when this set adds an exercise the workout didn't have. */
+  exerciseName?: string;
 }
 
 /** Cancels one fix (the newest on its set): its retraction is lifted, and a row it created is retracted. */
@@ -1396,4 +1466,28 @@ export interface StandardTestRecordedPayload {
   note?: string;
   /** Set when this result is a fix: the result it replaced (voided in the same write). */
   correctsEventId?: string;
+}
+
+// GRAYSON-OLD-RECORDS-001 L9b: whole-workout fixes. WORKOUT_REMOVED is logged under the session's own lived day,
+// WORKOUT_RETIMED under the lived day it moves to, WORKOUT_FIX_UNDONE under the cancelled fix's own day.
+export interface WorkoutTimes { beyondDayId: string; startedAt: string; endedAt: string }
+export interface WorkoutRemovedPayload {
+  commandId: string;
+  sessionId: string;
+  /** Set when he chose KEEP <next> NEXT: the programme revision written with the removal, so the event log says so. */
+  keptNextRevisionId?: string;
+}
+export interface WorkoutRetimedPayload { commandId: string; sessionId: string; before: WorkoutTimes; after: WorkoutTimes }
+export interface WorkoutFixUndonePayload { commandId: string; fixEventId: string }
+
+/**
+ * GRAYSON-OLD-RECORDS-001 L9c: a workout logged after the fact. Its session row and its WORKOUT_STARTED, SET_LOGGED and
+ * WORKOUT_COMPLETED events are the ones a live workout writes, at the past times; this one fact says it was logged
+ * later. `exercises` names what it held, so an exercise from the bundled library stays named in history.
+ */
+export interface WorkoutBackloggedPayload {
+  commandId: string;
+  sessionId: string;
+  exercises: { exerciseId: string; name: string }[];
+  keptNextRevisionId?: string;
 }

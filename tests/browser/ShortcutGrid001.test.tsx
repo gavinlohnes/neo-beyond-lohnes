@@ -60,15 +60,15 @@ for (const width of [320, 360, 412, 768, 1024]) {
     await startDay();
     const screen = await render(<App />);
     // DATA
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
-    const data = screen.getByRole("navigation", { name: "DATA shortcuts" });
+    await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
+    const data = screen.getByRole("navigation", { name: "YOU shortcuts" });
     await expect.element(data).toBeVisible();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/data-${width}.png`, element: data.element() });
     checkGrid(data.element() as HTMLElement, `DATA ${width}`);
     await axeGrid(data.element(), `axe DATA ${width}`);
     // MORE
-    await screen.getByRole("navigation").getByRole("button", { name: "MORE", exact: true }).click();
-    const more = screen.getByRole("navigation", { name: "MORE areas" });
+    await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
+    const more = screen.getByRole("navigation", { name: "YOU areas" });
     await expect.element(more).toBeVisible();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/more-${width}.png`, element: more.element() });
     checkGrid(more.element() as HTMLElement, `MORE ${width}`);

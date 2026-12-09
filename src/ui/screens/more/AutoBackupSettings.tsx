@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   AUTO_BACKUP_INTERVALS,
   checkBackupFile,
   getAutoBackupPreference,
   setAutoBackupPreferenceAndReset,
+  setDriveBackupWarningInterval,
   type AutoBackupPreference,
 } from "../../../application/autoBackupQueries";
 import { describeError } from "../../errorMessage";
@@ -18,16 +19,18 @@ import { getDriveBackupState } from "../../../application/driveBackup/driveBacku
  * destination (Drive, Files, a file share) is picked. CHECK A BACKUP runs
  * the restore check on demand; TODAY also asks for it once a month.
  */
-export function AutoBackupSettings() {
+export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {}) {
   const [preference, setPreference] = useState<AutoBackupPreference>(() => getAutoBackupPreference());
   const [driveOn, setDriveOn] = useState(() => getDriveBackupState().on);
   const [checkMessage, setCheckMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const driveIntervalId = useId();
 
   function save(next: AutoBackupPreference) {
     setAutoBackupPreferenceAndReset(next);
     setPreference(next);
+    onChanged?.();
   }
 
   async function handleCheck(file: File | undefined) {
@@ -72,6 +75,17 @@ export function AutoBackupSettings() {
           </select>
         )}
       </div>
+      {driveOn && <div className="field" style={{ marginTop: 12 }}>
+        <label htmlFor={driveIntervalId}>Show stale Drive backup warning after</label>
+        <select className="input" id={driveIntervalId} value={preference.everyDays} onChange={(e) => {
+          const days = AUTO_BACKUP_INTERVALS.find((interval) => String(interval) === e.target.value);
+          if (days === undefined) return;
+          setPreference(setDriveBackupWarningInterval(days));
+          onChanged?.();
+        }}>
+          {AUTO_BACKUP_INTERVALS.map((days) => <option key={days} value={days}>{days + 1} days</option>)}
+        </select>
+      </div>}
       <p className="meta" style={{ marginTop: 12, marginBottom: 8 }}>
         Check a backup file reads back correctly. Nothing on this device changes.
       </p>
@@ -90,7 +104,7 @@ export function AutoBackupSettings() {
           {checkMessage}
         </p>
       )}
-      <DriveBackupSettings onChanged={() => { setPreference(getAutoBackupPreference()); setDriveOn(getDriveBackupState().on); }} />
+      <DriveBackupSettings onChanged={() => { setPreference(getAutoBackupPreference()); setDriveOn(getDriveBackupState().on); onChanged?.(); }} />
     </div>
   );
 }

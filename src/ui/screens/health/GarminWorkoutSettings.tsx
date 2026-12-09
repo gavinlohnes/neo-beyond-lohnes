@@ -1,21 +1,24 @@
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { readGarminWorkoutSettings, saveGarminWorkoutSettings, type GarminWorkoutSettings as Settings } from "../../../application/externalWorkouts";
 import { GARMIN_WORKOUT_KINDS } from "../../../domain/health/workoutImport";
 
-export function GarminWorkoutSettings() {
+export function GarminWorkoutSettings({ active = true, onChanged }: { active?: boolean; onChanged?: () => void } = {}) {
+  const headingId = useId();
   const [settings, setSettings] = useState(readGarminWorkoutSettings);
   const [status, setStatus] = useState("");
+  useEffect(() => { if (active) setSettings(readGarminWorkoutSettings()); }, [active]);
   function save(patch: Partial<Settings> | null) {
     try {
-      saveGarminWorkoutSettings(patch ? { ...settings, ...patch } : null);
+      saveGarminWorkoutSettings(patch ? { ...readGarminWorkoutSettings(), ...patch } : null);
       setSettings(readGarminWorkoutSettings());
+      onChanged?.();
       setStatus(patch ? "Garmin workout settings saved." : "Garmin workout settings reset.");
     } catch {
       setStatus("Garmin workout settings couldn't be saved.");
     }
   }
-  return <section className="card" aria-labelledby="garmin-workout-settings">
-    <h3 id="garmin-workout-settings">GARMIN WORKOUTS</h3>
+  return <section className="card" aria-labelledby={headingId}>
+    <h3 id={headingId}>GARMIN WORKOUTS</h3>
     <label><input type="checkbox" checked={settings.sync} onChange={(e) => save({ sync: e.currentTarget.checked })} /> Include workouts in SYNC GARMIN</label>
     <p><label>Workout history to sync <select value={settings.historyDays} onChange={(e) => save({ historyDays: Number(e.currentTarget.value) })}>
       {[30, 90, 365].map((days) => <option key={days} value={days}>{days} days</option>)}

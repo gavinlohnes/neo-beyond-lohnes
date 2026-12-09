@@ -98,21 +98,16 @@ describe("BODY-DASH-001", () => {
     await page.viewport(360, 800);
     await seed();
     const screen = await render(<App />);
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
     await expect.poll(() => text("steps")).toMatch(/GARMIN/);
 
     // Day context, from the record and the saved schedule.
     await expect.poll(() => document.querySelector("[data-dash-day]")!.textContent).toMatch(/^WED, OCT 21.*(Night shift|Shift) \d\d:\d\d–\d\d:\d\d$/);
     // Your logs are LOGGED; the watch's are GARMIN, with freshness.
-    expect(text("water")).toMatch(/^HYDRATIONLOGGED.*32 oz/);
     expect(text("weight")).toContain("205.2 lb");
     expect(text("weight")).toMatch(/▼ -1\.4 lb · 8d/); // vs the weigh-in nearest a week before
     expect(text("weight")).not.toContain("Goal"); // no goal unless you set one
-    expect(text("nutrition")).toMatch(/Eaten640 kcal/);
-    expect(text("nutrition")).toMatch(/Protein48( \/ \d+)? g/);
-    expect(text("nutrition")).toMatch(/Burned \(Garmin estimate\) [\d,]+ kcal/);
-    expect(text("nutrition")).not.toMatch(/net|remaining|deficit/i);
     expect(text("sleep")).toMatch(/SLEEPGARMIN.*\dh \d\dm/);
     expect(document.querySelectorAll("[data-dash='sleep'] .bd-stages i").length).toBeGreaterThan(0);
     expect(text("steps")).toMatch(/STEPSGARMIN[\d,]+Usual work day [\d,]+/);
@@ -132,6 +127,14 @@ describe("BODY-DASH-001", () => {
       await page.viewport(360, 800);
     }
 
+    await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "FUEL", exact: true }).click();
+    await expect.poll(() => text("nutrition")).toMatch(/Burned \(Garmin estimate\) [\d,]+ kcal/);
+    await expect.poll(() => text("water")).toMatch(/^HYDRATIONLOGGED.*32 oz/);
+    expect(text("nutrition")).toMatch(/Eaten640 kcal/);
+    expect(text("nutrition")).toMatch(/Protein48( \/ \d+)? g/);
+    expect(text("nutrition")).toMatch(/Burned \(Garmin estimate\) [\d,]+ kcal/);
+    expect(text("nutrition")).not.toMatch(/net|remaining|deficit/i);
+    await aa("fuel at 360");
     // Quick-add uses BODY's existing command and undo.
     const before = await db.events.where("type").equals("WATER_LOGGED").count();
     await screen.getByRole("group", { name: "Add water" }).getByRole("button", { name: "+8 oz" }).click();
@@ -142,16 +145,20 @@ describe("BODY-DASH-001", () => {
     await expect.poll(() => text("water")).toContain("32 oz");
     expect(await db.events.where("type").equals("WATER_LOG_VOIDED").count()).toBe(1);
 
-    // Pilot: steps and water open their metric page; WATER RECORDS preserves the correction route and BACK TO DATA.
+    // Pilot: steps and water open their metric page; WATER RECORDS preserves the correction route and BACK TO YOU.
+    await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("button", { name: "Open steps history" }).click();
     await expect.element(screen.getByRole("dialog")).toBeVisible();
     if (SHOTS) { await settle(); await page.screenshot({ path: `${SHOTS}/body-dash-360-steps-sheet.png` }); }
     await userEvent.keyboard("{Escape}");
+    await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "FUEL", exact: true }).click();
     await screen.getByRole("button", { name: "Open water history" }).click();
     await screen.getByRole("dialog", { name: "HYDRATION", exact: true }).getByRole("button", { name: "WATER RECORDS", exact: true }).click();
-    await expect.poll(() => [...document.querySelectorAll<HTMLButtonElement>("button")].some((b) => b.textContent === "BACK TO DATA" && b.offsetParent !== null)).toBe(true);
-    [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "BACK TO DATA" && b.offsetParent !== null)!.click();
-    await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
+    await expect.poll(() => [...document.querySelectorAll<HTMLButtonElement>("button")].some((b) => b.textContent === "BACK TO FUEL" && b.offsetParent !== null)).toBe(true);
+    [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "BACK TO FUEL" && b.offsetParent !== null)!.click();
+    await expect.element(screen.getByRole("region", { name: "Nutrition today" })).toBeVisible();
+
+    await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
 
     // Lifestyle links out to the existing tools rather than expanding a form inline.
     expect(card("lifestyle")!.querySelector("form, input")).toBeNull();
@@ -160,9 +167,9 @@ describe("BODY-DASH-001", () => {
 
     // The cave's eight tabs and DATA's shortcuts are still there, below the dashboard.
     expect(document.querySelectorAll("[data-cave-tab]").length).toBe(8);
-    const nav = screen.getByRole("navigation", { name: "DATA shortcuts" });
-    for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "History"]) await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
-    const dash = document.querySelector(".bd")!, shortcuts = document.querySelector("[aria-label='DATA shortcuts']")!, cave = document.querySelector("[data-cave-tab]")!;
+    const nav = screen.getByRole("navigation", { name: "YOU shortcuts" });
+    for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
+    const dash = document.querySelector(".bd")!, shortcuts = document.querySelector("[aria-label='YOU shortcuts']")!, cave = document.querySelector("[data-cave-tab]")!;
     expect(dash.compareDocumentPosition(shortcuts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(shortcuts.compareDocumentPosition(cave) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
@@ -177,19 +184,21 @@ describe("BODY-DASH-001", () => {
   it("never invents: no day, no logs and no Garmin read as missing, with no sources, goals or watch links", async () => {
     await page.viewport(360, 800);
     const screen = await render(<App />);
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
     await expect.poll(() => text("steps")).toContain("Not measured");
     expect(document.querySelector("[data-dash-day]")!.textContent).toContain("No day started");
-    expect(text("water")).toContain("Not logged");
     expect(text("sleep")).toContain("Not logged");
     expect(text("weight")).toContain("Not logged");
-    expect(text("nutrition")).toContain("No food logged");
     expect(text("resting")).toContain("Not measured");
     expect(document.querySelectorAll(".bf-src--garmin").length).toBe(0);
     expect(screen.getByRole("button", { name: "Open steps history" }).elements()).toHaveLength(0);
     expect(document.querySelector(".bd")!.textContent).not.toMatch(/Goal|% of|of 80/);
     await aa("dashboard empty");
+    await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "FUEL", exact: true }).click();
+    await expect.poll(() => text("water")).toContain("Not logged");
+    expect(text("nutrition")).toContain("No food logged");
+    await aa("fuel empty");
   });
 
   it("says when Garmin's data is old", async () => {
@@ -197,7 +206,7 @@ describe("BODY-DASH-001", () => {
     await seed();
     vi.setSystemTime(now + 14 * 3_600_000);
     const screen = await render(<App />);
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
     await expect.poll(() => [...document.querySelectorAll(".bf-src--garmin")].map((e) => e.textContent)).toContain("GARMIN · OLD");
     expect(text("sleep")).toMatch(/Garmin as of .* · \d+ h old/);
   });
@@ -208,7 +217,7 @@ describe("BODY-DASH-001", () => {
     vi.setSystemTime(new Date(2026, 10, 18, 19)); await logProtein(day.id, 30); await logWater(day.id, 12);
     vi.setSystemTime(new Date(2026, 10, 18, 20));
     const screen = await render(<App />);
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("navigation").getByRole("button", { name: "FUEL", exact: true }).click();
     await expect.poll(() => text("nutrition")).toContain("Protein30");
     expect(text("nutrition")).toContain("No meals logged");
     expect(text("nutrition")).not.toMatch(/Eaten|0 kcal/);
@@ -225,7 +234,7 @@ describe("BODY-DASH-001", () => {
     await saveQuitHabit({ name: "Late-night energy drinks" });
     vi.setSystemTime(new Date(2026, 10, 18, 20));
     const screen = await render(<App />);
-    await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+    await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
     await expect.poll(() => text("weight")).toContain("1234.5");
     await expect.poll(() => text("lifestyle")).toContain("Read twenty pages");
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);

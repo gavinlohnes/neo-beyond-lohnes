@@ -6,7 +6,7 @@ import { getDaySummaries } from "./dayLedgerQueries";
 import { getHydrationEntries } from "./queries";
 import { getMeasuredSnapshot, MEASURED_PERIODS } from "./measuredQueries";
 import { waterByHour } from "./bodyDashboard";
-import { getBodyweightHistoryWithSources, type WeighIn } from "./bodyTrendQueries";
+import { getCountedBodyweightSources, type WeighIn } from "./bodyTrendQueries";
 import { getEffectiveProteinTargetG, getNutritionTargets } from "./nutritionTargetQueries";
 import { getMealEntries } from "./nutritionQueries";
 import { getProteinEntries } from "./queries";
@@ -76,7 +76,7 @@ export async function getMetricDetail(metric: DetailMetric, now = Date.now()): P
   const current = periods.at(-1)!;
 
   if (metric === "weight") {
-    const [history, targets] = await Promise.all([getBodyweightHistoryWithSources(), getNutritionTargets()]);
+    const [history, targets] = await Promise.all([getCountedBodyweightSources(), getNutritionTargets()]);
     // Oldest first, so a lived day's last weigh-in is the one that stays.
     const lastOfDay = new Map<string, number>();
     for (const w of history) if (w.beyondDayId) lastOfDay.set(w.beyondDayId, w.weightLbs);

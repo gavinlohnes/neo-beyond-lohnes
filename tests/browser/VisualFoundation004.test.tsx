@@ -8,7 +8,7 @@ import { seedLivedMonth, MONTH_NOW } from "./helpers/livedMonth";
 
 /**
  * VISUAL-FOUNDATION-004 (Gavin, 2026-11-14: "Let's get to work. Amaze me"): MORE and THE CAVE on the foundation.
- * MORE opens on the command bar (MORE // SYSTEMS, the date, its purpose line), with the same two actions; each system's
+ * MORE opens on the command bar (YOU // SYSTEMS, the date, its purpose line), with the same two actions; each system's
  * status is a framed panel. The cave's head is a command bar with the emblem in its locked place, its views are
  * mono-capital tabs with the chosen one in red, and each block of every view is a framed panel. Nothing collides or
  * spills from 320 to 1024 px, sentences keep the 16 px rule, and every view passes axe.
@@ -49,12 +49,13 @@ it("MORE opens on the command bar with its actions, and each system's status is 
   await seedLivedMonth();
   await page.viewport(360, 1400);
   const screen = await render(<App />);
-  await screen.getByRole("navigation").getByRole("button", { name: "MORE", exact: true }).click();
+  await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("article", { name: "Garmin" })).toBeVisible();
-  const home = document.querySelector(".sys-home")!;
-  expect(home.querySelector(".bf-bar")!.textContent).toContain("MORE // SYSTEMS");
+  const home = document.querySelector("#workspace-COMMAND .sys-home")!;
+  expect(home.querySelector(".bf-bar")!.textContent).toContain("YOU // SYSTEMS");
   expect(home.querySelector("[data-more-day]")!.textContent).toBe("WED, OCT 21");
   expect(home.querySelector(".bf-bar__log")).toBeNull();
+  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "Back up my data", exact: true })).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "Find anything", exact: true })).toBeVisible();
   for (const card of home.querySelectorAll(".sys-card")) expect(getComputedStyle(card).clipPath).toContain("polygon");
@@ -75,7 +76,7 @@ it("THE CAVE: a command-bar head, red chosen view, framed blocks in every view, 
   await seedLivedMonth();
   await page.viewport(360, 1600);
   const screen = await render(<App />);
-  await screen.getByRole("navigation").getByRole("button", { name: "DATA", exact: true }).click();
+  await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: /THE CAVE/ })).toBeInTheDocument();
   const cave = document.querySelector<HTMLElement>(".cave")!;
   const head = cave.querySelector(".cave__head")!;

@@ -315,7 +315,7 @@ describe("BodyScreen (real browser) — NUTRITION TARGETS", () => {
     await updateNutritionTargets({ calorieTargetKcal: 2200, proteinMultiplierGPerLb: 0.9 });
     const screen = await render(<BodyScreen />);
     await screen.getByRole("button", { name: "SHOW OTHER DATA TOOLS" }).click();
-    await expect.element(screen.getByText("Nutrition targets are editable in MORE → Targets.", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Nutrition targets are editable in YOU → Settings → Targets.", { exact: true })).toBeVisible();
 
     await expect.element(screen.getByText("No meals logged yet · target 2200 kcal", { exact: true })).toBeVisible();
     await expect.element(screen.getByText("No target yet · a weigh-in sets it.", { exact: true })).toBeVisible();
@@ -825,10 +825,10 @@ describe("BodyScreen (real browser) — Drop 6 quit tracker", () => {
     cleanup();
   });
 
-  it("before setup, the row points to MORE → Settings", async () => {
+  it("before setup, the row points to the quit tracker settings in YOU", async () => {
     const screen = await render(<BodyScreen />);
     await screen.getByRole("button", { name: "SHOW OTHER DATA TOOLS" }).click();
-    await expect.element(screen.getByText("Set it up in MORE → Settings", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Set it up in YOU → Settings → Quit tracker", { exact: true })).toBeVisible();
   });
 
   it("hold logs a clean day, taps log urges with undo, and money saved adds up", async () => {

@@ -6,7 +6,7 @@ import { getUndoneSetIds } from "./trainQueries";
 import { byLoggedOrder, findSessionRecords, type PersonalRecord } from "./personalRecordQueries";
 import { getBodyweightHistory, projectGoalDate, type GoalProjection } from "./bodyTrendQueries";
 import { getEffectiveProteinTargetG, getNutritionTargets } from "./nutritionTargetQueries";
-import { getQuitHabit } from "./quitQueries";
+import { getQuitHabit, getStandingCleanDayEvents } from "./quitQueries";
 import { getDayProteinTotalG, getSchedulePattern } from "./queries";
 import { getCustomExercises, getExerciseNames } from "./exerciseLibraryQueries";
 import { getDaySummaries } from "./dayLedgerQueries";
@@ -14,12 +14,19 @@ import { summarizeBurden, type BurdenSummary } from "../engine/dayLedger";
 import { projectRibbon, type RibbonDay } from "../engine/ribbon";
 import { projectFindings, type FindingsResult } from "../engine/findings";
 import { lightWeekSessionIds } from "./trainingBlockState";
-import { getPartialDayIds } from "./foodDayMark";
+import { getAnsweredDayIds, getPartialDayIds } from "./foodDayMark";
 import { projectExpenditure, type ExpenditureReadout } from "../engine/expenditure";
 import { proposeCalorieTarget, WEIGHT_MAX_AGE_DAYS, type CalorieProposal, type CurrentWeight } from "./targetProposal";
 import { projectPersonalBaselines, type PersonalBaseline } from "../engine/personalBaselines";
 import { getCustomTemplates } from "./customTemplateQueries";
 import { burnedByPeriod, recentPeriods } from "../domain/health/measuredSeries";
+
+import { type ShortDay } from "../engine/monthlyReview";
+import { getStrengthGuardrail, type StrengthGuardrail } from "./strengthGuardrailQueries";
+import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
+import { getWeeklyShots, type WeeklyShots } from "./shotLogInsights";
+import { weeklyLogging } from "./weeklyLogging";
+export { weeklyLogging } from "./weeklyLogging";
 
 /**
  * Drop 7 (weekly check-in, owner approval 2026-10-01). One read-only summary
@@ -48,6 +55,8 @@ export interface WeeklySummary {
     cleanDays: number;
     savedUsd?: number;
   };
+  /** GRAYSON-SHOT-LOG-001 L15b: only while Shot log is on. Read-only, no grade. */
+  shots?: WeeklyShots;
   protein: {
     /** Average over days in the window that logged any protein. */
     avgGrams?: number;
@@ -84,6 +93,8 @@ export interface WeeklySummary {
    * weekly rate, or what it's waiting for. Saving it is the operator's own edit; nothing here writes.
    */
   calorieProposal: CalorieProposal;
+  logging: { logged: number; enough: boolean; short: ShortDay[] };
+  strengthGuardrail: StrengthGuardrail | null;
   /**
    * YOUR USUAL (FOUNDATION-A-F1, 2026-10-04): the last 7 finished lived days
    * against Gavin's own usual range for main sleep, water and protein, per
@@ -118,11 +129,12 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
 
   // Training: sessions finished in the window, and the records they set,
   // judged against everything logged in earlier sessions only.
-  const sessions = (await db.workoutSessions.toArray())
+  const allSessions = await getEffectiveWorkoutSessions();
+  const sessions = allSessions
     .filter((s) => s.status === "COMPLETED" || s.status === "PARTIAL")
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const undone = await getUndoneSetIds();
-  const allSets = ((await db.performedSets.toArray()) as unknown as PerformedSet[]).filter((s) => !undone.has(s.id) && s.setKind !== "WARMUP");
+  const allSets = await shiftMovedSets(((await db.performedSets.toArray()) as unknown as PerformedSet[]).filter((s) => !undone.has(s.id) && s.setKind !== "WARMUP"));
   const setsBySession = new Map<string, PerformedSet[]>();
   for (const set of allSets) {
     const list = setsBySession.get(set.sessionId) ?? [];
@@ -160,7 +172,7 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
   const habit = await getQuitHabit();
   let quit: WeeklySummary["quit"];
   if (habit) {
-    const cleanEvents = await db.events.where("type").equals("CLEAN_DAY_LOGGED").toArray();
+    const cleanEvents = await getStandingCleanDayEvents();
     const dayIds = [...new Set(cleanEvents.flatMap((e) => (e.beyondDayId ? [e.beyondDayId] : [])))];
     const days = await db.beyondDays.bulkGet(dayIds);
     const cleanDays = days.filter((d) => d && inWindow(d.startedAt, start, end)).length;
@@ -201,7 +213,9 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
   }
 
   // GRAYSON-MISSION-REVIEW-001 slice A: days he marked not fully logged leave the burn estimate's intake.
-  const expenditure = projectExpenditure(daySummaries, history, now, await getPartialDayIds());
+  const [partial, answered, strengthGuardrail] = await Promise.all([getPartialDayIds(), getAnsweredDayIds(), getStrengthGuardrail(now, history, targets, allSessions, allSets)]);
+  const expenditure = projectExpenditure(daySummaries, history, now, partial);
+  const shots = await getWeeklyShots(now).catch(() => null);
   return {
     weight: {
       ...(avgLbs !== undefined ? { avgLbs } : {}),
@@ -212,6 +226,7 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
     },
     training: { workouts, records: [...bestPerExercise.values()] },
     ...(quit ? { quit } : {}),
+    ...(shots ? { shots } : {}),
     protein: {
       ...(avgGrams !== undefined ? { avgGrams } : {}),
       daysLogged: dailyProtein.length,
@@ -226,6 +241,8 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
     findings: { ...findings, exerciseNames },
     expenditure,
     garminBurned: await getGarminBurned(end),
+    logging: weeklyLogging(daySummaries, partial, answered, now),
+    strengthGuardrail,
     calorieProposal: proposeCalorieTarget(expenditure, targets, currentWeight(avgLbs, history, end)),
     baselines: projectPersonalBaselines(daySummaries, now),
   };

@@ -137,7 +137,7 @@ describe("ALFRED-004 talk mode and starters", () => {
     expect(suppliedContext).toContain(recommendation.title);
     expect(suppliedContext).toContain(recommendation.rationale);
     expect(COACH_NOW_ASK).toContain("Do not create or rank a new recommendation");
-    expect(COACH_REVIEW_ASK).toContain("optional question");
+    expect(COACH_REVIEW_ASK).not.toMatch(/end with|optional question/i);
     expect(PLAN_MY_WEEK_ASK).toContain("I'll save the ones I want");
     expect((await axe.run(sheet.element())).violations).toEqual([]);
   });

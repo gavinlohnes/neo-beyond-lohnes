@@ -1,24 +1,27 @@
-/**
- * GRAYSON-WEIGHT-TREND-001 (Gavin, 2026-11-24): whether BODY shows the smoothed trend weight, and how quickly it
- * follows the scale. A display preference in localStorage, like restMemory.ts: not domain history, no schema
- * change. It travels in the backup's beyondSettings block (settingsTransfer.ts). Never throws on missing or
- * malformed data; anything unreadable falls back to the default.
- */
+/** Display preferences travel in the existing backup settings block. */
 const KEY = "beyond:weightTrendPreference";
 
-export type WeightTrendSmoothing = "STEADY" | "QUICKER";
-export interface WeightTrendPreference { show: boolean; smoothing: WeightTrendSmoothing }
+export const WEIGHT_TREND_WINDOWS = [5, 7, 10, 14] as const;
+export const WATER_BANDS = [1.5, 2, 3] as const;
+export type WeightTrendWindow = typeof WEIGHT_TREND_WINDOWS[number];
+export interface WeightTrendPreference {
+  show: boolean;
+  windowDays: WeightTrendWindow;
+  waterLine: boolean;
+  waterBand: typeof WATER_BANDS[number];
+}
 
-export const DEFAULT_WEIGHT_TREND_PREFERENCE: WeightTrendPreference = { show: true, smoothing: "STEADY" };
+export const DEFAULT_WEIGHT_TREND_PREFERENCE: WeightTrendPreference = { show: true, windowDays: 10, waterLine: true, waterBand: 2 };
 
 export function readWeightTrendPreference(): WeightTrendPreference {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as unknown;
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...DEFAULT_WEIGHT_TREND_PREFERENCE };
-    const value = raw as { show?: unknown; smoothing?: unknown };
+    const value = JSON.parse(localStorage.getItem(KEY) ?? "null") as (Partial<WeightTrendPreference> & { smoothing?: unknown }) | null;
+    const windowDays = WEIGHT_TREND_WINDOWS.find((option) => option === value?.windowDays);
     return {
-      show: typeof value.show === "boolean" ? value.show : DEFAULT_WEIGHT_TREND_PREFERENCE.show,
-      smoothing: value.smoothing === "QUICKER" || value.smoothing === "STEADY" ? value.smoothing : DEFAULT_WEIGHT_TREND_PREFERENCE.smoothing,
+      show: typeof value?.show === "boolean" ? value.show : DEFAULT_WEIGHT_TREND_PREFERENCE.show,
+      windowDays: windowDays ?? (value?.smoothing === "QUICKER" ? 5 : 10),
+      waterLine: typeof value?.waterLine === "boolean" ? value.waterLine : DEFAULT_WEIGHT_TREND_PREFERENCE.waterLine,
+      waterBand: WATER_BANDS.find((option) => option === value?.waterBand) ?? DEFAULT_WEIGHT_TREND_PREFERENCE.waterBand,
     };
   } catch {
     return { ...DEFAULT_WEIGHT_TREND_PREFERENCE };
@@ -26,5 +29,5 @@ export function readWeightTrendPreference(): WeightTrendPreference {
 }
 
 export function writeWeightTrendPreference(preference: WeightTrendPreference): void {
-  try { localStorage.setItem(KEY, JSON.stringify({ show: preference.show, smoothing: preference.smoothing })); } catch { /* storage full or blocked: keep the default */ }
+  try { localStorage.setItem(KEY, JSON.stringify(preference)); } catch { /* storage unavailable */ }
 }

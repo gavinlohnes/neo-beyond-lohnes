@@ -1,3 +1,4 @@
+import { captureDesignSurface } from "./helpers/designAudit";
 import { openTrainRow } from "./helpers/trainLayout";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
@@ -50,6 +51,7 @@ describe("stretching on TRAIN", () => {
 
     await screen.getByRole("button", { name: "Stretch: start After shift", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "Neck side stretch" })).toBeVisible();
+    await captureDesignSurface("TRAIN · stretch player");
     await expect.poll(status).toBe("Neck side stretch, left side");
     await expect.poll(() => opened.length).toBe(1);
     expect(decodeURIComponent(opened[0]!)).toMatch(/op=start&p=.*"title":"Stretch · After shift"/);
@@ -102,6 +104,7 @@ describe("stretching on TRAIN", () => {
     await openTrainRow(screen, "Stretch routines");
     await screen.getByRole("button", { name: "Edit After shift", exact: true }).click();
     await screen.getByRole("combobox", { name: "Hold for Neck side stretch" }).selectOptions("45");
+    await captureDesignSurface("TRAIN · stretch editor");
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/edit-360.png`, element: panel()! });
     expect((await axe.run(panel()!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
     for (const w of [320, 412]) { await page.viewport(w, 900); expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(w); }

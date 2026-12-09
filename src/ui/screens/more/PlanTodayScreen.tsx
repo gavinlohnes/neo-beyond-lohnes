@@ -117,7 +117,7 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
     </li>)}</ul> : <SectionEmpty line={empty.line} detail={empty.detail} />;
   }
   return <div className="plan-today">
-    <OperatorHeader destination="mission" focusable>MORE // PLAN TODAY</OperatorHeader>
+    <OperatorHeader destination="mission" focusable>YOU // PLAN TODAY</OperatorHeader>
     <h2 className="more-title">Your plan</h2>
     <p className="meta">{plan ? planDate(plan.date) : "Today"} · Your choices and recorded deadlines. Not a recommendation.</p>
     <div className="plan-smart-lists" role="group" aria-label="Task views">

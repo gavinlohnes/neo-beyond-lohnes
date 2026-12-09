@@ -14,7 +14,7 @@ import { getConfirmedExceptions } from "../../../application/scheduleExceptions"
 import { hasRecoveryContract } from "../../../application/recoveryContract";
 import { livedDayStartOf } from "../../../application/reflect";
 import { getLastMainSleep, getSystemStatus, type SystemStatus } from "../../../application/systemStatus";
-import { getBackupPrompt } from "../../../application/autoBackupQueries";
+import { getBackupPrompt, getBackupStatus } from "../../../application/autoBackupQueries";
 import { getEarlyDayStart, livedReadAt, type EarlyDayStart } from "../../../application/earlyDayStart";
 import { getCurrentlyEligibleUnresolvedObligations, getMissionForObligation } from "../../../application/intentQueries";
 import { getAdvisoryNotes } from "../../../application/advisoryQueries";
@@ -138,6 +138,7 @@ export function todayReaders() {
     getFlipPlan,
     getSchedulePattern,
     getBackupPrompt,
+    getBackupStatus,
   };
 }
 export type TodayReaders = ReturnType<typeof todayReaders>;
@@ -201,7 +202,7 @@ export interface TodaySnapshot {
   lastMainSleepMinutes: number | null;
   lastMainSleepFromGarmin: boolean;
   /** SUIT-001: the existing backup-due rule (same setting and threshold as BackupDueLine). */
-  backupDue: { days: number | null } | null;
+  backupDue: { days: number | null; driveWarning?: string } | null;
   proteinTargetG: number | undefined;
   /** GRAYSON C4.6: his own water target, when he set one. */
   waterTargetOz: number | undefined;
@@ -378,7 +379,8 @@ export async function readTodaySnapshot(now: () => Date = () => new Date(), opti
         confirmed: new Map([...exceptions].map(([date, e]) => [date, e.kind] as const)) }), () => null),
     r.getSchedulePattern().catch(() => null),
   ]) : [null, null];
-  const prompt = r.getBackupPrompt();
+  const prompt = r.getBackupPrompt(readAt);
+  const driveWarning = r.getBackupStatus(readAt)?.driveWarning;
 
   return {
     day: activeDay,
@@ -419,7 +421,7 @@ export async function readTodaySnapshot(now: () => Date = () => new Date(), opti
     systemStatus: nextSystemStatus,
     lastMainSleepMinutes: nextLastMainSleep?.minutes ?? null,
     lastMainSleepFromGarmin: nextLastMainSleep?.fromGarmin ?? false,
-    backupDue: prompt?.kind === "BACKUP_DUE" ? { days: prompt.daysSinceLastBackup } : null,
+    backupDue: driveWarning ? { days: null, driveWarning } : prompt?.kind === "BACKUP_DUE" ? { days: prompt.daysSinceLastBackup } : null,
     proteinTargetG: effectiveProteinTarget,
     waterTargetOz: nextWaterTarget,
     tonight: tonightState,

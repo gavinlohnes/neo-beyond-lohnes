@@ -167,6 +167,8 @@ describe("GYM-001 — gym screen", () => {
     await expect.element(dialog).toBeVisible();
     await expect.element(dialog.getByRole("button", { name: "DONE SET" })).toBeVisible();
     expect(document.querySelectorAll(".gym-mode__hint")).toHaveLength(0);
+    // Measure the settled sheet: mid-rise its transform reads a 56 px button as 55.999996.
+    for (const animation of document.getAnimations()) animation.finish();
 
     for (const name of ["DONE SET", "EXIT", "Increase set 1 weight", "Decrease set 1 weight", "Increase set 1 repetitions", "Decrease set 1 repetitions"]) {
       expect(dialog.getByRole("button", { name, exact: true }).element().getBoundingClientRect().height).toBeGreaterThanOrEqual(56);

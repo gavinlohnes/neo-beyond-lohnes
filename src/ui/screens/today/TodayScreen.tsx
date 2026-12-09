@@ -1,3 +1,4 @@
+import { getRoughWeekPlan } from "../../../application/roughWeekPlan";
 import { getTodayPlannedTemplate } from "../../../application/weekPlan";
 import { CoachCard } from "./CoachCard";
 import { HabitLadderLine } from "./HabitLadderLine";
@@ -180,9 +181,10 @@ export function TodayScreen({
   onOpenWeeklyReview,
   onOpenCoach,
   onOpenSystems,
+  onOpenBackup,
   onOpenCave,
   operationsOnly = false,
-  commandFocus, onReturnToFullTools,
+  commandFocus: requestedFocus, onReturnToFullTools,
   toolsRequest = 0,
   openToolsOnMount = false,
   onWorkEnded,
@@ -206,6 +208,7 @@ export function TodayScreen({
   onOpenCoach?: (destination: CoachDestination) => void;
   /** SUIT-001: the SYSTEMS line opens the readout in COMMAND. */
   onOpenSystems?: () => void;
+  onOpenBackup?: () => void;
   /** SUIT-ALIVE S3/S4: the route and comms lines open the cave on that view. Absent, neither line shows. */
   onOpenCave?: (tab: "tonight" | "route" | "brief") => void;
   onOpenHealthEvidence?: (metric: "water" | "protein" | "weight" | "sleep") => void;
@@ -214,7 +217,7 @@ export function TodayScreen({
   onOpenBody?: (target?: BodyFocus) => void;
   /** COMMAND-CENTER-001: COMMAND's "TODAY TOOLS" result opens TOOLS with its heading focused. */
   operationsOnly?: boolean;
-  commandFocus?: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | null;
+  commandFocus?: ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | "SHIFT_CHANGE" | null;
   onReturnToFullTools?: () => void;
   toolsRequest?: number;
   /** Drop 2: open with TOOLS expanded (MORE's capture link lands in it). */
@@ -233,6 +236,7 @@ export function TodayScreen({
   /** Re-read canonical totals after BODY without resetting TODAY's disclosures. */
   mealRefreshKey?: number;
 } = {}) {
+  const commandFocus = requestedFocus === "SHIFT_CHANGE" || requestedFocus === "SHIFT_CATCH_UP" ? null : requestedFocus;
   // GRAYSON-TODAY-SPLIT-003 slice A (one read): everything refresh() reads is one typed snapshot of the day,
   // installed in one render. The names below read from it, so the rest of TODAY is unchanged.
   const [snapshot, setSnapshot] = useState<TodaySnapshot | null>(null);
@@ -390,6 +394,10 @@ export function TodayScreen({
   const [resetOpen, setResetOpen] = useState(false);
   const [shiftDownOpen, setShiftDownOpen] = useState(false);
   const [checkInFormOpen, setCheckInFormOpen] = useState(false);
+  const focusedCheckIn = operationsOnly && active && commandFocus === "CHECK_IN" && Boolean(day);
+  useEffect(() => {
+    if (focusedCheckIn) setCheckInFormOpen(true);
+  }, [focusedCheckIn]);
   // Overdrive Phase 18 (TODAY PRIORITY COMPRESSION): WORK CONTEXT used to
   // stay a fully-expanded card all day even once there was nothing left
   // to decide (OFF, or WORK with the shift already marked ended) — same
@@ -467,6 +475,8 @@ export function TodayScreen({
   const [nextWorkout, setNextWorkout] = useState<{
     label: string;
     minutes: Partial<Record<"STANDARD" | "REDUCED", number>>;
+    /** GRAYSON-COMEBACK-001 Part B (L12, Gavin 2026-12-09: TODAY's row follows the rough week): rest or the short form. */
+    rough?: { rest: boolean; short: boolean } | undefined;
   } | null>(null);
   const [customTemplateList, setCustomTemplateList] = useState<Parameters<typeof templateLabel>[1]>([]);
   const [quitHabitSetUp, setQuitHabitSetUp] = useState(false);
@@ -624,13 +634,17 @@ export function TodayScreen({
       const schedulePattern = await getSchedulePattern();
       patchSnapshot({ schedulePattern });
       // GRAYSON-WEEK-PLAN-001: his week plan's routine for today when he has one; otherwise unchanged.
-      const [templateId, customTemplates] = await Promise.all([getTodayPlannedTemplate().then((p) => (p.fromWeekPlan ? p.templateId : suggestTemplateForNextWorkout())), getCustomTemplates()]);
+      const [baseTemplateId, customTemplates] = await Promise.all([getTodayPlannedTemplate().then((p) => (p.fromWeekPlan ? p.templateId : suggestTemplateForNextWorkout())), getCustomTemplates()]);
+      // L12: a rough week's HOME form or REPEAT LAST WEEK's routine, its rest or its short form, as TRAIN plans them.
+      const rough = await getRoughWeekPlan(baseTemplateId).catch(() => null);
+      const templateId = rough?.templateId ?? baseTemplateId;
       setCustomTemplateList(customTemplates);
       const [standard, reduced] = await Promise.all([
         getSessionMinutesEstimate(templateId, "STANDARD"),
         getSessionMinutesEstimate(templateId, "REDUCED"),
       ]);
       setNextWorkout({
+        ...(rough?.rest || rough?.variant ? { rough: { rest: rough.rest, short: rough.variant === "REDUCED" } } : {}),
         label: templateLabel(templateId, customTemplates),
         minutes: {
           ...(standard !== undefined ? { STANDARD: standard } : {}),
@@ -1084,6 +1098,23 @@ export function TodayScreen({
   const { renderRecoverSleepPrompt, renderPhaseRow } = phaseRowSection;
   const visibleTools = toolsItems.filter((tool) => tool !== "MINIMUM_DAY" || hiddenFeatures.minimumDay).filter(toolHasContent);
 
+  const afterShiftBlocked = dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId;
+  const catchUpDue = !!day && !!shiftWindow && !!shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime() && closeSeenTick >= 0 && !catchUpDone(day.id) && !afterShiftBlocked;
+  if (operationsOnly && requestedFocus === "SHIFT_CHANGE") return <div className="screen command-daily">
+    <OperatorHeader destination="command">SHIFT CHANGE</OperatorHeader>
+    {active && <ShiftChangeMoment now={now} refreshKey={`${day?.id ?? ""}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`}
+      onOpen={() => { if (!busyRef.current) onOpenCave?.("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); onWorkContextChanged?.(); void refresh(); }}
+      onEndWork={() => void handleMarkWorkEnded()} showUnavailable />}
+  </div>;
+
+  if (operationsOnly && requestedFocus === "SHIFT_CATCH_UP") return <div className="screen command-daily">
+    <OperatorHeader destination="command">SHIFT CATCH-UP</OperatorHeader>
+    {active && day && catchUpDue && <ShiftCatchUpCard dayId={day.id} busy={busy}
+      onDone={() => { setCloseSeenTick((n) => n + 1); void refresh(); }}
+      onPresence={setCatchUpPresence} />}
+    {dayRead && (!catchUpDue || catchUpPresence === "NONE") && <p className="meta">No shift catch-up is due.</p>}
+  </div>;
+
   if (operationsOnly && commandFocus != null) return <div className="screen command-daily">
     <OperatorHeader destination="command">{commandFocus === "CAPTURE" ? "CAPTURE" : commandFocus === "SHIFT_HANDOFF" ? "SHIFT HANDOFF NOTES" : "DAILY CONTROLS"}</OperatorHeader>
     {!day && <button className="btn-primary" disabled={busy} onClick={() => void handleStartDay()}>START DAY</button>}
@@ -1140,8 +1171,6 @@ export function TodayScreen({
   const reportQuiet = (id: "ROUTINE" | "EXPERIMENT" | "REVIEW" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER") => (shown: boolean) => setQuietPresence((p) => (p[id] === shown ? p : { ...p, [id]: shown }));
   // One after-shift card at a time (on by default): the catch-up first, the close once catch-up is done or skipped
   // (or had nothing to ask), then the after-the-run section. Off, they show together as before.
-  const afterShiftBlocked = dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId;
-  const catchUpDue = !!day && !!shiftWindow && !!shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime() && closeSeenTick >= 0 && !catchUpDone(day.id) && !afterShiftBlocked;
   const closeDue = !!day && !!shiftDownCompletedAt && (!shiftWindow || Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime()) && closeSeenTick >= 0 && !closeDone(day.id) && !afterShiftBlocked;
   const runOverDue = !!day && lifeMoment?.moment === "RUN_OVER" && !(afterShiftBlocked || lateRecoverWithoutSleep);
   const catchUpShowing = catchUpDue && catchUpPresence !== "NONE";
@@ -1372,7 +1401,7 @@ export function TodayScreen({
                 // REAL-DATA-001: after the shift, SHIFT DOWN carries the one MARK WORK ENDED; no second button up here.
                 onEndWork={shiftClock.phase === "EXPECTED_POST_WORK" ? undefined : () => void handleMarkWorkEnded()} />
               {/* SHIFT-CHANGE-001: the end of a shift, given the whole screen once. */}
-              <ShiftChangeMoment now={now} refreshKey={`${day.id}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`} onOpen={() => { if (!busyRef.current) onOpenCave("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); void refresh(); }} onEndWork={() => void handleMarkWorkEnded()} />
+              {active && <ShiftChangeMoment now={now} refreshKey={`${day.id}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`} onOpen={() => { if (!busyRef.current) onOpenCave("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); void refresh(); }} onEndWork={() => void handleMarkWorkEnded()} />}
             </>}
           >
             {/* The context sentence (or the countdown) stays for screen readers; the meta line shows it. */}
@@ -1435,11 +1464,11 @@ export function TodayScreen({
         : staleRefresh === "FAILED" ? "These are yesterday’s numbers. Today didn’t load. Try again." : "These are yesterday’s numbers."}</Signal><button type="button" className="btn-secondary" disabled={busy || staleRefresh === "RUNNING"} onClick={() => void handleStaleRefresh()}>REFRESH</button></p>}
       {/* FIELD-AUTHORITY-001: one compact signal line. System Status joins it only when the next card
           isn't already speaking (no real recommendation) — never NOT CHECKED IN, which the card owns. */}
-      {(!online || backupDue || undoFailure || checkInError || statusSignal) && <button type="button" className="btn-secondary today-system-signal" onClick={onOpenSystems}>
+      {(!online || backupDue || undoFailure || checkInError || statusSignal) && <button type="button" className="btn-secondary today-system-signal" onClick={backupDue?.driveWarning ? onOpenBackup ?? onOpenSystems : onOpenSystems}>
         {(undoFailure || checkInError) && <><Signal data-signal="save-failed">{undoFailure ?? checkInError}</Signal>{" "}</>}
         {!online && <><Signal data-signal="offline-line">Offline. Logging still saves on this phone.</Signal>{" "}</>}
         {statusSignal && systemStatus && <><span data-system-status={systemStatus.level}>STATUS · {describeSystemStatus(systemStatus)}</span>{" "}</>}
-        {backupDue && <Signal data-signal="backup-line">{backupDue.days === null ? "No backup yet." : "Backup overdue."}</Signal>}
+        {backupDue && <Signal className={backupDue.driveWarning ? "today-drive-backup-warning" : ""} data-signal="backup-line">{backupDue.driveWarning ?? (backupDue.days === null ? "No backup yet." : "Backup overdue.")}</Signal>}
       </button>}
 
     </section>}
@@ -1587,7 +1616,7 @@ export function TodayScreen({
                 }}
                 warnings={[
                   ...(stale ? [{ key: "stale", text: "Yesterday’s numbers", node: <Signal data-signal="stale">Yesterday’s numbers</Signal> }] : []),
-                  ...(backupDue ? [{ key: "backup", text: backupDue.days === null ? "No backup yet" : `Backup ${backupDue.days}d`, node: <Signal data-signal="backup">{backupDue.days === null ? "No backup yet" : `Backup ${backupDue.days}d`}</Signal> }] : []),
+                  ...(backupDue && !backupDue.driveWarning ? [{ key: "backup", text: backupDue.days === null ? "No backup yet" : `Backup ${backupDue.days}d`, node: <Signal data-signal="backup">{backupDue.days === null ? "No backup yet" : `Backup ${backupDue.days}d`}</Signal> }] : []),
                   ...(!online ? [{ key: "offline", text: "Offline", node: <Signal data-signal="offline">Offline</Signal> }] : []),
                 ]}
                 onOpen={onOpenSystems ? () => { if (!busyRef.current) onOpenSystems(); } : undefined}

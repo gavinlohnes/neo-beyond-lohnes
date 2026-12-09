@@ -1,16 +1,22 @@
-# Current state — 2026-11-30 (Launch 1.1 queue)
+# Current checkpoint · GRAYSON navigation handoff
 
-- **Builder:** Claude Code alone (Gavin, 2026-11-30: Codex is out; one builder). X6 shipped as #767; master's red Pages
-  build fixed (#777, #778); TRAIN shows HOME A/B/C (#780).
-- **Queue (Gavin, 2026-11-30), one at a time, each merged before the next:** L1 MEAL-LOOKUP slices B+C → L2 REST-ALERT
-  → L3 LABEL-SCAN → L4 SHIFT-PLAN (L4a, then L4b) → L5 COMEBACK. All PROTECTED: Gavin merges each.
-- **Now:** L1, branch `claude/grayson-meal-lookup-001`. Open Food Facts' name search couldn't be verified from this
-  environment (its hosts are blocked here); Gavin chose (2026-11-30) to build it as written with a safe fallback: any
-  failure, CORS included, reads as "no match". His phone check settles it ("Kodiak Power Cup" to Delta).
-- **Known flake on master:** `CommandCatalog` "resumes the existing active workout" races the workout opening at startup
-  (fixed on the closed #768 branch, not on master). Not caused by L1.
+- **Master:** `b8ca70e` includes all three D1a slices. The final cleanup [#807](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807) merged after [full CI](https://github.com/gavinlohnes/neo-beyond-lohnes/actions/runs/47605233357) and an [independent PASS](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/807#pullrequestreview-6208187563) on `7721953`.
+- **For Claude:** Continue from fresh master and the [approved map](GRAYSON-NAV-MAP-001.md). Shot log, Weekly check-in, Health history and Record history live in YOU; training history stays in TRAIN. FUEL owns food and water, and TRAIN owns routines and the exercise library. Preserve the forwarding paths for saved pins, old browser history, shortcuts, share entries, and Delta links. Use [NAV-002](../decisions/NAV-002.md) for each new screen’s home and two-tap path.
+- **Design 1:** slice A (the audit and baseline) merged in [#809](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/809). Slices B to J stay with Claude Code and wait on L6b; D1b ([GRAYSON-TAP-FIXES-001](GRAYSON-TAP-FIXES-001.md)) is exempt from that gate.
+- **L11, [GRAYSON-SWAP-SCOPE-001](GRAYSON-SWAP-SCOPE-001.md)** (2026-12-08, branch `claude/grayson-swap-scope-001`, FEATURE): SWAP asks TODAY ONLY (selected) or FROM NOW ON before the move is picked (today only stays 2 taps; a swap that sticks is 3). FROM NOW ON saves into the routine at once through ROUTINE-EDIT-001's command, in the slot, with "Saved to Workout A. UNDO"; "Also in Workout C." offers JUST A or A AND C; one UNDO puts every routine back. The end card asks only about undecided changes; History marks "(today only)" or "(saved to …)". No new event: the swap's payload gains optional `scope` and `saved`. A today-only swap of an exercise added today stays undecided, so KEEP saves what he did. A routine that can't change mid-workout (his programme's HOME or SHORT form while that workout is live) falls back to an undecided swap the end card asks about. **Note for L8's builder:** a FROM NOW ON swap mid-block is a routine change; compare the old lift up to the swap and the new one from its first session.
+- **D1b, [GRAYSON-TAP-FIXES-001](GRAYSON-TAP-FIXES-001.md)** (2026-12-08, branch `claude/grayson-tap-fixes-001`, PROTECTED, Gavin merges): L11 merged in [#812](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/812). (1) A **Welcome** sheet shows once per device after the boot sequence (localStorage `beyond.welcomeSeen`, not in backup), never over a resumed workout, a share entry, a `?go=` shortcut, a Delta link (`?alfred=`) or a restore; it shows the five approved tab lines, Ask Alfred, and Undo, with **A place to start** and **Got it**, and is reachable again at YOU → Settings → **How this app works** (search: welcome, help, how it works, tabs). (2) FUEL's **Food history** no longer switches to YOU: it opens FUEL's own food history (meals, protein and water of a lived day, each one tap to the past-day fix sheet) on the most recent past day with food, reusing Health history's day strip and date control (now `HealthDayPicker`), `getHealthDay`, ADD A MEAL TO THIS DAY and Not fully logged. (3) **Settings** and **Backup** buttons under the YOU header run MoreScreen's own `openArea` through a window event (`youAreas.ts`); both areas stay at the bottom. Browser tests turn the welcome off by default (`tests/browser/setup.ts`; opt in with `__beyondWelcome`).
+- **L8, [GRAYSON-BLOCK-REVIEW-001](GRAYSON-BLOCK-REVIEW-001.md)** (Gavin, 2026-12-08): L8 is ahead of L12. **Builder: Claude Code** from Dec 8 through merge (Codex ran out of usage and stays off L8; it built [PR #817](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/817) up to `f975f33` on `codex/grayson-block-review-001`). CI's one failure (`tests/integration/setTypes.test.ts`, "the block's estimated max") was the test data, not the comparison: its end session sat in the block's lighter last week, which the brief leaves out ("the week before the lighter last week when that ran"), so the review correctly said "too few sets to compare". The failure set now sits in week 3, the last full week, and a heavier light-week set is asserted to be left out. Gavin merges by Dec 28. L12 adds the rough-week display to the review after L8.
+- **L12, [GRAYSON-COMEBACK-001](GRAYSON-COMEBACK-001.md) Part B** (2026-12-09, branch `claude/grayson-rough-week-001`, PROTECTED, Gavin merges): L8 merged (#817). TRAIN · Options · **Rough week**: why (sick, sore or hurt, slammed, away, just rough), which days (3, 5, a week or picked dates), how to keep lifts (rest, short forms at full weight, home, around the sore area), how to come back (pick up, ease back, repeat last week), and whether the block end moves. Two new events in the existing log (`ROUGH_WEEK_SET` full snapshots with UNDO, `ROUGH_WEEK_ENDED`); no Dexie version. A block gains optional `pushed` days, recomputed from the rough weeks after every write. The guardrail and the block review's spans and stalls leave rough-week sessions out; the review gains a "Rough week" line and its closing window steps back past a rough week. Delta reads the weeks as a fact and offers a ROUGH WEEK card that opens the sheet. TODAY's existing workout row follows the rough week (Gavin, 2026-12-09, "Yes, small change"). History · ROUGH WEEKS lists them with CHANGE and REMOVE. Merged as #818.
+- **L16a, [GRAYSON-HABIT-EDIT-001](GRAYSON-HABIT-EDIT-001.md)** (2026-12-09, branch `claude/grayson-daily-checks-a`, PROTECTED, Gavin merges): EDIT a habit (rename, schedule from today with `scheduleHistory` so old days read as they were) with UNDO; Put away (n) · BRING BACK; a clean day REMOVE (today's line and a 28-day list) with UNDO through `CLEAN_DAY_VOIDED` and the shared put-back. Every clean-day reader goes through `getStandingCleanDayEvents`.
+- **L16a:** [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) ready for Gavin's merge: independent PASS at `e84b70d5`, CI green (shard 3's `GymUpgrade.test.tsx` flaked once; the one re-run passed).
+- **L16b, Daily checks** (2026-12-09, branch `claude/grayson-daily-checks-b`, stacked on L16a, PROTECTED, Gavin merges): YOU › Daily checks, one tap from YOU, +LOG › CHECKS and FUEL › Eating window. The list is a preference on the "current" row (no table, no Dexie version). Build notes in the brief. PR [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821), stacked on #819 (Gavin, Dec 9: "Merge all 3 slices then or tell me how to do it").
+- **L16c, "Had a drink"** (2026-12-09, branch `claude/grayson-daily-checks-c`, stacked on L16b, PROTECTED, Gavin merges): the quit row's check records a drink on a lived day (one record a day, optional standard drinks in halves and an optional time inside the lived day). Tap again clears it; ADD OR FIX DETAILS is a fix (a removal plus a new record); every write has one UNDO. A day holds a clean day or a drink, never both: Daily checks asks before swapping, and the quit tracker and Delta say where to change it. The design's withdrawal note shows once on the quit row (GOT IT; nothing he thinks about it is stored). Drink records stay out of Delta's search; no Delta prompt and no fasting link.
+- **L16d, the fasting plan** (2026-12-09, branch `claude/grayson-daily-checks-d`, PROTECTED, Gavin merges): L16a to L16c merged (#819, #821, #822). START FAST / END FAST from the Daily checks row; each kind of day (work night, recovery, day off, flip day) has its own opening and length; templates 14:10, 16:8, 18:6 and Night shift; windows that overlap his recorded sleep are refused with a time that fits; an optional lift-day rule; MOVE TODAY with SAVE AS MY PLAN (one new event, `EATING_WINDOW_DAY_ADJUSTED`); what breaks a fast (Practical, Strict, Custom); PAUSE and RESUME for the window and the checks, kept out of the review and the alerts; a rough week offers to pause; past-day fast times with FIX and UNDO. No Dexie version. Build notes in the brief.
+- **L16e, protect protein and the heads-up** (2026-12-09, branch `claude/grayson-daily-checks-e`, PROTECTED, Gavin merges): L16d merged (#824) with the import-cycle fix (#825). The eating window alert comes 30 minutes before the opening by default (0 to 120, his to set in KEY-MOMENT ALERTS) and says the protein to go; its tap opens FUEL's meals that fit. In the hour before opening (three hours while the strength guardrail offers a slower pace) TODAY's card says the protein to go and lists the meals that fit. When protein left is more than his usual for the hours of window, the card says so plainly with WIDEN TODAY +1 H / +2 H (today only, UNDO) and PROTEIN FIRST. Also the two L16d review follow-ups (FUEL's pause buttons with a later pause; the review's MOVE keeping pauses). No Dexie version, no Engine change, no new event. Build notes in the brief.
+- **Next action:** independent review and green CI on L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826), then Gavin's merge. L16f (lock screen timer, Health Bridge) follows on his go.
+- **Remaining risks:** the saved-link forwarding paths must stay working as screens move in Design 1. D1b: the welcome is timed off the boot sequence's end; a launch path added later that should not get the welcome needs adding to App's skip list.
 
-# Earlier state — after #699 (2026-11-24)
+## Earlier checkpoint · after #699 (2026-11-24)
 
 - **Master** includes, among much else:
   - Delta's learning lifecycle and weekly "What I think I'm learning" (C6.1 + C6.2, #639);
@@ -43,6 +49,47 @@
     regression test now holds that read open.
   - SleepMetric (#635 CI, fixed in #637): the test now waits for `todaySettled()` before tapping (#624 rule). The exact focus thief
     is unconfirmed; the failure did not reproduce locally.
+  - TRAIN finish and workout timer (2026-12-03, Pages run 47032569455, branch `claude/train-timer-flake-fix`, ROUTINE,
+    Gavin approved the app change): TRAIN-OPERATOR-001's finish test caught a real race. A DONE tapped before the
+    post-finish read settled brought the finished workout back and dropped focus; TRAIN now drops the saved session
+    with the end card, and a test holds that read open. Tonight001's TODAY tap raced the Workout BEYOND opens at launch
+    for a workout in use; the test now waits for it and EXITs.
+- **L9b, GRAYSON-OLD-RECORDS-001 part b** (2026-12-03, branch `claude/grayson-old-records-001b`, PROTECTED, Gavin
+  merges): REMOVE WORKOUT (hold) and EDIT WORKOUT (start, end, lived day) on a finished workout's History record, each
+  with an 8-second UNDO and PUT IT BACK after. Append-only: three events, one projection
+  (`domain/workout/sessionFixes.ts`), one gateway (`application/effectiveSessions.ts`) that every workout reader uses;
+  the Day Ledger applies the same projection. Built ahead of L11 at Gavin's word (L9b needs only L9a). Open for
+  Gavin: KEEP B NEXT pins his place with a programme revision, so after UNDO B stays next (as a routine edit's UNDO
+  does); a programme that isn't an A, B, C sequence has nothing to keep. Merged as #796.
+- **L9c, GRAYSON-OLD-RECORDS-001 part c** (2026-12-03, branch `claude/grayson-old-records-001c`, PROTECTED, Gavin
+  merges): LOG A PAST WORKOUT in History (a routine prefilled with last time's numbers, or EMPTY; a lived day from the
+  last 30; start and end; sets), and ADD EXERCISE on a finished workout's record. A past workout writes the same events
+  a live one does, at their past times, plus WORKOUT_BACKLOGGED ("logged later"); overlaps and future times are
+  refused. UNDO after logging is L9b's REMOVE WORKOUT (it lands in Removed workouts with PUT IT BACK). A past A, B or
+  C moves his next unless he keeps it (KEEP A NEXT, the default; same pin as L9b). Open for Gavin: the 30-day window,
+  sets spread evenly through the workout's times. Merged as #798.
+- **L9d, GRAYSON-REMOVED-COUNTS-001** (2026-12-03, branch `claude/grayson-removed-counts-001`, PROTECTED, Gavin
+  merges): TODAY's two checks (`hasActivePlannedWork`, `getRecommendationHandoff`) read a day's workout starts and
+  ends through L9b's projection (`workoutEventsAsCounted` in `domain/workout/sessionFixes.ts`, read by
+  `getWorkoutEventsAsCounted`). A removed workout no longer resolves planned work or counts as following an accepted
+  recommendation, so OPEN WORKOUT ON TRAIN comes back; a moved one counts on its new day; UNDO restores it. No Engine
+  or UI change. Minimum Day left as it is (Gavin: "Keep it to TODAY"). Next: nothing until Gavin says so (L15 is next).
+- **L15a, GRAYSON-SHOT-LOG-001 part a** (2026-12-03, branch `claude/grayson-shot-log-001a`, PROTECTED, Gavin merges):
+  the shot log. MORE → Shot log (off by default; [defaults](../decisions/GRAYSON-SHOT-LOG.md)); DATA's SHOT LOG section
+  (last-shot line, ratings with the 8+ line, food noise, the days-since-shot table, the last 8 shots to fix or remove)
+  and SHOT in DATA's actions and the LOG sheet; the `SHOT_DAY` alert (after `SHIFT_DONE`, cap still 3); a Shots CSV.
+  Seven unscoped events (`domain/body/shotLog.ts`, `persistence/shotLogValidation.ts`), every write with UNDO, no Dexie
+  version; shot events kept out of Delta's search. Merged as #800.
+- **L15b, GRAYSON-SHOT-LOG-001 part b** (2026-12-04, branch `claude/grayson-shot-log-001b`, PROTECTED, Gavin merges):
+  - BODY's weight chart: a tick at each dose change, and the dose line with the trend's pace since the change.
+  - SHOT LOG's MOVE THIS WEEK'S SHOT: his shift beside each day, both gaps checked, MOVE IT / ALSO FROM NOW ON, UNDO.
+  - DOCTOR PAGE: editable, kept on the phone until START FRESH, SHARE and PRINT.
+  - The weekly check-in's SHOTS section.
+  - Delta's SHOT LOG fact (setup YES plus the personal opt-in), plus a PERSONA rule.
+  - The five #800 review nits.
+  - Code: `application/shotLogInsights.ts` and `persistence/doctorPagePreference.ts`; no Dexie version. The plan's
+    `nextShotTime`, `nextShotAfter` and `SHOT_PLAN_SET.via` are optional fields.
+  - Next: nothing after L15b until Gavin says so.
 - **Field check pending:** logger (WHEN, catch-up), eating window, water target, SHORT, PROGRESS, Delta and the train
   window on real shifts.
 
