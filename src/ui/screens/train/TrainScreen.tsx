@@ -81,6 +81,11 @@ import type { ProgressionSuggestion } from "../../../engine/progression";
 import { useRedCapacityOverrideGate } from "../../hooks/useRedCapacityOverrideGate";
 import { useDayRolloverRefresh } from "../../hooks/useDayRolloverRefresh";
 import { getLighterLift } from "../../../application/lighterNightQueries";
+import { getRoughWeekPlan, type RoughWeekPlan } from "../../../application/roughWeekPlan";
+import { onRoughWeekDraft, roughAreaOf, takeRoughWeekDraft, type RoughWeekDraft } from "../../../application/roughWeekQueries";
+import { leaveOutSoreArea, type RoughWeekUndo } from "../../../application/roughWeekCommands";
+import type { RoughWeek as RoughWeekRecord } from "../../../domain/workout/roughWeek";
+import { RoughWeekLine, RoughWeekSaved, RoughWeekSheet } from "./RoughWeek";
 import { getActiveDay, getLatestCheckIn, getLatestRecommendation, getPlannedWorkDeclaration } from "../../../application/queries";
 import { traceShortSleepStreak } from "../../../engine/evaluate";
 import { ensureActiveDay, performDueDayRollover, setPlannedWork, submitCheckIn } from "../../../application/commands";
@@ -435,6 +440,11 @@ export function TrainScreen({
   const [libraryOpen, setLibraryOpen] = useState(false);
   // GRAYSON-BLOCK-CYCLE-001: the block in force (its line, and whether today is a light week).
   const [blockView, setBlockView] = useState<BlockView | null>(null);
+  // GRAYSON-COMEBACK-001 Part B (L12): the rough week TRAIN plans around, the sheet, and the sheet's UNDO.
+  const [roughPlan, setRoughPlan] = useState<RoughWeekPlan | null>(null);
+  const [roughOpen, setRoughOpen] = useState<{ existing?: RoughWeekRecord | null; draft?: RoughWeekDraft | null } | null>(null);
+  const [roughSaved, setRoughSaved] = useState<{ text: string; undo: RoughWeekUndo } | null>(null);
+  const [roughLeaveOut, setRoughLeaveOut] = useState<ReadonlySet<string>>(new Set());
   const [changeSheet, setChangeSheet] = useState<{ kind: "SWAP"; exerciseId: string } | { kind: "ADD" } | null>(null);
   // GRAYSON-SWAP-SCOPE-001: "Saved to Workout A. UNDO" under the exercise a FROM NOW ON swap put in.
   const [swapReceipt, setSwapReceipt] = useState<(SwapReceipt & { sessionId: string }) | null>(null);
@@ -482,9 +492,27 @@ export function TrainScreen({
 
   useEffect(() => {
     if (active) void refresh(hasReadRef.current);
+    // L12: Delta's ROUGH WEEK card opens the sheet filled in; nothing saves until SAVE.
+    // While TRAIN is the open tab, a card confirmed now opens the sheet at once (it doesn't wait for the next visit).
+    if (!active) return;
+    const openDraft = () => { const draft = takeRoughWeekDraft(); if (draft) { setRoughSaved(null); setRoughOpen({ draft }); } };
+    openDraft();
+    return onRoughWeekDraft(openDraft);
   }, [active]);
   // DROP 0: re-read after a 16:30 rollover (never during a workout — rollover waits for it to end).
   useDayRolloverRefresh(refresh);
+
+  const leaveOutKey = roughPlan?.leaveOut.join(",") ?? "";
+  const plannedKey = exercisesFor(chosenTemplate, chosenVariant === "RECOVERY" ? "STANDARD" : chosenVariant, customTemplates, builtInRoutines).map((e) => e.exerciseId).join(",");
+  useEffect(() => {
+    if (!leaveOutKey || !plannedKey) { setRoughLeaveOut(new Set()); return; }
+    let cancelled = false;
+    const areas = leaveOutKey.split(",");
+    void Promise.all(plannedKey.split(",").map(async (id) => [id, await roughAreaOf(id)] as const))
+      .then((rows) => { if (!cancelled) setRoughLeaveOut(new Set(rows.filter(([, group]) => group && areas.includes(group)).map(([id]) => id))); })
+      .catch(() => { if (!cancelled) setRoughLeaveOut(new Set()); });
+    return () => { cancelled = true; };
+  }, [leaveOutKey, plannedKey]);
 
   const sessionId = session?.id;
   useEffect(() => {
@@ -591,9 +619,13 @@ export function TrainScreen({
       : programmeView.sequence?.status === "READY" && programmeView.sequence.nextMember
         ? programmeView.sequence.nextMember.templateId
         : await suggestTemplateForNextWorkout();
-    setSuggestedTemplate(nextTemplate);
+    // L12: a rough week's HOME form, or REPEAT LAST WEEK's routine, when one applies today.
+    const rough = await getRoughWeekPlan(nextTemplate).catch(() => null);
+    setRoughPlan(rough);
+    const plannedTemplate = rough?.templateId ?? nextTemplate;
+    setSuggestedTemplate(plannedTemplate);
     if (!preserveChoice) templateChosenRef.current = false;
-    if (!templateChosenRef.current) setChosenTemplate(nextTemplate);
+    if (!templateChosenRef.current) setChosenTemplate(plannedTemplate);
     setLastAdvancingTemplate(await getLastAdvancingTemplate());
 
     setShowStopConfirm(false);
@@ -613,7 +645,7 @@ export function TrainScreen({
     if (!variantChosenRef.current) setChosenVariant(
       !active && destination === "RECOVERY"
         ? "RECOVERY"
-        : lighterShort ? "REDUCED"
+        : lighterShort || rough?.variant === "REDUCED" ? "REDUCED"
         : suggestion.variant === "RESET"
           ? "STANDARD"
           : suggestion.variant,
@@ -732,6 +764,14 @@ export function TrainScreen({
         { overrideConfirmed: true, receipt, ...(programmeContext ? { programmeContext } : {}) },
       );
       if (receipt.changed) acknowledge("MEDIUM");
+      // L12 AROUND IT: the sore area's exercises are left out of a workout started on a covered day (each one a plain
+      // "Removed from today's workout" he can add back); the rest stays at full weight.
+      // Only on a new session: a repeated or stale START returns the existing one, and what he added back stays.
+      // If leaving out fails, the workout still opens and the failure is said after.
+      let leaveOutError: unknown = null;
+      if (receipt.changed && roughPlan?.leaveOut.length && variant !== "RECOVERY" && template) {
+        await leaveOutSoreArea(started.id, roughPlan.leaveOut).catch((e: unknown) => { leaveOutError = e; });
+      }
       // GRAYSON-TRAIN-LAYOUT-001: a started (or resumed) workout opens full screen.
       setLiveOpen(true); setLiveSheet(null);
       setRoutinesOpen(null);
@@ -745,6 +785,7 @@ export function TrainScreen({
       setCompletionSummary(null);
       setProposal(null); setPainFor(null); setGuidanceNotes([]);
       await loadExerciseAdvisory(started);
+      if (leaveOutError) reportOperationFailure(leaveOutError);
     } catch (error) {
       reportOperationFailure(error);
     } finally {
@@ -777,7 +818,9 @@ export function TrainScreen({
     if (view.sequence && view.sequence.status !== "READY") return;
     // GRAYSON-WEEK-PLAN-001: the week plan's routine for today first (an empty workout is "").
     const weekPlanned = view.revision.programme?.mode === "WEEK_PLAN" ? view.planned.templateId : null;
-    const template = weekPlanned ?? (view.sequence?.nextMember ? view.sequence.nextMember.templateId : await suggestTemplateForNextWorkout());
+    const baseTemplate = weekPlanned ?? (view.sequence?.nextMember ? view.sequence.nextMember.templateId : await suggestTemplateForNextWorkout());
+    // L12: TODAY's row names the rough week's HOME form or REPEAT LAST WEEK's routine, so its START starts that one.
+    const template = (await getRoughWeekPlan(baseTemplate).catch(() => null))?.templateId ?? baseTemplate;
     const variant = kind === "START_PLANNED" ? "STANDARD" : "REDUCED";
     templateChosenRef.current = true; variantChosenRef.current = true;
     setChosenTemplate(template); setChosenVariant(variant);
@@ -1270,7 +1313,10 @@ export function TrainScreen({
     builtInRoutines,
   );
   // GRAYSON-BLOCK-CYCLE-001: a light week shows (and starts) fewer sets of the same exercises.
-  const suggestedExercises = blockView?.lightToday ? applyLightWeek(plannedExercises, blockView.settings) : plannedExercises;
+  const lightExercises = blockView?.lightToday ? applyLightWeek(plannedExercises, blockView.settings) : plannedExercises;
+  // L12 AROUND IT: the preview leaves out what the start will (never every exercise).
+  const aroundExercises = lightExercises.filter((exercise) => !roughLeaveOut.has(exercise.exerciseId));
+  const suggestedExercises = aroundExercises.length ? aroundExercises : lightExercises;
   const suggestedSummary = describeTemplateSummary(suggestedExercises);
   const estimatedMinutes = estimateWorkoutMinutes(suggestedExercises, restSecondsFor);
 
@@ -1761,7 +1807,12 @@ export function TrainScreen({
       {/* GRAYSON-TRAIN-LAYOUT-001: before a workout, one decision and one red. A · B · C (the next one selected; a tap
           picks another, no CHANGE step), the block line, the routine and its count (a tap unfolds the list in place;
           looking never starts a session, REAL-DATA-001), START, then "Or start:" and the check-in line. */}
-      {!session && !completionSummary && !trainPanelOpen && trainView === "WORKOUT" && (
+      {!session && !completionSummary && !trainPanelOpen && trainView === "WORKOUT" && roughOpen && (
+        <RoughWeekSheet existing={roughOpen.existing ?? null} draft={roughOpen.draft ?? null} blockRunning={!!blockView?.block && !blockView.block.endedOn && blockView.line !== "Block finished"}
+          onCancel={() => setRoughOpen(null)}
+          onSaved={(undo, text) => { setRoughOpen(null); setRoughSaved({ text, undo }); void refresh(false); }} />
+      )}
+      {!session && !completionSummary && !trainPanelOpen && trainView === "WORKOUT" && !roughOpen && (
         <CommandSurface>
           {chosenVariant !== "RECOVERY" && (
             <div className="train-pick" role="group" aria-label="Routine">
@@ -1776,6 +1827,13 @@ export function TrainScreen({
           )}
           {weekPlanToday === "REST" && <p className="meta">Your week says Rest today. START still works if you want to train.</p>}
           {blockView?.line && blockView.week !== null && <p className="meta train-block-line">{blockView.line}</p>}
+          {/* L12: one plain line while a rough week runs (or before it starts), with CHANGE and END IT NOW. */}
+          {roughSaved && <RoughWeekSaved saved={roughSaved} busy={busy} onUndone={() => { setRoughSaved(null); void refresh(false); }} />}
+          <RoughWeekLine today={roughPlan?.today ?? null} busy={busy}
+            onChange={() => { setRoughSaved(null); setRoughOpen({ existing: roughPlan?.today?.roughWeek ?? null }); }}
+            onChanged={(saved) => { setRoughSaved(saved); void refresh(false); }} />
+          {roughPlan?.rest && <p className="meta">Nothing planned today. START still works if you want to train.</p>}
+          {roughPlan?.noHomeForm && <p className="meta">No home form for this routine yet. Build one in Home workouts, or start the gym form.</p>}
           {blockView?.lightToday && chosenVariant !== "RECOVERY" && <p className="train-light-week">
             <span>Light week: same weights, fewer sets.</span>{" "}
             <button type="button" className="btn-secondary routine-inline" disabled={busy}
@@ -1852,6 +1910,7 @@ export function TrainScreen({
             {!session && <>
               <button type="button" className="btn-secondary" onClick={() => setTrainPanel("HOME")}>Home workouts</button>
               <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setWeekOpen(true); }}>This week</button>
+              <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setRoughSaved(null); setRoughOpen({ existing: roughPlan?.today?.roughWeek ?? null }); }}>Rough week</button>
               <button type="button" className="btn-secondary" onClick={() => setTrainPanel("STRETCH")}>Stretch routines</button>
               {runInfo && <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); runningControl.current?.openPlan(); }}>Running plan</button>}
             </>}
@@ -1863,6 +1922,8 @@ export function TrainScreen({
                 ...(!session ? [
                   { label: "This week", detail: weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
                   { label: "Variant and why", detail: chosenVariant, onOpen: () => setTrainPanel("VARIANT") },
+                  // L12: plan a rough week (or change the one he has).
+                  { label: "Rough week", detail: roughPlan?.today ? (roughPlan.today.plan ? "On now" : "Planned") : null, onOpen: () => { rememberListRow(); setRoughSaved(null); setRoughOpen({ existing: roughPlan?.today?.roughWeek ?? null }); } },
                   ...(!workoutFinishedToday ? [{ label: "Planned work", detail: plannedWorkDeclaration === undefined ? null : plannedWorkDeclaration ? "Yes" : "No", onOpen: () => setTrainPanel("PLANNED") }] : []),
                   { label: "Draft my 3-day plan", onOpen: () => { rememberListRow(); setPlanDraftOpen(true); } },
                   ...(chosenVariant !== "RECOVERY" ? [{ label: "Walk through the first exercise", onOpen: () => { rememberListRow(); void openCalibrationPreview(); } }] : []),

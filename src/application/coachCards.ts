@@ -24,6 +24,7 @@ const shortDate = (iso: string | Date) => new Date(iso).toLocaleDateString("en-U
 export const TRAIN_RULE: Record<string, string> = {
   REDUCE: "Progression (locked): every required set came in under the rep range, so the next increment down.",
   RE_ENTRY: `Re-entry: ${RE_ENTRY_DAYS} or more days since this lift, so about ${pct(RE_ENTRY_FRACTION)} of the last load.`,
+  EASE_BACK: `Ease back: you chose EASE BACK for your rough week, so about ${pct(RE_ENTRY_FRACTION)} of the last load on the first session back.`,
   DELOAD: `Deload: ${STALL_SESSIONS} sessions in a row without a record, so about ${pct(DELOAD_FRACTION)} of the stalled load, once.`,
 };
 const key = (kind: string, evidence: unknown) => JSON.stringify([kind, evidence]);
@@ -47,7 +48,8 @@ export async function getCoachCards(now = new Date(), suggestedVariant: "STANDAR
         .sort((a, b) => a.recordedAt.localeCompare(b.recordedAt) || a.id.localeCompare(b.id));
       const last = sets.slice(-3).reverse();
       cards.push({ id: `TRAIN:${template}:${variant}:${ex.exerciseId}`, key: key("TRAIN", [template, variant, ex.exerciseId, advice, sets.slice(-16).map((s) => [s.id, s.weight, s.reps])]), title: ex.name, evidence: advice.reason, destination: "TRAIN",
-        why: { rule: TRAIN_RULE[advice.recommendation] ?? advice.reason, facts: [
+        // L12: EASE BACK after a rough week is its own reason, not a 14-day gap.
+        why: { rule: advice.reason.startsWith("Easing back after your rough week") ? TRAIN_RULE.EASE_BACK! : TRAIN_RULE[advice.recommendation] ?? advice.reason, facts: [
           { label: "Lift", value: `${ex.name} · ${variant === "REDUCED" ? "reduced" : "standard"} session` },
           ...(last.length ? [{ label: "Last sets", value: last.map((s) => `${s.weight} lb × ${s.reps} (${shortDate(s.recordedAt)})`).join(", ") }] : []),
         ] } });
