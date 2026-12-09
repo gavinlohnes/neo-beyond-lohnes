@@ -1115,6 +1115,11 @@ export interface KeyMomentAlertSettings {
   off: KeyMomentKind[];
   quietFrom: string | null;
   quietTo: string | null;
+  /**
+   * GRAYSON-DAILY-CHECKS-001 L16e: how many minutes before the eating window opens its alert comes (0 to 120). Absent
+   * reads as WINDOW_LEAD_DEFAULT (30); 0 is the alert at the opening itself, as before L16e.
+   */
+  windowLeadMinutes?: number;
 }
 
 /**

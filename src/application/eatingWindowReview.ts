@@ -346,9 +346,12 @@ export async function getWindowReviewView(now: Date = new Date()): Promise<Windo
   return { settings, actual: summarizeActual(recent, settings), offer: planOffer(recent, settings, pref, now), review, pref };
 }
 
-/** MOVE: his own change to the plan's opening for that kind (`setAt` updated by the save). */
+/**
+ * MOVE: his own change to the plan's opening for that kind (`setAt` updated by the save). L16e (L16d review): the
+ * pauses aren't sent, so a pause set since this screen loaded is kept as it's stored.
+ */
 export async function moveWindowPlan(settings: EatingWindowSettings, offer: PlanOffer): Promise<EatingWindowSettings> {
-  const { setAt: _setAt, ...rest } = applyOffer(settings, offer);
+  const { setAt: _setAt, pauses: _pauses, ...rest } = applyOffer(settings, offer);
   return saveEatingWindowSettings(rest);
 }
 

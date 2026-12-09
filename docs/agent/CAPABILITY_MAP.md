@@ -623,6 +623,11 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   from `application/eatingWindow.planForDay` and `getEatingWindowView().plan` (MOVE TODAY, lift day, plan); read the
   closing time there, not from `opensAt`. Recorded sleep by kind is `eatingPlanQueries.getSleepBlocks`. Paused days
   are `isPausedOn(settings.pauses, date)`; leave them out of any review or alert (`withoutPausedDays`).
+- L16e (GRAYSON-DAILY-CHECKS-001): the eating window alert's lead time is `windowLeadOf(keyMomentAlerts)` (default
+  30). His usual protein per window hour and the floor rule are `application/proteinFloor.ts`
+  (`usualProteinRate`, `getProteinFloor`); whether L6a's slower-pace offer is active now is
+  `proteinFloor.strengthGuardrailActive`. A one-day longer window is `eatingWindow.widenToday` / `widenChange`.
+  FITS-NOW sorted by protein alone is `getFitsNow(now, { proteinFirst: true })`.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

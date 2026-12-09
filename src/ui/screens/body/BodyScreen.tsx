@@ -2415,6 +2415,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
         )}
 
         {mealFocused && savedMeals.length > 0 && <h2 className="section-label">Log a saved meal</h2>}
+        {/* L16e: the eating window alert's tap (?go=meal) lands here with the meals that fit, best for protein first. */}
+        {mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void handleLogMeal(mealId)} />}
         {savedMeals.length === 0 ? (
           <p className="card-body" style={{ marginBottom: 12 }}>{SAVED_MEALS_EMPTY}</p>
         ) : (
