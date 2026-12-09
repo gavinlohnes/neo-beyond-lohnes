@@ -49,6 +49,7 @@ import { RootErrorBoundary } from "../ui/components/RootErrorBoundary";
 import { CcIcon } from "../ui/cc/ccIcons";
 import { HeaderSearchContext, HeaderAlfredContext, EmblemContext, StealthToggleContext } from "../ui/components/OperatorHeader";
 import { ASK_ALFRED_EVENT, DO_IN_BEYOND_EVENT, FIND_FOOD_EVENT, AlfredSheet } from "../ui/components/AlfredSheet";
+import { EDIT_MEAL_EVENT, type EditMealDraft } from "../ui/components/MealCardExtras";
 import { AlfredBrief } from "../ui/components/AlfredBrief";
 import { AlfredWeek } from "../ui/components/AlfredWeek";
 import { StealthOverlay } from "../ui/components/StealthOverlay";
@@ -296,7 +297,7 @@ function AppWorkspaces() {
   const closingRecordSheet = useRef(false);
   const recordOrigin = useRef<HTMLElement | null>(null);
   const correctionKey = useRef(0);
-  const [recordMealRequest, setRecordMealRequest] = useState<{ id?: string; query?: string; page?: "scan" | "mealTools"; key: number } | null>(null);
+  const [recordMealRequest, setRecordMealRequest] = useState<{ id?: string; query?: string; form?: EditMealDraft; page?: "scan" | "mealTools"; key: number } | null>(null);
   const [recordCorrection, setRecordCorrection] = useState<RecordCorrectionRequest | null>(null);
   const [pastMealDayId, setPastMealDayId] = useState<string>();
   const [recordSheet, setRecordSheet] = useState<RecordSheetTarget | null>(shortcut === "workout" ? null : shortcut);
@@ -813,8 +814,17 @@ function AppWorkspaces() {
       setRecordMealRequest({ query, key: ++correctionKey.current });
       openRecordSheet("meal");
     };
+    // GRAYSON-MEAL-LOOKUP-001 default 4: a meal card's EDIT opens NEW MEAL prefilled from the card.
+    const editCard = (e: Event) => {
+      const form = (e as CustomEvent<EditMealDraft>).detail;
+      if (!form) return;
+      setAlfredOpen(false);
+      setRecordMealRequest({ form, key: ++correctionKey.current });
+      openRecordSheet("meal");
+    };
     window.addEventListener(FIND_FOOD_EVENT, find);
-    return () => window.removeEventListener(FIND_FOOD_EVENT, find);
+    window.addEventListener(EDIT_MEAL_EVENT, editCard);
+    return () => { window.removeEventListener(FIND_FOOD_EVENT, find); window.removeEventListener(EDIT_MEAL_EVENT, editCard); };
   });
   function openCapture() { openRecordSheet("note"); }
 

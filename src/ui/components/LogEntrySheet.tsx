@@ -3,6 +3,7 @@ import { checkLogTime } from "../../application/logTimes";
 import { HoldButton } from "./HoldButton";
 import { useEffect, useRef, useState } from "react";
 import { correctLogEntry, getDayLogEntry, moveLogEntry, removeLogEntry, type DayLogEntry } from "../../application/logEntries";
+import { entrySourceLabel } from "../../application/mealSourceCopy";
 import { LogSheet } from "./LogSheet";
 import { LogTimeEditor } from "./LogTimeEditor";
 import { describeError } from "../errorMessage";
@@ -34,8 +35,10 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
   pastDay?: boolean; holdRemove?: boolean; onBusyChange?: ((busy: boolean) => void) | undefined; returnFocusTo?: () => HTMLElement | null;
 }) {
   const [entry, setEntry] = useState<DayLogEntry | null | "MISSING" | "ERROR">(null);
-  const [mode, setMode] = useState<"VIEW" | "AMOUNT" | "REMOVED">("VIEW");
-  const [undo, setUndo] = useUndoWindow<{ kind: "REMOVED" } | { kind: "FIXED"; before: Record<string, number>; afterHead?: string | undefined } | { kind: "TIME"; before: string; after: string }>(FIX_UNDO_MS);
+  const [mode, setMode] = useState<"VIEW" | "AMOUNT" | "NAME" | "REMOVED">("VIEW");
+  const [undo, setUndo] = useUndoWindow<{ kind: "REMOVED" } | { kind: "FIXED"; before: Record<string, number>; afterHead?: string | undefined } | { kind: "TIME"; before: string; after: string } | { kind: "RENAMED"; before: string; afterHead?: string | undefined }>(FIX_UNDO_MS);
+  // GRAYSON-MEAL-LOOKUP-001 default 12: a logged meal's name can be changed after the fact.
+  const [name, setName] = useState("");
   const [values, setValues] = useState<Partial<Record<Field, string>>>({});
   const [busy, setBusyState] = useState(false);
   function setBusy(next: boolean) {
@@ -81,6 +84,26 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
       await changed("Amount corrected. The original stays in HISTORY.");
     }
     catch (err) { setError(describeError(err, "The amount was not changed.")); }
+    finally { setBusy(false); }
+  };
+  const startName = () => { if (!e) return; setName(e.name); setError(null); setSaved(null); setMode("NAME"); };
+  const saveName = async () => {
+    if (!e || busy || timeBusy) return;
+    const next = name.trim();
+    if (!next) { setError("Give the meal a name."); return; }
+    if (next === e.name) { setMode("VIEW"); return; }
+    const acknowledge = captureCommitFeedback();
+    setBusy(true); setError(null);
+    try {
+      // Like an amount fix (L9a): on a past day, re-read first and refuse a meal changed since the sheet opened.
+      const current = pastDay ? await getDayLogEntry(e.beyondDayId, e.rootEventId) : e;
+      if (!current || current.headEventId !== e.headEventId) throw new Error("This meal changed. Reopen the entry to see the latest.");
+      await correctLogEntry(current, { name: next }); acknowledge("LIGHT"); setMode("VIEW");
+      const afterHead = pastDay ? (await getDayLogEntry(e.beyondDayId, e.rootEventId))?.headEventId : undefined;
+      setUndo({ kind: "RENAMED", before: e.name, afterHead });
+      await changed("Renamed. The saved meal keeps its own name; the original stays in HISTORY.");
+    }
+    catch (err) { setError(describeError(err, "The name was not changed.")); }
     finally { setBusy(false); }
   };
   const remove = async () => {
@@ -130,19 +153,22 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
         if (undo.kind === "TIME") {
           if (Date.parse(current.at) !== Date.parse(undo.after)) throw new Error("This time has changed again.");
           await moveLogEntry(current, undo.before);
+        } else if (undo.kind === "RENAMED") {
+          if (pastDay && current.headEventId !== undo.afterHead) throw new Error("This name changed again.");
+          await correctLogEntry(current, { name: undo.before });
         } else {
           if (pastDay && current.headEventId !== undo.afterHead) throw new Error("This amount changed again.");
           await correctLogEntry(current, undo.before);
         }
         setUndo(null); acknowledge("LIGHT");
-        await changed(undo.kind === "TIME" ? "Back to the time before the fix." : "Back to the amount before the fix. HISTORY shows both.");
+        await changed(undo.kind === "TIME" ? "Back to the time before the fix." : undo.kind === "RENAMED" ? "Back to its earlier name. HISTORY shows both." : "Back to the amount before the fix. HISTORY shows both.");
       }
     } catch (err) { setError(describeError(err, "Nothing was undone.")); }
     finally { setBusy(false); }
   };
   useEffect(() => { if (mode === "REMOVED" && !busy) undoRef.current?.focus(); }, [mode, busy]);
   const undoButton = undo ? <button ref={undoRef} type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={() => void undoLast()}
-    aria-label={undo.kind === "REMOVED" ? "Undo the removal" : undo.kind === "TIME" ? "Undo the time change" : "Undo the amount fix"}>UNDO</button> : null;
+    aria-label={undo.kind === "REMOVED" ? "Undo the removal" : undo.kind === "TIME" ? "Undo the time change" : undo.kind === "RENAMED" ? "Undo the rename" : "Undo the amount fix"}>UNDO</button> : null;
 
   return <LogSheet open={target !== null} title={e ? e.name.toUpperCase() : "ENTRY"} onClose={onClose} {...(pastDay || onBusyChange ? { canClose: () => !busy && !timeBusy } : {})} {...(returnFocusTo ? { returnFocusTo } : {})}>
     {target === null ? null : entry === null ? <p role="status" className="meta">Reading…</p>
@@ -154,13 +180,20 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
       : <div className="log-entry" data-log-entry={entry.kind}>
         {pastDay && <p className="meta">{new Date(entry.dayStartedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · Recorded day</p>}
         <p className="log-entry__amount">{describeAmount(entry)}</p>
+        {entry.kind === "MEAL" && entrySourceLabel(entry.source) && <p className="meta" data-meal-source>{entrySourceLabel(entry.source)}</p>}
         <p className="meta">Logged at {timeUnavailable ? new Date(entry.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : <LogTimeEditor dayId={entry.beyondDayId} dayStartedAt={entry.dayStartedAt} rootEventId={entry.rootEventId} at={entry.at} label={entry.name}
           {...(pastDay ? { retime: retimePast, dayCreatedAt: target.dayCreatedAt, primarySave: true } : {})}
-          disabled={(pastDay || !!onBusyChange) && (busy || mode === "AMOUNT")}
+          disabled={(pastDay || !!onBusyChange) && (busy || mode === "AMOUNT" || mode === "NAME")}
           onBusyChange={onBusyChange ? (next) => { onBusyChange(next); setTimeBusy(next); } : undefined}
           onSaved={() => !pastDay ? changed("Time changed. The original stays in HISTORY.") : undefined} />}
           {timeUnavailable && <span> · This time is outside its recorded day, so it can't be changed with Undo.</span>}</p>
-        {mode === "AMOUNT" ? <div className="log-entry__amounts" role="group" aria-label="Correct the amount">
+        {mode === "NAME" ? <div className="log-entry__amounts" role="group" aria-label="Rename the meal">
+          <label className="meta">Meal name<input className="input" aria-label="Meal name" value={name} maxLength={80} disabled={busy} onChange={(ev) => setName(ev.target.value)} /></label>
+          <div className="log-entry__actions">
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => void saveName()}>SAVE NAME</button>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setMode("VIEW"); setError(null); }}>CANCEL</button>
+          </div>
+        </div> : mode === "AMOUNT" ? <div className="log-entry__amounts" role="group" aria-label="Correct the amount">
           {FIELDS[entry.kind].map(([k, label]) => <label key={k} className="meta">{label}
             <input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label={label} value={values[k as Field] ?? ""} disabled={busy}
               onChange={(ev) => setValues((v) => ({ ...v, [k]: ev.target.value }))} /></label>)}
@@ -170,6 +203,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
           </div>
         </div> : <div className="log-entry__actions">
           <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startAmount}>EDIT AMOUNT</button>
+          {entry.kind === "MEAL" && <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startName}>RENAME</button>}
           {holdRemove ? <HoldButton className="btn-secondary" disabled={busy || timeBusy} hint="Hold to remove this entry."
             onConfirm={() => { setSaved(null); void remove(); }}>REMOVE</HoldButton>
             : <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setSaved(null); void remove(); }}>REMOVE</button>}

@@ -46,8 +46,8 @@ describe("NUTRIENTS-001", () => {
     // CSV keeps them, with an empty cell where a meal didn't record them.
     const meals = await getRecordsExport("meals");
     expect(meals.header).toContain("fiber_g");
-    expect(toCsv(meals.header, meals.rows).split("\r\n")[1]).toMatch(/,15.2,9,you$/);
-    expect(toCsv(meals.header, meals.rows).split("\r\n")[2]).toMatch(/,640,48,70,14,,,you$/);
+    expect(toCsv(meals.header, meals.rows).split("\r\n")[1]).toMatch(/,15.2,9,you,saved,,$/);
+    expect(toCsv(meals.header, meals.rows).split("\r\n")[2]).toMatch(/,640,48,70,14,,,you,,,$/);
     // Gavin, 2026-11-19 ("1A"): once corrected, the logged fiber and sodium no longer match, so they read as not recorded.
     const entry = (await getDayLogEntries(day.id)).find((e) => e.name === "Oats")!;
     await correctLogEntry(entry, { calories: 500 });

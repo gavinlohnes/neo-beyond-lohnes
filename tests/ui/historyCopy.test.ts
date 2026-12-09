@@ -154,3 +154,19 @@ describe("Drop 1.6a — History says it in words (field soak)", () => {
     expect(describeHistoryDayMeta("ENDED", "UNKNOWN", 0)).toBe("Ended · work not set · 0 events");
   });
 });
+
+describe("GRAYSON-MEAL-LOOKUP-001 in HISTORY", () => {
+  it("a meal says where its numbers came from when recorded; a correction says when it renamed it", () => {
+    expect(describeEvent(event("MEAL_LOGGED", { commandId: "x", savedMealId: null, name: "Egg", calories: 155, proteinG: 12.6, carbsG: 1, fatG: 10, source: "usda", sourceId: "171287" })))
+      .toBe("Meal logged: Egg (155 kcal, 12.6 g protein) · from USDA.");
+    expect(describeEvent(event("MEAL_LOGGED", { commandId: "x", savedMealId: null, name: "Rice", calories: 300, proteinG: 6, carbsG: 66, fatG: 1, source: "estimate" })))
+      .toBe("Meal logged: Rice (300 kcal, 6 g protein) · Delta's estimate.");
+    // An older log without a source reads as before.
+    expect(describeEvent(event("MEAL_LOGGED", { commandId: "x", savedMealId: null, name: "Soup", calories: 150, proteinG: 8, carbsG: 20, fatG: 4 })))
+      .toBe("Meal logged: Soup (150 kcal, 8 g protein).");
+    expect(describeEvent(event("MEAL_LOG_CORRECTED", { commandId: "x", originalEventId: "a", supersedesEventId: "a", calories: 150, proteinG: 8, carbsG: 20, fatG: 4, name: "Tomato soup" })))
+      .toBe("Meal renamed to “Tomato soup” · 150 kcal, 8 g protein.");
+    expect(describeEvent(event("MEAL_LOG_CORRECTED", { commandId: "x", originalEventId: "a", supersedesEventId: "a", calories: 140, proteinG: 8, carbsG: 20, fatG: 4 })))
+      .toBe("Meal corrected to 140 kcal, 8 g protein.");
+  });
+});

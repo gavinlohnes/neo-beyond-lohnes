@@ -40,7 +40,7 @@ export async function resolveFix(p: FixProposal, now = new Date()): Promise<FixP
   }
   if (p.action === "correct") {
     const values = cleanValues(entry.kind, p.values, snap);
-    if (!values) return `Nothing to change for ${entry.name}, or a value is out of range. For ${entry.kind === "MEAL" ? "a meal give calories, protein_g, carbs_g or fat_g (0 or more)" : entry.kind === "WATER" ? "water give oz above 0" : "protein give grams above 0"}; to take it out, propose remove.`;
+    if (!values) return `Nothing to change for ${entry.name}, or a value is out of range. For ${entry.kind === "MEAL" ? "a meal give calories, protein_g, carbs_g or fat_g (0 or more), or a new name" : entry.kind === "WATER" ? "water give oz above 0" : "protein give grams above 0"}; to take it out, propose remove.`;
     return { ...p, values, entry: snap };
   }
   return { ...p, entry: snap };
@@ -61,5 +61,6 @@ export async function confirmFix(p: FixProposal): Promise<void> {
     ...(v.calories !== undefined ? { calories: v.calories } : {}), ...(v.protein_g !== undefined ? { proteinG: v.protein_g } : {}),
     ...(v.carbs_g !== undefined ? { carbsG: v.carbs_g } : {}), ...(v.fat_g !== undefined ? { fatG: v.fat_g } : {}),
     ...(v.oz !== undefined ? { oz: v.oz } : {}), ...(v.grams !== undefined ? { grams: v.grams } : {}),
+    ...(v.name !== undefined ? { name: v.name } : {}),
   });
 }
