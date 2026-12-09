@@ -267,6 +267,13 @@ export type DomainEventType =
   | "CLEAN_DAY_LOGGED"
   /** GRAYSON-HABIT-EDIT-001 (L16a): a clean day removed (payload BodyLogVoidedPayload, loggedEventId); LOG_VOID_UNDONE puts it back. */
   | "CLEAN_DAY_VOIDED"
+  /**
+   * GRAYSON-DAILY-CHECKS-001 (L16c): a drink recorded on a lived day (payload DrinkLoggedPayload in domain/body/drinks.ts),
+   * and its removal (BodyLogVoidedPayload, loggedEventId); LOG_VOID_UNDONE puts it back. Never the inverse of a clean
+   * day: a day holds one or the other. A fix is a removal plus a new record.
+   */
+  | "DRINK_LOGGED"
+  | "DRINK_LOG_VOIDED"
   | "URGE_LOGGED"
   | "URGE_UNDONE"
   | "URGE_PLAN_RESPONDED"

@@ -12,7 +12,9 @@ import { writeAtomically } from "./atomicWrite";
 import { createHabit, setHabitAnswer, getHabitAnswer, type HabitInput } from "./habitCommands";
 import { getActiveHabits, getHabitCalendar } from "./habitQueries";
 import { getQuitHabit, getStandingCleanDayEvents } from "./quitQueries";
-import { logCleanDay, removeCleanDay, undoCleanDayRemove } from "./quitCommands";
+import { removeCleanDay, undoCleanDayRemove } from "./quitCommands";
+import { getStandingDrinks } from "./drinkQueries";
+import type { DrinkDetails } from "../domain/body/drinks";
 import { getEatingWindowSettings, getEatingWindowView, type EatingWindowState } from "./eatingWindow";
 import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 import { getCustomTemplates } from "./customTemplateQueries";
@@ -192,12 +194,15 @@ export async function confirmFromRecords(habitIds: readonly string[], dayId: str
   return out;
 }
 
-/** The quit row's X: "No alcohol" through the clean-day command (same idempotence). Returns the event id. */
-export function markNoAlcohol(dayId: string): Promise<string> {
-  return logCleanDay(dayId);
-}
 /** Tapping the lit X again: removes that clean day (with UNDO through undoCleanDayRemove). */
 export { removeCleanDay as clearNoAlcohol, undoCleanDayRemove as undoClearNoAlcohol };
+/** L16c: the quit row's X ("No alcohol") and check ("Had a drink"), a day holding one or the other, each with one UNDO. */
+export { markNoAlcohol, recordDrink, removeDrink, undoDrinkChange, type DrinkUndo } from "./drinkCommands";
+
+/** L16c: the withdrawal note was read. Shown once; nothing he thinks about it is stored. */
+export async function dismissDrinkNote(): Promise<void> {
+  await changeSettings((current) => ({ ...current, drinkNoteSeen: true }));
+}
 
 // ---------------------------------------------------------------- reading
 
@@ -212,6 +217,8 @@ export interface CheckDay {
   records: DayRecord[];
   /** Quit row only: the standing clean day on this date. */
   cleanEventId?: string;
+  /** Quit row only (L16c): the standing drink record on this date. */
+  drink?: { eventId: string; details: DrinkDetails };
 }
 export type CheckRow =
   | { key: CheckKey; kind: "HABIT"; habitId: string; name: string; note: string | null; schedule: HabitSchedule; days: CheckDay[] }
@@ -259,9 +266,9 @@ async function readRecords(dates: ReadonlySet<string>): Promise<Map<string, DayR
 }
 
 export async function getDailyChecks(now: Date = new Date()): Promise<DailyChecksView> {
-  const [settings, calendar, quit, cleanEvents, eatingSettings, allHabits] = await Promise.all([
+  const [settings, calendar, quit, cleanEvents, drinks, eatingSettings, allHabits] = await Promise.all([
     getDailyChecksSettings(), getHabitCalendar(now, CHECK_VIEW_DAYS), getQuitHabit(), getStandingCleanDayEvents(),
-    getEatingWindowSettings(), getActiveHabits(),
+    getStandingDrinks(), getEatingWindowSettings(), getActiveHabits(),
   ]);
   const first = calendar.habits[0]?.history;
   const dates = first
@@ -272,10 +279,15 @@ export async function getDailyChecks(now: Date = new Date()): Promise<DailyCheck
   const habitsById = new Map(calendar.habits.map((h) => [h.habit.id, h]));
 
   const cleanByDate = new Map<string, string>();
+  const drinkByDate = new Map<string, NonNullable<CheckDay["drink"]>>();
   if (quit) {
-    const days = await db.beyondDays.bulkGet([...new Set(cleanEvents.flatMap((e) => e.beyondDayId ? [e.beyondDayId] : []))]);
+    const days = await db.beyondDays.bulkGet([...new Set([...cleanEvents.flatMap((e) => e.beyondDayId ? [e.beyondDayId] : []), ...drinks.map((d) => d.dayId)])]);
     const dateOf = new Map(days.flatMap((d) => d ? [[d.id, formatLocalDate(livedDayStartOf(new Date(d.startedAt)))] as const] : []));
     for (const e of cleanEvents) { const date = e.beyondDayId ? dateOf.get(e.beyondDayId) : undefined; if (date && !cleanByDate.has(date)) cleanByDate.set(date, e.id); }
+    for (const d of drinks) {
+      const date = dateOf.get(d.dayId);
+      if (date && !drinkByDate.has(date)) drinkByDate.set(date, { eventId: d.eventId, details: { ...(d.payload.drinks !== undefined ? { drinks: d.payload.drinks } : {}), ...(d.payload.at ? { at: d.payload.at } : {}) } });
+    }
   }
   const eatingOn = !!eatingSettings?.enabled;
   const eatingState = settings?.checks.includes(EATING_CHECK) && eatingOn ? (await getEatingWindowView(now))?.state ?? null : null;
@@ -297,8 +309,11 @@ export async function getDailyChecks(now: Date = new Date()): Promise<DailyCheck
       rows.push({
         key, kind: "QUIT", name: quit.name, note: note ?? DEFAULT_NOTES.quit,
         days: dates.map((d) => {
-          const cleanEventId = cleanByDate.get(d.date);
-          return { ...d, answer: cleanEventId ? "NOT_DONE" : "UNRECORDED", applies: d.date >= since, records: [], ...(cleanEventId ? { cleanEventId } : {}) };
+          // L16c: the check is "Had a drink" (DONE), the X "No alcohol" (NOT_DONE). Neither recorded is Not recorded,
+          // never "no alcohol". An older build could leave both on one day: the drink is the honest one to show.
+          const drink = drinkByDate.get(d.date);
+          const cleanEventId = drink ? undefined : cleanByDate.get(d.date);
+          return { ...d, answer: drink ? "DONE" : cleanEventId ? "NOT_DONE" : "UNRECORDED", applies: d.date >= since, records: [], ...(cleanEventId ? { cleanEventId } : {}), ...(drink ? { drink } : {}) };
         }),
       });
     } else if (key === EATING_CHECK && eatingOn) {

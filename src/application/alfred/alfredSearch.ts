@@ -10,6 +10,7 @@ import { dayLine } from "./alfredContext";
 import { formatLocalDate } from "../../engine/scheduledContext";
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "../effectiveSessions";
 import { isShotLogEvent } from "../shotLogQueries";
+import { isDrinkEvent } from "../drinkQueries";
 
 /**
  * ALFRED-004 (#4 "When did I last…?", #5 "Did this work for me?"): Alfred's two read tools over the
@@ -38,6 +39,8 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
     if (e.type === "MEMORY_RECORDED" || e.type.startsWith("MISSION_")) continue;
     // GRAYSON-SHOT-LOG-001 L15a: medication records reach Delta only through L15b's two yeses, never through search.
     if (isShotLogEvent(e.type)) continue;
+    // GRAYSON-DAILY-CHECKS-001 (L16c): alcohol records are sensitive (design §9) and stay out of Delta's search.
+    if (isDrinkEvent(e.type)) continue;
     // ROUTINES-001: routine ticks are for the day they're on, not a record to tally.
     if (e.type === "ROUTINE_STEP_SET") continue;
     consider(e.occurredAt, `Historical ${e.type} (not current state)`, e.payload);

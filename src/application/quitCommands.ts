@@ -3,6 +3,7 @@ import { db } from "../persistence/db";
 import { quitHabitInputSchema, type QuitHabitInput } from "../persistence/quitHabitValidation";
 import { logEvent, newId } from "./commands";
 import { getQuitHabit, getStandingCleanDayEvents } from "./quitQueries";
+import { getStandingDrinks } from "./drinkQueries";
 import { undoLogVoid } from "./logVoidCommands";
 import { DAY_WRITE_TABLES, writeAtomically } from "./atomicWrite";
 import type {
@@ -50,6 +51,9 @@ export async function logCleanDay(beyondDayId: string, receipt?: WriteReceipt): 
   // A removed clean day (L16a) doesn't count: logging the day again is a new clean day.
   const existing = (await getStandingCleanDayEvents()).find((e) => e.beyondDayId === beyondDayId);
   if (existing) return existing.id;
+  // GRAYSON-DAILY-CHECKS-001 (L16c): a day holds a clean day or a drink, never both. Daily checks offers to swap one
+  // for the other with UNDO; everywhere else says where to change it.
+  if ((await getStandingDrinks()).some((d) => d.dayId === beyondDayId)) throw new Error("DRINK_RECORDED: that day has a drink recorded. Change it in YOU › Daily checks.");
   const commandId = newId();
   const payload: CleanDayLoggedPayload = { commandId, habitName: habit.name };
   const id = await logEvent(beyondDayId, "CLEAN_DAY_LOGGED", payload, "USER", commandId);

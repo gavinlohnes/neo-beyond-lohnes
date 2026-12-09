@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  addCheck, answerCheck, clearNoAlcohol, confirmFromRecords, getDailyChecks, hideCheck, keepCheck, markNoAlcohol, moveCheck,
-  setCheckNote, setRecordCheck, setUpDailyChecks, showCheck, takeOffCheck, undoAnswers, undoChecksChange, undoClearNoAlcohol,
-  undoTakeOff, type AnswerUndo, type CheckDay, type CheckRow, type ChecksUndo, type DailyChecksView,
+  addCheck, answerCheck, clearNoAlcohol, confirmFromRecords, dismissDrinkNote, getDailyChecks, hideCheck, keepCheck, markNoAlcohol,
+  moveCheck, recordDrink, removeDrink, setCheckNote, setRecordCheck, setUpDailyChecks, showCheck, takeOffCheck, undoAnswers,
+  undoChecksChange, undoClearNoAlcohol, undoDrinkChange, undoTakeOff, type AnswerUndo, type CheckDay, type CheckRow, type ChecksUndo,
+  type DailyChecksView, type DrinkUndo,
 } from "../../../application/dailyChecks";
+import { drinkLine, STANDARD_DRINK_LINE, timeInLivedDay, WITHDRAWAL_NOTE } from "../../../domain/body/drinks";
 import { updateHabit, undoHabitEdit, type HabitEditUndo } from "../../../application/habitCommands";
 import type { EatingWindowState } from "../../../application/eatingWindow";
 import {
@@ -24,7 +26,7 @@ type Undo =
   | { kind: "ANSWERS"; undos: AnswerUndo[] }
   | { kind: "LIST"; undo: ChecksUndo }
   | { kind: "CLEAR_CLEAN"; voidId: string }
-  | { kind: "CLEAN"; eventId: string }
+  | { kind: "DRINK"; undo: DrinkUndo }
   | { kind: "TAKE_OFF"; taken: Awaited<ReturnType<typeof takeOffCheck>> }
   | { kind: "EDIT"; undo: HabitEditUndo };
 
@@ -39,7 +41,8 @@ function eatingLine(state: EatingWindowState | null): string {
   return `Opens at ${clock(state.opensAt)}, closes at ${clock(state.closesAt)}.`;
 }
 const markOf = (row: CheckRow, d: CheckDay): DayMark => dayMark(d.answer, d.applies, d.records.length > 0);
-const markLabel = (row: CheckRow, m: DayMark) => row.kind === "QUIT" && m === "NO" ? "No alcohol" : DAY_MARK_LABEL[m];
+const markLabel = (row: CheckRow, m: DayMark) => row.kind === "QUIT" && m === "NO" ? "No alcohol" : row.kind === "QUIT" && m === "YES" ? "Had a drink" : DAY_MARK_LABEL[m];
+const timeOf = (iso: string | undefined) => iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
 
 export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: { active: boolean; onOpenEatingWindow?: (() => void) | undefined; onOpenHabits?: (() => void) | undefined }) {
   const [data, setData] = useState<DailyChecksView | null>(null);
@@ -53,6 +56,9 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
   const [noteDraft, setNoteDraft] = useState("");
   const [editing, setEditing] = useState<{ habitId: string; form: Form } | null>(null);
   const [adding, setAdding] = useState<Form | null>(null);
+  // L16c: a day holds a clean day or a drink. Swapping one for the other asks first.
+  const [swap, setSwap] = useState<{ date: string; to: "DRINK" | "CLEAN" } | null>(null);
+  const [drinkForm, setDrinkForm] = useState<{ date: string; drinks: string; time: string } | null>(null);
   const lock = useRef(false), mounted = useRef(true), generation = useRef(0);
 
   const load = useCallback(async () => {
@@ -85,7 +91,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
       if (undo.kind === "ANSWERS") done = await undoAnswers(undo.undos);
       if (undo.kind === "LIST") done = await undoChecksChange(undo.undo);
       if (undo.kind === "CLEAR_CLEAN") await undoClearNoAlcohol(undo.voidId);
-      if (undo.kind === "CLEAN") await clearNoAlcohol(undo.eventId);
+      if (undo.kind === "DRINK") done = await undoDrinkChange(undo.undo);
       if (undo.kind === "TAKE_OFF") done = await undoTakeOff(undo.taken);
       if (undo.kind === "EDIT") done = await undoHabitEdit(undo.undo);
       if (!done) throw new Error("It changed again since, so nothing was undone.");
@@ -122,11 +128,34 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
     void run(async () => { const u = await answerCheck(r.habitId, value, d.dayId!); return u ? { kind: "ANSWERS", undos: [u] } : null; },
       `${r.name}, ${isToday ? "today" : dayLabel(d.date)}: ${value === "DONE" ? "Done" : value === "NOT_DONE" ? "Didn't do it" : "Not recorded"}.`);
   };
-  const quitX = (r: Extract<CheckRow, { kind: "QUIT" }>) => {
+  const dayWord = (date: string) => isToday ? "today" : dayLabel(date);
+  const quitX = (r: Extract<CheckRow, { kind: "QUIT" }>, replaceDrink = false) => {
     const d = dayOf(r);
     if (!d.dayId) return;
-    if (d.cleanEventId) void run(async () => ({ kind: "CLEAR_CLEAN", voidId: await clearNoAlcohol(d.cleanEventId!) }), `${r.name}: Not recorded.`);
-    else void run(async () => ({ kind: "CLEAN", eventId: await markNoAlcohol(d.dayId!) }), `${r.name}: No alcohol.`);
+    setSwap(null);
+    if (d.cleanEventId) return void run(async () => ({ kind: "CLEAR_CLEAN", voidId: await clearNoAlcohol(d.cleanEventId!) }), `${r.name}, ${dayWord(d.date)}: Not recorded.`);
+    if (d.drink && !replaceDrink) return setSwap({ date: d.date, to: "CLEAN" });
+    void run(async () => ({ kind: "DRINK", undo: await markNoAlcohol(d.dayId!, { replaceDrink }) }), `${r.name}, ${dayWord(d.date)}: No alcohol.`);
+  };
+  const quitCheck = (r: Extract<CheckRow, { kind: "QUIT" }>, replaceClean = false) => {
+    const d = dayOf(r);
+    if (!d.dayId) return;
+    setSwap(null); setDrinkForm(null);
+    if (d.drink) return void run(async () => ({ kind: "DRINK", undo: await removeDrink(d.drink!.eventId) }), `${r.name}, ${dayWord(d.date)}: Not recorded.`);
+    if (d.cleanEventId && !replaceClean) return setSwap({ date: d.date, to: "DRINK" });
+    void run(async () => ({ kind: "DRINK", undo: await recordDrink(d.dayId!, {}, { replaceClean }) }), `${r.name}, ${dayWord(d.date)}: Had a drink.`);
+  };
+  const saveDrinkDetails = (r: Extract<CheckRow, { kind: "QUIT" }>) => {
+    const d = dayOf(r), form = drinkForm;
+    if (!d.dayId || !form) return;
+    const drinks = form.drinks.trim() === "" ? undefined : Number(form.drinks);
+    const at = form.time ? timeInLivedDay(d.date, form.time) : null;
+    if (form.time && !at) return setError("That time couldn't be read.");
+    void run(async () => {
+      const undo = await recordDrink(d.dayId!, { ...(drinks !== undefined ? { drinks } : {}), ...(at ? { at: at.toISOString() } : {}) });
+      setDrinkForm(null);
+      return { kind: "DRINK", undo };
+    }, "Drink details saved.");
   };
 
   const week = (row: Extract<CheckRow, { days: CheckDay[] }>) => {
@@ -162,6 +191,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
     const d = dayOf(row);
     const noDay = !d.dayId;
     const lit = row.kind === "QUIT" ? !!d.cleanEventId : d.answer === "NOT_DONE";
+    const swapping = row.kind === "QUIT" && swap?.date === d.date ? swap.to : null;
     return <li key={row.key} className="dc-row" aria-label={row.name}>
       <div className="dc-row__head">
         <h3>{row.name}</h3>{noteToggle(row)}
@@ -169,11 +199,34 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
           <button type="button" className="dc-x" aria-pressed={lit} disabled={busy || noDay}
             aria-label={row.kind === "QUIT" ? `No alcohol: ${row.name}` : `Didn't do it: ${row.name}`}
             onClick={() => row.kind === "QUIT" ? quitX(row) : answer(row, "NOT_DONE")}>×</button>
+          {row.kind === "QUIT" && <button type="button" className="dc-check" aria-pressed={!!d.drink} disabled={busy || noDay}
+            aria-label={`Had a drink: ${row.name}`} onClick={() => quitCheck(row)}>✓</button>}
           {row.kind === "HABIT" && <button type="button" className="dc-check" aria-pressed={d.answer === "DONE"} data-prefilled={d.answer === "UNRECORDED" && d.records.length > 0 ? "true" : undefined}
             disabled={busy || noDay} aria-label={`Done: ${row.name}`} onClick={() => answer(row, "DONE")}>✓</button>}
         </div>
       </div>
-      {row.kind === "QUIT" && <p className="meta">Recording a drink comes in a later update.</p>}
+      {row.kind === "QUIT" && data.settings && !data.settings.drinkNoteSeen && <div className="dc-question" role="note" aria-label="Before you stop">
+        {WITHDRAWAL_NOTE.map((line) => <p key={line} className="dc-copy">{line}</p>)}
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => { await dismissDrinkNote(); }, "That note won't show again.")}>GOT IT</button>
+      </div>}
+      {swapping && <div className="dc-question" role="group" aria-label={swapping === "DRINK" ? "Record a drink instead" : "Mark no alcohol instead"}>
+        <p className="dc-copy">{swapping === "DRINK" ? `${isToday ? "Today" : dayLabel(d.date)} is marked No alcohol. Record a drink instead?` : `${isToday ? "Today" : dayLabel(d.date)} has a drink recorded. Mark No alcohol instead?`}</p>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => swapping === "DRINK" ? quitCheck(row as Extract<CheckRow, { kind: "QUIT" }>, true) : quitX(row as Extract<CheckRow, { kind: "QUIT" }>, true)}>
+          {swapping === "DRINK" ? "RECORD A DRINK" : "MARK NO ALCOHOL"}</button>
+        <button type="button" className="btn-secondary" onClick={() => setSwap(null)}>CANCEL</button>
+      </div>}
+      {row.kind === "QUIT" && d.drink && <>
+        <p className="dc-records">{drinkLine(d.drink.details)}</p>
+        {drinkForm?.date === d.date ? <div className="dc-form" role="group" aria-label="Drink details">
+          <label className="field"><span>Standard drinks (optional)</span><input className="input" type="number" inputMode="decimal" min={0.5} max={30} step={0.5}
+            value={drinkForm.drinks} onChange={(e) => setDrinkForm({ ...drinkForm, drinks: e.target.value })} /></label>
+          <label className="field"><span>Time (optional)</span><input className="input" type="time" value={drinkForm.time} onChange={(e) => setDrinkForm({ ...drinkForm, time: e.target.value })} /></label>
+          <p className="meta">{STANDARD_DRINK_LINE}</p>
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => saveDrinkDetails(row as Extract<CheckRow, { kind: "QUIT" }>)}>SAVE DETAILS</button>
+          <button type="button" className="btn-secondary" onClick={() => setDrinkForm(null)}>CANCEL</button>
+        </div> : <button type="button" className="btn-secondary" disabled={busy}
+          onClick={() => setDrinkForm({ date: d.date, drinks: d.drink!.details.drinks !== undefined ? String(d.drink!.details.drinks) : "", time: timeOf(d.drink!.details.at) })}>ADD OR FIX DETAILS</button>}
+      </>}
       {row.kind === "HABIT" && d.records.map((r, i) => <p key={i} className="dc-records">{recordLine(r)}{d.answer === "UNRECORDED" ? ". Not saved until you tap ✓." : "."}</p>)}
       {noDay && <p className="meta">No day record for this day, so it can't be answered here.</p>}
       {view === "1d" && week(row)}
@@ -216,9 +269,9 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
     {(view === "4w" || view === "12w") && <ul className="dc-list">{data.rows.map((r) => r.kind === "EATING" ? null : <li key={r.key} className="dc-row" aria-label={r.name}>
       <h3>{r.name}</h3>
       <table className="dc-counts"><caption className="meta">Each row is 7 lived days.</caption>
-        <thead><tr><th scope="col">From</th><th scope="col">{r.kind === "QUIT" ? "No alcohol" : "Done"}</th>{r.kind === "HABIT" && <th scope="col">Didn't</th>}<th scope="col">Not recorded</th></tr></thead>
-        <tbody>{weekCounts(r.kind === "QUIT" ? r.days.map((d) => ({ ...d, answer: d.cleanEventId ? "DONE" as const : "UNRECORDED" as const })) : r.days, view === "4w" ? 4 : 12).map((w) => <tr key={w.from}>
-          <th scope="row">{dayLabel(w.from)}</th><td>{w.yes}</td>{r.kind === "HABIT" && <td>{w.no}</td>}<td>{w.unknown}</td></tr>)}</tbody>
+        <thead><tr><th scope="col">From</th><th scope="col">{r.kind === "QUIT" ? "No alcohol" : "Done"}</th><th scope="col">{r.kind === "QUIT" ? "Had a drink" : "Didn't"}</th><th scope="col">Not recorded</th></tr></thead>
+        <tbody>{weekCounts(r.kind === "QUIT" ? r.days.map((d) => ({ ...d, answer: d.cleanEventId ? "DONE" as const : d.drink ? "NOT_DONE" as const : "UNRECORDED" as const })) : r.days, view === "4w" ? 4 : 12).map((w) => <tr key={w.from}>
+          <th scope="row">{dayLabel(w.from)}</th><td>{w.yes}</td><td>{w.no}</td><td>{w.unknown}</td></tr>)}</tbody>
       </table>
     </li>)}</ul>}
 

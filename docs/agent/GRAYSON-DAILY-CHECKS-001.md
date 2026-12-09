@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b built on `claude/grayson-daily-checks-b`, PR after #819 merges. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b built on `claude/grayson-daily-checks-b`, PR after #819 merges; L16c built on `claude/grayson-daily-checks-c`, PR after L16b merges. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 
@@ -150,6 +150,19 @@ compensatory fasting.
 **Done when:** the quit row's check records a drink, the week shows it, and undo and correction work.
 **Tests:** event parse and backup round trip with a pre-L16c backup; unknown never renders as "no alcohol"; clean day
 and drink conflict on one day; undo restores the prior state; copy test for banned words.
+
+**L16c build notes (2026-12-09, branch `claude/grayson-daily-checks-c`).** Two events in the existing log, no Dexie
+version: `DRINK_LOGGED` (lived day, optional `drinks` in halves from 0.5 to 30, optional `at`) and `DRINK_LOG_VOIDED`,
+which joins the shared log removals so History's PUT IT BACK and LOG_VOID_UNDONE work as for a clean day. One record a
+day: ADD OR FIX DETAILS removes the old record and adds the new one in one write. The quit row's ✓ ("Had a drink")
+records with one tap and clears with a second; its X stays "No alcohol". Over a clean day the ✓ asks "Today is marked No
+alcohol. Record a drink instead?" (and the X the reverse); RECORD A DRINK or MARK NO ALCOHOL swaps them in one write and
+one UNDO puts the day back. The quit tracker and Delta's clean-day card refuse a clean day over a drink and say where
+to change it; putting either back onto a day that holds the other adds nothing. A time is typed as HH:MM and placed in
+the lived day (16:30 to 23:59 that date, after midnight the next). The §4.4 note shows once on the quit row with GOT IT
+(`drinkNoteSeen` on the list preference; nothing he thinks about it is stored); the standard-drink line sits in the
+details form. Week squares read "Had a drink" or "No alcohol"; 4w and 12w count both. Drink events stay out of Delta's
+search; there is no reflection prompt in this slice, and nothing links a drink to fasting.
 
 ### L16d · The fasting plan (PROTECTED: optional settings fields and one new event)
 **Home:** FUEL › Eating window (existing); start and stop also from the Daily checks row and TODAY's card.
