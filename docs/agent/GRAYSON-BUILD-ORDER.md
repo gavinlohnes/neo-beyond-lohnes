@@ -105,6 +105,17 @@ Bridge change, so it waits while any other Health Bridge PR is open; L16h is a T
 |---|---|---|---|---|---|
 | L16 | Daily checks: his own list with an X and a check, the week row, 1d/7d/4w/12w, exercise pre-filled from records for his tap, fix any past day; a fasting plan around the shift (per-kind windows and lengths, flip day, templates incl. Night shift, never over sleep, lift days, what breaks a fast, pause); a protein-protecting heads-up; lock screen timer and wrist test; one day line with Google Calendar on his yes; "Log the night" at shift-down; patterns, not streaks | [GRAYSON-DAILY-CHECKS-001](GRAYSON-DAILY-CHECKS-001.md). Nine PRs: L16a (HABIT-EDIT-001 as written, skipped if already merged), L16b screen, L16c "Had a drink", L16d fasting plan, L16e heads-up, L16f lock screen (Health Bridge), L16g day line and calendar, L16h shift-down line, L16i patterns | The builder free after L8 (default Claude Code "Project GRAYSON TRAIN builder"; Gavin may name another) | L8 merged; each slice after the one before; no Dexie version, Engine or recommendation-priority change | L16a to L16i PROTECTED |
 
+## Body data for the cut (Gavin, 2026-12-09: "All five")
+
+From the weekly GRAYSON scout's five body-data ideas (Backlog SC-11 to SC-15). Gavin, 07:44 CT: **"All five"**. Lean
+mass rests on the tape body-fat idea (SC-1), so its neck site and stored height come with it. **L17 comes after L16 and
+moves no existing row:** read the order as ... > L8 > L12 > L16 > **L17** > L13 > L14 > L1 onward. Its slices go one at
+a time, a to e, by one builder. No slice touches TODAY or Health Bridge.
+
+| # | Piece | Brief | Builder | Waits on | Lane |
+|---|---|---|---|---|---|
+| L17 | Body data: weekly loss as a % of body weight beside his pace on YOU / Weight, amber when faster (a); the next steps to his goal, each with its date, step size his (b); trend weight and waist under the two compared photos (c); height once and a neck tape site (d); waist-to-height, a body-fat estimate and a steady lean-mass line (e) | [GRAYSON-BODY-DATA-001](GRAYSON-BODY-DATA-001.md). Five PRs, L17a to L17e | Claude Code ("Project GRAYSON TRAIN builder") | L16 merged (all slices) | a, b, c, e FEATURE; d PROTECTED |
+
 ## Launch 1.0 first (Gavin, 2026-11-26)
 
 Gavin, 05:39 CT: **"I like the idea of the smaller launch. I think we shift into that mode."** 05:51 CT, **"Yes"** to
