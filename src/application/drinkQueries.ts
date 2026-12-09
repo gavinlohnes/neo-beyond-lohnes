@@ -25,7 +25,11 @@ export async function getDrinkOnDay(dayId: string): Promise<StandingDrink | unde
   return (await getStandingDrinks()).find((d) => d.dayId === dayId);
 }
 
-/** Drink events never reach Delta's search: alcohol records are sensitive (design §9). */
-export function isDrinkEvent(type: string): boolean {
-  return type === "DRINK_LOGGED" || type === "DRINK_LOG_VOIDED";
+/**
+ * Drink events never reach Delta's search: alcohol records are sensitive (design §9). That includes the shared
+ * put-back (LOG_VOID_UNDONE) of a drink removal, which would say a drink was recorded that day.
+ */
+export function isDrinkEvent(event: { type: string; payload?: unknown }): boolean {
+  if (event.type === "DRINK_LOGGED" || event.type === "DRINK_LOG_VOIDED") return true;
+  return event.type === "LOG_VOID_UNDONE" && (event.payload as { voidedType?: unknown } | null)?.voidedType === "DRINK_LOG_VOIDED";
 }

@@ -13,6 +13,7 @@ import {
 } from "../../../domain/dailyChecks";
 import type { HabitAnswer } from "../../../domain/habits";
 import { EMPTY_FORM, HabitFields, inputOf, type Form } from "../../components/HabitsPanel";
+import { describeError } from "../../errorMessage";
 import "./dailyChecks.css";
 
 /**
@@ -80,7 +81,8 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
       if (mounted.current) setStatus({ text: typeof text === "string" ? text : text(undo), undo });
       await load();
     } catch (e) {
-      if (mounted.current) setError(e instanceof Error && /^[A-Z][a-z]/.test(e.message) ? e.message : "That couldn't be saved. Try again.");
+      // "CODE: words" shows the words (L16c: a drink count or time it can't take says why).
+      if (mounted.current) setError(describeError(e, "That couldn't be saved. Try again."));
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
 

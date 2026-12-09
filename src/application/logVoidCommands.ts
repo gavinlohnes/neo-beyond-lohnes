@@ -5,6 +5,7 @@ import { activeVoids, isLogVoidType, voidedRootId, type LogVoidType, type LogVoi
 import { logEvent, newId, replaceGarminSleep } from "./commands";
 import { DAY_WRITE_TABLES, writeAtomically } from "./atomicWrite";
 import { logUnscopedEvent } from "./unscopedEvents";
+import { parseDrinkPayload } from "../persistence/drinkValidation";
 
 /**
  * GRAYSON-FIX-UNDO-001 (Gavin, 2026-11-24): put a removed log back. Removal is now one tap with an 8-second UNDO,
@@ -13,7 +14,8 @@ import { logUnscopedEvent } from "./unscopedEvents";
  * domain/logVoids.activeVoids, so the entry returns to every total at once. Nothing is re-evaluated: removing a log
  * never re-evaluated either.
  */
-export type LogVoidUndoResult = "PUT_BACK" | "NO_OP";
+/** DAY_TAKEN (L16c): a clean day or a drink not put back because that day holds the other one now. */
+export type LogVoidUndoResult = "PUT_BACK" | "NO_OP" | "DAY_TAKEN";
 
 const ROOT_TYPE_BY_VOID: Record<LogVoidType, DomainEvent["type"]> = {
   MEAL_LOG_VOIDED: "MEAL_LOGGED",
@@ -66,7 +68,11 @@ export async function undoLogVoid(beyondDayId: string | null, voidEventId: strin
     if (voidedType === "CLEAN_DAY_VOIDED" || voidedType === "DRINK_LOG_VOIDED") {
       const marks = await db.events.where("type").anyOf(["CLEAN_DAY_LOGGED", "CLEAN_DAY_VOIDED", "DRINK_LOGGED", "DRINK_LOG_VOIDED", "LOG_VOID_UNDONE"]).toArray();
       const removed = new Set(activeVoids(marks).map((e) => voidedRootId(e)));
-      if (marks.some((e) => (e.type === "CLEAN_DAY_LOGGED" || e.type === "DRINK_LOGGED") && e.beyondDayId === root.beyondDayId && !removed.has(e.id))) return "NO_OP";
+      // An unreadable drink record counts nowhere, so it doesn't hold the day either.
+      const standing = marks.filter((e) => e.beyondDayId === root.beyondDayId && !removed.has(e.id)
+        && (e.type === "CLEAN_DAY_LOGGED" || (e.type === "DRINK_LOGGED" && parseDrinkPayload(e.payload) !== null)));
+      if (standing.some((e) => e.type === root.type)) return "NO_OP";
+      if (standing.length) return "DAY_TAKEN";
     }
     const commandId = newId();
     const payload: LogVoidUndonePayload = { commandId, voidEventId, voidedType };

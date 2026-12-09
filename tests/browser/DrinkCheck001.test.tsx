@@ -48,6 +48,10 @@ describe("GRAYSON-DAILY-CHECKS-001 L16c", () => {
     await expect.element(screen.getByRole("group", { name: "Alcohol, 7 lived days" }).getByRole("button", { name: /^Wed, Dec 9: Had a drink/ })).toBeVisible();
 
     await screen.getByRole("button", { name: "ADD OR FIX DETAILS" }).click();
+    // Review of #822: a count it can't take says why.
+    await screen.getByLabelText("Standard drinks (optional)").fill("40");
+    await screen.getByRole("button", { name: "SAVE DETAILS" }).click();
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Standard drinks go in halves, from 0.5 to 30.");
     await screen.getByLabelText("Standard drinks (optional)").fill("2");
     await screen.getByLabelText("Time (optional)").fill("21:15");
     for (const width of [320, 360, 412]) await fits(width);

@@ -40,7 +40,7 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
     // GRAYSON-SHOT-LOG-001 L15a: medication records reach Delta only through L15b's two yeses, never through search.
     if (isShotLogEvent(e.type)) continue;
     // GRAYSON-DAILY-CHECKS-001 (L16c): alcohol records are sensitive (design §9) and stay out of Delta's search.
-    if (isDrinkEvent(e.type)) continue;
+    if (isDrinkEvent(e)) continue;
     // ROUTINES-001: routine ticks are for the day they're on, not a record to tally.
     if (e.type === "ROUTINE_STEP_SET") continue;
     consider(e.occurredAt, `Historical ${e.type} (not current state)`, e.payload);

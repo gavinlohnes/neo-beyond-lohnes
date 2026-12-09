@@ -164,7 +164,7 @@ describe("a day holds a clean day or a drink, never both", () => {
     await recordDrink(five.id);
     const removed = await removeDrink((await quitDay("2026-12-05")).drink!.eventId);
     const clean = await markNoAlcohol(five.id);
-    expect(await putBackLogEntry((await db.events.where("type").equals("DRINK_LOGGED").first())!.id)).toBe("NO_OP");
+    expect(await putBackLogEntry((await db.events.where("type").equals("DRINK_LOGGED").first())!.id)).toBe("DAY_TAKEN");
     expect(await undoDrinkChange(removed)).toBe(false);
     expect((await quitDay("2026-12-05")).cleanEventId).toBe(clean.addedCleanId);
     expect(await getStandingDrinks()).toHaveLength(0);
@@ -192,6 +192,12 @@ describe("history, Delta and backup", () => {
     expect(describeEvent((await db.events.where("type").equals("DRINK_LOG_VOIDED").first())!)).toBe("Drink record removed.");
     expect(await searchRecords("drinks")).not.toMatch(/DRINK_/);
     expect(await searchRecords("DRINK_LOGGED")).toMatch(/No records match/);
+    // Review of #822: the shared put-back of a drink removal would say a drink was recorded that day.
+    const removal = (await db.events.where("type").equals("DRINK_LOG_VOIDED").first())!;
+    expect(await putBackLogEntry(logged.id)).toBe("PUT_BACK");
+    expect(await db.events.where("type").equals("LOG_VOID_UNDONE").filter((e) => (e.payload as { voidEventId?: string }).voidEventId === removal.id).count()).toBe(1);
+    expect(await searchRecords("drink")).toMatch(/No records match/);
+    expect(await searchRecords("LOG_VOID_UNDONE")).toMatch(/No records match/);
   });
 
   it("a backup from before L16c restores as Not recorded; a backup with a drink round-trips it", async () => {
