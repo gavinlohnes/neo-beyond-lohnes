@@ -39,9 +39,10 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
   const [fits, setFits] = useState<FitsNow | null>(null);
   const [proteinFirst, setProteinFirst] = useState(false);
   // L16f: what came in from Health Bridge's lock screen timer this visit, until his next tap here.
-  const [tapsLine, setTapsLine] = useState<string | null>(() => bridgeTapsNotice());
+  // #827 review N6: taken from session storage as it's shown, so it isn't said again later in the same tab.
+  const [tapsLine, setTapsLine] = useState<string | null>(() => { const line = bridgeTapsNotice(); clearBridgeTapsNotice(); return line; });
   useEffect(() => {
-    const onTaps = () => { setTapsLine(bridgeTapsNotice()); setReload((n) => n + 1); };
+    const onTaps = () => { setTapsLine(bridgeTapsNotice()); clearBridgeTapsNotice(); setReload((n) => n + 1); };
     window.addEventListener(BRIDGE_TAPS_EVENT, onTaps);
     return () => window.removeEventListener(BRIDGE_TAPS_EVENT, onTaps);
   }, []);
@@ -64,7 +65,7 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
   const act = async (run: () => Promise<string | void>, label: string | null) => {
     if (saving) return;
     setSaving(true); setError(null);
-    if (tapsLine) { clearBridgeTapsNotice(); setTapsLine(null); }
+    if (tapsLine) setTapsLine(null);
     try { const id = await run(); setUndo(label && typeof id === "string" ? { id, label } : null); setReload((n) => n + 1); void handPlanToPhone(undefined, { onlyIfSentBefore: true }); }
     catch (e) { setError(describeError(e, "That didn't save. Nothing changed; try again.")); }
     finally { setSaving(false); }

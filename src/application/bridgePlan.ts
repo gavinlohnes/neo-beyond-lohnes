@@ -14,6 +14,7 @@ import { SHOT_DAY_ALERT_TEXT, SHOT_DAY_ALERT_TITLE } from "../domain/body/shotLo
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../domain/common/types";
 import { lockScreenTimerOn, windowLeadOf } from "../persistence/keyMomentAlertsValidation";
 import { opensLine } from "./proteinFloor";
+import { handledTaps, TIMER_MARKS_MS } from "./bridgeMarks";
 
 /**
  * BRIDGE-MOMENTS-001 (owner go 2026-10-31, ideas 12 and 13): what BEYOND hands Health Bridge, so the phone can
@@ -249,8 +250,7 @@ async function todayClose(now: Date): Promise<Date | null | undefined> {
   return null;
 }
 
-/** L16f: how far back the plan's marks reach (the phone keeps an unsent tap at most this long). */
-export const TIMER_MARKS_MS = 48 * 3_600_000;
+export { TIMER_MARKS_MS };
 /** L16f: how many planned openings the timer carries for a CLOSE WINDOW tap on the phone. */
 const TIMER_OPENS = 3;
 
@@ -267,7 +267,12 @@ export async function bridgeTimer(now: Date, pattern: Awaited<ReturnType<typeof 
   const opens = [...new Set([todayOpen, ...days.map((d) => d.opens.getTime()).filter((t) => t > todayOpen)])].sort((a, b) => a - b);
   const hoursMs = Math.round(view.plan.hours * 3_600_000);
   const since = Date.parse(view.state.since);
-  const marks = await getRecentMarks(new Date(now.getTime() - TIMER_MARKS_MS)).catch(() => []);
+  // #827 review B1: every mark of the last two days, undone ones too, and the lock screen taps this phone handled, so
+  // the Bridge drops a tap BEYOND has seen even when its mark was undone or couldn't be saved.
+  const from = now.getTime() - TIMER_MARKS_MS;
+  const recorded = await getRecentMarks(new Date(from), { includeVoided: true }).catch(() => []);
+  const marks = [...recorded, ...handledTaps(now).filter((t) => t.at >= from)]
+    .filter((m, i, all) => all.findIndex((o) => o.boundary === m.boundary && o.at === m.at) === i);
   const until = view.state.kind === "OPEN" ? since + hoursMs : opens.find((t) => t > since) ?? null;
   return {
     state: view.state.kind, since, until,

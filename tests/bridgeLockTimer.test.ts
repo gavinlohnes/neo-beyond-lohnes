@@ -199,6 +199,33 @@ describe("L16f · lock screen taps into BEYOND", () => {
     expect(await getDayMarks(day.id)).toEqual([]);
   });
 
+  it("#827 review B1: the plan tells the phone about an undone tap, so the lock screen drops it", async () => {
+    await alerts();
+    const day = await ensureActiveDay();
+    const closed = at(14, 16, 40).getTime(), tap = at(14, 18, 5).getTime(), now = at(14, 19);
+    vi.setSystemTime(now);
+    await markEatingWindow("CLOSED", new Date(closed).toISOString(), now);
+    await applyBridgeTaps([{ boundary: "OPENED", at: tap }], now);
+    const opened = (await getDayMarks(day.id)).find((m) => m.boundary === "OPENED")!;
+    await voidEatingWindowEvent(opened.id);
+    // TODAY is back to the fast he started at 16:40; the plan's marks still name the undone tap.
+    const timer = (await buildBridgePlan(HOME, "", now)).timer!;
+    expect(timer).toMatchObject({ state: "FASTING", since: closed });
+    expect(timer.marks).toContainEqual({ boundary: "OPENED", at: tap });
+  });
+
+  it("#827 review N3: a tap that couldn't be saved is said once, and the phone is told it was seen", async () => {
+    await alerts();
+    await ensureActiveDay();
+    // A phone clock ahead of BEYOND's: the tap is in the future here, so it isn't saved.
+    const now = at(14, 19), ahead = now.getTime() + 10 * 60_000;
+    vi.setSystemTime(now);
+    expect((await applyBridgeTaps([{ boundary: "CLOSED", at: ahead }], now)).map((r) => r.outcome)).toEqual(["NOT_SAVED"]);
+    const again = await applyBridgeTaps([{ boundary: "CLOSED", at: ahead }], now);
+    expect(again.map((r) => r.outcome)).toEqual(["ALREADY"]);
+    expect(bridgeTapsLine(again)).toBeNull();
+  });
+
   it("a tap from the future or older than two days isn't saved, and the line says so", async () => {
     await ensureActiveDay();
     const now = at(14, 19);

@@ -305,7 +305,9 @@ permission and still no Internet permission.
   over after each of its taps (END FAST, START FAST, CLOSE WINDOW, SKIP, MOVE, WIDEN, UNDO) when "Update the phone when
   I save here" is on and this phone has handed the Bridge a plan before (so a phone without the Bridge is never sent
   away), so the lock screen follows them. The timer has its own fingerprint, kept apart from the plan's,
-  so a mark never brings back "Phone alerts are behind your plan".
+  so a mark alone doesn't bring back "Phone alerts are behind your plan". With the closing alert on, a mark that moves
+  today's close does change the plan (the alert's time moves), and the line can show then; TODAY's taps hand it over
+  in the same tap (#827 review N2).
 - **Phone → BEYOND.** END FAST / CLOSE WINDOW is a broadcast, so it works locked, without opening anything; the timer
   follows at once. The tap is kept on the phone (48 hours at most) and added as `?bm=O<ms>.C<ms>` to every BEYOND page
   the Bridge opens (the timer, any alert, the widget, the run notification), through one unexported no-screen
@@ -313,13 +315,18 @@ permission and still no Internet permission.
   and this phone remembers the taps it handled for two days, so a mark he undid doesn't come back on the next link),
   says "From your lock screen: window closed at 17:05." on TODAY's card, and drops `bm` from the address. A tap from an
   earlier lived day goes on that day's record as fixing a past day does; one in the future, older than two days, or on
-  a day with no record isn't saved and the line says so. **Known gap:** opened from the home screen icon instead of the
+  a day with no record isn't saved and the line says so, once. The plan's `marks` include marks he undid and every tap
+  this phone handled, so the phone drops a tap once BEYOND has seen it, even an undone one (#827 review B1). Taps are
+  read after the 16:30 rollover (N1). Any link to BEYOND can carry `bm`, like `?go=`; what it can do is bounded (eight
+  taps, two days, each once, a mark he can UNDO) and TODAY says what was saved (N4). Taps arriving on a link don't
+  hand the plan back (that needs a tap in BEYOND), so the phone learns of them at the next hand-off. **Known gap:** opened from the home screen icon instead of the
   Bridge, BEYOND doesn't see a tap until the next Bridge-opened page; the phone keeps it (and keeps showing it) until
   then.
 - **The notification.** Channel "Eating window timer", low importance, no sound, no vibration, local only, ongoing,
   public on the lock screen. "Fasting" with a chronometer counting up and "Window opens at 14:00."; "Window open"
   counting down and "Closes at 22:00."; past the planned time it says "was due" without a running clock. A swipe hides
-  that fast or window until the next one. An inexact alarm updates the text when the opening or close passes.
+  that fast or window until the next one. An inexact alarm updates the text when the opening or close passes; until it
+  fires, Android's countdown can run past zero (#827 review N5, cosmetic).
 - **WINDOW_CLOSE.** `windowCloseMinutes` on the alert settings (absent is off; 15 to 120, 30 when turned on), last in
   `KIND_PRIORITY`. Today's close is the one TODAY shows (an early OPENED mark, MOVE TODAY, WIDEN or a lift day move
   it; none once he has closed, skipped or paused today); later days use the plan. Never in his planned sleep; quiet

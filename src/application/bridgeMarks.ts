@@ -1,7 +1,9 @@
 import { db } from "../persistence/db";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import { getRecentMarks, markEatingWindow, setDayMark } from "./eatingWindow";
-import { TIMER_MARKS_MS } from "./bridgePlan";
+
+/** L16f: how far back the plan's marks reach (the phone keeps an unsent tap at most this long; BEYOND takes none older). */
+export const TIMER_MARKS_MS = 48 * 3_600_000;
 
 /**
  * GRAYSON-DAILY-CHECKS-001 L16f (brief L16f, idea 2): END FAST and CLOSE WINDOW tapped on Health Bridge's lock screen
@@ -61,7 +63,8 @@ export async function applyBridgeTaps(taps: readonly BridgeTap[], now: Date = ne
       if (handled.has(tapKey(tap))) { out.push({ tap, outcome: "ALREADY" }); continue; }
       const result = await applyOne(tap, now);
       out.push(result);
-      if (result.outcome !== "NOT_SAVED") handled.set(tapKey(tap), tap.at);
+      // #827 review N3: a tap that couldn't be saved is handled too, so its "Not saved" line is said once.
+      handled.set(tapKey(tap), tap.at);
     }
   } finally { writeHandled(handled); }
   return out;
@@ -82,6 +85,14 @@ async function applyOne(tap: BridgeTap, now: Date): Promise<BridgeTapResult> {
     try { await setDayMark(day, tap.boundary, hhmm(at), null, now); return { tap, outcome: "SAVED" }; }
     catch { return { tap, outcome: "NOT_SAVED" }; }
   }
+}
+
+/**
+ * #827 review B1: the taps this phone handled (saved, already there, or not savable), for the plan's `marks`: the Bridge
+ * drops a tap BEYOND has seen, even one whose mark he then undid.
+ */
+export function handledTaps(now: Date = new Date()): BridgeTap[] {
+  return [...readHandled(now.getTime()).keys()].flatMap((k) => parseBridgeTaps(k));
 }
 
 /** The record of the lived day `at` falls in, if there is one. */
