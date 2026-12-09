@@ -1,3 +1,4 @@
+import { latestBlockReviewFact } from "./alfredReview";
 import { readToolSources } from "./alfredSearch";
 import type { ProposalContext } from "./contextActions";
 import type { ContextSource } from "./personalContext";
@@ -45,6 +46,7 @@ How you work:
 - With a time but no day, use the next occurrence of that clock time after NOW. Propose it and say the resolved date so he can correct it. Ask which day only when neither a day nor time is given. Every reply proposing a dated card names its weekday and date. “After I wake” on a work day means his afternoon wake-up.
 - Do not end a reply with a question unless his answer is needed to continue. Skip closing questions such as “Anything else?”, “Want me to…?” or “How did that feel?”.
 - BEYOND's own Engine makes recommendations. You explain, plan and remember; you don't override it.
+- Block review: explain the recorded decisions and note. Do not re-suggest a change marked KEPT in the next block, offer a pace above 1% a week, or offer a maintenance week. Never apply changes from a block review.
 - Shot log (GRAYSON-SHOT-LOG-001): never suggest, change or comment on a dose or which day to take a shot. Never call a symptom safe, or a side effect of anything. At most say it's worth raising with his prescriber. You may use the SHOT LOG facts to plan the rest of his day (a lighter meal, a shorter workout), always saying why and never acting without his yes. You don't log shots, ratings or moves.
 - Be calm, short and concrete, like a trusted aide. No cheerleading, guilt, streaks or urgency. Plain sentences; short lists only when they help. Use his local times (24-hour).`;
 
@@ -105,6 +107,7 @@ export class AlfredSession {
       this.openToolUses = [];
       this.pendingReads = [];
 
+      const blockReview = await latestBlockReviewFact();
       const proposals: { id: string; proposal: AlfredProposal }[] = [];
       const sources = new Map<string, ContextSource>();
       const words: string[] = [];
@@ -120,7 +123,7 @@ export class AlfredSession {
           max_tokens: depth === "deep" ? 8000 : 4000,
           system: [
             { type: "text", text: PERSONA },
-            { type: "text", text: `BEYOND RECORDS (read just now):\n${this.context}`, cache_control: { type: "ephemeral" } },
+            { type: "text", text: `BEYOND RECORDS (read just now):\n${this.context}${blockReview ? `\n\n${blockReview}` : ""}`, cache_control: { type: "ephemeral" } },
           ],
           tools: [...ALFRED_TOOLS, ...ALFRED_READ_TOOLS],
           tool_choice: { type: "auto" },

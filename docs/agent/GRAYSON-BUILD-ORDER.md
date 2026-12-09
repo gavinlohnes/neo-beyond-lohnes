@@ -17,7 +17,7 @@ Every new screen has a home in TODAY, FUEL, +LOG, TRAIN or YOU. Its brief names 
 
 ## First-look fixes (Gavin, 2026-12-07: "Send it")
 
-A tap test of the five tabs found three things a newcomer trips on. Gavin, 20:33 CT, to sending fixes 1 to 3: **"Send it"**; his goal: "I want to be sure anyone could open the operating system and figure out what it does and how to use it." Row D1b goes **after L11 merges and before L12**: L11 > **D1b** > L12 > L8 > L13 > L14 > L1 onward. **L8 keeps its Dec 28 deadline:** if D1b hasn't merged by Dec 18, L8 goes ahead of D1b and L12. Like D1a, DESIGN-002's L6b gate and its "no Design PR while a 1.1 PR is open" don't apply to D1b. Fixes 4 to 6 (FUEL's look-alike buttons, jargon, old MORE leftovers): Gavin, 2026-12-08, 18:41 CT, **"Send it"** to recording them as Design 1 findings. They are items in [GRAYSON-DESIGN-002](GRAYSON-DESIGN-002.md)'s slices C, D and E and are built with those slices, in row D1's place; **no new row and no change to the order** (D1b > L12 > L8 as above). Renames wait on his pick.
+A tap test of the five tabs found three things a newcomer trips on. Gavin, 20:33 CT, to sending fixes 1 to 3: **"Send it"**; his goal: "I want to be sure anyone could open the operating system and figure out what it does and how to use it." Row D1b goes **after L11 merges and before L12**: L11 > **D1b** > L8 > L12 > L13 > L14 > L1 onward. Like D1a, DESIGN-002's L6b gate and its "no Design PR while a 1.1 PR is open" don't apply to D1b. Fixes 4 to 6 (FUEL's look-alike buttons, jargon, old MORE leftovers): Gavin, 2026-12-08, 18:41 CT, **"Send it"** to recording them as Design 1 findings. They are items in [GRAYSON-DESIGN-002](GRAYSON-DESIGN-002.md)'s slices C, D and E and are built with those slices, in row D1's place; **no new row and no change to the order** (D1b > L8 > L12 as above). Renames wait on his pick.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
@@ -34,7 +34,7 @@ A fresh-context reviewer on every PR; Gavin merges every PROTECTED row.
 |---|---|---|---|---|---|
 | L6a | A calm scale: trend window he sets, "doesn't count" on a weigh-in, a water line, after-sleep and shift tags, a logging check without blame, and the strength guardrail (a main lift falling 2 sessions while losing fast offers a slower pace, his yes first) | [GRAYSON-PLATEAU-001](GRAYSON-PLATEAU-001.md) Part 1 (Gavin, 2026-11-30: "Brief it as L6"; "Yes" to moving it up to right after L0, so it lands near block start Dec 7; "Do both" moved the strength guardrail here from L6b, section 5a) | Delta-track ("Project Grayson codex notes") | L0 merged; no TODAY, TRAIN UI or Health Bridge change | PROTECTED |
 | L9 | Fix old records: any past meal, water or protein log can be fixed, moved or removed; a whole workout can be removed or re-timed; a missed workout can be logged after the fact. All with UNDO | [GRAYSON-OLD-RECORDS-001](GRAYSON-OLD-RECORDS-001.md) (Gavin, 2026-11-30 02:09 CT: "Do both"). Three PRs: L9a meals (FEATURE, merged #793), L9b remove and re-time a workout (merged #796), L9c log a past workout. Then L9d, below | L9a Delta-track ("Project Grayson codex notes"); L9b and L9c TRAIN builder ("Project GRAYSON TRAIN builder") | L6a merged; L9b after L9a, L9c after L9b; no TODAY, Dexie or Health Bridge change | L9a FEATURE; L9b, L9c PROTECTED |
-| L8 | The block review, finished: two quick taps (a lift that bothered a joint, one he'd rather not do), lifts up, held or down from week 1 to the last full week with a noise band, weight loss a week against his pace, sleep, then at most 3 changes with ACCEPT, EDIT or KEEP AS IS (the pace is one: slower when lifts fell while losing faster than planned, faster when lifts held and protein was met, never above 1% a week or a maintenance week), next block in one tap, every review saved and reopenable, Delta reads it | [GRAYSON-BLOCK-REVIEW-001](GRAYSON-BLOCK-REVIEW-001.md) (Gavin, 2026-12-02 21:41 CT: "Build it before Jan 2"; 21:48 CT, "2 Both ways" for the pace). One PR. **Must merge by Dec 28** for his Jan 2 review; if L9c isn't merged by Dec 18, L8 goes next | Codex ("Audit GRAYSON Launch 1.0 Status") | L6a and L9c merged (reads L6a's guardrail and pace; counts sessions through L9's readers); no TODAY, weekly or Health Bridge change | PROTECTED |
+| L8 | The block review, finished: two quick taps (a lift that bothered a joint, one he'd rather not do), lifts up, held or down from week 1 to the last full week with a noise band, weight loss a week against his pace, sleep, then at most 3 changes with ACCEPT, EDIT or KEEP AS IS (the pace is one: slower when lifts fell while losing faster than planned, faster when lifts held and protein was met, never above 1% a week or a maintenance week), next block in one tap, every review saved and reopenable, Delta reads it | [GRAYSON-BLOCK-REVIEW-001](GRAYSON-BLOCK-REVIEW-001.md) (Gavin, 2026-12-02 21:41 CT: "Build it before Jan 2"; 21:48 CT, "2 Both ways" for the pace). One PR. **Must merge by Dec 28** for his Jan 2 review | Claude Code ("Project GRAYSON TRAIN builder"), from Dec 8 (Gavin: Codex ran out of usage; Claude Code owns L8 through merge and Codex stays off it). Codex built PR #817 up to `f975f33` | L6a and L9c merged (reads L6a's guardrail and pace; counts sessions through L9's readers); no TODAY, weekly or Health Bridge change | PROTECTED |
 | L1 | Delta logs meals from real numbers | [GRAYSON-MEAL-LOOKUP-001](GRAYSON-MEAL-LOOKUP-001.md), slices B and C (slice A is A1 in 1.0) | Delta-track ("Project Grayson codex notes") | X5, L9 (all three PRs) and L8 merged; rebases on L9a's fix sheet | PROTECTED |
 | L2 | Rest alert with the phone locked | [GRAYSON-REST-ALERT-001](GRAYSON-REST-ALERT-001.md) | TRAIN builder ("Project GRAYSON TRAIN builder") | L1 merged; the only Health Bridge change open | PROTECTED |
 | L3 | Photo of a nutrition label fills a food | [GRAYSON-LABEL-SCAN-001](GRAYSON-LABEL-SCAN-001.md) | Delta-track ("Project Grayson codex notes") | L2 merged; uses L1's source field; Dexie v30 | PROTECTED |
@@ -48,25 +48,28 @@ A fresh-context reviewer on every PR; Gavin merges every PROTECTED row.
 Also on the 1.1 list, not briefed yet: sets per muscle, the stall with its reason and the shift-shaped session. The
 muscle-keeper is now the strength guardrail in L6a (Gavin, 2026-11-30: "Do both"). Recipes and micronutrients come later, not in 1.1. Design 1 (row D1) waits until after 1.1, then L10 (CPAP nights, Gavin 2026-12-01), then L7 (the night plan).
 
+## Block review before rough weeks (Gavin, 2026-12-08)
+
+D1b merged in #813. Claude Code is the sole builder until L8 merges (Gavin, Dec 8: Codex ran out of usage and stays off L8). Build L8 ([#817](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/817)) before L12 and merge L8 by Dec 28.
+L12 will add the rough-week display and full-week comparison adjustment to the L8 review.
+
 ## Training block additions (Gavin, 2026-12-02: "All four")
 
 From the weekly GRAYSON scout's four training and running ideas (Dec 2). Gavin, 21:48 CT, asked which to brief:
 **"All four"**. Ideas 1 and 2 matter most during the training block (Dec 7 to Jan 3), so they slot in early; 3 and 4
 follow L8. **This section places these four rows in the 1.1 order above**, which stays as written: read it as
-L6a > L9a > **L11** > L9b > L9c > **L15** > **L12** > L8 > **L13** > **L14** > L1 onward (L15, the shot log, is
-placed in its own section below). **L8 keeps its Dec 28 deadline:** if
-L12 hasn't started by Dec 18, L8 goes first and L12 follows it. One builder at a time, as always. When the table above
+L6a > L9a > **L11** > L9b > L9c > **L15** > L8 > **L12** > **L13** > **L14** > L1 onward (L15, the shot log, is
+placed in its own section below). One builder at a time, as always. When the table above
 is next edited (for example after PR #790 merges), these rows can move into it.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
 | L11 | Swap for today only or from now on, chosen at the swap; "also in B?" when the move is in another routine; the end card asks only about changes not yet decided | [GRAYSON-SWAP-SCOPE-001](GRAYSON-SWAP-SCOPE-001.md) (scout idea 2) | TRAIN builder ("Project GRAYSON TRAIN builder") | L9a merged; no TODAY, Engine or Health Bridge change | FEATURE |
-| L12 | Plan a rough week: why (sick, sore or hurt, slammed, away, rough), which days, how to keep lifts (rest, short forms, home, around the sore area, always at full weight), how to come back, and whether the block end moves. L6a's guardrail skips those days | [GRAYSON-COMEBACK-001](GRAYSON-COMEBACK-001.md) **Part B** (scout idea 1, added to the L5 brief; Part A stays row L5) | TRAIN builder ("Project GRAYSON TRAIN builder") | L6a and L9c merged; no TODAY component or Health Bridge change | PROTECTED |
+| L12 | Plan a rough week: why (sick, sore or hurt, slammed, away, rough), which days, how to keep lifts (rest, short forms, home, around the sore area, always at full weight), how to come back, and whether the block end moves. L6a's guardrail skips those days | [GRAYSON-COMEBACK-001](GRAYSON-COMEBACK-001.md) **Part B** (scout idea 1, added to the L5 brief; Part A stays row L5) | TRAIN builder ("Project GRAYSON TRAIN builder") | L8 merged; no TODAY component or Health Bridge change | PROTECTED |
 | L13 | Start the 9-week run plan at your level: one question before the first run, a Garmin hint, and STEP BACK a week after two stopped runs | [GRAYSON-RUN-LEVEL-001](GRAYSON-RUN-LEVEL-001.md) (scout idea 3, add-on to B1) | TRAIN builder ("Project GRAYSON TRAIN builder") | L8 merged; no Health Bridge change | FEATURE |
 | L14 | A note on a whole routine, and notes for today only on an exercise or the workout, kept in History and readable by Delta and the block review | [GRAYSON-WORKOUT-NOTES-001](GRAYSON-WORKOUT-NOTES-001.md) (scout idea 4, extends B10) | TRAIN builder ("Project GRAYSON TRAIN builder") | L13 merged; no TODAY, Engine or Health Bridge change | PROTECTED |
 
-Ties to rows above: L8 compares a lift swapped "from now on" (L11) from its first session, shows a rough week (L12)
-as such and compares lifts from full weeks only, and can list the block's workout notes (L14) in a fold. Part A of
+Ties to rows above: L8 compares the old lift up to a permanent swap (L11) and the replacement from its first session. L12 adds the rough-week display and limits the comparison to full weeks. L14 can add workout notes. Part A of
 COMEBACK (L5) says "Rough week done" when a planned rough week covered the gap. L6b doesn't count a rough week as a
 stalled week.
 
@@ -74,9 +77,7 @@ stalled week.
 
 From the L9b PR (#796): two TODAY checks still counted a removed workout. Gavin, 00:57 CT, to "a removed workout
 shouldn't count as done or as followed ... a small separate fix after L9c": **"Yes, that all sounds good."** It goes
-right after L9c and before L15: L6a > L9a > L11 > L9b > L9c > **L9d** > L15 > L12 > L8 > L13 > L14 > L1 onward. It is
-small, so L8's Dec 18 rule is unchanged: if L15 hasn't merged by Dec 18, L8 goes ahead of whatever is left of L15 and
-L12.
+right after L9c and before L15: L6a > L9a > L11 > L9b > L9c > **L9d** > L15 > L8 > L12 > L13 > L14 > L1 onward.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
@@ -85,9 +86,8 @@ L12.
 ## Shot log (Gavin, 2026-12-02: "Yes, write L15")
 
 From Grok Round 10 (medication companion apps). Gavin, 22:26 CT, shown the six parts and the slot: **"Yes, write L15"**.
-It goes after L9b, L9c and L9d and ahead of L12, so the order reads L6a > L9a > L11 > L9b > L9c > L9d > **L15** >
-L12 > L8 > L13 > L14 > L1 onward. **L8 keeps its Dec 28 deadline:** if L15 hasn't merged by Dec 18, L8 goes ahead of
-whatever is left of L15 and L12.
+It goes after L9b, L9c and L9d and ahead of L8, so the order reads L6a > L9a > L11 > L9b > L9c > L9d > **L15** >
+L8 > L12 > L13 > L14 > L1 onward.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
@@ -97,7 +97,7 @@ whatever is left of L15 and L12.
 
 From his screenshot of a lifestyle logging screen and thirteen ideas grown from it. Gavin, 18:57 CT: **"Write it with
 all 13"**; it was offered as a build after L8. **L16 comes after L8 and moves no existing row:** read the order as
-... > L8 > **L16** > L13 > L14 > L1 onward. Its slices go one at a time, a to i, by one builder. L16f is a Health
+... > L8 > L12 > **L16** > L13 > L14 > L1 onward. Its slices go one at a time, a to i, by one builder. L16f is a Health
 Bridge change, so it waits while any other Health Bridge PR is open; L16h is a TODAY change, so one TODAY PR at a time.
 
 | # | Piece | Brief | Builder | Waits on | Lane |

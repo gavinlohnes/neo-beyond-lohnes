@@ -334,6 +334,8 @@ No mandatory Drop harvest, fresh Drive search or parallel research process is re
 
 ## TRAIN experience
 
+- **L8 block review** reuses TRAIN Progress, historical routine prescriptions, the event log, and the existing routine, week and target commands. See [the review brief](GRAYSON-BLOCK-REVIEW-001.md) and [application code](../../src/application/trainingBlock.ts) before extending the review in L12.
+
 ### GRAYSON integrated health mission design (2026-11-20 candidate)
 
 - [`GRAYSON_INTEGRATED_HEALTH_MISSION.md`](../GRAYSON_INTEGRATED_HEALTH_MISSION.md) audits the current

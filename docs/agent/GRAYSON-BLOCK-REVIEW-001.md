@@ -8,13 +8,14 @@
   be able to edit and tweak or correct everything in this app"**; Delta never acts without his yes; always says why; no
   scores, streaks or guilt. **Merging this brief approves the scope and the defaults below**, each marked as his to
   change.
+- **Order follow-up:** Gavin, 2026-12-08, moved L8 ahead of L12 and assigned Codex sole ownership until merge; later that day Codex ran out of usage and Gavin moved L8 to Claude Code through merge (see Builder). L12 adds the rough-week display. L11 permanent swaps end the old lift comparison at the swap and start the replacement comparison with its first session.
 - **Lane: PROTECTED.** Programme dosage, the weight-loss pace, a new event type and a payload validator. No Dexie
   version, no new table, no Engine progression change, no TODAY change, no Health Bridge change, no new dependency or
   provider. One PR, green CI, a fresh-context reviewer's exact-head PASS, and **Gavin merges**.
 - **Starting commit:** written against `79b99b8` (master after #789). Starts only after L6a and L9c have merged.
-  Re-fetch `origin/master` and record the exact start SHA in the PR.
-- **Builder:** the current builder chat, Codex "Audit GRAYSON Launch 1.0 Status" (named in the planning chat on
-  2026-12-02), one builder at a time. Branch `codex/grayson-block-review-001`. **Reviewer:** a fresh-context reviewer,
+  Implementation started from fresh origin/master at `d247975c7c3fdb4ecc5b97b6dc44f98871d673dd`.
+- **Builder:** Claude Code ("Project GRAYSON TRAIN builder") from 2026-12-08, through merge (Gavin: Codex ran out of
+  usage and stays off L8). Codex "Audit GRAYSON Launch 1.0 Status" built it up to `f975f33`. One builder at a time. Branch `codex/grayson-block-review-001`, [PR #817](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/817). **Reviewer:** a fresh-context reviewer,
   never the builder.
 - **Order:** row **L8** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md): after L9c, ahead of L1. See "Why this slot".
 - **Must merge by:** Mon Dec 28, so he can phone-check it before his review on Sat Jan 2 (block Mon Dec 7 to Sun Jan 3).

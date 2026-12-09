@@ -335,13 +335,17 @@ export async function saveSessionAsRoutine(sessionId: string, name: string): Pro
  * the same ranker as SWAP. Null when the exercise has no muscle group on file or nothing else fits.
  */
 export async function getSameMuscleMove(exerciseId: string, exclude: ReadonlySet<string>, now = new Date()): Promise<SwapSuggestion | null> {
+  return (await getRoutineSwapOptions(exerciseId, exclude, now))[0] ?? null;
+}
+
+export async function getRoutineSwapOptions(exerciseId: string, exclude: ReadonlySet<string>, now = new Date()): Promise<SwapSuggestion[]> {
   const [candidates, last] = await Promise.all([swapCandidates(), lastByExercise()]);
   const muscleGroup = candidates.find((c) => c.exerciseId === exerciseId)?.muscleGroup ?? libraryFor(exerciseId)?.muscleGroup ?? null;
-  if (!muscleGroup) return null;
+  if (!muscleGroup) return [];
   const since = new Date(now.getTime() - RECENT_EQUIPMENT_DAYS * 86_400_000).toISOString();
   const equipmentOf = new Map(candidates.map((c) => [c.exerciseId, c.equipment]));
   const recentEquipment = new Set([...last].filter(([, l]) => l.at >= since).flatMap(([id]) => (equipmentOf.has(id) ? [equipmentOf.get(id)!] : [])));
-  return rankSwapSuggestions({ muscleGroup, candidates, exclude: new Set([...exclude, exerciseId]), recentEquipment, lastByExercise: last, limit: 1 })[0] ?? null;
+  return rankSwapSuggestions({ muscleGroup, candidates, exclude: new Set([...exclude, exerciseId]), recentEquipment, lastByExercise: last });
 }
 
 /** The muscle group on file for an exercise (his own, A/B/C's via the library, or the library's). */

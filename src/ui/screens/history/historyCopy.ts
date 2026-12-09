@@ -235,6 +235,8 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
           : `Removed from today's workout: ${exercise(String(c.exerciseId))}.`;
     }
     // GRAYSON-BLOCK-CYCLE-001: plain words for his block's changes.
+    case "BLOCK_REVIEW_SAVED":
+      return p.removed ? "Block review removed." : p.undoesEventId ? "Block review updated with Undo." : "Block review saved.";
     case "TRAINING_BLOCK_SET":
       return ({ START: "Block started.", NEXT: "Next block started.", CHANGE: "Block changed.", END: "Block ended early.", NORMAL_WEEK: "Full sets this light week.", SETTINGS: "Block settings saved.", UNDO: "Block change undone." } as Record<string, string>)[String(p.reason)] ?? "Block changed.";
     // GRAYSON-HOME-STRETCH-001: the routines themselves are in TRAIN · STRETCH.

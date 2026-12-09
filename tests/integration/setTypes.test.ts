@@ -154,13 +154,17 @@ describe("GRAYSON-SET-TYPES-001 the block's estimated max", () => {
   it("reads working and failure sets; a drop of 95 × 10 never raises it", async () => {
     go(at(1, 12));
     await startBlock({ weeks: 4, focus: ["Chest"] }, at(1, 12));
-    // The block starts Monday, Nov 2.
+    // The block starts Monday, Nov 2. Week 4 (Nov 23–29) is the lighter last week, so the end of the comparison is
+    // week 3, the last full week (GRAYSON-BLOCK-REVIEW-001: "the week before the lighter last week when that ran").
     await workout(2, [[100, 5], [95, 10, { drop: true }]]);
-    await workout(23, [[105, 5, { setKind: "FAILURE" }]]);
+    await workout(16, [[105, 5, { setKind: "FAILURE" }]]);
+    // A heavier set in the light week is left out of the comparison.
+    await workout(23, [[110, 5]]);
     const review = (await getBlockReview(at(29, 20)))!;
     const lifts = review.lines.find((l) => l.kind === "LIFTS")!.text;
     // Epley-style e1RM of 100 × 5 and 105 × 5; 95 × 10 would read higher.
     expect(lifts).toContain(`Machine Chest Press ${estimatedOneRepMax(100, 5)} → ${estimatedOneRepMax(105, 5)} lb`);
+    expect(lifts).not.toContain(`${estimatedOneRepMax(110, 5)}`);
     expect(estimatedOneRepMax(95, 10)!).toBeGreaterThan(estimatedOneRepMax(100, 5)!);
   });
 });
