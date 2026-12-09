@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   addCheck, answerCheck, clearNoAlcohol, confirmFromRecords, dismissDrinkNote, getDailyChecks, hideCheck, keepCheck, markNoAlcohol,
   moveCheck, recordDrink, removeDrink, setCheckNote, setRecordCheck, setUpDailyChecks, showCheck, takeOffCheck, undoAnswers,
-  undoChecksChange, undoClearNoAlcohol, undoDrinkChange, undoTakeOff, type AnswerUndo, type CheckDay, type CheckRow, type ChecksUndo,
+  undoChecksChange, undoClearNoAlcohol, undoAddCheck, undoDrinkChange, undoTakeOff, type AnswerUndo, type CheckDay, type CheckRow, type ChecksUndo,
   type DailyChecksView, type DrinkUndo,
 } from "../../../application/dailyChecks";
 import { drinkLine, STANDARD_DRINK_LINE, timeInLivedDay, WITHDRAWAL_NOTE } from "../../../domain/body/drinks";
@@ -28,6 +28,7 @@ type Undo =
   | { kind: "CLEAR_CLEAN"; voidId: string }
   | { kind: "DRINK"; undo: DrinkUndo }
   | { kind: "TAKE_OFF"; taken: Awaited<ReturnType<typeof takeOffCheck>> }
+  | { kind: "ADD"; added: Awaited<ReturnType<typeof addCheck>> }
   | { kind: "EDIT"; undo: HabitEditUndo };
 
 const dayLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -93,6 +94,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
       if (undo.kind === "CLEAR_CLEAN") await undoClearNoAlcohol(undo.voidId);
       if (undo.kind === "DRINK") done = await undoDrinkChange(undo.undo);
       if (undo.kind === "TAKE_OFF") done = await undoTakeOff(undo.taken);
+      if (undo.kind === "ADD") done = await undoAddCheck(undo.added);
       if (undo.kind === "EDIT") done = await undoHabitEdit(undo.undo);
       if (!done) throw new Error("It changed again since, so nothing was undone.");
     }, "Undone.");
@@ -299,7 +301,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
           <button type="button" className="btn-secondary" aria-label={`Add ${a.name} to the list`} disabled={busy} onClick={() => void run(async () => ({ kind: "LIST", undo: await showCheck(a.key) }), `${a.name} is on the list.`)}>ADD</button></li>)}</ul></div>}
       {adding ? <div className="dc-form" role="group" aria-label="Add a check">
         <HabitFields form={adding} idPrefix="dc-new" onChange={setAdding} />
-        <button type="button" className="btn-secondary" disabled={busy || !adding.name.trim()} onClick={() => void run(async () => { const { undo } = await addCheck(inputOf(adding)); setAdding(null); return { kind: "LIST", undo }; }, `${adding.name.trim()} added.`)}>ADD CHECK</button>
+        <button type="button" className="btn-secondary" disabled={busy || !adding.name.trim()} onClick={() => void run(async () => { const added = await addCheck(inputOf(adding)); setAdding(null); return { kind: "ADD", added }; }, `${adding.name.trim()} added.`)}>ADD CHECK</button>
         <button type="button" className="btn-secondary" onClick={() => setAdding(null)}>CANCEL</button>
       </div> : <button type="button" className="btn-secondary" onClick={() => setAdding(EMPTY_FORM)}>ADD A CHECK</button>}
       <fieldset className="dc-records-map"><legend>Workout records light</legend>

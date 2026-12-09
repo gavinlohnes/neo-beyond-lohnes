@@ -1,14 +1,14 @@
 import "dexie-export-import";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startDay, updateSchedulePattern } from "../../src/application/commands";
-import { setHabitAnswer } from "../../src/application/habitCommands";
+import { setHabitAnswer, setHabitArchived } from "../../src/application/habitCommands";
 import { saveQuitHabit } from "../../src/application/quitCommands";
 import { getQuitSummary } from "../../src/application/quitQueries";
 import { getSchedulePattern } from "../../src/application/queries";
 import {
   addCheck, answerCheck, clearNoAlcohol, confirmFromRecords, getDailyChecks, getDailyChecksSettings, hideCheck, keepCheck,
   markNoAlcohol, moveCheck, setCheckNote, setRecordCheck, setUpDailyChecks, showCheck, takeOffCheck, undoAnswers,
-  undoChecksChange, undoClearNoAlcohol, undoTakeOff,
+  undoAddCheck, undoChecksChange, undoClearNoAlcohol, undoTakeOff,
 } from "../../src/application/dailyChecks";
 import { applyRestore } from "../../src/persistence/backup";
 import { db } from "../../src/persistence/db";
@@ -160,6 +160,42 @@ describe("the list preference", () => {
     await undoChecksChange(undo);
     expect((await getDailyChecksSettings())!.checks).not.toContain(`habit:${habit.id}`);
   });
+
+  it("the screen's UNDO of ADD A CHECK takes the new habit away too; once answered, it is put away with its answers", async () => {
+    clock(5); const five = await startDay(at(5));
+    await setUpDailyChecks();
+    const added = await addCheck({ name: "Read", kind: "ANY_DAY" });
+    expect(await undoAddCheck(added)).toBe(true);
+    expect(await db.habits.get(added.habit.id)).toBeUndefined();
+    expect((await getDailyChecks()).available.map((a) => a.name)).not.toContain("Read");
+
+    const again = await addCheck({ name: "Stretch", kind: "ANY_DAY" });
+    await setHabitAnswer(again.habit.id, "DONE", five.id);
+    expect(await undoAddCheck(again)).toBe(true);
+    expect((await db.habits.get(again.habit.id))!.status).toBe("ARCHIVED");
+
+    const third = await addCheck({ name: "Walk the dog", kind: "ANY_DAY" });
+    await moveCheck(`habit:${third.habit.id}`, -1);
+    expect(await undoAddCheck(third)).toBe(false); // the list changed since: left alone
+    expect(await db.habits.get(third.habit.id)).toBeDefined();
+  });
+
+  it("UP and DOWN move past a put-away habit, so every move changes what he sees", async () => {
+    await setUpDailyChecks();
+    const a = await addCheck({ name: "A", kind: "ANY_DAY" });
+    const hidden = await addCheck({ name: "Hidden", kind: "ANY_DAY" });
+    const b = await addCheck({ name: "B", kind: "ANY_DAY" });
+    await setHabitArchived(hidden.habit.id, true);
+    await moveCheck(`habit:${b.habit.id}`, -1);
+    const order = (await getDailyChecks()).rows.map((r) => r.name);
+    expect(order.slice(-2)).toEqual(["B", "A"]);
+    await expect(moveCheck(`habit:${b.habit.id}`, 1)).resolves.toBeDefined();
+    const first = (await getDailyChecksSettings())!.checks[0]!;
+    await expect(moveCheck(first, -1)).rejects.toThrow("Already at the top.");
+    // B is last now; the put-away habit stored after it doesn't count.
+    await expect(moveCheck(`habit:${b.habit.id}`, 1)).rejects.toThrow("Already at the bottom.");
+    expect((await getDailyChecks()).rows.map((r) => r.name).slice(-2)).toEqual(["A", "B"]);
+  });
 });
 
 describe("answers on any lived day", () => {
@@ -180,6 +216,19 @@ describe("answers on any lived day", () => {
     expect(after.days.find((d) => d.date === "2026-12-05")!.answer).toBe("DONE");
     await setHabitAnswer(light.habitId, "NOT_DONE", five.id);
     expect(await undoAnswers([done])).toBe(false); // changed since: left alone
+  });
+
+  it("UNDO of several answers is all or nothing: if one changed since, none is undone", async () => {
+    clock(5); const five = await startDay(at(5));
+    await setUpDailyChecks();
+    const rows = (await getDailyChecks()).rows as { name: string; habitId: string }[];
+    const light = rows.find((r) => r.name === "Light exercise")!.habitId, vig = rows.find((r) => r.name === "Vigorous exercise")!.habitId;
+    const saved = await confirmFromRecords([light, vig], five.id);
+    await setHabitAnswer(vig, "NOT_DONE", five.id);
+    expect(await undoAnswers(saved)).toBe(false);
+    const { getHabitAnswer } = await import("../../src/application/habitCommands");
+    expect(await getHabitAnswer(light, five.id)).toBe("DONE");
+    expect(await getHabitAnswer(vig, five.id)).toBe("NOT_DONE");
   });
 
   it("CONFIRM ALL saves only unanswered checks, and UNDO puts them back", async () => {
