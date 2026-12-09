@@ -1032,6 +1032,12 @@ export interface SchedulePattern {
   sleepPlanSettings?: SleepPlanSettings;
   /** GRAYSON C4.8a: the Eating Window programme's settings; configuration, not history (like the caffeine cut-off). */
   eatingWindowSettings?: EatingWindowSettings;
+  /**
+   * GRAYSON-DAILY-CHECKS-001 (L16b): which checks show on Daily checks, their order and notes; a presentation
+   * preference, read and validated on its own (application/dailyChecks.ts). Unknown type here so a restored row of any
+   * shape is parsed before use.
+   */
+  dailyChecks?: unknown;
 }
 
 /** GRAYSON C4.8a: the day kinds a planned eating window is set for. */
