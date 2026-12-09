@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import {
-  getEatingWindowView, liftOffToday, markEatingWindow, moveToday, presetLabel, resumeEatingWindow, saveMoveAsPlan, skipEatingWindowToday, undoPauseChange,
-  voidEatingWindowEvent, windowFuelLine, TYPICAL_LABEL, WINDOW_KIND_LABEL, type EatingWindowView, type MealPrompt, type PauseUndo,
+  getEatingWindowView, liftOffToday, markEatingWindow, moveToday, presetLabel, resumeEatingWindow, saveMoveAsPlan, skipEatingWindowToday, undoPauseChange, undoPlanChange,
+  voidEatingWindowEvent, windowFuelLine, TYPICAL_LABEL, WINDOW_KIND_LABEL, type EatingWindowView, type MealPrompt, type PauseUndo, type PlanUndo,
 } from "../../../application/eatingWindow";
-import { oneLength } from "../../../domain/body/eatingPlan";
+import { oneLength, opensFor } from "../../../domain/body/eatingPlan";
 import { describeError } from "../../errorMessage";
 
 const clockOf = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -24,7 +24,7 @@ const span = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes 
 export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean; refreshKey: number; busy: boolean }) {
   const [view, setView] = useState<EatingWindowView | null>(null);
   const [reload, setReload] = useState(0);
-  const [undo, setUndo] = useState<{ id: string; label: string } | { pause: PauseUndo; label: string } | null>(null);
+  const [undo, setUndo] = useState<{ id: string; label: string } | { pause: PauseUndo; label: string } | { plan: PlanUndo; label: string } | null>(null);
   // L16d · MOVE TODAY: the time he's picking, or null when closed.
   const [moving, setMoving] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -50,7 +50,7 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
     setSaving(true); setError(null);
     try {
       if ("id" in undo) await voidEatingWindowEvent(undo.id);
-      else if (!(await undoPauseChange(undo.pause))) throw new Error("It changed again since, so nothing was undone.");
+      else if (!("plan" in undo ? await undoPlanChange(undo.plan) : await undoPauseChange(undo.pause))) throw new Error("It changed again since, so nothing was undone.");
       setUndo(null); setReload((n) => n + 1);
     } catch (e) { setError(describeError(e, "That didn't undo. Try again.")); }
     finally { setSaving(false); }
@@ -95,9 +95,15 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
         {today.liftApplied && <>{" "}<button type="button" className="today-eating__not" disabled={busy || saving}
           onClick={() => void act(liftOffToday, "Lift day rule off for today.")}>NOT TODAY</button></>}</p>}
       {/* L16d: MOVE TODAY moves only today's window; SAVE AS MY PLAN keeps it for this kind of day. No guilt wording. */}
-      {state.kind !== "PAUSED" && state.kind !== "SKIPPED" && today.source === "MOVED" && <p className="bf-meta today-eating__moved">Moved for today: opens {today.opensAt}.{" "}
+      {state.kind !== "PAUSED" && state.kind !== "SKIPPED" && today.source === "MOVED" && today.opensAt !== opensFor(settings, view.kind) && <p className="bf-meta today-eating__moved">Moved for today: opens {today.opensAt}.{" "}
         <button type="button" className="btn-secondary" disabled={busy || saving}
-          onClick={() => void act(async () => { await saveMoveAsPlan(view.kind, today.opensAt); }, null)}>SAVE AS MY PLAN</button>{" "}
+          onClick={() => void (async () => {
+            if (saving) return;
+            setSaving(true); setError(null);
+            try { const plan = await saveMoveAsPlan(view.kind, today.opensAt); setUndo({ plan, label: `Saved to your plan: ${WINDOW_KIND_LABEL[view.kind]} opens at ${today.opensAt}.` }); setReload((n) => n + 1); }
+            catch (e) { setError(describeError(e, "That didn't save. Nothing changed; try again.")); }
+            finally { setSaving(false); }
+          })()}>SAVE AS MY PLAN</button>{" "}
         <button type="button" className="today-eating__not" disabled={busy || saving}
           onClick={() => void act(async () => { for (const id of today.adjustmentIds) await voidEatingWindowEvent(id); }, null)}>BACK TO PLAN</button></p>}
       {moving !== null && <div className="today-eating__move" role="group" aria-label="Move today's window">

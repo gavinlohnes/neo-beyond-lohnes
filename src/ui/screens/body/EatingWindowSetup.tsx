@@ -75,7 +75,7 @@ export function EatingWindowSetup({ active, onOpenDailyChecks }: { active: boole
     setSaving(true); setMessage(null); setPauseUndo(null);
     try {
       const s = await saveEatingWindowSettings({
-        enabled, ...draft, liftDay: lift, breaksFast: breaks, safetyCheckedAt, ...(saved?.pauses ? { pauses: saved.pauses } : {}),
+        enabled, ...draft, liftDay: lift, breaksFast: breaks, safetyCheckedAt,
       });
       setSaved(s); setChecking(false); setMessage(enabled ? "Eating window is on. It shows on TODAY." : "Eating window is off.");
     } catch (e) { setMessage(describeError(e, "That didn't save. Check the times and try again.")); }

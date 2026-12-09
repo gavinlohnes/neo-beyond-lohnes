@@ -162,6 +162,11 @@ describe("TODAY: MOVE TODAY", () => {
       await card.getByRole("button", { name: "MOVE TODAY" }).click();
       await card.getByRole("button", { name: "SAVE AS MY PLAN" }).click();
       await expect.poll(async () => (await getEatingWindowSettings())!.opensAt.WORK).toBe("12:30");
+      // The move is the plan now, so the "Moved for today" line goes; UNDO puts the plan back.
+      await expect.element(card.getByText(/^Saved to your plan: Work night opens at 12:30\./)).toBeVisible();
+      await expect.element(card.getByText(/Moved for today/)).not.toBeInTheDocument();
+      await card.getByRole("button", { name: "UNDO" }).click();
+      await expect.poll(async () => (await getEatingWindowSettings())!.opensAt.WORK).toBe("14:00");
     });
   }
 });

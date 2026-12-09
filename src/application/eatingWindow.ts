@@ -201,8 +201,11 @@ export async function saveEatingWindowSettings(next: Omit<EatingWindowSettings, 
 async function writeSettings(settings: EatingWindowSettings): Promise<EatingWindowSettings> {
   return db.transaction("rw", db.schedulePatterns, async () => {
     const existing = await db.schedulePatterns.get("current");
-    await db.schedulePatterns.put({ ...(existing ?? DEFAULT_SCHEDULE_PATTERN), eatingWindowSettings: settings });
-    return settings;
+    // Pauses are written only by PAUSE and RESUME: a save that doesn't name them keeps the stored ones as they are now.
+    const stored = parseEatingWindowSettings(existing?.eatingWindowSettings)?.pauses;
+    const out = "pauses" in settings || !stored ? settings : { ...settings, pauses: stored };
+    await db.schedulePatterns.put({ ...(existing ?? DEFAULT_SCHEDULE_PATTERN), eatingWindowSettings: out });
+    return out;
   });
 }
 
@@ -325,7 +328,9 @@ export async function moveToday(opensAt: string, now: Date = new Date()): Promis
   const view = await getEatingWindowView(now);
   if (!view) throw new Error("EATING_WINDOW_OFF: the eating window isn't on today.");
   if (view.state.kind === "PAUSED") throw new Error("EATING_WINDOW_PAUSED: the eating window is paused today.");
-  const hours = view.plan.source === "LIFT" ? Math.min(EATING_HOURS_MAX, Math.max(EATING_HOURS_MIN, Math.round(view.plan.hours))) : undefined;
+  // A lift day's length, or the length an earlier move today carried, stays with the new opening.
+  const carried = view.plan.source === "LIFT" || (view.plan.source === "MOVED" && view.plan.hours !== hoursFor(view.settings, view.kind));
+  const hours = carried ? Math.min(EATING_HOURS_MAX, Math.max(EATING_HOURS_MIN, Math.round(view.plan.hours))) : undefined;
   const blocks = await getSleepBlocks(now);
   const clash = sleepClash(opensAt, hours ?? hoursFor(view.settings, view.kind), blocks[view.kind]);
   if (clash) throw new Error(`SLEEP_CLASH: ${sleepClashLine(view.kind, clash)}`);
@@ -340,12 +345,27 @@ async function adjustToday(change: Omit<EatingWindowDayAdjustedPayload, "command
   if (!parseDayAdjusted(payload)) throw new Error("EATING_ADJUST_INVALID: that change can't be saved.");
   return logEvent(day.id, "EATING_WINDOW_DAY_ADJUSTED", payload, "USER", commandId);
 }
+/** Undo of SAVE AS MY PLAN: the plan as it was, and as the save left it. */
+export interface PlanUndo { before: EatingWindowSettings; after: EatingWindowSettings }
 /** L16d · SAVE AS MY PLAN: today's moved opening becomes the plan for this kind of day. */
-export async function saveMoveAsPlan(kind: WindowKind, opensAt: string, now: Date = new Date()): Promise<EatingWindowSettings> {
+export async function saveMoveAsPlan(kind: WindowKind, opensAt: string, now: Date = new Date()): Promise<PlanUndo> {
   const settings = await getEatingWindowSettings();
   if (!settings) throw new Error("EATING_WINDOW_NOT_SET_UP: set up the eating window first.");
-  const { setAt: _setAt, ...rest } = settings;
-  return saveEatingWindowSettings({ ...rest, opensAt: { ...rest.opensAt, [kind]: opensAt } }, now);
+  const { setAt: _setAt, pauses: _pauses, ...rest } = settings;
+  const after = await saveEatingWindowSettings({ ...rest, opensAt: { ...rest.opensAt, [kind]: opensAt } }, now);
+  return { before: settings, after };
+}
+/** UNDO of SAVE AS MY PLAN; false (nothing changed) when the plan changed again since. Pauses are left as they are. */
+export async function undoPlanChange(undo: PlanUndo): Promise<boolean> {
+  return db.transaction("rw", db.schedulePatterns, async () => {
+    const row = await db.schedulePatterns.get("current");
+    const current = parseEatingWindowSettings(row?.eatingWindowSettings);
+    const plain = (x: EatingWindowSettings) => { const { pauses: _p, ...r } = x; return JSON.stringify(r); };
+    if (!current || plain(current) !== plain(undo.after)) return false;
+    const { pauses: _old, ...before } = undo.before;
+    await db.schedulePatterns.put({ ...(row ?? DEFAULT_SCHEDULE_PATTERN), eatingWindowSettings: { ...before, ...(current.pauses ? { pauses: current.pauses } : {}) } });
+    return true;
+  });
 }
 
 /** UNDO of a mark, a skip or a one-day adjustment: an additive void; the original stays in history. */

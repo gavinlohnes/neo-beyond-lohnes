@@ -196,6 +196,23 @@ describe("pause keeps the plan and the record", () => {
     expect(endPauses(withPause(undefined, "2026-12-05", null, "s"), "2026-12-05")).toEqual([]);
     expect(() => withPause(undefined, "2026-12-05", 15, "s")).toThrow(/PAUSE_DAYS/);
   });
+  it("PAUSE and RESUME today never take away a pause he set for later days (a rough week's)", () => {
+    const rough = { from: "2026-12-14", until: "2026-12-20", setAt: "r" };
+    // PAUSE today: the later rough week stays.
+    const paused = withPause([rough], "2026-12-09", 1, "s");
+    expect(paused).toEqual([rough, { from: "2026-12-09", until: "2026-12-09", setAt: "s" }]);
+    expect(isPausedOn(paused, "2026-12-16")).toBe(true);
+    // The pause covering today is the one shown and the one RESUME ends; the rough week stays.
+    expect(currentPause(paused, "2026-12-09")).toEqual({ from: "2026-12-09", until: "2026-12-09", setAt: "s" });
+    expect(endPauses(paused, "2026-12-09")).toEqual([rough]);
+    // Until he resumes, over the rough week: RESUME ends it and keeps the days before today.
+    const open = withPause([rough], "2026-12-09", null, "u");
+    expect(endPauses(open, "2026-12-12")).toEqual([rough, { from: "2026-12-09", until: "2026-12-11", setAt: "u" }]);
+    // Nothing covers today: RESUME takes away only the next pause, not every later one.
+    const later = { from: "2026-12-28", until: "2026-12-29", setAt: "l" };
+    expect(currentPause([later, rough], "2026-12-09")).toEqual(rough);
+    expect(endPauses([later, rough], "2026-12-09")).toEqual([later]);
+  });
   it("a rough week's span sits beside other pauses; its words are plain", () => {
     const p = withPauseRange([{ from: "2026-12-01", until: "2026-12-01", setAt: "s" }], "2026-12-10", "2026-12-14", "t");
     expect(p).toHaveLength(2);

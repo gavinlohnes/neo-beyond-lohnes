@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startDay, updateSchedulePattern } from "../../src/application/commands";
+import { logEvent, newId, startDay, updateSchedulePattern } from "../../src/application/commands";
 import {
   getDayMarks, getEatingWindowSettings, getEatingWindowView, liftOffToday, markEatingWindow, moveToday, pauseEatingWindow, pauseEatingWindowDays,
-  resumeEatingWindow, saveEatingWindowSettings, saveMoveAsPlan, setDayMark, undoDayMark, undoPauseChange, voidEatingWindowEvent,
+  resumeEatingWindow, saveEatingWindowSettings, saveMoveAsPlan, setDayMark, undoDayMark, undoPauseChange, undoPlanChange, voidEatingWindowEvent,
 } from "../../src/application/eatingWindow";
 import { getDailyChecks, pauseDailyChecks, resumeDailyChecks, setUpDailyChecks, undoChecksPause, type CheckDay } from "../../src/application/dailyChecks";
 import { buildBridgePlan } from "../../src/application/bridgePlan";
@@ -59,8 +59,36 @@ describe("MOVE TODAY changes one day only", () => {
     // Back on the moved day: UNDO is an additive void.
     await voidEatingWindowEvent(id);
     expect(await db.events.where("type").equals("EATING_WINDOW_DAY_ADJUSTED").count()).toBe(1);
-    await saveMoveAsPlan("WORK", "12:30", at(15, 17));
+    const saved = await saveMoveAsPlan("WORK", "12:30", at(15, 17));
     expect((await getEatingWindowSettings())!.opensAt).toMatchObject({ WORK: "12:30", RECOVERY: "14:00", OFF: "10:00" });
+    // UNDO puts the plan back and leaves a pause made since exactly as it is.
+    await pauseEatingWindowDays("2026-11-20", "2026-11-21", at(15, 17));
+    expect(await undoPlanChange(saved)).toBe(true);
+    const back = (await getEatingWindowSettings())!;
+    expect(back.opensAt.WORK).toBe("14:00");
+    expect(back.pauses).toHaveLength(1);
+    // Stale once the plan changed again.
+    const again = await saveMoveAsPlan("WORK", "13:00", at(15, 17));
+    await saveMoveAsPlan("WORK", "13:30", at(15, 17));
+    expect(await undoPlanChange(again)).toBe(false);
+    expect((await getEatingWindowSettings())!.opensAt.WORK).toBe("13:30");
+  });
+  it("a plan save keeps a pause set since the screen opened", async () => {
+    await saveEatingWindowSettings(on, at(14, 17));
+    await pauseEatingWindowDays("2026-11-20", "2026-11-22", at(14, 18));
+    await saveEatingWindowSettings({ ...on, eatingHours: 9 }, at(14, 19));
+    const s = (await getEatingWindowSettings())!;
+    expect(s.eatingHours).toBe(9);
+    expect(s.pauses).toEqual([{ from: "2026-11-20", until: "2026-11-22", setAt: at(14, 18).toISOString() }]);
+  });
+  it("a second move keeps the length the first one carried (a lift day's)", async () => {
+    await saveEatingWindowSettings(on, at(14, 17));
+    const day = (await getActiveDay())!;
+    const c = newId();
+    await logEvent(day.id, "EATING_WINDOW_DAY_ADJUSTED", { commandId: c, opensAt: "15:00", eatingHours: 7 }, "USER", c);
+    expect((await getEatingWindowView(at(14, 20)))!.plan).toMatchObject({ source: "MOVED", hours: 7 });
+    await moveToday("15:30", at(14, 20));
+    expect((await getEatingWindowView(at(14, 20)))!.plan).toMatchObject({ source: "MOVED", opensAt: "15:30", hours: 7 });
   });
   it("is refused while paused or off, and the lift-day rule turns off for one day", async () => {
     await expect(moveToday("12:30", at(14, 20))).rejects.toThrow(/EATING_WINDOW_OFF/);

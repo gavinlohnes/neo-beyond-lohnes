@@ -163,37 +163,43 @@ export interface PauseSpan { from: string; until: string | null; setAt: string }
 export const PAUSE_DAYS_MAX = 14;
 export const isPausedOn = (pauses: readonly PauseSpan[] | undefined | null, date: string): boolean =>
   !!pauses?.some((p) => date >= p.from && (p.until === null || date <= p.until));
-/** The span covering `date` or starting later, if any (the one PAUSE and RESUME act on). */
+const covers = (p: PauseSpan, date: string) => p.from <= date && (p.until === null || p.until >= date);
+/** The span covering `date` (the latest set, if several), else the next one to start; the one RESUME acts on. */
 export const currentPause = (pauses: readonly PauseSpan[] | undefined | null, date: string): PauseSpan | null =>
-  [...(pauses ?? [])].reverse().find((p) => p.until === null || p.until >= date) ?? null;
+  [...(pauses ?? [])].reverse().find((p) => covers(p, date))
+  ?? [...(pauses ?? [])].filter((p) => p.from > date).sort((a, b) => a.from.localeCompare(b.from))[0] ?? null;
 const shiftDate = (date: string, days: number) => {
   const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 export { shiftDate };
 
+/** Pure. Spans covering `today` end yesterday (or go, when they start today); every other span is kept as it is. */
+function endCovering(pauses: readonly PauseSpan[] | undefined, today: string): PauseSpan[] {
+  const yesterday = shiftDate(today, -1);
+  return (pauses ?? []).flatMap((p) => !covers(p, today) ? [p] : p.from === today ? [] : [{ ...p, until: yesterday }]);
+}
 /**
  * Pure. PAUSE: for today (days 1), for 1 to 14 days, or until he resumes (days null), from today. A pause already
- * covering today is replaced from today on; earlier spans stay as they were.
+ * covering today is replaced from today on; earlier spans and pauses he set for later days (a rough week's) stay.
  */
 export function withPause(pauses: readonly PauseSpan[] | undefined, today: string, days: number | null, setAt: string): PauseSpan[] {
   if (days !== null && (!Number.isInteger(days) || days < 1 || days > PAUSE_DAYS_MAX)) throw new Error(`PAUSE_DAYS: 1 to ${PAUSE_DAYS_MAX} days.`);
-  const kept = endPauses(pauses, today);
-  return [...kept, { from: today, until: days === null ? null : shiftDate(today, days - 1), setAt }].slice(-30);
+  return [...endCovering(pauses, today), { from: today, until: days === null ? null : shiftDate(today, days - 1), setAt }].slice(-30);
 }
 /** Pure. A set span of days (a rough week's days, on his yes), beside any other pause. */
 export function withPauseRange(pauses: readonly PauseSpan[] | undefined, from: string, until: string, setAt: string): PauseSpan[] {
   if (until < from) throw new Error("PAUSE_DAYS: the last day is before the first.");
   return [...(pauses ?? []), { from, until, setAt }].slice(-30);
 }
-/** Pure. RESUME: today and later are no longer paused; days already paused stay paused in the record. */
+/**
+ * Pure. RESUME ends the pause he sees: the ones covering today end yesterday (days already paused stay paused in the
+ * record); when none covers today, the next one to start is taken away. Any other later pause stays.
+ */
 export function endPauses(pauses: readonly PauseSpan[] | undefined, today: string): PauseSpan[] {
-  const yesterday = shiftDate(today, -1);
-  return (pauses ?? []).flatMap((p) => {
-    if (p.until !== null && p.until < today) return [p];
-    if (p.from >= today) return [];
-    return [{ ...p, until: yesterday }];
-  });
+  if ((pauses ?? []).some((p) => covers(p, today))) return endCovering(pauses, today);
+  const next = currentPause(pauses, today);
+  return (pauses ?? []).filter((p) => p !== next);
 }
 /** Plain words for the pause covering or after `today`. */
 export const pauseLine = (pause: PauseSpan, today: string): string => {
