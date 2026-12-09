@@ -1,0 +1,293 @@
+# GRAYSON-DAILY-CHECKS-001 — daily checks and a fasting plan built around the shift
+
+- **Authorization:** Gavin, 2026-12-08 (CT), in the beyond-research channel. He shared a screenshot of another app's
+  "Lifestyle Logging" screen (Alcohol, Intermittent Fasting, Light Exercise, Vigorous Exercise, each with an X and a
+  check; a 7-day row; 1d, 7d, 4w and 12w views) and wrote, 18:49 CT: **"I really like this screen. I'd like to add
+  something like this that adds stuff to the calendar. And if I do select the intermittent fasting I'd like it to start
+  a timer for my fasting and eating windows. But I want to be able to set the fasting and eating time frames."** At
+  18:51 CT he asked for each idea to be made bigger and better; at 18:56 CT: **"All of those ideas are great. Do you
+  have any more to add or expand on?"**; and at 18:57 CT, on thirteen ideas: **"Write it with all 13"**. The research
+  lead offered this as a build after L8. His standing rule: **"I should be able to edit and tweak or correct
+  everything in this app."** Merging this brief approves the defaults below; each slice is still built, reviewed and
+  merged on its own.
+- **Lane:** a series of one-PR slices, each with its own lane below. Most are **PROTECTED** (stored settings, a new
+  event, TODAY composition, notification delivery, a Health Bridge change, learning wording). Independent exact-head
+  review and green CI on every slice; Gavin merges every PROTECTED slice.
+- **Starting commit:** `origin/master` `359a402` (after #813). Re-fetch before each slice.
+- **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
+  another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
+- **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
+- **Active PR:** none yet. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+
+## Objective and benefit
+
+The screen he liked does one thing well: a short list he answers in a few taps, with the week in view. GRAYSON
+already has most of the pieces behind it, spread across four places, and none of them looks like that screen:
+
+- **Habits** (`domain/habits.ts`, `application/habitCommands.ts`, `habitQueries.ts`, `ui/components/HabitsPanel.tsx`,
+  at YOU › Plan › Life): his own list, each answered Done, Didn't do it or Not recorded, scheduled any day, work days,
+  days off, set weekdays or N times a week, with 28 days of history he can correct. No rename yet
+  ([GRAYSON-HABIT-EDIT-001](GRAYSON-HABIT-EDIT-001.md) is briefed, not built).
+- **The quit tracker** (`quitCommands.ts`): explicit clean days and urges, never inferred.
+- **The Eating Window** (C4.8a #619, C4.8b #623, C4.8c; `application/eatingWindow.ts`, `eatingWindowReview.ts`,
+  `EatingWindowCard.tsx`, `EatingWindowSetup.tsx`; home FUEL › Eating window): off until he turns it on after a safety
+  check; one opening time per kind of lived day (WORK, RECOVERY, OFF; a flip day counts as OFF); one window length
+  (presets 12:12, 14:10, 16:8, 18:6, or 6 to 16 hours); a live timer on TODAY derived from his own marks (END FAST, SKIP
+  TODAY, UNDO); "END FAST AT <meal time>?" when he logs a meal while fasting; protein against the open window; a 14 or
+  28 day review; and one phone alert when the window opens (`WINDOW_OPEN`, GRAYSON-WINDOW-ALERT-001).
+- **Workouts:** TRAIN sessions and Garmin runs and workouts through Health Bridge (X5).
+
+His design for all of this was already written down and approved as design only:
+[GRAYSON_BEHAVIOR_FASTING_DESIGN](../GRAYSON_BEHAVIOR_FASTING_DESIGN.md) (Daily Signals and the Eating Window, #601).
+That design is the rulebook here: a missing answer is unknown, never "no"; exercise comes from records where they
+exist instead of asking twice; no ring, completion percentage, run count or badge; completing a fast is never
+"success"; no physiology claimed from elapsed time; alcohol never triggers compensatory fasting.
+
+After this row, **Daily checks** is one screen in his shape: his own list, an X and a check on each, the week across
+the top, the same 1d / 7d / 4w / 12w views, the Eating Window as one of the rows with its live timer, a fasting plan
+that follows his 1800-0600 shifts and never crosses his sleep, a heads-up before the window opens that protects his
+protein, everything on one day line (and on his Google Calendar once he connects it), and patterns that mean something
+in place of streaks.
+
+**Benchmark:** the screen he shared (lifestyle logging with 1d/7d/4w/12w), Zero and Simple for fasting templates and
+reminders (read for C4.8 and WINDOW-ALERT-001). **What we copy:** the one-tap list, the week row, the four views,
+starter templates, a reminder before the window. **What we add:** a plan that knows Week A and Week B, flip days, lift
+days and his sleep; protein protection; the shot log and caffeine cut-off on the same day line; patterns from his own
+numbers. **What we keep out:** streaks, "0 of 4" rings, fasting zones, badges and anything saved without his tap.
+
+## The thirteen ideas: what exists and what each adds
+
+| # | Idea (his words were "all 13") | Already in GRAYSON | What this row adds | Slice |
+|---|---|---|---|---|
+| 1 | A check-in that learns: his own list, when each shows, the watch ticks exercise for him to confirm, ask once to drop a check unused for two weeks | Habits with schedules and answers; Garmin and TRAIN workouts | Rename and schedule edits (HABIT-EDIT-001); the Daily checks screen; exercise rows pre-filled from records for one-tap confirm; the two-week question | L16a, L16b |
+| 2 | A fasting plan built around the shift: one tap starts the timer, shown on TODAY and the lock screen; separate windows for work nights, days off and flip days; never over sleep; lift days open around the workout; eating early moves the window without guilt | Timer on TODAY; per-kind opening time; END FAST AT a logged meal | Per-kind length; FLIP as its own kind; the sleep guard; a lift-day rule; "move today only"; start from the checks row; the lock screen timer | L16d, L16f |
+| 3 | A window that protects muscle: protein still needed before the window opens, meals from his own list that fit, offer to stretch the window or put protein first | Protein against the open window; FITS-NOW (F2); protein heads-up (F3); strength guardrail (L6a) | A pre-window line and the WIDEN TODAY / PROTEIN FIRST offer | L16e |
+| 4 | One timeline: shifts, sleep, caffeine cut-off, fasting windows and workouts on one day view, and the same blocks on Google Calendar, asking first | ROUTE (`application/caveRoute.ts`: shift, sleep, wake); calendar export and Google Calendar sync code (GCAL-SYNC-001) that writes shifts and task titles | Window, workout, caffeine and shot points on ROUTE; an off-by-default Google Calendar choice for them that asks before the first write | L16g |
+| 5 | Patterns, not streaks: 4 and 12 week views of what moves together, plain words, only when data backs it; feeds the block review | Whole Picture, Try experiments, the window review | "Moved together" lines with counts on the 4w and 12w views, and a fold in L8's block review | L16i |
+| 6 | Part of the 0600 shift-down | The shift-down and its "First at home" quiet line (#722) | One "Log the night" line that opens Daily checks for the night | L16h |
+| 7 | Fix any past day, with undo | Habit answers on any past lived day; eating marks undo on today | Day picker on Daily checks for any past day; past-day fast start and end fixes, with UNDO | L16b, L16d |
+| 8 | Starter templates: 14:10, 16:8, 18:6, and a night shift one | The four presets as window lengths | One-tap templates that fill every day kind's times, including **Night shift**, all editable | L16d |
+| 9 | He decides what breaks a fast (black coffee, water, the energy shot allowed) | Designed (§5.4), not built | An editable allowed list; logging an allowed item never offers END FAST | L16d |
+| 10 | Heads-up before the window opens, with meals that fit | The `WINDOW_OPEN` alert at the moment it opens | An editable lead time (30 minutes by default) for that same alert, and FITS-NOW meals on the line it opens | L16e |
+| 11 | Wrist buzz on the Instinct 3 through Garmin Connect | Health Bridge posts Android notifications | A window-close alert, and a phone test that Garmin Connect mirrors these to the watch. **Untested: needs one phone test** | L16f |
+| 12 | Pause without losing the plan | SKIP TODAY | PAUSE for set days or until he resumes, for fasting and checks together, with the plan kept exactly | L16d (fasting), L16b (checks) |
+| 13 | Shot days on the timeline, and low protein after a shot pointed out from his own numbers, with no medical claims | The shot log (L15a #800, L15b #801), the `SHOT_DAY` alert | A shot point on ROUTE; one "after a shot" protein pattern on the 12w view | L16g, L16i |
+
+## Slices, in build order
+
+One PR each, one open at a time. Each names its home tab and path (NAV-002: at most two taps from the tab).
+
+### L16a · Edit a habit (PROTECTED)
+Build [GRAYSON-HABIT-EDIT-001](GRAYSON-HABIT-EDIT-001.md) **as written** (rename, change schedule without rewriting
+old days, bring a put-away habit back, remove a wrong clean day, each with UNDO). It is still unbuilt in the Delta-track
+queue; if it has merged by the time L16 starts, skip this slice. Daily checks needs rename and schedule edits so every
+check is his to change. Its done criteria and tests are in that brief.
+
+### L16b · The Daily checks screen (PROTECTED: new stored preference and a new screen)
+**Home:** YOU › **Daily checks** (one tap from the YOU landing). Also **+LOG › CHECKS** (two taps from the bar) and a
+link from FUEL › Eating window. The old YOU › Plan › Life › Habits panel stays for setup and history.
+
+1. **The list is his.** He picks which checks show and their order. A check is one of: any of his habits; the
+   **quit tracker** (shown with its own name); the **Eating Window** (when it's on); **Light exercise** and **Vigorous
+   exercise**, which start as two ordinary habits he can rename or remove. **ADD A CHECK** creates a habit through
+   `createHabit`. The list and order are a presentation preference on the `schedulePatterns` "current" row, like the
+   eating window settings: no new table, no Dexie version, round-trips in backup.
+2. **When each shows:** the habit's own schedule (any day, work nights, days off, set days, N a week), edited in place
+   through L16a. A check that doesn't apply today shows under a collapsed "Not today (2)".
+3. **Each row: X and a check.** X writes NOT_DONE, the check writes DONE (`setHabitAnswer`); tapping the lit one again
+   clears it to Not recorded. The quit row's X is "No alcohol" through the existing clean-day command (same
+   idempotence and undo), its check is "Had a drink" (L16c; until L16c merges the check is hidden and the row says so
+   in one line). The Eating Window row shows the timer state and its own buttons (L16d). Every row has an (i) that
+   opens a one-line "what this is" he can edit.
+4. **Known from records:** when a TRAIN session or a Garmin workout is on the lived day, the exercise row shows "From
+   your watch: Run, 32 min" (or "From TRAIN: Workout B") with the check pre-lit but **not saved** until he taps it, or
+   CONFIRM ALL at the top. A lifting session or run maps to Vigorous, a walk to Light; the mapping is his to change
+   per kind in the check's edit sheet. Nothing is inferred from a planned workout or from steps alone.
+5. **The week row:** the 7 lived days ending today (16:30 boundary, never midnight), each a square with a neutral mark:
+   recorded yes, recorded no, from records, not today, unknown. No ring, no "0 of 4", no colours as the only signal.
+   At the top, one plain line: "2 to answer today", or nothing when none are left.
+6. **Views 1d / 7d / 4w / 12w:** 1d is the list. 7d is the week grid per check. 4w and 12w show each check as recorded
+   yes / recorded no / unknown counts per week, with no run or streak count. (Patterns arrive in L16i.)
+7. **Fix any past day (idea 7):** the arrow beside "Today" steps back a lived day at a time, and tapping a week
+   square opens that day. Answers write to that day's record (`setHabitAnswer` with `dayId`), each with UNDO. A day
+   with no record is shown and can be answered only where the habits panel already allows it.
+8. **The two-week question (idea 1):** when a check applied on 14 lived days in a row and none was answered, one quiet
+   line on the screen, once: "You haven't used Stretch in two weeks. Keep it on your checks?" **KEEP** (never asked
+   again for that check) or **TAKE OFF** (puts it away through L16a, with UNDO; its history stays). Never a phone alert.
+9. **Words:** no "missed", "failed", "streak", "perfect" or "great job". Unknown reads "Not recorded".
+
+**Done when:** he can build, reorder, rename and remove checks; answer today in one tap each; see the week; open any past
+day and fix it with undo; exercise from the watch shows pre-lit and saves only on his tap; the two-week line shows once.
+**Tests:** unit tests for the list preference parse and backup round trip, the record-to-check mapping (lift, run, walk,
+planned only, unreadable), the 14-day rule (answered once, applies on fewer days, KEEP silences it); browser tests for
+one-tap answer, clear, past-day fix with undo, CONFIRM ALL, and 320/360/412 px with axe. No streak strings (a copy test).
+
+### L16c · Alcohol: "Had a drink" (PROTECTED: new event)
+The design's §4.2 record, the smallest form: one new event for a drink recorded on a lived day, with an optional time
+and an optional count of standard drinks, correction and UNDO as an additive void (like `EATING_WINDOW_MARK_VOIDED`). It
+is never the inverse of a clean day: a day can't hold both, and recording one offers to remove the other with UNDO.
+Setup shows the design's §4.4 withdrawal note once, as a routing safeguard; answers are never stored. No Delta
+reflection prompt beyond the design's one optional "name what changed, adjust the plan, or leave it here", and never
+compensatory fasting.
+**Done when:** the quit row's check records a drink, the week shows it, and undo and correction work.
+**Tests:** event parse and backup round trip with a pre-L16c backup; unknown never renders as "no alcohol"; clean day
+and drink conflict on one day; undo restores the prior state; copy test for banned words.
+
+### L16d · The fasting plan (PROTECTED: optional settings fields and one new event)
+**Home:** FUEL › Eating window (existing); start and stop also from the Daily checks row and TODAY's card.
+
+1. **One tap starts it (idea 2):** on the Daily checks row and TODAY's card, **START FAST** marks CLOSED now
+   (`markEatingWindow`); **END FAST** marks OPENED. The timer is derived from his marks, as today, so it survives reload.
+2. **Windows per kind of day:** each kind gets its own opening time **and** its own length: Work night, Recovery,
+   Day off, and **Flip day** as a fourth kind (today a flip day reads as OFF). Settings stay on the "current" row as
+   optional fields; a saved setting from before reads as today (one length for all, flip as OFF).
+3. **Templates (idea 8):** one tap fills every kind: **14:10**, **16:8**, **18:6**, and **Night shift**, which for his
+   1800-0600 shift opens the window before the shift and closes it before his first sleep after work (defaults:
+   work night opens 16:00, 10 hours; recovery opens 14:00, 10 hours; day off opens 10:00, 10 hours; flip day opens
+   12:00, 10 hours). Every field stays his to edit after. A template never turns the window on by itself, and the
+   existing safety check is unchanged.
+4. **Never over his sleep:** a window may not open or close inside his planned sleep (the first-sleep block from
+   `shiftSleepPlan.ts` on a work or recovery day, his usual sleep from ROUTE otherwise). Setup shows the clash in one
+   line and offers the nearest time that fits; no timer or alert ever falls inside sleep.
+5. **Lift days:** an optional rule, off by default: "On lift days, open N hours (default 2) before the workout and stay
+   open at least M hours (default 2) after it". It reads the planned workout time from the week plan and the train
+   window, and it shows on the card as "Lift day: opens 15:00". He can turn it off for one day. (L7's nightly plan later
+   proposes the same thing per night; this is the standing rule it starts from.)
+6. **Eating early, no guilt:** when he logs a meal while fasting, the existing END FAST AT offer stays. **MOVE TODAY**
+   shifts only today's window (one new event for a one-day adjustment, with UNDO); the plan isn't touched unless he
+   taps SAVE AS MY PLAN. No "broke your fast" wording anywhere.
+7. **What breaks a fast (idea 9):** **Practical** (default: water, black coffee, plain tea and diet drinks are allowed),
+   **Strict** (only water), or **Custom** (his own list; he can add any saved food, such as his energy shot). Logging
+   an allowed item never offers END FAST and never moves the timer; any other caloric item offers END FAST AT as today.
+   GRAYSON doesn't decide supplement or medication rules: the setting says "Follow any medication directions first."
+8. **Pause (idea 12):** **PAUSE** for today, for N days (1 to 14) or until he resumes. Paused days read "Paused" (not
+   applicable) everywhere: no timer, no window alerts, not counted in the window review or patterns. RESUME puts the
+   plan back exactly as it was. Pausing the checks list (the same button on Daily checks) hides them from "to answer"
+   for those days. When L12's rough week plan exists, planning a rough week offers to pause the window for those days,
+   on his yes.
+9. **Past days (idea 7):** a past lived day's fast start and end can be added or fixed from the day picker, placed in
+   that lived day and never ahead of now, with UNDO (extends `markEatingWindow`'s placement, which allows only today).
+
+**Done when:** he can start and end a fast in one tap from the checks row, set each kind's window and length, pick a
+template, see sleep clashes refused with a fix, use the lift-day rule, move today only, set what breaks a fast, pause and
+resume, and fix a past day, all with undo.
+**Tests:** settings parse with and without new fields (old backups); flip as its own kind; each template's times across
+16:30 and midnight; the sleep guard on a work night, a recovery day and a day off; the lift-day rule with no plan, a
+moved plan and a one-day off; MOVE TODAY changes one day only; allowed items never offer END FAST; pause excludes days
+from the review; DST and midnight; 320/360/412 px with axe.
+
+### L16e · Protect protein and the heads-up (PROTECTED: alert timing and nutrition wording)
+1. **The heads-up (idea 10):** the existing `WINDOW_OPEN` alert gets an editable lead time: 0 to 120 minutes, **30
+   by default** (0 is today's behaviour). Its text: "Window opens at 16:00. 120 g protein to go." Tapping it opens
+   FUEL with **meals that fit**: up to three of his own saved meals from FITS-NOW (F2), protein-first order. It stays
+   inside the daily alert cap and quiet hours, its name and time are his to edit like every alert (L4's rule), and it
+   never fires inside his sleep.
+2. **The same line in the app:** in the 60 minutes before the window opens, TODAY's eating window card shows the protein
+   still needed and the same three meals.
+3. **Protect the floor (idea 3):** when protein left is more than his usual intake for that many hours of window
+   (from his own last 28 lived days, or 50 g an hour with fewer than 7 days), the card says it in fact, not blame:
+   "120 g protein left and 4 hours of window." with **WIDEN TODAY** (+1 h or +2 h, today only, through L16d's MOVE
+   TODAY) and **PROTEIN FIRST** (sorts the meals that fit by protein). When L6a's strength guardrail has an active
+   slower-pace offer, the same line shows two hours earlier. Never a suggestion to narrow the window or skip a meal.
+
+**Done when:** the heads-up arrives at his lead time with protein left, opens meals that fit, and the widen offer appears
+only when protein can't fit. **Tests:** lead time 0/30/120; cap and quiet-hours interplay; no alert in sleep; the floor
+rule with 0, 6 and 28 days of data; widen writes today only; copy test (no "failed", no physiology claims).
+
+### L16f · Lock screen timer, window-close alert and wrist test (PROTECTED: Health Bridge, the only Health Bridge PR open)
+1. **Lock screen (idea 2):** while a fast or an open window is live, Health Bridge shows one quiet ongoing notification
+   with an Android chronometer ("Fasting 11:42" or "Window open, 3:10 left"), reusing the ongoing-notification work
+   from TRAIN-LOCKSCREEN-001. It has an END FAST or CLOSE WINDOW action that writes the same mark as the app. A setting
+   turns it off. It never buzzes; it only shows.
+2. **Window closing:** a new alert kind `WINDOW_CLOSE` ("Window closes in 30 minutes"), off by default, lead time
+   editable, inside the cap and quiet hours, never inside sleep.
+3. **Wrist buzz (idea 11): untested.** Garmin Connect can mirror phone notifications to the Instinct 3. No code is
+   expected. The PR includes a phone-test checklist for Gavin: in Garmin Connect, allow notifications from BEYOND
+   Health Bridge; set a test window two minutes ahead; confirm the watch buzzes at WINDOW_OPEN and WINDOW_CLOSE and the
+   ongoing timer does **not** buzz the watch. If the ongoing notification buzzes the wrist, mark it silent on Android or
+   drop it from mirroring; report what happened in the PR before merge.
+
+**Done when:** the lock screen shows the timer and the action works with the app closed; the close alert respects cap,
+quiet hours and sleep; Gavin's phone test result is in the PR. **Tests:** Health Bridge unit tests for the notification
+payload and action; bridge plan tests for `WINDOW_CLOSE`; the app reads a mark written from the notification after reload.
+
+### L16g · One day line, and Google Calendar on his yes (PROTECTED: calendar privacy boundary)
+**Home:** YOU › Cave › ROUTE (existing); Daily checks' 1d view links to it ("See the day line").
+
+1. **One day line (idea 4):** ROUTE gains read-only points: caffeine cut-off (his setting), eating window opens and
+   closes (planned, or his actual marks), planned and finished workouts, and **shot day** from the shot log (idea 13,
+   "Shot day" only, no dose). Each point says planned or recorded. Nothing is stored; the points are derived on read,
+   as ROUTE does today. L7's night timeline later reads this same list, so there is one source for the day's blocks.
+2. **Google Calendar (asking first):** the Google Calendar panel (YOU › Weekly check-in › Google Calendar) gets one more
+   choice, **off by default**: "Also add eating windows and workouts". Titles stay plain ("Eating window", "Workout B",
+   "Run"); no protein, weight, notes, shot or health detail ever goes out. The first time he turns it on, a preview lists
+   what the next sync would add and nothing is written until he taps **ADD THESE**; each later sync follows his existing
+   sync-on-open or SYNC NOW choice. Shot days are never sent. Turning it off removes those events from the BEYOND
+   calendar only. This widens GCAL-SYNC-001's "no health detail" line by two neutral titles, which Gavin approved
+   (see "Gavin's picks").
+3. **Setup he does once:** Google Calendar sync needs the build's Google sign-in client ID, which isn't set in the
+   deployed build today. Until it is, the panel already says the build isn't configured; this slice changes nothing
+   there.
+
+**Done when:** ROUTE shows the new points correctly on a work night, a recovery day and a day off; the calendar choice
+is off by default, previews before the first write, and sends titles only. **Tests:** ROUTE projection tests across
+16:30 and midnight; privacy-limited payload test (no shot, protein, weight or notes); off removes only BEYOND's events.
+
+### L16h · Log the night at shift-down (PROTECTED: TODAY composition; one TODAY PR open at a time)
+After COMPLETE SHIFT DOWN (`ShiftDownBridge.tsx`), the quiet lines gain one: "Log the night: 3 checks." Tapping it opens
+Daily checks on the lived day that is ending, so the night's answers land on the right day. It shows only when a check
+is unanswered for that day, never adds a red button, and never stacks above TODAY's NEXT (FIELD-AUTHORITY). Its on/off
+sits with the other quiet lines in TodayQuietSettings.
+**Done when:** after shift-down he can answer the night in a few taps on the right lived day. **Tests:** the line shows
+and hides with unanswered checks; answers land on the ending day across 06:00 and the 16:30 boundary; no second red.
+
+### L16i · Patterns, not streaks (PROTECTED: learning wording and the block review fold)
+On the **4w** and **12w** views, under the counts, at most three "moved together" lines, each only when there are at
+least 8 days on each side to compare (the Whole Picture / Try comparison and its intervals). Plain words with counts,
+always "pattern, not proof", for example: "On 12 days with vigorous exercise, your sleep that day ran 25 minutes longer
+than on 30 days without (could be chance)." Comparisons pair one check with weight trend, protein, resting heart
+rate, sleep or lifts; like lived days are compared with like (work with work).
+**After a shot (idea 13):** one line, only when the shot log has 4 or more shots in the 12 weeks: protein on days 1 to 3
+after a shot against other days, from his own logs only, with no reason given and no medical or meal-timing claim. If
+Delta is to mention it, Delta reads the shot log only with his existing yes (L15b).
+**Block review:** L8's review gets a collapsed fold, "What moved together this block", with the same lines. No change to
+L8's suggestions.
+**Done when:** lines appear only with enough data, read as patterns with counts, and show in the block review fold.
+**Tests:** thresholds (7 vs 8 days); like-day pairing; no line with unreadable data; the shot line's 4-shot floor and
+no-claim copy; L8 fold renders and is empty-safe.
+
+## Reuse / own / build from scratch
+- **REUSE:** habits and their answers and history (`habitCommands.ts`, `habitQueries.ts`, `HabitsPanel.tsx`), the quit
+  tracker, the Eating Window and its review and alert (`eatingWindow.ts`, `eatingWindowReview.ts`,
+  `EatingWindowCard.tsx`, `keyMomentAlerts.ts`, `bridgePlan.ts`), FITS-NOW, the protein target and strength guardrail,
+  the sleep plan and caffeine cut-off (`sleepPlanSettings.ts`, `shiftSleepPlan.ts`), ROUTE (`caveRoute.ts`), Garmin
+  workouts (`externalWorkouts.ts`), the shot log, the Google Calendar sync and calendar export, TRAIN-LOCKSCREEN's
+  ongoing notification, Whole Picture and Try, and the approved Daily Signals design.
+- **OWN:** the Daily checks composition over those facts, the per-kind and flip-day windows, the sleep guard and
+  lift-day rule, the allowed-items list, pause, the record-to-check mapping, and the pattern lines.
+- **BUILD FROM SCRATCH:** none. Every slice deepens or connects something already in BEYOND.
+
+## Everything is his to change
+Which checks show, their names, order and when they show; every answer on any day, with UNDO; each kind's window and
+length; templates after they fill; the lift-day rule; what breaks a fast; MOVE TODAY and WIDEN TODAY; pause and resume;
+every alert's on/off, name and lead time; the lock screen timer; the calendar choice.
+
+## Locked rules this brief keeps
+- No score, ring, streak, run count, badge or guilt wording. Completing a fast is never "success". Unknown is never "no".
+- Delta never acts without his yes; nothing is saved from a pre-filled or suggested value until he taps it.
+- Never plans over his sleep. His work shift is 1800-0600; night-shift sleep stays.
+- Black base; red only on the screen's one main action (on Daily checks, none: the X and check are not red). Warnings
+  amber. Every new screen names its home tab.
+- Data stays on his phone and in his backups; Google Calendar only on his choice, titles only.
+- The shot log is referred to only as "the shot log". No medication is named anywhere in the app copy, tests or docs;
+  no medical claim, dose suggestion or meal-timing benefit is stated. The existing Eating Window safety check is unchanged.
+- Alcohol never triggers fasting, and no record is inferred from another.
+
+## Gavin's picks (2026-12-08, 19:06 CT: "Go with your picks")
+1. **Google Calendar titles:** eating windows and workouts both go to his BEYOND calendar, titles only, when he turns
+   the choice on (L16g as written). This approves widening GCAL-SYNC-001's line by those two neutral titles.
+2. **Where Daily checks lives:** YOU › Daily checks, with a +LOG › CHECKS shortcut (L16b as written), not a TODAY line.
+
+## Escalate before continuing
+Stop and ask if a slice needs a Dexie version, an Engine change, a change to recommendation priority, a second red on
+TODAY, a new provider, or a change to the Eating Window safety check; or if FIELD-AUTHORITY or NAV-002 can't be kept.
