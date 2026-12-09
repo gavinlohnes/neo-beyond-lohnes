@@ -223,8 +223,8 @@ payload and action; bridge plan tests for `WINDOW_CLOSE`; the app reads a mark w
    "Run"); no protein, weight, notes, shot or health detail ever goes out. The first time he turns it on, a preview lists
    what the next sync would add and nothing is written until he taps **ADD THESE**; each later sync follows his existing
    sync-on-open or SYNC NOW choice. Shot days are never sent. Turning it off removes those events from the BEYOND
-   calendar only. This widens GCAL-SYNC-001's "no health detail" line by two neutral titles; merging this brief is
-   Gavin's approval of that, if he agrees (see "Gavin decides").
+   calendar only. This widens GCAL-SYNC-001's "no health detail" line by two neutral titles, which Gavin approved
+   (see "Gavin's picks").
 3. **Setup he does once:** Google Calendar sync needs the build's Google sign-in client ID, which isn't set in the
    deployed build today. Until it is, the panel already says the build isn't configured; this slice changes nothing
    there.
@@ -283,10 +283,10 @@ every alert's on/off, name and lead time; the lock screen timer; the calendar ch
   no medical claim, dose suggestion or meal-timing benefit is stated. The existing Eating Window safety check is unchanged.
 - Alcohol never triggers fasting, and no record is inferred from another.
 
-## Gavin decides (at merge of this brief, or when the slice is built)
-1. **Google Calendar titles:** send "Eating window" and workout titles to his BEYOND calendar when he turns the choice on
-   (default above), or keep eating windows in the app only and send workouts only.
-2. **Where Daily checks lives:** YOU › Daily checks with a +LOG shortcut (default above), or a line on TODAY.
+## Gavin's picks (2026-12-08, 19:06 CT: "Go with your picks")
+1. **Google Calendar titles:** eating windows and workouts both go to his BEYOND calendar, titles only, when he turns
+   the choice on (L16g as written). This approves widening GCAL-SYNC-001's line by those two neutral titles.
+2. **Where Daily checks lives:** YOU › Daily checks, with a +LOG › CHECKS shortcut (L16b as written), not a TODAY line.
 
 ## Escalate before continuing
 Stop and ask if a slice needs a Dexie version, an Engine change, a change to recommendation priority, a second red on
