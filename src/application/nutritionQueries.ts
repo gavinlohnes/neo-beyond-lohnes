@@ -7,6 +7,7 @@ import type {
   DomainEvent,
   MealLogCorrectedPayload,
   MealLoggedPayload,
+  MealSource,
   MealLogVoidedPayload,
   SavedMeal,
 } from "../domain/common/types";
@@ -121,7 +122,14 @@ export interface NutritionEntry {
   rootEventId: string;
   headEventId: string;
   savedMealId: string | null;
+  /** GRAYSON-MEAL-LOOKUP-001 default 12: the name in force (the newest correction that renamed it, else as logged). */
   name: string;
+  /** The name it was logged with. */
+  originalName: string;
+  /** GRAYSON-MEAL-LOOKUP-001 default 7: where its numbers came from; absent on older logs ("not recorded"). */
+  source?: MealSource;
+  /** The record's id when there is one (a USDA FDC id or a barcode). */
+  sourceId?: string;
   originalCalories: number;
   originalProteinG: number;
   originalCarbsG: number;
@@ -156,6 +164,7 @@ export async function getMealEntries(beyondDayId: string): Promise<NutritionEntr
       let headProteinG = root.payload.proteinG;
       let headCarbsG = root.payload.carbsG;
       let headFatG = root.payload.fatG;
+      let headName = root.payload.name;
       let count = 0;
       let next = corrections.find((c) => c.payload.supersedesEventId === headId);
       while (next) {
@@ -164,6 +173,7 @@ export async function getMealEntries(beyondDayId: string): Promise<NutritionEntr
         headProteinG = next.payload.proteinG;
         headCarbsG = next.payload.carbsG;
         headFatG = next.payload.fatG;
+        if (next.payload.name) headName = next.payload.name;
         count += 1;
         next = corrections.find((c) => c.payload.supersedesEventId === headId);
       }
@@ -172,7 +182,10 @@ export async function getMealEntries(beyondDayId: string): Promise<NutritionEntr
         rootEventId: root.id,
         headEventId: headId,
         savedMealId: root.payload.savedMealId,
-        name: root.payload.name,
+        name: headName,
+        originalName: root.payload.name,
+        ...(root.payload.source !== undefined ? { source: root.payload.source } : {}),
+        ...(root.payload.sourceId !== undefined ? { sourceId: root.payload.sourceId } : {}),
         originalCalories: root.payload.calories,
         originalProteinG: root.payload.proteinG,
         originalCarbsG: root.payload.carbsG,

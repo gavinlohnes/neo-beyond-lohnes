@@ -1,3 +1,4 @@
+import type { MealSource } from "../domain/common/types";
 import { db } from "../persistence/db";
 import { correctProtein, correctWater, retimeLog, voidProteinLog, voidWaterLog } from "./commands";
 import { getHydrationEntries, getProteinEntries } from "./queries";
@@ -21,6 +22,8 @@ export interface DayLogEntry {
   at: string;
   name: string;
   calories?: number; proteinG?: number; carbsG?: number; fatG?: number;
+  /** GRAYSON-MEAL-LOOKUP-001: a meal's source (absent when not recorded). */
+  source?: MealSource;
   oz?: number;
   grams?: number;
 }
@@ -33,7 +36,7 @@ export async function getDayLogEntries(beyondDayId: string): Promise<DayLogEntry
   const base = { beyondDayId, dayStartedAt: day.startedAt };
   return [
     ...meals.map((m): DayLogEntry => ({ ...base, kind: "MEAL", rootEventId: m.rootEventId, headEventId: m.headEventId, at: m.at, name: m.name,
-      calories: m.effectiveCalories, proteinG: m.effectiveProteinG, carbsG: m.effectiveCarbsG, fatG: m.effectiveFatG })),
+      calories: m.effectiveCalories, proteinG: m.effectiveProteinG, carbsG: m.effectiveCarbsG, fatG: m.effectiveFatG, ...(m.source ? { source: m.source } : {}) })),
     ...water.map((w): DayLogEntry => ({ ...base, kind: "WATER", rootEventId: w.rootEventId, headEventId: w.headEventId, at: w.at, name: "Water", oz: w.effectiveAmountOz })),
     ...protein.map((p): DayLogEntry => ({ ...base, kind: "PROTEIN", rootEventId: p.rootEventId, headEventId: p.headEventId, at: p.at, name: "Protein", grams: p.effectiveGrams })),
   ].sort((a, b) => a.at.localeCompare(b.at));
@@ -49,13 +52,15 @@ export async function moveLogEntry(entry: DayLogEntry, at: string): Promise<bool
 }
 
 /** Correct its amount through its own correction chain (re-read first, so a stale head is never named). */
-export async function correctLogEntry(entry: DayLogEntry, values: { calories?: number; proteinG?: number; carbsG?: number; fatG?: number; oz?: number; grams?: number }): Promise<void> {
+export async function correctLogEntry(entry: DayLogEntry, values: { calories?: number; proteinG?: number; carbsG?: number; fatG?: number; oz?: number; grams?: number; name?: string }): Promise<void> {
   const current = await getDayLogEntry(entry.beyondDayId, entry.rootEventId);
   if (!current) throw new Error("LOG_NOT_FOUND: this entry was removed or can't be found.");
   if (current.kind === "MEAL") {
     await correctMealLog(current.beyondDayId, current.headEventId, {
       calories: values.calories ?? current.calories!, proteinG: values.proteinG ?? current.proteinG!,
       carbsG: values.carbsG ?? current.carbsG!, fatG: values.fatG ?? current.fatG!,
+      // GRAYSON-MEAL-LOOKUP-001 default 12: a rename rides the same append-only correction.
+      ...(values.name !== undefined ? { name: values.name } : {}),
     });
   } else if (current.kind === "WATER") await correctWater(current.beyondDayId, current.headEventId, values.oz ?? current.oz!);
   else await correctProtein(current.beyondDayId, current.headEventId, values.grams ?? current.grams!);

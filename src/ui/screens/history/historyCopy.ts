@@ -5,6 +5,9 @@ import { URGE_TRIGGER_LABELS } from "../body/quitCopy";
 import { formatDuration } from "../body/bodyScreenCopy";
 import { formatDate } from "../../formatDate";
 import { drinkDetailsOf, drinkLine } from "../../../domain/body/drinks";
+import { entrySourceLabel } from "../../../application/mealSourceCopy";
+import { MEAL_SOURCES, type MealSource } from "../../../domain/common/types";
+const isMealSource = (v: unknown): v is MealSource => typeof v === "string" && (MEAL_SOURCES as readonly string[]).includes(v);
 
 /** Drop 1.6a: plain names for recommendation kinds — the same titles TODAY shows. */
 const RECOMMENDATION_KIND_LABELS: Record<string, string> = {
@@ -75,10 +78,14 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return `Water logged: ${p.amountOz} oz.`;
     case "WATER_LOG_CORRECTED":
       return `Water corrected to ${p.amountOz} oz.`;
-    case "MEAL_LOGGED":
-      return `Meal logged: ${p.name} (${p.calories} kcal, ${p.proteinG} g protein).`;
+    case "MEAL_LOGGED": {
+      // GRAYSON-MEAL-LOOKUP-001 default 7: where its numbers came from, when recorded.
+      const from = entrySourceLabel(isMealSource(p.source) ? p.source : undefined);
+      return `Meal logged: ${p.name} (${p.calories} kcal, ${p.proteinG} g protein)${from ? ` · ${from}` : ""}.`;
+    }
     case "MEAL_LOG_CORRECTED":
-      return `Meal corrected to ${p.calories} kcal, ${p.proteinG} g protein.`;
+      // Default 12: a correction may rename it.
+      return typeof p.name === "string" && p.name ? `Meal renamed to “${p.name}” · ${p.calories} kcal, ${p.proteinG} g protein.` : `Meal corrected to ${p.calories} kcal, ${p.proteinG} g protein.`;
     case "MEAL_LOG_VOIDED":
       return "Meal log deleted.";
     case "PROTEIN_LOG_VOIDED":

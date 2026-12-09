@@ -74,7 +74,12 @@ it("an unknown food is looked up free first; Alfred's estimate is one tap, not a
   await expect.element(screen.getByRole("group", { name: "Log 8 oz water" })).toBeVisible();
   await expect.element(screen.getByText(/I don't know that food yet/)).toBeVisible();
   expect(requests).toBe(0);
+  // GRAYSON-MEAL-LOOKUP-001 default 6: FIND FREE looks it up inline first (here nothing matches: the food databases
+  // aren't reachable from this test), and the full search sheet is one tap away.
   await screen.getByRole("button", { name: "FIND “pepperoni pizza little caesars” FREE" }).click();
+  await expect.element(screen.getByText(/^No match for “pepperoni pizza little caesars”/)).toBeVisible();
+  expect(requests).toBe(0);
+  await screen.getByRole("button", { name: "SEARCH ALL FOODS" }).click();
   expect(asked).toEqual(["pepperoni pizza little caesars"]);
   await screen.getByRole("button", { name: "ASK ALFRED TO ESTIMATE" }).click();
   await expect.element(screen.getByText("Alfred here.")).toBeVisible();

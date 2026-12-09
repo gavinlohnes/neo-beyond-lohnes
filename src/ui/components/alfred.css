@@ -27,3 +27,11 @@
 .alfred-reminder-fields .input { max-width: 100%; min-width: 0; }
 .btn-secondary.alfred-new,
 .btn-secondary.alfred-reminder-change { width: auto; }
+/* GRAYSON-MEAL-LOOKUP-001: a meal card's lookup (amount, an estimate's lines, OTHER MATCHES). Existing tokens only. */
+.meal-card-extras { display: grid; gap: 8px; margin-top: 8px; }
+.meal-card-extras__amount { display: grid; gap: 4px; max-width: 16rem; }
+.meal-card-extras__lines, .meal-card-extras__others { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.meal-card-extras__line { border-top: 1px solid var(--border-subtle); padding-top: 6px; }
+.meal-card-extras__line p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.meal-card-extras__other { width: 100%; text-align: left; white-space: normal; overflow-wrap: anywhere; min-height: 44px; }
+.meal-card-extras__editor { display: grid; gap: 6px; }

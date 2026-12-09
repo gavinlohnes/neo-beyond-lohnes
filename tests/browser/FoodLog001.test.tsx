@@ -97,10 +97,12 @@ describe("FOOD-001", () => {
     await expect.element(screen.getByRole("heading", { name: "Greek Yogurt" })).toBeVisible();
     // Its serving is 170 g, so the amount is in grams, starting at one serving.
     await expect.element(screen.getByRole("spinbutton", { name: "Amount in grams" })).toHaveValue(170);
+    // GRAYSON-MEAL-LOOKUP-001 default 11: community data, said so.
+    await expect.element(screen.getByText("Open Food Facts · entered by other users · check the label")).toBeVisible();
     await screen.getByRole("spinbutton", { name: "Amount in grams" }).fill("340");
     await screen.getByRole("button", { name: "LOG", exact: true }).click();
     await expect.poll(async () => (await db.events.where("beyondDayId").equals(day.id).toArray()).find((e) => e.type === "MEAL_LOGGED")?.payload)
-      .toMatchObject({ servings: 2, proteinG: 34 });
+      .toMatchObject({ servings: 2, proteinG: 34, source: "off", sourceId: "5200435000027" });
     expect(String(fetchSpy.mock.calls[0]![0])).toContain("openfoodfacts.org/api/v2/product/5200435000027.json");
   });
 

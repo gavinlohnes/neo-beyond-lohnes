@@ -542,6 +542,13 @@ export interface ProteinLogCorrectedPayload {
  * property that makes "SavedMeal edits/archives never rewrite past logs"
  * true by construction rather than by a rule someone has to remember.
  */
+/**
+ * GRAYSON-MEAL-LOOKUP-001 (Gavin, 2026-11-27; L1): where a logged meal's or saved meal's numbers came from. Absent on
+ * older records, which read as "not recorded".
+ */
+export type MealSource = "saved" | "usda" | "off" | "label" | "estimate";
+export const MEAL_SOURCES: readonly MealSource[] = ["saved", "usda", "off", "label", "estimate"];
+
 export interface MealLoggedPayload {
   commandId: string;
   /** null is an explicitly manual meal, never a fabricated preset reference. */
@@ -556,15 +563,18 @@ export interface MealLoggedPayload {
   /** NUTRIENTS-001: optional, from the food database when it has them; absent means not recorded, never 0. */
   fiberG?: number;
   sodiumMg?: number;
+  /** GRAYSON-MEAL-LOOKUP-001: where the numbers came from; absent on older logs ("not recorded"). */
+  source?: MealSource;
+  /** GRAYSON-MEAL-LOOKUP-001: the record's id when there is one (a USDA FDC id or a barcode). */
+  sourceId?: string;
 }
 
 /**
  * Same correction-chain shape as WaterLogCorrectedPayload/
- * ProteinLogCorrectedPayload. `name` is NOT correctable here, matching
- * SleepLogCorrectedPayload's precedent (kind isn't correctable either) —
- * a correction fixes a macro-value mistake, not what meal was logged;
- * re-logging under the right SavedMeal is the way to fix a wrong-meal
- * mistake.
+ * ProteinLogCorrectedPayload. GRAYSON-MEAL-LOOKUP-001 default 12 (Gavin, 2026-11-29: "Add all 3"): a correction may
+ * also rename the logged meal. `name` is optional; a correction without it keeps the name the entry had, so older
+ * corrections and older backups read as before. Renaming never renames the saved meal it came from, and the source
+ * and saved-meal link stay on the root.
  */
 export interface MealLogCorrectedPayload {
   commandId: string;
@@ -574,6 +584,8 @@ export interface MealLogCorrectedPayload {
   proteinG: number;
   carbsG: number;
   fatG: number;
+  /** GRAYSON-MEAL-LOOKUP-001: the new name, when this correction renames the entry. */
+  name?: string;
 }
 
 /**
@@ -632,6 +644,10 @@ export interface SavedMeal {
   /** NUTRIENTS-001: optional, from the food database when it has them; absent means not recorded, never 0. */
   fiberG?: number;
   sodiumMg?: number;
+  /** GRAYSON-MEAL-LOOKUP-001: where the saved numbers came from (a looked-up food he kept); absent: his own. */
+  source?: MealSource;
+  /** GRAYSON-MEAL-LOOKUP-001: the record's id when there is one (a USDA FDC id or a barcode). */
+  sourceId?: string;
   createdAt: string;
   archivedAt?: string;
 }
