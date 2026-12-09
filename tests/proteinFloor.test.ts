@@ -84,7 +84,7 @@ describe("L16e · where today stands", () => {
 describe("L16e · copy", () => {
   it("facts only: no failure words, no blame, no physiology claims, never narrow or skip", () => {
     const text = [floorLine(120, 4), floorLine(10, 1), opensLine("16:00", 120), opensLine("16:00", null), alertLine("16:00", 0),
-      "WIDEN TODAY +1 H", "WIDEN TODAY +2 H", "PROTEIN FIRST", "USUAL ORDER", "Today's window is 1 hour wider. Only today.",
+      "WIDEN TODAY +1 H", "WIDEN TODAY +2 H", "PROTEIN FIRST", "USUAL ORDER", "Today's window is 11 hours now. Only today.",
       "Eating window soon"].join(" ");
     expect(text).not.toMatch(/fail|miss|behind|should|must|bad|cheat|guilt|blame|muscle|catabol|metaboli|insulin|ketosis|burn|anabolic|narrow|skip|shorter|instead of eating/i);
     expect(opensLine("16:00", 120)).toBe("Window opens at 16:00. 120 g protein to go.");

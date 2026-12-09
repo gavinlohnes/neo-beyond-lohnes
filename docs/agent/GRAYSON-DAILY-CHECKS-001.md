@@ -268,6 +268,12 @@ the meals that fit sorted by protein alone (the application layer calls the Engi
 sorts by raw protein, then restates each row's line with the target); USUAL ORDER goes back. It's for this card only,
 not saved. **L16d review follow-ups:** FUEL's Pause shows TODAY / days / UNTIL I RESUME while a pause is set for later
 days, with CANCEL THAT PAUSE; the window review's MOVE no longer sends the pauses it loaded with.
+**Review fixes (#826 review, FAIL B1):** the heads-up's protein figure is left out of what counts as a plan change
+(`planMomentKey`), so a weigh-in or a protein log alone never brings back "Phone alerts are behind your plan"; the phone
+shows the figure from the last hand-off. Today's figure counts only today's own record (an earlier day still open after
+16:30 isn't today's protein). WIDEN's receipt says the length it makes ("Today's window is 11 hours now."), since
+lengths are whole hours. The alert's description follows its lead time. FUEL opened on the meals no longer repeats the
+top meal in the one-line summary above the full block.
 
 ### L16f · Lock screen timer, window-close alert and wrist test (PROTECTED: Health Bridge, the only Health Bridge PR open)
 1. **Lock screen (idea 2):** while a fast or an open window is live, Health Bridge shows one quiet ongoing notification

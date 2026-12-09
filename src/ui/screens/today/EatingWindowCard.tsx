@@ -99,8 +99,8 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
           {fits.rows.map((row) => <li key={row.meal.id}><b>{row.meal.name}</b> <span className="bf-meta">{Math.round(row.meal.calories)} kcal · {Math.round(row.meal.proteinG)} g protein</span></li>)}
         </ul>}
         {floor.short && <div className="today-eating__acts">
-          {floor.short.widen.map((extra) => <button key={extra} type="button" className="btn-secondary" disabled={busy || saving}
-            onClick={() => void act(() => widenToday(extra), `Today's window is ${extra} ${extra === 1 ? "hour" : "hours"} wider. Only today.`)}>WIDEN TODAY +{extra} H</button>)}
+          {floor.short.widen.map(({ extra, hours }) => <button key={extra} type="button" className="btn-secondary" disabled={busy || saving}
+            onClick={() => void act(() => widenToday(extra), `Today's window is ${hours} hours now. Only today.`)}>WIDEN TODAY +{extra} H</button>)}
           {fits?.kind === "LIST" && fits.rows.length > 1 && <button type="button" className="btn-secondary" aria-pressed={proteinFirst} disabled={saving}
             onClick={() => setProteinFirst((on) => !on)}>{proteinFirst ? "USUAL ORDER" : "PROTEIN FIRST"}</button>}
         </div>}

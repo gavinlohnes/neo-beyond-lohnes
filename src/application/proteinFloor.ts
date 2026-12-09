@@ -101,7 +101,7 @@ export interface ProteinFloorView {
   opensLine: string | null;
   leftG: number;
   /** The floor rule's line and the widen offers that fit (none past 16 hours or into his planned sleep). */
-  short: { line: string; widen: (1 | 2)[] } | null;
+  short: { line: string; widen: { extra: 1 | 2; hours: number }[] } | null;
   /** Minutes before opening the lead-in starts (60, or 180 with the strength guardrail's offer). */
   leadIn: number;
 }
@@ -137,9 +137,10 @@ export async function getProteinFloor(now: Date = new Date(), given?: EatingWind
   let short: ProteinFloorView["short"] = null;
   if (proteinShort(leftG, at.hours, rate)) {
     const block = (await getSleepBlocks(now).catch(() => null))?.[view.kind] ?? null;
-    const widen = ([1, 2] as const).filter((extra) => {
+    // Each offer carries the length it makes (lengths are whole hours, so a lift day's 9.5 h becomes 11 with +1 H).
+    const widen = ([1, 2] as const).flatMap((extra) => {
       const change = widenChange({ open: new Date(view.plan.opensAtIso), hours: view.plan.hours, extra, now, opened: view.state.kind === "OPEN" });
-      return !!change && !sleepClash(change.opensAt, change.eatingHours, block);
+      return change && !sleepClash(change.opensAt, change.eatingHours, block) ? [{ extra, hours: change.eatingHours }] : [];
     });
     short = { line: floorLine(leftG, at.hours), widen };
   }

@@ -151,7 +151,7 @@ async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSc
   const blocks = await getSleepBlocks(now).catch(() => null);
   // L16e: the protein still to go, for the heads-up. Today's is the target less what's logged so far; a later day's is
   // the whole target. No target, no protein part. Loaded when called (nutritionTargetQueries reaches a lot).
-  const protein = lead > 0 ? await headsUpProtein().catch(() => null) : null;
+  const protein = lead > 0 ? await headsUpProtein(now).catch(() => null) : null;
   const todayStart = mostRecentBoundaryAtOrBefore(now).getTime();
   const out: BridgeMoment[] = [];
   for (let d = 0; d <= HORIZON_DAYS; d++) {
@@ -183,12 +183,14 @@ async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSc
 const clock24 = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
 /** L16e: the protein target, and what's left of it today. Null without a target. */
-async function headsUpProtein(): Promise<{ targetG: number; todayLeftG: number } | null> {
+async function headsUpProtein(now: Date): Promise<{ targetG: number; todayLeftG: number } | null> {
   const [{ getEffectiveProteinTargetG }, { getActiveDay, getDayProteinTotalG }] = await Promise.all([import("./nutritionTargetQueries"), import("./queries")]);
   const target = await getEffectiveProteinTargetG();
   if (target === undefined) return null;
+  // Only today's own record counts (review N1): yesterday's, still open after 16:30, isn't today's protein.
   const day = await getActiveDay();
-  const logged = day ? await getDayProteinTotalG(day.id) : 0;
+  const today = mostRecentBoundaryAtOrBefore(now).getTime();
+  const logged = day && mostRecentBoundaryAtOrBefore(new Date(day.startedAt)).getTime() === today ? await getDayProteinTotalG(day.id) : 0;
   return { targetG: Math.round(target), todayLeftG: Math.max(0, Math.round(target - logged)) };
 }
 
@@ -280,9 +282,17 @@ function fnv(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** One moment's key: its time, then a fingerprint of its kind, title and text. */
+/**
+ * L16e (review B1): the heads-up's protein figure moves with every weigh-in and protein log, so it isn't part of what
+ * counts as a change; otherwise the "behind" line would come back almost daily. The figure the phone shows is the one
+ * from the last hand-off.
+ */
+const PROTEIN_PART = / \d+ g protein to go\.$/;
+const changeText = (m: Pick<BridgeMoment, "kind" | "text">) => (m.kind === "WINDOW_OPEN" ? m.text.replace(PROTEIN_PART, "") : m.text);
+
+/** One moment's key: its time, then a fingerprint of its kind, title and text (the heads-up's protein figure left out). */
 export function planMomentKey(m: Pick<BridgeMoment, "at" | "kind" | "title" | "text">): string {
-  return `${m.at}|${fnv(`${m.kind}\u0000${m.title}\u0000${m.text}`)}`;
+  return `${m.at}|${fnv(`${m.kind}\u0000${m.title}\u0000${changeText(m)}`)}`;
 }
 
 /** The plan's fingerprint: its moments (time, kind, title, text) and the brief. The order of the moments doesn't count. */

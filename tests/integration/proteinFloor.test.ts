@@ -75,7 +75,7 @@ describe("L16e · TODAY's lead-in and the floor rule", () => {
     expect(await getProteinFloor(at(15, 12, 59))).toBeNull();
     const floor = (await getProteinFloor(at(15, 13, 10)))!;
     expect(floor).toMatchObject({ phase: "BEFORE", opensLine: "Window opens at 14:00.", leadIn: 60 });
-    expect(floor.short).toEqual({ line: "200 g protein left and 10 hours of window.", widen: [1, 2] });
+    expect(floor.short).toEqual({ line: "200 g protein left and 10 hours of window.", widen: [{ extra: 1, hours: 11 }, { extra: 2, hours: 12 }] });
   });
 
   it("enough room at his usual: no floor line, and the opening line says the protein to go", async () => {

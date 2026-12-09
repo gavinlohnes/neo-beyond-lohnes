@@ -6,16 +6,16 @@ import type { SleepBlock } from "../src/domain/body/eatingPlan";
  * protein still to go, a tap that opens FUEL's meals, inside the cap and quiet hours, never in his planned sleep.
  * Run in TZ=UTC and TZ=America/Chicago. Invented settings and numbers.
  */
-const sleep = vi.hoisted(() => ({ OFF: null as SleepBlock | null }));
+const sleep = vi.hoisted(() => ({ OFF: null as SleepBlock | null, WORK: null as SleepBlock | null }));
 vi.mock("../src/application/eatingPlanQueries", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/application/eatingPlanQueries")>();
-  return { ...actual, getSleepBlocks: async () => ({ WORK: null, RECOVERY: null, OFF: sleep.OFF, FLIP: sleep.OFF }) };
+  return { ...actual, getSleepBlocks: async () => ({ WORK: sleep.WORK, RECOVERY: null, OFF: sleep.OFF, FLIP: sleep.OFF }) };
 });
 
-import { applyAlertContract, buildBridgePlan, type BridgeMoment } from "../src/application/bridgePlan";
-import { saveEatingWindowSettings } from "../src/application/eatingWindow";
+import { applyAlertContract, buildBridgePlan, planBehind, sentStateOf, type BridgeMoment } from "../src/application/bridgePlan";
+import { saveEatingWindowSettings, widenToday } from "../src/application/eatingWindow";
 import { getKeyMomentAlerts, setKeyMomentAlerts } from "../src/application/keyMomentAlerts";
-import { ensureActiveDay, logBodyweight, logProtein, updateSchedulePattern } from "../src/application/commands";
+import { ensureActiveDay, logBodyweight, logProtein, startDay, updateSchedulePattern } from "../src/application/commands";
 import { getEffectiveProteinTargetG } from "../src/application/nutritionTargetQueries";
 import { parseKeyMomentAlerts, WINDOW_LEAD_DEFAULT } from "../src/persistence/keyMomentAlertsValidation";
 import { DEFAULT_SCHEDULE_PATTERN } from "../src/engine/scheduledContext";
@@ -37,7 +37,7 @@ beforeEach(async () => {
   await db.open();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
-  sleep.OFF = null;
+  sleep.OFF = null; sleep.WORK = null;
   await updateSchedulePattern(ROTATION);
   await saveEatingWindowSettings(WINDOW, NOW);
 });
@@ -106,6 +106,34 @@ describe("L16e · protein to go", () => {
   });
 });
 
+describe("L16e · the protein figure isn't a plan change (review B1)", () => {
+  it("a weigh-in or a protein log alone doesn't put the phone's plan behind; a new lead time does", async () => {
+    await roomToday();
+    const day = await ensureActiveDay();
+    await logBodyweight(day.id, 200);
+    const sent = sentStateOf(await buildBridgePlan(HOME, "", NOW), NOW.getTime());
+    await logBodyweight(day.id, 199);
+    await logProtein(day.id, 30);
+    const after = await buildBridgePlan(HOME, "", NOW);
+    expect(after.moments.find((m) => m.kind === "WINDOW_OPEN")!.text).toMatch(/ 169 g protein to go\.$/);
+    expect(planBehind(after, sent, NOW.getTime())).toBe(false);
+    await setKeyMomentAlerts({ off: ["WAKE", "BEFORE_SHIFT", "SHIFT_DONE"], quietFrom: null, quietTo: null, windowLeadMinutes: 60 });
+    expect(planBehind(await buildBridgePlan(HOME, "", NOW), sent, NOW.getTime())).toBe(true);
+  });
+
+  it("today's figure counts only today's own record, not yesterday's still open (review N1)", async () => {
+    await roomToday();
+    vi.setSystemTime(at(13, 17));
+    const yesterday = await startDay(at(13, 16, 30).toISOString());
+    await logBodyweight(yesterday.id, 200);
+    await logProtein(yesterday.id, 150);
+    vi.setSystemTime(NOW);
+    const first = (await windowMoments())[0]!;
+    expect(mostRecentBoundaryAtOrBefore(new Date(first.at)).getTime()).toBe(mostRecentBoundaryAtOrBefore(NOW).getTime());
+    expect(first.text).toMatch(/ 200 g protein to go\.$/);
+  });
+});
+
 describe("L16e · inside the cap, quiet hours and his sleep", () => {
   it("quiet hours drop a heads-up that falls in them (it isn't moved); lead 0 can then land outside", async () => {
     await setKeyMomentAlerts({ off: [], quietFrom: "13:30", quietTo: "14:00", windowLeadMinutes: 30 });
@@ -122,6 +150,17 @@ describe("L16e · inside the cap, quiet hours and his sleep", () => {
     expect(kept.map((k) => k.kind)).toEqual(["TASK_DUE", "SHOT_DAY", "WAKE"]);
     const room = applyAlertContract([m("WINDOW_OPEN", 0), m("TASK_DUE", 30)], { off: [], quietFrom: null, quietTo: null });
     expect(room.map((k) => k.kind)).toEqual(["WINDOW_OPEN", "TASK_DUE"]);
+  });
+
+  it("WIDEN TODAY never runs into his planned sleep", async () => {
+    // Work nights: asleep 11:00 to 12:45; the 13:00 window clears it, an hour earlier doesn't.
+    sleep.WORK = { start: lived(11), end: lived(12, 45), basis: "invented" };
+    await startDay(at(14, 16, 30).toISOString());
+    vi.setSystemTime(at(15, 10));
+    await expect(widenToday(1, at(15, 10))).rejects.toThrow(/SLEEP_CLASH/);
+    await expect(widenToday(2, at(15, 10))).rejects.toThrow(/SLEEP_CLASH/);
+    sleep.WORK = null;
+    await expect(widenToday(1, at(15, 10))).resolves.toEqual(expect.any(String));
   });
 
   it("never in his sleep: a heads-up inside his planned sleep comes at the opening instead", async () => {

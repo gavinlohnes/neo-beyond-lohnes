@@ -118,7 +118,7 @@ describe("TODAY: protein before the window opens", () => {
       await protein.getByRole("button", { name: "USUAL ORDER" }).click();
 
       await protein.getByRole("button", { name: "WIDEN TODAY +1 H" }).click();
-      await expect.element(card.getByText(/^Today's window is 1 hour wider\. Only today\./)).toBeVisible();
+      await expect.element(card.getByText(/^Today's window is 11 hours now\. Only today\./)).toBeVisible();
       await expect.element(card.getByText("Today's plan: eat 13:10–00:10.")).toBeVisible();
       expect((await getEatingWindowSettings())!).toMatchObject({ opensAt: { WORK: "14:00" }, eatingHours: 10 });
       await card.getByRole("button", { name: "UNDO" }).click();
