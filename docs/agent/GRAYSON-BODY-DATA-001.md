@@ -4,6 +4,8 @@
   SC-11 to SC-15, scout post 2026-12-09): **"All five"**. Idea 4 (SC-14) is an add-on to the tape body-fat idea
   (SC-1), so SC-1's base (a neck tape site, a stored height and the body-fat estimate) comes with it. Merging this
   brief is his approval of the defaults below. Slice L17d is PROTECTED and also needs his merge of its own PR.
+- **His picks (Gavin, 2026-12-09 07:56 CT, "Go with your picks"):** L17 goes after L16 and before L13; L17a turns
+  amber when the 7-day rate is faster than his saved pace (the same test the block review uses), not only past 1%.
 - **Row:** L17 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md). Five PRs, L17a to L17e, one at a time, one builder.
 - **Lanes:** L17a, L17b, L17c and L17e are **FEATURE** (reads of records BEYOND already keeps plus localStorage
   display preferences). L17d is **PROTECTED**: a new measurement site in the event schema and a new stored field on
@@ -50,7 +52,7 @@ Progress photos stay on his phone: no share image, no export of the comparison, 
    line: **"Last 7 days: down 0.8% of body weight a week · your pace 0.75%"**.
 2. The rate is the same rolling 7-lived-day rate L6a's strength guardrail and L8's block review use, so the three
    never disagree. If those differ in the code, the builder reuses the guardrail's and says which in the PR.
-3. **Amber when faster than his saved pace** (the same test the guardrail uses), with one plain why under it:
+3. **Amber when faster than his saved pace** (his pick, Dec 9; the same test the guardrail uses), with one plain why under it:
    "Faster than your pace. Losing faster is the main way a cut costs muscle." Slower, level or gaining reads in
    neutral ink with no comment.
 4. No pace saved: the % shows alone, plus "No pace set. Set one in YOU › Settings › Targets."
