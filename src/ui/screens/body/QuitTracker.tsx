@@ -9,7 +9,7 @@ import { URGE_TRIGGERS, type UrgeTrigger } from "../../../domain/common/types";
 import { getActiveDay } from "../../../application/queries";
 import { ensureActiveDay } from "../../../application/commands";
 import { getQuitSummary, type QuitSummary } from "../../../application/quitQueries";
-import { logCleanDay, logUrge, respondToUrgePlan, undoUrge } from "../../../application/quitCommands";
+import { logCleanDay, logUrge, removeCleanDay, respondToUrgePlan, undoCleanDayRemove, undoUrge } from "../../../application/quitCommands";
 import { describeCleanDays, describePlanResponse, describeYourPlan, formatUsd, URGE_TRIGGER_LABELS } from "./quitCopy";
 import { SHORTCUT_ANCHOR_IDS } from "../../shortcuts";
 import { describeError } from "../../errorMessage";
@@ -35,6 +35,9 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
   // Drop 4: the operator's answer to their own plan for lastUrge, once given.
   const [planAnswer, setPlanAnswer] = useState<boolean | null>(null);
   const [holdHint, setHoldHint] = useState(false);
+  // GRAYSON-HABIT-EDIT-001 (L16a): a clean day removed, with UNDO; and the last 28 days' clean days, each removable.
+  const [removed, setRemoved] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const disposedRef = useRef(false);
 
@@ -79,6 +82,23 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
       await logCleanDay(day.id, receipt);
       if (receipt.changed) acknowledge("HEAVY");
       setHoldHint(false);
+    });
+
+  const handleRemoveClean = (eventId: string) =>
+    run(async () => {
+      const acknowledge = captureCommitFeedback();
+      const voidId = await removeCleanDay(eventId);
+      acknowledge("MEDIUM");
+      setRemoved(voidId);
+    });
+
+  const handleUndoRemove = () =>
+    run(async () => {
+      const acknowledge = captureCommitFeedback();
+      if (!removed) return;
+      await undoCleanDayRemove(removed);
+      acknowledge("MEDIUM");
+      setRemoved(null);
     });
 
   const handleUrge = (trigger: UrgeTrigger) =>
@@ -155,8 +175,24 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
             </p>
           )}
 
+          {removed && (
+            <div className="fade-in" style={{ display: "flex", alignItems: "center", gap: 8, margin: "8px 0" }}>
+              <p className="meta-strong" role="status" style={{ margin: 0 }}>Clean day removed.</p>
+              <button type="button" className="btn-secondary" style={{ width: "auto", padding: "2px 10px", fontSize: 14 }} disabled={busy} onClick={() => void handleUndoRemove()}>
+                UNDO
+              </button>
+            </div>
+          )}
           {summary.cleanToday ? (
-            <p className="meta-strong" style={{ margin: "12px 0" }}>Today is logged as clean.</p>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "12px 0" }}>
+              <p className="meta-strong" style={{ margin: 0 }}>Today is logged as clean.</p>
+              {summary.cleanTodayEventId && (
+                <button type="button" className="btn-secondary" style={{ width: "auto", padding: "2px 10px", fontSize: 14 }} disabled={busy}
+                  aria-label="Remove today's clean day" onClick={() => void handleRemoveClean(summary.cleanTodayEventId!)}>
+                  REMOVE
+                </button>
+              )}
+            </div>
           ) : (
             <div style={{ margin: "12px 0" }}>
               <HoldButton className="btn-secondary" disabled={busy} onEarlyRelease={() => setHoldHint(true)} onConfirm={() => void handleCleanDay()}>
@@ -165,6 +201,30 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
               <p className="meta" role="status" style={{ margin: holdHint ? "6px 0 0" : 0 }}>
                 {holdHint ? "Hold to log." : ""}
               </p>
+            </div>
+          )}
+
+          {summary.recentCleanDays.length > 0 && (
+            <div style={{ margin: "0 0 12px" }}>
+              <button type="button" className="btn-secondary" style={{ width: "auto", padding: "2px 10px", fontSize: 14 }} aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>
+                CLEAN DAYS, LAST 28 DAYS ({summary.recentCleanDays.length})
+              </button>
+              {listOpen && (
+                <ul aria-label="Clean days, last 28 days" style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>
+                  {summary.recentCleanDays.map((d) => {
+                    const label = new Date(d.startedAt).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+                    return (
+                      <li key={d.eventId} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "4px 0" }}>
+                        <span className="meta" style={{ margin: 0 }}>{label}</span>
+                        <button type="button" className="btn-secondary" style={{ width: "auto", padding: "2px 10px", fontSize: 14 }} disabled={busy}
+                          aria-label={`Remove the clean day on ${label}`} onClick={() => void handleRemoveClean(d.eventId)}>
+                          REMOVE
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           )}
 

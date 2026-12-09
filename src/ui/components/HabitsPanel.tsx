@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createHabit, setHabitArchived, setHabitAnswer } from "../../application/habitCommands";
-import { getHabitWorkspace } from "../../application/habitQueries";
-import { HABIT_ANSWERS, HABIT_ANSWER_LABEL, HABIT_PER_WEEK_MAX, HABIT_PER_WEEK_MIN, type HabitAnswer, type HabitScheduleKind } from "../../domain/habits";
+import { createHabit, setHabitArchived, setHabitAnswer, undoHabitEdit, updateHabit, type HabitEditUndo } from "../../application/habitCommands";
+import { getArchivedHabits, getHabitWorkspace } from "../../application/habitQueries";
+import { HABIT_ANSWERS, HABIT_ANSWER_LABEL, HABIT_PER_WEEK_MAX, HABIT_PER_WEEK_MIN, type Habit, type HabitAnswer, type HabitScheduleKind } from "../../domain/habits";
 import { CommandBar, Panel } from "../foundation/primitives";
 import { LogSheet } from "./LogSheet";
 import "../foundation/foundation.css";
@@ -40,12 +40,38 @@ function Answers({ answer, disabled, onAnswer }: { answer: HabitAnswer; disabled
   </div>;
 }
 
+type Form = { name: string; kind: HabitScheduleKind; weekdays: number[]; perWeek: number };
+const EMPTY_FORM: Form = { name: "", kind: "ANY_DAY", weekdays: [], perWeek: 3 };
+const formOf = (h: Habit): Form => ({ name: h.name, kind: h.schedule.kind, weekdays: h.schedule.weekdays ?? [], perWeek: h.schedule.perWeek ?? 3 });
+const inputOf = (f: Form) => ({ name: f.name, kind: f.kind, ...(f.kind === "WEEKDAYS" ? { weekdays: f.weekdays } : {}), ...(f.kind === "TIMES_A_WEEK" ? { perWeek: f.perWeek } : {}) });
+
+/** The same fields for Add a habit and EDIT (GRAYSON-HABIT-EDIT-001). */
+function HabitFields({ form, onChange, idPrefix }: { form: Form; onChange: (f: Form) => void; idPrefix: string }) {
+  const set = (patch: Partial<Form>) => onChange({ ...form, ...patch });
+  return <>
+    <label className="field"><span>Habit name</span><input className="input" value={form.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Evening walk" /></label>
+    <label className="field"><span>When</span><select className="input" value={form.kind} onChange={(e) => set({ kind: e.target.value as HabitScheduleKind })}>
+      <option value="ANY_DAY">Any day</option><option value="WEEKDAYS">Chosen days</option><option value="WORK_DAYS">Work days</option><option value="DAYS_OFF">Days off</option><option value="TIMES_A_WEEK">Times a week</option>
+    </select></label>
+    {form.kind === "TIMES_A_WEEK" && <label className="field"><span>Times each week (Monday to Sunday)</span><select className="input" value={form.perWeek} onChange={(e) => set({ perWeek: Number(e.target.value) })}>
+      {PER_WEEK.map((n) => <option key={n} value={n}>{n} {n === 1 ? "time" : "times"} a week</option>)}
+    </select></label>}
+    {form.kind === "WEEKDAYS" && <fieldset className="habit-days-fieldset"><legend>Days</legend><div className="habit-days">
+      {DAYS.map((d, i) => <label key={`${idPrefix}-${d}`} className="habit-day-toggle"><input type="checkbox" checked={form.weekdays.includes(i)} onChange={() => set({ weekdays: form.weekdays.includes(i) ? form.weekdays.filter((n) => n !== i) : [...form.weekdays, i] })} /><span>{d}</span></label>)}
+    </div></fieldset>}
+  </>;
+}
+
+type Undo = { kind: "EDIT"; undo: HabitEditUndo } | { kind: "ARCHIVE"; id: string; archived: boolean };
+
 export function HabitsPanel({ active }: { active: boolean }) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<HabitScheduleKind>("ANY_DAY");
-  const [weekdays, setWeekdays] = useState<number[]>([]);
-  const [perWeek, setPerWeek] = useState(3);
+  const [form, setForm] = useState<Form>(EMPTY_FORM);
+  // GRAYSON-HABIT-EDIT-001 (L16a): EDIT a habit in place, the put-away list, and the UNDO after a change.
+  const [editing, setEditing] = useState<{ id: string; form: Form } | null>(null);
+  const [archived, setArchived] = useState<Habit[]>([]);
+  const [awayOpen, setAwayOpen] = useState(false);
+  const [undo, setUndo] = useState<Undo | null>(null);
   const [error, setError] = useState("");
   const [readFailed, setReadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -56,8 +82,8 @@ export function HabitsPanel({ active }: { active: boolean }) {
   const load = useCallback(async () => {
     const request = ++generation.current;
     try {
-      const next = await getHabitWorkspace();
-      if (mounted.current && request === generation.current) { setWorkspace(next); setReadFailed(false); }
+      const [next, away] = await Promise.all([getHabitWorkspace(), getArchivedHabits()]);
+      if (mounted.current && request === generation.current) { setWorkspace(next); setArchived(away); setReadFailed(false); }
     } catch {
       if (mounted.current && request === generation.current) { setReadFailed(true); setError("Habits couldn't be read. Retry to see current records."); }
     }
@@ -70,10 +96,10 @@ export function HabitsPanel({ active }: { active: boolean }) {
     return () => clearTimeout(timer);
   }, [active, workspace, load]);
 
-  async function run(write: () => Promise<unknown>, message: string) {
+  async function run(write: () => Promise<unknown>, message: string, next: Undo | null = null) {
     if (lock.current) return;
-    lock.current = true; setBusy(true); setError(""); setSaved("");
-    try { await write(); if (mounted.current) setSaved(message); await load(); }
+    lock.current = true; setBusy(true); setError(""); setSaved(""); setUndo(null);
+    try { await write(); if (mounted.current) { setSaved(message); setUndo(next); } await load(); }
     catch { if (mounted.current) setError("That change couldn't be saved. Your selection is still here; try again."); }
     finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
@@ -102,27 +128,47 @@ export function HabitsPanel({ active }: { active: boolean }) {
         <DayGrid days={r.history.slice(-7)} onPick={(d) => pick(r, d)} />
         <div className="habit-actions">
           <button type="button" className="btn-secondary" onClick={() => pick(r, r.history.at(-1)!)}>28-DAY HISTORY</button>
-          <button type="button" className="btn-secondary" disabled={blocked} onClick={() => void run(() => setHabitArchived(r.habit.id, true), `${r.habit.name} put away.`)}>PUT AWAY</button>
+          <button type="button" className="btn-secondary" disabled={blocked} aria-expanded={editing?.id === r.habit.id}
+            onClick={() => setEditing(editing?.id === r.habit.id ? null : { id: r.habit.id, form: formOf(r.habit) })}>EDIT</button>
+          <button type="button" className="btn-secondary" disabled={blocked} onClick={() => void run(() => setHabitArchived(r.habit.id, true), `${r.habit.name} put away.`, { kind: "ARCHIVE", id: r.habit.id, archived: true })}>PUT AWAY</button>
         </div>
+        {editing?.id === r.habit.id && <div className="habits-edit" role="group" aria-label={`Edit ${r.habit.name}`}>
+          <HabitFields form={editing.form} idPrefix={`edit-${r.habit.id}`} onChange={(f) => setEditing({ id: r.habit.id, form: f })} />
+          <p className="habit-copy">A new schedule counts from today. Earlier days keep the schedule they had.</p>
+          <div className="habit-actions">
+            <button type="button" className="btn-primary" disabled={blocked} onClick={() => {
+              let result: HabitEditUndo | null = null;
+              void run(async () => { result = await updateHabit(r.habit.id, inputOf(editing.form)); if (mounted.current) setEditing(null); }, "Changes saved.")
+                .then(() => { if (mounted.current && result) setUndo({ kind: "EDIT", undo: result }); else if (mounted.current) setSaved((s) => s && "Nothing changed."); });
+            }}>SAVE CHANGES</button>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => setEditing(null)}>CANCEL</button>
+          </div>
+        </div>}
       </Panel>)}
     </div>
+    {undo && saved && <button type="button" className="btn-secondary habit-undo" disabled={busy} onClick={() => {
+      const u = undo;
+      void run(async () => {
+        if (u.kind === "EDIT") { if (!(await undoHabitEdit(u.undo))) throw new Error("HABIT_CHANGED"); }
+        else await setHabitArchived(u.id, !u.archived);
+      }, u.kind === "EDIT" ? "Change undone." : u.archived ? "Habit back." : "Put away again.");
+    }}>UNDO</button>}
+    {archived.length > 0 && <div className="habits-away">
+      <button type="button" className="btn-secondary" aria-expanded={awayOpen} onClick={() => setAwayOpen(!awayOpen)}>Put away ({archived.length})</button>
+      {awayOpen && <ul aria-label="Put away habits" className="habits-away__list">
+        {archived.map((h) => <li key={h.id}><span className="habit-copy">{h.name}</span>
+          <button type="button" className="btn-secondary" disabled={blocked} onClick={() => void run(() => setHabitArchived(h.id, false), `${h.name} is back, with its history.`, { kind: "ARCHIVE", id: h.id, archived: false })}>BRING BACK</button>
+        </li>)}
+      </ul>}
+    </div>}
     {workspace && !workspace.habits.length && <p className="habit-copy">No habits yet. Add one below.</p>}
 
     <div className="habits-create">
       <h3>Add a habit</h3>
-      <label className="field"><span>Habit name</span><input className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Evening walk" /></label>
-      <label className="field"><span>When</span><select className="input" value={kind} onChange={(e) => setKind(e.target.value as HabitScheduleKind)}>
-        <option value="ANY_DAY">Any day</option><option value="WEEKDAYS">Chosen days</option><option value="WORK_DAYS">Work days</option><option value="DAYS_OFF">Days off</option><option value="TIMES_A_WEEK">Times a week</option>
-      </select></label>
-      {kind === "TIMES_A_WEEK" && <label className="field"><span>Times each week (Monday to Sunday)</span><select className="input" value={perWeek} onChange={(e) => setPerWeek(Number(e.target.value))}>
-        {PER_WEEK.map((n) => <option key={n} value={n}>{n} {n === 1 ? "time" : "times"} a week</option>)}
-      </select></label>}
-      {kind === "WEEKDAYS" && <fieldset className="habit-days-fieldset"><legend>Days</legend><div className="habit-days">
-        {DAYS.map((d, i) => <label key={d} className="habit-day-toggle"><input type="checkbox" checked={weekdays.includes(i)} onChange={() => setWeekdays((old) => old.includes(i) ? old.filter((n) => n !== i) : [...old, i])} /><span>{d}</span></label>)}
-      </div></fieldset>}
+      <HabitFields form={form} idPrefix="add" onChange={setForm} />
       <button type="button" className="btn-primary" disabled={busy || readFailed} onClick={() => void run(async () => {
-        await createHabit({ name, kind, ...(kind === "WEEKDAYS" ? { weekdays } : {}), ...(kind === "TIMES_A_WEEK" ? { perWeek } : {}) });
-        if (mounted.current) { setName(""); setKind("ANY_DAY"); setWeekdays([]); setPerWeek(3); }
+        await createHabit(inputOf(form));
+        if (mounted.current) setForm(EMPTY_FORM);
       }, "Habit saved.")}>SAVE HABIT</button>
     </div>
   </section>

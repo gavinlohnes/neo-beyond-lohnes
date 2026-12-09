@@ -30,7 +30,7 @@ export function describeHistoryDayMeta(status: string, workContext: string, even
 const PUT_BACK_NAMES: Record<string, string> = {
   MEAL_LOG_VOIDED: "Meal", PROTEIN_LOG_VOIDED: "Protein", WATER_LOG_VOIDED: "Water",
   SLEEP_LOG_VOIDED: "Sleep", BODYWEIGHT_LOG_VOIDED: "Bodyweight", MEASUREMENT_LOG_VOIDED: "Measurement",
-  STANDARD_TEST_VOIDED: "Standards test",
+  STANDARD_TEST_VOIDED: "Standards test", CLEAN_DAY_VOIDED: "Clean day",
 };
 
 /**
@@ -94,6 +94,9 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
         : "Standards test recorded.";
     case "STANDARD_TEST_VOIDED":
       return "Standards test result removed.";
+    // GRAYSON-HABIT-EDIT-001 (L16a).
+    case "CLEAN_DAY_VOIDED":
+      return "Clean day removed.";
     // GRAYSON-SHOT-LOG-001 L15a: the shot log's events, named plainly (they belong to no lived day's list today).
     case "SHOT_LOGGED":
       return "Shot logged.";

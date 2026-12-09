@@ -15,6 +15,8 @@ export const LOG_VOID_TYPES = [
   "MEASUREMENT_LOG_VOIDED",
   // GRAYSON-TRAIN-STANDARDS-001: a standards test result removed (payload: BodyLogVoidedPayload, loggedEventId).
   "STANDARD_TEST_VOIDED",
+  // GRAYSON-HABIT-EDIT-001 (L16a): a clean day logged by mistake, removed (payload: BodyLogVoidedPayload, loggedEventId).
+  "CLEAN_DAY_VOIDED",
 ] as const;
 export type LogVoidType = (typeof LOG_VOID_TYPES)[number];
 

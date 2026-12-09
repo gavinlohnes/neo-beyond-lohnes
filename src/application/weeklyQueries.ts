@@ -6,7 +6,7 @@ import { getUndoneSetIds } from "./trainQueries";
 import { byLoggedOrder, findSessionRecords, type PersonalRecord } from "./personalRecordQueries";
 import { getBodyweightHistory, projectGoalDate, type GoalProjection } from "./bodyTrendQueries";
 import { getEffectiveProteinTargetG, getNutritionTargets } from "./nutritionTargetQueries";
-import { getQuitHabit } from "./quitQueries";
+import { getQuitHabit, getStandingCleanDayEvents } from "./quitQueries";
 import { getDayProteinTotalG, getSchedulePattern } from "./queries";
 import { getCustomExercises, getExerciseNames } from "./exerciseLibraryQueries";
 import { getDaySummaries } from "./dayLedgerQueries";
@@ -172,7 +172,7 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
   const habit = await getQuitHabit();
   let quit: WeeklySummary["quit"];
   if (habit) {
-    const cleanEvents = await db.events.where("type").equals("CLEAN_DAY_LOGGED").toArray();
+    const cleanEvents = await getStandingCleanDayEvents();
     const dayIds = [...new Set(cleanEvents.flatMap((e) => (e.beyondDayId ? [e.beyondDayId] : [])))];
     const days = await db.beyondDays.bulkGet(dayIds);
     const cleanDays = days.filter((d) => d && inWindow(d.startedAt, start, end)).length;

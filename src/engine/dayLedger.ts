@@ -198,6 +198,8 @@ const CORRECTION_TYPES: ReadonlySet<DomainEventType> = new Set<DomainEventType>(
   // SHIFT-CORRECT-001: an explicit correction of a work mark.
   "WORK_PERIOD_RETIMED",
   "WORK_PERIOD_VOIDED",
+  // GRAYSON-HABIT-EDIT-001 (L16a): removing a clean day is a correction.
+  "CLEAN_DAY_VOIDED",
   // GRAYSON-CHECKIN-EDIT-001: a check-in fix is one correction; undoing it is another.
   "CHECK_IN_CORRECTED",
   "CHECK_IN_CORRECTION_UNDONE",
@@ -535,7 +537,8 @@ function summarizeDay(
     ...(entryCounts.water > 0 || entryCounts.food > 0 ? { entryCounts } : {}),
     workouts,
     urges,
-    cleanDay: events.some((e) => e.type === "CLEAN_DAY_LOGGED"),
+    // GRAYSON-HABIT-EDIT-001 (L16a): a removed clean day is not a clean day (until it is put back).
+    cleanDay: ((removed) => events.some((e) => e.type === "CLEAN_DAY_LOGGED" && !removed.has(e.id)))(activeVoidedIds(events, "CLEAN_DAY_VOIDED")),
     ...(latestCheckIn && capacity
       ? {
           checkIn: {

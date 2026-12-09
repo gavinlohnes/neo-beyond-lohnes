@@ -265,6 +265,8 @@ export type DomainEventType =
   | "DECISION_JOURNAL_REVIEWED"
   | "PLANNED_WORK_SET"
   | "CLEAN_DAY_LOGGED"
+  /** GRAYSON-HABIT-EDIT-001 (L16a): a clean day removed (payload BodyLogVoidedPayload, loggedEventId); LOG_VOID_UNDONE puts it back. */
+  | "CLEAN_DAY_VOIDED"
   | "URGE_LOGGED"
   | "URGE_UNDONE"
   | "URGE_PLAN_RESPONDED"

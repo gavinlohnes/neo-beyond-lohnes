@@ -2,8 +2,11 @@ import type { WriteReceipt } from "./writeReceipt";
 import { db } from "../persistence/db";
 import { quitHabitInputSchema, type QuitHabitInput } from "../persistence/quitHabitValidation";
 import { logEvent, newId } from "./commands";
-import { getQuitHabit } from "./quitQueries";
+import { getQuitHabit, getStandingCleanDayEvents } from "./quitQueries";
+import { undoLogVoid } from "./logVoidCommands";
+import { DAY_WRITE_TABLES, writeAtomically } from "./atomicWrite";
 import type {
+  BodyLogVoidedPayload,
   CleanDayLoggedPayload,
   DomainEvent,
   QuitHabit,
@@ -44,17 +47,36 @@ export async function saveQuitHabit(input: QuitHabitInput): Promise<QuitHabit> {
 export async function logCleanDay(beyondDayId: string, receipt?: WriteReceipt): Promise<string> {
   const habit = await getQuitHabit();
   if (!habit) throw new Error("QUIT_HABIT_NOT_SET: set up the habit in COMMAND → Settings first.");
-  const existing = await db.events
-    .where("beyondDayId")
-    .equals(beyondDayId)
-    .filter((e) => e.type === "CLEAN_DAY_LOGGED")
-    .first();
+  // A removed clean day (L16a) doesn't count: logging the day again is a new clean day.
+  const existing = (await getStandingCleanDayEvents()).find((e) => e.beyondDayId === beyondDayId);
   if (existing) return existing.id;
   const commandId = newId();
   const payload: CleanDayLoggedPayload = { commandId, habitName: habit.name };
   const id = await logEvent(beyondDayId, "CLEAN_DAY_LOGGED", payload, "USER", commandId);
   if (receipt) receipt.changed = true;
   return id;
+}
+
+/**
+ * GRAYSON-HABIT-EDIT-001 (L16a): remove a clean day logged by mistake, the same way a meal or a weigh-in is removed.
+ * Appends CLEAN_DAY_VOIDED; nothing is deleted. Returns the removal's id for UNDO.
+ */
+export async function removeCleanDay(cleanEventId: string): Promise<string> {
+  return writeAtomically(DAY_WRITE_TABLES, async () => {
+    const root = await db.events.get(cleanEventId);
+    if (!root || root.type !== "CLEAN_DAY_LOGGED" || !root.beyondDayId) throw new Error("CLEAN_DAY_NOT_FOUND: that clean day could not be found.");
+    if (!(await getStandingCleanDayEvents()).some((e) => e.id === root.id)) throw new Error("CLEAN_DAY_REMOVED: that clean day was already removed.");
+    const commandId = newId();
+    const payload: BodyLogVoidedPayload = { commandId, loggedEventId: root.id };
+    return logEvent(root.beyondDayId, "CLEAN_DAY_VOIDED", payload, "USER", commandId, root.id);
+  });
+}
+
+/** UNDO after REMOVE: the clean day is back in every count (the shared put-back). */
+export async function undoCleanDayRemove(voidEventId: string): Promise<void> {
+  const v = await db.events.get(voidEventId);
+  if (!v || v.type !== "CLEAN_DAY_VOIDED") throw new Error("LOG_VOID_NOT_FOUND: that removal could not be found.");
+  await undoLogVoid(v.beyondDayId ?? null, voidEventId);
 }
 
 /** One tap: an urge, now, with what set it off. */
