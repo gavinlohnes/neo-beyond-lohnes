@@ -131,6 +131,7 @@ export function todayPhaseRows({ snapshot, view, actions, resetSession, shiftDow
             workoutLabel={nextWorkout?.label ?? null}
             minutes={nextWorkout?.minutes ?? {}}
             suggestedVariant={suggestedVariant}
+            roughRest={!!nextWorkout?.rough?.rest}
             lastMainSleepMinutes={lastMainSleepMinutes}
             checkInLevel={checkIn && capacityResult ? capacityResult.capacity : null}
             busy={busy}

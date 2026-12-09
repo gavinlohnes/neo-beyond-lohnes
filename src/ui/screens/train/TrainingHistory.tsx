@@ -1,3 +1,4 @@
+import { RoughWeekHistory } from "./RoughWeek";
 import { GarminWorkoutSettings } from "../health/GarminWorkoutSettings";
 import { GarminWorkoutCard, garminKind, useGarminTraining } from "./GarminWorkouts";
 import { WorkoutRecap } from "./WorkoutRecap";
@@ -137,6 +138,8 @@ export function TrainingHistory({
             {logged && <button type="button" className="btn-secondary set-fix-undo__btn" onClick={() => void undoLogged()}>UNDO</button>}</p>
         : <p className="set-fix-undo set-fix-undo--empty" role="status" />}
       <button ref={logButtonRef} type="button" className="btn-secondary past-workout__open" onClick={() => setLogging(true)}>LOG A PAST WORKOUT</button>
+      {/* GRAYSON-COMEBACK-001 Part B (L12): his rough weeks, each changeable or removable with UNDO. */}
+      <RoughWeekHistory />
       {readError ? (
         <p className="meta" role="alert">{readError}</p>
       ) : entries === null ? (

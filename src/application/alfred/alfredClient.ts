@@ -1,4 +1,5 @@
 import { latestBlockReviewFact } from "./alfredReview";
+import { roughWeekFact } from "../roughWeekQueries";
 import { readToolSources } from "./alfredSearch";
 import type { ProposalContext } from "./contextActions";
 import type { ContextSource } from "./personalContext";
@@ -107,7 +108,8 @@ export class AlfredSession {
       this.openToolUses = [];
       this.pendingReads = [];
 
-      const blockReview = await latestBlockReviewFact();
+      // GRAYSON-COMEBACK-001 Part B (L12): his rough weeks, so Delta doesn't push training on covered days.
+      const blockReview = (await Promise.all([latestBlockReviewFact(), roughWeekFact()])).filter(Boolean).join("\n\n");
       const proposals: { id: string; proposal: AlfredProposal }[] = [];
       const sources = new Map<string, ContextSource>();
       const words: string[] = [];

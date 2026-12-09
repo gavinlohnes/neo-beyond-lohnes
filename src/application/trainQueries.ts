@@ -20,7 +20,7 @@ import { countsTowardBest, isWorkingSet } from "../domain/workout/types";
 import { db } from "../persistence/db";
 import { estimateSessionMinutes } from "../engine/timeFit";
 import { doesSessionAdvanceRotation, suggestNextTemplate } from "../engine/trainSuggestion";
-import { evaluateProgression, type ProgressionSuggestion } from "../engine/progression";
+import { evaluateProgression, RE_ENTRY_DAYS, type ProgressionSuggestion } from "../engine/progression";
 import { buildExerciseHistories, deloadStall } from "../engine/stall";
 import { WORKOUT_TEMPLATE_ORDER } from "../domain/workout/types";
 import type {
@@ -33,6 +33,7 @@ import type {
 import type { DomainEvent, ExerciseCueSetPayload, SetUndonePayload, WorkoutSession } from "../domain/common/types";
 import { getCustomTemplates, resolvePrescription, resolveTemplateExercises } from "./customTemplateQueries";
 import { lightWeekSessionIds } from "./trainingBlockState";
+import { getEaseBack, roughAreaOf } from "./roughWeekQueries";
 import { byTimeThenSeq } from "./queries";
 import { getEffectiveSessionsOnDay, getEffectiveWorkoutSessions, getRemovedSessionSetIds, shiftMovedSets } from "./effectiveSessions";
 
@@ -215,10 +216,20 @@ export async function getProgressionSuggestion(
         .filter((s) => (s.status === "COMPLETED" || s.status === "PARTIAL") && !light.has(s.id))
         .map((s) => ({ sessionId: s.id, startedAt: s.startedAt }));
       const history = buildExerciseHistories(finished, [...bySession.values()].flat()).get(exerciseId) ?? [];
-      return evaluateProgression(prescription, sets, {
-        daysSinceLastPerformed: await getDaysSinceExerciseLastPerformed(exerciseId, now),
+      // GRAYSON-COMEBACK-001 Part B (L12): EASE BACK after a rough week uses RE_ENTRY's lighter loads on the first
+      // session back, even under 14 days (for SORE OR HURT, only the sore area's exercises).
+      const days = await getDaysSinceExerciseLastPerformed(exerciseId, now);
+      const ease = await getEaseBack(now);
+      const eases = ease === "ALL" || (Array.isArray(ease) && ease.includes((await roughAreaOf(exerciseId)) ?? ""));
+      const suggestion = evaluateProgression(prescription, sets, {
+        daysSinceLastPerformed: eases ? Math.max(RE_ENTRY_DAYS, days ?? RE_ENTRY_DAYS) : days,
         stall: deloadStall(history, now),
       });
+      // The reason says why it's lighter: the rough week, not a 14-day gap it didn't have.
+      if (eases && suggestion.recommendation === "RE_ENTRY" && (days === undefined || days < RE_ENTRY_DAYS) && suggestion.suggestedNextWeight !== undefined && suggestion.lastWeight !== undefined) {
+        return { ...suggestion, reason: `Easing back after your rough week — suggests ${suggestion.suggestedNextWeight}lb (about 90% of ${suggestion.lastWeight}lb) to start back.`, ...(days !== undefined ? { daysSinceLastPerformed: days } : {}) };
+      }
+      return suggestion;
     }
   }
   return { recommendation: "NO_HISTORY", reason: "No prior performance recorded for this exercise in this context yet." };

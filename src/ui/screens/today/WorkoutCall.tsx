@@ -72,6 +72,7 @@ export function WorkoutCall({
   workoutLabel,
   minutes,
   suggestedVariant,
+  roughRest = false,
   lastMainSleepMinutes,
   checkInLevel,
   busy,
@@ -87,6 +88,8 @@ export function WorkoutCall({
   workoutLabel: string | null;
   minutes: Partial<Record<"STANDARD" | "REDUCED", number>>;
   suggestedVariant: WorkoutCallVariant;
+  /** GRAYSON-COMEBACK-001 Part B (L12, Gavin 2026-12-09): a rough week's rest day. No question; the row says so. */
+  roughRest?: boolean;
   lastMainSleepMinutes: number | null;
   /** The latest check-in's capacity, or null when there's none today. */
   checkInLevel: "GREEN" | "YELLOW" | "RED" | null;
@@ -121,6 +124,18 @@ export function WorkoutCall({
     }
   }
 
+  // L12: a rough week he planned to rest through. One quiet line, an empty workout still one tap away.
+  if (roughRest) {
+    return (
+      <div className="equipment-row workout-call workout-call--quiet">
+        <p className="tool-label" style={{ marginBottom: 4 }}>WORKOUT</p>
+        <p className="card-title" style={{ margin: 0 }}>Rough week: rest today. {label} stays next.</p>
+        {onOpenTrain && <div className="workout-call__starts">
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => onOpenTrain("START_EMPTY")}>START EMPTY</button>
+        </div>}
+      </div>
+    );
+  }
   // Answered: one quiet line, still one tap from TRAIN or a change of mind.
   if (!question.open && tonight.planned === false) {
     return (
