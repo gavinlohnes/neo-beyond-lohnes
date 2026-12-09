@@ -1,0 +1,139 @@
+# GRAYSON-BODY-DATA-001 — body data for the cut: pace as a percent, steps to the goal, photos with numbers, waist-to-height, a steady lean-mass line
+
+- **Authorization:** Gavin, 2026-12-09 07:44 CT, to the weekly GRAYSON scout's five body-data ideas (Backlog rows
+  SC-11 to SC-15, scout post 2026-12-09): **"All five"**. Idea 4 (SC-14) is an add-on to the tape body-fat idea
+  (SC-1), so SC-1's base (a neck tape site, a stored height and the body-fat estimate) comes with it. Merging this
+  brief is his approval of the defaults below. Slice L17d is PROTECTED and also needs his merge of its own PR.
+- **Row:** L17 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md). Five PRs, L17a to L17e, one at a time, one builder.
+- **Lanes:** L17a, L17b, L17c and L17e are **FEATURE** (reads of records BEYOND already keeps plus localStorage
+  display preferences). L17d is **PROTECTED**: a new measurement site in the event schema and a new stored field on
+  the nutrition-targets row, both of which reach validation and the backup file.
+- **Starting commit:** `origin/master` `7854315` (L16a to L16c merged). Re-fetch before each slice.
+- **Builder:** Claude Code ("Project GRAYSON TRAIN builder") unless the build order names another. Branches
+  `claude/grayson-body-data-a` to `-e`. **Active PR:** linked in GitHub once opened.
+- **Order:** row L17 in the build order: after L16, before L13. Recheck open PRs at build time. While other PRs
+  are open, leave the campaign tracker and the checkpoint to the oldest open PR (DEV-FLOW-002 rule 2).
+
+## Objective and benefit
+
+He is cutting toward 165 to 170 lb by summer 2027 while keeping his lifts. Today YOU / Weight shows a trend weight,
+past 5-lb steps ("Down 10 lb since Oct 2") and a goal date; Review shows the weekly change as a percent; YOU / Photos
+can already put two photos side by side; YOU / Measurements logs his waist. Nothing joins these into the questions he
+actually asks: am I losing too fast, when do I reach the next step, is fat coming off my middle when the scale
+stalls, and am I keeping muscle. After this, each answer sits where he already looks, from numbers he already logs
+(plus one neck tape and his height once).
+
+## What the code has today (read on `7854315`, not plan rows)
+
+| # | Idea | Already built | New in this brief |
+|---|---|---|---|
+| 1 | Weekly loss as a % of body weight against his pace (SC-11) | Weekly rate as lb and % in Review → Weight details (`engine/weightAnswers.ts` `weeklyRate`, `WeightDetails.tsx`); his pace stored as `weightChangeTargetPercentPerWeek` (0.5 to 1.0, set at the block review, `trainingBlock.ts`); L6a's guardrail already says "losing faster than planned" in amber (`StrengthGuardrailCard.tsx`) | The % and his pace on YOU / Weight, amber when faster |
+| 2 | Waist-to-height ratio (SC-12) | Waist tape with correction chain (`MEASUREMENT_SITES`, `BodyComposition.tsx`) | Stored height (L17d) and the ratio with its own line (L17e) |
+| 3 | Steps toward 165 to 170 with projected dates (SC-13) | Past whole 5-lb steps (`describeMilestone`), weight milestones on the timeline, one goal date from a 28-day least-squares line (`projectGoalDate`, `bodyTrendQueries.ts`) | The next steps ahead, each with its date, step size his to set |
+| 4 | Steady lean-mass line (SC-14, on SC-1) | Trend smoothing (`smoothWeights`, GRAYSON-WEIGHT-TREND-001) | Neck site and height (L17d); body-fat estimate and a smoothed lean-mass line (L17e) |
+| 5 | Two progress photos side by side (SC-15) | Same-pose compare, two photo pickers, date captions (`ProgressPhotos.tsx`, REVIEW-001) | That day's trend weight and waist under each photo |
+
+## Locked rules this brief keeps
+
+No score, grade, range band or population benchmark. No streak, badge, animation or celebration; a reached step is
+marked in plain words. No guilt copy. Amber only for a warning; red only as Design 1 allows, never on these lines.
+Everything he enters is editable with UNDO. No new screen: every line lands on an existing YOU screen and names it
+below. Garmin may only lower advice; Health Connect sends no body-composition data, so nothing here reads Garmin.
+Progress photos stay on his phone: no share image, no export of the comparison, nothing sent anywhere. Estimates say
+"estimate" wherever they show. The goal-date projection stays warning-free (Drop 5).
+
+## Slices
+
+### L17a — pace as a percent on YOU / Weight (FEATURE, read only)
+
+1. Under the trend readout on YOU / Weight (and the weight metric sheet, wherever `WeightTrend` draws its facts), one
+   line: **"Last 7 days: down 0.8% of body weight a week · your pace 0.75%"**.
+2. The rate is the same rolling 7-lived-day rate L6a's strength guardrail and L8's block review use, so the three
+   never disagree. If those differ in the code, the builder reuses the guardrail's and says which in the PR.
+3. **Amber when faster than his saved pace** (the same test the guardrail uses), with one plain why under it:
+   "Faster than your pace. Losing faster is the main way a cut costs muscle." Slower, level or gaining reads in
+   neutral ink with no comment.
+4. No pace saved: the % shows alone, plus "No pace set. Set one in YOU › Settings › Targets."
+5. Not enough weigh-ins: nothing new shows (the existing "Trend shows after 5 weigh-ins over a week" stays).
+6. A "Why this number?" line: "Your trend's change over the last 7 days, as a share of your weight. Your pace is the
+   one you set at the block review."
+
+### L17b — the next steps to the goal on YOU / Weight (FEATURE, read only plus one preference)
+
+1. Under the goal date, **"Next steps"**: the next three whole steps below his latest weight, then the goal, each
+   with its date from the same least-squares slope `projectGoalDate` uses (refactor to expose the slope; the goal
+   date itself must not change). Example at 201.3 lb, goal 170, step 5: "200 lb · about Dec 20", "195 lb · about
+   Jan 17", "190 lb · about Feb 14", "Goal 170 lb · about Jun 6".
+2. No projection (too few weigh-ins, or not heading toward the goal): the steps show without dates and one line says
+   "Dates show once your trend heads toward your goal." No goal saved: the section doesn't show.
+3. The last step reached reads plainly: "Reached 205 lb on Nov 30." No colour, icon or animation.
+4. **Step size is his:** 2, 5 or 10 lb (5 is the default), a localStorage preference under the chart beside Show
+   trend and Smoothing, travelling with the native backup like those two. The past-milestone line and the timeline
+   keep their 5-lb steps.
+
+### L17c — numbers under the two photos on YOU / Photos (FEATURE, read only)
+
+1. In the existing comparison, each caption adds that day's trend weight and waist: **"Nov 2 · trend 203.4 lb ·
+   waist 41.0 in"**.
+2. Trend weight comes from the smoothed series on the photo's date; waist from the nearest waist tape within 7 days
+   either side. Missing reads "no weigh-in near this day" or "no waist near this day", never a guess.
+3. Under the pair, one neutral line of differences: "−8.1 lb trend · −2.0 in waist". No verdict words.
+4. Unchanged: same pose only, hidden photos stay out, no share or export, images never leave the device.
+
+### L17d — height once, and a neck tape site (PROTECTED; Gavin merges)
+
+1. **Height:** one optional field on the nutrition-targets row (`heightInches`, 48 to 96, one decimal), set in
+   YOU › Settings › Targets, saved and undone the same way his other Targets changes are, additive so older rows
+   and backups stay valid. Validation in `nutritionTargetValidation.ts`; backup and restore round-trip tests.
+2. **Neck:** add `NECK` to `MEASUREMENT_SITES`, logged and corrected exactly like the others (same correction chain,
+   UNDO, past dates). Waist stays the primary site; neck is optional. YOU / Measurements' hint becomes "Waist first.
+   Add your neck on the same day for a body-fat estimate."
+3. Old backups without either restore unchanged; a backup with them restores both. The protected historical
+   fixtures are not edited.
+4. No reading uses height or neck yet in this slice; L17e adds the readings.
+
+### L17e — waist-to-height, body-fat estimate and the steady lean-mass line (FEATURE, read only)
+
+1. **Waist-to-height** on YOU / Measurements under the waist row: "Waist-to-height 0.52" and a small neutral line of
+   its history. No cutoff line, no "healthy" range. Needs height; without it: "Add your height in YOU › Settings ›
+   Targets to see waist-to-height."
+2. **Body-fat estimate** from a day with both waist and neck: the US Navy circumference formula's men's form
+   (Hodgdon and Beckett, 1984; public), in inches:
+   `86.010 × log10(waist − neck) − 70.041 × log10(height) + 36.76`. A unit test pins it against worked values.
+3. **Steady lean-mass line** on YOU / Weight, beside the weight trend (a second small chart, same neutral ink):
+   body-fat estimates smoothed with the same elapsed-time method and Smoothing setting as trend weight, and lean
+   mass = that day's trend weight × (1 − smoothed body fat). Readout: "Lean mass about 148 lb (estimate) · body fat
+   about 27% (estimate)". It shows after 3 waist-and-neck days spread over at least 14 days; before that,
+   "Lean-mass line shows after 3 waist-and-neck tapes over 2 weeks."
+4. **Says why:** "How is this worked out?" gives the formula, that it uses his own tape and height, and that tape
+   estimates can be off by about 3 to 4 points, so the line's direction matters more than its number.
+5. Exclusions: no lean-mass warning, no hook into the block review or Delta's advice yet (a later item needing his
+   OK), and no change to targets, protein or calories.
+
+## Acceptance evidence
+
+- Unit tests for each pure read: the % rate and amber test (faster, equal, slower, gaining, no pace); step dates
+  matching `projectGoalDate` for the last step; caption lookups with and without a nearby weigh-in or waist; the
+  ratio; the formula; lean-mass smoothing and its show floor.
+- L17d: schema, validation and backup round-trip tests; correcting and voiding a neck tape; height save and UNDO;
+  an old backup restores unchanged.
+- Phone-width screenshots with synthetic data for each changed screen, including the empty and sparse states named
+  above and amber versus plain on L17a.
+- Fresh-context review at each PR's exact head; green CI. FEATURE slices follow the owner merge delegation; L17d
+  waits for Gavin.
+
+## REUSE / OWN / BUILD FROM SCRATCH
+
+- **REUSE:** `weeklyRate` and the guardrail's rolling rate, `smoothWeights`, `projectGoalDate` and
+  `describeMilestone`, the existing photo comparison, the measurement correction chain, Targets save and UNDO, the
+  US Navy circumference formula (public). Product patterns from Libra (percent change), MacroFactor (waist-to-height,
+  before and after), Happy Scale (milestone dates) and openScale (tape body fat); openScale is GPL-3.0, so its code
+  is not copied, only the public formula it also uses.
+- **OWN:** mapping to his saved pace and goal, his tape days, the amber rule, the wording, where each line sits.
+- **BUILD FROM SCRATCH:** none.
+
+## Out of scope
+
+Scale body-fat imports, sharing or exporting photos, range scores, a women's-form formula (needs a hip tape), any
+change to calories, protein, the block review or Delta, and any change to the existing milestone or goal-date
+wording.
