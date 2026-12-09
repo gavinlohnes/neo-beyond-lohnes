@@ -74,6 +74,13 @@ async function settleEntryMotion() {
   for (const animation of finiteAnimations()) animation.finish();
   await nextPaint();
 }
+/** Finish entry motion until none is left running: a late render can start a new transition after one round. */
+async function settleAllEntryMotion() {
+  for (let round = 0; round < 20; round++) {
+    if (!finiteAnimations().some((a) => a.playState === "running")) break;
+    await settleEntryMotion();
+  }
+}
 async function settle() {
   settleCalls += 1;
   await expect.poll(() => document.querySelector('[aria-busy="true"]'), { timeout: 5000 }).toBeNull();
@@ -134,8 +141,8 @@ it.each([
   // SUIT-VOLUME-001 at runtime: one accented suit band at most, and nothing still moving once settled.
   await expect.poll(() => document.querySelector(".comms-line"), { timeout: 5000 }).not.toBeNull();
   expect(document.querySelectorAll(".comms-line--off, .brief-line--late").length).toBeLessThanOrEqual(1);
-  await settleEntryMotion();
-  expect(document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? "?")).toEqual([]);
+  await settleAllEntryMotion();
+  expect(document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? (a as CSSTransition).transitionProperty ?? "?")).toEqual([]);
   expect(await axeClean(), "TODAY").toEqual([]);
   await shot(`${moment}-today-${width}`);
   // "landing" here is the shift moment, not the tab: its own name, so it never overwrites Audit's TODAY landing (review of #809).
