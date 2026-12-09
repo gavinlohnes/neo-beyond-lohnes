@@ -11,7 +11,6 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -38,6 +37,8 @@ object MomentAlerts {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, planJson(plan)).apply()
         arm(context, now)
         BriefWidget.refresh(context)
+        // L16f: the lock screen timer follows the plan BEYOND just sent.
+        LockTimer.refresh(context, now)
     }
 
     fun plan(context: Context): BridgePlan? = parsePlan(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
@@ -79,8 +80,10 @@ object MomentAlerts {
         return PendingIntent.getBroadcast(context, index, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
+    /** L16f: through [OpenBeyondActivity], which adds the lock screen taps still to reach BEYOND when it opens. */
     fun openBeyond(context: Context, url: String, code: Int): PendingIntent =
-        PendingIntent.getActivity(context, code, Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        PendingIntent.getActivity(context, code, Intent(context, OpenBeyondActivity::class.java).putExtra(OpenBeyondActivity.EXTRA_URL, url)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     /**
      * Shows the moment named by [key] (an alarm set by 0.11.0 carries only [at]) once, if it came due within GRACE_MS
@@ -120,7 +123,7 @@ object MomentAlerts {
 
 class MomentReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) { MomentAlerts.arm(context); return }
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) { MomentAlerts.arm(context); LockTimer.refresh(context); return }
         val at = intent.getLongExtra("at", -1)
         if (at > 0) MomentAlerts.notify(context, intent.getStringExtra("key"), at)
     }

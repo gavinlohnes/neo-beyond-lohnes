@@ -22,6 +22,7 @@ import { GarminSyncLine } from "../ui/components/GarminSyncLine";
 import { markGarminSyncRequested, takeGarminSyncRequest } from "../ui/healthSyncRequest";
 import { HELPER_SYNC_URL, SyncGarminLink, bridgeSyncUrl, isAndroid, recordSyncSent } from "../ui/screens/today/MeasuredSheet";
 import { markBridgeOutdated } from "../ui/bridgeHandoff";
+import { takeBridgeTapsFromUrl } from "../ui/bridgeTaps";
 import type { HealthEvidenceRequest, HealthHistoryDestination } from "../application/healthRecordQueries";
 import type { InsightMetric } from "../application/bodyInsightsQueries";
 import { readBootPhase } from "../ui/screens/today/bootMode";
@@ -208,6 +209,8 @@ function AppWorkspaces() {
     markBridgeOutdated();
     openMore("WORK_SCHEDULE");
   }, [bridgeUpdate]);
+  // L16f: END FAST / CLOSE WINDOW tapped on Health Bridge's lock screen timer arrive on ?bm=; TODAY's card says what was saved.
+  useEffect(() => { void takeBridgeTapsFromUrl(); }, []);
   const [oneTapSync] = useState(() => sharedHealth && takeGarminSyncRequest());
   // SYNC-002: the SYNC GARMIN home-screen shortcut (?go=sync) remembers the request and opens the Bridge.
   const [syncShortcut] = useState(() => new URLSearchParams(window.location.search).get("go") === "sync" && isAndroid());

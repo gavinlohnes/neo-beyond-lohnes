@@ -52,6 +52,11 @@
         <activity android:name=".PlanActivity" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay">
             <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="beyond-bridge" android:host="plan" /></intent-filter>
         </activity>
+        <!-- GRAYSON-DAILY-CHECKS-001 L16f: the lock screen timer's END FAST / CLOSE WINDOW, swipe and next-change alarm,
+             and the one door every BEYOND page the Bridge opens goes through (it adds the taps still to reach BEYOND).
+             Neither is exported. -->
+        <receiver android:name=".TimerReceiver" android:exported="false" />
+        <activity android:name=".OpenBeyondActivity" android:exported="false" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
         <service android:name=".RunCueService" android:exported="false" android:foregroundServiceType="health" />
         <receiver android:name=".MomentReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>

@@ -308,6 +308,15 @@ export async function undoDayMark(undo: PastMarkUndo): Promise<void> {
   });
 }
 
+/**
+ * L16f: his eating window marks (not voided) from `since` on, as times in ms with their boundary. Health Bridge gets
+ * them with the plan, so a lock screen tap BEYOND already has is dropped from the phone's own list.
+ */
+export async function getRecentMarks(since: Date): Promise<{ boundary: "CLOSED" | "OPENED"; at: number }[]> {
+  const events = await db.events.where("type").anyOf(["EATING_WINDOW_MARKED", "EATING_WINDOW_MARK_VOIDED"]).toArray();
+  return readMarks(events, null).marks.map((m) => ({ boundary: m.boundary, at: Date.parse(m.at) })).filter((m) => m.at >= since.getTime());
+}
+
 /** L16d: one lived day's fast starts and ends, oldest first (for the day picker). */
 export async function getDayMarks(dayId: string): Promise<EatingMark[]> {
   const events = await db.events.where("type").anyOf(["EATING_WINDOW_MARKED", "EATING_WINDOW_MARK_VOIDED"]).toArray();

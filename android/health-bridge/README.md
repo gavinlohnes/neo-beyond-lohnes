@@ -154,3 +154,14 @@ Internet permission.
 SYNC GARMIN from a compatible PWA requests the selected workout history window and sends
 the workout file with sleep and activity. Earlier PWA versions continue to receive sleep
 and activity. The workout file is still available under MORE for manual import.
+
+### 0.16.0 — Lock screen timer (GRAYSON-DAILY-CHECKS-001 L16f)
+
+While a fast or an eating window is live in BEYOND and its Lock screen timer is on (MORE → Work Schedule →
+KEY-MOMENT ALERTS), the plan BEYOND hands over carries the timer and the Bridge shows one quiet ongoing notification:
+"Fasting" with a clock counting up, or "Window open" counting down to the close. Its channel ("Eating window timer")
+is low importance and local only: it never sounds or buzzes. END FAST and CLOSE WINDOW work from the lock screen
+without opening anything: the tap is kept on the phone with its time and added (`bm=`) to the next BEYOND page the
+Bridge opens (the timer itself, any alert, the widget), where BEYOND saves it as the same mark its own buttons write.
+A swipe hides that fast or window until the next one. Every BEYOND page the Bridge opens now goes through one
+no-screen, unexported activity that adds those taps. No new permission, no Internet permission, no health data read.

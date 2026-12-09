@@ -2,9 +2,9 @@ import { getSchedulePattern } from "./queries";
 import { getUnresolvedObligations } from "./intentQueries";
 import { getKeyMomentAlerts } from "./keyMomentAlerts";
 import { livedDayShiftWindow } from "../engine/scheduledContext";
-import { getEatingWindowSettings, plannedOpening, windowKindFor } from "./eatingWindow";
+import { getEatingWindowSettings, getEatingWindowView, getRecentMarks, plannedOpening, windowKindFor } from "./eatingWindow";
 import { getSleepBlocks } from "./eatingPlanQueries";
-import { hoursFor, isPausedOn, opensFor, overlapsSleep } from "../domain/body/eatingPlan";
+import { hoursFor, isPausedOn, opensFor, overlapsSleep, type SleepBlock } from "../domain/body/eatingPlan";
 import { formatLocalDate as localDateOf } from "../engine/scheduledContext";
 import { deriveLifeState, lifeStateInput } from "./lifeState";
 import { getConfirmedKinds } from "./scheduleExceptions";
@@ -12,7 +12,7 @@ import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import { shotDayAlertTimes } from "./shotLogQueries";
 import { SHOT_DAY_ALERT_TEXT, SHOT_DAY_ALERT_TITLE } from "../domain/body/shotLog";
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../domain/common/types";
-import { windowLeadOf } from "../persistence/keyMomentAlertsValidation";
+import { lockScreenTimerOn, windowLeadOf } from "../persistence/keyMomentAlertsValidation";
 import { opensLine } from "./proteinFloor";
 
 /**
@@ -26,7 +26,18 @@ import { opensLine } from "./proteinFloor";
  * Bridge's background check can keep re-arming it between visits (see Health Bridge MomentAlerts / GarminCheckWorker).
  */
 export interface BridgeMoment { at: number; kind: KeyMomentKind; title: string; text: string; go: string }
-export interface BridgePlan { home: string; brief: string; moments: BridgeMoment[] }
+/**
+ * GRAYSON-DAILY-CHECKS-001 L16f: what the lock screen timer needs. Sent only while a fast or an open window is live
+ * (his own marks, as TODAY shows them) and the timer is on. `until` is the planned opening (FASTING; may have passed)
+ * or the close (OPEN). For his taps on the phone: `opens` are the planned openings ahead (a CLOSE WINDOW tap counts down
+ * to the next one), `hoursMs` today's window length (an END FAST tap closes that long after), and `marks` the marks
+ * BEYOND already holds from the last two days, so the phone drops a tap that has reached BEYOND.
+ */
+export interface BridgeTimer {
+  state: "FASTING" | "OPEN"; since: number; until: number | null;
+  opens: number[]; hoursMs: number; marks: { boundary: "CLOSED" | "OPENED"; at: number }[];
+}
+export interface BridgePlan { home: string; brief: string; moments: BridgeMoment[]; timer?: BridgeTimer }
 
 const MIN = 60_000;
 /** Decision 5: a hard cap of 3 notifications a day. A day is BEYOND's lived day (16:30 to 16:30), the day TODAY shows. */
@@ -41,8 +52,9 @@ export const HORIZON_DAYS = 28;
  * on a day with three others it waits (TODAY's Eating Window card and the logging nudge still cover it).
  * GRAYSON-SHOT-LOG-001 L15a: the weekly shot-day alert sits after the end of the shift and before a task due (his to
  * change once L4 makes the list editable). On a work day it outranks only the wake prompt, so it isn't dropped.
+ * L16f: the window closing (off until he picks its lead time) comes after the opening, for the same reason.
  */
-export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN"];
+export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"];
 
 function minutesOf(clock: string): number {
   const [h, m] = clock.split(":").map(Number) as [number, number];
@@ -126,7 +138,7 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
     const text = titles.length === 1 ? titles[0]!.slice(0, 120) : `${titles[0]!.slice(0, 100)} + ${titles.length - 1} more`;
     moments.push({ at, kind: "TASK_DUE", title: timed ? "Reminder" : "Due today", text, go: "" });
   }
-  moments.push(...await windowMoments(now, pattern, windowLeadOf(settings)));
+  moments.push(...await windowMoments(now, pattern, windowLeadOf(settings), settings.windowCloseMinutes));
   // GRAYSON-SHOT-LOG-001 L15a: his time on the next shot day while Shot log and its reminder are on; it moves on once
   // a shot is logged. The tap opens GRAYSON.
   for (const at of await shotDayAlertTimes(now, HORIZON_DAYS).catch(() => [])) {
@@ -144,27 +156,16 @@ const clock12 = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", mi
  * kind can't be named gets none. The tap opens Delta ready for the first meal. Planned ahead: a SKIP TODAY or an early
  * OPENED mark reaches the phone only at the next SYNC GARMIN, when the plan is rebuilt.
  */
-async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSchedulePattern>>, lead = 0): Promise<BridgeMoment[]> {
-  const settings = await getEatingWindowSettings().catch(() => null);
-  if (!settings?.enabled) return [];
-  const confirmed = await getConfirmedKinds().catch(() => new Map<string, "WORK" | "OFF">());
-  const blocks = await getSleepBlocks(now).catch(() => null);
+async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSchedulePattern>>, lead = 0, closeLead?: number): Promise<BridgeMoment[]> {
+  const days = await windowDays(now, pattern);
+  if (!days) return [];
   // L16e: the protein still to go, for the heads-up. Today's is the target less what's logged so far; a later day's is
   // the whole target. No target, no protein part. Loaded when called (nutritionTargetQueries reaches a lot).
   const protein = lead > 0 ? await headsUpProtein(now).catch(() => null) : null;
   const todayStart = mostRecentBoundaryAtOrBefore(now).getTime();
   const out: BridgeMoment[] = [];
-  for (let d = 0; d <= HORIZON_DAYS; d++) {
-    const livedStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d - 1, 16, 30);
-    const kind = windowKindFor(deriveLifeState(lifeStateInput(livedStart, pattern, null, null, undefined, confirmed))?.state);
-    if (!kind) continue;
-    // L16d: a paused day has no window alert, and no alert ever falls inside his planned sleep.
-    if (isPausedOn(settings.pauses, localDateOf(livedStart))) continue;
-    const opens = plannedOpening(livedStart, opensFor(settings, kind));
-    const closes = new Date(opens.getTime() + hoursFor(settings, kind) * 3_600_000);
-    const block = blocks?.[kind];
+  for (const { livedStart, opens, closes, block } of days) {
     const minute = (d: Date) => Math.round((d.getTime() - livedStart.getTime()) / 60_000);
-    if (block && overlapsSleep(minute(opens), minute(closes), block)) continue;
     // L16e (brief L16e): the alert comes `lead` minutes before the opening and says the protein to go; its tap opens
     // FUEL's meals that fit. Lead 0 is the alert at the opening, worded as before. A heads-up that would land in his
     // planned sleep comes at the opening instead (it never fires in his sleep). Quiet hours and the cap still apply.
@@ -177,7 +178,101 @@ async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSc
       out.push({ at: opens.getTime(), kind: "WINDOW_OPEN", title: "Eating window open", text: `Your window is open until ${clock12(closes)}. Tap to tell Delta your first meal.`, go: "?alfred=meal" });
     }
   }
+  if (closeLead !== undefined) out.push(...await closeMoments(now, days, closeLead));
   return out;
+}
+
+/** L16f: one lived day's planned window, for the alerts and the lock screen timer. */
+interface WindowDay { livedStart: Date; opens: Date; closes: Date; block: SleepBlock | null }
+
+/**
+ * The planned window of each lived day in the horizon, with the Eating Window on: the kind named from the saved
+ * rotation and his confirmed schedule changes the way TODAY names it (WORK_RUN → WORK, RECOVERY, FREE → OFF; L16d:
+ * FLIP → its own kind). A day whose kind can't be named, a paused day (L16d) and a window over his planned sleep get
+ * none. Null when the Eating Window is off.
+ */
+async function windowDays(now: Date, pattern: Awaited<ReturnType<typeof getSchedulePattern>>): Promise<WindowDay[] | null> {
+  const settings = await getEatingWindowSettings().catch(() => null);
+  if (!settings?.enabled) return null;
+  const confirmed = await getConfirmedKinds().catch(() => new Map<string, "WORK" | "OFF">());
+  const blocks = await getSleepBlocks(now).catch(() => null);
+  const out: WindowDay[] = [];
+  for (let d = 0; d <= HORIZON_DAYS; d++) {
+    const livedStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d - 1, 16, 30);
+    const kind = windowKindFor(deriveLifeState(lifeStateInput(livedStart, pattern, null, null, undefined, confirmed))?.state);
+    if (!kind) continue;
+    if (isPausedOn(settings.pauses, localDateOf(livedStart))) continue;
+    const opens = plannedOpening(livedStart, opensFor(settings, kind));
+    const closes = new Date(opens.getTime() + hoursFor(settings, kind) * 3_600_000);
+    const block = blocks?.[kind] ?? null;
+    const minute = (x: Date) => Math.round((x.getTime() - livedStart.getTime()) / 60_000);
+    if (block && overlapsSleep(minute(opens), minute(closes), block)) continue;
+    out.push({ livedStart, opens, closes, block });
+  }
+  return out;
+}
+
+/**
+ * L16f (brief L16f, idea 2): "Window closes in 30 minutes", `lead` minutes before each planned close. Today's close is
+ * the one TODAY shows: after an early OPENED mark it's that mark plus today's hours, and MOVE TODAY, WIDEN or a lift day
+ * move it; today has none once he has marked the window closed, skipped or paused it. Never inside his planned sleep;
+ * quiet hours and the cap apply as for every alert.
+ */
+async function closeMoments(now: Date, days: WindowDay[], lead: number): Promise<BridgeMoment[]> {
+  const todayStart = mostRecentBoundaryAtOrBefore(now).getTime();
+  const today = await todayClose(now).catch(() => undefined);
+  const out: BridgeMoment[] = [];
+  for (const { livedStart, closes: planned, block } of days) {
+    const isToday = livedStart.getTime() === todayStart;
+    const closes = isToday && today !== undefined ? today : planned;
+    if (!closes) continue;
+    const at = new Date(closes.getTime() - lead * MIN);
+    const minute = (x: Date) => Math.round((x.getTime() - livedStart.getTime()) / 60_000);
+    if (block && overlapsSleep(minute(at), minute(at) + 1, block)) continue;
+    out.push({ at: at.getTime(), kind: "WINDOW_CLOSE", title: `Window closes in ${lead} minutes`, text: `Last bite by ${clock24(closes)}.`, go: "" });
+  }
+  return out;
+}
+
+/**
+ * L16f: today's close as TODAY shows it, null when today has none (closed, skipped, paused), or undefined when TODAY
+ * has no window today (then the plan stands).
+ */
+async function todayClose(now: Date): Promise<Date | null | undefined> {
+  const view = await getEatingWindowView(now);
+  if (!view || view.date !== localDateOf(mostRecentBoundaryAtOrBefore(now))) return undefined;
+  const { state, plan } = view;
+  const hours = plan.hours * 3_600_000;
+  if (state.kind === "OPEN") return new Date(Date.parse(state.since) + hours);
+  if (state.kind === "PLANNED") return new Date(plan.closesAtIso);
+  if (state.kind === "FASTING") return Date.parse(state.since) < Date.parse(plan.opensAtIso) ? new Date(plan.closesAtIso) : null;
+  return null;
+}
+
+/** L16f: how far back the plan's marks reach (the phone keeps an unsent tap at most this long). */
+export const TIMER_MARKS_MS = 48 * 3_600_000;
+/** L16f: how many planned openings the timer carries for a CLOSE WINDOW tap on the phone. */
+const TIMER_OPENS = 3;
+
+/**
+ * L16f (brief L16f, idea 2): the lock screen timer's payload, or undefined when there's nothing live (no mark yet,
+ * skipped, paused, the Eating Window off) or he turned the timer off. Read only.
+ */
+export async function bridgeTimer(now: Date, pattern: Awaited<ReturnType<typeof getSchedulePattern>>, on: boolean): Promise<BridgeTimer | undefined> {
+  if (!on) return undefined;
+  const view = await getEatingWindowView(now).catch(() => null);
+  if (!view || (view.state.kind !== "FASTING" && view.state.kind !== "OPEN")) return undefined;
+  const days = await windowDays(now, pattern).catch(() => null) ?? [];
+  const todayOpen = Date.parse(view.plan.opensAtIso);
+  const opens = [...new Set([todayOpen, ...days.map((d) => d.opens.getTime()).filter((t) => t > todayOpen)])].sort((a, b) => a - b);
+  const hoursMs = Math.round(view.plan.hours * 3_600_000);
+  const since = Date.parse(view.state.since);
+  const marks = await getRecentMarks(new Date(now.getTime() - TIMER_MARKS_MS)).catch(() => []);
+  const until = view.state.kind === "OPEN" ? since + hoursMs : opens.find((t) => t > since) ?? null;
+  return {
+    state: view.state.kind, since, until,
+    opens: opens.filter((t) => t > now.getTime()).slice(0, TIMER_OPENS), hoursMs, marks,
+  };
 }
 
 const clock24 = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -197,7 +292,8 @@ async function headsUpProtein(now: Date): Promise<{ targetG: number; todayLeftG:
 export async function buildBridgePlan(home: string, brief: string, now = new Date()): Promise<BridgePlan> {
   const tasks = await getUnresolvedObligations().catch(() => []);
   const { settings, shifts, moments } = await planCandidates(now, tasks);
-  return { home, brief: brief.slice(0, 400), moments: applyAlertContract(moments, settings, shifts) };
+  const timer = await bridgeTimer(now, await getSchedulePattern(), lockScreenTimerOn(settings)).catch(() => undefined);
+  return { home, brief: brief.slice(0, 400), moments: applyAlertContract(moments, settings, shifts), ...(timer ? { timer } : {}) };
 }
 
 /**
@@ -304,17 +400,35 @@ export function planFingerprint(plan: Pick<BridgePlan, "brief" | "moments">): st
  * What BEYOND last handed the Bridge: the fingerprint and when (`{ hash, at }`), plus each moment's key and the brief's
  * fingerprint, so a moment that has since passed, or a new day coming into the four-week reach, isn't a change.
  */
-export interface BridgePlanSent { hash: string; at: number; moments: string[]; brief: string }
+export interface BridgePlanSent { hash: string; at: number; moments: string[]; brief: string; timer?: string }
+
+/**
+ * L16f: the lock screen timer's fingerprint: what it shows (fast or window, since, until), or "" for none. The planned
+ * openings ahead and the marks list roll on by themselves, so they don't count. Kept apart from the plan's fingerprint:
+ * a mark changes it every day, and that alone must never bring back "Phone alerts are behind your plan"
+ * (see timerBehind).
+ */
+export function timerFingerprint(timer: BridgeTimer | undefined): string {
+  return timer ? fnv(`${timer.state}|${timer.since}|${timer.until ?? ""}`) : "";
+}
+
+/** L16f: the phone's timer is behind this plan's (nothing sent yet counts as behind only when there's a timer). */
+export function timerBehind(plan: BridgePlan, sent: BridgePlanSent | null): boolean {
+  return (sent?.timer ?? "") !== timerFingerprint(plan.timer);
+}
 
 export function sentStateOf(plan: BridgePlan, at: number): BridgePlanSent {
-  return { hash: planFingerprint(plan), at, moments: plan.moments.map(planMomentKey).sort(), brief: fnv(plan.brief) };
+  return { hash: planFingerprint(plan), at, moments: plan.moments.map(planMomentKey).sort(), brief: fnv(plan.brief), timer: timerFingerprint(plan.timer) };
 }
 
 export function readPlanSent(): BridgePlanSent | null {
   try {
     const v = JSON.parse(localStorage.getItem(PLAN_SENT_KEY) ?? "null") as Partial<BridgePlanSent> | null;
     if (!v || typeof v.hash !== "string" || typeof v.at !== "number" || !Number.isFinite(v.at)) return null;
-    return { hash: v.hash, at: v.at, moments: Array.isArray(v.moments) ? v.moments.filter((k): k is string => typeof k === "string") : [], brief: typeof v.brief === "string" ? v.brief : "" };
+    return {
+      hash: v.hash, at: v.at, moments: Array.isArray(v.moments) ? v.moments.filter((k): k is string => typeof k === "string") : [], brief: typeof v.brief === "string" ? v.brief : "",
+      ...(typeof v.timer === "string" ? { timer: v.timer } : {}),
+    };
   } catch { return null; }
 }
 

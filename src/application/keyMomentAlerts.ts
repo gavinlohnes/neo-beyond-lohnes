@@ -1,6 +1,9 @@
 import { db } from "../persistence/db";
 import { DEFAULT_SCHEDULE_PATTERN } from "../engine/scheduledContext";
-import { keyMomentAlertSettingsSchema, parseKeyMomentAlerts, windowLeadOf, windowLeadSchema, WINDOW_LEAD_DEFAULT } from "../persistence/keyMomentAlertsValidation";
+import {
+  keyMomentAlertSettingsSchema, lockScreenTimerOn, parseKeyMomentAlerts, windowCloseSchema, windowLeadOf, windowLeadSchema,
+  WINDOW_CLOSE_MAX, WINDOW_CLOSE_MIN, WINDOW_LEAD_DEFAULT,
+} from "../persistence/keyMomentAlertsValidation";
 import type { KeyMomentAlertSettings } from "../domain/common/types";
 
 /**
@@ -11,17 +14,26 @@ import type { KeyMomentAlertSettings } from "../domain/common/types";
  */
 /** L16e: the eating window alert's lead time (30 when he hasn't chosen one). */
 export { windowLeadOf, WINDOW_LEAD_DEFAULT };
+/** L16f: the window-closing alert's range, and whether the lock screen timer is on. */
+export { lockScreenTimerOn, WINDOW_CLOSE_MAX, WINDOW_CLOSE_MIN };
 
 export async function getKeyMomentAlerts(): Promise<KeyMomentAlertSettings> {
   return parseKeyMomentAlerts((await db.schedulePatterns.get("current"))?.keyMomentAlerts);
 }
 
 export async function setKeyMomentAlerts(input: KeyMomentAlertSettings): Promise<KeyMomentAlertSettings> {
-  const { windowLeadMinutes, ...rest } = input;
+  const { windowLeadMinutes, windowCloseMinutes, lockScreenTimer, ...rest } = input;
   const parsed = keyMomentAlertSettingsSchema.parse(rest);
   // L16e: the lead time is checked on its own; absent stays absent (the default).
   const lead = windowLeadMinutes === undefined ? undefined : windowLeadSchema.parse(windowLeadMinutes);
-  const settings: KeyMomentAlertSettings = { off: [...new Set(parsed.off)], quietFrom: parsed.quietFrom, quietTo: parsed.quietTo, ...(lead !== undefined ? { windowLeadMinutes: lead } : {}) };
+  // L16f: the closing alert's lead (absent is off) and the timer switch (only "off" is stored).
+  const close = windowCloseMinutes === undefined ? undefined : windowCloseSchema.parse(windowCloseMinutes);
+  const settings: KeyMomentAlertSettings = {
+    off: [...new Set(parsed.off)], quietFrom: parsed.quietFrom, quietTo: parsed.quietTo,
+    ...(lead !== undefined ? { windowLeadMinutes: lead } : {}),
+    ...(close !== undefined ? { windowCloseMinutes: close } : {}),
+    ...(lockScreenTimer === false ? { lockScreenTimer: false } : {}),
+  };
   await db.transaction("rw", db.schedulePatterns, async () => {
     const existing = await db.schedulePatterns.get("current");
     await db.schedulePatterns.put({ ...(existing ?? DEFAULT_SCHEDULE_PATTERN), keyMomentAlerts: settings });

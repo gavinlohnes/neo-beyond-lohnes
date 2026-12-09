@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getKeyMomentAlerts, setKeyMomentAlerts, windowLeadOf } from "../../../application/keyMomentAlerts";
+import { getKeyMomentAlerts, lockScreenTimerOn, setKeyMomentAlerts, windowLeadOf } from "../../../application/keyMomentAlerts";
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../../../domain/common/types";
 import { describeError } from "../../errorMessage";
 import { PhoneAlertsCurrency } from "./PhoneAlertsCurrency";
@@ -30,6 +30,10 @@ const KINDS: { kind: KeyMomentKind; label: string; when: string }[] = [
 const WINDOW_AT_OPENING = "When your eating window opens, if the Eating Window is on. Never in your planned sleep. Lowest priority: on a day with three other alerts, this one waits.";
 /** L16e: the eating window alert's lead time, 0 to 120 minutes (0 is at the opening). */
 const LEADS = [0, 15, 30, 45, 60, 90, 120] as const;
+/** L16f: the window-closing alert's lead times; off until he turns it on, then 30 minutes. */
+const CLOSE_LEADS = [15, 30, 45, 60, 90, 120] as const;
+const CLOSE_DEFAULT = 30;
+const withoutClose = ({ windowCloseMinutes: _drop, ...rest }: KeyMomentAlertSettings): KeyMomentAlertSettings => rest;
 const DEFAULT_QUIET = { quietFrom: "08:00", quietTo: "14:00" };
 type Update = (current: KeyMomentAlertSettings) => KeyMomentAlertSettings;
 
@@ -113,6 +117,39 @@ export function KeyMomentAlerts() {
           </div>
         );
       })}
+      {/* L16f (brief L16f): the window closing, off by default, lowest priority. */}
+      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <div>
+          <h2 className="card-title">Eating window closes</h2>
+          <p className="meta">Before your eating window closes, if the Eating Window is on. Never in your planned sleep or during a shift. It comes last: on a day already holding three alerts, it waits.</p>
+          {settings.windowCloseMinutes !== undefined && (
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
+              <span className="meta">Alert me</span>
+              <select className="input" aria-label="Eating window closing alert lead time" value={settings.windowCloseMinutes}
+                onChange={(e) => { const v = Number(e.target.value); change((s) => ({ ...s, windowCloseMinutes: v })); }}>
+                {[...new Set([...CLOSE_LEADS, settings.windowCloseMinutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{`${m} min before`}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+        <button type="button" className={`chip ${settings.windowCloseMinutes !== undefined ? "chip--selected" : ""}`}
+          aria-pressed={settings.windowCloseMinutes !== undefined} aria-label="Eating window closes alert"
+          onClick={() => { const on = latest.current?.windowCloseMinutes !== undefined; change((s) => (on ? withoutClose(s) : { ...s, windowCloseMinutes: CLOSE_DEFAULT })); }}>
+          {settings.windowCloseMinutes !== undefined ? "ON" : "OFF"}
+        </button>
+      </div>
+      {/* L16f (brief L16f, idea 2): Health Bridge's quiet lock screen timer. Not an alert: it never buzzes and isn't capped. */}
+      <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <div>
+          <h2 className="card-title">Lock screen timer</h2>
+          <p className="meta">While a fast or an open window is live, Health Bridge shows a quiet timer on your lock screen with END FAST or CLOSE WINDOW. It never buzzes. A tap there reaches BEYOND the next time you open it from Health Bridge.</p>
+        </div>
+        <button type="button" className={`chip ${lockScreenTimerOn(settings) ? "chip--selected" : ""}`}
+          aria-pressed={lockScreenTimerOn(settings)} aria-label="Lock screen timer"
+          onClick={() => { const on = latest.current ? lockScreenTimerOn(latest.current) : true; change((s) => (on ? { ...s, lockScreenTimer: false } : (({ lockScreenTimer: _drop, ...rest }) => rest)(s))); }}>
+          {lockScreenTimerOn(settings) ? "ON" : "OFF"}
+        </button>
+      </div>
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <div>
