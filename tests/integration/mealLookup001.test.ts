@@ -225,7 +225,8 @@ describe("rename a logged meal (add-on, default 12)", () => {
     await correctMealLog(day.id, renamed!.headEventId, { calories: 650, proteinG: 45, carbsG: 60, fatG: 18 });
     const [again] = await getMealEntries(day.id);
     expect(again).toMatchObject({ name: "Chicken bowl, extra rice", effectiveCalories: 650, correctionCount: 2 });
-    const corrections = (await db.events.where("type").equals("MEAL_LOG_CORRECTED").toArray()).map((e) => e.payload as MealLogCorrectedPayload);
+    // In write order (seq): the type index returns events by their random id, not by when they were written.
+    const corrections = (await db.events.where("type").equals("MEAL_LOG_CORRECTED").toArray()).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).map((e) => e.payload as MealLogCorrectedPayload);
     expect(corrections.map((c) => c.name)).toEqual(["Chicken bowl, extra rice", undefined]);
   });
 

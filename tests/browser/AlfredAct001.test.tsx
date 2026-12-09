@@ -114,10 +114,11 @@ describe("ALFRED-ACT-001", () => {
     taps.push("SEND");
     const card = sheet.getByRole("group", { name: "Log Synthetic lunch · 420 kcal · 30 g protein" });
     await expect.poll(async () => (await getMealEntries(day.id)).length).toBe(0);
-    await card.getByRole("button", { name: "SAVE", exact: true }).click();
-    taps.push("SAVE");
+    // GRAYSON-MEAL-LOOKUP-001 default 5: a guessed meal (Delta's estimate) stays a card until LOG.
+    await card.getByRole("button", { name: "LOG", exact: true }).click();
+    taps.push("LOG");
     await expect.poll(async () => (await getMealEntries(day.id)).map((entry) => entry.name)).toEqual(["Synthetic lunch"]);
-    expect(taps).toEqual(["Ask Alfred", "SEND", "SAVE"]);
+    expect(taps).toEqual(["Ask Alfred", "SEND", "LOG"]);
   });
 
   it("anything else (sleep, a time, a guessed meal) still waits for SAVE", async () => {
@@ -128,9 +129,11 @@ describe("ALFRED-ACT-001", () => {
       { type: "tool_use", id: "m1", name: "log_meal", input: { name: "Pizza slice", calories: 300, protein_g: 12 } },
     ])];
     await send(sheet, "slept 7h, 12 oz water at 3:10, slice of pizza");
-    for (const name of ["Log main sleep 7h 00m", "Log 12 oz water · at 03:10", "Log Pizza slice · 300 kcal · 12 g protein"]) {
+    for (const name of ["Log main sleep 7h 00m", "Log 12 oz water · at 03:10"]) {
       await expect.element(sheet.getByRole("group", { name }).getByRole("button", { name: "SAVE", exact: true })).toBeVisible();
     }
+    // GRAYSON-MEAL-LOOKUP-001 default 5: a guessed meal is Delta's estimate and waits for LOG.
+    await expect.element(sheet.getByRole("group", { name: "Log Pizza slice · 300 kcal · 12 g protein" }).getByRole("button", { name: "LOG", exact: true })).toBeVisible();
     expect(await water(day.id)).toBe(0);
     expect(await getSleepEntries(day.id)).toEqual([]);
     expect((await axe.run(sheet.element(), { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => v.id)).toEqual([]);
