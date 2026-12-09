@@ -21,6 +21,8 @@ import { DEFAULT_STRENGTH_GUARDRAIL } from "../../src/engine/strengthGuardrail";
 import { getNutritionTargets } from "../../src/application/nutritionTargetQueries";
 import { listBlockReviews } from "../../src/application/blockReviewHistory";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
+import { parseTrainingBlockSetPayload } from "../../src/persistence/trainingBlockValidation";
+import { latestBlockReviewFact } from "../../src/application/alfred/alfredReview";
 
 /** GRAYSON-BLOCK-CYCLE-001 (Gavin, 2026-11-25). "Now" starts Wednesday 2 Dec 2026, 20:00. */
 const at = (y: number, m: number, d: number, h = 20) => new Date(y, m, d, h, 0);
@@ -486,5 +488,138 @@ describe("review of #746", () => {
       sessions: { done: 0, planned: 2, skippedByWeekday: { "4": 1, "6": 1 }, weeksRun: 1 } };
     expect(buildBlockReview(base).suggestions).toEqual([]);
     expect(buildBlockReview({ ...base, sessions: { done: 1, planned: 6, skippedByWeekday: { "4": 2 }, weeksRun: 2 } }).suggestions.map((x) => x.kind)).toEqual(["FEWER_DAYS"]);
+  });
+});
+
+/** Review of #817: the brief's test list, item by item, where it had no test yet. */
+describe("GRAYSON-BLOCK-REVIEW-001 the rest of the test list", () => {
+  const lift = { routineName: "Workout A", name: "Bench", exerciseId: "bench", start: 1000 };
+  const squat = { routineName: "Workout B", name: "Squat", exerciseId: "squat", start: 1000 };
+  const pace = { target: 0.75, settings: DEFAULT_STRENGTH_GUARDRAIL, finishedWeeks: 5, guardrailFired: false, proteinMet: true };
+  const base: BlockReviewInput = {
+    settings: DEFAULT_BLOCK_SETTINGS, focus: [], sessions: { done: 15, planned: 15, skippedByWeekday: {}, weeksRun: 5 },
+    mainLifts: [{ ...lift, end: 1000 }], stalls: [], weight: null, focusSets: [],
+  };
+  const liftsLine = (input: BlockReviewInput) => buildBlockReview(input).lines.find((line) => line.kind === "LIFTS")!.text;
+
+  it("a non-default noise band changes up, held and down", () => {
+    const at4 = { ...base, mainLifts: [{ ...lift, end: 1040 }] };
+    expect(liftsLine(at4)).toContain("(up)");
+    expect(liftsLine({ ...at4, settings: { ...DEFAULT_BLOCK_SETTINGS, noiseBandPercent: 5 } })).toContain("(held)");
+    expect(liftsLine({ ...base, mainLifts: [{ ...lift, end: 985 }], settings: { ...DEFAULT_BLOCK_SETTINGS, noiseBandPercent: 1 } })).toContain("(down)");
+  });
+
+  it("the joint and dislike questions switched off give no answer-based rows", () => {
+    const moves = [{ exerciseId: "dumbbell-bench", name: "Dumbbell Bench" }];
+    const concerns = [
+      { kind: "JOINT" as const, routineId: "A", exerciseId: "bench", name: "Bench", moves },
+      { kind: "DISLIKE" as const, routineId: "B", exerciseId: "squat", name: "Squat", moves: [{ exerciseId: "leg-press", name: "Leg Press" }] },
+    ];
+    expect(buildBlockReview({ ...base, concerns }).suggestions.map((s) => s.kind)).toEqual(["JOINT", "DISLIKE"]);
+    expect(buildBlockReview({ ...base, concerns, settings: { ...DEFAULT_BLOCK_SETTINGS, askJoint: false } }).suggestions.map((s) => s.kind)).toEqual(["DISLIKE"]);
+    expect(buildBlockReview({ ...base, concerns, settings: { ...DEFAULT_BLOCK_SETTINGS, askDislike: false } }).suggestions.map((s) => s.kind)).toEqual(["JOINT"]);
+    expect(buildBlockReview({ ...base, concerns, settings: { ...DEFAULT_BLOCK_SETTINGS, askJoint: false, askDislike: false } }).suggestions).toEqual([]);
+  });
+
+  it("ranks joint, pace, stall, fewer days, dislike, add set; at most three", () => {
+    const all: BlockReviewInput = {
+      ...base, pace, weight: { start: 200, end: 190 },
+      mainLifts: [{ ...lift, end: 950 }, { ...squat, end: 950 }],
+      sessions: { done: 9, planned: 15, skippedByWeekday: { "4": 3 }, weeksRun: 5 },
+      stalls: [{ routineId: "A", routineName: "Workout A", exerciseId: "pec-deck", name: "Pec Deck", swapTo: { exerciseId: "lib-cable-crossover", name: "Cable Crossover" } }],
+      concerns: [
+        { kind: "JOINT", routineId: "A", exerciseId: "bench", name: "Bench", moves: [{ exerciseId: "dumbbell-bench", name: "Dumbbell Bench" }] },
+        { kind: "DISLIKE", routineId: "B", exerciseId: "squat", name: "Squat", moves: [{ exerciseId: "leg-press", name: "Leg Press" }] },
+      ],
+      focus: ["Chest"],
+      focusSets: [{ area: "Chest", setsPerWeek: 4, firstExercise: { routineId: "A", exerciseId: "machine-chest-press", name: "Machine Chest Press" } }],
+    };
+    expect(buildBlockReview(all).suggestions.map((s) => s.kind)).toEqual(["JOINT", "PACE", "SWAP"]);
+    // Take the top ones away and the rest follow in order.
+    const noJoint = { ...all, concerns: all.concerns!.filter((c) => c.kind !== "JOINT") };
+    expect(buildBlockReview(noJoint).suggestions.map((s) => s.kind)).toEqual(["PACE", "SWAP", "FEWER_DAYS"]);
+    const { pace: _pace, ...noPace } = noJoint;
+    expect(buildBlockReview(noPace).suggestions.map((s) => s.kind)).toEqual(["SWAP", "FEWER_DAYS", "DISLIKE"]);
+    expect(buildBlockReview({ ...noPace, stalls: [] }).suggestions.map((s) => s.kind)).toEqual(["FEWER_DAYS", "DISLIKE", "ADD_SET"]);
+  });
+
+  it("gives no pace change when the evidence isn't there", () => {
+    const two = [{ ...lift, end: 950 }, { ...squat, end: 950 }];
+    const fast = { ...base, pace, weight: { start: 200, end: 190 }, mainLifts: two };
+    expect(buildBlockReview(fast).suggestions[0]).toMatchObject({ kind: "PACE", pace: 0.5 });
+    const kinds = (input: BlockReviewInput) => buildBlockReview(input).suggestions.map((s) => s.kind);
+    // Only one of two lifts down.
+    expect(kinds({ ...fast, mainLifts: [two[0]!, { ...squat, end: 1000 }] })).toEqual([]);
+    // Lifts down, but losing at or under his pace.
+    expect(kinds({ ...fast, weight: { start: 200, end: 198 } })).toEqual([]);
+    // Already at the floor: nothing slower to offer.
+    expect(kinds({ ...fast, pace: { ...pace, target: 0.5 } })).toEqual([]);
+    // Faster: held lifts but losing under half his pace, or already at 1.0%, or gaining.
+    const held = { ...fast, mainLifts: [{ ...lift, end: 1000 }] };
+    expect(kinds({ ...held, weight: { start: 200, end: 199.5 } })).toEqual([]);
+    expect(kinds({ ...held, weight: { start: 200, end: 194 }, pace: { ...pace, target: 1 } })).toEqual([]);
+    expect(kinds({ ...held, weight: { start: 200, end: 202 } })).toEqual([]);
+    // No main lift with data: no pace row either way.
+    expect(kinds({ ...fast, mainLifts: [{ ...lift, end: null }] })).toEqual([]);
+  });
+
+  it("his lifts-down setting counts only the lifts that have data (review of #817)", () => {
+    const fast = { ...base, pace, weight: { start: 200, end: 190 }, settings: { ...DEFAULT_BLOCK_SETTINGS, liftsDownForPace: 3 } };
+    // Two lifts compared, both down, his setting 3: every compared lift is down, so the pace row shows.
+    expect(buildBlockReview({ ...fast, mainLifts: [{ ...lift, end: 950 }, { ...squat, end: 950 }] }).suggestions[0]).toMatchObject({ kind: "PACE" });
+    // Three compared, two down: under his 3.
+    const row = { routineName: "Workout C", name: "Row", exerciseId: "row", start: 1000, end: 1000 };
+    expect(buildBlockReview({ ...fast, mainLifts: [{ ...lift, end: 950 }, { ...squat, end: 950 }, row] }).suggestions).toEqual([]);
+  });
+
+  it("shows sleep only with Garmin coverage and notes partly logged food from 2 weeks", () => {
+    const withWeight = { ...base, weight: { start: 210, end: 206 } };
+    const line = (input: BlockReviewInput, kind: "SLEEP" | "WEIGHT") => buildBlockReview(input).lines.find((l) => l.kind === kind)?.text;
+    expect(line(withWeight, "SLEEP")).toBeUndefined();
+    expect(line({ ...withWeight, sleep: { averageHours: 6.84, coveredWeeks: 4, shortWeeks: 2 } }, "SLEEP")).toBe("Sleep averaged 6.8 h a day (Garmin). 2 of 4 weeks under 6.5 h.");
+    expect(line({ ...withWeight, sleep: { averageHours: 7, coveredWeeks: 4, shortWeeks: 1 }, settings: { ...DEFAULT_BLOCK_SETTINGS, shortSleepHours: 7.5 } }, "SLEEP")).toContain("under 7.5 h");
+    expect(line({ ...withWeight, loggingWeeks: 1 }, "WEIGHT")).not.toContain("partly logged");
+    expect(line({ ...withWeight, loggingWeeks: 2 }, "WEIGHT")).toContain("Food was partly logged in 2 weeks.");
+  });
+
+  it("a noise band edited in Block settings changes his review, and reset puts 2.5% back", async () => {
+    await startBlock({ weeks: 4, lightLastWeek: false });
+    const exercise = WORKOUT_TEMPLATES.A!.exercises[0]!;
+    // e1RM 117 → 121: +3.4%, up at 2.5%, held at 5%.
+    for (const [d, weight] of [[8, 100], [29, 104]] as const) {
+      vi.setSystemTime(at(2026, 11, d));
+      const day = await startDay();
+      const session = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
+      await logSet(day.id, session.id, exercise.exerciseId, 1, weight, 5);
+      await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    }
+    vi.setSystemTime(at(2027, 0, 3));
+    const lifts = async () => (await getBlockReview())!.lines.find((l) => l.kind === "LIFTS")!.text;
+    expect(await lifts()).toContain("117 → 121 lb (up)");
+    await saveBlockSettings({ ...(await getBlockState()).settings, noiseBandPercent: 5 });
+    expect((await getBlockState()).settings.noiseBandPercent).toBe(5);
+    expect(await lifts()).toContain("117 → 121 lb (held)");
+    await resetBlockSettings();
+    expect((await getBlockState()).settings).toEqual(DEFAULT_BLOCK_SETTINGS);
+    expect(await lifts()).toContain("117 → 121 lb (up)");
+  });
+
+  it("an older block-settings payload, from before the review's settings, reads with the defaults", () => {
+    const { noiseBandPercent: _n, liftsDownForPace: _l, shortSleepHours: _s, askJoint: _j, askDislike: _d, ...older } = DEFAULT_BLOCK_SETTINGS;
+    const parsed = parseTrainingBlockSetPayload({ commandId: "c1", block: null, settings: older, reason: "SETTINGS" });
+    expect(parsed?.settings).toMatchObject({ noiseBandPercent: 2.5, liftsDownForPace: 2, shortSleepHours: 6.5, askJoint: true, askDislike: true });
+  });
+
+  it("Delta reads the saved review's decisions and note", async () => {
+    expect(await latestBlockReviewFact()).toBe("");
+    await startBlock();
+    vi.setSystemTime(at(2027, 0, 10));
+    const review = (await getBlockReview())!;
+    const saved = await saveReviewAnswers(review, { joint: [], dislike: [] });
+    await decideBlockSuggestion({ ...review, saved }, { id: "PACE", kind: "PACE", pace: 0.6, text: "Set your pace to 0.6% a week.", why: "Test pace decision." }, "EDITED");
+    const fact = await latestBlockReviewFact();
+    expect(fact).toMatch(/^BLOCK REVIEW RECORD 2026-12-07 to /);
+    expect(fact).toContain('"decision":"EDITED"');
+    expect(fact).toContain("Set your pace to 0.6% a week.");
   });
 });

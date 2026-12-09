@@ -72,7 +72,8 @@ export function buildBlockReview(input: BlockReviewInput): BlockReview {
   suggestions.push(...concernRows.filter((row) => row.kind === "JOINT"));
   const guardrail = input.pace?.settings;
   if (guardrail?.strengthGuardrailOn && input.pace!.finishedWeeks >= 3 && loss !== null && compared.length > 0) {
-    const tooFast = loss > pace && falling.length >= (comparedIds.size < 2 ? 1 : input.settings.liftsDownForPace);
+    // His "lifts down" setting, or every compared lift when fewer have data (the brief's "every main lift down when fewer than 2").
+    const tooFast = loss > pace && falling.length >= Math.max(1, Math.min(input.settings.liftsDownForPace, comparedIds.size));
     const canGoFaster = !falling.length && loss >= pace / 2 && loss <= pace && pace < 1 && input.pace!.proteinMet && !input.pace!.guardrailFired;
     const slower = input.pace!.target === undefined ? 0.75
       : Math.min(pace, Math.max(0.5, guardrail.minimumPacePercent, pace - guardrail.slowByPoints));
