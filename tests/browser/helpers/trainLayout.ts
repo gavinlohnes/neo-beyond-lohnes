@@ -42,5 +42,8 @@ export async function closeSheet(screen: Screen): Promise<void> {
   const close = open ? [...open.querySelectorAll<HTMLButtonElement>("header button")].find((b) => b.textContent === "CLOSE") : null;
   close?.click();
   await expect.poll(() => (open ? open.open : false)).toBe(false);
+  // The sheet hands focus back to what opened it on the next animation frame. Wait for that, as a person's next tap
+  // would: focusing a field inside that frame loses focus to the hand-back (the CI flake where 95 became "9545").
+  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   void screen;
 }
