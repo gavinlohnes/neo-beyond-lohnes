@@ -4,7 +4,8 @@ import { page } from "vitest/browser";
 import axe from "axe-core";
 import { startDay } from "../../src/application/commands";
 import { createHabit, setHabitAnswer } from "../../src/application/habitCommands";
-import { logCleanDay, saveQuitHabit } from "../../src/application/quitCommands";
+import { logCleanDay, removeCleanDay, saveQuitHabit } from "../../src/application/quitCommands";
+import { HistoryScreen } from "../../src/ui/screens/history/HistoryScreen";
 import { db } from "../../src/persistence/db";
 import { HabitsPanel } from "../../src/ui/components/HabitsPanel";
 import { QuitTracker } from "../../src/ui/screens/body/QuitTracker";
@@ -103,5 +104,19 @@ describe("GRAYSON-HABIT-EDIT-001", () => {
     await expect.element(screen.getByText("1 in total")).toBeVisible();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
     expect(document.body.textContent).not.toMatch(/streak|slip|relapse|missed/i);
+  });
+
+  it("History: a removed clean day's PUT IT BACK says so plainly when the day was logged clean again since", async () => {
+    vi.setSystemTime(new Date(2026, 11, 9, 20));
+    await saveQuitHabit({ name: "Drinking" });
+    const day = await startDay(at(9));
+    await removeCleanDay(await logCleanDay(day.id));
+    await logCleanDay(day.id);
+    const screen = await render(<HistoryScreen />);
+    await screen.getByRole("button", { name: "SHOW" }).first().click();
+    await expect.element(screen.getByText("Clean day removed.", { exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: /^Put back the entry/ }).first().click();
+    await expect.element(screen.getByText("Nothing to put back. It already counts.")).toBeVisible();
+    expect(document.body.textContent).not.toContain("It counts again everywhere.");
   });
 });
