@@ -3,7 +3,7 @@ import { getAnsweredDayIds, getPartialDayIds } from "./foodDayMark";
 import { getEffectiveProteinTargetG, getNutritionTargets } from "./nutritionTargetQueries";
 import { saveNutritionTargets, saveStrengthGuardrailPace } from "./nutritionTargetCommands";
 import { DEFAULT_STRENGTH_GUARDRAIL, getStrengthGuardrail } from "./strengthGuardrailQueries";
-import { weeklyLogging } from "./weeklyQueries";
+import { weeklyLogging } from "./weeklyLogging";
 import { getSavedBlockReview, updateBlockReview, type SavedBlockReview } from "./blockReviewHistory";
 import { parseWorkoutPlanChangedPayload } from "../persistence/workoutTemplateValidation";
 import { sessionPlanChanges } from "../domain/workout/workoutChanges";
@@ -20,7 +20,7 @@ import { getUndoneSetIds } from "./trainQueries";
 import { saveRoutineEdit, undoRoutineExerciseEdit } from "./routineEditCommands";
 import { getRoutineExerciseChoices } from "./routineEditQueries";
 import { undoWeekPlanChange } from "./weekPlan";
-import { getRoutineSwapOptions, getWorkoutPlan, muscleGroupOf } from "./workoutChanges";
+import { getRoutineSwapOptions, muscleGroupOf } from "./workoutChanges";
 import { effectiveBlocks, getBlockState, lightWeekSessionIds } from "./trainingBlockState";
 export { getBlockState, lightWeekSessionIds, isLightSession, type BlockState } from "./trainingBlockState";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
@@ -194,17 +194,6 @@ function countsFor(area: string, name: string, group: string | null): boolean {
   if (area === "Traps") return TRAPS.test(name);
   if (area === "Legs") return group === "Legs" || group === "Glutes";
   return group === area;
-}
-
-/** The same first-exercise rule used in the block review, across routines actually trained. */
-export async function getMainLiftPrescriptions(routineIds: readonly string[]): Promise<ExercisePrescription[]> {
-  const entries = await Promise.all([...new Set(routineIds)].map((id) => resolveTemplateExercises(id, "STANDARD")));
-  return [...new Map(entries.flatMap((exercises) => exercises[0] ? [[exercises[0].exerciseId, exercises[0]] as const] : [])).values()];
-}
-
-/** The prescription in force in this historical workout, including a light week's planned sets. */
-export async function getGuardrailSessionPrescription(session: WorkoutSession, exerciseId: string): Promise<ExercisePrescription | undefined> {
-  return (await getWorkoutPlan(session)).today.find((exercise) => exercise.exerciseId === exerciseId);
 }
 
 export interface BlockReviewView extends BlockReview {

@@ -1,6 +1,8 @@
 import type { NutritionTargets, WorkoutSession } from "../domain/common/types";
-import type { PerformedSet } from "../domain/workout/types";
-import { getGuardrailSessionPrescription, getMainLiftPrescriptions, lightWeekSessionIds } from "./trainingBlock";
+import type { ExercisePrescription, PerformedSet } from "../domain/workout/types";
+import { lightWeekSessionIds } from "./trainingBlockState";
+import { resolveTemplateExercises } from "./customTemplateQueries";
+import { getWorkoutPlan } from "./workoutChanges";
 import type { WeighIn } from "./bodyTrendQueries";
 import { readWeightTrendPreference, smoothWeights, TREND_ALPHA } from "./weightTrend";
 import { buildExerciseHistories } from "../engine/stall";
@@ -10,6 +12,17 @@ import { comparableLiftSessions, DEFAULT_STRENGTH_GUARDRAIL, isComparableLiftVar
 
 export { DEFAULT_STRENGTH_GUARDRAIL };
 export type { StrengthGuardrail } from "../engine/strengthGuardrail";
+
+/** The same first-exercise rule used in the block review, across routines actually trained. */
+async function getMainLiftPrescriptions(routineIds: readonly string[]): Promise<ExercisePrescription[]> {
+  const entries = await Promise.all([...new Set(routineIds)].map((id) => resolveTemplateExercises(id, "STANDARD")));
+  return [...new Map(entries.flatMap((exercises) => exercises[0] ? [[exercises[0].exerciseId, exercises[0]] as const] : [])).values()];
+}
+
+/** The prescription in force in this historical workout, including a light week's planned sets. */
+async function getGuardrailSessionPrescription(session: WorkoutSession, exerciseId: string): Promise<ExercisePrescription | undefined> {
+  return (await getWorkoutPlan(session)).today.find((exercise) => exercise.exerciseId === exerciseId);
+}
 
 export async function getStrengthGuardrail(now: Date, history: readonly WeighIn[], targets: NutritionTargets, sessions: readonly WorkoutSession[], sets: readonly PerformedSet[]) {
   const settings = targets.plateau ?? DEFAULT_STRENGTH_GUARDRAIL;
