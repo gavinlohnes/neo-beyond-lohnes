@@ -1,8 +1,6 @@
 import type { SleepBlock, WindowKind } from "../domain/body/eatingPlan";
 import { RUN_MEAN_FLOOR } from "./rotationProjection";
-import { getShiftSleepPlan } from "./shiftSleepPlan";
 import { getTodayPlannedTemplate } from "./weekPlan";
-import { getWholePicture } from "./wholePictureQueries";
 import type { PictureRow } from "./wholePictureProjection";
 import { WORKOUT_TEMPLATES } from "../domain/workout/types";
 
@@ -35,7 +33,9 @@ export function sleepBlocksFrom(rows: readonly Pick<PictureRow, "context" | "sle
 }
 
 export async function getSleepBlocks(now: Date = new Date()): Promise<Record<WindowKind, SleepBlock | null>> {
-  const picture = await getWholePicture(now).catch(() => null);
+  // Loaded when called: wholePictureQueries and shiftSleepPlan reach eatingWindow, which imports this module, so a
+  // static import would close an import cycle (and a test mocking either one with importOriginal would never load).
+  const picture = await import("./wholePictureQueries").then(({ getWholePicture }) => getWholePicture(now)).catch(() => null);
   if (!picture) return { WORK: null, RECOVERY: null, OFF: null, FLIP: null };
   return sleepBlocksFrom([...picture.rows].sort((a, b) => a.start.localeCompare(b.start)));
 }
@@ -46,7 +46,7 @@ export type LiftTime = { at: Date; name: string } | { at: null; why: "NO_LIFT" |
 export async function getLiftWorkoutTime(now: Date, livedStart: Date): Promise<LiftTime> {
   const planned = await getTodayPlannedTemplate(now).catch(() => null);
   if (!planned?.fromWeekPlan || planned.restDay) return { at: null, why: "NO_LIFT" };
-  const plan = await getShiftSleepPlan(now).catch(() => null);
+  const plan = await import("./shiftSleepPlan").then(({ getShiftSleepPlan }) => getShiftSleepPlan(now)).catch(() => null);
   const start = plan?.trainWindow ? new Date(plan.trainWindow.start) : null;
   const end = livedStart.getTime() + 24 * 3_600_000;
   if (!start || start.getTime() < livedStart.getTime() || start.getTime() >= end) return { at: null, why: "NO_TIME" };
