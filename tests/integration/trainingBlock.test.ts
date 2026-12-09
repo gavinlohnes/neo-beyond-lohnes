@@ -268,6 +268,21 @@ describe("the review and ACCEPT", () => {
     expect((await getBlockState()).block?.weightDrops?.["leg-press"]).toBe(7);
   });
 
+  it("undoes scheduling after editing a drop during the gap and keeps that decision reversible", async () => {
+    await startBlock({ weeks: 4 });
+    vi.setSystemTime(at(2027, 0, 3));
+    const review = (await getBlockReview())!;
+    const next = await startNextBlockFromReview(review, { weekLater: true });
+    const prior = (await getBlockReview(undefined, review.block.startDate))!;
+    const edited = await decideBlockSuggestion(prior, {
+      id: "DROP:leg-press", kind: "DROP", exerciseId: "leg-press", percent: 7, text: "Start lighter", why: "Test drop",
+    }, "EDITED");
+    await undoBlockChange(next);
+    expect((await getBlockState()).block).toMatchObject({ startDate: review.block.startDate, pendingDrops: { "leg-press": 7 } });
+    await undoReviewDecision({ ...prior, saved: edited }, "DROP:leg-press");
+    expect((await getBlockState()).block?.pendingDrops?.["leg-press"]).toBeUndefined();
+  });
+
   it("saves the facts computed with the new answer on the same tap", async () => {
     await startBlock({ weeks: 4, lightLastWeek: false });
     const exercise = WORKOUT_TEMPLATES.A!.exercises[0]!;

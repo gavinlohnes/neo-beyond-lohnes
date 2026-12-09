@@ -128,11 +128,28 @@ export async function nextBlock(now = new Date(), options: NextBlockOptions = {}
 
 /** UNDO the newest block change: back to what was there before it. */
 export async function undoBlockChange(eventId: string): Promise<string> {
-  const { history, latestEventId } = await getBlockState();
-  if (latestEventId !== eventId) throw fail("BLOCK_UNDO_STALE", "Your block has changed since. Change it directly instead.");
-  const index = history.findIndex((h) => h.eventId === eventId);
-  const before = index > 0 ? history[index - 1]!.payload : null;
-  return write(before?.block ?? null, before?.settings ?? DEFAULT_BLOCK_SETTINGS, "UNDO", eventId);
+  return writeAtomically([], async () => {
+    const { block, history, latestEventId } = await getBlockState();
+    const index = history.findIndex((row) => row.eventId === eventId);
+    const change = history[index]?.payload;
+    const before = history[index - 1]?.payload;
+    if (latestEventId === eventId) return write(before?.block ?? null, before?.settings ?? DEFAULT_BLOCK_SETTINGS, "UNDO", eventId);
+    // Editing the prior review can update the scheduled block's starting weights. Undo the
+    // scheduling and keep those decisions with the review so they can carry over again.
+    if (change?.reason === "NEXT" && change.block && before?.block && block && livedDate(new Date().toISOString()) < block.startDate) {
+      const comparable = ({ weightDrops: _drops, ...rest }: TrainingBlock) => JSON.stringify(rest);
+      const original = comparable(change.block);
+      const dropChangesOnly = history.slice(index + 1).every(({ payload }) => payload.reason === "CHANGE" && payload.block &&
+        comparable(payload.block) === original && JSON.stringify(payload.settings) === JSON.stringify(change.settings));
+      if (dropChangesOnly) {
+        const restored = { ...before.block };
+        if (block.weightDrops === undefined) delete restored.pendingDrops;
+        else restored.pendingDrops = block.weightDrops;
+        return write(restored, before.settings, "UNDO", eventId);
+      }
+    }
+    throw fail("BLOCK_UNDO_STALE", "Your block has changed since. Change it directly instead.");
+  });
 }
 
 // ---- What TRAIN shows ----------------------------------------------------------------------------------------------
@@ -444,7 +461,7 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
 export type AcceptUndo = BlockReviewApplied;
 
 /** ACCEPT one suggestion: saves through the routine or week commands. KEEP changes nothing. */
-export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date(), dropOnUpcomingBlock = false): Promise<AcceptUndo> {
+export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date(), upcomingForReview?: string): Promise<AcceptUndo> {
   if (s.kind === "PACE") {
     if (!Number.isFinite(s.pace) || s.pace < 0.5 || s.pace > 1) throw fail("BLOCK_PACE", "Pick a pace from 0.5 to 1.0%.");
     const saved = await saveStrengthGuardrailPace(s.pace, s.expected);
@@ -455,7 +472,7 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
     const to = !s.lighter ? s.moves[0] : undefined;
     return acceptBlockSuggestion(to
       ? { ...s, kind: "SWAP", to }
-      : { ...s, kind: "DROP", percent: s.percent }, now, dropOnUpcomingBlock);
+      : { ...s, kind: "DROP", percent: s.percent }, now, upcomingForReview);
   }
   if (s.kind === "SWAP" || s.kind === "ADD_SET") {
     const exercises = await resolveTemplateExercises(s.routineId, "STANDARD");
@@ -488,8 +505,8 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
   // DROP: start that lift lighter in this block until he logs it.
   const { block, settings } = await getBlockState();
   if (!block) throw fail("BLOCK_NONE", "There's no block.");
-  const field = dropOnUpcomingBlock ? "weightDrops" : "pendingDrops";
-  return { kind: "BLOCK", exerciseId: s.exerciseId, field, eventId: await write({
+  const field = upcomingForReview ? "weightDrops" : "pendingDrops";
+  return { kind: "BLOCK", exerciseId: s.exerciseId, field, blockStartDate: upcomingForReview ?? block.startDate, eventId: await write({
     ...block, [field]: { ...block[field], [s.exerciseId]: s.percent },
   }, settings, "CHANGE") };
 }
@@ -502,10 +519,10 @@ export async function undoBlockSuggestion(undo: AcceptUndo, dropOnUpcomingBlock 
     const index = history.findIndex((row) => row.eventId === undo.eventId);
     const applied = history[index]?.payload.block;
     const appliedField = undo.field ?? "pendingDrops";
-    const field = dropOnUpcomingBlock ? "weightDrops" : appliedField;
+    const field = dropOnUpcomingBlock ? "weightDrops" : "pendingDrops";
     const previous = history[index - 1]?.payload.block?.[appliedField]?.[undo.exerciseId];
     const current = block?.[field]?.[undo.exerciseId];
-    if (!block || !applied || (!dropOnUpcomingBlock && block.startDate !== applied.startDate) || current !== applied[appliedField]?.[undo.exerciseId]) {
+    if (!block || !applied || (!dropOnUpcomingBlock && block.startDate !== (undo.blockStartDate ?? applied.startDate)) || current !== applied[appliedField]?.[undo.exerciseId]) {
       throw fail("BLOCK_DROP_STALE", "That lighter start has changed since.");
     }
     const drops = { ...block[field] };
@@ -553,7 +570,7 @@ export function decideBlockSuggestion(review: BlockReviewView, suggestion: Block
     const upcoming = await requireEditableReview(review);
     const existing = current.decisions.find((row) => row.suggestionId === suggestion.id);
     if (existing?.applied) throw fail("BLOCK_DECIDED", "Undo the applied change before changing this decision.");
-    const applied = decision === "KEPT" ? undefined : await acceptBlockSuggestion(suggestion, new Date(), upcoming);
+    const applied = decision === "KEPT" ? undefined : await acceptBlockSuggestion(suggestion, new Date(), upcoming ? review.block.startDate : undefined);
     return { ...current, removed: false, decisions: [...current.decisions.filter((row) => row.suggestionId !== suggestion.id), {
       suggestionId: suggestion.id, kind: suggestion.kind, text: suggestion.text, why: suggestion.why, decision, applied,
     }] };
