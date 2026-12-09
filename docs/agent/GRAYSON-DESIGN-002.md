@@ -22,6 +22,9 @@ token and after-pass slices are kept here; its CLASSIC TABS switch and red-text 
     (items 11a, 14a, 19a, 20a to 20c, 21a and 21b), checked in code on `359a402`. **No rename ships without his
     pick**, on the PR that records them or at slice E; until he picks, each name stays. The build order is
     unchanged.
+  - 2026-12-08, 19:11 CT, in his main chat, to "say 'go with your picks' and I'll use the first option on each, with
+    Targets staying in YOU > Settings": **"Go with your picks"**. Option 1 on every rename in 20a and 20b, and
+    Targets option A in 14a. Recorded in [GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md).
   - **Merging this brief approves the slices below and the amendments they name to NAV-001 and FIELD-AUTHORITY-001.**
 - **Order:** row D1 in [GRAYSON-BUILD-ORDER.md](GRAYSON-BUILD-ORDER.md), after the Launch 1.1 rows. **No slice
   starts until L6b has merged.** L7 (GRAYSON-NIGHTPLAN-001, Delta plans the night) waits on Gavin's pick
@@ -141,7 +144,7 @@ targets editor in YOU → Settings, so the tap leaves FUEL. After:
 - **One meal plan:** one name, **Plan my meals**, once as the panel title; its button says what it does
   ("Draft a plan"). The extra Meal plan + grocery list button goes.
 - **No stray My Meals label:** today's diary is headed **Today's meals**.
-- **One home for Targets:** default **(A)**, the editor stays in YOU → Settings, as the approved NAV-MAP says
+- **One home for Targets (picked: A, Gavin 2026-12-08):** **(A)**, the editor stays in YOU → Settings, as the approved NAV-MAP says
   ("Settings editor stays in YOU"), and FUEL shows the numbers and WHY THIS TARGET with one quiet link,
   **Change targets in YOU**. **(B)**, only if Gavin picks it on the PR: the editor moves to FUEL (his FUEL tab
   line says "what goes into your targets") and YOU → Settings keeps a row that opens it there.
@@ -174,24 +177,25 @@ red (LAYOUT-002).
 20. Every visible "Alfred" becomes "Delta": buttons, header, aria-labels, sheets, settings, toasts and Delta's own
     replies. Code names, events and stored data stay `alfred`. A test checks no rendered screen says "Alfred".
 
-**20a.** **Plain words** (tap test fix 5). These on-screen names don't say what they are. **Gavin picks one option for
-each on the PR that records this list; nothing is renamed without his pick**, and "keep it" is always a choice.
+**20a.** **Plain words** (tap test fix 5). These on-screen names don't say what they are. **Picked: option 1 on every
+row** (Gavin, 2026-12-08, "Go with your picks"; the new names are in bold below and in
+[GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md)).
 Only visible words change: code names, events, stored data, `localStorage` keys and saved links stay. The cave's
 names come from SUIT-ALIVE-002 to 007 and CAVE-DATA-001 in the Decision Register, so his pick amends those
 entries. The logo tile in the cave's heading stays (BRAND-MARK-003).
 
-| On screen today | Where, and what it is | Options (1 is the default if he says "go with your picks") |
+| On screen today | Where, and what it is | Options (picked in bold) |
 |---|---|---|
-| THE CAVE | YOU: the deep panel of seven views (`CaveVitals.tsx`) | 1 Deep dive · 2 Behind the numbers · 3 Your data |
-| ROUTE | Cave view and TODAY's ROUTE › line: the lived day's points, 16:30 to 16:30 | 1 Day map · 2 Your day · 3 Timeline |
-| COMMS (TODAY) | TODAY's COMMS line: how tonight's readings sit against your normal | 1 Your normal · 2 Readings · 3 Tonight's readings |
-| COMMS (cave's Log) | The cave's Log: what the app said today, newest first | 1 What Delta said · 2 Said today · 3 Messages |
-| BRIEF | Cave view: the shift's before (T-minus check) and after (planned beside actual) | 1 Shift check · 2 Before and after shift · 3 Shift prep |
-| FILE | Cave view: findings with enough evidence, and how sure each usual range is | 1 What I've learned · 2 Findings · 3 Patterns |
-| MODE | TODAY's header picker: Follow schedule, PREP, ON SHIFT, RECOVER, OFF DUTY | 1 Day type · 2 Shift status · 3 Today is |
-| URGE | +LOG's sheet and the quit tracker entry | 1 Craving · 2 Quit tracker · 3 Keep Urge |
-| MIRROR | Weekly check-in and YOU: you now beside 30 and 90 days ago | 1 Then and now · 2 30 and 90 days ago · 3 Compare |
-| BURDEN | Weekly check-in: entries a day and corrections this week | 1 Logging load · 2 How much you logged · 3 Effort |
+| THE CAVE | YOU: the deep panel of seven views (`CaveVitals.tsx`) | **1 Deep dive** · 2 Behind the numbers · 3 Your data |
+| ROUTE | Cave view and TODAY's ROUTE › line: the lived day's points, 16:30 to 16:30 | **1 Day map** · 2 Your day · 3 Timeline |
+| COMMS (TODAY) | TODAY's COMMS line: how tonight's readings sit against your normal | **1 Your normal** · 2 Readings · 3 Tonight's readings |
+| COMMS (cave's Log) | The cave's Log: what the app said today, newest first | **1 What Delta said** · 2 Said today · 3 Messages |
+| BRIEF | Cave view: the shift's before (T-minus check) and after (planned beside actual) | **1 Shift check** · 2 Before and after shift · 3 Shift prep |
+| FILE | Cave view: findings with enough evidence, and how sure each usual range is | **1 What I've learned** · 2 Findings · 3 Patterns |
+| MODE | TODAY's header picker: Follow schedule, PREP, ON SHIFT, RECOVER, OFF DUTY | **1 Day type** · 2 Shift status · 3 Today is |
+| URGE | +LOG's sheet and the quit tracker entry | **1 Craving** · 2 Quit tracker · 3 Keep Urge |
+| MIRROR | Weekly check-in and YOU: you now beside 30 and 90 days ago | **1 Then and now** · 2 30 and 90 days ago · 3 Compare |
+| BURDEN | Weekly check-in: entries a day and corrections this week | **1 Logging load** · 2 How much you logged · 3 Effort |
 
 The cave's other view names (TONIGHT, VITALS, LOG, MONTH) and COMMS' RECORDER follow the same rule if Gavin
 asks; they aren't on his list.
@@ -199,10 +203,10 @@ asks; they aren't on his list.
 **20b.** **The app's one name** (tap test fix 5). The page title (`index.html`), the boot screen's typed word
 (`BootSequence.tsx`), the installed app's name (`vite.config.ts` manifest `name` and `short_name`) and many lines
 of screen text say **BEYOND**; a few lines say **GRAYSON** (for example TRAIN's "GRAYSON can't tell which workout
-is next", the eating window's "GRAYSON won't ask about this for 14 days"). Options for his pick: **1 GRAYSON
-everywhere on screen**, the installed name included (the destination name in PROJECT_GRAYSON_VISION); **2
-GRAYSON on screen, BEYOND kept as the installed name** until a release he picks; **3 BEYOND everywhere for now**,
-GRAYSON lines changed to BEYOND. The manifest `id`, start URL, icons, the service-worker cache name and the
+is next", the eating window's "GRAYSON won't ask about this for 14 days"). **Picked: 1, GRAYSON everywhere on
+screen, the installed name included** (Gavin, 2026-12-08, "Go with your picks"; the destination name in
+PROJECT_GRAYSON_VISION). Not picked: 2, GRAYSON on screen with BEYOND kept as the installed name; 3, BEYOND
+everywhere for now. Lines that say BEYOND as the app's name become GRAYSON; "Delta" stays the assistant's name. The manifest `id`, start URL, icons, the service-worker cache name and the
 logo stay, so the phone keeps one app and its data.
 
 **20c.** Where a name sits inside an approved line (the five tab lines in NAV-MAP, the welcome), the line keeps its
@@ -307,7 +311,8 @@ sends him to MORE or DATA (for example "MORE →", "MORE ·", "in MORE", "DATA �
 - FUEL's first row has 3 or 4 buttons in one casing; the meal plan has one name; today's diary is headed Today's
   meals; Targets has one home (his pick, A by default).
 - TRAIN shows one list of its places; Records and Progress are still 1 tap.
-- Each plain-word rename matches Gavin's pick on the PR, or stays as it is; no rename he didn't pick.
+- Each plain-word rename matches Gavin's pick (option 1 on every row of 20a, GRAYSON in 20b); nothing else is
+  renamed. The phone keeps one installed app with its data after the name change.
 - No visible line or aria-label sends him to MORE or DATA (slice E's test); YOU → Weight opens a screen headed
   Weight; the Settings backup button is styled.
 
