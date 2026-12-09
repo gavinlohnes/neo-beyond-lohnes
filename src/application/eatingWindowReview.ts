@@ -14,6 +14,8 @@ import { getEffectiveProteinTargetG, getNutritionTargets } from "./nutritionTarg
 import { getTrainProgress } from "./trainProgressQueries";
 import type { Assessment } from "./trainProgress";
 import { writeAtomically } from "./atomicWrite";
+import { isPausedOn } from "../domain/body/eatingPlan";
+import { formatLocalDate } from "../engine/scheduledContext";
 
 export { readWindowReviewPreference, writeWindowReviewPreference, type WindowReviewPreference };
 
@@ -317,7 +319,8 @@ export async function getWindowReviewView(now: Date = new Date()): Promise<Windo
   ]);
   const rows = [...picture.rows].sort((a, b) => a.start.localeCompare(b.start));
   const { marks } = readMarks(events, null);
-  const allDays = actualWindows(rows, marks, settings);
+  // L16d: paused days are left out of what he actually does, the offer and "Window kept".
+  const allDays = actualWindows(rows, marks, settings).filter((d) => !isPausedOn(settings.pauses, formatLocalDate(new Date(d.start))));
   const lookbackFrom = rows.at(-WINDOW_REVIEW.LOOKBACK_DAYS)?.start ?? "";
   const recent = allDays.filter((d) => d.start >= lookbackFrom);
   const pref = readWindowReviewPreference();

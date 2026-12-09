@@ -32,6 +32,11 @@ export interface DailyChecksSettings {
   asked: string[];
   /** L16c: the one-time withdrawal note on the quit row was read. */
   drinkNoteSeen?: boolean;
+  /**
+   * L16d: paused lived days (by start date, oldest first; `until` null until he resumes). A paused day reads "Paused"
+   * and isn't counted to answer; answers already given stay.
+   */
+  pauses?: { from: string; until: string | null; setAt: string }[];
   setAt: string;
 }
 

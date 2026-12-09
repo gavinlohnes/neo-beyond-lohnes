@@ -8,6 +8,9 @@ import { isCheckKey, NOTE_MAX, RECORD_KINDS, type CheckKey, type DailyChecksSett
  * keys in the list are dropped one by one rather than losing the whole list.
  */
 const id = z.string().min(1).max(200);
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const pausesSchema = z.array(z.object({ from: date, until: date.nullable(), setAt: z.string().refine((v) => Number.isFinite(Date.parse(v))) })
+  .refine((p) => p.until === null || p.until >= p.from)).max(30).optional();
 const key = z.string().max(210).refine(isCheckKey);
 export const dailyChecksSettingsSchema = z.object({
   checks: z.array(z.string().max(210)).max(200),
@@ -15,6 +18,7 @@ export const dailyChecksSettingsSchema = z.object({
   notes: z.record(z.string().max(210), z.string().max(NOTE_MAX)),
   asked: z.array(id).max(500),
   drinkNoteSeen: z.boolean().optional(),
+  pauses: z.unknown().optional(),
   setAt: z.string().refine((v) => Number.isFinite(Date.parse(v))),
 });
 
@@ -27,5 +31,8 @@ export function parseDailyChecksSettings(raw: unknown): DailyChecksSettings | nu
   for (const [k, v] of Object.entries(r.data.notes)) if (isCheckKey(k) && v.trim()) notes[k] = v.trim();
   const records: DailyChecksSettings["records"] = {};
   for (const kind of RECORD_KINDS) { const v = r.data.records[kind]; if (v) records[kind] = v; }
-  return { checks, records, notes, asked: [...new Set(r.data.asked)], ...(r.data.drinkNoteSeen ? { drinkNoteSeen: true } : {}), setAt: r.data.setAt };
+  // L16d: malformed pauses are dropped on their own; the list still reads.
+  const pauses = pausesSchema.safeParse(r.data.pauses);
+  return { checks, records, notes, asked: [...new Set(r.data.asked)], ...(r.data.drinkNoteSeen ? { drinkNoteSeen: true } : {}),
+    ...(pauses.success && pauses.data ? { pauses: pauses.data.map((p) => ({ ...p })) } : {}), setAt: r.data.setAt };
 }

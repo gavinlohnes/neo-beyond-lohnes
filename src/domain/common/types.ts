@@ -302,6 +302,7 @@ export type DomainEventType =
   | "EATING_WINDOW_MARKED"
   | "EATING_WINDOW_DAY_SKIPPED"
   | "EATING_WINDOW_MARK_VOIDED"
+  | "EATING_WINDOW_DAY_ADJUSTED"
   // GRAYSON-CHECKIN-EDIT-001 (Gavin, 2026-11-24): a sent check-in corrected, and that fix undone. USER-sourced, under the
   // check-in's own beyondDayId. Append-only: no check-in row is edited or deleted. Payloads below.
   | "CHECK_IN_CORRECTED"
@@ -1058,17 +1059,36 @@ export interface EatingWindowSettings {
   enabled: boolean;
   /** Hours the window is open (6–16). 12, 10, 8 and 6 are the presets 12:12, 14:10, 16:8 and 18:6. */
   eatingHours: number;
-  /** When eating opens on each kind of lived day, "HH:MM" local. Times before 16:30 fall on the lived day's second date. */
-  opensAt: Record<EatingWindowDayKind, string>;
+  /**
+   * When eating opens on each kind of lived day, "HH:MM" local. Times before 16:30 fall on the lived day's second date.
+   * L16d: FLIP is optional; without it a flip day reads as OFF (as before L16d).
+   */
+  opensAt: Record<EatingWindowDayKind, string> & { FLIP?: string };
   /** When he completed the safety check (answers are never stored). */
   safetyCheckedAt: string;
   setAt: string;
+  /** L16d: each kind's own length (6–16 hours). Absent: `eatingHours` for every kind. */
+  hoursByKind?: Record<EatingWindowDayKind | "FLIP", number>;
+  /** L16d: on lift days, open N hours before the workout and stay open at least M hours after it. Off by default. */
+  liftDay?: { on: boolean; beforeHours: number; afterHours: number };
+  /** L16d: what breaks a fast. Absent: PRACTICAL. `allowed` is his own list (CUSTOM), by name. */
+  breaksFast?: { mode: "PRACTICAL" | "STRICT" | "CUSTOM"; allowed: string[] };
+  /**
+   * L16d: paused lived days by start date ("YYYY-MM-DD"), oldest first; `until` null means until he resumes. Past spans
+   * stay so the review keeps leaving those days out. The plan itself is untouched by a pause.
+   */
+  pauses?: { from: string; until: string | null; setAt: string }[];
 }
 /** EATING_WINDOW_MARKED: CLOSED = he stopped eating (a fast starts); OPENED = he started eating (the fast ends). */
 export interface EatingWindowMarkedPayload { commandId: string; boundary: "CLOSED" | "OPENED" }
 export interface EatingWindowDaySkippedPayload { commandId: string }
 /** Undo of a mark or a skip, naming the event it voids. The voided event is never deleted. */
 export interface EatingWindowMarkVoidedPayload { commandId: string; voidsEventId: string }
+/**
+ * L16d: a one-day change to the plan on one lived day, undone like a mark. MOVE TODAY sets `opensAt` (and, from a
+ * lift day, `eatingHours`); `liftOff` turns the lift-day rule off for that day. The plan itself is never touched.
+ */
+export interface EatingWindowDayAdjustedPayload { commandId: string; opensAt?: string; eatingHours?: number; liftOff?: boolean }
 
 /** C4.2a: owner-set caffeine cutoff configuration and its timestamp. No automated proposal or experiment. */
 export interface SleepPlanSettings {

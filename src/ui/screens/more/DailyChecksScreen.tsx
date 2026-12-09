@@ -3,11 +3,12 @@ import {
   addCheck, answerCheck, clearNoAlcohol, confirmFromRecords, dismissDrinkNote, getDailyChecks, hideCheck, keepCheck, markNoAlcohol,
   moveCheck, recordDrink, removeDrink, setCheckNote, setRecordCheck, setUpDailyChecks, showCheck, takeOffCheck, undoAnswers,
   undoChecksChange, undoClearNoAlcohol, undoAddCheck, undoDrinkChange, undoTakeOff, type AnswerUndo, type CheckDay, type CheckRow, type ChecksUndo,
-  type DailyChecksView, type DrinkUndo,
+  type DailyChecksView, type DrinkUndo, pauseDailyChecks, resumeDailyChecks, undoChecksPause, type ChecksPauseUndo,
 } from "../../../application/dailyChecks";
 import { drinkLine, STANDARD_DRINK_LINE, timeInLivedDay, WITHDRAWAL_NOTE } from "../../../domain/body/drinks";
 import { updateHabit, undoHabitEdit, type HabitEditUndo } from "../../../application/habitCommands";
-import type { EatingWindowState } from "../../../application/eatingWindow";
+import { markEatingWindow, setDayMark, undoDayMark, voidEatingWindowEvent, type EatingWindowView, type PastMarkUndo } from "../../../application/eatingWindow";
+import { PAUSE_DAYS_MAX, pauseLine } from "../../../domain/body/eatingPlan";
 import {
   dayMark, DAY_MARK_LABEL, RECORD_KINDS, RECORD_KIND_LABEL, recordLine, toAnswerLine, weekCounts, type CheckKey, type DayMark,
 } from "../../../domain/dailyChecks";
@@ -30,20 +31,25 @@ type Undo =
   | { kind: "DRINK"; undo: DrinkUndo }
   | { kind: "TAKE_OFF"; taken: Awaited<ReturnType<typeof takeOffCheck>> }
   | { kind: "ADD"; added: Awaited<ReturnType<typeof addCheck>> }
-  | { kind: "EDIT"; undo: HabitEditUndo };
+  | { kind: "EDIT"; undo: HabitEditUndo }
+  | { kind: "EATING_MARK"; id: string }
+  | { kind: "EATING_DAY"; undo: PastMarkUndo }
+  | { kind: "PAUSE"; undo: ChecksPauseUndo };
 
 const dayLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const span = (minutes: number) => `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-function eatingLine(state: EatingWindowState | null): string {
-  if (!state) return "Nothing planned today.";
+function eatingLine(view: EatingWindowView | null): string {
+  const state = view?.state;
+  if (!view || !state) return "Nothing planned today.";
+  if (state.kind === "PAUSED") return state.line;
   if (state.kind === "SKIPPED") return "Skipped today.";
-  if (state.kind === "FASTING") return `Fasting for ${span(state.elapsedMinutes)}${state.opensAt ? `, opens at ${clock(state.opensAt)}` : ""}.`;
-  if (state.kind === "OPEN") return `Window open, closes at ${clock(state.closesAt)}.`;
-  return `Opens at ${clock(state.opensAt)}, closes at ${clock(state.closesAt)}.`;
+  if (state.kind === "FASTING") return `Fasting for ${span(state.elapsedMinutes)}${state.opensAt ? `, opens at ${state.opensAt}` : ""}.`;
+  if (state.kind === "OPEN") return `Window open, closes at ${state.closesAt}.`;
+  return `Opens at ${state.opensAt}, closes at ${state.closesAt}.`;
 }
 const markOf = (row: CheckRow, d: CheckDay): DayMark => dayMark(d.answer, d.applies, d.records.length > 0);
-const markLabel = (row: CheckRow, m: DayMark) => row.kind === "QUIT" && m === "NO" ? "No alcohol" : row.kind === "QUIT" && m === "YES" ? "Had a drink" : DAY_MARK_LABEL[m];
+const markLabel = (row: CheckRow, m: DayMark, d?: CheckDay) => d?.paused && m === "NOT_TODAY" ? "Paused" : row.kind === "QUIT" && m === "NO" ? "No alcohol" : row.kind === "QUIT" && m === "YES" ? "Had a drink" : DAY_MARK_LABEL[m];
 const timeOf = (iso: string | undefined) => iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
 
 export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: { active: boolean; onOpenEatingWindow?: (() => void) | undefined; onOpenHabits?: (() => void) | undefined }) {
@@ -61,6 +67,9 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
   // L16c: a day holds a clean day or a drink. Swapping one for the other asks first.
   const [swap, setSwap] = useState<{ date: string; to: "DRINK" | "CLEAN" } | null>(null);
   const [drinkForm, setDrinkForm] = useState<{ date: string; drinks: string; time: string } | null>(null);
+  // L16d: a fast start or end being added or fixed on the open day (replaces names the time it fixes).
+  const [fastForm, setFastForm] = useState<{ boundary: "CLOSED" | "OPENED"; time: string; replaces: string | null } | null>(null);
+  const [pauseDays, setPauseDays] = useState(3);
   const lock = useRef(false), mounted = useRef(true), generation = useRef(0);
 
   const load = useCallback(async () => {
@@ -72,6 +81,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
   }, []);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; generation.current++; }; }, []);
   useEffect(() => { if (active) void load(); }, [active, load]);
+  useEffect(() => { setFastForm(null); }, [offset]);
 
   async function run(write: () => Promise<Undo | null | void>, text: string | ((u: Undo | null) => string)) {
     if (lock.current) return;
@@ -98,6 +108,9 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
       if (undo.kind === "TAKE_OFF") done = await undoTakeOff(undo.taken);
       if (undo.kind === "ADD") done = await undoAddCheck(undo.added);
       if (undo.kind === "EDIT") done = await undoHabitEdit(undo.undo);
+      if (undo.kind === "EATING_MARK") await voidEatingWindowEvent(undo.id);
+      if (undo.kind === "EATING_DAY") await undoDayMark(undo.undo);
+      if (undo.kind === "PAUSE") done = await undoChecksPause(undo.undo);
       if (!done) throw new Error("It changed again since, so nothing was undone.");
     }, "Undone.");
   }
@@ -166,7 +179,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
     const days = row.days.slice(index - Math.min(index, 6), index + 1);
     return <div className="dc-week" role="group" aria-label={`${row.name}, 7 lived days`}>
       {days.map((d) => { const m = markOf(row, d); const i = row.days.indexOf(d); return <button key={d.date} type="button" className="dc-square" data-mark={m}
-        aria-current={i === index ? "date" : undefined} aria-label={`${dayLabel(d.date)}: ${markLabel(row, m)}. Open this day.`} onClick={() => openDay(i)}>
+        aria-current={i === index ? "date" : undefined} aria-label={`${dayLabel(d.date)}: ${markLabel(row, m, d)}. Open this day.`} onClick={() => openDay(i)}>
         <span aria-hidden="true">{new Date(`${d.date}T12:00:00`).getDate()}</span><span aria-hidden="true">{MARK_GLYPH[m]}</span>
       </button>; })}
     </div>;
@@ -186,9 +199,39 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
 
   const rowView = (row: CheckRow) => {
     if (row.kind === "EATING") {
+      const state = row.view?.state;
+      const dayMarks = selected.dayId ? row.marks[selected.dayId] ?? [] : [];
+      const word = (b: "CLOSED" | "OPENED") => b === "CLOSED" ? "Fast started" : "Fast ended";
       return <li key={row.key} className="dc-row" aria-label={row.name}>
         <div className="dc-row__head"><h3>{row.name}</h3>{noteToggle(row)}</div>
-        <p className="dc-copy">{isToday ? eatingLine(row.state) : "Past windows are on FUEL › Eating window."}</p>
+        {isToday && <>
+          <p className="dc-copy">{eatingLine(row.view)}</p>
+          {/* L16d (idea 2): one tap starts or ends a fast; the timer is derived from these marks, so it survives reload. */}
+          {state && state.kind !== "PAUSED" && state.kind !== "SKIPPED" && <div className="dc-answer" role="group" aria-label="Fast">
+            {state.kind === "FASTING"
+              ? <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "EATING_MARK", id: await markEatingWindow("OPENED") }), "Fast ended.")}>END FAST</button>
+              : <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "EATING_MARK", id: await markEatingWindow("CLOSED") }), "Fast started.")}>START FAST</button>}
+          </div>}
+        </>}
+        {/* L16d (idea 7): any recorded day's fast start and end, added or fixed, with UNDO. */}
+        {dayMarks.length > 0 && <ul className="dc-marks" aria-label={`Fast times, ${isToday ? "today" : dayLabel(selected.date)}`}>
+          {dayMarks.map((m) => <li key={m.id}><span>{word(m.boundary)} at {timeOf(m.at)}</span>
+            <button type="button" className="btn-secondary" disabled={busy} aria-label={`Fix: ${word(m.boundary)} at ${timeOf(m.at)}`}
+              onClick={() => setFastForm({ boundary: m.boundary, time: timeOf(m.at), replaces: m.id })}>FIX</button></li>)}
+        </ul>}
+        {!isToday && dayMarks.length === 0 && <p className="dc-copy">No fast times recorded on this day.</p>}
+        {selected.dayId && (fastForm ? <div className="dc-form" role="group" aria-label={fastForm.replaces ? "Fix a fast time" : "Add a fast time"}>
+          <fieldset className="dc-kind"><legend className="meta">Which</legend>
+            {(["CLOSED", "OPENED"] as const).map((b) => <button key={b} type="button" className="btn-secondary" aria-pressed={fastForm.boundary === b} onClick={() => setFastForm({ ...fastForm, boundary: b })}>{b === "CLOSED" ? "FAST STARTED" : "FAST ENDED"}</button>)}
+          </fieldset>
+          <label className="field"><span>Time</span><input className="input" type="time" value={fastForm.time} onChange={(e) => setFastForm({ ...fastForm, time: e.target.value })} /></label>
+          <p className="meta">Placed in this lived day (16:30 to 16:30), never later than now.</p>
+          <button type="button" className="btn-secondary" disabled={busy || !fastForm.time}
+            onClick={() => void run(async () => { const undo = await setDayMark(selected.dayId!, fastForm.boundary, fastForm.time, fastForm.replaces); setFastForm(null); return { kind: "EATING_DAY", undo }; },
+              `${word(fastForm.boundary)} at ${fastForm.time}${isToday ? "" : `, ${dayLabel(selected.date)}`}.`)}>SAVE TIME</button>
+          <button type="button" className="btn-secondary" onClick={() => setFastForm(null)}>CANCEL</button>
+        </div> : <button type="button" className="btn-secondary" disabled={busy} onClick={() => setFastForm({ boundary: "CLOSED", time: "", replaces: null })}>ADD A FAST TIME</button>)}
+        {!selected.dayId && <p className="meta">No day record for this day, so it can't be changed here.</p>}
         {onOpenEatingWindow && <button type="button" className="btn-secondary" onClick={onOpenEatingWindow}>OPEN EATING WINDOW</button>}
       </li>;
     }
@@ -249,6 +292,19 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
         <button type="button" className="btn-secondary" aria-label="Next day" disabled={isToday} onClick={() => setOffset(offset - 1)}>›</button>
       </div>
       {toAnswerLine(toAnswer) && <p className="dc-copy">{toAnswerLine(toAnswer)}</p>}
+      {/* L16d (idea 12): pause the checks (and the Eating Window, when it's on) without losing anything. */}
+      {isToday && (data.pause ? <p className="dc-copy dc-pause" role="group" aria-label="Paused"><span>{pauseLine(data.pause, selected.date)}</span>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "PAUSE", undo: await resumeDailyChecks() }), "Resumed. Your checks are back as they were.")}>RESUME</button></p>
+        : <details className="dc-pause-pick"><summary>Pause</summary>
+          <p className="meta">Paused days read "Paused" and aren't counted. Nothing is lost{data.rows.some((r) => r.kind === "EATING") ? "; the Eating Window pauses too" : ""}.</p>
+          <div className="dc-answer" role="group" aria-label="Pause for">
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "PAUSE", undo: await pauseDailyChecks(1) }), "Paused for today.")}>TODAY</button>
+            <label className="field dc-pause-days"><span>Days</span><input className="input" type="number" min={1} max={PAUSE_DAYS_MAX} value={pauseDays}
+              onChange={(e) => setPauseDays(Math.max(1, Math.min(PAUSE_DAYS_MAX, Math.round(Number(e.target.value) || 1))))} /></label>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "PAUSE", undo: await pauseDailyChecks(pauseDays) }), `Paused for ${pauseDays} ${pauseDays === 1 ? "day" : "days"}.`)}>PAUSE {pauseDays} {pauseDays === 1 ? "DAY" : "DAYS"}</button>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "PAUSE", undo: await pauseDailyChecks(null) }), "Paused until you resume.")}>UNTIL I RESUME</button>
+          </div>
+        </details>)}
       {prefilled.length > 0 && selected.dayId && <button type="button" className="btn-secondary" disabled={busy}
         onClick={() => void run(async () => ({ kind: "ANSWERS", undos: await confirmFromRecords(prefilled.map((r) => r.habitId), selected.dayId!) }), "Saved from your records.")}>
         CONFIRM ALL ({prefilled.length})</button>}
@@ -265,7 +321,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
     {view === "7d" && <ul className="dc-list">{data.rows.map((r) => r.kind === "EATING" ? null : <li key={r.key} className="dc-row" aria-label={r.name}>
       <h3>{r.name}</h3>
       <ol className="dc-grid" aria-label={`${r.name}, last 7 lived days`}>{r.days.slice(-7).map((d) => { const m = markOf(r, d); return <li key={d.date}>
-        <button type="button" className="dc-square" data-mark={m} onClick={() => openDay(r.days.indexOf(d))} aria-label={`${dayLabel(d.date)}: ${markLabel(r, m)}. Open this day.`}>
+        <button type="button" className="dc-square" data-mark={m} onClick={() => openDay(r.days.indexOf(d))} aria-label={`${dayLabel(d.date)}: ${markLabel(r, m, d)}. Open this day.`}>
           <span aria-hidden="true">{dayLabel(d.date).split(",")[0]}</span><span aria-hidden="true">{MARK_GLYPH[m]}</span>
         </button></li>; })}</ol>
     </li>)}</ul>}
