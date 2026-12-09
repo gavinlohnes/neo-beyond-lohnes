@@ -58,6 +58,13 @@ export async function undoLogVoid(beyondDayId: string | null, voidEventId: strin
     const voidedType = voidEvent.type;
     const root = await db.events.get(voidedRootId(voidEvent) ?? "");
     if (!root || root.type !== ROOT_TYPE_BY_VOID[voidedType]) throw new Error("LOG_NOT_FOUND: that entry could not be found.");
+    // GRAYSON-HABIT-EDIT-001 (L16a): one clean day per lived day. If the day was logged clean again since, putting the
+    // old one back would add nothing; leave it.
+    if (voidedType === "CLEAN_DAY_VOIDED") {
+      const cleans = await db.events.where("type").anyOf(["CLEAN_DAY_LOGGED", "CLEAN_DAY_VOIDED", "LOG_VOID_UNDONE"]).toArray();
+      const removed = new Set(activeVoids(cleans).filter((e) => e.type === "CLEAN_DAY_VOIDED").map((e) => voidedRootId(e)));
+      if (cleans.some((e) => e.type === "CLEAN_DAY_LOGGED" && e.beyondDayId === root.beyondDayId && !removed.has(e.id))) return "NO_OP";
+    }
     const commandId = newId();
     const payload: LogVoidUndonePayload = { commandId, voidEventId, voidedType };
     if (beyondDayId === null) {

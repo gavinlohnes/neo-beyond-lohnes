@@ -64,8 +64,9 @@ export async function getQuitSummary(activeDayId: string | undefined, now: Date 
   const since = now.getTime() - 28 * 24 * 60 * 60 * 1000;
   const startOf = new Map(days.flatMap((d) => (d ? [[d.id, d.startedAt] as const] : [])));
   const recentCleanDays = cleanEvents
-    .flatMap((e) => { const at = e.beyondDayId ? startOf.get(e.beyondDayId) : undefined; return at && Date.parse(at) >= since ? [{ eventId: e.id, startedAt: at }] : []; })
-    .filter((d, i, all) => all.findIndex((o) => o.startedAt === d.startedAt) === i)
+    .flatMap((e) => { const at = e.beyondDayId ? startOf.get(e.beyondDayId) : undefined; return at && Date.parse(at) >= since ? [{ eventId: e.id, dayId: e.beyondDayId!, startedAt: at }] : []; })
+    .filter((d, i, all) => all.findIndex((o) => o.dayId === d.dayId) === i)
+    .map(({ eventId, startedAt }) => ({ eventId, startedAt }))
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 
   let urgesToday: UrgeEntry[] = [];
@@ -81,11 +82,12 @@ export async function getQuitSummary(activeDayId: string | undefined, now: Date 
       .map((e) => ({ eventId: e.id, trigger: (e.payload as UrgeLoggedPayload).trigger, recordedAt: e.recordedAt }));
   }
 
+  const cleanTodayEventId = activeDayId === undefined ? undefined : cleanEvents.find((e) => e.beyondDayId === activeDayId)?.id;
   const cost = habit.dailyCostUsd;
   return {
     habit,
     cleanToday: activeDayId !== undefined && cleanDayIds.includes(activeDayId),
-    ...((id) => (id ? { cleanTodayEventId: id } : {}))(activeDayId === undefined ? undefined : cleanEvents.find((e) => e.beyondDayId === activeDayId)?.id),
+    ...(cleanTodayEventId ? { cleanTodayEventId } : {}),
     cleanThisMonth,
     cleanTotal,
     recentCleanDays,

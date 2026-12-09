@@ -194,4 +194,41 @@ describe("remove a clean day", () => {
     await undoCleanDayRemove(v);
     expect(await has7()).toBe(true);
   });
+
+  it("REMOVE, log again, then the old UNDO: still one clean day, and REMOVE clears the day", async () => {
+    await saveQuitHabit({ name: "Drinking" });
+    const today = await live(9);
+    const first = await logCleanDay(today.id);
+    const v = await removeCleanDay(first);
+    const again = await logCleanDay(today.id);
+    await undoCleanDayRemove(v); // the day is clean again already: nothing to put back
+    expect((await getQuitSummary(today.id))!).toMatchObject({ cleanTotal: 1, cleanTodayEventId: again });
+    await removeCleanDay(again);
+    expect((await getQuitSummary(today.id))!).toMatchObject({ cleanToday: false, cleanTotal: 0 });
+  });
+
+  it("removed clean days round-trip through backup; an older backup (no removals, no schedule history) imports as it was", async () => {
+    await saveQuitHabit({ name: "Drinking" });
+    const kept = await live(8);
+    await logCleanDay(kept.id);
+    const today = await live(9);
+    await removeCleanDay(await logCleanDay(today.id));
+    const backup = new File([await db.export()], "removed.json");
+    await db.events.clear();
+    await applyRestore(backup);
+    expect((await getQuitSummary(today.id))!).toMatchObject({ cleanToday: false, cleanTotal: 1 });
+
+    // An older build's backup: a habit row without scheduleHistory and clean days without any removal.
+    await db.transaction("rw", db.tables, async () => { for (const table of db.tables) await table.clear(); });
+    await saveQuitHabit({ name: "Drinking" });
+    const old = await live(9);
+    await logCleanDay(old.id);
+    await db.habits.add({ id: "old", name: "Old", schedule: { kind: "DAYS_OFF" }, status: "ACTIVE", createdAt: at(1), updatedAt: at(1) });
+    const older = new File([await db.export()], "older.json");
+    expect(await older.text()).not.toMatch(/scheduleHistory|CLEAN_DAY_VOIDED/);
+    await db.transaction("rw", db.tables, async () => { for (const table of db.tables) await table.clear(); });
+    await applyRestore(older);
+    expect((await getQuitSummary(old.id))!).toMatchObject({ cleanToday: true, cleanTotal: 1 });
+    expect((await row("old")).habit).toMatchObject({ name: "Old", schedule: { kind: "DAYS_OFF" } });
+  });
 });

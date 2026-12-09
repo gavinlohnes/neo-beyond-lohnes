@@ -148,10 +148,12 @@ export function HabitsPanel({ active }: { active: boolean }) {
     </div>
     {undo && saved && <button type="button" className="btn-secondary habit-undo" disabled={busy} onClick={() => {
       const u = undo;
+      let stale = false;
       void run(async () => {
-        if (u.kind === "EDIT") { if (!(await undoHabitEdit(u.undo))) throw new Error("HABIT_CHANGED"); }
+        if (u.kind === "EDIT") { if (!(await undoHabitEdit(u.undo))) stale = true; }
         else await setHabitArchived(u.id, !u.archived);
-      }, u.kind === "EDIT" ? "Change undone." : u.archived ? "Habit back." : "Put away again.");
+      }, u.kind === "EDIT" ? "Change undone." : u.archived ? "Habit back." : "Put away again.")
+        .then(() => { if (stale && mounted.current) setSaved("It changed again since, so nothing was undone."); });
     }}>UNDO</button>}
     {archived.length > 0 && <div className="habits-away">
       <button type="button" className="btn-secondary" aria-expanded={awayOpen} onClick={() => setAwayOpen(!awayOpen)}>Put away ({archived.length})</button>

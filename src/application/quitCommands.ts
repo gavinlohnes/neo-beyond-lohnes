@@ -65,10 +65,17 @@ export async function removeCleanDay(cleanEventId: string): Promise<string> {
   return writeAtomically(DAY_WRITE_TABLES, async () => {
     const root = await db.events.get(cleanEventId);
     if (!root || root.type !== "CLEAN_DAY_LOGGED" || !root.beyondDayId) throw new Error("CLEAN_DAY_NOT_FOUND: that clean day could not be found.");
-    if (!(await getStandingCleanDayEvents()).some((e) => e.id === root.id)) throw new Error("CLEAN_DAY_REMOVED: that clean day was already removed.");
+    const standing = await getStandingCleanDayEvents();
+    if (!standing.some((e) => e.id === root.id)) throw new Error("CLEAN_DAY_REMOVED: that clean day was already removed.");
     const commandId = newId();
     const payload: BodyLogVoidedPayload = { commandId, loggedEventId: root.id };
-    return logEvent(root.beyondDayId, "CLEAN_DAY_VOIDED", payload, "USER", commandId, root.id);
+    const voidId = await logEvent(root.beyondDayId, "CLEAN_DAY_VOIDED", payload, "USER", commandId, root.id);
+    // An older build could have left two for one day: the day is no longer clean either way.
+    for (const other of standing.filter((e) => e.beyondDayId === root.beyondDayId && e.id !== root.id)) {
+      const id = newId();
+      await logEvent(root.beyondDayId, "CLEAN_DAY_VOIDED", { commandId: id, loggedEventId: other.id } satisfies BodyLogVoidedPayload, "USER", id, other.id);
+    }
+    return voidId;
   });
 }
 

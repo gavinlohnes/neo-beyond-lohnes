@@ -80,6 +80,8 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
       const day = await ensureActiveDay();
       const receipt = { changed: false };
       await logCleanDay(day.id, receipt);
+      // A logged day replaces the removal's UNDO (L16a): putting the old one back would add nothing.
+      setRemoved(null);
       if (receipt.changed) acknowledge("HEAVY");
       setHoldHint(false);
     });
