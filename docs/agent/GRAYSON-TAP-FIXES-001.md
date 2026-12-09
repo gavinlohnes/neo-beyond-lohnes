@@ -118,7 +118,11 @@ below says no scroll is allowed.
 Any visual restyle, tokens or the Delta mark (Design 1 slice B), renames, any data, Dexie, event, command or Engine
 change, Health Bridge, TODAY's cards or order, and the queued follow-ups below.
 
-## Queued follow-ups (not in this brief; each needs its own go-ahead)
+## Queued follow-ups (not in this brief)
+Gavin, 2026-12-08, 18:41 CT: **"Send it"** to recording 4 to 6 as Design 1 findings. They now live in
+[GRAYSON-DESIGN-002](GRAYSON-DESIGN-002.md): 4 in slice D (item 14a), 5 in slice E (items 20a to 20c, with rename
+options for his pick), 6 in slices C, D and E (items 11a, 19a, 21a and 21b). D1b's scope is unchanged.
+
 4. **FUEL buttons:** nine look-alike buttons; TARGETS and Plan My Meals each appear twice.
 5. **Jargon:** The Cave, Route, Comms, Brief, Mode, Urge, the assistant called both Alfred and Delta, and the app
    itself called BEYOND (boot screen, page title) and GRAYSON (a few lines). Any rename needs Gavin's approval first.

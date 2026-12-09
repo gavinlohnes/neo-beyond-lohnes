@@ -17,6 +17,11 @@ token and after-pass slices are kept here; its CLASSIC TABS switch and red-text 
   - 2026-11-30, 01:33 CT: "Add all five" (contrast checks, one-tap repeat logs, TODAY card control, TRAIN HUD, night
     mode on his schedule; slice notes cite `/mnt/project-files/grayson/research/ROUND-8-DESIGN-grok.md`).
   - Standing rule: "I should be able to edit and tweak or correct everything in this app."
+  - 2026-12-08, 18:41 CT, in his main chat: **"Send it"** to recording tap test fixes 4 to 6 (queued in
+    [GRAYSON-TAP-FIXES-001](GRAYSON-TAP-FIXES-001.md)) as Design 1 findings. They sit in slices C, D and E below
+    (items 11a, 14a, 19a, 20a to 20c, 21a and 21b), checked in code on `359a402`. **No rename ships without his
+    pick**, on the PR that records them or at slice E; until he picks, each name stays. The build order is
+    unchanged.
   - **Merging this brief approves the slices below and the amendments they name to NAV-001 and FIELD-AUTHORITY-001.**
 - **Order:** row D1 in [GRAYSON-BUILD-ORDER.md](GRAYSON-BUILD-ORDER.md), after the Launch 1.1 rows. **No slice
   starts until L6b has merged.** L7 (GRAYSON-NIGHTPLAN-001, Delta plans the night) waits on Gavin's pick
@@ -108,6 +113,11 @@ GRAYSON already does a lot; it doesn't yet look and feel made by one team. After
 11. Presentation only, one tab at a time (TODAY, TRAIN, the LOG sheet, DATA, MORE): each swaps its own styles for
     tokens and components with the same words, order, taps and data; per-screen CSS it no longer needs is removed.
 
+**11a.** **YOU's PR also styles the Settings backup button** (tap test fix 6). YOU → Settings → **Back up my data**
+(`#command-back-up-now`, class `sys-primary` in `MoreScreen.tsx`) renders as a bare browser button, because
+`sys-primary` is only styled inside `.sys-home` (`systemsHome.css`) and D1b moved the button out of it. It takes
+the shared primary button; same words, place and tap.
+
 ### D. Five tabs: TODAY · FUEL · +LOG · TRAIN · YOU (amends NAV-001)
 12. **Bar order:** TODAY · FUEL · +LOG (centre) · TRAIN · YOU. Active tab shows red.
 13. **+LOG:** a tap opens the full LOG sheet (as today); a **press and hold** opens a row of quick buttons
@@ -116,6 +126,28 @@ GRAYSON already does a lot; it doesn't yet look and feel made by one team. After
     **"Tell Delta what you ate"** > today's meals, each tap opens it to fix > small barcode, search and saved-meal
     buttons. Every meal card shows its source: USDA, label, or Delta's guess. The FITS-NOW line, protein heads-up,
     eating window, water and the existing food components move from DATA as they are.
+
+**14a.** **FUEL's buttons** (tap test fix 4, checked on `359a402`). Today FUEL opens on a row of **nine look-alike
+secondary buttons, ten with online food lookup shown**, in mixed casing (`BodyScreen.tsx`, `fuelOnly`): MEAL,
+MY MEALS, PROTEIN ONLY, TARGETS, Water, Food history, Scan barcode, Meal tools, Meal plan + grocery list, FOOD
+LOOKUP. Below them a **"MY MEALS"** label heads *today's* diary ("N meals logged today"), not the saved meals
+the MY MEALS button opens. The meal plan shows under three names: the **Meal plan + grocery list** button, then
+the panel's **PLAN MY MEALS** title and its **PLAN MY MEALS** button (`MealPlanPanel.tsx`). **TARGETS** opens the
+targets editor in YOU → Settings, so the tap leaves FUEL. After:
+- **Three or four buttons in one row, in one casing** (sentence case), under the red "Tell Delta what you ate".
+  Default: **Scan barcode · Search foods · My meals · Food history**. Search foods opens the food search the MEAL
+  sheet already has (SEARCH ALL FOODS), with online food lookup when it's shown. Meal, Protein only and Water stay one tap on +LOG and in the
+  Delta sheet; Meal tools and the meal plan become rows lower on FUEL, next to what they act on.
+- **One meal plan:** one name, **Plan my meals**, once as the panel title; its button says what it does
+  ("Draft a plan"). The extra Meal plan + grocery list button goes.
+- **No stray My Meals label:** today's diary is headed **Today's meals**.
+- **One home for Targets:** default **(A)**, the editor stays in YOU → Settings, as the approved NAV-MAP says
+  ("Settings editor stays in YOU"), and FUEL shows the numbers and WHY THIS TARGET with one quiet link,
+  **Change targets in YOU**. **(B)**, only if Gavin picks it on the PR: the editor moves to FUEL (his FUEL tab
+  line says "what goes into your targets") and YOU → Settings keeps a row that opens it there.
+- Any FUEL path in [GRAYSON-NAV-MAP-001](GRAYSON-NAV-MAP-001.md) that gets longer is listed in the PR and
+  amended in NAV-MAP; nothing goes past two taps (NAV-002). The PR shows 360 px before and after.
+
 15. **YOU** (Round 2 and "Fold MORE into YOU"), top to bottom: smoothed weight trend toward 165-170 > lifts over the
     current block > sleep against shift weeks > an editable **"What Delta knows about you"** > then everything that
     was DATA and MORE: DATA's cards, VIEWS and THE CAVE, then MORE's views in labelled groups, with search at the top
@@ -131,10 +163,70 @@ GRAYSON already does a lot; it doesn't yet look and feel made by one team. After
 19. Record **NAV-002** in `docs/decisions/NAV-002.md`: the new tab list, MORE folded into YOU, and that anything is
     still findable in two taps by visible label or by search.
 
-### E. One name, Delta on every screen
+**19a.** **TRAIN keeps one list of its places** (tap test fix 6). D1a (#806) added a shortcut row (Routines, Library,
+History, Garmin, Records, Progress, Home workouts, This week, Stretch routines, Running plan) that shows while
+OPTIONS is closed; OPTIONS opens a grouped list (PLAN, LOOK BACK, LEARN) of mostly the same places. They don't
+show together, but it is the same list twice in two styles. After: one list, in TrainList's style, with
+NAV-002's one-tap paths kept (Records and Progress stay 1 tap from TRAIN, as NAV-MAP says). Start buttons stay
+red (LAYOUT-002).
+
+### E. One name, plain words, Delta on every screen
 20. Every visible "Alfred" becomes "Delta": buttons, header, aria-labels, sheets, settings, toasts and Delta's own
     replies. Code names, events and stored data stay `alfred`. A test checks no rendered screen says "Alfred".
+
+**20a.** **Plain words** (tap test fix 5). These on-screen names don't say what they are. **Gavin picks one option for
+each on the PR that records this list; nothing is renamed without his pick**, and "keep it" is always a choice.
+Only visible words change: code names, events, stored data, `localStorage` keys and saved links stay. The cave's
+names come from SUIT-ALIVE-002 to 007 and CAVE-DATA-001 in the Decision Register, so his pick amends those
+entries. The logo tile in the cave's heading stays (BRAND-MARK-003).
+
+| On screen today | Where, and what it is | Options (1 is the default if he says "go with your picks") |
+|---|---|---|
+| THE CAVE | YOU: the deep panel of seven views (`CaveVitals.tsx`) | 1 Deep dive · 2 Behind the numbers · 3 Your data |
+| ROUTE | Cave view and TODAY's ROUTE › line: the lived day's points, 16:30 to 16:30 | 1 Day map · 2 Your day · 3 Timeline |
+| COMMS (TODAY) | TODAY's COMMS line: how tonight's readings sit against your normal | 1 Your normal · 2 Readings · 3 Tonight's readings |
+| COMMS (cave's Log) | The cave's Log: what the app said today, newest first | 1 What Delta said · 2 Said today · 3 Messages |
+| BRIEF | Cave view: the shift's before (T-minus check) and after (planned beside actual) | 1 Shift check · 2 Before and after shift · 3 Shift prep |
+| FILE | Cave view: findings with enough evidence, and how sure each usual range is | 1 What I've learned · 2 Findings · 3 Patterns |
+| MODE | TODAY's header picker: Follow schedule, PREP, ON SHIFT, RECOVER, OFF DUTY | 1 Day type · 2 Shift status · 3 Today is |
+| URGE | +LOG's sheet and the quit tracker entry | 1 Craving · 2 Quit tracker · 3 Keep Urge |
+| MIRROR | Weekly check-in and YOU: you now beside 30 and 90 days ago | 1 Then and now · 2 30 and 90 days ago · 3 Compare |
+| BURDEN | Weekly check-in: entries a day and corrections this week | 1 Logging load · 2 How much you logged · 3 Effort |
+
+The cave's other view names (TONIGHT, VITALS, LOG, MONTH) and COMMS' RECORDER follow the same rule if Gavin
+asks; they aren't on his list.
+
+**20b.** **The app's one name** (tap test fix 5). The page title (`index.html`), the boot screen's typed word
+(`BootSequence.tsx`), the installed app's name (`vite.config.ts` manifest `name` and `short_name`) and many lines
+of screen text say **BEYOND**; a few lines say **GRAYSON** (for example TRAIN's "GRAYSON can't tell which workout
+is next", the eating window's "GRAYSON won't ask about this for 14 days"). Options for his pick: **1 GRAYSON
+everywhere on screen**, the installed name included (the destination name in PROJECT_GRAYSON_VISION); **2
+GRAYSON on screen, BEYOND kept as the installed name** until a release he picks; **3 BEYOND everywhere for now**,
+GRAYSON lines changed to BEYOND. The manifest `id`, start URL, icons, the service-worker cache name and the
+logo stay, so the phone keeps one app and its data.
+
+**20c.** Where a name sits inside an approved line (the five tab lines in NAV-MAP, the welcome), the line keeps its
+wording apart from the renamed word.
+
 21. The Delta mark (slice B) is on every screen's header; a test checks every tab and full-screen sheet has it.
+
+**21a.** **No line points to an old tab** (tap test fix 6, checked on `359a402`). These still send him to MORE or DATA,
+which are gone from the bar; each points to where the thing lives now, in words he can follow:
+- MORE: `RecoveryContract.tsx` (three lines, "MORE → PLAN TODAY"), `HabitLadderLine.tsx` ("Turn it back on in
+  MORE · Settings · TODAY"), TODAY's Small Steps line in `TodayScreen.tsx` ("Show Small Steps in MORE → Hidden
+  features"), the alert note in `application/bridgePlan.ts` ("MORE → Work Schedule → KEY-MOMENT ALERTS"),
+  `WholeLifeHome.tsx`'s **MORE** label over "Everything else", and two capture notes in `todayActions.ts`
+  ("searchable in MORE", "MORE → SEARCH").
+- DATA (found in the same check): `ConsoleControls.tsx`'s five "DATA · …" descriptions and its "Log a meal in
+  DATA" label, and `TodayReviewSupport.tsx`'s "Saved Alfred reviews remain in DATA → MONTH".
+- **YOU's Weight button opens a screen headed PROGRESS** (`BodyScreen.tsx`: the Weight shortcut runs
+  `showProgress("weight")`, whose heading is PROGRESS). The heading names what he opened (Weight), and Health
+  progress keeps PROGRESS.
+
+**21b.** **A test that no screen names MORE or DATA as a place to go:** it fails on visible text or an aria-label that
+sends him to MORE or DATA (for example "MORE →", "MORE ·", "in MORE", "DATA →", "DATA ·", "in DATA"), across
+`src/ui` and `src/application` strings and the screens slice A's audit renders. Code comments, internal keys
+(`BODY`, `COMMAND`, `MoreView`) and words like "N MORE" or "show more" don't count.
 
 ### F. TODAY order and card control
 22. **Order** (Round 3): Delta's one line > the one red action > numbers (calories in vs burned, protein, steps,
@@ -190,6 +282,9 @@ GRAYSON already does a lot; it doesn't yet look and feel made by one team. After
 | See today's food totals | 1 to 2 | 1 (FUEL) |
 | Open any former MORE view | measured in A | 2 by label, or search |
 | Visible "Alfred" | 7 or more | 0 |
+| Lines that send him to MORE or DATA (`359a402`) | 9 to MORE, 7 to DATA | 0 |
+| Buttons in FUEL's first row (`359a402`) | 9, or 10 with food lookup | 3 or 4, one casing |
+| Names for the meal plan on FUEL (`359a402`) | 3 | 1 |
 | Screens with the Delta mark | 0 | every tab and full-screen sheet |
 
 ## Acceptance a builder can test
@@ -209,6 +304,12 @@ GRAYSON already does a lot; it doesn't yet look and feel made by one team. After
   the contrast tests.
 - Contrast and axe tests pass on every screen in both modes at 320, 360 and 412 px.
 - No visible "Alfred"; no streak, score, zone or ring anywhere.
+- FUEL's first row has 3 or 4 buttons in one casing; the meal plan has one name; today's diary is headed Today's
+  meals; Targets has one home (his pick, A by default).
+- TRAIN shows one list of its places; Records and Progress are still 1 tap.
+- Each plain-word rename matches Gavin's pick on the PR, or stays as it is; no rename he didn't pick.
+- No visible line or aria-label sends him to MORE or DATA (slice E's test); YOU → Weight opens a screen headed
+  Weight; the Settings backup button is styled.
 
 ## Changed from DESIGN-001
 - **CLASSIC TABS removed** (Round 5).
@@ -239,6 +340,8 @@ the logo tile, red shift, sounds, and any Delta behaviour change.
 - A card control or prefill needs a new table or event.
 - Two red actions would show on TODAY at once.
 - A test would have to be deleted or weakened rather than relabelled.
+- A rename in slice E has no pick from Gavin, or a picked name clashes with another screen's name.
+- A FUEL change in item 14a would take any FUEL path past two taps.
 
 ## Risks
 - **It touches every screen.** Slice A first, then one tab per PR.
