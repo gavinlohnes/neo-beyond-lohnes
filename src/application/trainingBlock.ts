@@ -202,6 +202,7 @@ type MainLiftSpan = {
   lift: ExercisePrescription;
   sessions: WorkoutSession[];
   replacedPrior: boolean;
+  openedAt: string;
   through?: string;
 };
 
@@ -212,6 +213,17 @@ async function mainLiftSpans(sessions: WorkoutSession[], start: Date): Promise<M
     getRoutineEditEntries(),
   ]);
   const undone = new Set(edits.flatMap(({ payload }) => payload.undoesEventId ? [payload.undoesEventId] : []));
+  const standingEdits = new Map(edits.filter((edit) => !undone.has(edit.eventId)).map((edit) => [edit.eventId, edit]));
+  const permanentSwaps = events.flatMap((event) => {
+    const payload = event.source === "USER" ? parseWorkoutPlanChangedPayload(event.payload) : null;
+    if (payload?.change.kind !== "SWAP" || payload.change.scope !== "ROUTINE") return [];
+    return (payload.change.saved ?? []).flatMap(({ eventId }) => {
+      const edit = standingEdits.get(eventId);
+      const oldLift = edit?.payload.previous.exercises[0]?.exerciseId;
+      const newLift = edit?.payload.exercises[0]?.exerciseId;
+      return edit && oldLift && oldLift !== newLift ? [{ templateId: edit.payload.templateId, oldLift, at: event.occurredAt }] : [];
+    });
+  }).sort((a, b) => a.at.localeCompare(b.at));
   const active = new Map<string, MainLiftSpan>();
   const initialLifts = new Map<string, string | undefined>();
   const spans: MainLiftSpan[] = [];
@@ -224,11 +236,11 @@ async function mainLiftSpans(sessions: WorkoutSession[], start: Date): Promise<M
     const point = await getSessionRoutinePoint(session);
     let lift = (await resolveTemplateExercises(session.templateId, "STANDARD", point))[0];
     if (!lift) continue;
-    const add = (exercise: ExercisePrescription) => {
+    const add = (exercise: ExercisePrescription, openedAt = point.at) => {
       let span = active.get(session.templateId);
       if (span?.lift.exerciseId !== exercise.exerciseId) {
         if (span) span.through = livedDate(session.startedAt);
-        span = { lift: exercise, sessions: [], replacedPrior: Boolean(span) || initialLifts.get(session.templateId) !== exercise.exerciseId };
+        span = { lift: exercise, sessions: [], openedAt, replacedPrior: Boolean(span) || initialLifts.get(session.templateId) !== exercise.exerciseId };
         spans.push(span);
         active.set(session.templateId, span);
       }
@@ -239,9 +251,19 @@ async function mainLiftSpans(sessions: WorkoutSession[], start: Date): Promise<M
       if (change.kind === "SWAP" && change.scope === "ROUTINE" && change.fromExerciseId === lift.exerciseId &&
           change.saved?.some((row) => row.templateId === session.templateId && !undone.has(row.eventId))) {
         lift = change.exercise;
-        add(lift);
+        const saved = change.saved.find((row) => row.templateId === session.templateId)!;
+        add(lift, standingEdits.get(saved.eventId)?.recordedAt ?? point.at);
       }
     }
+  }
+  // FROM NOW ON can save into a second routine. That routine's old lift stops at the same save even
+  // if the replacement wasn't trained before block end.
+  for (const span of spans) {
+    const routineId = span.sessions[0]!.templateId;
+    const swap = permanentSwaps.find((row) => row.templateId === routineId && row.oldLift === span.lift.exerciseId && row.at >= span.openedAt);
+    if (!swap) continue;
+    const date = livedDate(swap.at);
+    if (!span.through || date < span.through) span.through = date;
   }
   return spans;
 }
@@ -311,7 +333,7 @@ export async function getBlockReview(now = new Date()): Promise<BlockReviewView 
     const early = best(from, addDays(from, 6));
     const closingStart = addDays(to, -6) > addDays(from, 6) ? addDays(to, -6) : addDays(from, 7);
     const late = new Set(estimates.map((row) => row.sessionId)).size > 1 ? best(closingStart, to) : null;
-    return [{ routineName: routineName(spanSessions[0]!.templateId), name: lift.name, start: early, end: late }];
+    return [{ routineName: routineName(spanSessions[0]!.templateId), exerciseId: lift.exerciseId, name: lift.name, start: early, end: late }];
   });
 
   // Stalls: deloadStall on every exercise of those routines (light-week sessions left out).

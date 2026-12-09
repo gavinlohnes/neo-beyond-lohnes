@@ -7,7 +7,7 @@ export interface BlockReviewInput {
   focus: readonly string[];
   /** Planned is null without a week plan (the sessions rule then doesn't apply). */
   sessions: { done: number; planned: number | null; skippedByWeekday: Readonly<Record<string, number>>; weeksRun: number };
-  mainLifts: readonly { routineName: string; name: string; start: number | null; end: number | null }[];
+  mainLifts: readonly { exerciseId?: string; routineName: string; name: string; start: number | null; end: number | null }[];
   stalls: readonly { routineId: string; routineName: string; exerciseId: string; name: string; swapTo: SwapChoice | null; moves?: SwapChoice[] }[];
   weight: { start: number; end: number } | null;
   pace?: { target?: number | undefined; settings: NonNullable<NutritionTargets["plateau"]>; finishedWeeks: number; proteinMet: boolean; guardrailFired: boolean };
@@ -46,7 +46,8 @@ export function buildBlockReview(input: BlockReviewInput): BlockReview {
     return { ...lift, direction: change > band ? "up" : change < -band ? "down" : "held" };
   });
   const compared = lifts.filter((lift) => lift.direction !== null);
-  const falling = compared.filter((lift) => lift.direction === "down");
+  const comparedIds = new Set(compared.map((lift) => lift.exerciseId ?? lift.name));
+  const falling = [...new Map(compared.filter((lift) => lift.direction === "down").map((lift) => [lift.exerciseId ?? lift.name, lift])).values()];
   const pace = input.pace?.target ?? 1;
   const loss = input.weight && input.sessions.weeksRun > 1
     ? (input.weight.start - input.weight.end) / input.weight.start * 100 / (input.sessions.weeksRun - 1)
@@ -71,7 +72,7 @@ export function buildBlockReview(input: BlockReviewInput): BlockReview {
   suggestions.push(...concernRows.filter((row) => row.kind === "JOINT"));
   const guardrail = input.pace?.settings;
   if (guardrail?.strengthGuardrailOn && input.pace!.finishedWeeks >= 3 && loss !== null && compared.length > 0) {
-    const tooFast = loss > pace && falling.length >= (compared.length < 2 ? 1 : input.settings.liftsDownForPace);
+    const tooFast = loss > pace && falling.length >= (comparedIds.size < 2 ? 1 : input.settings.liftsDownForPace);
     const canGoFaster = !falling.length && loss >= pace / 2 && loss <= pace && pace < 1 && input.pace!.proteinMet && !input.pace!.guardrailFired;
     const slower = input.pace!.target === undefined ? 0.75
       : Math.min(pace, Math.max(0.5, guardrail.minimumPacePercent, pace - guardrail.slowByPoints));

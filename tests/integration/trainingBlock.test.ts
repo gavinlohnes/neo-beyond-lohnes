@@ -14,6 +14,7 @@ import { applyAnyRestore, previewAnyRestore } from "../../src/persistence/restor
 import { blockStartWeight } from "../../src/application/trainingBlock";
 import { blockWeekOf, DEFAULT_BLOCK_SETTINGS, isLightWeek, lightSets, validateBlock } from "../../src/domain/workout/trainingBlock";
 import { buildBlockReview, type BlockReviewInput } from "../../src/engine/blockReview";
+import { saveRoutineEdit } from "../../src/application/routineEditCommands";
 import { getRoutineExerciseChoices } from "../../src/application/routineEditQueries";
 import { DEFAULT_STRENGTH_GUARDRAIL } from "../../src/engine/strengthGuardrail";
 import { getNutritionTargets } from "../../src/application/nutritionTargetQueries";
@@ -205,6 +206,28 @@ describe("the review and ACCEPT", () => {
     const line = (await getBlockReview())!.lines.find((row) => row.kind === "LIFTS")!.text;
     expect(line).toContain("Machine Chest Press 117 lb (too few sets to compare)");
     expect(line).not.toContain("117 → 128");
+  });
+
+  it("closes the second routine at the same permanent swap without another session on that routine", async () => {
+    const oldLift = WORKOUT_TEMPLATES.A!.exercises[0]!;
+    const replacement = (await getRoutineExerciseChoices()).find((row) => row.exerciseId === "lib-dumbbell-bench-press")!;
+    await saveRoutineEdit("B", { exercises: [oldLift, ...WORKOUT_TEMPLATES.B!.exercises] });
+    await startBlock({ weeks: 4, lightLastWeek: false });
+    for (const [d, weight] of [[8, 100], [16, 110]] as const) {
+      vi.setSystemTime(at(2026, 11, d));
+      const day = await startDay();
+      const session = await startWorkout(day.id, "B", "STANDARD", { overrideConfirmed: true });
+      await logSet(day.id, session.id, oldLift.exerciseId, 1, weight, 5);
+      await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    }
+    vi.setSystemTime(at(2026, 11, 17));
+    const day = await startDay();
+    const session = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
+    await swapExerciseInSession(session.id, oldLift.exerciseId, replacement, { scope: "ROUTINE", alsoIn: ["B"] });
+    await logSet(day.id, session.id, replacement.exerciseId, 1, 60, 5);
+    await completeWorkout(day.id, session.id, "STANDARD", "PARTIAL");
+    vi.setSystemTime(at(2027, 0, 3));
+    expect((await getBlockReview())!.lines.find((row) => row.kind === "LIFTS")!.text).toContain("Machine Chest Press 117 → 128 lb (up)");
   });
 
   it("edits and undoes pace with a saved review, including after a backup round trip", async () => {
