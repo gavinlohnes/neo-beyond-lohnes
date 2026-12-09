@@ -16,7 +16,7 @@ const KINDS: readonly { kind: EatingWindowDayKind; label: string }[] = [
  * questions privately; any "yes" points him to a clinician and nothing is turned on. Only the fact that he completed
  * the check is kept, never his answers.
  */
-export function EatingWindowSetup({ active }: { active: boolean }) {
+export function EatingWindowSetup({ active, onOpenDailyChecks }: { active: boolean; /** L16b: the link to YOU › Daily checks. */ onOpenDailyChecks?: (() => void) | undefined }) {
   const [saved, setSaved] = useState<EatingWindowSettings | null | undefined>(undefined);
   const [hours, setHours] = useState(DEFAULT_EATING_HOURS);
   const [opens, setOpens] = useState<Record<EatingWindowDayKind, string>>({ ...DEFAULT_OPENS_AT });
@@ -54,6 +54,7 @@ export function EatingWindowSetup({ active }: { active: boolean }) {
       <summary className="disclosure-row">EATING WINDOW {saved?.enabled ? `· ON · ${presetLabel(saved.eatingHours)}` : "· OFF"}</summary>
       {open && <>
       <p className="meta">A time to eat and a time not to, set around your shifts. It's a tool, not a test: ending a fast early is fine, and there are no levels.</p>
+      {onOpenDailyChecks && <button type="button" className="btn-secondary" onClick={onOpenDailyChecks}>DAILY CHECKS</button>}
       <fieldset className="eating-setup__group">
         <legend>Window</legend>
         <div className="eating-setup__presets">

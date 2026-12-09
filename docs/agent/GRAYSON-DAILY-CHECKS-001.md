@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** L16a on `claude/grayson-daily-checks-a` (2026-12-09). Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 
@@ -121,6 +121,24 @@ day and fix it with undo; exercise from the watch shows pre-lit and saves only o
 **Tests:** unit tests for the list preference parse and backup round trip, the record-to-check mapping (lift, run, walk,
 planned only, unreadable), the 14-day rule (answered once, applies on fewer days, KEEP silences it); browser tests for
 one-tap answer, clear, past-day fix with undo, CONFIRM ALL, and 320/360/412 px with axe. No streak strings (a copy test).
+
+**L16b build notes (2026-12-09, branch `claude/grayson-daily-checks-b`).** The list lives on the "current" row as
+`dailyChecks` (`application/dailyChecks.ts`, parsed by `persistence/dailyChecksValidation.ts`; malformed reads as "not
+set up", one unknown key is dropped alone; a schedule save keeps it). It is created by one tap on **SET UP DAILY
+CHECKS**, which adds Light exercise and Vigorous exercise as ordinary habits beside his own habits, the quit tracker and
+the Eating Window (when on); nothing is created just by opening the screen. Rows: X and check (`setHabitAnswer`, tap
+the lit one to clear); the quit row's X is a clean day through `logCleanDay`, cleared through `removeCleanDay`; the
+Eating Window row shows today's timer state and opens FUEL › Eating window (its buttons are L16d). Records: a finished
+TRAIN lift (Workout A/B/C or the routine's name) and a watch lift are "A lift", runs (TRAIN or watch) "A run", a watch
+walk "A walk", a TRAIN stretch session "A stretch session", any other watch workout "Another watch workout". A lift or
+run lights Vigorous and a walk lights Light; he changes each under **Edit your checks**. A watch workout already matched
+to a TRAIN lift or run shows once, from TRAIN. Pre-lit checks have a dashed outline and the words "Not saved until you
+tap ✓"; CONFIRM ALL saves only unanswered ones. The week row shows 7 neutral squares per check (✓ × ○ — ·, each with a
+spoken label); a square opens that day. The day arrows step a lived day at a time; a day with no record says it can't
+be answered there. 4w/12w are counts per block of 7 lived days. The two-week question asks once per check
+(`asked`), KEEP or TAKE OFF (puts the habit away, with UNDO). Every change has one UNDO; a stale UNDO changes nothing.
+Paths: YOU top shortcut **Daily checks** (the group is now "YOU shortcuts"), **+LOG › CHECKS**, FUEL › Eating window ›
+**DAILY CHECKS**, and search. Unknown: "had a drink" is L16c.
 
 ### L16c · Alcohol: "Had a drink" (PROTECTED: new event)
 The design's §4.2 record, the smallest form: one new event for a drink recorded on a lived day, with an optional time

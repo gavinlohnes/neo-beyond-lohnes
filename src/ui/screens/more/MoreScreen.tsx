@@ -1,5 +1,6 @@
 import { YearReviewView } from "../systems/YearReviewView";
 import { ShotLogSection } from "../body/ShotLog";
+import { DailyChecksScreen } from "./DailyChecksScreen";
 import { formatDriveBackupAt, getBackupStatus } from "../../../application/autoBackupQueries";
 import { backUpToDrive } from "../../../application/driveBackup/driveBackupService";
 import { loadGoogleIdentity } from "../../../application/driveBackup/googleAuth";
@@ -167,7 +168,7 @@ function resolveMoreLabels(labels: string[]): SystemCapability[] {
 const DATA_SCHEMA = db.verno;
 
 const REFLECT_BACK = { DAILY_NOTE: "BACK TO DAILY NOTE", WEEKLY: "BACK TO WEEKLY CHECK-IN", REVIEW: "BACK TO REVIEW" } as const;
-export type MoreView = "YEAR_REVIEW" | "SHOT_LOG" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
+export type MoreView = "YEAR_REVIEW" | "SHOT_LOG" | "DAILY_CHECKS" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
 
 import type { HealthHistoryDestination } from "../../../application/healthRecordQueries";
 import type { WholePictureDestination } from "../review/WholePicture";
@@ -195,7 +196,10 @@ export function MoreScreen({
   reviewDestination = null,
   onReviewDestinationConsumed,
   onReturnToField,
+  onOpenEatingWindow,
 }: {
+  /** L16b: Daily checks' Eating Window row opens FUEL › Eating window. */
+  onOpenEatingWindow?: (() => void) | undefined;
   sectionRequest?: CommandSection | null;
   inYou?: boolean;
   onOpenShiftBrief?: () => void;
@@ -980,6 +984,12 @@ export function MoreScreen({
             <OperatorHeader destination="body">Shot log</OperatorHeader>
             <ShotLogSection onOpenSettings={() => { setView("MENU"); revealSection("SHOT_SETTINGS"); }} />
           </>}
+          {/* GRAYSON-DAILY-CHECKS-001 (L16b): YOU › Daily checks. */}
+          <div hidden={view !== "DAILY_CHECKS"}>{visited.has("DAILY_CHECKS") && <>
+            <OperatorHeader destination="body">Daily checks</OperatorHeader>
+            <DailyChecksScreen active={active && view === "DAILY_CHECKS"} onOpenEatingWindow={onOpenEatingWindow}
+              onOpenHabits={() => { setLocalLifeTab({ tab: "Habits", key: Date.now() }); setView("LIFE"); }} />
+          </>}</div>
           {view === "WEEKLY" && <WeeklyCheckInScreen calendarRequest={weeklyCalendar} openInterviewKey={reflectFocus?.focus === "INTERVIEW" ? reflectFocus.key : undefined} onOpenDelta={() => openReflect("DELTA")} onOpenPatterns={() => openReflect("PATTERNS")}
             onOpenPlanItem={(obligationId) => { setIntentFocus({ kind: "OBLIGATION", obligationId }); setView("INTENT"); setReflectReturn("WEEKLY"); }}
             onOpenWeekPlanner={() => { setPlanListRequest({ key: Date.now(), list: "week" }); setView("PLAN"); setReflectReturn("WEEKLY"); }}

@@ -65,12 +65,14 @@ function parse(form: MealForm) {
 }
 
 /** The shell owns one stable modal. Drafts live here, never in persistent storage. */
-export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, target, open, close, onSaved, onBusy, onHistory, onWorkout, onNotes, onAlfred }: {
+export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, target, open, close, onSaved, onBusy, onHistory, onWorkout, onChecks, onNotes, onAlfred }: {
   pastMealDayId?: string | undefined;
   mealRequest?: { id?: string; query?: string; page?: "scan" | "mealTools"; key: number } | null;
   correctionRequest?: RecordCorrectionRequest | null;
   target: RecordSheetTarget | null; open: (target: RecordSheetTarget) => void; close: () => void;
   onSaved: () => void; onBusy: (busy: boolean) => void; onHistory: (metric: "water" | "protein") => void; onWorkout: () => void; onNotes: () => void;
+  /** L16b: +LOG › CHECKS opens YOU › Daily checks. */
+  onChecks?: (() => void) | undefined;
   /** ALFRED-001: LOG's first option — say it in plain words. */
   onAlfred?: () => void;
 }) {
@@ -404,7 +406,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     const acknowledge = captureCommitFeedback(); if (busyRef.current) return; setBusy(true); try { if (await archiveSavedMeal(selected.id)) acknowledge("HEAVY"); setRetry((key) => key + 1); setPage("list"); } catch (cause) { setError(describeError(cause, "Could not archive meal.")); } finally { setBusy(false); } }}>ARCHIVE MEAL</HoldButton>
         </>}
       </>}
-      {target === "log" && <>{onAlfred && <button type="button" className="today-sheet__option" onClick={() => { close(); onAlfred(); }}>SAY IT TO ALFRED</button>}{(["water", "meal", "sleep", "weight", "note", "urge"] as const).map((kind) => <button type="button" className="today-sheet__option" key={kind} onClick={() => open(kind)}>{TITLE[kind]}</button>)}{shotLog.view?.plan.on && <button type="button" className="today-sheet__option" onClick={() => open("shot")}>SHOT</button>}<button type="button" className="today-sheet__option" onClick={onWorkout}>WORKOUT SET → TRAIN</button></>}
+      {target === "log" && <>{onAlfred && <button type="button" className="today-sheet__option" onClick={() => { close(); onAlfred(); }}>SAY IT TO ALFRED</button>}{(["water", "meal", "sleep", "weight", "note", "urge"] as const).map((kind) => <button type="button" className="today-sheet__option" key={kind} onClick={() => open(kind)}>{TITLE[kind]}</button>)}{shotLog.view?.plan.on && <button type="button" className="today-sheet__option" onClick={() => open("shot")}>SHOT</button>}{onChecks && <button type="button" className="today-sheet__option" onClick={onChecks}>CHECKS</button>}<button type="button" className="today-sheet__option" onClick={onWorkout}>WORKOUT SET → TRAIN</button></>}
       {/* GRAYSON-SHOT-LOG-001 L15a: SHOT, only while Shot log is on. */}
       {target === "shot" && shotLog.view && <ShotLogSheetBody key={shotRound} view={shotLog.view} onClose={close} />}
       <div hidden={target !== "note"}><FastCapture busy={busy} onBusy={setBusy} onSaved={onSaved} onOpenCapture={onNotes} /></div>

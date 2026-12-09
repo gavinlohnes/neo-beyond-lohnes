@@ -58,7 +58,7 @@ describe("TODAY logging", () => {
     const events = await db.events.count();
     let sheet = await openLog(screen);
     expect([...sheet.element().querySelectorAll(".today-sheet__option")].map((el) => el.textContent))
-      .toEqual(["SAY IT TO ALFRED", "WATER", "MEAL", "SLEEP", "BODYWEIGHT", "NOTE", "URGE", "WORKOUT SET → TRAIN"]);
+      .toEqual(["SAY IT TO ALFRED", "WATER", "MEAL", "SLEEP", "BODYWEIGHT", "NOTE", "URGE", "CHECKS", "WORKOUT SET → TRAIN"]);
     // POLISH-002: the sheet rises in (0.22 s); measure it settled, as the other axe checks do.
     for (const animation of document.getAnimations()) animation.finish();
     expect((await axe.run(sheet.element())).violations).toEqual([]);
@@ -82,6 +82,11 @@ describe("TODAY logging", () => {
       await expect.poll(() => node.contains(document.activeElement)).toBe(true);
       await screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true }).click();
     }
+    // GRAYSON-DAILY-CHECKS-001 (L16b): CHECKS opens YOU › Daily checks, two taps from the bar, logging nothing.
+    sheet = await openLog(screen);
+    await sheet.getByRole("button", { name: "CHECKS", exact: true }).click();
+    await expect.poll(current).toContain("YOU");
+    await expect.element(screen.getByRole("button", { name: "SET UP DAILY CHECKS" })).toBeVisible();
     sheet = await openLog(screen);
     await sheet.getByRole("button", { name: "WORKOUT SET → TRAIN", exact: true }).click();
     await expect.poll(current).toContain("TRAIN");

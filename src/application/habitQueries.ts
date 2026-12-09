@@ -97,6 +97,11 @@ async function readHabitCalendar(now: Date, count: number) {
   };
 }
 
+/** L16b: Daily checks reads up to 12 weeks of the same calendar (one lived day per entry, oldest first). */
+export function getHabitCalendar(now: Date, days: number) {
+  return readHabitCalendar(now, days);
+}
+
 /** Full history is requested only by the habits workspace, never by a dashboard chip. */
 export function getHabitWorkspace(now = new Date()) {
   return readHabitCalendar(now, 28);
