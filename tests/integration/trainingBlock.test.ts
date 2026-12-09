@@ -19,7 +19,7 @@ import { saveRoutineEdit } from "../../src/application/routineEditCommands";
 import { getRoutineExerciseChoices } from "../../src/application/routineEditQueries";
 import { DEFAULT_STRENGTH_GUARDRAIL } from "../../src/engine/strengthGuardrail";
 import { getNutritionTargets } from "../../src/application/nutritionTargetQueries";
-import { listBlockReviews } from "../../src/application/blockReviewHistory";
+import { getSavedBlockReview, listBlockReviews, updateBlockReview } from "../../src/application/blockReviewHistory";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
 import { parseTrainingBlockSetPayload } from "../../src/persistence/trainingBlockValidation";
 import { latestBlockReviewFact } from "../../src/application/alfred/alfredReview";
@@ -559,6 +559,10 @@ describe("GRAYSON-BLOCK-REVIEW-001 the rest of the test list", () => {
     expect(kinds({ ...held, weight: { start: 200, end: 199.5 } })).toEqual([]);
     expect(kinds({ ...held, weight: { start: 200, end: 194 }, pace: { ...pace, target: 1 } })).toEqual([]);
     expect(kinds({ ...held, weight: { start: 200, end: 202 } })).toEqual([]);
+    // Faster (review 2 of #817): lifts held but already losing faster than his pace (1.25% a week against 0.75%).
+    expect(kinds({ ...held })).toEqual([]);
+    // Faster: losing inside his band, but a lift fell.
+    expect(kinds({ ...fast, weight: { start: 200, end: 195 }, mainLifts: [two[0]!, { ...squat, end: 1000 }] })).toEqual([]);
     // No main lift with data: no pace row either way.
     expect(kinds({ ...fast, mainLifts: [{ ...lift, end: null }] })).toEqual([]);
   });
@@ -621,5 +625,9 @@ describe("GRAYSON-BLOCK-REVIEW-001 the rest of the test list", () => {
     expect(fact).toMatch(/^BLOCK REVIEW RECORD 2026-12-07 to /);
     expect(fact).toContain('"decision":"EDITED"');
     expect(fact).toContain("Set your pace to 0.6% a week.");
+    // His one note, saved the way PAST REVIEWS saves it, reaches Delta's fact line.
+    const latest = (await getSavedBlockReview("2026-12-07"))!;
+    await updateBlockReview(latest.payload, latest.eventId, (current) => ({ ...current, note: "Keep the same split next block." }));
+    expect(await latestBlockReviewFact()).toContain('"note":"Keep the same split next block."');
   });
 });
