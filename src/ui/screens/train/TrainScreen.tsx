@@ -82,7 +82,7 @@ import { useRedCapacityOverrideGate } from "../../hooks/useRedCapacityOverrideGa
 import { useDayRolloverRefresh } from "../../hooks/useDayRolloverRefresh";
 import { getLighterLift } from "../../../application/lighterNightQueries";
 import { getRoughWeekPlan, type RoughWeekPlan } from "../../../application/roughWeekPlan";
-import { roughAreaOf, takeRoughWeekDraft, type RoughWeekDraft } from "../../../application/roughWeekQueries";
+import { onRoughWeekDraft, roughAreaOf, takeRoughWeekDraft, type RoughWeekDraft } from "../../../application/roughWeekQueries";
 import { leaveOutSoreArea, type RoughWeekUndo } from "../../../application/roughWeekCommands";
 import type { RoughWeek as RoughWeekRecord } from "../../../domain/workout/roughWeek";
 import { RoughWeekLine, RoughWeekSaved, RoughWeekSheet } from "./RoughWeek";
@@ -493,7 +493,11 @@ export function TrainScreen({
   useEffect(() => {
     if (active) void refresh(hasReadRef.current);
     // L12: Delta's ROUGH WEEK card opens the sheet filled in; nothing saves until SAVE.
-    if (active) { const draft = takeRoughWeekDraft(); if (draft) { setRoughSaved(null); setRoughOpen({ draft }); } }
+    // While TRAIN is the open tab, a card confirmed now opens the sheet at once (it doesn't wait for the next visit).
+    if (!active) return;
+    const openDraft = () => { const draft = takeRoughWeekDraft(); if (draft) { setRoughSaved(null); setRoughOpen({ draft }); } };
+    openDraft();
+    return onRoughWeekDraft(openDraft);
   }, [active]);
   // DROP 0: re-read after a 16:30 rollover (never during a workout — rollover waits for it to end).
   useDayRolloverRefresh(refresh);
@@ -762,7 +766,12 @@ export function TrainScreen({
       if (receipt.changed) acknowledge("MEDIUM");
       // L12 AROUND IT: the sore area's exercises are left out of a workout started on a covered day (each one a plain
       // "Removed from today's workout" he can add back); the rest stays at full weight.
-      if (roughPlan?.leaveOut.length && variant !== "RECOVERY" && template) await leaveOutSoreArea(started.id, roughPlan.leaveOut);
+      // Only on a new session: a repeated or stale START returns the existing one, and what he added back stays.
+      // If leaving out fails, the workout still opens and the failure is said after.
+      let leaveOutError: unknown = null;
+      if (receipt.changed && roughPlan?.leaveOut.length && variant !== "RECOVERY" && template) {
+        await leaveOutSoreArea(started.id, roughPlan.leaveOut).catch((e: unknown) => { leaveOutError = e; });
+      }
       // GRAYSON-TRAIN-LAYOUT-001: a started (or resumed) workout opens full screen.
       setLiveOpen(true); setLiveSheet(null);
       setRoutinesOpen(null);
@@ -776,6 +785,7 @@ export function TrainScreen({
       setCompletionSummary(null);
       setProposal(null); setPainFor(null); setGuidanceNotes([]);
       await loadExerciseAdvisory(started);
+      if (leaveOutError) reportOperationFailure(leaveOutError);
     } catch (error) {
       reportOperationFailure(error);
     } finally {

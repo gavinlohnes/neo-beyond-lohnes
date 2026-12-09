@@ -163,5 +163,8 @@ export async function roughAreaOf(exerciseId: string): Promise<string | null> {
  */
 export interface RoughWeekDraft { reason: RoughWeek["reason"]; days?: number | undefined; areas?: string[] | undefined }
 let pendingDraft: RoughWeekDraft | null = null;
-export function offerRoughWeekDraft(draft: RoughWeekDraft): void { pendingDraft = draft; }
+const draftListeners = new Set<() => void>();
+export function offerRoughWeekDraft(draft: RoughWeekDraft): void { pendingDraft = draft; draftListeners.forEach((l) => l()); }
+/** TRAIN listens while it is the open tab, so Delta's card opens the sheet even when TRAIN is already showing. */
+export function onRoughWeekDraft(listener: () => void): () => void { draftListeners.add(listener); return () => { draftListeners.delete(listener); }; }
 export function takeRoughWeekDraft(): RoughWeekDraft | null { const draft = pendingDraft; pendingDraft = null; return draft; }

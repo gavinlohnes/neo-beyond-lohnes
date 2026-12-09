@@ -4,11 +4,14 @@ import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
 import { startDay, submitCheckIn } from "../../src/application/commands";
-import { listRoughWeeks } from "../../src/application/roughWeekQueries";
+import { listRoughWeeks, offerRoughWeekDraft } from "../../src/application/roughWeekQueries";
 import { saveRoughWeek } from "../../src/application/roughWeekCommands";
 import { defaultRoughWeek, lastCoveredDay } from "../../src/domain/workout/roughWeek";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { TrainingHistory } from "../../src/ui/screens/train/TrainingHistory";
+import { WorkoutCall, useWorkoutCallQuestion } from "../../src/ui/screens/today/WorkoutCall";
+import type { TonightState } from "../../src/application/tonightQueries";
+import { act } from "react";
 
 /**
  * GRAYSON-COMEBACK-001 Part B (L12): the brief's phone check in a real browser. TRAIN · Options · ROUGH WEEK; SLAMMED,
@@ -100,5 +103,34 @@ describe("GRAYSON-COMEBACK-001 Part B a rough week on TRAIN", () => {
     expect(await listRoughWeeks()).toEqual([]);
     await history.getByRole("button", { name: "UNDO", exact: true }).click();
     await expect.poll(async () => (await listRoughWeeks()).length).toBe(1);
+  });
+
+  it("Delta's card opens the sheet while TRAIN is already open, filled in; nothing saves until SAVE", { timeout: 30_000 }, async () => {
+    const screen = await render(<TrainScreen active />);
+    await expect.element(screen.getByRole("button", { name: "OPTIONS" })).toBeVisible();
+    await act(async () => { offerRoughWeekDraft({ reason: "SICK", days: 3 }); });
+    await expect.element(screen.getByRole("heading", { name: "Rough week" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "SICK", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect.element(screen.getByRole("button", { name: "3 DAYS" })).toHaveAttribute("aria-pressed", "true");
+    expect(await listRoughWeeks()).toEqual([]);
+  });
+
+  it("TODAY's day-off row on a rough week's rest day (Gavin, 2026-12-09): no question, rest said plainly, START EMPTY kept", { timeout: 30_000 }, async () => {
+    const day = await startDay();
+    const open = vi.fn();
+    const tonight: TonightState = { planned: undefined, trained: null, mealsLogged: 0, lastMealAt: null };
+    function Card({ roughRest }: { roughRest: boolean }) {
+      const question = useWorkoutCallQuestion(day.id, tonight);
+      return <WorkoutCall phase="OFF" day={day} tonight={tonight} question={question} workoutLabel="A" minutes={{}} suggestedVariant="STANDARD"
+        roughRest={roughRest} lastMainSleepMinutes={null} checkInLevel="GREEN" busy={false} onCheckIn={() => {}} onOpenTrain={open as never} onAnswered={() => {}} />;
+    }
+    const screen = await render(<Card roughRest />);
+    await expect.element(screen.getByText("Rough week: rest today. A stays next.")).toBeVisible();
+    expect(screen.getByRole("button", { name: /^START · A/ }).elements()).toHaveLength(0);
+    await axeClean("TODAY rest row", document.querySelector(".workout-call")!);
+    await screen.getByRole("button", { name: "START EMPTY" }).click();
+    expect(open).toHaveBeenCalledWith("START_EMPTY");
+    await screen.rerender(<Card roughRest={false} />);
+    await expect.element(screen.getByText("A today?")).toBeVisible();
   });
 });

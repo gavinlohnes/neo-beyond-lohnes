@@ -249,9 +249,11 @@ plan changes (it waits; the run plan picks up where he left it). Part A's TODAY 
   **"Yes, small change (Recommended)"**. TODAY's row now reads "Rough week: rest today" on a rest day and shows the short
   or home form otherwise, the same way the lighter-last-night change does. No new TODAY component, no Engine rule change
   (`engine/blockReview.ts` gains the "ROUGH" line kind as a type only).
+- **TODAY's day-off row:** on a rough week's rest day, the existing day-off row says "Rough week: rest today. A stays
+  next." with START EMPTY, instead of asking whether to train.
 - **Standards tests:** a standards test is recorded when he does it and has no planned date, so a rough week can't
   overlap one. Nothing to ask.
-- **REPEAT LAST WEEK:** the covered days follow the routine order of the 7 days before the rough week began.
+- **REPEAT LAST WEEK:** from the come-back day, workouts follow the routine order of the 7 days before the rough week began.
 - **EASE BACK:** the first session after the week uses the existing re-entry step (about 90% of the last weight); the
   suggestion says "Easing back after your rough week", not "14 days away". After SORE OR HURT only the sore area eases.
 - **Older builds:** a block's new `pushed` field is optional; an older build reading a newer backup drops it and the block
