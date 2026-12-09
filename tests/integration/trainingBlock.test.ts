@@ -331,6 +331,28 @@ describe("the review and ACCEPT", () => {
     expect((await listBlockReviews())[0]?.payload.decisions).toEqual([]);
   });
 
+  it("applies and undoes accepted and edited swaps with their saved decisions", async () => {
+    await startBlock();
+    vi.setSystemTime(at(2027, 0, 10));
+    const review = (await getBlockReview())!;
+    const original = WORKOUT_TEMPLATES.A!.exercises[0]!;
+    const choices = await getRoutineExerciseChoices();
+    let current = review;
+    for (const [decision, id] of [["ACCEPTED", "lib-dumbbell-bench-press"], ["EDITED", "lib-barbell-bench-press"]] as const) {
+      const to = choices.find((choice) => choice.exerciseId === id)!;
+      const saved = await decideBlockSuggestion(current, {
+        id: "SWAP:A:chest", kind: "SWAP", routineId: "A", exerciseId: original.exerciseId, to,
+        text: `Swap ${original.name} for ${to.name}.`, why: "Test swap",
+      }, decision);
+      expect(saved.payload.decisions[0]).toMatchObject({ decision, applied: { kind: "ROUTINE" } });
+      expect((await resolveTemplateExercises("A", "STANDARD"))[0]?.exerciseId).toBe(id);
+      const undone = await undoReviewDecision({ ...current, saved }, "SWAP:A:chest");
+      expect((await resolveTemplateExercises("A", "STANDARD"))[0]).toEqual(original);
+      expect(undone.payload.decisions).toEqual([]);
+      current = { ...review, saved: undone };
+    }
+  });
+
   it("rejects an add-set edit that would apply fewer sets than the saved decision says", async () => {
     await startBlock({ weeks: 4, focus: ["Chest"] });
     const original = await resolveTemplateExercises("A", "STANDARD");

@@ -491,7 +491,7 @@ export async function acceptBlockSuggestion(s: BlockSuggestion, now = new Date()
     if (s.kind === "SWAP") {
       const to = (await getRoutineExerciseChoices()).find((c) => c.exerciseId === s.to.exerciseId);
       if (!to) throw fail("BLOCK_SUGGESTION_STALE", `${s.to.name} isn't available any more. Nothing changed.`);
-      next = applyRoutineEdit(exercises, { kind: "SWAP", index, with: { exerciseId: to.exerciseId, name: to.name, repRangeLow: to.repRangeLow, repRangeHigh: to.repRangeHigh, incrementLbs: to.incrementLbs } });
+      next = applyRoutineEdit(exercises, { kind: "SWAP", index, with: { exerciseId: to.exerciseId, name: to.name, repRangeLow: to.repRangeLow, repRangeHigh: to.repRangeHigh, incrementLbs: to.incrementLbs, ...(to.measure ? { measure: to.measure, targetSec: to.targetSec } : {}) } });
     } else {
       const count = s.count ?? 1;
       const total = exercises[index]!.sets + count;
@@ -551,7 +551,7 @@ export async function undoBlockSuggestion(undo: AcceptUndo, dropOnUpcomingBlock 
   }
 }
 
-const REVIEW_TABLES = ["customWorkoutTemplates", "workoutSessions", "performedSets", "schedulePatterns", "nutritionTargets"] as const;
+const REVIEW_TABLES = ["customWorkoutTemplates", "customExercises", "workoutSessions", "performedSets", "nutritionTargets"] as const;
 
 function reviewDraft(review: BlockReviewView) {
   return {

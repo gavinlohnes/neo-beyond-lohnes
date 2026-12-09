@@ -136,6 +136,10 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     await screen.getByRole("group", { name: "Any lift bother a joint?" }).getByRole("button", { name: "PICK LIFTS" }).click();
     await screen.getByRole("checkbox", { name: "Machine Chest Press" }).click();
     await screen.getByRole("button", { name: "SKIP QUESTIONS" }).click();
+    await screen.getByRole("button", { name: /^Accept: Swap Machine Chest Press/ }).click();
+    await expect.poll(async () => (await resolveTemplateExercises("A", "STANDARD"))[0]?.exerciseId).not.toBe("machine-chest-press");
+    await screen.getByRole("button", { name: /^Undo: Swap Machine Chest Press/ }).click();
+    await expect.poll(async () => (await resolveTemplateExercises("A", "STANDARD"))[0]?.exerciseId).toBe("machine-chest-press");
     await screen.getByRole("button", { name: /^Edit: Swap Machine Chest Press/ }).click();
     await screen.getByRole("combobox", { name: "Change" }).selectOptions("lighter");
     await screen.getByRole("spinbutton", { name: "Lighter by (%)" }).fill("7");
