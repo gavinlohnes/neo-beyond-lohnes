@@ -11,6 +11,7 @@ import { resolveTemplateExercises } from "../../src/application/customTemplateQu
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
 import { holdToConfirm } from "./helpers/hold";
+import { settleVisuals } from "./helpers/settleVisuals";
 
 /**
  * GRAYSON-WORKOUT-CHANGES-001: the brief's phone check in a real browser. In A, SWAP the chest press: three chest moves
@@ -25,6 +26,8 @@ async function shot(name: string, el: Element | null) {
   await page.screenshot({ path: `${SHOTS}/${name}.png`, element: el as HTMLElement });
 }
 async function axeClean(label: string, root: Element) {
+  // The end card fades in from opacity 0: measure the settled screen he reads, not a frame of the fade.
+  await settleVisuals(root);
   const r = await axe.run(root, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }
