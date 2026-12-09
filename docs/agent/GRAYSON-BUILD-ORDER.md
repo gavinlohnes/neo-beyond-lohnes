@@ -50,7 +50,7 @@ muscle-keeper is now the strength guardrail in L6a (Gavin, 2026-11-30: "Do both"
 
 ## Block review before rough weeks (Gavin, 2026-12-08)
 
-D1b merged in #813. Codex is the sole builder until L8 merges. Build L8 before L12 and merge L8 by Dec 28.
+D1b merged in #813. Codex is the sole builder until L8 merges. Build L8 ([#817](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/817)) before L12 and merge L8 by Dec 28.
 L12 will add the rough-week display and full-week comparison adjustment to the L8 review.
 
 ## Training block additions (Gavin, 2026-12-02: "All four")
