@@ -1,0 +1,262 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  addCheck, answerCheck, clearNoAlcohol, confirmFromRecords, getDailyChecks, hideCheck, keepCheck, markNoAlcohol, moveCheck,
+  setCheckNote, setRecordCheck, setUpDailyChecks, showCheck, takeOffCheck, undoAnswers, undoChecksChange, undoClearNoAlcohol,
+  undoTakeOff, type AnswerUndo, type CheckDay, type CheckRow, type ChecksUndo, type DailyChecksView,
+} from "../../../application/dailyChecks";
+import { updateHabit, undoHabitEdit, type HabitEditUndo } from "../../../application/habitCommands";
+import type { EatingWindowState } from "../../../application/eatingWindow";
+import {
+  dayMark, DAY_MARK_LABEL, RECORD_KINDS, RECORD_KIND_LABEL, recordLine, toAnswerLine, weekCounts, type CheckKey, type DayMark,
+} from "../../../domain/dailyChecks";
+import type { HabitAnswer } from "../../../domain/habits";
+import { EMPTY_FORM, HabitFields, inputOf, type Form } from "../../components/HabitsPanel";
+import "./dailyChecks.css";
+
+/**
+ * GRAYSON-DAILY-CHECKS-001 (L16b): YOU › Daily checks. His own list, an X and a check on each, the week in view, any
+ * past lived day fixable with UNDO. Nothing from a workout record is saved until he taps. No ring, score or streak.
+ */
+type View = "1d" | "7d" | "4w" | "12w";
+const VIEWS: View[] = ["1d", "7d", "4w", "12w"];
+const MARK_GLYPH: Record<DayMark, string> = { YES: "✓", NO: "×", RECORDS: "○", NOT_TODAY: "·", UNKNOWN: "—" };
+type Undo =
+  | { kind: "ANSWERS"; undos: AnswerUndo[] }
+  | { kind: "LIST"; undo: ChecksUndo }
+  | { kind: "CLEAR_CLEAN"; voidId: string }
+  | { kind: "CLEAN"; eventId: string }
+  | { kind: "TAKE_OFF"; taken: Awaited<ReturnType<typeof takeOffCheck>> }
+  | { kind: "EDIT"; undo: HabitEditUndo };
+
+const dayLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const span = (minutes: number) => `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+function eatingLine(state: EatingWindowState | null): string {
+  if (!state) return "Nothing planned today.";
+  if (state.kind === "SKIPPED") return "Skipped today.";
+  if (state.kind === "FASTING") return `Fasting for ${span(state.elapsedMinutes)}${state.opensAt ? `, opens at ${clock(state.opensAt)}` : ""}.`;
+  if (state.kind === "OPEN") return `Window open, closes at ${clock(state.closesAt)}.`;
+  return `Opens at ${clock(state.opensAt)}, closes at ${clock(state.closesAt)}.`;
+}
+const markOf = (row: CheckRow, d: CheckDay): DayMark => dayMark(d.answer, d.applies, d.records.length > 0);
+const markLabel = (row: CheckRow, m: DayMark) => row.kind === "QUIT" && m === "NO" ? "No alcohol" : DAY_MARK_LABEL[m];
+
+export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: { active: boolean; onOpenEatingWindow?: (() => void) | undefined; onOpenHabits?: (() => void) | undefined }) {
+  const [data, setData] = useState<DailyChecksView | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<View>("1d");
+  const [offset, setOffset] = useState(0); // lived days back from today
+  const [status, setStatus] = useState<{ text: string; undo: Undo | null } | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [noteOpen, setNoteOpen] = useState<CheckKey | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [editing, setEditing] = useState<{ habitId: string; form: Form } | null>(null);
+  const [adding, setAdding] = useState<Form | null>(null);
+  const lock = useRef(false), mounted = useRef(true), generation = useRef(0);
+
+  const load = useCallback(async () => {
+    const request = ++generation.current;
+    try {
+      const next = await getDailyChecks();
+      if (mounted.current && request === generation.current) { setData(next); setFailed(false); }
+    } catch { if (mounted.current && request === generation.current) setFailed(true); }
+  }, []);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; generation.current++; }; }, []);
+  useEffect(() => { if (active) void load(); }, [active, load]);
+
+  async function run(write: () => Promise<Undo | null | void>, text: string | ((u: Undo | null) => string)) {
+    if (lock.current) return;
+    lock.current = true; setBusy(true); setError("");
+    try {
+      const undo = (await write()) ?? null;
+      if (mounted.current) setStatus({ text: typeof text === "string" ? text : text(undo), undo });
+      await load();
+    } catch (e) {
+      if (mounted.current) setError(e instanceof Error && /^[A-Z][a-z]/.test(e.message) ? e.message : "That couldn't be saved. Try again.");
+    } finally { lock.current = false; if (mounted.current) setBusy(false); }
+  }
+
+  async function undoLast() {
+    const undo = status?.undo;
+    if (!undo) return;
+    await run(async () => {
+      let done = true;
+      if (undo.kind === "ANSWERS") done = await undoAnswers(undo.undos);
+      if (undo.kind === "LIST") done = await undoChecksChange(undo.undo);
+      if (undo.kind === "CLEAR_CLEAN") await undoClearNoAlcohol(undo.voidId);
+      if (undo.kind === "CLEAN") await clearNoAlcohol(undo.eventId);
+      if (undo.kind === "TAKE_OFF") done = await undoTakeOff(undo.taken);
+      if (undo.kind === "EDIT") done = await undoHabitEdit(undo.undo);
+      if (!done) throw new Error("It changed again since, so nothing was undone.");
+    }, "Undone.");
+  }
+
+  if (failed) return <section className="daily-checks" aria-label="Daily checks"><p role="alert">Daily checks couldn't be read.</p><button type="button" className="btn-secondary" onClick={() => void load()}>RETRY</button></section>;
+  if (!data) return <section className="daily-checks" aria-label="Daily checks" aria-busy="true"><p className="meta">Reading your checks…</p></section>;
+  if (!data.settings) {
+    return <section className="daily-checks" aria-label="Daily checks">
+      <p className="dc-copy">A short list you answer in a tap each: your habits, the quit tracker, the Eating Window, and two new ones, Light exercise and Vigorous exercise. Rename, reorder or remove any of them.</p>
+      <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => { await setUpDailyChecks(); }, "Daily checks are ready.")}>SET UP DAILY CHECKS</button>
+      {error && <p role="alert">{error}</p>}
+    </section>;
+  }
+
+  const last = data.dates.length - 1;
+  const index = Math.max(0, last - offset);
+  const selected = data.dates[index]!;
+  const isToday = offset === 0;
+  const habitRows = data.rows.filter((r): r is Extract<CheckRow, { kind: "HABIT" }> => r.kind === "HABIT");
+  const dayOf = (r: Extract<CheckRow, { days: CheckDay[] }>) => r.days[index]!;
+  const answerable = data.rows.filter((r) => r.kind !== "EATING" && dayOf(r as Extract<CheckRow, { days: CheckDay[] }>).applies);
+  const toAnswer = isToday ? answerable.filter((r) => (r as Extract<CheckRow, { days: CheckDay[] }>).days[index]!.answer === "UNRECORDED").length : 0;
+  const prefilled = habitRows.filter((r) => dayOf(r).records.length > 0 && dayOf(r).answer === "UNRECORDED");
+  const shown = data.rows.filter((r) => r.kind === "EATING" || dayOf(r).applies || dayOf(r).answer !== "UNRECORDED" || dayOf(r).records.length > 0);
+  const notToday = data.rows.filter((r) => !shown.includes(r));
+  const openDay = (i: number) => { setOffset(last - i); setView("1d"); };
+
+  const answer = (r: Extract<CheckRow, { kind: "HABIT" }>, next: HabitAnswer) => {
+    const d = dayOf(r);
+    if (!d.dayId) return;
+    const value: HabitAnswer = d.answer === next ? "UNRECORDED" : next;
+    void run(async () => { const u = await answerCheck(r.habitId, value, d.dayId!); return u ? { kind: "ANSWERS", undos: [u] } : null; },
+      `${r.name}, ${isToday ? "today" : dayLabel(d.date)}: ${value === "DONE" ? "Done" : value === "NOT_DONE" ? "Didn't do it" : "Not recorded"}.`);
+  };
+  const quitX = (r: Extract<CheckRow, { kind: "QUIT" }>) => {
+    const d = dayOf(r);
+    if (!d.dayId) return;
+    if (d.cleanEventId) void run(async () => ({ kind: "CLEAR_CLEAN", voidId: await clearNoAlcohol(d.cleanEventId!) }), `${r.name}: Not recorded.`);
+    else void run(async () => ({ kind: "CLEAN", eventId: await markNoAlcohol(d.dayId!) }), `${r.name}: No alcohol.`);
+  };
+
+  const week = (row: Extract<CheckRow, { days: CheckDay[] }>) => {
+    const days = row.days.slice(index - Math.min(index, 6), index + 1);
+    return <div className="dc-week" role="group" aria-label={`${row.name}, 7 lived days`}>
+      {days.map((d) => { const m = markOf(row, d); const i = row.days.indexOf(d); return <button key={d.date} type="button" className="dc-square" data-mark={m}
+        aria-current={i === index ? "date" : undefined} aria-label={`${dayLabel(d.date)}: ${markLabel(row, m)}. Open this day.`} onClick={() => openDay(i)}>
+        <span aria-hidden="true">{new Date(`${d.date}T12:00:00`).getDate()}</span><span aria-hidden="true">{MARK_GLYPH[m]}</span>
+      </button>; })}
+    </div>;
+  }
+
+  const noteToggle = (row: CheckRow) => {
+    const open = noteOpen === row.key;
+    return <>
+      <button type="button" className="dc-info" aria-expanded={open} aria-label={`What ${row.name} is`} onClick={() => { setNoteOpen(open ? null : row.key); setNoteDraft(row.note ?? ""); }}>i</button>
+      {open && <div className="dc-note">
+        <p className="dc-copy">{row.note ?? "Add a line about what this is."}</p>
+        <label className="field"><span>Your line</span><input className="input" value={noteDraft} maxLength={120} onChange={(e) => setNoteDraft(e.target.value)} /></label>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "LIST", undo: await setCheckNote(row.key, noteDraft) }), "Line saved.")}>SAVE LINE</button>
+      </div>}
+    </>;
+  }
+
+  const rowView = (row: CheckRow) => {
+    if (row.kind === "EATING") {
+      return <li key={row.key} className="dc-row" aria-label={row.name}>
+        <div className="dc-row__head"><h3>{row.name}</h3>{noteToggle(row)}</div>
+        <p className="dc-copy">{isToday ? eatingLine(row.state) : "Past windows are on FUEL › Eating window."}</p>
+        {onOpenEatingWindow && <button type="button" className="btn-secondary" onClick={onOpenEatingWindow}>OPEN EATING WINDOW</button>}
+      </li>;
+    }
+    const d = dayOf(row);
+    const noDay = !d.dayId;
+    const lit = row.kind === "QUIT" ? !!d.cleanEventId : d.answer === "NOT_DONE";
+    return <li key={row.key} className="dc-row" aria-label={row.name}>
+      <div className="dc-row__head">
+        <h3>{row.name}</h3>{noteToggle(row)}
+        <div className="dc-answer" role="group" aria-label={`Answer ${row.name}`}>
+          <button type="button" className="dc-x" aria-pressed={lit} disabled={busy || noDay}
+            aria-label={row.kind === "QUIT" ? `No alcohol: ${row.name}` : `Didn't do it: ${row.name}`}
+            onClick={() => row.kind === "QUIT" ? quitX(row) : answer(row, "NOT_DONE")}>×</button>
+          {row.kind === "HABIT" && <button type="button" className="dc-check" aria-pressed={d.answer === "DONE"} data-prefilled={d.answer === "UNRECORDED" && d.records.length > 0 ? "true" : undefined}
+            disabled={busy || noDay} aria-label={`Done: ${row.name}`} onClick={() => answer(row, "DONE")}>✓</button>}
+        </div>
+      </div>
+      {row.kind === "QUIT" && <p className="meta">Recording a drink comes in a later update.</p>}
+      {row.kind === "HABIT" && d.records.map((r, i) => <p key={i} className="dc-records">{recordLine(r)}{d.answer === "UNRECORDED" ? ". Not saved until you tap ✓." : "."}</p>)}
+      {noDay && <p className="meta">No day record for this day, so it can't be answered here.</p>}
+      {view === "1d" && week(row)}
+    </li>;
+  }
+
+  return <section className="daily-checks" aria-label="Daily checks">
+    <div className="dc-views" role="group" aria-label="View">
+      {VIEWS.map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}
+    </div>
+
+    {view === "1d" && <>
+      <div className="dc-day" role="group" aria-label="Day">
+        <button type="button" className="btn-secondary" aria-label="Previous day" disabled={index === 0} onClick={() => setOffset(offset + 1)}>‹</button>
+        <h2>{isToday ? "Today" : dayLabel(selected.date)}</h2>
+        <button type="button" className="btn-secondary" aria-label="Next day" disabled={isToday} onClick={() => setOffset(offset - 1)}>›</button>
+      </div>
+      {toAnswerLine(toAnswer) && <p className="dc-copy">{toAnswerLine(toAnswer)}</p>}
+      {prefilled.length > 0 && selected.dayId && <button type="button" className="btn-secondary" disabled={busy}
+        onClick={() => void run(async () => ({ kind: "ANSWERS", undos: await confirmFromRecords(prefilled.map((r) => r.habitId), selected.dayId!) }), "Saved from your records.")}>
+        CONFIRM ALL ({prefilled.length})</button>}
+      {isToday && data.twoWeek && <div className="dc-question" role="group" aria-label="Keep this check">
+        <p className="dc-copy">You haven't used {data.twoWeek.name} in two weeks. Keep it on your checks?</p>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "LIST", undo: await keepCheck(data.twoWeek!.habitId) }), `${data.twoWeek!.name} stays.`)}>KEEP</button>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "TAKE_OFF", taken: await takeOffCheck(data.twoWeek!.habitId) }), `${data.twoWeek!.name} put away. Its history stays.`)}>TAKE OFF</button>
+      </div>}
+      <ul className="dc-list">{shown.map(rowView)}</ul>
+      {notToday.length > 0 && <details className="dc-not-today"><summary>Not today ({notToday.length})</summary><ul className="dc-list">{notToday.map(rowView)}</ul></details>}
+      {!data.rows.length && <p className="dc-copy">No checks on your list. Add one below.</p>}
+    </>}
+
+    {view === "7d" && <ul className="dc-list">{data.rows.map((r) => r.kind === "EATING" ? null : <li key={r.key} className="dc-row" aria-label={r.name}>
+      <h3>{r.name}</h3>
+      <ol className="dc-grid" aria-label={`${r.name}, last 7 lived days`}>{r.days.slice(-7).map((d) => { const m = markOf(r, d); return <li key={d.date}>
+        <button type="button" className="dc-square" data-mark={m} onClick={() => openDay(r.days.indexOf(d))} aria-label={`${dayLabel(d.date)}: ${markLabel(r, m)}. Open this day.`}>
+          <span aria-hidden="true">{dayLabel(d.date).split(",")[0]}</span><span aria-hidden="true">{MARK_GLYPH[m]}</span>
+        </button></li>; })}</ol>
+    </li>)}</ul>}
+
+    {(view === "4w" || view === "12w") && <ul className="dc-list">{data.rows.map((r) => r.kind === "EATING" ? null : <li key={r.key} className="dc-row" aria-label={r.name}>
+      <h3>{r.name}</h3>
+      <table className="dc-counts"><caption className="meta">Each row is 7 lived days.</caption>
+        <thead><tr><th scope="col">From</th><th scope="col">{r.kind === "QUIT" ? "No alcohol" : "Done"}</th>{r.kind === "HABIT" && <th scope="col">Didn't</th>}<th scope="col">Not recorded</th></tr></thead>
+        <tbody>{weekCounts(r.kind === "QUIT" ? r.days.map((d) => ({ ...d, answer: d.cleanEventId ? "DONE" as const : "UNRECORDED" as const })) : r.days, view === "4w" ? 4 : 12).map((w) => <tr key={w.from}>
+          <th scope="row">{dayLabel(w.from)}</th><td>{w.yes}</td>{r.kind === "HABIT" && <td>{w.no}</td>}<td>{w.unknown}</td></tr>)}</tbody>
+      </table>
+    </li>)}</ul>}
+
+    {status && <p role="status" className="dc-status"><span>{status.text}</span>{status.undo && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void undoLast()}>UNDO</button>}</p>}
+    {error && <p role="alert">{error}</p>}
+
+    <details className="dc-edit">
+      <summary>Edit your checks</summary>
+      <ul className="dc-list">{data.rows.map((r, i) => <li key={r.key} className="dc-edit__row" aria-label={`Edit ${r.name}`}>
+        <span className="dc-edit__name">{r.name}</span>
+        <button type="button" className="btn-secondary" aria-label={`Move ${r.name} up`} disabled={busy || i === 0} onClick={() => void run(async () => ({ kind: "LIST", undo: await moveCheck(r.key, -1) }), `${r.name} moved up.`)}>UP</button>
+        <button type="button" className="btn-secondary" aria-label={`Move ${r.name} down`} disabled={busy || i === data.rows.length - 1} onClick={() => void run(async () => ({ kind: "LIST", undo: await moveCheck(r.key, 1) }), `${r.name} moved down.`)}>DOWN</button>
+        {r.kind === "HABIT" && <button type="button" className="btn-secondary" aria-label={`Rename or reschedule ${r.name}`} disabled={busy}
+          onClick={() => setEditing({ habitId: r.habitId, form: { name: r.name, kind: r.schedule.kind, weekdays: r.schedule.weekdays ?? [], perWeek: r.schedule.perWeek ?? 3 } })}>EDIT</button>}
+        <button type="button" className="btn-secondary" aria-label={`Take ${r.name} off the list`} disabled={busy} onClick={() => void run(async () => ({ kind: "LIST", undo: await hideCheck(r.key) }), `${r.name} is off the list. Its history stays.`)}>REMOVE</button>
+        {editing?.habitId === (r.kind === "HABIT" ? r.habitId : null) && <div className="dc-form" role="group" aria-label={`Edit ${r.name}`}>
+          <HabitFields form={editing!.form} idPrefix={`dc-${r.key}`} onChange={(form) => setEditing({ habitId: editing!.habitId, form })} />
+          <p className="meta">A new schedule counts from today. Earlier days keep the schedule they had.</p>
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => { const u = await updateHabit(editing!.habitId, inputOf(editing!.form)); setEditing(null); return u ? { kind: "EDIT", undo: u } : null; }, (u) => u ? "Changes saved." : "Nothing changed.")}>SAVE CHANGES</button>
+          <button type="button" className="btn-secondary" onClick={() => setEditing(null)}>CANCEL</button>
+        </div>}
+      </li>)}</ul>
+      {data.available.length > 0 && <div className="dc-available"><p className="section-label">PUT BACK ON THE LIST</p>
+        <ul className="dc-list">{data.available.map((a) => <li key={a.key} className="dc-edit__row"><span className="dc-edit__name">{a.name}</span>
+          <button type="button" className="btn-secondary" aria-label={`Add ${a.name} to the list`} disabled={busy} onClick={() => void run(async () => ({ kind: "LIST", undo: await showCheck(a.key) }), `${a.name} is on the list.`)}>ADD</button></li>)}</ul></div>}
+      {adding ? <div className="dc-form" role="group" aria-label="Add a check">
+        <HabitFields form={adding} idPrefix="dc-new" onChange={setAdding} />
+        <button type="button" className="btn-secondary" disabled={busy || !adding.name.trim()} onClick={() => void run(async () => { const { undo } = await addCheck(inputOf(adding)); setAdding(null); return { kind: "LIST", undo }; }, `${adding.name.trim()} added.`)}>ADD CHECK</button>
+        <button type="button" className="btn-secondary" onClick={() => setAdding(null)}>CANCEL</button>
+      </div> : <button type="button" className="btn-secondary" onClick={() => setAdding(EMPTY_FORM)}>ADD A CHECK</button>}
+      <fieldset className="dc-records-map"><legend>Workout records light</legend>
+        {RECORD_KINDS.map((kind) => <label key={kind} className="field"><span>{RECORD_KIND_LABEL[kind]}</span>
+          <select className="input" value={data.settings!.records[kind] ?? ""} disabled={busy}
+            onChange={(e) => { const id = e.target.value || null; void run(async () => ({ kind: "LIST", undo: await setRecordCheck(kind, id) }), "Saved."); }}>
+            <option value="">Nothing</option>{data.habits.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          </select></label>)}
+      </fieldset>
+      {onOpenHabits && <button type="button" className="btn-secondary" onClick={onOpenHabits}>ALL HABITS AND HISTORY</button>}
+    </details>
+  </section>;
+}

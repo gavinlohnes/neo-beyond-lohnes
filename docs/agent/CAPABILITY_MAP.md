@@ -603,6 +603,11 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   do not create history. `HabitsPanel` reuses foundation panels and native LogSheet focus handling.
 - Quit tracker, reminders, new schedule semantics and health correlations remain excluded.
   Integration/review status belongs in the checkpoint and PR, not this capability index.
+- L16b (GRAYSON-DAILY-CHECKS-001): YOU › Daily checks (`ui/screens/more/DailyChecksScreen.tsx`) reads habits through
+  `getHabitCalendar(now, days)` (the same calendar, up to 84 days) and lights checks from workout records through
+  `domain/dailyChecks.ts` (`recordFromSession`, `recordFromRun`, `recordFromWatch`). Its list and mapping are a
+  preference on the schedulePatterns "current" row (`application/dailyChecks.ts`). Reuse these for any "what did I
+  do today" list rather than reading sessions again.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

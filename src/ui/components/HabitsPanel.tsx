@@ -40,13 +40,13 @@ function Answers({ answer, disabled, onAnswer }: { answer: HabitAnswer; disabled
   </div>;
 }
 
-type Form = { name: string; kind: HabitScheduleKind; weekdays: number[]; perWeek: number };
-const EMPTY_FORM: Form = { name: "", kind: "ANY_DAY", weekdays: [], perWeek: 3 };
-const formOf = (h: Habit): Form => ({ name: h.name, kind: h.schedule.kind, weekdays: h.schedule.weekdays ?? [], perWeek: h.schedule.perWeek ?? 3 });
-const inputOf = (f: Form) => ({ name: f.name, kind: f.kind, ...(f.kind === "WEEKDAYS" ? { weekdays: f.weekdays } : {}), ...(f.kind === "TIMES_A_WEEK" ? { perWeek: f.perWeek } : {}) });
+export type Form = { name: string; kind: HabitScheduleKind; weekdays: number[]; perWeek: number };
+export const EMPTY_FORM: Form = { name: "", kind: "ANY_DAY", weekdays: [], perWeek: 3 };
+export const formOf = (h: Habit): Form => ({ name: h.name, kind: h.schedule.kind, weekdays: h.schedule.weekdays ?? [], perWeek: h.schedule.perWeek ?? 3 });
+export const inputOf = (f: Form) => ({ name: f.name, kind: f.kind, ...(f.kind === "WEEKDAYS" ? { weekdays: f.weekdays } : {}), ...(f.kind === "TIMES_A_WEEK" ? { perWeek: f.perWeek } : {}) });
 
 /** The same fields for Add a habit and EDIT (GRAYSON-HABIT-EDIT-001). */
-function HabitFields({ form, onChange, idPrefix }: { form: Form; onChange: (f: Form) => void; idPrefix: string }) {
+export function HabitFields({ form, onChange, idPrefix }: { form: Form; onChange: (f: Form) => void; idPrefix: string }) {
   const set = (patch: Partial<Form>) => onChange({ ...form, ...patch });
   return <>
     <label className="field"><span>Habit name</span><input className="input" value={form.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} placeholder="Evening walk" /></label>

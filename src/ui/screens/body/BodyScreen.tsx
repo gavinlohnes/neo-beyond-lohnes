@@ -276,7 +276,7 @@ function MealSection({ direct, summary, open, onToggle, children }: {
   );
 }
 
-export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenNutritionTargets, onOpenShotLog, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
+export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenNutritionTargets, onOpenShotLog, onOpenDailyChecks, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
   overviewOnly?: boolean;
   fuelOnly?: boolean;
   /** FRICTION-001: BODY home's WEIGHT card opens the weight log directly. */
@@ -290,6 +290,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   onOpenLife?: (() => void) | undefined;
   foodLookupEnabled?: boolean;
   onOpenShotLog?: (() => void) | undefined;
+  /** L16b: YOU › Daily checks (a top shortcut), and the link from FUEL › Eating window. */
+  onOpenDailyChecks?: (() => void) | undefined;
   onOpenWeekly?: (() => void) | undefined;
   onOpenTrainingRecords?: (() => void) | undefined;
   onOpenReview?: ((view: "overview" | "rotation") => void) | undefined;
@@ -2629,7 +2631,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     <FoodHistory openRequest={foodHistoryOpen} visible={visible} disabled={busy || foodSearchBusy} refreshKey={dataRevision} onAddMeal={onAddMealToDay} onRecordsChanged={refresh} />
     {mealSheetContent}
     {dashboard("water")}
-    <EatingWindowSetup active={visible} />
+    <EatingWindowSetup active={visible} onOpenDailyChecks={onOpenDailyChecks} />
     <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refresh} />
   </div>;
 
@@ -2647,9 +2649,10 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     <SleepMetricSheet open={sleepMetricOpen} onClose={() => setSleepMetricOpen(false)} onAllRecords={() => { setSleepMetricOpen(false); showProgress("sleep"); }} />
     <OperatorHeader destination="body" focusable>YOU</OperatorHeader>
     {/* GRAYSON-TAP-FIXES-001: Settings and Backup one tap from the top; both stay at the bottom of YOU. */}
-    <div className="you-top-shortcuts" role="group" aria-label="Settings and backup" hidden={progressOpen || pictureOpen}>
+    <div className="you-top-shortcuts" role="group" aria-label="YOU shortcuts" hidden={progressOpen || pictureOpen}>
       <button type="button" className="btn-secondary" onClick={() => openYouArea("Settings")}>Settings</button>
       <button type="button" className="btn-secondary" onClick={() => openYouArea("Backup & recovery")}>Backup</button>
+      {onOpenDailyChecks && <button type="button" className="btn-secondary" onClick={onOpenDailyChecks}>Daily checks</button>}
     </div>
     {onReturnToToday && !(progressOpen && returnLabel === "BACK TO FUEL") && <button type="button" className="btn-secondary" onClick={onReturnToToday}>{returnLabel}</button>}
     {/* DATA-HOME-001: DATA opens like YOUR LIFE and MORE; each shortcut uses the handler DATA already had. */}

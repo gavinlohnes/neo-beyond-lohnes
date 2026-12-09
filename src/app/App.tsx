@@ -537,6 +537,21 @@ function AppWorkspaces() {
     positions.current[tab] = { scrollY: window.scrollY, trigger: element?.closest(workspaceSelector(tab)) ? element : taskFocus.current[tab] ?? null };
   }
 
+  /** L16b: Daily checks' Eating Window row: FUEL, with the Eating window section open and focused. */
+  function openEatingWindow() {
+    if (!canNavigate()) return;
+    showTab("FUEL", false, false);
+    let tries = 0;
+    const reveal = () => {
+      const panel = [...document.querySelectorAll<HTMLDetailsElement>("#workspace-FUEL details.eating-setup")].find((e) => e.getClientRects().length);
+      if (!panel) { if (tries++ < 120) requestAnimationFrame(reveal); return; }
+      panel.open = true;
+      panel.scrollIntoView({ block: "start" });
+      panel.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
+    };
+    requestAnimationFrame(reveal);
+  }
+
   function showTab(destination: Tab, restore = true, focus = true) {
     rememberPosition();
     setVisited((current) => new Set([...current, destination]));
@@ -870,17 +885,18 @@ function AppWorkspaces() {
             onOpenMealPanel={(page) => { if (canNavigate()) { setRecordMealRequest({ page, key: ++correctionKey.current }); openRecordSheet("meal"); } }}
             onAddMealToDay={(id) => openRecordSheet("meal", id)}
             onOpenNutritionTargets={() => openMore("MENU", null, false, "NUTRITION_TARGETS")}
+            onOpenDailyChecks={() => openMore("DAILY_CHECKS", null, false)}
             onOpenRecord={(target) => openRecordSheet(target)} onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
         </div>}
         {(visited.has("BODY") || visited.has("COMMAND")) && <div id="workspace-BODY" className={youLanding ? "tab-enter" : undefined} hidden={!youLanding}>
-          <RootErrorBoundary active={youLanding}><BodyScreen overviewOnly onOpenShotLog={() => openMore("SHOT_LOG", null, false)}
+          <RootErrorBoundary active={youLanding}><BodyScreen overviewOnly onOpenShotLog={() => openMore("SHOT_LOG", null, false)} onOpenDailyChecks={() => openMore("DAILY_CHECKS", null, false)}
             onOpenWeekly={() => openMore("WEEKLY", null, false)} onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={youLanding} refreshKey={stealthWrites}
             evidenceRequest={healthEvidence} onHealthHistory={openHealthHistory} onLogWeight={() => openRecordSheet("weight")} onOpenRecord={(target) => openRecordSheet(target)} onOpenLife={() => openMore("LIFE")}
             onReturnToToday={mealOrigin ? returnFromBody : undefined} returnLabel={mealOrigin ? `BACK TO ${TAB_LABEL[mealOrigin.tab]}` : "BACK TO TODAY"}
             onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
         </div>}
         {(visited.has("COMMAND") || visited.has("BODY")) && <div id="workspace-COMMAND" className={tab === "COMMAND" ? "tab-enter" : undefined} hidden={!you}>
-          <RootErrorBoundary active={you}><Suspense fallback={<TabLoading />}><MoreScreen inYou onOpenShiftBrief={() => { openCave("brief"); }} coachDeltaRequest={coachDeltaRequest} lifeTabRequest={lifeTabRequest} onViewChange={(view) => {
+          <RootErrorBoundary active={you}><Suspense fallback={<TabLoading />}><MoreScreen inYou onOpenEatingWindow={openEatingWindow} onOpenShiftBrief={() => { openCave("brief"); }} coachDeltaRequest={coachDeltaRequest} lifeTabRequest={lifeTabRequest} onViewChange={(view) => {
             setMoreView(view);
             if (tab === "BODY" && view !== "MENU") {
               setVisited((current) => new Set([...current, "COMMAND"]));
@@ -915,6 +931,7 @@ function AppWorkspaces() {
         onSaved={() => { setTodayRefreshKey((key) => key + 1); setStealthWrites((key) => key + 1); }}
         onHistory={(metric) => leaveRecordSheet(() => { openBodyEvidence(metric); setMealOrigin((origin) => origin ? { ...origin, trigger: recordOrigin.current } : null); })}
         onWorkout={() => leaveRecordSheet(() => openTrain("WORKOUT"))}
+        onChecks={() => leaveRecordSheet(() => openMore("DAILY_CHECKS", null, false))}
         onNotes={() => leaveRecordSheet(() => { setCaptureRequest((key) => key + 1); openMore("DAILY_CONTROLS"); })} />
       <AppUpdateBanner />
 
