@@ -52,6 +52,7 @@ muscle-keeper is now the strength guardrail in L6a (Gavin, 2026-11-30: "Do both"
 
 D1b merged in #813. Claude Code is the sole builder until L8 merges (Gavin, Dec 8: Codex ran out of usage and stays off L8). Build L8 ([#817](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/817)) before L12 and merge L8 by Dec 28.
 L12 will add the rough-week display and full-week comparison adjustment to the L8 review.
+L8 merged (Dec 9). L12 is in review on branch `claude/grayson-rough-week-001` (Claude Code; Gavin merges). It adds the rough-week line to the block review and keeps rough weeks out of the full-week comparison.
 
 ## Training block additions (Gavin, 2026-12-02: "All four")
 

@@ -1,0 +1,6 @@
+/* GRAYSON-COMEBACK-001 Part B (L12): the ROUGH WEEK sheet and its line. Calm: no red, no alert colour. */
+.rough-week__dates { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 8px; }
+.rough-week__dates .routine-field { flex: 1 1 140px; min-width: 0; }
+.rough-week__dates .input { width: 100%; box-sizing: border-box; }
+.rough-week-line { margin: 4px 0 8px; }
+.rough-week-line .routine-list__acts { margin-top: 4px; }
