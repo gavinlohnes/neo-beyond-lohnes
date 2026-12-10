@@ -85,3 +85,9 @@
 .train-swap__scope .meta { margin: 0; }
 .train-swap__choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .train-swap__choices .chip { min-height: 44px; }
+
+/* GRAYSON-DAILY-CHECKS-001 (L16i): the block review's "What moved together this block" fold. */
+.block-review__moved { border-top: 1px solid var(--p-line, #2a2a2a); padding-top: 8px; }
+.block-review__moved summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 16px; }
+.block-review__moved ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.block-review__moved .meta { font-size: 16px; }

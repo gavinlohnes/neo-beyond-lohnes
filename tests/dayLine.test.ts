@@ -306,6 +306,10 @@ describe("L16h · what the calendar sync manages (pure)", () => {
     expect(dayLineManaged("dayline-done-202611080900-run", now)).toBe(true); // Nov 7 16:30 is the oldest day carried
     expect(dayLineManaged("dayline-done-202611071600-lift", now)).toBe(false);
   });
+  it("an id it can't read is never managed, so a sync never removes it (L16h review N3)", () => {
+    for (const id of ["dayline-done-garbage", "dayline-done-202611150900", "dayline-done-202613150900-run", "dayline-window-202611321300",
+      "dayline-window-2026111513", "dayline-plan-20261340", "dayline-something-else", "dayline-"]) expect(dayLineManaged(id, now), id).toBe(false);
+  });
   it("today's window is TODAY's: moved, gone when skipped or paused; earlier days only while still open", () => {
     const todayStart = at(14, 16, 30);
     const days = [

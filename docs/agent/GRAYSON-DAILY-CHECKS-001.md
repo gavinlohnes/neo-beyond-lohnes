@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** L16h [#831](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/831) on `claude/grayson-daily-checks-h` (2026-12-10; L16g merged as #830). Earlier: L16g [#830](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/830) on `claude/grayson-daily-checks-g`; L16f [#827](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/827) on `claude/grayson-daily-checks-f`; L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e`; L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16i on `claude/grayson-daily-checks-i` (2026-12-10; L16h merged as #831). Earlier: L16h [#831](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/831) on `claude/grayson-daily-checks-h`; L16g [#830](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/830) on `claude/grayson-daily-checks-g`; L16f [#827](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/827) on `claude/grayson-daily-checks-f`; L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e`; L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 
@@ -440,6 +440,37 @@ L8's suggestions.
 **Done when:** lines appear only with enough data, read as patterns with counts, and show in the block review fold.
 **Tests:** thresholds (7 vs 8 days); like-day pairing; no line with unreadable data; the shot line's 4-shot floor and
 no-claim copy; L8 fold renders and is empty-safe.
+
+**L16i build notes (2026-12-10).** The sprint's last slice (Gavin, "start L16g. Let's start a sprint"). No Dexie version,
+no Engine change, no new event, nothing stored; read only.
+- **One source.** `application/movedTogether.ts`: `movedTogetherLines` (pure) pairs each check (DONE days against NOT
+  DONE days; no answer sits on neither side) with one number that lived day: sleep, protein, resting heart rate, weight,
+  or whether he logged a TRAIN session (left out for the check his lifts already answer). Work days are compared with
+  work days and days off with days off (days with no schedule with each other); never across. A line needs 8 days on
+  each side and the Welch 95% interval Try experiments and What moves use (`meanDiffInterval`, `diffVerdict`) to point
+  one way past a band (15 min, 10 g, 2 bpm, 1 lb, 15 points): at most three, the most certain first, one per check and
+  number. The days come from the same projections What moves reads (`projectReviewRows`, `restingByPeriod`, counted
+  weigh-ins); today, still under way, is left out.
+- **Words.** "On 12 work days with Vigorous exercise, your sleep that day ran 25 minutes longer than on 30 work days
+  without (could be chance)." Under a note: "A pattern, not proof: these lined up on your days, which doesn't say one
+  caused the other." No score, streak or praise.
+- **After a shot.** `shotProteinLine`: on the 12w view and in the block review fold only, with the shot log on and 4 or
+  more shots in the range, and 8 days with protein on each side: "On 14 days 1 to 3 after a shot, you logged 92 g of
+  protein on average, against 128 g on 60 other days. From the shot log and your food logs (could be chance)." No
+  reason, no medical or meal-timing claim. Delta doesn't read it.
+- **Where.** Daily checks' 4w and 12w views, under the counts, only when a line has the days behind it
+  (`MovedTogetherList`). L8's block review: a collapsed fold, "What moved together this block", from the block's first
+  day through the review's last (`MovedTogetherFold`); with too few days it says so. L8's lines and suggestions are
+  unchanged.
+- **L16h review follow-ups.** "Log the night" forgets its count while TODAY is out of view, so coming back from Daily
+  checks never shows the old number. The calendar sync never removes a day line event whose id it can't read.
+- **Tests.** `tests/movedTogether.test.ts` (7 vs 8 days each side, like with like, unknown and unreadable numbers,
+  about-the-same gives nothing, at most three, words per number, the quit row, the TRAIN pair, the shot line's 4-shot and
+  8-day floors and no-claim copy); `tests/integration/movedTogether.test.ts` (from his records; today left out; the
+  shot line only where asked and with the shot log on); `tests/browser/MovedTogether001.test.tsx` (320/360/412 px with
+  axe: 4w shows it under the counts, 1d and 7d don't; the fold); `tests/browser/BlockCycle.test.tsx` (the fold is
+  collapsed and empty-safe in the real review). Screenshots: `screenshots/GRAYSON-DAILY-CHECKS-001/l16i-moved-together-360.png`,
+  `l16i-block-fold-360.png`.
 
 ## Reuse / own / build from scratch
 - **REUSE:** habits and their answers and history (`habitCommands.ts`, `habitQueries.ts`, `HabitsPanel.tsx`), the quit

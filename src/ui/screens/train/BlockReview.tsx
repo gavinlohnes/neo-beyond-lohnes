@@ -8,6 +8,7 @@ import type { BlockReviewAnswers } from "../../../domain/workout/trainingBlock";
 import type { BlockSuggestion } from "../../../engine/blockReview";
 import { TRAINING_FOCUS_OPTIONS } from "../../../domain/workout/graysonPlanDraft";
 import { describeError } from "../../errorMessage";
+import { MovedTogetherFold } from "../more/MovedTogether";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -183,6 +184,8 @@ export function BlockReviewScreen({ onClose, onNext, blockStartDate, busy: outer
     })}>SKIP QUESTIONS</button>}
     {!waiting && <>
       <ReviewLines lines={review.lines} closing={review.closing} />
+      {/* GRAYSON-DAILY-CHECKS-001 (L16i): collapsed; no change to the suggestions below. */}
+      <MovedTogetherFold from={review.block.startDate} through={review.through} />
       {(rows.length > 0 || decisions.length > 0) && <h4 className="section-label">What I'd change</h4>}
       {rows.length > 0 && <ol className="block-review__suggestions" aria-label="Suggested changes">{rows.map((s) => {
         const kept = decisions.some((decision) => decision.suggestionId === s.id && decision.decision === "KEPT");
