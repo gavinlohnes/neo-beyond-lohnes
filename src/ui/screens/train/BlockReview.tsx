@@ -8,6 +8,8 @@ import type { BlockReviewAnswers } from "../../../domain/workout/trainingBlock";
 import type { BlockSuggestion } from "../../../engine/blockReview";
 import { TRAINING_FOCUS_OPTIONS } from "../../../domain/workout/graysonPlanDraft";
 import { describeError } from "../../errorMessage";
+import { getPatternsBetween } from "../../../application/checkPatterns";
+import { PatternLines } from "../../components/PatternLines";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -127,6 +129,18 @@ function NextBlock({ block, busy, onNext }: { block: BlockReviewView["block"]; b
   </fieldset>;
 }
 
+/**
+ * L16i: a collapsed fold with Daily checks' "moved together" lines over the block's days. Read only when he opens
+ * it; it changes nothing in the review's lines or suggestions.
+ */
+function MovedTogether({ from, through }: { from: string; through: string }) {
+  const [open, setOpen] = useState(false);
+  return <details className="block-review__patterns" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <summary>What moved together this block</summary>
+    {open && <PatternLines heading={false} load={() => getPatternsBetween(from, through, { withShot: true })} reload={`${from}:${through}`} />}
+  </details>;
+}
+
 export function BlockReviewScreen({ onClose, onNext, blockStartDate, busy: outerBusy, error: outerError }: {
   onClose: () => void;
   onNext?: (review: BlockReviewView, options: NextBlockOptions) => void;
@@ -183,6 +197,7 @@ export function BlockReviewScreen({ onClose, onNext, blockStartDate, busy: outer
     })}>SKIP QUESTIONS</button>}
     {!waiting && <>
       <ReviewLines lines={review.lines} closing={review.closing} />
+      <MovedTogether from={review.block.startDate} through={review.through} />
       {(rows.length > 0 || decisions.length > 0) && <h4 className="section-label">What I'd change</h4>}
       {rows.length > 0 && <ol className="block-review__suggestions" aria-label="Suggested changes">{rows.map((s) => {
         const kept = decisions.some((decision) => decision.suggestionId === s.id && decision.decision === "KEPT");

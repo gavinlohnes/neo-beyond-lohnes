@@ -643,6 +643,11 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   `dailyChecks.getNightChecks(dayId, startedAt)`; TODAY's `LOG_NIGHT` quiet line (`LogNightLine`) uses it after shift
   down. Daily checks opens on a given day with `focusDay` (App's `dailyChecksFocus`). Which day line calendar events a
   sync still manages is `dayLine.dayLineManaged`; today's calendar window is `dayLine.calendarWindows`.
+- L16i (GRAYSON-DAILY-CHECKS-001): "moved together" lines for his daily checks are `application/checkPatterns`
+  (pure `patternLines`, `shotProteinLine`, `liftsByDate`; reads `getCheckPatterns(4 | 12)` and
+  `getPatternsBetween(from, to)`), shown by `ui/components/PatternLines` on Daily checks' 4w/12w and in the block
+  review's fold. Same Welch interval as Try and What moves (`tryExperiment.meanDiffInterval`); work days against work
+  days, 8 answered days a side.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

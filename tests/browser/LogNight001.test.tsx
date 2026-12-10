@@ -10,6 +10,7 @@ import { TodayQuietSettings } from "../../src/ui/screens/more/TodayQuietSettings
 import { completeShiftDown, markWorkEnded, startDay, startShiftDown, updateSchedulePattern } from "../../src/application/commands";
 import { answerCheck, getDailyChecks, setUpDailyChecks } from "../../src/application/dailyChecks";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
+import { LogNightLine } from "../../src/ui/screens/today/LogNightLine";
 
 /**
  * GRAYSON-DAILY-CHECKS-001 L16h · "Log the night: N checks." After COMPLETE SHIFT DOWN on Sun Nov 15 2026 06:40 (the
@@ -101,6 +102,21 @@ describe("L16h · Log the night on TODAY", () => {
     await today();
     await new Promise((r) => setTimeout(r, 300));
     expect(q("[data-log-night]")).toBeNull();
+  });
+
+  it("L16i (review N1): out of view the count is dropped, so coming back never shows the old number", async () => {
+    await fixture();
+    const started = at(14, 16, 30).toISOString();
+    const line = (active: boolean) => <LogNightLine dayId={nightId} dayStartedAt={started} now={at(15, 6, 45)} active={active} onOpen={() => {}} />;
+    const screen = await render(line(true));
+    const before = await unansweredOnNight();
+    await expect.poll(() => q("[data-log-night]")?.textContent).toBe(`Log the night: ${before} checks.`);
+    await screen.rerender(line(false));
+    expect(q("[data-log-night]")).toBeNull();
+    await answerCheck((await habitRows())[0]!.habitId, "DONE", nightId);
+    await screen.rerender(line(true));
+    expect(q("[data-log-night]")?.textContent ?? "").not.toContain(`${before} checks`);
+    await expect.poll(() => q("[data-log-night]")?.textContent).toBe(`Log the night: ${before - 1} ${before - 1 === 1 ? "check" : "checks"}.`);
   });
 
   it("its switch sits with the other quiet lines, after First at home; off, it never shows", async () => {

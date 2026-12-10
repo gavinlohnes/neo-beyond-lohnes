@@ -225,7 +225,10 @@ export function dayLineManaged(beyondId: string, now: Date): boolean {
     if (!digits) return null;
     const [y, mo, d, h, mi] = [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8), digits.slice(8, 10) || "0", digits.slice(10, 12) || "0"].map(Number);
     const out = new Date(y!, mo! - 1, d!, h!, mi!);
-    return Number.isFinite(out.getTime()) ? out : null;
+    // L16i (L16h review N3): out-of-range digits (month 13, Feb 30, 25:00) don't roll over into another day: they don't
+    // parse, and an unparsed BEYOND day-line id is managed, so the sync removes it once it isn't wanted.
+    const exact = out.getFullYear() === y && out.getMonth() === mo! - 1 && out.getDate() === d && out.getHours() === h && out.getMinutes() === mi;
+    return Number.isFinite(out.getTime()) && exact ? out : null;
   };
   const win = /^dayline-window-(\d{12})$/.exec(beyondId);
   if (win) { const t = at(win[1]); return !t || t.getTime() >= todayStart.getTime(); }

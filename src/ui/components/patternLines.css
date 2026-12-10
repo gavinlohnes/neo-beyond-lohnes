@@ -1,0 +1,6 @@
+/* GRAYSON-DAILY-CHECKS-001 L16i: the "moved together" lines on Daily checks (4w, 12w) and in the block review fold. */
+.pattern-lines { display: grid; gap: 8px; min-width: 0; }
+.pattern-lines__list { display: grid; gap: 8px; margin: 0; padding-left: 18px; }
+.pattern-lines__list li { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.block-review__patterns { display: grid; gap: 8px; min-width: 0; }
+.block-review__patterns summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 16px; }

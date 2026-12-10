@@ -15,6 +15,8 @@ import {
 import type { HabitAnswer } from "../../../domain/habits";
 import { EMPTY_FORM, HabitFields, inputOf, type Form } from "../../components/HabitsPanel";
 import { describeError } from "../../errorMessage";
+import { getCheckPatterns } from "../../../application/checkPatterns";
+import { PatternLines } from "../../components/PatternLines";
 import "./dailyChecks.css";
 
 /**
@@ -354,6 +356,8 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
           <th scope="row">{dayLabel(w.from)}</th><td>{w.yes}</td><td>{w.no}</td><td>{w.unknown}</td></tr>)}</tbody>
       </table>
     </li>)}</ul>}
+    {/* L16i: patterns, not streaks. Read again with each new view or answer. */}
+    {(view === "4w" || view === "12w") && <PatternLines load={() => getCheckPatterns(view === "4w" ? 4 : 12)} reload={`${view}:${data.rows.map((r) => r.kind === "EATING" ? "" : r.days.map((d) => d.answer[0]).join("")).join("|")}`} />}
 
     {status && <p role="status" className="dc-status"><span>{status.text}</span>{status.undo && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void undoLast()}>UNDO</button>}</p>}
     {error && <p role="alert">{error}</p>}

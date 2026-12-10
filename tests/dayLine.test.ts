@@ -306,6 +306,16 @@ describe("L16h · what the calendar sync manages (pure)", () => {
     expect(dayLineManaged("dayline-done-202611080900-run", now)).toBe(true); // Nov 7 16:30 is the oldest day carried
     expect(dayLineManaged("dayline-done-202611071600-lift", now)).toBe(false);
   });
+  it("L16i (L16h review N3): a malformed day line id never rolls into another day; it is managed, so it goes once unwanted", () => {
+    const now = at(15, 10);
+    // Month 13 and Feb 30 would roll over into a real (old, kept) day; they don't parse instead.
+    expect(dayLineManaged("dayline-done-202613010900-run", now)).toBe(true);
+    expect(dayLineManaged("dayline-done-202602300900-run", now)).toBe(true);
+    expect(dayLineManaged("dayline-window-202611142560", now)).toBe(true);
+    expect(dayLineManaged("dayline-done-run", now)).toBe(true);
+    // A well-formed old one is still his record and stays.
+    expect(dayLineManaged("dayline-done-202601010900-run", now)).toBe(false);
+  });
   it("today's window is TODAY's: moved, gone when skipped or paused; earlier days only while still open", () => {
     const todayStart = at(14, 16, 30);
     const days = [

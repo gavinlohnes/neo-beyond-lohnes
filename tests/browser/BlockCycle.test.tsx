@@ -89,6 +89,9 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     await screen.getByRole("button", { name: "SKIP QUESTIONS" }).click();
     await expect.element(screen.getByText("Sessions: 4 done.")).toBeVisible();
     await expect.element(screen.getByText(/^Main lifts \(estimated\): Machine Chest Press/)).toBeVisible();
+    // L16i: the fold is collapsed, and with no daily checks answered it says so instead of showing nothing.
+    await screen.getByText("What moved together this block").click();
+    await expect.element(screen.getByText(/^Nothing has moved together clearly yet\./)).toBeVisible();
     await axeClean("review", review());
     await noOverflow("review", review(), "review");
     await screen.getByRole("button", { name: "Edit: Add one set to Machine Chest Press." }).click();

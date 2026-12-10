@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** L16h [#831](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/831) on `claude/grayson-daily-checks-h` (2026-12-10; L16g merged as #830). Earlier: L16g [#830](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/830) on `claude/grayson-daily-checks-g`; L16f [#827](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/827) on `claude/grayson-daily-checks-f`; L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e`; L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16i on `claude/project-thread-g3el67` (2026-12-10; L16h merged as #831; PR number to follow). Earlier: L16h [#831](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/831) on `claude/grayson-daily-checks-h`; L16g [#830](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/830) on `claude/grayson-daily-checks-g`; L16f [#827](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/827) on `claude/grayson-daily-checks-f`; L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e`; L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 
@@ -440,6 +440,40 @@ L8's suggestions.
 **Done when:** lines appear only with enough data, read as patterns with counts, and show in the block review fold.
 **Tests:** thresholds (7 vs 8 days); like-day pairing; no line with unreadable data; the shot line's 4-shot floor and
 no-claim copy; L8 fold renders and is empty-safe.
+
+**L16i build notes (2026-12-10).** Gavin merged L16h (#831): "Merged and approved". No Dexie version, no Engine change,
+no new event, nothing saved: every line is read when shown.
+- **The lines.** `application/checkPatterns.ts`. Each check on his list (habits and the quit row; the Eating Window
+  isn't a tap) against five measures of the same lived day: sleep (the day's one main sleep), protein, resting heart
+  rate, weight by the next day (next day's weigh-in mean minus this day's) and lifts (each lift's best estimated max in
+  a workout against that lift's median in the span, as %; a lift done once has no usual). A side is his saved answers
+  only: ✓ against ×; Not recorded, a paused day and a check pre-lit from records but not saved are on neither side.
+  Work days are compared with work days and days off with days off; a day whose kind isn't known is left out. A line
+  needs 8 days a side with the measure recorded and, by the Welch 95% interval Try and What moves use, a clear
+  direction beyond the measure's "about the same" band (15 min, 10 g, 2 bpm, 0.3 lb, 2%). At most three, the narrowest
+  interval for its band first. Words: "On 12 work days with Vigorous exercise, your sleep that day ran 25 minutes
+  longer than on 30 work days without (could be chance)."; the quit row reads "when you had a drink" against "with no
+  alcohol". Under the lines: "A pattern, not proof: these moved together on your days, which doesn't say one caused
+  the other." With none: "Nothing has moved together clearly yet. A pattern needs 8 answered days on each side, work
+  days with work days and days off with days off."
+- **Where.** Daily checks' 4w (the last 28 finished lived days) and 12w (84), under the counts, read again with each
+  answer. The block review gains a collapsed fold, **What moved together this block**, over the block's days to its
+  review date, read when he opens it; L8's lines and suggestions are unchanged. Answers come from Daily checks' 84-day
+  read, so an older block's fold finds fewer answered days and says so.
+- **After a shot.** On 12w and in the fold, only while the shot log is on and holds 4 or more shots in the span:
+  protein on days 1 to 3 after a shot's lived day against the other days (shot days on neither side), 8 days a side.
+  It shows a clear difference or "about the same", never "can't tell", with no reason, dose, medical or meal-timing
+  words. Delta doesn't read it.
+- **L16h review follow-ups.** N1: "Log the night" drops its count while TODAY is out of view, so coming back from Daily
+  checks never shows the old number. N3: a day line calendar id with out-of-range digits (month 13, Feb 30) no longer
+  rolls over into another day; it doesn't parse, so it is managed and goes once unwanted. N2 (a lighter count) and N4
+  (a window closed early) stay possible follow-ups.
+- **Tests.** `tests/checkPatterns.test.ts` (7 against 8 days, work against days off, unreadable and unanswered days,
+  at most three, the quit wording, saved answers only, the shot line's 4-shot floor, shot days on neither side and its
+  words, lifts against the usual, and a read from his records); `tests/browser/CheckPatterns001.test.tsx` (4w and 12w
+  at 320/360/412 px with axe, no streak words, the note with too few days); `tests/browser/BlockCycle.test.tsx` (the
+  fold opens and is empty-safe); `tests/browser/LogNight001.test.tsx` (N1); `tests/dayLine.test.ts` (N3). Screenshot:
+  `screenshots/GRAYSON-DAILY-CHECKS-001/l16i-patterns-360.png`.
 
 ## Reuse / own / build from scratch
 - **REUSE:** habits and their answers and history (`habitCommands.ts`, `habitQueries.ts`, `HabitsPanel.tsx`), the quit
