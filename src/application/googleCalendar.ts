@@ -1,4 +1,5 @@
 import { getCalendarExport } from "./calendarExportQueries";
+import { getDayLineCalendarEvents, type DayLineEvent } from "./dayLine";
 
 const STORE = "beyond.googleCalendar";
 const CACHE = "beyond.googleCalendar.events";
@@ -25,12 +26,17 @@ export interface GoogleCalendarConnection {
   includePlans: boolean;
   syncOnOpen: boolean;
   lastSyncAt: string | null;
+  /**
+   * L16g: also add eating windows and workouts (titles only). Off by default; turned on only from the preview's
+   * ADD THESE, so nothing is written before he has seen what the next sync adds.
+   */
+  dayLine?: boolean;
 }
 
 export interface GoogleCalendarChoice { id: string; summary: string; primary?: boolean; accessRole?: string }
 export interface GoogleCalendarEvent { id: string; title: string; start: string; end: string; allDay: boolean; calendar: "primary" }
 
-const empty = (): GoogleCalendarConnection => ({ accessToken: "", expiresAt: 0, calendarId: null, calendarName: null, includePlans: false, syncOnOpen: false, lastSyncAt: null });
+const empty = (): GoogleCalendarConnection => ({ accessToken: "", expiresAt: 0, calendarId: null, calendarName: null, includePlans: false, syncOnOpen: false, lastSyncAt: null, dayLine: false });
 
 export function readGoogleCalendarConnection(): GoogleCalendarConnection {
   try {
@@ -105,20 +111,65 @@ export function calendarExportToGoogleEvents(ics: string): Outbound[] {
   return result;
 }
 
-async function syncOutbound(connection: GoogleCalendarConnection, now: Date): Promise<number> {
+/** L16g: the day line's events in BEYOND's calendar carry ids starting with this, so they can be told apart and removed. */
+export const DAY_LINE_PREFIX = "dayline-";
+const isDayLine = (beyondId: string | undefined) => !!beyondId?.startsWith(DAY_LINE_PREFIX);
+
+type PriorEvent = { id: string; extendedProperties?: { private?: { beyondId?: string } } };
+
+function ownCalendar(connection: GoogleCalendarConnection): string {
   if (!connection.calendarId) throw new Error("Choose or create a BEYOND calendar first.");
   if (connection.calendarId === readFamilyCalendarId() || connection.calendarName === FAMILY_CALENDAR_NAME) throw new Error("That's the family calendar. Choose another calendar for BEYOND's own sync.");
+  return encodeURIComponent(connection.calendarId);
+}
+
+async function priorEvents(calendar: string, connection: GoogleCalendarConnection): Promise<PriorEvent[]> {
+  return (await google<{ items?: PriorEvent[] }>(`/calendars/${calendar}/events?privateExtendedProperty=beyondOwner%3DBEYOND&maxResults=2500`, connection)).items ?? [];
+}
+
+async function removeEvent(calendar: string, eventId: string, connection: GoogleCalendarConnection): Promise<void> {
+  try { await google(`/calendars/${calendar}/events/${encodeURIComponent(eventId)}`, connection, { method: "DELETE" }); }
+  catch (reason) { if (!(reason instanceof Error && /\((404|410)\)/.test(reason.message))) throw reason; }
+}
+
+async function syncOutbound(connection: GoogleCalendarConnection, now: Date): Promise<number> {
+  const calendar = ownCalendar(connection);
   const projection = await getCalendarExport({ weeks: 8, includePlans: connection.includePlans }, now);
-  const events = calendarExportToGoogleEvents(projection.contents);
-  const calendar = encodeURIComponent(connection.calendarId);
-  const prior = await google<{ items?: Array<{ id: string; extendedProperties?: { private?: { beyondId?: string } } }> }>(`/calendars/${calendar}/events?privateExtendedProperty=beyondOwner%3DBEYOND&maxResults=2500`, connection);
-  const byBeyondId = new Map((prior.items ?? []).map((event) => [event.extendedProperties?.private?.beyondId, event.id]));
+  const dayLine: DayLineEvent[] = connection.dayLine ? await getDayLineCalendarEvents(now) : [];
+  const events = [...calendarExportToGoogleEvents(projection.contents), ...dayLine];
+  const prior = await priorEvents(calendar, connection);
+  const byBeyondId = new Map(prior.map((event) => [event.extendedProperties?.private?.beyondId, event.id]));
   for (const event of events) {
     const body = JSON.stringify({ summary: event.summary, start: event.start, end: event.end, extendedProperties: { private: { beyondOwner: "BEYOND", beyondId: event.id } } });
     const found = byBeyondId.get(event.id);
     await google(`/calendars/${calendar}/events${found ? `/${encodeURIComponent(found)}` : ""}`, connection, { method: found ? "PUT" : "POST", body });
   }
+  // L16g: with the choice off, every day line event BEYOND wrote goes. With it on, a planned window or workout that is
+  // no longer planned goes; a finished workout stays on his calendar after it leaves the last week.
+  const wanted = new Set(dayLine.map((event) => event.id));
+  for (const event of prior) {
+    const beyondId = event.extendedProperties?.private?.beyondId;
+    if (!isDayLine(beyondId) || wanted.has(beyondId!)) continue;
+    if (connection.dayLine && beyondId!.startsWith(`${DAY_LINE_PREFIX}done-`)) continue;
+    await removeEvent(calendar, event.id, connection);
+  }
   return events.length;
+}
+
+/** L16g: what the next sync would add for the day line, for the preview before the first write. Writes nothing. */
+export async function previewDayLineEvents(now = new Date()): Promise<DayLineEvent[]> {
+  return getDayLineCalendarEvents(now);
+}
+
+/**
+ * L16g: turning the choice off removes the day line's events from BEYOND's own calendar only (never his primary or
+ * the family calendar), and nothing else BEYOND wrote. Returns how many went.
+ */
+export async function removeDayLineEvents(connection = readGoogleCalendarConnection()): Promise<number> {
+  const calendar = ownCalendar(connection);
+  const prior = (await priorEvents(calendar, connection)).filter((event) => isDayLine(event.extendedProperties?.private?.beyondId));
+  for (const event of prior) await removeEvent(calendar, event.id, connection);
+  return prior.length;
 }
 
 async function readPrimary(connection: GoogleCalendarConnection, now: Date): Promise<GoogleCalendarEvent[]> {

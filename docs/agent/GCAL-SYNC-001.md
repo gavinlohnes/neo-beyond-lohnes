@@ -14,3 +14,9 @@
 ## Build configuration
 
 Set optional `VITE_GOOGLE_CALENDAR_CLIENT_ID` to a Google OAuth 2.0 **Web application** client ID. In Google Cloud Console, enable Google Calendar API, configure the OAuth consent screen for Gavin's Google account, and add the deployed BEYOND origin (and the local development origin when testing) under **Authorized JavaScript origins**. No client secret belongs in this static PWA. If the variable is absent, BEYOND explains that the build is not configured and does not attempt sign-in.
+
+**Amendment, GRAYSON-DAILY-CHECKS-001 L16g (Gavin's picks, 2026-12-08, 19:06 CT: "Go with your picks").** The outbound
+line widens by two neutral titles, only when he turns on "Also add eating windows and workouts" after a preview:
+"Eating window" (planned windows) and the workout's plain name ("Workout B", "Run"). Still no protein, weight, notes,
+shot, dose or other health detail; shot days are never sent. Turning it off removes only those events from BEYOND's own
+calendar. The exclusions above otherwise stand.

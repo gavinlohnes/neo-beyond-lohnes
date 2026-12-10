@@ -909,7 +909,7 @@ function AppWorkspaces() {
             onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
         </div>}
         {(visited.has("COMMAND") || visited.has("BODY")) && <div id="workspace-COMMAND" className={tab === "COMMAND" ? "tab-enter" : undefined} hidden={!you}>
-          <RootErrorBoundary active={you}><Suspense fallback={<TabLoading />}><MoreScreen inYou onOpenEatingWindow={openEatingWindow} onOpenShiftBrief={() => { openCave("brief"); }} coachDeltaRequest={coachDeltaRequest} lifeTabRequest={lifeTabRequest} onViewChange={(view) => {
+          <RootErrorBoundary active={you}><Suspense fallback={<TabLoading />}><MoreScreen inYou onOpenEatingWindow={openEatingWindow} onOpenShiftBrief={() => { openCave("brief"); }} onOpenRoute={() => { openCave("route"); }} coachDeltaRequest={coachDeltaRequest} lifeTabRequest={lifeTabRequest} onViewChange={(view) => {
             setMoreView(view);
             if (tab === "BODY" && view !== "MENU") {
               setVisited((current) => new Set([...current, "COMMAND"]));

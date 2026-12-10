@@ -52,7 +52,11 @@ const markOf = (row: CheckRow, d: CheckDay): DayMark => dayMark(d.answer, d.appl
 const markLabel = (row: CheckRow, m: DayMark, d?: CheckDay) => d?.paused && m === "NOT_TODAY" ? "Paused" : row.kind === "QUIT" && m === "NO" ? "No alcohol" : row.kind === "QUIT" && m === "YES" ? "Had a drink" : DAY_MARK_LABEL[m];
 const timeOf = (iso: string | undefined) => iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
 
-export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: { active: boolean; onOpenEatingWindow?: (() => void) | undefined; onOpenHabits?: (() => void) | undefined }) {
+export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, onOpenDayLine }: {
+  active: boolean; onOpenEatingWindow?: (() => void) | undefined; onOpenHabits?: (() => void) | undefined;
+  /** L16g: today's 1d view links to ROUTE's day line (YOU › Cave › ROUTE). */
+  onOpenDayLine?: (() => void) | undefined;
+}) {
   const [data, setData] = useState<DailyChecksView | null>(null);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<View>("1d");
@@ -292,6 +296,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits }: 
         <button type="button" className="btn-secondary" aria-label="Next day" disabled={isToday} onClick={() => setOffset(offset - 1)}>›</button>
       </div>
       {toAnswerLine(toAnswer) && <p className="dc-copy">{toAnswerLine(toAnswer)}</p>}
+      {isToday && onOpenDayLine && <button type="button" className="btn-secondary dc-day-line" onClick={onOpenDayLine}>SEE THE DAY LINE</button>}
       {/* L16d (idea 12): pause the checks (and the Eating Window, when it's on) without losing anything. */}
       {isToday && (data.pause ? <p className="dc-copy dc-pause" role="group" aria-label="Paused"><span>{pauseLine(data.pause, selected.date)}</span>
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => void run(async () => ({ kind: "PAUSE", undo: await resumeDailyChecks() }), "Resumed. Your checks are back as they were.")}>RESUME</button></p>

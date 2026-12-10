@@ -175,6 +175,19 @@ export async function getDayRatings(at: Date): Promise<{ day: string; ratings: R
 export async function shotDayAlertTimes(now: Date, horizonDays: number): Promise<number[]> {
   const plan = await getShotPlan();
   if (!plan.on || !plan.reminderOn) return [];
+  return shotDayTimes(plan, now, horizonDays);
+}
+
+/**
+ * L16g: the planned shot-day instants within the horizon while the shot log is on, reminder or not (ROUTE's "Shot day"
+ * point). The same days and times the SHOT_DAY alert uses.
+ */
+export async function plannedShotTimes(now: Date, horizonDays: number): Promise<number[]> {
+  const plan = await getShotPlan();
+  return plan.on ? shotDayTimes(plan, now, horizonDays) : [];
+}
+
+async function shotDayTimes(plan: ShotPlan, now: Date, horizonDays: number): Promise<number[]> {
   const shots = await getShots();
   const last = shots.at(-1) ?? null;
   let day = nextShotDay(plan, last?.takenAt ?? null, ymdOf(mostRecentBoundaryAtOrBefore(now)), last?.rootEventId ?? null);
