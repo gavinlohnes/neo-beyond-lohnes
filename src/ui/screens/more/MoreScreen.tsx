@@ -186,7 +186,7 @@ export function MoreScreen({
   navigationRequest = 0,
   coachDeltaRequest = 0,
   lifeTabRequest = null,
-  recordFocus = null, memoryFocusId = null, dailyNoteDayId = null, personFocus = null, workRecordFocus = null,
+  recordFocus = null, memoryFocusId = null, dailyNoteDayId = null, dailyChecksFocus = null, personFocus = null, workRecordFocus = null,
   initialView = "MENU",
   onOpenRecords,
   onOpenMeal,
@@ -234,6 +234,8 @@ export function MoreScreen({
   memoryFocusId?: string | null;
   /** CONNECT-002: the lived day a tapped [[link]] opened; null is the current day. */
   dailyNoteDayId?: string | null;
+  /** L16h: open Daily checks on this BEYOND day's lived day (a new key repeats the request). */
+  dailyChecksFocus?: { dayId: string; key: number } | null;
   /** PEOPLE-PAGE-001: the person a tapped [[name]] opened. */
   personFocus?: string | null;
   /** GRAYSON-WORK-RECORD-001: the item TODAY's WORK_DUE line opened. */
@@ -989,7 +991,7 @@ export function MoreScreen({
           {/* GRAYSON-DAILY-CHECKS-001 (L16b): YOU › Daily checks. */}
           <div hidden={view !== "DAILY_CHECKS"}>{visited.has("DAILY_CHECKS") && <>
             <OperatorHeader destination="body">Daily checks</OperatorHeader>
-            <DailyChecksScreen active={active && view === "DAILY_CHECKS"} onOpenEatingWindow={onOpenEatingWindow} onOpenDayLine={onOpenRoute}
+            <DailyChecksScreen active={active && view === "DAILY_CHECKS"} onOpenEatingWindow={onOpenEatingWindow} onOpenDayLine={onOpenRoute} focusDay={dailyChecksFocus}
               onOpenHabits={() => { setLocalLifeTab({ tab: "Habits", key: Date.now() }); setView("LIFE"); }} />
           </>}</div>
           {view === "WEEKLY" && <WeeklyCheckInScreen calendarRequest={weeklyCalendar} openInterviewKey={reflectFocus?.focus === "INTERVIEW" ? reflectFocus.key : undefined} onOpenDelta={() => openReflect("DELTA")} onOpenPatterns={() => openReflect("PATTERNS")}

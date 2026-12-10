@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildDayLine, dayLineCalendarEvents, getDayLineCalendarEvents, type DayLineInput } from "../src/application/dayLine";
+import { buildDayLine, calendarWindows, dayLineCalendarEvents, dayLineManaged, getDayLineCalendarEvents, livedDayAround, type DayLineInput } from "../src/application/dayLine";
 import { buildCaveRoute, getCaveRoute } from "../src/application/caveRoute";
-import { getEatingWindowView, markEatingWindow, saveEatingWindowSettings, skipEatingWindowToday } from "../src/application/eatingWindow";
+import { getEatingWindowView, markEatingWindow, saveEatingWindowSettings, skipEatingWindowToday, widenToday } from "../src/application/eatingWindow";
 import { readGoogleCalendarConnection, removeDayLineEvents, saveGoogleCalendarConnection, syncGoogleCalendar } from "../src/application/googleCalendar";
 import { ensureActiveDay, updateSchedulePattern } from "../src/application/commands";
 import { logShot, saveShotPlan } from "../src/application/shotLogCommands";
@@ -119,6 +119,9 @@ describe("L16g · Google Calendar events (pure): titles only", () => {
 
 const { id: _id, createdAt: _c, updatedAt: _u, ...ROTATION } = DEFAULT_SCHEDULE_PATTERN;
 const NOW = at(14, 16, 31);
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** The local wall time a calendar event carries for this instant. */
+const localWall = (isoString: string) => { const d = new Date(isoString); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:00`; };
 const WINDOW = { enabled: true, eatingHours: 10, opensAt: { WORK: "13:00", RECOVERY: "12:00", OFF: "14:00" }, safetyCheckedAt: at(14, 15).toISOString() };
 
 /** A small fake of Google Calendar's events API: one BEYOND calendar and the primary, kept in memory. */
@@ -215,21 +218,71 @@ describe("L16g · with BEYOND's records", () => {
     expect(google.calls.filter((c) => c.startsWith("DELETE")).every((c) => c.startsWith("DELETE beyond"))).toBe(true);
   });
 
-  it("with it off, the next sync removes day line events left behind; with it on, a window no longer planned goes", async () => {
+  it("with it off, the next sync removes day line events left behind; with it on, what it manages and no longer wants goes", async () => {
     await saveEatingWindowSettings(WINDOW, NOW);
     const google = fakeGoogle();
     vi.stubGlobal("fetch", google.fetch);
     saveGoogleCalendarConnection({ ...readGoogleCalendarConnection(), accessToken: "synthetic", expiresAt: Date.now() + 3_600_000, calendarId: "beyond", calendarName: "BEYOND", dayLine: true });
-    const stale = { id: "old1", summary: "Eating window", extendedProperties: { private: { beyondOwner: "BEYOND", beyondId: "dayline-window-202601010900" } } };
-    const kept = { id: "old2", summary: "Run", extendedProperties: { private: { beyondOwner: "BEYOND", beyondId: "dayline-done-202601010900-run" } } };
-    google.calendars.beyond!.set("old1", stale); google.calendars.beyond!.set("old2", kept);
+    const put = (id: string, beyondId: string, summary = "Eating window") => google.calendars.beyond!.set(id, { id, summary, extendedProperties: { private: { beyondOwner: "BEYOND", beyondId } } });
+    put("future", "dayline-window-202611201100"); // ahead, no longer planned at that time: goes
+    put("plan", "dayline-plan-20261118", "Workout B"); // ahead, not planned any more: goes
+    put("pastWindow", "dayline-window-202601010900"); // an earlier day: stays as the record of it
+    put("oldRun", "dayline-done-202601010900-run", "Run"); // finished long ago: stays
+    put("gone", "dayline-done-202611130900-run", "Run"); // L16h (N2): inside the last week, no longer recorded: goes
     await syncGoogleCalendar(NOW);
-    expect(google.calendars.beyond!.has("old1")).toBe(false);
-    expect(google.calendars.beyond!.has("old2")).toBe(true);
+    const ids = [...google.calendars.beyond!.keys()];
+    expect(ids).not.toContain("future");
+    expect(ids).not.toContain("plan");
+    expect(ids).not.toContain("gone");
+    expect(ids).toContain("pastWindow");
+    expect(ids).toContain("oldRun");
 
     saveGoogleCalendarConnection({ ...readGoogleCalendarConnection(), dayLine: false });
     await syncGoogleCalendar(NOW);
     expect([...google.calendars.beyond!.values()].some((e) => e.extendedProperties?.private?.beyondId?.startsWith("dayline-"))).toBe(false);
+  });
+
+  it("L16h (N3): today's window on the calendar is the one TODAY shows: a skip removes it, WIDEN moves it, and it stays after it closes", async () => {
+    await saveEatingWindowSettings(WINDOW, NOW);
+    await ensureActiveDay();
+    const view = (await getEatingWindowView(NOW))!;
+    const windowIds = async (now: Date) => (await getDayLineCalendarEvents(now)).filter((e) => e.id.startsWith("dayline-window-"));
+    const planned = await windowIds(NOW);
+    const todays = planned.find((e) => e.start.dateTime === localWall(view.plan.opensAtIso));
+    expect(todays).toBeDefined();
+    expect(todays!.end.dateTime).toBe(localWall(view.plan.closesAtIso));
+
+    // WIDEN by an hour: today's event follows TODAY's window.
+    vi.setSystemTime(at(14, 18));
+    await widenToday(1, at(14, 18));
+    const widened = (await getEatingWindowView(at(14, 18)))!;
+    const afterWiden = (await windowIds(at(14, 18))).find((e) => e.start.dateTime === localWall(widened.plan.opensAtIso));
+    expect(afterWiden).toBeDefined();
+    expect(afterWiden!.end.dateTime).toBe(localWall(widened.plan.closesAtIso));
+
+    // After it closes, today's window stays on the calendar.
+    const afterClose = new Date(Date.parse(widened.plan.closesAtIso) + 60_000);
+    if (afterClose.getTime() < Date.parse(livedDayAround(at(14, 18)).end.toISOString())) {
+      vi.setSystemTime(afterClose);
+      expect((await windowIds(afterClose)).some((e) => e.start.dateTime === localWall(widened.plan.opensAtIso))).toBe(true);
+      vi.setSystemTime(at(14, 18));
+    }
+
+    // A skip: today has no window on the calendar; later days keep theirs.
+    await skipEatingWindowToday();
+    const skipped = await windowIds(at(14, 18));
+    expect(skipped.some((e) => e.start.dateTime === localWall(widened.plan.opensAtIso))).toBe(false);
+    expect(skipped.length).toBeGreaterThan(5);
+  });
+
+  it("L16h (N1): with the shot log off, ROUTE shows no shot day, even with a shot logged today", async () => {
+    await ensureActiveDay();
+    await saveShotPlan({ ...defaultShotPlan(), on: true });
+    await logShot({ takenAt: iso(14, 17), dose: 5, unit: "mg", siteId: "belly-left", note: "" }, at(14, 17));
+    vi.setSystemTime(at(14, 18));
+    expect((await getCaveRoute(at(14, 18)))!.dayLine.some((p) => p.kind === "SHOT_DAY")).toBe(true);
+    await saveShotPlan({ ...defaultShotPlan(), on: false });
+    expect((await getCaveRoute(at(14, 18)))!.dayLine.some((p) => p.kind === "SHOT_DAY")).toBe(false);
   });
 
   it("the family calendar is never written or cleared by the day line", async () => {
@@ -239,5 +292,35 @@ describe("L16g · with BEYOND's records", () => {
     vi.stubGlobal("fetch", google.fetch);
     await expect(removeDayLineEvents()).rejects.toThrow(/family calendar/);
     expect(google.calls).toEqual([]);
+  });
+});
+
+describe("L16h · what the calendar sync manages (pure)", () => {
+  const now = at(14, 18); // lived day Nov 14 16:30 → Nov 15 16:30
+  it("windows and planned workouts from today's lived day on; finished workouts inside the last week; older ones stay", () => {
+    expect(dayLineManaged("dayline-window-202611150900", now)).toBe(true);
+    expect(dayLineManaged("dayline-window-202611141700", now)).toBe(true);
+    expect(dayLineManaged("dayline-window-202611141300", now)).toBe(false); // the lived day before
+    expect(dayLineManaged("dayline-plan-20261114", now)).toBe(true);
+    expect(dayLineManaged("dayline-plan-20261113", now)).toBe(false);
+    expect(dayLineManaged("dayline-done-202611080900-run", now)).toBe(true); // Nov 7 16:30 is the oldest day carried
+    expect(dayLineManaged("dayline-done-202611071600-lift", now)).toBe(false);
+  });
+  it("today's window is TODAY's: moved, gone when skipped or paused; earlier days only while still open", () => {
+    const todayStart = at(14, 16, 30);
+    const days = [
+      { livedStart: at(13, 16, 30), opens: at(14, 13), closes: at(14, 19) }, // yesterday's, still open at 18:00
+      { livedStart: at(12, 16, 30), opens: at(13, 13), closes: at(13, 23) }, // closed: gone
+      { livedStart: todayStart, opens: at(15, 13), closes: at(15, 23) },
+      { livedStart: at(15, 16, 30), opens: at(16, 13), closes: at(16, 23) },
+    ];
+    const moved = { state: { kind: "PLANNED" }, plan: { opensAtIso: iso(15, 11), closesAtIso: iso(15, 21) } };
+    expect(calendarWindows(days, moved, todayStart, now)).toEqual([
+      { opens: at(14, 13), closes: at(14, 19) }, { opens: at(15, 11), closes: at(15, 21) }, { opens: at(16, 13), closes: at(16, 23) },
+    ]);
+    expect(calendarWindows(days, { ...moved, state: { kind: "SKIPPED" } }, todayStart, now).map((w) => w.opens)).toEqual([at(14, 13), at(16, 13)]);
+    expect(calendarWindows(days, { ...moved, state: { kind: "PAUSED" } }, todayStart, now).map((w) => w.opens)).toEqual([at(14, 13), at(16, 13)]);
+    // Without today's view, the plan stands.
+    expect(calendarWindows(days, null, todayStart, now).map((w) => w.opens)).toEqual([at(14, 13), at(15, 13), at(16, 13)]);
   });
 });

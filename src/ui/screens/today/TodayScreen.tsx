@@ -26,6 +26,7 @@ import { ShiftCatchUpCard, type CatchUpPresence } from "./ShiftCatchUpCard";
 import { LogNudgeLine, TodayQuietLines } from "./TodayQuietLines";
 import { PhoneAlertsBehindLine } from "./PhoneAlertsBehindLine";
 import { WorkDueLine } from "./WorkDueLine";
+import { LogNightLine } from "./LogNightLine";
 import { deriveQuietLines, type QuietLineId } from "./attentionPolicy";
 import { effectiveQuietOff, markQuietMoreOpened, quietMoreOpened, readTodayQuietSettings } from "./todayQuietStore";
 import { markOrientationSeen, orientationSeen } from "./orientationStore";
@@ -183,6 +184,7 @@ export function TodayScreen({
   onOpenSystems,
   onOpenBackup,
   onOpenCave,
+  onOpenDailyChecks,
   operationsOnly = false,
   commandFocus: requestedFocus, onReturnToFullTools,
   toolsRequest = 0,
@@ -211,6 +213,8 @@ export function TodayScreen({
   onOpenBackup?: () => void;
   /** SUIT-ALIVE S3/S4: the route and comms lines open the cave on that view. Absent, neither line shows. */
   onOpenCave?: (tab: "tonight" | "route" | "brief") => void;
+  /** GRAYSON-DAILY-CHECKS-001 (L16h): YOU › Daily checks, opened on the lived day of this BEYOND day. */
+  onOpenDailyChecks?: (dayId: string) => void;
   onOpenHealthEvidence?: (metric: "water" | "protein" | "weight" | "sleep") => void;
   /** Existing shell-owned forms: metric LOG WATER and direct quick Note, with canonical saves. */
   onOpenRecord?: ((target: "water" | "weight" | "protein" | "note") => void) | undefined;
@@ -584,7 +588,7 @@ export function TodayScreen({
   // tick for "N MORE" (its opened state is kept for the lived day in todayQuietStore).
   // GRAYSON-LIGHTER-NIGHT-001: the card reads for itself and says whether it has something, for the attention budget.
   const [lighterNightPresent, setLighterNightPresent] = useState(false);
-  const [quietPresence, setQuietPresence] = useState<{ ROUTINE: boolean; EXPERIMENT: boolean; REVIEW: boolean; PHONE_ALERTS_BEHIND: boolean; WORK_DUE: boolean; HABIT_LADDER: boolean }>({ ROUTINE: false, EXPERIMENT: false, REVIEW: false, PHONE_ALERTS_BEHIND: false, WORK_DUE: false, HABIT_LADDER: false });
+  const [quietPresence, setQuietPresence] = useState<{ ROUTINE: boolean; EXPERIMENT: boolean; REVIEW: boolean; PHONE_ALERTS_BEHIND: boolean; WORK_DUE: boolean; HABIT_LADDER: boolean; LOG_NIGHT: boolean }>({ ROUTINE: false, EXPERIMENT: false, REVIEW: false, PHONE_ALERTS_BEHIND: false, WORK_DUE: false, HABIT_LADDER: false, LOG_NIGHT: false });
   const [catchUpPresence, setCatchUpPresence] = useState<CatchUpPresence>("LOADING");
   const [quietMoreTick, setQuietMoreTick] = useState(0);
   useEffect(() => { if (!active) { lookPrevRef.current = undefined; lookBaseRef.current = null; setSince(null); setFreshMarks(new Set()); } }, [active]);
@@ -1152,6 +1156,10 @@ export function TodayScreen({
   const firstAtHomeDue = !!day && !!homeFirst && !!shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= Date.parse(day.startedAt)
     && !(dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId);
   if (firstAtHomeDue) quietCandidates.push("FIRST_AT_HOME");
+  // GRAYSON-DAILY-CHECKS-001 (L16h): after COMPLETE SHIFT DOWN this BEYOND day, while a check is unanswered on it.
+  const logNightDue = !!day && !!shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= Date.parse(day.startedAt)
+    && !(dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId);
+  if (logNightDue && quietPresence.LOG_NIGHT) quietCandidates.push("LOG_NIGHT");
   // GRAYSON-FLIP-PLAN-001 (Gavin, 2026-11-25: "Quiet line"): the flip plan's short line while it applies, unless skipped.
   const flipPlan = recordedNow?.flipPlan ?? null;
   const flipDue = !!day && !!flipPlan && Date.parse(flipPlan.showFrom) <= now.getTime() && now.getTime() < Date.parse(flipPlan.showUntil) && !readSkip(skipKey(flipPlan.date, flipPlan.kind));
@@ -1168,7 +1176,7 @@ export function TodayScreen({
   const quiet = deriveQuietLines(quietCandidates, { ...quietSettings, off: effectiveQuietOff(quietSettings) }, quietOperation);
   const quietMoreOpen = quietMoreTick >= 0 && quietMoreOpened(now);
   const quietVisible = (id: QuietLineId) => quiet.shown.includes(id) || (quietMoreOpen && quiet.tucked.includes(id));
-  const reportQuiet = (id: "ROUTINE" | "EXPERIMENT" | "REVIEW" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER") => (shown: boolean) => setQuietPresence((p) => (p[id] === shown ? p : { ...p, [id]: shown }));
+  const reportQuiet = (id: "ROUTINE" | "EXPERIMENT" | "REVIEW" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER" | "LOG_NIGHT") => (shown: boolean) => setQuietPresence((p) => (p[id] === shown ? p : { ...p, [id]: shown }));
   // One after-shift card at a time (on by default): the catch-up first, the close once catch-up is done or skipped
   // (or had nothing to ask), then the after-the-run section. Off, they show together as before.
   const closeDue = !!day && !!shiftDownCompletedAt && (!shiftWindow || Date.parse(shiftDownCompletedAt) >= shiftWindow.start.getTime()) && closeSeenTick >= 0 && !closeDone(day.id) && !afterShiftBlocked;
@@ -1475,9 +1483,12 @@ export function TodayScreen({
     {/* GRAYSON-TODAY-CALM-001 (C9.6): the quiet lines, together, right under the numbers, in his order. */}
     {dayRead && <TodayQuietLines tuckedCount={quietMoreOpen ? 0 : quiet.tucked.length}
       onMore={() => { markQuietMoreOpened(new Date()); setQuietMoreTick((n) => n + 1); }}
-      lines={quietSettings.order.filter((id): id is "FIRST_AT_HOME" | "FLIP_PLAN" | "LOG_NUDGE" | "EXPERIMENT" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER" => id === "FIRST_AT_HOME" || id === "FLIP_PLAN" || id === "LOG_NUDGE" || id === "EXPERIMENT" || id === "PHONE_ALERTS_BEHIND" || id === "WORK_DUE" || id === "HABIT_LADDER").map((id) => ({ id, node:
+      lines={quietSettings.order.filter((id): id is "FIRST_AT_HOME" | "LOG_NIGHT" | "FLIP_PLAN" | "LOG_NUDGE" | "EXPERIMENT" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER" => id === "FIRST_AT_HOME" || id === "LOG_NIGHT" || id === "FLIP_PLAN" || id === "LOG_NUDGE" || id === "EXPERIMENT" || id === "PHONE_ALERTS_BEHIND" || id === "WORK_DUE" || id === "HABIT_LADDER").map((id) => ({ id, node:
         id === "FLIP_PLAN" ? (flipDue && quietVisible("FLIP_PLAN") && flipPlan ? <FlipPlanLine line={flipPlan.short} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} /> : null)
         : id === "FIRST_AT_HOME" ? (firstAtHomeDue && quietVisible("FIRST_AT_HOME") && day && homeFirst ? <FirstAtHomeLine dayId={day.id} pick={homeFirst} /> : null)
+        // L16h: mounted while tucked (it reports presence), not while his TODAY switch has it off.
+        : id === "LOG_NIGHT" ? (logNightDue && day && !effectiveQuietOff(quietSettings).includes("LOG_NIGHT") ? <LogNightLine dayId={day.id} dayStartedAt={day.startedAt} now={now} active={active} tucked={!quietVisible("LOG_NIGHT")} onPresence={reportQuiet("LOG_NIGHT")}
+            onOpen={onOpenDailyChecks ? (dayId) => { if (!busyRef.current) onOpenDailyChecks(dayId); } : undefined} /> : null)
         : id === "LOG_NUDGE" ? (logNudge && quietVisible("LOG_NUDGE") ? <LogNudgeLine nudge={logNudge} busy={busy} /> : null)
         // GRAYSON-CHALLENGE-LADDER-001: mounted while tucked (it reports presence), not while his TODAY switch has it off.
         : id === "HABIT_LADDER" ? (day && !effectiveQuietOff(quietSettings).includes("HABIT_LADDER") ? <HabitLadderLine now={now} tucked={!quietVisible("HABIT_LADDER")} onPresence={reportQuiet("HABIT_LADDER")} onOpenHabits={onOpenHabits} /> : null)

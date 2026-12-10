@@ -173,6 +173,8 @@ function AppWorkspaces() {
   useEffect(() => { const open = () => setDriveOpen(true); window.addEventListener(DRIVE_HOME_EVENT, open); return () => window.removeEventListener(DRIVE_HOME_EVENT, open); }, []);
   // CONNECT-002: a tapped link opens where its record lives.
   const [dailyNoteDayId, setDailyNoteDayId] = useState<string | null>(null);
+  // L16h: Daily checks opened on one BEYOND day's lived day (TODAY's "Log the night"); the key repeats a request.
+  const [dailyChecksFocus, setDailyChecksFocus] = useState<{ dayId: string; key: number } | null>(null);
   const [personFocus, setPersonFocus] = useState<string | null>(null);
   const [workRecordFocus, setWorkRecordFocus] = useState<string | null>(null);
   const openRecordRef = useRef<(target: OpenRecordTarget) => void>(() => {});
@@ -644,7 +646,7 @@ function AppWorkspaces() {
     if (!canNavigate()) return false;
     setCommandTodayOrigin(tab === "TODAY" && view !== "MENU");
     setHealthHistoryOrigin(false); setHealthHistory(null);
-    setIntentFocus(focus); setMemoryFocusId(null); setDailyNoteDayId(null); setPersonFocus(null); setWorkRecordFocus(null);
+    setIntentFocus(focus); setMemoryFocusId(null); setDailyNoteDayId(null); setPersonFocus(null); setWorkRecordFocus(null); setDailyChecksFocus(null);
     setCommandSection(section);
     setMoreView(view);
     setMoreRequest((key) => key + 1);
@@ -879,6 +881,7 @@ function AppWorkspaces() {
               onOpenSystems={() => { openMore("SYSTEMS"); }}
               onOpenBackup={() => { openMore("MENU", null, false, "BACKUP_ACTION"); }}
               onOpenCave={(tab) => { openCave(tab); }}
+              onOpenDailyChecks={(dayId) => { if (openMore("DAILY_CHECKS", null, false)) setDailyChecksFocus((f) => ({ dayId, key: (f?.key ?? 0) + 1 })); }}
               toolsRequest={toolsRequest}
               brief={<AlfredBrief recessed active={tab === "TODAY" && !alfredOpen} refreshKey={`${todayRefreshKey}|${workEndedKey}`} onOpen={() => setAlfredOpen(true)} />}
               review={(onAvailable) => <AlfredWeek active={tab === "TODAY"} onAvailabilityChange={onAvailable} />}
@@ -915,7 +918,7 @@ function AppWorkspaces() {
               setVisited((current) => new Set([...current, "COMMAND"]));
               setTab("COMMAND");
             }
-          }} active={you} sectionRequest={commandSection} initialView={moreView} navigationRequest={moreRequest} recordFocus={intentFocus} memoryFocusId={memoryFocusId} dailyNoteDayId={dailyNoteDayId} personFocus={personFocus} workRecordFocus={workRecordFocus} reviewDestination={reviewDestination}
+          }} active={you} sectionRequest={commandSection} initialView={moreView} navigationRequest={moreRequest} recordFocus={intentFocus} memoryFocusId={memoryFocusId} dailyNoteDayId={dailyNoteDayId} dailyChecksFocus={dailyChecksFocus} personFocus={personFocus} workRecordFocus={workRecordFocus} reviewDestination={reviewDestination}
             onReviewDestinationConsumed={(key) => setReviewDestination((current) => current?.key === key ? null : current)}
             historyDestination={healthHistory} onHistoryExit={() => setHealthHistoryOrigin(false)} onBackupChanged={() => setTodayRefreshKey((k) => k + 1)}
             onReturnToHealth={healthHistoryOrigin ? () => { setHealthHistoryOrigin(false); showYouHealth(true); } : undefined}

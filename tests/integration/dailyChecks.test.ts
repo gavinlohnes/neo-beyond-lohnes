@@ -6,7 +6,7 @@ import { saveQuitHabit } from "../../src/application/quitCommands";
 import { getQuitSummary } from "../../src/application/quitQueries";
 import { getSchedulePattern } from "../../src/application/queries";
 import {
-  addCheck, answerCheck, clearNoAlcohol, confirmFromRecords, getDailyChecks, getDailyChecksSettings, hideCheck, keepCheck,
+  addCheck, answerCheck, clearNoAlcohol, confirmFromRecords, getDailyChecks, getDailyChecksSettings, getNightChecks, hideCheck, keepCheck,
   markNoAlcohol, moveCheck, setCheckNote, setRecordCheck, setUpDailyChecks, showCheck, takeOffCheck, undoAnswers,
   undoAddCheck, undoChecksChange, undoClearNoAlcohol, undoTakeOff,
 } from "../../src/application/dailyChecks";
@@ -282,5 +282,39 @@ describe("the two-week question", () => {
     view = await getDailyChecks();
     expect(view.rows.map((r) => r.name)).toContain("Vigorous exercise");
     expect(view.twoWeek?.name).toBe("Vigorous exercise");
+  });
+});
+
+describe("L16h · the night's checks land on the lived day that is ending", () => {
+  it("counts the unanswered checks of his BEYOND day's lived day, across 06:00 and the 16:30 rollover", async () => {
+    clock(4, 17); const night = await startDay(at(4, 17));
+    expect(await getNightChecks(night.id, night.startedAt)).toBeNull(); // no checks set up: no line
+    await setUpDailyChecks();
+    const habitRows = () => getDailyChecks().then((v) => v.rows.filter((r): r is Extract<typeof r, { kind: "HABIT" }> => r.kind === "HABIT"));
+    const total = (await habitRows()).filter((r) => r.days.at(-1)!.applies).length;
+    expect(total).toBeGreaterThan(0);
+
+    // 07:00 the next morning, after shift down: still the same lived day.
+    clock(5, 7);
+    const morning = (await getNightChecks(night.id, night.startedAt))!;
+    expect(morning).toEqual({ date: "2026-12-04", dayId: night.id, unanswered: total });
+    const first = (await habitRows())[0]!;
+    await answerCheck(first.habitId, "DONE", morning.dayId);
+    expect((await getNightChecks(night.id, night.startedAt))!.unanswered).toBe(total - 1);
+
+    // 17:00, past the 16:30 rollover, his day not ended yet: the night is still Dec 4, not the new lived day.
+    clock(5, 17);
+    const late = (await getNightChecks(night.id, night.startedAt))!;
+    expect([late.date, late.dayId, late.unanswered]).toEqual(["2026-12-04", night.id, total - 1]);
+    for (const r of (await habitRows()).slice(1)) await answerCheck(r.habitId, "NOT_DONE", late.dayId);
+    expect((await getNightChecks(night.id, night.startedAt))!.unanswered).toBe(0);
+    // Every answer sits on Dec 4; the new lived day has none.
+    const view = await getDailyChecks();
+    const dec4 = view.dates.findIndex((d) => d.date === "2026-12-04");
+    const dec5 = view.dates.findIndex((d) => d.date === "2026-12-05");
+    for (const r of view.rows.filter((x) => x.kind === "HABIT")) {
+      expect((r as Extract<typeof r, { kind: "HABIT" }>).days[dec4]!.answer).not.toBe("UNRECORDED");
+      if (dec5 >= 0) expect((r as Extract<typeof r, { kind: "HABIT" }>).days[dec5]!.answer).toBe("UNRECORDED");
+    }
   });
 });

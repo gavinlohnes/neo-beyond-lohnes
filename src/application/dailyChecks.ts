@@ -439,3 +439,24 @@ async function datesWithoutHabits(now: Date) {
     return { date: formatLocalDate(from), dayId: record?.id ?? null };
   });
 }
+
+/**
+ * L16h: the checks still unanswered on the lived day his BEYOND day `dayId` belongs to (the night that is ending),
+ * for TODAY's "Log the night" line. The date is the one whose day is `dayId`; failing that, the lived date of
+ * `dayStartedAt`, so the answers land on the ending day even after 06:00 or the 16:30 rollover. Null with no
+ * checks set up or that day out of view. The Eating Window row isn't counted: it isn't answered with a tap.
+ */
+export interface NightChecks { date: string; dayId: string; unanswered: number }
+export async function getNightChecks(dayId: string, dayStartedAt: string, now: Date = new Date()): Promise<NightChecks | null> {
+  const view = await getDailyChecks(now);
+  if (!view.settings) return null;
+  let index = view.dates.findIndex((d) => d.dayId === dayId);
+  if (index < 0) {
+    const date = formatLocalDate(livedDayStartOf(new Date(dayStartedAt)));
+    index = view.dates.findIndex((d) => d.date === date && !!d.dayId);
+  }
+  if (index < 0) return null;
+  const at = view.dates[index]!;
+  const unanswered = view.rows.filter((r) => r.kind !== "EATING" && r.days[index]!.applies && r.days[index]!.answer === "UNRECORDED").length;
+  return { date: at.date, dayId: at.dayId!, unanswered };
+}
