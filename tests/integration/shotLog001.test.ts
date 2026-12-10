@@ -272,7 +272,7 @@ describe("SHOT_DAY reminder", () => {
   });
 
   it("sits after SHIFT_DONE and before TASK_DUE; with three higher-priority moments it's dropped; the cap is still 3", () => {
-    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN"]);
+    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"]); // L16f: the window closing, last
     expect(MAX_PER_DAY).toBe(3);
     const m = (h: number, kind: BridgeMoment["kind"]) => ({ at: at(15, h).getTime(), kind, title: "", text: "", go: "" });
     const settings = { off: [], quietFrom: null, quietTo: null };

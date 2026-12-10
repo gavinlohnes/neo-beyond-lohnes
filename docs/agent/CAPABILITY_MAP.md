@@ -628,6 +628,11 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   (`usualProteinRate`, `getProteinFloor`); whether L6a's slower-pace offer is active now is
   `proteinFloor.strengthGuardrailActive`. A one-day longer window is `eatingWindow.widenToday` / `widenChange`.
   FITS-NOW sorted by protein alone is `getFitsNow(now, { proteinFirst: true })`.
+- L16f (GRAYSON-DAILY-CHECKS-001): Health Bridge's lock screen timer is `plan.timer` (`bridgePlan.bridgeTimer`), shown
+  by the Bridge's `LockTimer` (pure rules in `Timer.kt`). Taps come back on `?bm=` (`application/bridgeMarks`,
+  `ui/bridgeTaps`), written once as ordinary marks. Every Bridge-opened BEYOND page goes through `OpenBeyondActivity`.
+  The window-closing alert is `WINDOW_CLOSE` with `windowCloseMinutes` (absent is off). A changed timer alone hands
+  the plan over (`timerBehind`) without the "behind" line.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

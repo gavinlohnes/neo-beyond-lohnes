@@ -1,5 +1,5 @@
 import {
-  buildBridgePlan, helperPlanUrl, planBehind, readBridgePlanSettings, readPlanSent, writePlanSent, type BridgePlan,
+  buildBridgePlan, helperPlanUrl, planBehind, readBridgePlanSettings, readPlanSent, timerBehind, writePlanSent, type BridgePlan,
 } from "../application/bridgePlan";
 
 /**
@@ -42,12 +42,18 @@ export function sendPlanToPhone(plan: BridgePlan, open: (url: string) => void = 
 /**
  * After a save: when he's on Android, hasn't turned "Update the phone when I save here" off, and the plan differs from
  * the one last handed over, hand it over. Returns whether it did. Never throws: the save already succeeded.
+ * L16f: the TODAY Eating Window card calls it after each of his marks too (`onlyIfSentBefore`), so the lock screen
+ * timer follows them; a changed timer alone is reason enough to hand over.
  */
-export async function handPlanToPhone(open?: (url: string) => void): Promise<boolean> {
+export async function handPlanToPhone(open?: (url: string) => void, options: { onlyIfSentBefore?: boolean } = {}): Promise<boolean> {
   try {
     if (!isAndroidDevice() || !readBridgePlanSettings().updateOnSave) return false;
+    const sent = readPlanSent();
+    // L16f: TODAY's marks hand over only once this phone has handed the Bridge a plan, so a phone without the Bridge
+    // is never sent off to KEY-MOMENT ALERTS by END FAST.
+    if (options.onlyIfSentBefore && !sent) return false;
     const plan = await currentBridgePlan();
-    if (!planBehind(plan, readPlanSent())) return false;
+    if (!planBehind(plan, sent) && !timerBehind(plan, sent)) return false;
     sendPlanToPhone(plan, open);
     return true;
   } catch { return false; }

@@ -200,9 +200,12 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.lighterNight.day.": "one lived day's state",
       // GRAYSON-TAP-FIXES-001: the welcome was seen on this phone (per device, not in backup); a restore's reload skips it.
       "beyond.welcomeSeen": "seen", "beyond.welcomeSkipThisLoad": "this visit only (session)",
+      // GRAYSON-DAILY-CHECKS-001 L16f: what came in from Health Bridge's lock screen, said on TODAY's card this visit.
+      "beyond.bridgeTaps.line": "this visit only (session)", "beyond.bridgeTaps.handled.v1": "device state (taps this phone's Health Bridge sent)",
     };
     const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
-      "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved"]);
+      "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
+      "beyond:bridge-taps"]);
     const files: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(p)) files.push(p); } };
     walk("src");

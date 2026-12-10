@@ -16,7 +16,8 @@ data class Moment(val at: Long, val title: String, val text: String, val go: Str
      */
     val key: String get() = "$at|$kind"
 }
-data class BridgePlan(val home: String, val brief: String, val moments: List<Moment>)
+/** L16f: [timer] is the lock screen timer, present only while a fast or window is live and the timer is on. */
+data class BridgePlan(val home: String, val brief: String, val moments: List<Moment>, val timer: BridgeTimer? = null)
 
 fun parsePlan(json: String?): BridgePlan? = try {
     val o = JSONObject(json ?: "")
@@ -31,7 +32,7 @@ fun parsePlan(json: String?): BridgePlan? = try {
             if (go.isNotEmpty() && !go.startsWith("?")) null
             else Moment(m.getLong("at"), m.getString("title").take(60), m.optString("text", "").take(160), go, m.optString("kind", "").take(20))
         }
-        BridgePlan(home, o.optString("brief", "").take(400), moments.sortedBy { it.at })
+        BridgePlan(home, o.optString("brief", "").take(400), moments.sortedBy { it.at }, parseTimer(o.optJSONObject("timer")))
     }
 } catch (e: Exception) { null }
 
@@ -113,7 +114,9 @@ fun planJson(plan: BridgePlan): String {
     plan.moments.forEach { m ->
         moments.put(JSONObject().put("at", m.at).put("kind", m.kind).put("title", m.title).put("text", m.text).put("go", m.go))
     }
-    return JSONObject().put("home", plan.home).put("brief", plan.brief).put("moments", moments).toString()
+    val o = JSONObject().put("home", plan.home).put("brief", plan.brief).put("moments", moments)
+    plan.timer?.let { o.put("timer", timerJson(it)) }
+    return o.toString()
 }
 
 /** The page a moment opens: BEYOND's home, plus its query (e.g. ?alfred=debrief). */

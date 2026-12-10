@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e` (2026-12-09; L16d merged as #824, and the import-cycle fix as #825). Earlier: L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16f [#827](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/827) on `claude/grayson-daily-checks-f` (2026-12-09; L16e merged as #826). Earlier: L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e`; L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 
@@ -291,6 +291,55 @@ top meal in the one-line summary above the full block.
 **Done when:** the lock screen shows the timer and the action works with the app closed; the close alert respects cap,
 quiet hours and sleep; Gavin's phone test result is in the PR. **Tests:** Health Bridge unit tests for the notification
 payload and action; bridge plan tests for `WINDOW_CLOSE`; the app reads a mark written from the notification after reload.
+
+**L16f build notes (2026-12-09).** Gavin's go: "start L16f". No Dexie version, no Engine change, no new event: a lock
+screen tap is written as the same `EATING_WINDOW_MARKED` TODAY's buttons write. Health Bridge 0.16.0; no new Android
+permission and still no Internet permission.
+- **Which side shows it.** The brief names Health Bridge and "the ongoing-notification work from TRAIN-LOCKSCREEN-001";
+  that slice's notification is BEYOND's own web notification, so what's reused is its rule, not its code: the lock
+  screen never writes a record itself; a tap is parked with its time and applied through the existing command when
+  BEYOND next runs.
+- **BEYOND → phone.** The plan BEYOND already hands over (SYNC GARMIN, SAVE, UPDATE ALERTS) gains `timer` while a fast
+  or an open window is live (his marks, as TODAY shows them) and the timer is on: state, since, until, the next three
+  planned openings, today's length and the marks of the last two days. TODAY's Eating Window card now hands the plan
+  over after each of its taps (END FAST, START FAST, CLOSE WINDOW, SKIP, MOVE, WIDEN, UNDO) when "Update the phone when
+  I save here" is on and this phone has handed the Bridge a plan before (so a phone without the Bridge is never sent
+  away), so the lock screen follows them. The timer has its own fingerprint, kept apart from the plan's,
+  so a mark alone doesn't bring back "Phone alerts are behind your plan". With the closing alert on, a mark that moves
+  today's close does change the plan (the alert's time moves), and the line can show then; TODAY's taps hand it over
+  in the same tap (#827 review N2).
+- **Phone → BEYOND.** END FAST / CLOSE WINDOW is a broadcast, so it works locked, without opening anything; the timer
+  follows at once. The tap is kept on the phone (48 hours at most) and added as `?bm=O<ms>.C<ms>` to every BEYOND page
+  the Bridge opens (the timer, any alert, the widget, the run notification), through one unexported no-screen
+  activity. BEYOND writes each tap once at its own time (a mark of that kind within a minute counts as already there,
+  and this phone remembers the taps it handled for two days, so a mark he undid doesn't come back on the next link),
+  says "From your lock screen: window closed at 17:05." on TODAY's card, and drops `bm` from the address. A tap from an
+  earlier lived day goes on that day's record as fixing a past day does; one in the future, older than two days, or on
+  a day with no record isn't saved and the line says so, once. The plan's `marks` include marks he undid and every tap
+  this phone handled, so the phone drops a tap once BEYOND has seen it, even an undone one (#827 review B1). Taps are
+  read after the 16:30 rollover (N1). Any link to BEYOND can carry `bm`, like `?go=`; what it can do is bounded (eight
+  taps, two days, each once, a mark he can UNDO) and TODAY says what was saved (N4). Taps arriving on a link don't
+  hand the plan back (that needs a tap in BEYOND), so the phone learns of them at the next hand-off. **Known gap:** opened from the home screen icon instead of the
+  Bridge, BEYOND doesn't see a tap until the next Bridge-opened page; the phone keeps it (and keeps showing it) until
+  then.
+- **The notification.** Channel "Eating window timer", low importance, no sound, no vibration, local only, ongoing,
+  public on the lock screen. "Fasting" with a chronometer counting up and "Window opens at 14:00."; "Window open"
+  counting down and "Closes at 22:00."; past the planned time it says "was due" without a running clock. A swipe hides
+  that fast or window until the next one. An inexact alarm updates the text when the opening or close passes; until it
+  fires, Android's countdown can run past zero (#827 review N5, cosmetic).
+- **WINDOW_CLOSE.** `windowCloseMinutes` on the alert settings (absent is off; 15 to 120, 30 when turned on), last in
+  `KIND_PRIORITY`. Today's close is the one TODAY shows (an early OPENED mark, MOVE TODAY, WIDEN or a lift day move
+  it; none once he has closed, skipped or paused today); later days use the plan. Never in his planned sleep; quiet
+  hours, on the clock and the cap apply as for every alert. "Window closes in 30 minutes" / "Last bite by 22:00."
+- **The switch.** KEY-MOMENT ALERTS · Lock screen timer, on unless he turns it off (`lockScreenTimer: false`).
+- **Phone test for Gavin (before merge; report in the PR).** (1) Install Health Bridge 0.16.0 from this PR's CI
+  artifact. (2) In Garmin Connect › Notifications, allow BEYOND Health Bridge. (3) In BEYOND › KEY-MOMENT ALERTS, turn
+  on Eating window closes; set the plan (or MOVE TODAY) so the window opens about two minutes ahead with the alert
+  lead at 0, and tap START FAST so the plan is handed over. (4) Lock the phone: the timer shows "Fasting" and counts;
+  the watch must not buzz for it. (5) At the opening the watch buzzes for WINDOW_OPEN. (6) Tap END FAST on the lock
+  screen without unlocking: the timer turns to "Window open"; open BEYOND from the timer and TODAY says "From your lock
+  screen: fast ended at …". (7) With the close alert at 15 minutes and a short window, the watch buzzes for
+  WINDOW_CLOSE. If the timer buzzes the wrist, say so: the fix is to drop it from mirroring.
 
 ### L16g · One day line, and Google Calendar on his yes (PROTECTED: calendar privacy boundary)
 **Home:** YOU › Cave › ROUTE (existing); Daily checks' 1d view links to it ("See the day line").

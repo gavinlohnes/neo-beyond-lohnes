@@ -308,6 +308,20 @@ export async function undoDayMark(undo: PastMarkUndo): Promise<void> {
   });
 }
 
+/**
+ * L16f: his eating window marks (not voided, unless asked) from `since` on, as times in ms with their boundary. Health
+ * Bridge gets them with the plan, so a lock screen tap BEYOND already has (or had, and he undid) is dropped from the
+ * phone's own list.
+ */
+export async function getRecentMarks(since: Date, options: { includeVoided?: boolean } = {}): Promise<{ boundary: "CLOSED" | "OPENED"; at: number }[]> {
+  const events = await db.events.where("type").anyOf(["EATING_WINDOW_MARKED", "EATING_WINDOW_MARK_VOIDED"]).toArray();
+  // #827 review B1: the phone also needs the marks he undid, or it would keep showing an undone tap.
+  const marks = options.includeVoided
+    ? events.filter((e) => e.type === "EATING_WINDOW_MARKED").map((e) => ({ boundary: (e.payload as EatingWindowMarkedPayload).boundary, at: e.occurredAt }))
+    : readMarks(events, null).marks;
+  return marks.map((m) => ({ boundary: m.boundary, at: Date.parse(m.at) })).filter((m) => m.at >= since.getTime());
+}
+
 /** L16d: one lived day's fast starts and ends, oldest first (for the day picker). */
 export async function getDayMarks(dayId: string): Promise<EatingMark[]> {
   const events = await db.events.where("type").anyOf(["EATING_WINDOW_MARKED", "EATING_WINDOW_MARK_VOIDED"]).toArray();

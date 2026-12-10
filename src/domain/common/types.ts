@@ -1122,9 +1122,10 @@ export interface SleepPlanSettings {
 
 /**
  * BRIDGE-NOTIFY-001: the Health Bridge moment kinds (BRIDGE-MOMENTS-001/002). GRAYSON-WINDOW-ALERT-001 added
- * WINDOW_OPEN and GRAYSON-SHOT-LOG-001 L15a SHOT_DAY, each with its own switch. No others.
+ * WINDOW_OPEN and GRAYSON-SHOT-LOG-001 L15a SHOT_DAY, each with its own switch. GRAYSON-DAILY-CHECKS-001 L16f added
+ * WINDOW_CLOSE, which is off until he picks its lead time (`windowCloseMinutes`), so it has no switch in `off`. No others.
  */
-export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY";
+export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY" | "WINDOW_CLOSE";
 
 /** BRIDGE-NOTIFY-001: which kinds are off, and the owner's quiet hours ("HH:MM" local, may cross midnight). */
 export interface KeyMomentAlertSettings {
@@ -1136,6 +1137,13 @@ export interface KeyMomentAlertSettings {
    * reads as WINDOW_LEAD_DEFAULT (30); 0 is the alert at the opening itself, as before L16e.
    */
   windowLeadMinutes?: number;
+  /**
+   * L16f: the "Window closes in 30 minutes" alert, this many minutes before the eating window closes (15 to 120).
+   * Absent is off, the default.
+   */
+  windowCloseMinutes?: number;
+  /** L16f: Health Bridge's lock screen timer for a fast or an open window. Absent reads as on; false turns it off. */
+  lockScreenTimer?: boolean;
 }
 
 /**

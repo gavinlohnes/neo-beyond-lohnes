@@ -5,6 +5,8 @@ import {
 } from "../../../application/eatingWindow";
 import { oneLength, opensFor } from "../../../domain/body/eatingPlan";
 import { describeError } from "../../errorMessage";
+import { handPlanToPhone } from "../../bridgeHandoff";
+import { BRIDGE_TAPS_EVENT, bridgeTapsNotice, clearBridgeTapsNotice } from "../../bridgeTaps";
 import { getProteinFloor, type ProteinFloorView } from "../../../application/proteinFloor";
 import { getFitsNow } from "../../../application/fitsNowQueries";
 import type { FitsNow } from "../../../engine/fitsNow";
@@ -36,6 +38,14 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
   const [floor, setFloor] = useState<ProteinFloorView | null>(null);
   const [fits, setFits] = useState<FitsNow | null>(null);
   const [proteinFirst, setProteinFirst] = useState(false);
+  // L16f: what came in from Health Bridge's lock screen timer this visit, until his next tap here.
+  // #827 review N6: taken from session storage as it's shown, so it isn't said again later in the same tab.
+  const [tapsLine, setTapsLine] = useState<string | null>(() => { const line = bridgeTapsNotice(); clearBridgeTapsNotice(); return line; });
+  useEffect(() => {
+    const onTaps = () => { setTapsLine(bridgeTapsNotice()); clearBridgeTapsNotice(); setReload((n) => n + 1); };
+    window.addEventListener(BRIDGE_TAPS_EVENT, onTaps);
+    return () => window.removeEventListener(BRIDGE_TAPS_EVENT, onTaps);
+  }, []);
 
   useEffect(() => {
     if (!active) return;
@@ -55,7 +65,8 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
   const act = async (run: () => Promise<string | void>, label: string | null) => {
     if (saving) return;
     setSaving(true); setError(null);
-    try { const id = await run(); setUndo(label && typeof id === "string" ? { id, label } : null); setReload((n) => n + 1); }
+    if (tapsLine) setTapsLine(null);
+    try { const id = await run(); setUndo(label && typeof id === "string" ? { id, label } : null); setReload((n) => n + 1); void handPlanToPhone(undefined, { onlyIfSentBefore: true }); }
     catch (e) { setError(describeError(e, "That didn't save. Nothing changed; try again.")); }
     finally { setSaving(false); }
   };
@@ -65,7 +76,7 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
     try {
       if ("id" in undo) await voidEatingWindowEvent(undo.id);
       else if (!("plan" in undo ? await undoPlanChange(undo.plan) : await undoPauseChange(undo.pause))) throw new Error("It changed again since, so nothing was undone.");
-      setUndo(null); setReload((n) => n + 1);
+      setUndo(null); setReload((n) => n + 1); void handPlanToPhone(undefined, { onlyIfSentBefore: true });
     } catch (e) { setError(describeError(e, "That didn't undo. Try again.")); }
     finally { setSaving(false); }
   };
@@ -154,6 +165,7 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
           onClick={() => void (async () => { setSaving(true); setError(null); try { const pause = await resumeEatingWindow(); setUndo({ pause, label: "Resumed. Your plan is back exactly as it was." }); setReload((n) => n + 1); } catch (e) { setError(describeError(e, "That didn't save. Nothing changed.")); } finally { setSaving(false); } })()}>RESUME</button>}
       </div>
       {undo && undo.label && <p className="today-eating__undo" role="status">{undo.label} <button type="button" className="btn-secondary" disabled={saving} onClick={() => void undoLast()}>UNDO</button></p>}
+      {tapsLine && <p className="meta today-eating__taps" role="status">{tapsLine}</p>}
       {error && <p className="meta" role="alert">{error}</p>}
     </section>
   );
