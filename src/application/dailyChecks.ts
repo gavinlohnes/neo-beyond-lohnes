@@ -305,6 +305,15 @@ export interface DailyChecksView {
 }
 
 async function readRecords(dates: ReadonlySet<string>): Promise<Map<string, DayRecord[]>> {
+  const timed = await readTimedRecords(dates);
+  return new Map([...timed].map(([date, list]) => [date, list.map((t) => t.record)]));
+}
+
+/** L16g: a day's workout record with when it began and ended, for the day line and Google Calendar. */
+export interface TimedRecord { record: DayRecord; at: string; end: string | null }
+
+/** The workout records of these lived dates (YYYY-MM-DD), each with its start and end, oldest first per date. */
+export async function readTimedRecords(dates: ReadonlySet<string>): Promise<Map<string, TimedRecord[]>> {
   const garmin = readGarminWorkoutSettings();
   const [sessions, days, custom, running, watch] = await Promise.all([
     getEffectiveWorkoutSessions(), db.beyondDays.toArray(), getCustomTemplates({ includeArchived: true }),
@@ -313,13 +322,13 @@ async function readRecords(dates: ReadonlySet<string>): Promise<Map<string, DayR
   const labels = new Map<string, string>(Object.keys(WORKOUT_TEMPLATES).map((id) => [id, id]));
   for (const t of custom) labels.set(t.id, t.name);
   const dayDate = new Map(days.map((d) => [d.id, formatLocalDate(livedDayStartOf(new Date(d.startedAt)))]));
-  const out = new Map<string, DayRecord[]>();
-  const add = (date: string | undefined, record: DayRecord | null) => {
+  const out = new Map<string, TimedRecord[]>();
+  const add = (date: string | undefined, record: DayRecord | null, at: string, end: string | undefined) => {
     if (!date || !record || !dates.has(date)) return;
-    out.set(date, [...(out.get(date) ?? []), record]);
+    out.set(date, [...(out.get(date) ?? []), { record, at, end: end ?? null }].sort((a, b) => a.at.localeCompare(b.at)));
   };
-  for (const s of sessions) add(dayDate.get(s.beyondDayId), recordFromSession(s, labels.get(s.templateId)));
-  for (const r of running.history) add(r.dayDate, recordFromRun(r));
+  for (const s of sessions) add(dayDate.get(s.beyondDayId), recordFromSession(s, labels.get(s.templateId)), s.startedAt, s.endedAt);
+  for (const r of running.history) add(r.dayDate, recordFromRun(r), r.startedAt, r.endedAt);
   // A watch workout already counted as a TRAIN lift or run shows once, from TRAIN.
   const strength = sessions.filter((s) => (s.sessionType === "STANDARD" || s.sessionType === "REDUCED") && (s.status === "COMPLETED" || s.status === "PARTIAL"));
   const shown = watch.filter((w) => garmin.kinds.includes(w.edit?.kind ?? w.kind));
@@ -328,7 +337,7 @@ async function readRecords(dates: ReadonlySet<string>): Promise<Map<string, DayR
     if (matched.has(w.id)) continue;
     const start = new Date(w.startTime);
     if (!Number.isFinite(start.getTime())) continue;
-    add(formatLocalDate(livedDayStartOf(start)), recordFromWatch(w));
+    add(formatLocalDate(livedDayStartOf(start)), recordFromWatch(w), w.startTime, w.endTime);
   }
   return out;
 }

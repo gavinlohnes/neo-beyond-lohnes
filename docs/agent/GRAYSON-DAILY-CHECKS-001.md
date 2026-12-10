@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** L16f [#827](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/827) on `claude/grayson-daily-checks-f` (2026-12-09; L16e merged as #826). Earlier: L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e`; L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16g [#830](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/830) on `claude/grayson-daily-checks-g` (2026-12-10; L16f merged as #827). Earlier: L16f [#827](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/827) on `claude/grayson-daily-checks-f`; L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e`; L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 
@@ -362,6 +362,37 @@ permission and still no Internet permission.
 **Done when:** ROUTE shows the new points correctly on a work night, a recovery day and a day off; the calendar choice
 is off by default, previews before the first write, and sends titles only. **Tests:** ROUTE projection tests across
 16:30 and midnight; privacy-limited payload test (no shot, protein, weight or notes); off removes only BEYOND's events.
+
+**L16g build notes (2026-12-10).** Gavin's go: "start L16g. Let's start a sprint". No Dexie version, no Engine change,
+no new event, nothing new stored in BEYOND's records. The Google Calendar choice is one more phone-local field on the
+existing connection (`dayLine`, absent is off), like `includePlans`.
+- **One source for the day's blocks.** `application/dayLine.ts`: `buildDayLine` (pure) and `getDayLine` read the sleep
+  plan's caffeine cut-off, TODAY's eating window and his marks, TRAIN's planned lift time (`getLiftWorkoutTime`, the
+  week plan plus the training window), finished workouts (`dailyChecks.readTimedRecords`, the same TRAIN, run and watch
+  records Daily checks uses) and the shot log (a logged shot, else `plannedShotTimes`). L7 reads this list.
+- **ROUTE.** The points sit in `CaveRoute.dayLine`, apart from `waypoints`, so TODAY's next three points and the comms
+  callouts are unchanged; on ROUTE they are sorted in among the route's own points, each named "planned" (open square)
+  or "recorded" (filled). "next" stays the route's own next point. A window that closes after the day rolls is named on
+  its opening ("Closes at 00:00, after the day rolls."). A skipped or paused window leaves one plain note. A planned
+  lift goes once a lift is recorded that day; a run doesn't remove it. The shot point is "Shot day" only.
+- **Daily checks.** Today's 1d view has SEE THE DAY LINE, which opens YOU › Cave › ROUTE (another day doesn't offer it:
+  ROUTE shows only the day under way).
+- **Google Calendar.** "Also add eating windows and workouts" is off by default. Ticking it shows what the next sync
+  would add (the next 14 lived days' planned windows, TRAIN's planned workouts this week and next as all-day events,
+  and finished workouts of the last 7 lived days) and writes nothing; ADD THESE turns it on and syncs; NOT NOW leaves it
+  off. It shows the preview each time he turns it on, not only the first. Titles only ("Eating window", "Workout B",
+  "Run"); shot days are never read for the calendar. Later syncs follow his sync-on-open or SYNC NOW choice. Turning it
+  off removes the day line's events (ids starting `dayline-`) from BEYOND's own calendar at once, or at the next sync
+  if Google can't be reached; shifts and task titles stay, and his primary and the family calendar are never touched.
+  With it on, a planned window or workout no longer planned is removed at the next sync; a finished workout stays.
+- **Planned workout times.** TRAIN's week plan has no time of day, so planned workouts go to the calendar as all-day
+  events; on ROUTE a planned lift shows only when the sleep plan gives a training window (as the lift-day rule uses).
+- **Tests.** `tests/dayLine.test.ts` (UTC and America/Chicago): work night, recovery day and day off; 16:30 and
+  midnight edges; planned vs recorded; shot day; the titles-only payload with the shot log on and a shot logged; off
+  removes only `dayline-` events from BEYOND's calendar; stale planned events go, finished ones stay; the family guard.
+  `tests/browser/DayLine001.test.tsx`: ROUTE and the calendar preview at 320/360/412 px with axe, Daily checks' link.
+  Screenshots: `screenshots/GRAYSON-DAILY-CHECKS-001/l16g-route-360.png`, `l16g-calendar-preview-360.png`.
+- **Setup he does once** is unchanged: Google sign-in needs the build's client ID, which the deployed build doesn't set.
 
 ### L16h · Log the night at shift-down (PROTECTED: TODAY composition; one TODAY PR open at a time)
 After COMPLETE SHIFT DOWN (`ShiftDownBridge.tsx`), the quiet lines gain one: "Log the night: 3 checks." Tapping it opens

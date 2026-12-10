@@ -633,6 +633,12 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   `ui/bridgeTaps`), written once as ordinary marks. Every Bridge-opened BEYOND page goes through `OpenBeyondActivity`.
   The window-closing alert is `WINDOW_CLOSE` with `windowCloseMinutes` (absent is off). A changed timer alone hands
   the plan over (`timerBehind`) without the "behind" line.
+- L16g (GRAYSON-DAILY-CHECKS-001): the day's blocks (caffeine cut-off, eating window, planned and finished workouts,
+  shot day), each planned or recorded, are `application/dayLine.getDayLine` (pure `buildDayLine`); ROUTE carries them as
+  `CaveRoute.dayLine`. A lived day's workout records with times are `dailyChecks.readTimedRecords`. Planned shot times
+  regardless of the reminder are `shotLogQueries.plannedShotTimes`; planned windows ahead are
+  `bridgePlan.plannedWindowDays`. Google Calendar's eating windows and workouts are `getDayLineCalendarEvents` (titles
+  only), behind the connection's `dayLine`; `removeDayLineEvents` clears them from BEYOND's own calendar.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

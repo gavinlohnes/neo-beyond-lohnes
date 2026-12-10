@@ -183,8 +183,8 @@ async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSc
   return out;
 }
 
-/** L16f: one lived day's planned window, for the alerts and the lock screen timer. */
-interface WindowDay { livedStart: Date; opens: Date; closes: Date; block: SleepBlock | null }
+/** L16f: one lived day's planned window, for the alerts and the lock screen timer (L16g: and Google Calendar). */
+export interface WindowDay { livedStart: Date; opens: Date; closes: Date; block: SleepBlock | null }
 
 /**
  * The planned window of each lived day in the horizon, with the Eating Window on: the kind named from the saved
@@ -192,13 +192,14 @@ interface WindowDay { livedStart: Date; opens: Date; closes: Date; block: SleepB
  * FLIP → its own kind). A day whose kind can't be named, a paused day (L16d) and a window over his planned sleep get
  * none. Null when the Eating Window is off.
  */
-async function windowDays(now: Date, pattern: Awaited<ReturnType<typeof getSchedulePattern>>): Promise<WindowDay[] | null> {
+export { windowDays as plannedWindowDays };
+async function windowDays(now: Date, pattern: Awaited<ReturnType<typeof getSchedulePattern>>, horizon = HORIZON_DAYS): Promise<WindowDay[] | null> {
   const settings = await getEatingWindowSettings().catch(() => null);
   if (!settings?.enabled) return null;
   const confirmed = await getConfirmedKinds().catch(() => new Map<string, "WORK" | "OFF">());
   const blocks = await getSleepBlocks(now).catch(() => null);
   const out: WindowDay[] = [];
-  for (let d = 0; d <= HORIZON_DAYS; d++) {
+  for (let d = 0; d <= horizon; d++) {
     const livedStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d - 1, 16, 30);
     const kind = windowKindFor(deriveLifeState(lifeStateInput(livedStart, pattern, null, null, undefined, confirmed))?.state);
     if (!kind) continue;

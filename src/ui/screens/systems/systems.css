@@ -79,6 +79,9 @@
 .cave__stop--passed { color: var(--text-2); }
 .cave__stop--passed .cave__pin { border-color: var(--text-2); background: var(--text-2); }
 .cave__stop--usual.cave__stop--passed .cave__pin { background: var(--bg, #000); }
+/* L16g: day line points. A planned point is an open square; a recorded one is filled, like a fixed point. */
+.cave__stop--planned .cave__pin { background: var(--bg, #000); }
+.cave__stop--planned.cave__stop--passed .cave__pin { background: var(--bg, #000); }
 .cave__stop-body { display: grid; gap: 2px; min-width: 0; }
 .cave__stop-name { font-size: 13px; letter-spacing: .14em; }
 .cave__stop--next .cave__stop-name { color: var(--text-1); font-weight: 600; }

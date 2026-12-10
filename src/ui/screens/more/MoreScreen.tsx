@@ -177,7 +177,7 @@ import { SnippetsScreen } from "./SnippetsScreen";
 import { AutomationsScreen } from "./AutomationsScreen";
 
 export function MoreScreen({
-  inYou = false, onOpenShiftBrief, sectionRequest = null,
+  inYou = false, onOpenShiftBrief, onOpenRoute, sectionRequest = null,
   onViewChange,
   onOpenCapture,
   captureRequest = 0,
@@ -203,6 +203,8 @@ export function MoreScreen({
   sectionRequest?: CommandSection | null;
   inYou?: boolean;
   onOpenShiftBrief?: () => void;
+  /** L16g: Daily checks' "See the day line" opens ROUTE. */
+  onOpenRoute?: (() => void) | undefined;
   onViewChange?: (view: MoreView) => void;
   /** COMMAND-CENTER-001: search results outside COMMAND (BODY, TRAIN, TODAY) go through the shell. */
   onOpenDestination?: (destination: Exclude<SystemDestination, { kind: "more" } | { kind: "section" }> | { kind: "tools" }, fromDirectory?: boolean) => boolean;
@@ -987,7 +989,7 @@ export function MoreScreen({
           {/* GRAYSON-DAILY-CHECKS-001 (L16b): YOU › Daily checks. */}
           <div hidden={view !== "DAILY_CHECKS"}>{visited.has("DAILY_CHECKS") && <>
             <OperatorHeader destination="body">Daily checks</OperatorHeader>
-            <DailyChecksScreen active={active && view === "DAILY_CHECKS"} onOpenEatingWindow={onOpenEatingWindow}
+            <DailyChecksScreen active={active && view === "DAILY_CHECKS"} onOpenEatingWindow={onOpenEatingWindow} onOpenDayLine={onOpenRoute}
               onOpenHabits={() => { setLocalLifeTab({ tab: "Habits", key: Date.now() }); setView("LIFE"); }} />
           </>}</div>
           {view === "WEEKLY" && <WeeklyCheckInScreen calendarRequest={weeklyCalendar} openInterviewKey={reflectFocus?.focus === "INTERVIEW" ? reflectFocus.key : undefined} onOpenDelta={() => openReflect("DELTA")} onOpenPatterns={() => openReflect("PATTERNS")}

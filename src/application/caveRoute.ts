@@ -7,6 +7,7 @@ import { getActiveDay, getSchedulePattern, getWorkPeriodEnded } from "./queries"
 import { RUN_MEAN_FLOOR } from "./rotationProjection";
 import { getWholePicture } from "./wholePictureQueries";
 import type { PictureRow } from "./wholePictureProjection";
+import { getDayLine, type DayLinePoint } from "./dayLine";
 
 /**
  * SUIT-ALIVE S4 — the route (owner approval 2026-10-28, "go S4"; brief docs/agent/SUIT-ALIVE.md).
@@ -38,6 +39,11 @@ export interface CaveRoute {
   notes: string[];
   /** Work-day preparation still unconfirmed. */
   prepPending: ("food" | "bottle")[];
+  /**
+   * L16g: the day line's points (caffeine cut-off, eating window, workouts, shot day), each planned or recorded. Kept
+   * apart from `waypoints` so TODAY's next three points and the comms callouts stay as they were.
+   */
+  dayLine: DayLinePoint[];
 }
 
 export interface RouteInputs {
@@ -89,14 +95,16 @@ export function buildCaveRoute(input: RouteInputs): CaveRoute {
     ...p, passed: Date.parse(p.at) <= now || (p.kind === "SHIFT_END" && !!input.workEndedAt),
   }));
   const prepPending = dayKind === "WORK" && input.prep ? (["FOOD", "BOTTLE"] as const).filter((i) => input.prep![i].value === "UNCONFIRMED").map((i) => i === "FOOD" ? "food" as const : "bottle" as const) : [];
-  return { dayStart: dayStart.toISOString(), dayEnd: dayEnd.toISOString(), dayKind, waypoints, notes, prepPending };
+  return { dayStart: dayStart.toISOString(), dayEnd: dayEnd.toISOString(), dayKind, waypoints, notes, prepPending, dayLine: [] };
 }
 
 export async function getCaveRoute(now: Date = new Date()): Promise<CaveRoute | null> {
   const day = await getActiveDay();
   if (!day) return null;
   const [pattern, picture, ended, prep] = await Promise.all([getSchedulePattern(), getWholePicture(now), getWorkPeriodEnded(day.id), getPreparation(day.id).catch(() => null)]);
-  return buildCaveRoute({ day, pattern, rows: picture.rows, workEndedAt: ended?.occurredAt ?? null, prep, now });
+  const route = buildCaveRoute({ day, pattern, rows: picture.rows, workEndedAt: ended?.occurredAt ?? null, prep, now });
+  const line = await getDayLine(new Date(route.dayStart), new Date(route.dayEnd), now).catch(() => null);
+  return line ? { ...route, dayLine: line.points, notes: [...route.notes, ...line.notes] } : route;
 }
 
 /** The next points still ahead of you, at most `count`. */
