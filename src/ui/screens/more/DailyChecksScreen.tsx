@@ -52,10 +52,12 @@ const markOf = (row: CheckRow, d: CheckDay): DayMark => dayMark(d.answer, d.appl
 const markLabel = (row: CheckRow, m: DayMark, d?: CheckDay) => d?.paused && m === "NOT_TODAY" ? "Paused" : row.kind === "QUIT" && m === "NO" ? "No alcohol" : row.kind === "QUIT" && m === "YES" ? "Had a drink" : DAY_MARK_LABEL[m];
 const timeOf = (iso: string | undefined) => iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
 
-export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, onOpenDayLine }: {
+export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, onOpenDayLine, focusDay = null }: {
   active: boolean; onOpenEatingWindow?: (() => void) | undefined; onOpenHabits?: (() => void) | undefined;
   /** L16g: today's 1d view links to ROUTE's day line (YOU › Cave › ROUTE). */
   onOpenDayLine?: (() => void) | undefined;
+  /** L16h: open on this BEYOND day's lived day, 1d (TODAY's "Log the night"); a new key repeats the request. */
+  focusDay?: { dayId: string; key: number } | null;
 }) {
   const [data, setData] = useState<DailyChecksView | null>(null);
   const [failed, setFailed] = useState(false);
@@ -75,12 +77,25 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
   const [fastForm, setFastForm] = useState<{ boundary: "CLOSED" | "OPENED"; time: string; replaces: string | null } | null>(null);
   const [pauseDays, setPauseDays] = useState(3);
   const lock = useRef(false), mounted = useRef(true), generation = useRef(0);
+  // L16h: the day he was sent to, waiting for the next read (the read after TODAY's "Log the night" tap).
+  const pendingFocus = useRef<{ dayId: string; key: number } | null>(null);
+  const focusKey = useRef<number | null>(null);
+  if (focusDay && focusKey.current !== focusDay.key) { focusKey.current = focusDay.key; pendingFocus.current = focusDay; }
 
   const load = useCallback(async () => {
     const request = ++generation.current;
     try {
       const next = await getDailyChecks();
-      if (mounted.current && request === generation.current) { setData(next); setFailed(false); }
+      if (mounted.current && request === generation.current) {
+        setData(next); setFailed(false);
+        // L16h: a fresh read after he was sent to a day goes to that day, 1d, once per request.
+        const focus = pendingFocus.current;
+        if (focus) {
+          pendingFocus.current = null;
+          const i = next.dates.findIndex((d) => d.dayId === focus.dayId);
+          if (i >= 0) { setOffset(next.dates.length - 1 - i); setView("1d"); }
+        }
+      }
     } catch { if (mounted.current && request === generation.current) setFailed(true); }
   }, []);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; generation.current++; }; }, []);

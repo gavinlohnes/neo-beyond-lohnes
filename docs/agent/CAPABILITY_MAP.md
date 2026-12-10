@@ -639,6 +639,10 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   regardless of the reminder are `shotLogQueries.plannedShotTimes`; planned windows ahead are
   `bridgePlan.plannedWindowDays`. Google Calendar's eating windows and workouts are `getDayLineCalendarEvents` (titles
   only), behind the connection's `dayLine`; `removeDayLineEvents` clears them from BEYOND's own calendar.
+- L16h (GRAYSON-DAILY-CHECKS-001): the checks still unanswered on a BEYOND day's lived day are
+  `dailyChecks.getNightChecks(dayId, startedAt)`; TODAY's `LOG_NIGHT` quiet line (`LogNightLine`) uses it after shift
+  down. Daily checks opens on a given day with `focusDay` (App's `dailyChecksFocus`). Which day line calendar events a
+  sync still manages is `dayLine.dayLineManaged`; today's calendar window is `dayLine.calendarWindows`.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

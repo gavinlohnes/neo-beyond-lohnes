@@ -17,7 +17,7 @@
 - **Builder:** the builder free when L8 merges (default Claude Code, "Project GRAYSON TRAIN builder"; Gavin may name
   another). One builder for the whole row, one slice open at a time. **Reviewer:** a fresh-context reviewer.
 - **Order:** row **L16** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), after L8. It moves no existing row.
-- **Active PR:** L16g [#830](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/830) on `claude/grayson-daily-checks-g` (2026-12-10; L16f merged as #827). Earlier: L16f [#827](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/827) on `claude/grayson-daily-checks-f`; L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e`; L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
+- **Active PR:** L16h [#831](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/831) on `claude/grayson-daily-checks-h` (2026-12-10; L16g merged as #830). Earlier: L16g [#830](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/830) on `claude/grayson-daily-checks-g`; L16f [#827](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/827) on `claude/grayson-daily-checks-f`; L16e [#826](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/826) on `claude/grayson-daily-checks-e`; L16d [#824](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/824) on `claude/grayson-daily-checks-d`; L16a [#819](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/819) on `claude/grayson-daily-checks-a` (2026-12-09); L16b [#821](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/821) on `claude/grayson-daily-checks-b`; L16c [#822](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/822) on `claude/grayson-daily-checks-c`. Gavin, 2026-12-09, on L16a to L16c: **"Merge all 3 slices then or tell me how to do it"**, so those three are open together, stacked, and merge in order (#819, #821, #822); from L16d on, one slice is open at a time again. Each slice opens its own branch `claude/grayson-daily-checks-<slice>`.
 
 ## Objective and benefit
 
@@ -401,6 +401,30 @@ is unanswered for that day, never adds a red button, and never stacks above TODA
 sits with the other quiet lines in TodayQuietSettings.
 **Done when:** after shift-down he can answer the night in a few taps on the right lived day. **Tests:** the line shows
 and hides with unanswered checks; answers land on the ending day across 06:00 and the 16:30 boundary; no second red.
+
+**L16h build notes (2026-12-10).** Gavin's go: "start L16g. Let's start a sprint" (the sprint carries on to L16h once
+L16g merged). No Dexie version, no Engine change, no new event; the only TODAY PR open.
+- **The line.** A new quiet line id, `LOG_NIGHT`, placed by default right after FIRST_AT_HOME (`attentionPolicy.ts`), so
+  it goes through the one quiet-line budget and his order, never a new block on TODAY; a saved order gains it at that
+  place. Label in MORE › Settings › TODAY: "Log the night (after shift down)", with its own ON/OFF. It is a candidate
+  after COMPLETE SHIFT DOWN on his current BEYOND day (the FIRST_AT_HOME rule), outside an operation, while
+  `dailyChecks.getNightChecks` counts an unanswered check on that day (the Eating Window row isn't counted: it isn't a
+  tap). Text: "Log the night: 3 checks." / "1 check." A muted text link (`ui/screens/today/LogNightLine.tsx`), no red
+  button, in the quiet lines under NEXT. It reads again each minute and whenever TODAY comes back into view.
+- **The right day.** The day is his BEYOND day's (the one he shifted down on), not the clock's: at 07:00 that is the
+  lived day still under way; after 16:30, while that day is still open, it is the one before. The tap opens YOU › Daily
+  checks with `focusDay` (App → MoreScreen → DailyChecksScreen), and the fresh read after it goes to that day's 1d view,
+  so every answer lands there.
+- **L16g follow-ups (review N1 to N3).** ROUTE shows no shot day while the shot log is off (a logged shot included).
+  The calendar's today window is the one TODAY shows: MOVE TODAY, WIDEN and an early OPENED mark move it, a skip or
+  pause removes it, and it stays after it closes. The sync now removes only events it still manages and no longer
+  wants (`dayLine.dayLineManaged`): windows and planned workouts from today's lived day on, and finished workouts inside
+  the last 7 lived days (one corrected or removed there goes); older days stay on his calendar.
+- **Tests.** `tests/integration/dailyChecks.test.ts` (getNightChecks across 06:00 and 16:30, answers on the ending day);
+  `tests/browser/LogNight001.test.tsx` (320/360/412 px with axe: shows after shift down, not before, gone once answered,
+  no red, below NEXT, the switch's place and OFF; Daily checks opened at 06:45 and 17:00 answers the night's day);
+  `tests/dayLine.test.ts` (shot log off, today's window skip/WIDEN/after close, what the sync manages). Screenshot:
+  `screenshots/GRAYSON-DAILY-CHECKS-001/l16h-log-night-360.png`.
 
 ### L16i · Patterns, not streaks (PROTECTED: learning wording and the block review fold)
 On the **4w** and **12w** views, under the counts, at most three "moved together" lines, each only when there are at

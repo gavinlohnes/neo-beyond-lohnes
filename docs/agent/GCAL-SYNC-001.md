@@ -19,4 +19,6 @@ Set optional `VITE_GOOGLE_CALENDAR_CLIENT_ID` to a Google OAuth 2.0 **Web applic
 line widens by two neutral titles, only when he turns on "Also add eating windows and workouts" after a preview:
 "Eating window" (planned windows) and the workout's plain name ("Workout B", "Run"). Still no protein, weight, notes,
 shot, dose or other health detail; shot days are never sent. Turning it off removes only those events from BEYOND's own
-calendar. The exclusions above otherwise stand.
+calendar. The exclusions above otherwise stand. L16h: with it on, a sync removes only the day line events it still
+manages and no longer wants (windows and planned workouts from today's lived day on, finished workouts of the last 7
+lived days); older days stay. Today's window follows TODAY's (moved, widened, skipped).

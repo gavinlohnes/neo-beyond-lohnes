@@ -3,7 +3,7 @@ import { mostRecentBoundaryAtOrBefore, nextRolloverBoundaryAfter } from "../engi
 import { WEEK_PLAN_EMPTY, WEEK_PLAN_REST } from "../domain/workout/trainingProgramme";
 import { getEatingWindowView, getRecentMarks } from "./eatingWindow";
 import { getLiftWorkoutTime } from "./eatingPlanQueries";
-import { getShots, plannedShotTimes } from "./shotLogQueries";
+import { getShotPlan, getShots, plannedShotTimes } from "./shotLogQueries";
 import { readTimedRecords, type TimedRecord } from "./dailyChecks";
 import { getSchedulePattern } from "./queries";
 
@@ -108,7 +108,7 @@ export function buildDayLine(input: DayLineInput): { points: DayLinePoint[]; not
 /** The day line for the lived day that starts at `dayStart`. Each source that can't be read is left out, not guessed. */
 export async function getDayLine(dayStart: Date, dayEnd: Date, now: Date = new Date()): Promise<{ points: DayLinePoint[]; notes: string[] }> {
   const date = formatLocalDate(dayStart);
-  const [sleepPlan, view, marks, lift, records, shots, shotPlan] = await Promise.all([
+  const [sleepPlan, view, marks, lift, records, shots, shotPlan, shotLogOn] = await Promise.all([
     import("./shiftSleepPlan").then(({ getShiftSleepPlan }) => getShiftSleepPlan(now)).catch(() => null),
     getEatingWindowView(now).catch(() => null),
     getRecentMarks(dayStart).catch(() => []),
@@ -116,6 +116,8 @@ export async function getDayLine(dayStart: Date, dayEnd: Date, now: Date = new D
     readTimedRecords(new Set([date])).catch(() => new Map<string, TimedRecord[]>()),
     getShots().catch(() => []),
     plannedShotTimes(now, 2).catch(() => []),
+    // L16h (L16g review N1): with the shot log off, ROUTE shows no shot day, logged or planned.
+    getShotPlan().then((plan) => plan.on, () => false),
   ]);
   const today = view && view.date === date ? view : null;
   return buildDayLine({
@@ -127,7 +129,7 @@ export async function getDayLine(dayStart: Date, dayEnd: Date, now: Date = new D
     } : null,
     plannedWorkout: lift?.at ? { at: lift.at.toISOString(), name: lift.name } : null,
     done: records.get(date) ?? [],
-    shots: { logged: shots.map((s) => s.takenAt), planned: shotPlan },
+    shots: shotLogOn ? { logged: shots.map((s) => s.takenAt), planned: shotPlan } : { logged: [], planned: [] },
   });
 }
 
@@ -175,19 +177,67 @@ export async function getDayLineCalendarEvents(now: Date = new Date()): Promise<
   const todayKey = formatLocalDate(today);
   const doneDates = new Set(Array.from({ length: CALENDAR_DONE_DAYS + 1 }, (_, i) => formatLocalDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() - i, 16, 30))));
   const pattern = await getSchedulePattern();
-  const [days, weekPlan, records] = await Promise.all([
+  const [days, weekPlan, records, view] = await Promise.all([
     import("./bridgePlan").then(({ plannedWindowDays }) => plannedWindowDays(now, pattern, CALENDAR_WINDOW_DAYS)),
     import("./weekPlan").then(({ getWeekPlanView }) => getWeekPlanView(now)),
     readTimedRecords(doneDates),
+    getEatingWindowView(now).catch(() => null),
   ]);
   const planned = weekPlan.plan ? weekPlan.weeks.flatMap((w) => w.days)
     .filter((d) => d.date >= todayKey && d.value !== WEEK_PLAN_REST && d.value !== WEEK_PLAN_EMPTY && !(records.get(d.date) ?? []).some((r) => r.record.kind === "LIFT"))
     .map((d) => ({ date: d.date, name: d.name })) : [];
   return dayLineCalendarEvents({
-    windows: (days ?? []).filter((d) => d.closes.getTime() > now.getTime()).map((d) => ({ opens: d.opens, closes: d.closes })),
+    // The Eating Window off (no planned days) puts no window on the calendar, today's included.
+    windows: days ? calendarWindows(days, view && view.date === todayKey ? view : null, today, now) : [],
     planned, done: [...records.values()].flat(),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
   });
+}
+
+/**
+ * L16h (L16g review N3): the windows the calendar carries. Today's is the one TODAY shows: MOVE TODAY, WIDEN or an
+ * early OPENED mark move it, and a skipped or paused day has none. Today's stays after it closes (the calendar keeps
+ * the day); a window from an earlier day stays only while it is still open.
+ */
+export function calendarWindows(
+  days: readonly { livedStart: Date; opens: Date; closes: Date }[],
+  todayView: { state: { kind: string }; plan: { opensAtIso: string; closesAtIso: string } } | null,
+  todayStart: Date, now: Date,
+): { opens: Date; closes: Date }[] {
+  const isToday = (d: { livedStart: Date }) => d.livedStart.getTime() === todayStart.getTime();
+  const out = days.filter((d) => isToday(d) ? !todayView : d.livedStart.getTime() > todayStart.getTime() || d.closes.getTime() > now.getTime())
+    .map((d) => ({ opens: d.opens, closes: d.closes }));
+  if (todayView && todayView.state.kind !== "SKIPPED" && todayView.state.kind !== "PAUSED") {
+    const opens = new Date(todayView.plan.opensAtIso), closes = new Date(todayView.plan.closesAtIso);
+    if (Number.isFinite(opens.getTime()) && closes.getTime() > opens.getTime()) out.push({ opens, closes });
+  }
+  return out.sort((a, b) => a.opens.getTime() - b.opens.getTime());
+}
+
+/**
+ * L16h (L16g review N2, N3): whether the sync still manages this day line event, so it goes when no longer wanted:
+ * a window or planned workout from today's lived day on, and a finished workout inside the last CALENDAR_DONE_DAYS
+ * (corrected or removed there, it goes). Older ones stay on his calendar as the record of those days.
+ */
+export function dayLineManaged(beyondId: string, now: Date): boolean {
+  const todayStart = mostRecentBoundaryAtOrBefore(now);
+  const at = (digits: string | undefined) => {
+    if (!digits) return null;
+    const [y, mo, d, h, mi] = [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8), digits.slice(8, 10) || "0", digits.slice(10, 12) || "0"].map(Number);
+    const out = new Date(y!, mo! - 1, d!, h!, mi!);
+    return Number.isFinite(out.getTime()) ? out : null;
+  };
+  const win = /^dayline-window-(\d{12})$/.exec(beyondId);
+  if (win) { const t = at(win[1]); return !t || t.getTime() >= todayStart.getTime(); }
+  const plan = /^dayline-plan-(\d{8})$/.exec(beyondId);
+  if (plan) return plan[1]! >= formatLocalDate(todayStart).replace(/-/g, "");
+  const done = /^dayline-done-(\d{12})-/.exec(beyondId);
+  if (done) {
+    const from = new Date(todayStart.getFullYear(), todayStart.getMonth(), todayStart.getDate() - CALENDAR_DONE_DAYS, 16, 30);
+    const t = at(done[1]);
+    return !t || t.getTime() >= from.getTime();
+  }
+  return true;
 }
 
 /** The lived day around `now`, 16:30 to 16:30. */

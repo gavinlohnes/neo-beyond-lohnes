@@ -15,6 +15,7 @@ import { quietLineOn, readTodayQuietSettings, setQuietLineOn, writeTodayQuietSet
 export const QUIET_LINE_LABELS: Record<QuietLineId, string> = {
   DRIVE_HOME: "Drive home · hands-free",
   FIRST_AT_HOME: "First at home",
+  LOG_NIGHT: "Log the night (after shift down)",
   FLIP_PLAN: "Flip plan (after a run, and before nights)",
   LOG_NUDGE: "Logging nudge (Tell Delta line)",
   PHONE_ALERTS_BEHIND: "Phone alerts out of date",

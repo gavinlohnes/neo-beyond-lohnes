@@ -1,5 +1,5 @@
 import { getCalendarExport } from "./calendarExportQueries";
-import { getDayLineCalendarEvents, type DayLineEvent } from "./dayLine";
+import { dayLineManaged, getDayLineCalendarEvents, type DayLineEvent } from "./dayLine";
 
 const STORE = "beyond.googleCalendar";
 const CACHE = "beyond.googleCalendar.events";
@@ -144,13 +144,14 @@ async function syncOutbound(connection: GoogleCalendarConnection, now: Date): Pr
     const found = byBeyondId.get(event.id);
     await google(`/calendars/${calendar}/events${found ? `/${encodeURIComponent(found)}` : ""}`, connection, { method: found ? "PUT" : "POST", body });
   }
-  // L16g: with the choice off, every day line event BEYOND wrote goes. With it on, a planned window or workout that is
-  // no longer planned goes; a finished workout stays on his calendar after it leaves the last week.
+  // L16g: with the choice off, every day line event BEYOND wrote goes. With it on (L16h), one the sync still manages
+  // that is no longer wanted goes: a window or planned workout from today on that moved, was skipped or stopped being
+  // planned, and a finished workout in the last week that was corrected or removed. Older days stay on his calendar.
   const wanted = new Set(dayLine.map((event) => event.id));
   for (const event of prior) {
     const beyondId = event.extendedProperties?.private?.beyondId;
     if (!isDayLine(beyondId) || wanted.has(beyondId!)) continue;
-    if (connection.dayLine && beyondId!.startsWith(`${DAY_LINE_PREFIX}done-`)) continue;
+    if (connection.dayLine && !dayLineManaged(beyondId!, now)) continue;
     await removeEvent(calendar, event.id, connection);
   }
   return events.length;
