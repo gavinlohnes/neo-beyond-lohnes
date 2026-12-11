@@ -1,3 +1,4 @@
+import { todaySettled } from "./helpers/todaySettled";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -43,7 +44,8 @@ it("walks a night-shift stretch with a confirmed change through TODAY, Week Ahea
   let screen = await render(<App />);
   await expect.poll(() => text("[data-life-next]")).toBe("NEXT Day off: Wed, Oct 28 · forecast · 1 confirmed change ahead");
   await stop("01-today-work-run-next");
-  // 2. WEEK AHEAD in place.
+  // 2. WEEK AHEAD in place. GRAYSON-FLAKES-004: TONIGHT'S ENERGY moves the page when it arrives; tap once it has.
+  await todaySettled();
   await screen.getByRole("button", { name: "WEEK AHEAD · 1 CONFIRMED" }).click();
   const list = screen.getByRole("region", { name: "Confirmed schedule changes" });
   await expect.element(list.getByText("Thu, Oct 29: overtime (work)")).toBeVisible();

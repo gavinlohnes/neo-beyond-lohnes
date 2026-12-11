@@ -105,7 +105,12 @@ export function HistoryScreen({ focusDayId = null, focusEventId = null, active =
     if (!target) return;
     positioned.current = key;
     target.scrollIntoView({ block: "center" });
-    target.focus({ preventScroll: true });
+    // GRAYSON-FLAKES-004: opening History switches tabs, and the tab switch focuses the page heading on the next frame.
+    // When the read lands before that frame the heading took focus back from the record he asked for, so the record is
+    // focused two frames later, after the tab switch has had its turn.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (target.isConnected && positioned.current === key) target.focus({ preventScroll: true });
+    }));
   }, [active, requestKey, loading, readError, focusDayId, focusEventId, expanded]);
 
   // UX-COHESION-001: fourteen days at a time; a day opened from search is always included.
