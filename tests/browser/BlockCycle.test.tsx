@@ -89,6 +89,11 @@ describe("GRAYSON-BLOCK-CYCLE-001 a block on TRAIN", () => {
     await screen.getByRole("button", { name: "SKIP QUESTIONS" }).click();
     await expect.element(screen.getByText("Sessions: 4 done.")).toBeVisible();
     await expect.element(screen.getByText(/^Main lifts \(estimated\): Machine Chest Press/)).toBeVisible();
+    // GRAYSON-DAILY-CHECKS-001 (L16i): the fold is there, collapsed, and with no checks says there's nothing to compare.
+    const fold = document.querySelector<HTMLDetailsElement>("[data-moved-together-fold]")!;
+    expect(fold.open).toBe(false);
+    await screen.getByText("What moved together this block").click();
+    await expect.element(screen.getByText(/^Not enough days yet to compare/)).toBeVisible();
     await axeClean("review", review());
     await noOverflow("review", review(), "review");
     await screen.getByRole("button", { name: "Edit: Add one set to Machine Chest Press." }).click();

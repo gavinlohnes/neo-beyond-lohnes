@@ -221,23 +221,24 @@ export function calendarWindows(
  */
 export function dayLineManaged(beyondId: string, now: Date): boolean {
   const todayStart = mostRecentBoundaryAtOrBefore(now);
-  const at = (digits: string | undefined) => {
-    if (!digits) return null;
+  // L16h review N3: an id it can't read (a bad date such as month 13 included) is never managed, so never removed.
+  const at = (digits: string) => {
     const [y, mo, d, h, mi] = [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8), digits.slice(8, 10) || "0", digits.slice(10, 12) || "0"].map(Number);
     const out = new Date(y!, mo! - 1, d!, h!, mi!);
-    return Number.isFinite(out.getTime()) ? out : null;
+    const exact = out.getFullYear() === y && out.getMonth() === mo! - 1 && out.getDate() === d && out.getHours() === h && out.getMinutes() === mi;
+    return exact ? out : null;
   };
   const win = /^dayline-window-(\d{12})$/.exec(beyondId);
-  if (win) { const t = at(win[1]); return !t || t.getTime() >= todayStart.getTime(); }
+  if (win) { const t = at(win[1]!); return !!t && t.getTime() >= todayStart.getTime(); }
   const plan = /^dayline-plan-(\d{8})$/.exec(beyondId);
-  if (plan) return plan[1]! >= formatLocalDate(todayStart).replace(/-/g, "");
-  const done = /^dayline-done-(\d{12})-/.exec(beyondId);
+  if (plan) return !!at(plan[1]!) && plan[1]! >= formatLocalDate(todayStart).replace(/-/g, "");
+  const done = /^dayline-done-(\d{12})-[a-z]+$/.exec(beyondId);
   if (done) {
     const from = new Date(todayStart.getFullYear(), todayStart.getMonth(), todayStart.getDate() - CALENDAR_DONE_DAYS, 16, 30);
-    const t = at(done[1]);
-    return !t || t.getTime() >= from.getTime();
+    const t = at(done[1]!);
+    return !!t && t.getTime() >= from.getTime();
   }
-  return true;
+  return false;
 }
 
 /** The lived day around `now`, 16:30 to 16:30. */
