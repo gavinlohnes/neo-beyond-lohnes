@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MovedTogetherList } from "./MovedTogether";
 import {
   addCheck, answerCheck, clearNoAlcohol, confirmFromRecords, dismissDrinkNote, getDailyChecks, hideCheck, keepCheck, markNoAlcohol,
   moveCheck, recordDrink, removeDrink, setCheckNote, setRecordCheck, setUpDailyChecks, showCheck, takeOffCheck, undoAnswers,
@@ -354,6 +355,9 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
           <th scope="row">{dayLabel(w.from)}</th><td>{w.yes}</td><td>{w.no}</td><td>{w.unknown}</td></tr>)}</tbody>
       </table>
     </li>)}</ul>}
+    {/* L16i: patterns, not streaks, under the counts (the shot line on 12w only). */}
+    {(view === "4w" || view === "12w") && <MovedTogetherList from={data.dates.slice(-(view === "4w" ? 28 : 84))[0]?.date ?? null}
+      through={data.dates.at(-1)?.date ?? null} withShot={view === "12w"} refreshKey={data} />}
 
     {status && <p role="status" className="dc-status"><span>{status.text}</span>{status.undo && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void undoLast()}>UNDO</button>}</p>}
     {error && <p role="alert">{error}</p>}

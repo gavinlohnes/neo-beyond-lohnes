@@ -28,7 +28,8 @@ export function LogNightLine({ dayId, dayStartedAt, now, active, tucked = false,
   const [night, setNight] = useState<NightChecks | null>(null);
   const minute = Math.floor(now.getTime() / 60_000);
   useEffect(() => {
-    if (!active) return;
+    // L16h review N1: out of view, forget the count, so coming back from Daily checks never shows the old one.
+    if (!active) { setNight(null); return; }
     let live = true;
     void getNightChecks(dayId, dayStartedAt, new Date(minute * 60_000))
       .then((n) => { if (live) setNight(n); }, () => { if (live) setNight(null); });

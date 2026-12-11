@@ -643,6 +643,10 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   `dailyChecks.getNightChecks(dayId, startedAt)`; TODAY's `LOG_NIGHT` quiet line (`LogNightLine`) uses it after shift
   down. Daily checks opens on a given day with `focusDay` (App's `dailyChecksFocus`). Which day line calendar events a
   sync still manages is `dayLine.dayLineManaged`; today's calendar window is `dayLine.calendarWindows`.
+- L16i (GRAYSON-DAILY-CHECKS-001): "moved together" lines (a check against sleep, protein, resting heart rate, weight or
+  TRAIN sessions, like days with like, 8 a side, the Try/What moves Welch interval) are `movedTogether.getMovedTogether`
+  (pure `movedTogetherLines`, `shotProteinLine`); shown by `ui/screens/more/MovedTogether.tsx` on Daily checks' 4w/12w
+  and as the block review's fold. Reuse it for any other "what lined up" line rather than a new comparison.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 
