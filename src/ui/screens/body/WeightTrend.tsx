@@ -7,7 +7,9 @@ import {
   trendDirection,
   type WeighIn,
 } from "../../../application/bodyTrendQueries";
-import { latestTrend, readWeightTrendPreference, smoothWeights, TREND_ALPHA, WATER_BANDS, WEIGHT_TREND_WINDOWS, writeWeightTrendPreference, type WeightTrendPreference } from "../../../application/weightTrend";
+import { latestTrend, readWeightTrendPreference, smoothWeights, TREND_ALPHA, trendReady, WATER_BANDS, WEIGHT_TREND_WINDOWS, writeWeightTrendPreference, type WeightTrendPreference } from "../../../application/weightTrend";
+import { FASTER_WHY, NO_PACE, PACE_WHY, sevenDayTrendRate, weeklyPaceLine } from "../../../application/weeklyPace";
+import { WhyDisclosure } from "../../components/WhyDisclosure";
 import { useId, useState } from "react";
 import { doseLine, doseMarks, type CurrentDose } from "../../../application/shotLogInsights";
 import "../../charts/suitData.css";
@@ -36,7 +38,14 @@ export function WeightTrend({
   onExclude,
   dose = null,
   now = new Date(),
+  pacePercent,
 }: {
+  /**
+   * GRAYSON-BODY-DATA-001 L17a: his saved pace (% of body weight a week, set at the block review or in Targets). With the
+   * facts shown, one line gives the last 7 days' rate beside it, amber when faster. Null: no pace set (the line says
+   * so). Left out: no line (a caller that hasn't read his targets, or a screen the line doesn't belong on).
+   */
+  pacePercent?: number | null | undefined;
   /**
    * GRAYSON-SHOT-LOG-001 L15b: his dose (with its changes) while Shot log is on. A thin tick marks each change inside the
    * 60 days, and one line under the chart says the dose, since when, and the trend's pace since then. Never advice.
@@ -94,6 +103,9 @@ export function WeightTrend({
   const doseSentence = !hideChart ? doseLine(dose, history, alpha, now) : null;
   const chartLabel = `Weight over the last ${WINDOW_DAYS} days ending ${formatShortDate(latest.recordedAt)}, from ${shown[0]!.weightLbs} to ${latest.weightLbs} lb`;
   const update = (next: WeightTrendPreference) => { writeWeightTrendPreference(next); setPreference(next); };
+  // L17a: the guardrail's own 7-day rate, only once the trend has its 5 weigh-ins over a week.
+  const rate = !hideFacts && pacePercent !== undefined && trendReady(history) ? sevenDayTrendRate(history, alpha, now) : null;
+  const pace = rate ? weeklyPaceLine(rate, pacePercent) : null;
 
   return (
     <div className="weight-trend" style={{ marginTop: 16, borderTop: "1px solid var(--border-subtle)", paddingTop: 12 }}>
@@ -103,6 +115,12 @@ export function WeightTrend({
         : <p className="weight-trend__readout"><strong>Trend {trend.trendLbs.toFixed(1)} lb</strong> · scale {trend.scaleLbs} lb {formatShortDate(trend.scaleAt)}</p>)}
       {water && candidate && <div className="weight-water-line"><p className="meta">{water}</p>
         {onExclude && <button type="button" className="btn-secondary" onClick={() => onExclude(candidate.rootEventId)}>DOESN'T COUNT</button>}
+      </div>}
+      {pace && <div className="weight-trend__pace" data-weekly-pace={pace.faster ? "faster" : "plain"}>
+        <p className={pace.faster ? "weight-trend__pace-line weight-trend__pace-line--faster" : "weight-trend__pace-line"}>{pace.text}</p>
+        {pace.faster && <p className="meta weight-trend__pace-why">{FASTER_WHY}</p>}
+        {pace.noPace && <p className="meta">{NO_PACE}</p>}
+        <WhyDisclosure summary="Why this number?" className="weight-trend__why"><p className="meta">{PACE_WHY}</p></WhyDisclosure>
       </div>}
       {!hideChart && <div className="suit-data-frame"><div className="weight-trend__plot"><svg
         className="suit-data-plot"

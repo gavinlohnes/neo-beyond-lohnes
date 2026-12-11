@@ -647,6 +647,9 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   TRAIN sessions, like days with like, 8 a side, the Try/What moves Welch interval) are `movedTogether.getMovedTogether`
   (pure `movedTogetherLines`, `shotProteinLine`); shown by `ui/screens/more/MovedTogether.tsx` on Daily checks' 4w/12w
   and as the block review's fold. Reuse it for any other "what lined up" line rather than a new comparison.
+- L17a (GRAYSON-BODY-DATA-001): the last 7 lived days' trend rate is `weeklyPace.sevenDayTrendRate` (the strength
+  guardrail reads it too) with `fasterThanPace` and the line `weeklyPaceLine`; `WeightTrend` shows it when given
+  `pacePercent`. Read weekly loss from here, not a new calculation.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

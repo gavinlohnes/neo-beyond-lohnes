@@ -60,6 +60,25 @@ Progress photos stay on his phone: no share image, no export of the comparison, 
 6. A "Why this number?" line: "Your trend's change over the last 7 days, as a share of your weight. Your pace is the
    one you set at the block review."
 
+**L17a build notes (2026-12-11, branch `claude/grayson-body-data-a`):**
+- **One rate.** `application/weeklyPace.ts` `sevenDayTrendRate` is the guardrail's own code moved out: the smoothed trend
+  at the start of the last 7 finished lived days against its last weigh-in inside them, with his trend window's
+  smoothing. `strengthGuardrailQueries.ts` now calls it and `fasterThanPace`, so YOU / Weight and the guardrail read
+  the same number. The guardrail's behaviour is unchanged, and its tests pass untouched. The one difference: with no
+  pace saved, the guardrail still compares against 1% (as before), while this line shows no amber and says no pace is set.
+- **The line.** `weeklyPaceLine`: "Last 7 days: down 0.8% of body weight a week · your pace 0.75%", "up …" when
+  gaining, "level" when it rounds to 0. One decimal, or two where one would hide which side of his pace it falls on
+  (0.82 against 0.8 reads 0.82). Amber (`--warning`) only when faster, with "Faster than your pace. Losing faster is the
+  main way a cut costs muscle." A "Why this number?" disclosure (`WhyDisclosure`) under it.
+- **Where.** `WeightTrend` draws it under the trend readout when the caller passes `pacePercent` (a number, or null for
+  no pace) and the facts show. YOU / Weight's card (`BodyScreen`) and the weight metric sheet (`MetricDetailSheet`,
+  through `metricDetailQueries`) pass it. BodyProgress's copies pass none, so no line there. Under 5 weigh-ins over a
+  week (`trendReady`), nothing new shows.
+- **Tests.** `tests/weeklyPace.test.ts` (faster, equal, slower, gaining, level, no pace, the second decimal, the 7-day
+  window's edges, words); `tests/browser/WeeklyPace001.test.tsx` (YOU / Weight through the app: amber in `--warning`
+  with the why, plain, no pace, too few weigh-ins, no line without a pace or with facts hidden; axe at 320/360/412).
+  Screenshots: `screenshots/GRAYSON-BODY-DATA-001/l17a-faster-360.png`, `l17a-plain-360.png`, `l17a-no-pace-360.png`.
+
 ### L17b — the next steps to the goal on YOU / Weight (FEATURE, read only plus one preference)
 
 1. Under the goal date, **"Next steps"**: the next three whole steps below his latest weight, then the goal, each

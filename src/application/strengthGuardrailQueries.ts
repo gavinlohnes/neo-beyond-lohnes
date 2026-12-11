@@ -5,7 +5,8 @@ import { lightWeekSessionIds } from "./trainingBlockState";
 import { resolveTemplateExercises } from "./customTemplateQueries";
 import { getWorkoutPlan } from "./workoutChanges";
 import type { WeighIn } from "./bodyTrendQueries";
-import { readWeightTrendPreference, smoothWeights, TREND_ALPHA } from "./weightTrend";
+import { readWeightTrendPreference, TREND_ALPHA } from "./weightTrend";
+import { fasterThanPace, sevenDayTrendRate } from "./weeklyPace";
 import { buildExerciseHistories } from "../engine/stall";
 import { estimatedMax } from "../engine/strengthReview";
 import { finishedLivedDays } from "../engine/livedDaySeries";
@@ -29,12 +30,13 @@ export async function getStrengthGuardrail(now: Date, history: readonly WeighIn[
   const settings = targets.plateau ?? DEFAULT_STRENGTH_GUARDRAIL;
   if (!settings.strengthGuardrailOn) return null;
   const week = finishedLivedDays(now, 0, 7);
-  const from = week.from.getTime(), to = week.to.getTime();
-  const points = smoothWeights(history.filter((row) => Date.parse(row.recordedAt) < to), { alpha: TREND_ALPHA[readWeightTrendPreference().windowDays] });
-  const start = points.filter((row) => Date.parse(row.recordedAt) <= from).at(-1);
-  const end = points.at(-1);
-  if (!start || !end || Date.parse(end.recordedAt) <= from || from - Date.parse(start.recordedAt) > 7 * 86_400_000) return null;
-  if (start.trendLbs - end.trendLbs <= start.trendLbs * (targets.weightChangeTargetPercentPerWeek ?? 1) / 100) return null;
+  const to = week.to.getTime();
+  // GRAYSON-BODY-DATA-001 L17a: the same 7-day rate YOU / Weight shows, from one function.
+  const rate = sevenDayTrendRate(history, TREND_ALPHA[readWeightTrendPreference().windowDays], now);
+  if (!rate) return null;
+  const { from, points } = rate;
+  const start = { trendLbs: rate.startLbs }, end = { trendLbs: rate.endLbs, recordedAt: points.at(-1)!.recordedAt };
+  if (!fasterThanPace(rate, targets.weightChangeTargetPercentPerWeek ?? 1)) return null;
   const previousSessions = sessions.filter((row) => Date.parse(row.endedAt ?? row.startedAt) < to);
   // GRAYSON-COMEBACK-001 Part B (L12): a lift dipping inside a rough week he planned isn't a cut signal.
   const rough = await roughWeekSessionIds(previousSessions);
