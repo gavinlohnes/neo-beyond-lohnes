@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  MOVED_MAX_LINES, MOVED_MIN_DAYS, MOVED_MIN_SHOTS, checksFromRows, movedTogetherLines, shotProteinLine,
+  MOVED_MAX_LINES, MOVED_MIN_DAYS, MOVED_MIN_SHOTS, MOVED_SHOT_MIN_GAP_G, checksFromRows, movedTogetherLines, shotProteinLine,
   type MovedCheck, type MovedDay,
 } from "../src/application/movedTogether";
 import type { CheckRow } from "../src/application/dailyChecks";
@@ -130,5 +130,19 @@ describe("L16i · after a shot (pure)", () => {
   it("needs 8 days with protein on each side", () => {
     const few = days.map((d, i) => i > 22 || [1, 2, 3, 8, 9].includes(i) ? d : { ...d, proteinG: undefined });
     expect(shotProteinLine(few, [date(0), date(7), date(14), date(21)], all(days))).toBeNull();
+  });
+  it(`hides the line when the two averages are under ${MOVED_SHOT_MIN_GAP_G} g apart`, () => {
+    expect(MOVED_SHOT_MIN_GAP_G).toBe(10);
+    // Every lower run follows a shot here, so the two sides are exactly the two amounts.
+    const shots = [0, 7, 14, 21, 28, 35].map(date);
+    // After-shot days 100 g; other days 109 g (9 g apart): hidden.
+    const close = days.map((d) => (d.proteinG === 140 ? { ...d, proteinG: 109 } : d));
+    expect(shotProteinLine(close, shots, all(days))).toBeNull();
+    // Other days 110 g (10 g apart): shown.
+    const apart = days.map((d) => (d.proteinG === 140 ? { ...d, proteinG: 110 } : d));
+    expect(shotProteinLine(apart, shots, all(days))?.diff).toBe(-10);
+    // The same gap the other way: after-shot days higher.
+    const higher = days.map((d) => (d.proteinG === 100 ? { ...d, proteinG: 120 } : { ...d, proteinG: 110 }));
+    expect(shotProteinLine(higher, shots, all(days))?.diff).toBe(10);
   });
 });

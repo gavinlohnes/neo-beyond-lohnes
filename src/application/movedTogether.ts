@@ -22,12 +22,14 @@ import { diffVerdict, meanDiffInterval } from "./tryExperiment";
  *
  * After a shot (idea 13): one line on the 12w view and in the fold, only with MOVED_MIN_SHOTS or more shots logged in
  * the range and the shot log on: protein on lived days 1 to 3 after a shot against his other days, from his own logs.
- * No reason, no medical or meal-timing claim.
+ * Hidden when the two averages are under MOVED_SHOT_MIN_GAP_G apart. No reason, no medical or meal-timing claim.
  */
 
 export const MOVED_MIN_DAYS = 8;
 export const MOVED_MAX_LINES = 3;
 export const MOVED_MIN_SHOTS = 4;
+/** The after-a-shot line stays hidden when the two averages are closer than this (grams of protein). */
+export const MOVED_SHOT_MIN_GAP_G = 10;
 
 export type MovedMeasure = "SLEEP" | "PROTEIN" | "RESTING" | "WEIGHT" | "TRAINED";
 const MEASURES: readonly MovedMeasure[] = ["SLEEP", "PROTEIN", "RESTING", "WEIGHT", "TRAINED"];
@@ -139,7 +141,8 @@ const addDays = (date: string, n: number) => { const [y, m, d] = date.split("-")
 
 /**
  * Pure: the after-a-shot line, or null. Needs MOVED_MIN_SHOTS shots on lived dates in range, and MOVED_MIN_DAYS days
- * with protein on each side. Days 1 to 3 after a shot's lived day against his other days. His logs, no reason given.
+ * with protein on each side, and MOVED_SHOT_MIN_GAP_G or more between the two averages. Days 1 to 3 after a shot's
+ * lived day against his other days. His logs, no reason given.
  */
 export function shotProteinLine(days: readonly MovedDay[], shotDates: readonly string[], dates: ReadonlySet<string>): MovedLine | null {
   const shots = [...new Set(shotDates)].filter((d) => dates.has(d));
@@ -155,6 +158,7 @@ export function shotProteinLine(days: readonly MovedDay[], shotDates: readonly s
   if (a.length < MOVED_MIN_DAYS || b.length < MOVED_MIN_DAYS) return null;
   const mean = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
   const ma = Math.round(mean(a)), mb = Math.round(mean(b));
+  if (Math.abs(ma - mb) < MOVED_SHOT_MIN_GAP_G) return null;
   return {
     id: "shot|PROTEIN", nWith: a.length, nWithout: b.length, diff: ma - mb,
     text: `On ${a.length} days 1 to 3 after a shot, you logged ${ma} g of protein on average, against ${mb} g on ${b.length} other days. From the shot log and your food logs (could be chance).`,

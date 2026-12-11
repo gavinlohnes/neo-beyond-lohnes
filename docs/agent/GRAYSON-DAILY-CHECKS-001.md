@@ -457,7 +457,8 @@ no Engine change, no new event, nothing stored; read only.
 - **After a shot.** `shotProteinLine`: on the 12w view and in the block review fold only, with the shot log on and 4 or
   more shots in the range, and 8 days with protein on each side: "On 14 days 1 to 3 after a shot, you logged 92 g of
   protein on average, against 128 g on 60 other days. From the shot log and your food logs (could be chance)." No
-  reason, no medical or meal-timing claim. Delta doesn't read it.
+  reason, no medical or meal-timing claim. Delta doesn't read it. Hidden when the two averages are under 10 g apart
+  (`MOVED_SHOT_MIN_GAP_G`; Gavin, 2026-12-11, from review note N3), so a near-equal pair never reads as a finding.
 - **Where.** Daily checks' 4w and 12w views, under the counts, only when a line has the days behind it
   (`MovedTogetherList`). L8's block review: a collapsed fold, "What moved together this block", from the block's first
   day through the review's last (`MovedTogetherFold`); with too few days it says so. L8's lines and suggestions are
@@ -466,7 +467,7 @@ no Engine change, no new event, nothing stored; read only.
   checks never shows the old number. The calendar sync never removes a day line event whose id it can't read.
 - **Tests.** `tests/movedTogether.test.ts` (7 vs 8 days each side, like with like, unknown and unreadable numbers,
   about-the-same gives nothing, at most three, words per number, the quit row, the TRAIN pair, the shot line's 4-shot and
-  8-day floors and no-claim copy); `tests/integration/movedTogether.test.ts` (from his records; today left out; the
+  8-day floors, its 10 g gap and no-claim copy); `tests/integration/movedTogether.test.ts` (from his records; today left out; the
   shot line only where asked and with the shot log on); `tests/browser/MovedTogether001.test.tsx` (320/360/412 px with
   axe: 4w shows it under the counts, 1d and 7d don't; the fold); `tests/browser/BlockCycle.test.tsx` (the fold is
   collapsed and empty-safe in the real review). Screenshots: `screenshots/GRAYSON-DAILY-CHECKS-001/l16i-moved-together-360.png`,
