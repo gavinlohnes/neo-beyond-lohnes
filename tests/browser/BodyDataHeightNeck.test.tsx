@@ -57,7 +57,7 @@ it("saves height once from Targets, shows it in the summary, fills the form with
   await height.fill("70.5");
   await expect.element(height).toHaveAccessibleDescription(/Entered once/);
   // The whole Targets form, so the screenshot shows where height sits (under Goal weight, above SAVE).
-  if (SHOTS) { await page.viewport(360, 2600); await page.screenshot({ path: `${SHOTS}/l17d-targets-height-360.png`, element: document.querySelector<HTMLElement>(".equipment-row")! }); await page.viewport(360, 800); }
+  if (SHOTS) { await page.viewport(360, 3400); await page.screenshot({ path: `${SHOTS}/l17d-targets-height-360.png`, element: document.querySelector<HTMLElement>(".equipment-row")! }); await page.viewport(360, 800); }
   await screen.getByRole("button", { name: "SAVE", exact: true }).click();
   await expect.element(screen.getByText("Targets saved · 2200 kcal · 1 g/lb protein · height 70.5 in", { exact: true })).toBeVisible();
   expect((await db.nutritionTargets.get("current"))?.heightInches).toBe(70.5);
