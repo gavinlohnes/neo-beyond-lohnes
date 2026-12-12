@@ -268,6 +268,10 @@ describe("COMMAND catalog", () => {
     const active = await startWorkout(dayId, "A", "STANDARD");
     await logSet(dayId, active.id, "machine-chest-press", 1, 110, 10);
     const screen = await render(<App />);
+    // A workout in use takes the launch (REAL-DATA-001): wait for BEYOND to open on it and leave
+    // the full-screen view, so the YOU tap below does not race that switch.
+    await expect.element(screen.getByRole("dialog", { name: "Workout" })).toBeVisible();
+    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
     await openCommand(screen); await launch(screen, "WORKOUT");
     await expect.poll(() => getActiveWorkoutSession().then((session) => session?.id)).toBe(active.id);
     expect(await db.workoutSessions.count()).toBe(1);
