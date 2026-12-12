@@ -151,7 +151,7 @@ it("METRIC-PAGE-002 slice 1: weight is each lived day's last weigh-in, corrected
     expect(d.series.slice(-3).map((v) => v.value)).toEqual([203.4, null, 202.6]);
     expect(d.series.at(-1)!.partial).toBe(true);
     // The same history BODY's weight trend draws, so best-since, milestones and the goal date match it exactly.
-    expect(d.today).toEqual({ kind: "weighin", latest: { recordedAt: expect.any(String), weightLbs: 202.6 }, history: await getBodyweightHistory(), goalWeightLbs: 190 });
+    expect(d.today).toEqual({ kind: "weighin", latest: { recordedAt: expect.any(String), weightLbs: 202.6 }, history: await getBodyweightHistory(), goalWeightLbs: 190, pacePercent: null });
     expect(await db.events.toArray()).toEqual(before);
 
     // An undone weigh-in leaves its lived day missing, never zero and never the day before carried forward.

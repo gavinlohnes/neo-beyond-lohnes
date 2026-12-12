@@ -44,6 +44,11 @@
 .suit-data-line--trend { stroke: var(--text-2); stroke-width: 3; stroke-dasharray: 10 4; opacity: 0.75; }
 .weight-trend__readout { margin: 0 0 6px; font-variant-numeric: tabular-nums; color: var(--text-2); }
 .weight-trend__readout strong { color: var(--text-1); }
+/* GRAYSON-BODY-DATA-001 L17a: the last 7 days' rate beside his pace. Neutral ink; amber only when faster. */
+.weight-trend__pace { margin: 0 0 8px; }
+.weight-trend__pace-line { margin: 0; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.weight-trend__pace-line--faster { color: var(--warning); }
+.weight-trend__pace-why { margin: 2px 0 0; }
 .weight-trend__waiting { margin: 0 0 6px; }
 .weight-trend__legend { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; }
 .weight-trend__key { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--text-1); }

@@ -48,7 +48,7 @@ export interface MetricDetail {
     /** Calories: the two running totals through the lived day, eaten stepping up at each meal. */
     | { kind: "pair"; from: number; eaten: { t: number; total: number }[]; burned: { t: number; total: number }[] }
     /** Weight: the newest weigh-in and the whole history BODY's weight trend uses, with the goal weight if one is set. */
-    | { kind: "weighin"; latest: WeighIn | null; history: WeighIn[]; goalWeightLbs: number | undefined }
+    | { kind: "weighin"; latest: WeighIn | null; history: WeighIn[]; goalWeightLbs: number | undefined; pacePercent: number | null }
     /** Protein: your running total through the lived day, stepping up at each meal or quick log. */
     | { kind: "logged"; from: number; points: { t: number; total: number }[] }
     /** Workouts: this lived day's finished sessions, oldest first. */
@@ -83,7 +83,7 @@ export async function getMetricDetail(metric: DetailMetric, now = Date.now()): P
     const series = dailySeries(periods, now, (dayId) => lastOfDay.get(dayId));
     return {
       metric, source: "LOGGED", series,
-      today: { kind: "weighin", latest: history.length ? { recordedAt: history.at(-1)!.recordedAt, weightLbs: history.at(-1)!.weightLbs } : null, history: history.map(({ recordedAt, weightLbs }) => ({ recordedAt, weightLbs })), goalWeightLbs: targets.goalWeightLbs },
+      today: { kind: "weighin", latest: history.length ? { recordedAt: history.at(-1)!.recordedAt, weightLbs: history.at(-1)!.weightLbs } : null, history: history.map(({ recordedAt, weightLbs }) => ({ recordedAt, weightLbs })), goalWeightLbs: targets.goalWeightLbs, pacePercent: targets.weightChangeTargetPercentPerWeek ?? null },
       usual: usualOf(series), split: workOffSplit(series, contextOf), asOf: null, unusual: null, readAt: now,
     };
   }
