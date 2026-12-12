@@ -142,6 +142,29 @@ number and that it moves a few days after the weekly means. Left as is: the hub'
 3. Under the pair, one neutral line of differences: "−8.1 lb trend · −2.0 in waist". No verdict words.
 4. Unchanged: same pose only, hidden photos stay out, no share or export, images never leave the device.
 
+L17c build notes (2026-12-12, branch `claude/grayson-body-data-l17c`):
+
+- **Numbers.** `src/application/photoNumbers.ts`. The trend is the last point of the smoothed series (his chosen
+  trend window's `TREND_ALPHA`) on the photo's day or up to 7 days before it, so a photo never borrows a later
+  weigh-in. The waist is the nearest waist tape within 7 days either side; a tie goes to the earlier day, two on one
+  day to the later logged. Missing reads "no weigh-in near this day" / "no waist near this day". `getPhotoNumbers`
+  reads the existing weight history and waist measurements; nothing new is stored.
+- **Captions.** Each caption in the comparison reads "Nov 10, 2026 · trend 211.3 lb · waist 43.0 in"; a number never
+  splits from its unit across lines, the "no … near this day" text may wrap. Under the pair, "−7.1 lb trend · −2.0 in
+  waist" (first to second, Unicode minus), only for the numbers both photos have, and not when one photo is chosen
+  twice. No verdict words, no colour. Hidden photos, same pose only and no share are unchanged.
+- **L17b review carry-overs (notes 2 to 6).** Undated steps now say why: the line is already at the goal
+  ("…no dates until your weigh-ins catch up."), the goal is over three years out, or too few weigh-ins
+  (`goalLine` NONE gains `why`: FEW / AWAY / PAST). The Step size select hides when there are no next steps (goal
+  reached or none set). "Next steps" is an h3 under the card's heading; the Reached line gets its own spacing. Tests
+  added for goal reached and for the weight metric sheet showing the same steps; WeightSteps001's axe runs include
+  best-practice. Note 1 (the goal date shows twice) waits on Gavin.
+- **Tests.** `tests/photoNumbers.test.ts` (trend on or before the day only, waist nearest within 7 days and ties,
+  missing text, difference only where both); `tests/goalSteps.test.ts` (PAST and FAR wording);
+  `tests/browser/PhotoNumbers001.test.tsx` (numbers and difference, axe at 320/360/412; missing numbers with no
+  difference and no overflow at 320). Screenshots: `screenshots/GRAYSON-BODY-DATA-001/l17c-photos-360.png`,
+  `l17c-photos-missing-360.png`.
+
 ### L17d — height once, and a neck tape site (PROTECTED; Gavin merges)
 
 1. **Height:** one optional field on the nutrition-targets row (`heightInches`, 48 to 96, one decimal), set in

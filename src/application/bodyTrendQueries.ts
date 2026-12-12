@@ -106,7 +106,8 @@ export type GoalProjection =
 export type GoalLine =
   | { kind: "REACHED" }
   | { kind: "LINE"; direction: TrendDirection; end: number; fittedNow: number; towardGoal: number }
-  | { kind: "NONE" };
+  /** Why there's no line (L17c): too few weigh-ins, not heading toward the goal, or the line already past it. */
+  | { kind: "NONE"; why?: "FEW" | "AWAY" | "PAST" };
 
 export function goalLine(history: readonly WeighIn[], goalWeightLbs: number | undefined): GoalLine {
   const latest = history.at(-1);
@@ -117,7 +118,7 @@ export function goalLine(history: readonly WeighIn[], goalWeightLbs: number | un
 
   const end = time(latest);
   const recent = history.filter((w) => end - time(w) <= 28 * DAY_MS);
-  if (recent.length < 5 || end - time(recent[0]!) < 14 * DAY_MS) return { kind: "NONE" };
+  if (recent.length < 5 || end - time(recent[0]!) < 14 * DAY_MS) return { kind: "NONE", why: "FEW" };
 
   const xs = recent.map((w) => (time(w) - end) / DAY_MS);
   const ys = recent.map((w) => w.weightLbs);
@@ -130,14 +131,14 @@ export function goalLine(history: readonly WeighIn[], goalWeightLbs: number | un
     num += (xs[i]! - meanX) * (ys[i]! - meanY);
     den += (xs[i]! - meanX) ** 2;
   }
-  if (den === 0) return { kind: "NONE" };
+  if (den === 0) return { kind: "NONE", why: "FEW" };
   const slope = num / den; // lb per day
   const towardGoal = direction === "LOSE" ? -slope : slope;
-  if (towardGoal < 0.01) return { kind: "NONE" };
+  if (towardGoal < 0.01) return { kind: "NONE", why: "AWAY" };
 
   const fittedNow = meanY + slope * (0 - meanX);
   const fittedRemaining = direction === "LOSE" ? fittedNow - goalWeightLbs : goalWeightLbs - fittedNow;
-  if (fittedRemaining <= 0) return { kind: "NONE" };
+  if (fittedRemaining <= 0) return { kind: "NONE", why: "PAST" };
   return { kind: "LINE", direction, end, fittedNow, towardGoal };
 }
 
@@ -154,7 +155,7 @@ export function lineReaches(line: Extract<GoalLine, { kind: "LINE" }>, lbs: numb
  */
 export function projectGoalDate(history: readonly WeighIn[], goalWeightLbs: number | undefined): GoalProjection {
   const line = goalLine(history, goalWeightLbs);
-  if (line.kind !== "LINE") return line;
+  if (line.kind !== "LINE") return { kind: line.kind };
   const at = lineReaches(line, goalWeightLbs!);
   if (at - line.end > 3 * 365 * DAY_MS) return { kind: "NONE" };
   return { kind: "DATE", date: new Date(at) };

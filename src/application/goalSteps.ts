@@ -10,6 +10,9 @@ export { GOAL_STEP_SIZES, type GoalStepSize } from "../persistence/weightTrendPr
 /** How many whole steps show before the goal. */
 export const GOAL_STEPS_AHEAD = 3;
 export const UNDATED_LINE = "Dates show once your trend heads toward your goal.";
+/** L17c (L17b review): the two cases where the trend does head toward the goal, yet there's no date. */
+export const UNDATED_PAST = "The last four weeks' line is already at your goal, so there are no dates until your weigh-ins catch up.";
+export const UNDATED_FAR = "At this pace your goal is more than three years out, so there are no dates.";
 
 export interface GoalStep {
   lbs: number;
@@ -21,6 +24,8 @@ export interface GoalStep {
 export interface GoalSteps {
   steps: GoalStep[];
   dated: boolean;
+  /** Why there are no dates; set only when `dated` is false. */
+  undated?: string;
   /** "Reached 205 lb on Nov 30." */
   reached?: string;
 }
@@ -58,7 +63,11 @@ export function goalSteps(history: readonly WeighIn[], goalWeightLbs: number | u
   while (first > 0 && past(history[first - 1]!)) first--;
   const reached = first > 0 ? `Reached ${last} lb on ${formatShortDate(history[first]!.recordedAt)}.` : undefined;
 
-  return { steps, dated: dated !== null, ...(reached ? { reached } : {}) };
+  const undated = dated ? undefined
+    : line.kind === "LINE" ? UNDATED_FAR
+      : line.kind === "NONE" && line.why === "PAST" ? UNDATED_PAST
+        : UNDATED_LINE;
+  return { steps, dated: dated !== null, ...(undated ? { undated } : {}), ...(reached ? { reached } : {}) };
 }
 
 export function goalStepText(step: GoalStep): string {

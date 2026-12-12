@@ -9,7 +9,7 @@ import {
 } from "../../../application/bodyTrendQueries";
 import { latestTrend, readWeightTrendPreference, smoothWeights, TREND_ALPHA, trendReady, WATER_BANDS, WEIGHT_TREND_WINDOWS, writeWeightTrendPreference, type WeightTrendPreference } from "../../../application/weightTrend";
 import { FASTER_WHY, NO_PACE, PACE_WHY, sevenDayTrendRate, weeklyPaceLine } from "../../../application/weeklyPace";
-import { GOAL_STEP_SIZES, goalSteps, goalStepText, UNDATED_LINE } from "../../../application/goalSteps";
+import { GOAL_STEP_SIZES, goalSteps, goalStepText } from "../../../application/goalSteps";
 import { WhyDisclosure } from "../../components/WhyDisclosure";
 import { useId, useState } from "react";
 import { doseLine, doseMarks, type CurrentDose } from "../../../application/shotLogInsights";
@@ -184,7 +184,7 @@ export function WeightTrend({
             </select>
           </label>}
         </div>}
-        {steps && goalWeightLbs !== undefined && <label className="field weight-trend__step" htmlFor={`${settingsId}-step`}>Step size
+        {next && <label className="field weight-trend__step" htmlFor={`${settingsId}-step`}>Step size
           <select className="input" id={`${settingsId}-step`} value={preference.stepLbs}
             onChange={(e) => { const value = GOAL_STEP_SIZES.find((size) => String(size) === e.target.value); if (value) update({ ...preference, stepLbs: value }); }}>
             {GOAL_STEP_SIZES.map((size) => <option key={size} value={size}>{size} lb</option>)}
@@ -207,10 +207,10 @@ export function WeightTrend({
         <p className="meta" style={{ margin: "4px 0 0" }}>At or past your goal of {goalWeightLbs} lb</p>
       )}
       {next && <section className="weight-trend__steps" aria-labelledby={`${settingsId}-steps`} data-next-steps>
-        <h4 id={`${settingsId}-steps`} className="meta-strong weight-trend__steps-title">Next steps</h4>
+        <h3 id={`${settingsId}-steps`} className="meta-strong weight-trend__steps-title">Next steps</h3>
         <ul className="weight-trend__steps-list">{next.steps.map((item) => <li key={item.lbs} className="meta">{goalStepText(item)}</li>)}</ul>
-        {!next.dated && <p className="meta">{UNDATED_LINE}</p>}
-        {next.reached && <p className="meta">{next.reached}</p>}
+        {next.undated && <p className="meta">{next.undated}</p>}
+        {next.reached && <p className="meta weight-trend__reached">{next.reached}</p>}
       </section>}
     </div>
   );

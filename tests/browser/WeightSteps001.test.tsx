@@ -8,6 +8,7 @@ import { updateNutritionTargets } from "../../src/application/nutritionTargetCom
 import { getNutritionTargets } from "../../src/application/nutritionTargetQueries";
 import { App } from "../../src/app/App";
 import { elementShot } from "./helpers/elementShot";
+import { todaySettled } from "./helpers/todaySettled";
 
 /**
  * GRAYSON-BODY-DATA-001 L17b: YOU / Weight lists the next whole steps to his goal with dates from the goal date's own
@@ -81,7 +82,8 @@ describe("L17b · the next steps to the goal on YOU / Weight", () => {
     for (const width of [320, 360, 412]) {
       await page.viewport(width, 900);
       await settle();
-      const r = await axe.run(card(), { runOnly: ["wcag2a", "wcag2aa"] });
+      // L17c (L17b review): best-practice too, so the steps heading's level is checked.
+      const r = await axe.run(card(), { runOnly: ["wcag2a", "wcag2aa", "best-practice"] });
       expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), `at ${width}`).toEqual([]);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     }
@@ -114,6 +116,30 @@ describe("L17b · the next steps to the goal on YOU / Weight", () => {
     await expect.poll(items).toEqual(["200 lb", "195 lb", "190 lb", "Goal 170 lb"]);
     expect(steps()!.textContent).toContain("Dates show once your trend heads toward your goal.");
     await shot("l17b-undated-360");
+  });
+
+  it("goal reached: no steps and no step size (L17c, L17b review)", async () => {
+    await seed(30, 207.8, 0.25);
+    await goal(205);
+    const screen = await openWeight();
+    await expect.poll(() => [...card().querySelectorAll("p")].some((p) => p.textContent === "At or past your goal of 205 lb")).toBe(true);
+    expect(steps()).toBeNull();
+    await expect.element(screen.getByRole("combobox", { name: "Step size" })).not.toBeInTheDocument();
+  });
+
+  it("the weight metric sheet shows the same steps (L17c, L17b review)", async () => {
+    await seed(30, 207.8, 0.25);
+    await goal(170);
+    await openWeight();
+    await expect.poll(items).toHaveLength(4);
+    const fromWeight = items();
+    await cleanup();
+    const screen = await render(<App />);
+    await todaySettled();
+    await screen.getByRole("button", { name: /^Weight 200\.6 lb/ }).click();
+    await expect.element(page.getByRole("dialog", { name: "WEIGHT", exact: true })).toBeVisible();
+    const sheetItems = () => [...(document.querySelector("dialog[open] [data-next-steps]")?.querySelectorAll("li") ?? [])].map((li) => li.textContent);
+    await expect.poll(sheetItems).toEqual(fromWeight);
   });
 
   it("no goal saved: no section and no step size", async () => {
