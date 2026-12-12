@@ -44,9 +44,28 @@ TONIGHT'S ENERGY arrives after the first paint and moves the page under the tap.
 - Header controls (Ask Alfred, Search, the nav bar) don't move with TODAY's content and are left as they are.
 - The ten files pass locally: 56 tests.
 
+## Caught: MealRoundTrip's focus race (app fix)
+The second CI run (head db77bc86, tests 2/4) hit the MealRoundTrip flake, and the trace named the code:
+```
++848ms  focus button "BACK TO MY MEALS" from LogSheet.tsx (the sheet's first-control RAF)
++1208ms focus input#new-meal-name from tick (BodyScreen.tsx, the shortcut landing)
+now: focus on input#new-meal-name; expected the saved meal's LOG
+```
+BODY's landing tick waits while `busyRef` is set, then focuses the first *enabled* control in the meal anchor.
+`setBusy(false)` clears `busyRef` at once, but LOG keeps `disabled={busy}` until React commits. A tick that fires in
+that gap skips the still-disabled LOG and lands on the name field, which is never disabled.
+- Fix: `busyShownRef` follows the committed `busy || foodSearchBusy` (a layout effect), and the tick also waits on it.
+  So the landing only runs once the DOM shows the controls enabled.
+- Local check: the two reopen-recovery tests, 25 runs each (100 tests) under 4 busy CPU loops, all pass. The 19 BODY,
+  meal and shortcut browser files pass: 166 tests.
+- Trace helper review notes 1 and 2 (#840): a failed `check()` now stops its own listeners, and dialogs named by
+  `aria-labelledby` print their name.
+
+MetricPage002's WEIGHT sheet stays traced; it has not failed again since.
+
 ## Rules (CI-FLAKE-001, still in force)
 No skips, no `.only`, no assertion loosened or deleted, no timeout or retry raised. Every assertion is unchanged.
 
 ## Next
-When either test next fails on CI, its log names the code that moved focus or what the tap hit; fix that race in a
-follow-up with a test that holds that order.
+When MetricPage002 next fails on CI, its log names what the tap hit; fix that race in a follow-up. The traces stay
+in place on MealRoundTrip too, so if its focus test ever fails again the log shows whether this was the only race.

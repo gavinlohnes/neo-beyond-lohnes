@@ -4,9 +4,12 @@
  * failure says which code moved focus, what the tap landed on and which sheet opened, instead of leaving a guess.
  * It changes nothing a test checks; a passing test discards the trace.
  */
+/** aria-label, else the text of its aria-labelledby elements (most sheets are named that way). */
+const accessibleName = (node: Element): string | null => node.getAttribute("aria-label")
+  ?? (node.getAttribute("aria-labelledby")?.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? "").join(" ").trim() || null);
 const describe = (node: EventTarget | null): string => {
   if (!(node instanceof Element)) return String(node);
-  const label = node.getAttribute("aria-label") ?? node.textContent?.trim().slice(0, 30) ?? "";
+  const label = accessibleName(node) ?? node.textContent?.trim().slice(0, 30) ?? "";
   return `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ""}${(node as HTMLButtonElement).disabled ? "[disabled]" : ""} "${label}"`;
 };
 /** The first few app frames of the stack that caused an event, skipping this file and the test runner. */
@@ -25,7 +28,7 @@ export function startRaceTrace(): RaceTrace {
   const dialogs = new MutationObserver((records) => {
     for (const record of records) {
       const dialog = record.target as HTMLDialogElement;
-      if (record.attributeName === "open") note(`${dialog.open ? "open" : "close"} dialog "${dialog.getAttribute("aria-label") ?? ""}"`);
+      if (record.attributeName === "open") note(`${dialog.open ? "open" : "close"} dialog "${accessibleName(dialog) ?? ""}"`);
     }
   });
   document.addEventListener("focusin", onFocus, true);
@@ -36,9 +39,13 @@ export function startRaceTrace(): RaceTrace {
   return {
     dump,
     stop,
-    /** Runs the assertion; if it fails, the error carries the trace so CI's log shows the order of events. */
+    /**
+     * Runs the assertion; if it fails, the error carries the trace so CI's log shows the order of events. A failure
+     * also stops the trace, since the test's own stop() after it never runs.
+     */
     async check(assertion) {
       try { return await assertion; } catch (error) {
+        stop();
         throw new Error(`${error instanceof Error ? error.message : String(error)}\n\nrace trace (GRAYSON-FLAKES-005):\n${dump()}`, { cause: error });
       }
     },
