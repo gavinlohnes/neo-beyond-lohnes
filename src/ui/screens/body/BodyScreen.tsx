@@ -13,7 +13,7 @@ import { getRecordedHealthDay } from "../../../application/healthRecordQueries";
 import type { RecordCorrectionRequest } from "../../recordSheets";
 import "../health/healthImport.css";
 import { useSessionDraft } from "../../sessionDrafts";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { TickNumber } from "../../feel/TickNumber";
 import { ConfirmBanner } from "../../components/ConfirmBanner";
 import { HoldButton } from "../../components/HoldButton";
@@ -794,6 +794,11 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // DROP 0: re-read after a 16:30 rollover; form inputs are separate state and survive.
   useDayRolloverRefresh(refresh);
 
+  // GRAYSON-FLAKES-005: setBusy clears busyRef at once, but the controls stay disabled until React commits. This ref
+  // follows the committed state, so the landing below never reads a still-disabled LOG as "no enabled control".
+  const busyShownRef = useRef(false);
+  useLayoutEffect(() => { busyShownRef.current = busy || foodSearchBusy; }, [busy, foodSearchBusy]);
+
   // Bring a shortcut/catalog destination into view once it
   // has rendered (BODY and the quit tracker load asynchronously).
   useEffect(() => {
@@ -804,7 +809,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       if (onReturnToToday && mealPositioned.current) return;
       // A reopen's recovery read disables the meal controls while it runs. Landing then would skip the disabled LOG
       // for the first enabled field, so wait for the read (the effect's cleanup still ends the wait).
-      if (busyRef.current || foodSearchBusyRef.current) { timer = setTimeout(tick, 50); return; }
+      if (busyRef.current || foodSearchBusyRef.current || busyShownRef.current) { timer = setTimeout(tick, 50); return; }
       const el = document.getElementById(SHORTCUT_ANCHOR_IDS[focus]);
       if (el) {
         const surface = focus === "meal" || focus === "foodLookup" ? el.closest(".body-meals") ?? el : focus === "water" ? el.closest(".body-water") ?? el : el;

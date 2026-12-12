@@ -6,6 +6,7 @@ import "../../src/ui/styles/fonts";
 import { App } from "../../src/app/App";
 import { logProtein, logWater, performDueDayRollover, startDay } from "../../src/application/commands";
 import { db } from "../../src/persistence/db";
+import { todaySettled } from "./helpers/todaySettled";
 
 /** SUIT-ALIVE S5: pace and the dark cockpit — today's water and protein against your usual by now. Read-only. */
 afterEach(async () => { await cleanup(); vi.useRealTimers(); await page.viewport(1280, 800); });
@@ -55,7 +56,7 @@ it("the cave judges water by pace, not a full day", async () => {
   const today = await seedHistory();
   await logWater(today.id, 8);
   vi.setSystemTime(new Date(2026, 9, 13, 17, 45));
-  const screen = await render(<App />);
+  const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
   await screen.getByRole("button", { name: /^Comms: / }).click();
   await screen.getByRole("button", { name: "VITALS", exact: true }).click();
   await screen.getByRole("button", { name: "WATER", exact: true }).click();

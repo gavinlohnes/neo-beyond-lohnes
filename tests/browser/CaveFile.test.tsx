@@ -6,6 +6,7 @@ import "../../src/ui/styles/fonts";
 import { App } from "../../src/app/App";
 import { startDay } from "../../src/application/commands";
 import { db } from "../../src/persistence/db";
+import { todaySettled } from "./helpers/todaySettled";
 
 /** SUIT-ALIVE S7: the cave's FILE — case file, calibration, whole run — with depth in Personal Understanding. Read-only. */
 afterEach(async () => { await cleanup(); await page.viewport(1280, 800); });
@@ -14,7 +15,7 @@ it.each([320, 390])("is honest on a fresh install and hands depth to Personal Un
   await page.viewport(width, 820);
   await startDay();
   const before = await db.events.toArray();
-  const screen = await render(<App />);
+  const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
   await screen.getByRole("button", { name: /^Comms: / }).click();
   await screen.getByRole("button", { name: "FILE", exact: true }).click();
 

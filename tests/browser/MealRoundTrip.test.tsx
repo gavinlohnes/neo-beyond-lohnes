@@ -13,6 +13,7 @@ import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { db } from "../../src/persistence/db";
 import { openMealInBody, openMealInBodyDom } from "./helpers/mealSheet";
 import { openReadings } from "./helpers/dataReadings";
+import { startRaceTrace } from "./helpers/raceTrace";
 
 type Screen = Awaited<ReturnType<typeof render>>;
 let dayId: string;
@@ -217,6 +218,8 @@ describe("TODAY meal round trip", () => {
     const gate = new Promise<void>((resolve) => { release = resolve; });
     read.mockImplementation(() => Dexie.Promise.resolve(gate).then(originalRead));
     const returnButton = screen.getByRole("button", { name: "CLOSE" });
+    // FLAKES-005: CI has landed focus on New meal name here; a failure now says which code put it there.
+    const trace = startRaceTrace();
     try {
       const reopen = openMealInBody(screen);
       release();
@@ -225,7 +228,8 @@ describe("TODAY meal round trip", () => {
     } finally { release(); }
     await expect.element(returnButton).toBeEnabled();
     const expectedFocus = moveFocus ? screen.getByRole("textbox", { name: "New meal name" }).element() : screen.getByRole("button", { name: "LOG", exact: true }).element();
-    await expect.poll(() => document.activeElement).toBe(expectedFocus);
+    await trace.check(expect.poll(() => document.activeElement).toBe(expectedFocus));
+    trace.stop();
     await expect.element(screen.getByRole("textbox", { name: "New meal name" })).toHaveValue("Unfinished dinner");
     await expect.element(screen.getByText("1 meal logged today", { exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "SHOW TODAY'S MEALS (1)" }).click();
@@ -250,6 +254,8 @@ describe("TODAY meal round trip", () => {
     const gate = new Promise<void>((resolve) => { release = resolve; });
     read.mockImplementation(() => Dexie.Promise.resolve(gate).then(originalRead));
     const returnButton = screen.getByRole("button", { name: "CLOSE" });
+    // FLAKES-005: CI has landed focus on New meal name here; a failure now says which code put it there.
+    const trace = startRaceTrace();
     try {
       const reopen = openMealInBody(screen);
       // Hold the read past BODY's shortcut landing (250 ms, then every 50 ms), as a slow CI runner does: while the
@@ -262,7 +268,8 @@ describe("TODAY meal round trip", () => {
     } finally { release(); }
     await expect.element(returnButton).toBeEnabled();
     const expectedFocus = moveFocus ? screen.getByRole("textbox", { name: "New meal name" }).element() : screen.getByRole("button", { name: "LOG", exact: true }).element();
-    await expect.poll(() => document.activeElement).toBe(expectedFocus);
+    await trace.check(expect.poll(() => document.activeElement).toBe(expectedFocus));
+    trace.stop();
     await expect.element(screen.getByRole("textbox", { name: "New meal name" })).toHaveValue("Unfinished dinner");
     await expect.element(screen.getByText("1 meal logged today", { exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "SHOW TODAY'S MEALS (1)" }).click();

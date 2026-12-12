@@ -8,6 +8,7 @@ import { startDay } from "../../src/application/commands";
 import { importSleepSnapshot } from "../../src/application/externalSleepCommands";
 import { syntheticGarminMonth } from "../helpers/syntheticGarminMonth";
 import { db } from "../../src/persistence/db";
+import { todaySettled } from "./helpers/todaySettled";
 
 /**
  * SHEETS-FOUNDATION-001 (Gavin, 2026-11-19: "1A"; HARVEST-001 #11): every sheet built on LogSheet wears the visual
@@ -97,7 +98,7 @@ describe("SHEETS-FOUNDATION-001: the sheets on the foundation", () => {
 
   it("CHECK IN: mono scale names, numeral choices, the chosen one marked in red, the same submit", async () => {
     await startDay();
-    const screen = await render(<App />);
+    const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
     await screen.getByRole("button", { name: "CHECK IN", exact: true }).click();
     const sheet = screen.getByRole("dialog", { name: "CHECK IN", exact: true });
     await expect.element(sheet).toBeVisible();
