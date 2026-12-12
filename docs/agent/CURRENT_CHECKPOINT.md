@@ -32,7 +32,9 @@
 - **L17c, numbers under the two photos** (2026-12-12, branch `claude/grayson-body-data-l17c`, FEATURE, Gavin merges): on YOU / Photos each compared photo's caption adds that day's trend weight and nearby waist, with one neutral difference line under the pair; missing reads "no weigh-in near this day". With L17b's review notes 2 to 6 (why steps are undated, step size hidden when there are no steps, heading level, two more tests). Read only. Build notes in the brief.
 - **L17c merged** as [#838](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/838) (2026-12-12).
 - **L17c follow-up** (2026-12-12, branch `claude/grayson-body-data-l17c-fix`, FEATURE, Gavin merges): #838's four non-blocking review notes (numbers refresh when Photos shows again; waist tie by date; difference from the shown tenths; "weigh-in" kept whole), and the goal date shown once while next steps show (Gavin's go). Build notes in the brief.
-- **Next action:** independent review and green CI on the L17c follow-up, then Gavin's merge. Then FLAKES-005 (MealRoundTrip focus, MetricPage002 weight sheet; Gavin: "Do FLAKES-005"). L17d (height, neck site) is Protected and needs his go.
+- **L17c follow-up merged** as [#839](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/839) (2026-12-12).
+- **[GRAYSON-FLAKES-005](GRAYSON-FLAKES-005.md)** (2026-12-12, branch `claude/grayson-flakes-005`, ROUTINE tests only, Gavin merges): MealRoundTrip's reopen focus and MetricPage002's WEIGHT tap still fail on CI now and then but not locally, so their flaky assertions now carry a trace of focus moves, taps and sheets on failure. No assertion changed.
+- **Next action:** independent review and green CI on FLAKES-005, then Gavin's merge. When either traced test next fails on CI, fix the race its trace names. L17d (height, neck site) is Protected and needs his go.
 - **Remaining risks:** the saved-link forwarding paths must stay working as screens move in Design 1. D1b: the welcome is timed off the boot sequence's end; a launch path added later that should not get the welcome needs adding to App's skip list.
 
 ## Earlier checkpoint · after #699 (2026-11-24)
