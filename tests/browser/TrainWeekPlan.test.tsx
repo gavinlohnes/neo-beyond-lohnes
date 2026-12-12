@@ -61,6 +61,9 @@ describe("GRAYSON-WEEK-PLAN-001 the week in TRAIN", () => {
     await noOverflow("week draft", week(), "week-draft");
     await screen.getByRole("button", { name: "USE THIS WEEK" }).click();
     await expect.element(screen.getByRole("status")).toHaveTextContent("Your week is saved.");
+    // GRAYSON-FLAKES-004: once the save finishes the week moves focus to its heading (an effect after the commit). Wait
+    // for it, or that move can land between focusing Thursday and the Enter below.
+    await expect.element(screen.getByRole("heading", { name: "Your week" })).toHaveFocus();
 
     // Thursday → B → JUST THIS DAY (3 taps), by keyboard for the day.
     const thursday = screen.getByRole("button", { name: /^Thursday Dec 3: Workout A\. Change$/ });
