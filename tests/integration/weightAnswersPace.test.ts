@@ -6,7 +6,7 @@ import { getWeightAnswers } from "../../src/application/weightAnswerQueries";
 import { readWeightTrendPreference, TREND_ALPHA } from "../../src/application/weightTrend";
 import { lossPercent, sevenDayTrendRate, weeklyPaceLine } from "../../src/application/weeklyPace";
 
-/** GRAYSON-BODY-DATA-001 L17c: Review → Weight details reads the same 7-day trend rate as YOU › Weight. */
+/** GRAYSON-BODY-DATA-001 L17a follow-up: Review → Weight details reads the same 7-day trend rate as YOU › Weight. */
 afterEach(() => vi.useRealTimers());
 
 async function weighDays(weights: readonly number[]) {

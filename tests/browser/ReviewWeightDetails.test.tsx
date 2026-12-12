@@ -45,7 +45,7 @@ for (const width of [320, 360, 412]) it(`adds rate, usual swing, goal date and t
   const before = await db.events.count();
   const screen = await openWeight();
   const details = screen.getByRole("definition").filter({ hasText: "lb per week" });
-  // L17c: the trend's 7-day change (the YOU › Weight number), which lags the -1.43 lb weekly means comparison.
+  // L17a follow-up: the trend's 7-day change (the YOU › Weight number), which lags the -1.43 lb weekly means comparison.
   await expect.element(details).toHaveTextContent("-0.9 lb per week · -0.45% of bodyweight per week");
   await expect.element(details).toHaveTextContent("Your target: 0.75% of bodyweight per week. Your choice, not a recommendation.");
   await expect.element(screen.getByText(/^±0\.5 lb day to day · median of 14 consecutive-day pairs$/)).toBeVisible();

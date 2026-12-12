@@ -103,6 +103,36 @@ number and that it moves a few days after the weekly means. Left as is: the hub'
    trend and Smoothing, travelling with the native backup like those two. The past-milestone line and the timeline
    keep their 5-lb steps.
 
+**L17b build notes (2026-12-12, branch `claude/grayson-body-data-b`, stacked on the L17a follow-up):**
+- **One line.** `bodyTrendQueries.goalLine` is `projectGoalDate`'s least-squares fit moved out unchanged; `lineReaches`
+  dates any weight on it, and `projectGoalDate` is now `goalLine` plus `lineReaches(goal)` with the same 3-year cap. Its
+  tests pass untouched, so the goal date is the same.
+- **The steps.** `application/goalSteps.ts` `goalSteps`: the next three whole steps past his latest scale weight (201.3
+  by 5: 200, 195, 190; sitting on 200: 195 first), never at or past the goal, then the goal with `projectGoalDate`'s
+  own date. "about now" when the line is already past a step. With no projection, no dates and "Dates show once your
+  trend heads toward your goal." Absent with no goal, no weigh-ins, or the goal reached. Mirrors for a gain goal.
+- **Reached.** "Reached 205 lb on Dec 3.": the whole step at or just past his latest weight, dated from the first
+  weigh-in of the run that has stayed past it; nothing if he was never on the far side of it.
+- **Step size.** `stepLbs` (2, 5 or 10; 5 by default and for older saved preferences) joins the weight trend
+  preference (`beyond:weightTrendPreference`), which the native backup already carries; the select sits in the trend
+  settings group and shows only with a goal saved. The past-milestone line and the timeline keep their 5-lb steps.
+- **Where.** `WeightTrend` draws "Next steps" under the goal line when the caller passes `steps`: YOU / Weight and the
+  weight metric sheet. BodyProgress passes none.
+- **L17a review fixes.** (1) `weeklyPaceLine` goes to a third decimal when two still hide which side of his pace it
+  falls on (0.802 against 0.8), and its comment no longer claims equal numbers can't show. (2) PR screenshots go through
+  `tests/browser/helpers/elementShot.ts`, which hides the fixed header and nav and fits the whole card; L17a's three
+  were retaken with it. Also #836's note: the follow-up's comments say "L17a follow-up", not "L17c".
+- **A race fixed on the way.** `MetricChange001` tapped TODAY's Protein tile before TODAY settled and missed it on
+  #836's CI (shard 4; it doesn't touch weight). It now waits on `todaySettled()` first, as FLAKES-004's four do.
+  `DailyChecks001` read FUEL's Eating window section straight after the tab switch and found none on a full local run;
+  it now waits for the section to show.
+- **Tests.** `tests/goalSteps.test.ts` (steps by 2/5/10, on a step, near the goal, dates from the line and the goal's
+  matching `projectGoalDate`, about now, undated, absent, reached and its reset, gain); `tests/weeklyPace.test.ts`
+  third decimal; `tests/weightTrend.test.ts` step size read; `tests/persistence/settingsTransfer.test.ts` carries it
+  through a backup; `tests/browser/WeightSteps001.test.tsx` (YOU / Weight: dated steps with the goal date matching the
+  goal line, reached, axe at 320/360/412; 10 lb and a reload; undated; no goal). Screenshots:
+  `screenshots/GRAYSON-BODY-DATA-001/l17b-steps-360.png`, `l17b-step-10-360.png`, `l17b-undated-360.png`.
+
 ### L17c — numbers under the two photos on YOU / Photos (FEATURE, read only)
 
 1. In the existing comparison, each caption adds that day's trend weight and waist: **"Nov 2 · trend 203.4 lb ·

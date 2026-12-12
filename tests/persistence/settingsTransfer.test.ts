@@ -25,6 +25,8 @@ const PREFS: Record<string, string> = {
   "beyond.vision": "NIGHT",
   "beyond.more.favorites.v1": JSON.stringify(["LIFE"]),
   "beyond.close.prompts.v1": JSON.stringify(["WIN"]),
+  // L17b: the goal step size travels inside the weight trend preference.
+  "beyond:weightTrendPreference": JSON.stringify({ show: true, windowDays: 7, waterLine: true, waterBand: 2, stepLbs: 2 }),
 };
 const STAYS: Record<string, string> = {
   "beyond.alfredKey": "sk-ant-secret",

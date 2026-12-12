@@ -33,6 +33,10 @@ describe("L17a · the line (pure)", () => {
     // 0.76% against 0.78: one decimal reads 0.8 > 0.78 yet it is slower.
     expect(weeklyPaceLine(rate(200, 198.48), 0.78)).toMatchObject({ text: "Last 7 days: down 0.76% of body weight a week · your pace 0.78%", faster: false });
   });
+  it("a third decimal when two would still show equal numbers (L17b, L17a review fix)", () => {
+    // 0.802% against 0.8: one and two decimals both read 0.8, yet it is faster and amber.
+    expect(weeklyPaceLine(rate(200, 198.396), 0.8)).toMatchObject({ text: "Last 7 days: down 0.802% of body weight a week · your pace 0.8%", faster: true });
+  });
   it("the guardrail's test and the percent agree", () => {
     expect(lossPercent(rate(200, 198))).toBe(1);
     expect(fasterThanPace(rate(200, 198), 0.99)).toBe(true);

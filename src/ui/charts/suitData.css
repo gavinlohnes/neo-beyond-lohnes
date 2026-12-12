@@ -70,3 +70,10 @@
 .weight-trend__dose { position: absolute; top: 0; transform: translateX(4px); font-size: 1rem; color: var(--text-2); white-space: nowrap; pointer-events: none; }
 .weight-trend__dose--end { transform: translateX(calc(-100% - 4px)); }
 .weight-trend__dose-line { margin: 6px 0 0; }
+
+/* GRAYSON-BODY-DATA-001 L17b: the next steps to his goal, plain text under the goal line. */
+.weight-trend__steps { margin: 8px 0 0; }
+.weight-trend__steps-title { margin: 0; font-size: inherit; }
+.weight-trend__steps-list { margin: 2px 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.weight-trend__steps-list li { margin: 0; }
+.weight-trend__steps p { margin: 2px 0 0; }
