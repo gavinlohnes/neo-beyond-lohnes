@@ -33,6 +33,9 @@ describe("photoNumbers", () => {
     expect(photoNumbers("2026-12-03", history, waists, alpha).waistIn).toBeUndefined(); // 8 days: too far
     // Two tapes on one day: the later logged.
     expect(photoNumbers(ymd(25), history, [...waists, { inches: 40.8, measuredOn: ymd(25) }], alpha).waistIn).toBe(40.8);
+    // A back-filled tape arrives after a later day's in log order: the tie still goes to the earlier day.
+    const backFilled = [{ inches: 41, measuredOn: ymd(25) }, { inches: 41.5, measuredOn: ymd(15) }];
+    expect(photoNumbers(ymd(20), history, backFilled, alpha).waistIn).toBe(41.5);
   });
 
   it("words each caption plainly, saying what's missing, never guessing", () => {
@@ -48,6 +51,12 @@ describe("photoNumbers", () => {
     expect(photoDifference({ trendLbs: 200, waistIn: 40 }, { trendLbs: 201.2, waistIn: 40 })).toBe("+1.2 lb trend · 0.0 in waist");
     expect(photoDifference({ trendLbs: 200 }, { trendLbs: 199, waistIn: 40 })).toBe("−1.0 lb trend");
     expect(photoDifference({ waistIn: 40 }, { trendLbs: 199 })).toBeNull();
+    // From the numbers as the captions show them: 43.0 and 41.3 differ by 1.7, and a sliver never reads "−0.0".
+    expect(photoDifference({ waistIn: 43 }, { waistIn: 41.25 })).toBe("−1.7 in waist");
+    expect(photoDifference({ trendLbs: 200.02 }, { trendLbs: 199.98 })).toBe("0.0 lb trend");
+    // 40.05 is stored just under the half and its caption reads 40.0: the difference to 41.0 is 1.0, as shown.
+    expect(photoNumbersText({ waistIn: 40.05 })).toContain("waist 40.0 in");
+    expect(photoDifference({ waistIn: 40.05 }, { waistIn: 41 })).toBe("+1.0 in waist");
     expect(photoDifference({ trendLbs: 211.5 }, { trendLbs: 203.4 })).not.toMatch(/great|better|worse|progress|!/i);
   });
 });

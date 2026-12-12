@@ -72,9 +72,10 @@ describe("L17b · the next steps to the goal on YOU / Weight", () => {
     expect(first).toMatch(/^200 lb · about [A-Z][a-z]{2} \d{1,2}$/);
     expect(second).toMatch(/^195 lb · about [A-Z][a-z]{2} \d{1,2}$/);
     expect(third).toMatch(/^190 lb · about [A-Z][a-z]{2} \d{1,2}$/);
-    // The goal's date is the existing goal line's date, word for word.
-    const goalLine = [...card().querySelectorAll("p")].map((p) => p.textContent).find((t) => t?.startsWith("Goal 170 lb — at this pace, about "))!;
-    expect(last).toBe(`Goal 170 lb · about ${goalLine.replace("Goal 170 lb — at this pace, about ", "")}`);
+    // The goal's date shows once, on the last step (goalSteps.test checks it is projectGoalDate's date); the separate
+    // goal-date line hides while the steps show (Gavin, 2026-12-12).
+    expect(last).toMatch(/^Goal 170 lb · about [A-Z][a-z]{2} \d{1,2}$/);
+    expect(card().textContent).not.toContain("at this pace, about");
     expect(steps()!.textContent).toMatch(/Reached 205 lb on [A-Z][a-z]{2} \d{1,2}\./);
     expect(steps()!.textContent).not.toContain("Dates show once");
     expect(steps()!.textContent).not.toMatch(/great|well done|streak|score|!/i);
