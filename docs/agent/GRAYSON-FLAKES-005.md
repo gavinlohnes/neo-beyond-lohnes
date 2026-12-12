@@ -33,6 +33,17 @@ An app change on a guess could hide the real cause or break the focus rule the t
 - Checked by breaking MetricPage002 on purpose (tapping Water): the failure read
   `click span "32oz"… focus button "CLOSE" from src/ui/components/LogSheet.tsx… open dialog "HYDRATION"`.
 
+## Found on this PR's own CI: taps before TODAY settled
+This PR's first CI run failed `Garmin004.test.tsx` the same way MetricPage002 did: a TODAY tile was tapped and its sheet
+(STEPS) never opened. Garmin004 tapped straight after render, before `todaySettled()`, which breaks FLAKES-003 rule 3:
+TONIGHT'S ENERGY arrives after the first paint and moves the page under the tap.
+- Garmin004's five tests now wait for `todaySettled()` before their first tap, and the STEPS open is traced too.
+- A sweep found nine more files that tap TODAY's tiles, Comms or CHECK IN straight after render. Each now waits too:
+  CaveFile, ConnectedHealth, FoodSources001, NavPaths, OwnerGo001, SheetsFoundation001, SuitPace, SuitSystemsS8 and
+  UnusualForYou (two tests).
+- Header controls (Ask Alfred, Search, the nav bar) don't move with TODAY's content and are left as they are.
+- The ten files pass locally: 56 tests.
+
 ## Rules (CI-FLAKE-001, still in force)
 No skips, no `.only`, no assertion loosened or deleted, no timeout or retry raised. Every assertion is unchanged.
 

@@ -15,6 +15,7 @@ import { getHealthSources, healthDayStart, offsetHealthDay } from "../../src/app
 import { db } from "../../src/persistence/db";
 import { openLogTarget } from "./helpers/logSheet";
 import { openReadings } from "./helpers/dataReadings";
+import { todaySettled } from "./helpers/todaySettled";
 
 vi.mock("../../src/application/bodyInsightsQueries", async (original) => {
   const actual = await original<typeof import("../../src/application/bodyInsightsQueries")>();
@@ -166,7 +167,7 @@ it("retains changed input while a historical selection crosses the 16:30 rollove
 it("opens the raw water evidence from existing TODAY FUEL and returns without adding phase rows or writes", async () => {
   clock(); const day = await startDay(); await setWorkContext(day.id, "OFF", "MANUAL"); await logWater(day.id, 8); await logSleep(day.id, 180, "PRIMARY");
   const before = await db.events.toArray();
-  const screen = await render(<App />);
+  const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
   await screen.getByRole("button", { name: "Water 8 oz, explore records", exact: true }).click();
   // METRIC-PAGE-001: the tile opens HYDRATION's metric page; the records are one tap further, unchanged.
   await screen.getByRole("dialog", { name: "HYDRATION" }).getByRole("button", { name: "WATER RECORDS", exact: true }).click();

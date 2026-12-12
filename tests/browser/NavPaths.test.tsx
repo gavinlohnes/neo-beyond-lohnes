@@ -8,6 +8,7 @@ import { App } from "../../src/app/App";
 import { startDay, submitCheckIn, updateSchedulePattern } from "../../src/application/commands";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { openReadings } from "./helpers/dataReadings";
+import { todaySettled } from "./helpers/todaySettled";
 
 /**
  * NAV-001: Gavin's tree-test tasks, each walked from TODAY by visible labels only. A task that
@@ -121,7 +122,7 @@ describe("NAV-001 top tasks from TODAY", () => {
     await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
   });
   it("review sleep: TODAY’s sleep tile or DATA → Sleep opens on this week", async () => {
-    await startDay(); const screen = await render(<App />);
+    await startDay(); const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
     await screen.getByRole("button", { name: "Main sleep not logged, explore records", exact: true }).click();
     let sheet = screen.getByRole("dialog", { name: "SLEEP", exact: true });
     await expect.element(sheet.getByRole("button", { name: "Week", exact: true })).toHaveAttribute("aria-pressed", "true");

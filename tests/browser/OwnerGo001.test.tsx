@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { App } from "../../src/app/App";
 import { markWorkStarted, setWorkContext, startDay } from "../../src/application/commands";
+import { todaySettled } from "./helpers/todaySettled";
 
 /** OWNER-GO-001 (Gavin, 2026-10-29: "Go"): the protected items from the field study. */
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
@@ -37,7 +38,7 @@ describe("check-in: SAME AS LAST, and what it changed", () => {
     await submitCheckIn(first.id, { energy: 2, stress: 4, mood: 2, soreness: 1, alcoholUrge: 0 });
     vi.setSystemTime(new Date(2026, 9, 15, 16, 35)); await endDay(first.id);
     vi.setSystemTime(new Date(2026, 9, 15, 16, 40)); await startDay();
-    const screen = await render(<App />);
+    const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
     await screen.getByRole("button", { name: "CHECK IN", exact: true }).click();
     const sheet = screen.getByRole("dialog", { name: "CHECK IN", exact: true });
     await expect.element(sheet.getByText(/^Energy 2/)).toBeVisible();

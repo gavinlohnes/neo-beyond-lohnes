@@ -8,6 +8,7 @@ import { importActivitySnapshot } from "../../src/application/externalActivityCo
 import { importSleepSnapshot } from "../../src/application/externalSleepCommands";
 import { db } from "../../src/persistence/db";
 import { syntheticGarminMonth } from "../helpers/syntheticGarminMonth";
+import { todaySettled } from "./helpers/todaySettled";
 
 /** ROTATION-002: "unusual for you" on TODAY's existing Garmin tiles — silent until three finished days leave your range. */
 const firstDay = new Date(2026, 8, 22, 16, 30).getTime();
@@ -27,7 +28,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); window.scrollTo(0, 0); });
 for (const width of [320, 390]) it(`marks three days above your usual range on the tile and explains it in the sheet at ${width}px, without writing`, async () => {
   await page.viewport(width, 844);
   await seed(true);
-  const screen = await render(<App />);
+  const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
   const tile = screen.getByRole("button", { name: /^Resting heart rate \d+ bpm, usual \d+, above your usual range 3 days running, open resting heart rate$/ });
   await expect.element(tile).toBeVisible();
   await expect.element(tile.getByText("↑ 3 DAYS", { exact: true })).toBeVisible();
@@ -50,7 +51,7 @@ for (const width of [320, 390]) it(`marks three days above your usual range on t
 it("says nothing when every reading sits inside your range", async () => {
   await page.viewport(390, 844);
   await seed(false);
-  const screen = await render(<App />);
+  const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
   await expect.element(screen.getByRole("button", { name: /^Resting heart rate \d+ bpm, usual \d+, open resting heart rate$/ })).toBeVisible();
   expect(document.querySelector(".cc-flab--unusual")).toBeNull();
   await screen.getByRole("button", { name: /^Resting heart rate/ }).click();
