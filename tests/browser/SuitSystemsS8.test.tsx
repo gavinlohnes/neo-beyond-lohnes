@@ -7,6 +7,7 @@ import { App } from "../../src/app/App";
 import { logWater, setWorkContext, startDay, submitCheckIn } from "../../src/application/commands";
 import { db } from "../../src/persistence/db";
 import { commandResult } from "./helpers/command";
+import { todaySettled } from "./helpers/todaySettled";
 
 /** SUIT-ALIVE S8: suit systems (cloak on your word, vision with auto night) and the cave's LOG. */
 beforeEach(() => { try { localStorage.removeItem("beyond.vision"); } catch { /* fine */ } });
@@ -56,7 +57,7 @@ it.each([320, 390])("the cave's LOG rebuilds what it said and keeps the recorder
   vi.setSystemTime(new Date(2026, 9, 16, 19, 0)); await logWater(day.id, 16);
   vi.setSystemTime(new Date(2026, 9, 16, 19, 30));
   const before = await db.events.toArray();
-  const screen = await render(<App />);
+  const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
   await screen.getByRole("button", { name: /^Comms: / }).click();
   await screen.getByRole("button", { name: "LOG", exact: true }).click();
   const cave = screen.getByRole("region", { name: "THE CAVE // LOG" });

@@ -8,6 +8,7 @@ import { logProtein } from "../../src/application/commands";
 import { createSavedMeal, logManualMeal, logMeal } from "../../src/application/nutritionCommands";
 import { db } from "../../src/persistence/db";
 import { seedLivedMonth, MONTH_FIRST_DAY, MONTH_NOW } from "./helpers/livedMonth";
+import { todaySettled } from "./helpers/todaySettled";
 
 /**
  * FOOD-SOURCES-001 (Gavin, 2026-11-15): WHERE IT CAME FROM on the calories page and in BODY's protein history. Your
@@ -74,7 +75,7 @@ describe("FOOD-SOURCES-001", () => {
   it("BODY's protein history lists its sources over the chosen range, and a day opens that day's records", async () => {
     await seedMeals();
     await page.viewport(360, 900);
-    const screen = await render(<App />);
+    const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
     await screen.getByRole("button", { name: /^Protein .*explore records$/ }).click();
     // METRIC-PAGE-002 slice 2: TODAY's PROTEIN opens the protein page; its records (and this history) are one tap further.
     await page.getByRole("dialog", { name: "PROTEIN", exact: true }).getByRole("button", { name: "PROTEIN RECORDS", exact: true }).click();

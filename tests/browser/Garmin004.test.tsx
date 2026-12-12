@@ -9,6 +9,8 @@ import { importActivitySnapshot } from "../../src/application/externalActivityCo
 import { importSleepSnapshot } from "../../src/application/externalSleepCommands";
 import { db } from "../../src/persistence/db";
 import { syntheticGarminMonth } from "../helpers/syntheticGarminMonth";
+import { todaySettled } from "./helpers/todaySettled";
+import { startRaceTrace } from "./helpers/raceTrace";
 
 /** GARMIN-004 (owner approval 2026-10-22): Garmin numbers on TODAY and their detail sheets. Display only. */
 const firstDay = new Date(2026, 8, 22, 16, 30).getTime();
@@ -37,7 +39,7 @@ describe("GARMIN-004 — Garmin numbers on TODAY", () => {
   for (const width of [320, 390]) it(`adds STEPS and RESTING HR tiles with your usual, and opens their detail without writing at ${width}px`, async () => {
     await page.viewport(width, 844);
     await seedGarmin();
-    const screen = await render(<App />);
+    const screen = await render(<App />); await todaySettled(); // FLAKES-005 (FLAKES-003 rule 3): CI tapped a tile before TODAY settled
     const steps = screen.getByRole("button", { name: /^Steps [\d,]+, usual [\d,]+, open steps$/ });
     await expect.element(steps).toBeVisible();
     await expect.element(screen.getByRole("button", { name: /^Resting heart rate \d+ bpm, usual \d+, open resting heart rate$/ })).toBeVisible();
@@ -46,9 +48,11 @@ describe("GARMIN-004 — Garmin numbers on TODAY", () => {
     if (width === 390) await shot("390-today");
 
     const before = await db.events.toArray();
+    const trace = startRaceTrace();
     await steps.click();
     const sheet = screen.getByRole("dialog", { name: "STEPS", exact: true });
-    await expect.element(sheet.getByRole("button", { name: "Today, this lived day", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await trace.check(expect.element(sheet.getByRole("button", { name: "Today, this lived day", exact: true })).toHaveAttribute("aria-pressed", "true"));
+    trace.stop();
     await expect.element(sheet.getByText(/steps so far · since/)).toBeVisible();
     await expect.element(sheet.getByRole("img", { name: /^Running step total:/ })).toBeVisible();
     await expect.element(sheet.getByText(/^Usual on (work days|days off): [\d,]+ steps · median of the last 28 finished days\.$/)).toBeVisible();
@@ -72,7 +76,7 @@ describe("GARMIN-004 — Garmin numbers on TODAY", () => {
   it("opens sleep on the week, then a night with stages, and says an absent stage was not recorded", async () => {
     await page.viewport(390, 844);
     await seedGarmin();
-    const screen = await render(<App />);
+    const screen = await render(<App />); await todaySettled(); // FLAKES-005 (FLAKES-003 rule 3): CI tapped a tile before TODAY settled
     await screen.getByRole("button", { name: /open sleep$/ }).click();
     const sheet = screen.getByRole("dialog", { name: "SLEEP", exact: true });
     await expect.element(sheet.getByRole("button", { name: "Week", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -93,7 +97,7 @@ describe("GARMIN-004 — Garmin numbers on TODAY", () => {
   it("opens resting heart rate over the month", async () => {
     await page.viewport(390, 844);
     await seedGarmin();
-    const screen = await render(<App />);
+    const screen = await render(<App />); await todaySettled(); // FLAKES-005 (FLAKES-003 rule 3): CI tapped a tile before TODAY settled
     await screen.getByRole("button", { name: /open resting heart rate$/ }).click();
     const sheet = screen.getByRole("dialog", { name: "RESTING HEART RATE", exact: true });
     // METRIC-PAGE-001: resting heart rate opens the shared metric page, on its latest reading first.
@@ -118,7 +122,7 @@ describe("GARMIN-004 — Garmin numbers on TODAY", () => {
     await seedGarmin();
     const agent = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 15; Pixel) Chrome/141 Mobile");
     try {
-      const screen = await render(<App />);
+      const screen = await render(<App />); await todaySettled(); // FLAKES-005 (FLAKES-003 rule 3): CI tapped a tile before TODAY settled
       await screen.getByRole("button", { name: /open steps$/ }).click();
       const sheet = screen.getByRole("dialog", { name: "STEPS", exact: true });
       // BRIDGE-MOMENTS-001: the link carries this week's moments and Alfred's brief to the Bridge.
@@ -135,7 +139,7 @@ describe("GARMIN-004 — Garmin numbers on TODAY", () => {
     await seedGarmin();
     localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
     vi.spyOn(window, "fetch").mockRejectedValue(new TypeError("offline")); // TODAY's brief stays quiet
-    const screen = await render(<App />);
+    const screen = await render(<App />); await todaySettled(); // FLAKES-005 (FLAKES-003 rule 3): CI tapped a tile before TODAY settled
     await screen.getByRole("button", { name: /open steps$/ }).click();
     await screen.getByRole("dialog", { name: "STEPS", exact: true }).getByRole("button", { name: "ASK ALFRED" }).click();
     await expect.element(screen.getByRole("dialog", { name: "ALFRED" }).getByRole("textbox", { name: "Message Alfred" }))
