@@ -1,0 +1,4 @@
+/* GRAYSON-WORK-BOUNDARY-001: a quiet note, not a warning: no red, no icon, one line and GOT IT. */
+.work-boundary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-left: 2px solid var(--border-subtle); padding: 4px 0 4px 10px; min-width: 0; }
+.work-boundary p { margin: 0; flex: 1 1 220px; overflow-wrap: anywhere; }
+.work-boundary .text-button { min-height: 44px; font-size: 16px; }
