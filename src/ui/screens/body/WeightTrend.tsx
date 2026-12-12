@@ -198,7 +198,9 @@ export function WeightTrend({
       </div>}
       {!hideFacts && bestSince && <p className="meta-strong" style={{ margin: "8px 0 0" }}>{bestSince}</p>}
       {!hideFacts && milestone && <p className="meta" style={{ margin: "4px 0 0" }}>{milestone}</p>}
-      {!hideFacts && projection.kind === "DATE" && (
+      {/* L17c follow-up (Gavin, 2026-12-12): while the next steps show, their last line carries the goal's date, so
+          the separate goal-date line would say it twice. */}
+      {!hideFacts && !next && projection.kind === "DATE" && (
         <p className="meta" style={{ margin: "4px 0 0" }}>
           Goal {goalWeightLbs} lb — at this pace, about {formatShortDate(projection.date)}
         </p>

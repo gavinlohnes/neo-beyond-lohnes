@@ -54,7 +54,7 @@ export function photoNumbersText(numbers: PhotoNumbers): string {
 }
 
 /** Tenths, as each caption shows them. */
-const tenths = (n: number) => Math.round(n * 10);
+const tenths = (n: number) => Math.round(Number(n.toFixed(1)) * 10); // toFixed, as the captions round
 /** The difference of the two numbers as the captions show them, so it always matches them and never reads "−0.0". */
 const signed = (from: number, to: number) => {
   const d = tenths(to) - tenths(from);

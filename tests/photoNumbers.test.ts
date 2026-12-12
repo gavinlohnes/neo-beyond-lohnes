@@ -54,6 +54,9 @@ describe("photoNumbers", () => {
     // From the numbers as the captions show them: 43.0 and 41.3 differ by 1.7, and a sliver never reads "−0.0".
     expect(photoDifference({ waistIn: 43 }, { waistIn: 41.25 })).toBe("−1.7 in waist");
     expect(photoDifference({ trendLbs: 200.02 }, { trendLbs: 199.98 })).toBe("0.0 lb trend");
+    // 40.05 is stored just under the half and its caption reads 40.0: the difference to 41.0 is 1.0, as shown.
+    expect(photoNumbersText({ waistIn: 40.05 })).toContain("waist 40.0 in");
+    expect(photoDifference({ waistIn: 40.05 }, { waistIn: 41 })).toBe("+1.0 in waist");
     expect(photoDifference({ trendLbs: 211.5 }, { trendLbs: 203.4 })).not.toMatch(/great|better|worse|progress|!/i);
   });
 });
