@@ -5,7 +5,7 @@
  * It changes nothing a test checks; a passing test discards the trace.
  */
 /** aria-label, else the text of its aria-labelledby elements (most sheets are named that way). */
-const accessibleName = (node: Element): string | null => node.getAttribute("aria-label")
+const accessibleName = (node: Element): string | null => (node.getAttribute("aria-label") || null)
   ?? (node.getAttribute("aria-labelledby")?.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? "").join(" ").trim() || null);
 const describe = (node: EventTarget | null): string => {
   if (!(node instanceof Element)) return String(node);
