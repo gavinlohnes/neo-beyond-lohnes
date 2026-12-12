@@ -41,6 +41,8 @@ for (const width of [320, 360, 390, 412]) it(`keeps the compact TODAY hierarchy,
     await screen.unmount();
   }
   const screen = await render(<App />);
+  // GRAYSON-FLAKES-004: TONIGHT'S ENERGY arrives after first paint and moves the page; tap CHECK IN once it has.
+  await todaySettled();
   await screen.getByRole('button', { name: 'CHECK IN', exact: true }).click();
   const sheet = screen.getByRole('dialog', { name: 'CHECK IN', exact: true });
   await expect.element(sheet).toBeVisible();
