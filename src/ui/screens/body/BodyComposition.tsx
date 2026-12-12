@@ -132,7 +132,7 @@ function Measurements({ entries, ready, reading, failed, onRefresh }: {
   const latest = new Map(entries.map((entry) => [entry.site, entry]));
   return <>
     <h3 id="measurements-heading" tabIndex={-1} className="progress-section-title">Measurements</h3>
-    <p className="meta">Waist first. Other measurements are optional. Use the date you measured.</p>
+    <p className="meta">Waist first. Add your neck on the same day for a body-fat estimate. Use the date you measured.</p>
     {failed && <div role="alert"><p>Could not read measurements. Your records are unchanged.</p><button className="btn-secondary" disabled={reading} onClick={() => { restoreRetryFocus.current = true; onRefresh(); }}>RETRY MEASUREMENTS</button></div>}
     {!ready && !failed && <p role="status" className="meta">Reading measurements…</p>}
     <form className="progress-form" onSubmit={(event) => { event.preventDefault(); void save(); }} aria-label="Record a measurement">

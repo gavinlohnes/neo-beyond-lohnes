@@ -25,13 +25,14 @@ export async function updateNutritionTargets(input: NutritionTargetsInput): Prom
   const now = new Date().toISOString();
   const effectiveCalorieTarget = parsed.calorieTargetKcal ?? existing?.calorieTargetKcal;
   const effectiveGoalWeight = parsed.goalWeightLbs ?? existing?.goalWeightLbs;
-  const reviewTarget = <K extends "weightChangeTargetPercentPerWeek" | "muscleSetsTargetPerWeek" | "strengthSessionsTargetPerWeek" | "calorieFloorKcal" | "waterTargetOz">(key: K) =>
+  const reviewTarget = <K extends "weightChangeTargetPercentPerWeek" | "muscleSetsTargetPerWeek" | "strengthSessionsTargetPerWeek" | "calorieFloorKcal" | "waterTargetOz" | "heightInches">(key: K) =>
     parsed[key] === null ? undefined : parsed[key] ?? existing?.[key];
   const weightChangeTargetPercentPerWeek = reviewTarget("weightChangeTargetPercentPerWeek");
   const muscleSetsTargetPerWeek = reviewTarget("muscleSetsTargetPerWeek");
   const strengthSessionsTargetPerWeek = reviewTarget("strengthSessionsTargetPerWeek");
   const calorieFloorKcal = reviewTarget("calorieFloorKcal");
   const waterTargetOz = reviewTarget("waterTargetOz");
+  const heightInches = reviewTarget("heightInches");
   const dayTargets = parsed.dayTargets ?? existing?.dayTargets;
   // GRAYSON-PROTEIN-HEADSUP-001: carried through every other save, like dayTargets.
   const plateau = parsed.plateau ?? existing?.plateau;
@@ -46,6 +47,7 @@ export async function updateNutritionTargets(input: NutritionTargetsInput): Prom
     ...(strengthSessionsTargetPerWeek !== undefined ? { strengthSessionsTargetPerWeek } : {}),
     ...(calorieFloorKcal !== undefined ? { calorieFloorKcal } : {}),
     ...(waterTargetOz !== undefined ? { waterTargetOz } : {}),
+    ...(heightInches !== undefined ? { heightInches } : {}),
     ...(dayTargets !== undefined ? { dayTargets } : {}),
     ...(plateau !== undefined ? { plateau } : {}),
     ...(proteinHeadsUp !== undefined ? { proteinHeadsUp } : {}),
