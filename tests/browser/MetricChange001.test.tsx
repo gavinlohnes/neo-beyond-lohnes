@@ -6,6 +6,7 @@ import { App } from "../../src/app/App";
 import { db } from "../../src/persistence/db";
 import { logProtein } from "../../src/application/commands";
 import { seedLivedMonth, MONTH_FIRST_DAY, MONTH_NOW } from "./helpers/livedMonth";
+import { todaySettled } from "./helpers/todaySettled";
 
 /**
  * METRIC-CHANGE-001 (Gavin, 2026-11-19, "3C"): one plain "This week" sentence on the metric page, this lived week's
@@ -24,6 +25,8 @@ async function protein(days: readonly (readonly [number, number])[]) {
 async function openProtein() {
   await page.viewport(360, 800);
   const screen = await render(<App />);
+  // L17b: TODAY's late sections push the Protein tile down; a tap before they land can miss (#836's CI, shard 4).
+  await todaySettled();
   await screen.getByRole("button", { name: /^Protein/ }).first().click();
   await expect.element(page.getByRole("dialog", { name: "PROTEIN", exact: true })).toBeVisible();
   await expect.poll(() => text("[data-md-hero]")).not.toBe("");

@@ -122,6 +122,8 @@ number and that it moves a few days after the weekly means. Left as is: the hub'
   falls on (0.802 against 0.8), and its comment no longer claims equal numbers can't show. (2) PR screenshots go through
   `tests/browser/helpers/elementShot.ts`, which hides the fixed header and nav and fits the whole card; L17a's three
   were retaken with it. Also #836's note: the follow-up's comments say "L17a follow-up", not "L17c".
+- **A race fixed on the way.** `MetricChange001` tapped TODAY's Protein tile before TODAY settled and missed it on
+  #836's CI (shard 4; it doesn't touch weight). It now waits on `todaySettled()` first, as FLAKES-004's four do.
 - **Tests.** `tests/goalSteps.test.ts` (steps by 2/5/10, on a step, near the goal, dates from the line and the goal's
   matching `projectGoalDate`, about now, undated, absent, reached and its reset, gain); `tests/weeklyPace.test.ts`
   third decimal; `tests/weightTrend.test.ts` step size read; `tests/persistence/settingsTransfer.test.ts` carries it
