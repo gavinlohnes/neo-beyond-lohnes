@@ -124,6 +124,8 @@ number and that it moves a few days after the weekly means. Left as is: the hub'
   were retaken with it. Also #836's note: the follow-up's comments say "L17a follow-up", not "L17c".
 - **A race fixed on the way.** `MetricChange001` tapped TODAY's Protein tile before TODAY settled and missed it on
   #836's CI (shard 4; it doesn't touch weight). It now waits on `todaySettled()` first, as FLAKES-004's four do.
+  `DailyChecks001` read FUEL's Eating window section straight after the tab switch and found none on a full local run;
+  it now waits for the section to show.
 - **Tests.** `tests/goalSteps.test.ts` (steps by 2/5/10, on a step, near the goal, dates from the line and the goal's
   matching `projectGoalDate`, about now, undated, absent, reached and its reset, gain); `tests/weeklyPace.test.ts`
   third decimal; `tests/weightTrend.test.ts` step size read; `tests/persistence/settingsTransfer.test.ts` carries it

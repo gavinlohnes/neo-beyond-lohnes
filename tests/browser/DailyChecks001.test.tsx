@@ -138,7 +138,10 @@ describe("GRAYSON-DAILY-CHECKS-001 L16b", () => {
     await expect.element(screen.getByRole("button", { name: "SET UP DAILY CHECKS" })).toBeVisible();
 
     await nav.getByRole("button", { name: "FUEL", exact: true }).click();
-    const setup = [...document.querySelectorAll<HTMLDetailsElement>("#workspace-FUEL details.eating-setup")].find((e) => e.getClientRects().length)!;
+    // L17b: FUEL renders after the tab switch; read the section once it's there (it was read too early on a full run).
+    const visibleSetup = () => [...document.querySelectorAll<HTMLDetailsElement>("#workspace-FUEL details.eating-setup")].find((e) => e.getClientRects().length);
+    await expect.poll(visibleSetup).toBeTruthy();
+    const setup = visibleSetup()!;
     setup.querySelector<HTMLElement>("summary")!.click();
     await expect.poll(() => setup.open).toBe(true);
     await screen.getByRole("button", { name: "DAILY CHECKS", exact: true }).click();
