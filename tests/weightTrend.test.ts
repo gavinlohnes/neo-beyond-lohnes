@@ -92,3 +92,20 @@ it("maps legacy saved smoothing to the same 10-day and 5-day alphas", async () =
     }
   } finally { localStorage.removeItem(key); }
 });
+
+it("keeps his goal step size (2, 5 or 10 lb), 5 by default and for an older saved preference (L17b)", async () => {
+  const { readWeightTrendPreference } = await import("../src/application/weightTrend");
+  const key = "beyond:weightTrendPreference";
+  try {
+    localStorage.removeItem(key);
+    expect(readWeightTrendPreference().stepLbs).toBe(5);
+    localStorage.setItem(key, JSON.stringify({ show: true, windowDays: 7, waterLine: true, waterBand: 2 }));
+    expect(readWeightTrendPreference()).toMatchObject({ windowDays: 7, stepLbs: 5 });
+    for (const stepLbs of [2, 10] as const) {
+      localStorage.setItem(key, JSON.stringify({ show: true, windowDays: 7, waterLine: true, waterBand: 2, stepLbs }));
+      expect(readWeightTrendPreference().stepLbs).toBe(stepLbs);
+    }
+    localStorage.setItem(key, JSON.stringify({ stepLbs: 3 }));
+    expect(readWeightTrendPreference().stepLbs).toBe(5);
+  } finally { localStorage.removeItem(key); }
+});

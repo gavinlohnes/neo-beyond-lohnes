@@ -8,6 +8,7 @@ import { updateNutritionTargets } from "../../src/application/nutritionTargetCom
 import { getNutritionTargets } from "../../src/application/nutritionTargetQueries";
 import { App } from "../../src/app/App";
 import { WeightTrend } from "../../src/ui/screens/body/WeightTrend";
+import { elementShot } from "./helpers/elementShot";
 
 /**
  * GRAYSON-BODY-DATA-001 L17a: YOU / Weight's trend card says the last 7 days' rate as a percent of body weight beside his
@@ -53,7 +54,7 @@ async function axeClean(label: string, root: Element) {
 async function shot(name: string) {
   if (!SHOTS) return;
   await settle();
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, element: document.querySelector(".data-weight-instrument") as HTMLElement });
+  await elementShot(`${SHOTS}/${name}.png`, document.querySelector(".data-weight-instrument") as HTMLElement);
 }
 
 beforeEach(async () => {

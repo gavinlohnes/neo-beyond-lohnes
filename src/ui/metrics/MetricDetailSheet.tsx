@@ -383,7 +383,7 @@ export function MetricDetailSheet({ open, metric, onClose, onRecords, onLog, ref
         <p className="md-hero" data-md-hero><b>{d.today.latest === null ? "—" : fmt(d.today.latest.weightLbs, 1)}</b> <span>{d.today.latest === null ? "no weigh-ins recorded yet" : `lb · ${(d.series.at(-1)?.value ?? null) !== null ? "this lived day" : formatShortDate(d.today.latest.recordedAt)}`}</span></p>
         {d.today.history.length < 2
           ? <p className="md-meta">{d.today.history.length ? "One weigh-in recorded. A trend needs more than one." : "Log a weigh-in and it shows here."}</p>
-          : <WeightTrend history={d.today.history} goalWeightLbs={d.today.goalWeightLbs} pacePercent={d.today.pacePercent} />}
+          : <WeightTrend history={d.today.history} goalWeightLbs={d.today.goalWeightLbs} pacePercent={d.today.pacePercent} steps />}
       </> : range === "today" && d.today.kind === "sessions" ? <>
         {/* Workouts: this lived day's finished sessions, as TRAIN's history words them. */}
         <p className="md-hero" data-md-hero><b>{todayValue === null ? "—" : fmt(todayValue)}</b> <span>{todayValue === null ? "this lived day isn't recorded yet" : `finished ${todayValue === 1 ? "workout" : "workouts"} · this lived day`}</span></p>

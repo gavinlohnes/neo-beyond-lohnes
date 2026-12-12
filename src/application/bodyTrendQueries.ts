@@ -98,11 +98,17 @@ export type GoalProjection =
   | { kind: "NONE" };
 
 /**
- * Projected goal date from the last four weeks of weigh-ins (least-squares
- * line). Needs at least 5 weigh-ins spanning at least 14 days, and a trend
- * actually heading toward the goal; otherwise NONE, with nothing said.
+ * The goal projection's least-squares line (GRAYSON-BODY-DATA-001 L17b exposes it, so the next steps' dates come from
+ * the same slope; the goal date itself is unchanged). Fitted over the last four weeks of weigh-ins; needs at least 5
+ * spanning at least 14 days, a trend heading toward the goal, and a fitted weight short of it. `towardGoal` is lb per
+ * day toward the goal; `fittedNow` is the line's weight at the latest weigh-in, `end` that weigh-in's time.
  */
-export function projectGoalDate(history: readonly WeighIn[], goalWeightLbs: number | undefined): GoalProjection {
+export type GoalLine =
+  | { kind: "REACHED" }
+  | { kind: "LINE"; direction: TrendDirection; end: number; fittedNow: number; towardGoal: number }
+  | { kind: "NONE" };
+
+export function goalLine(history: readonly WeighIn[], goalWeightLbs: number | undefined): GoalLine {
   const latest = history.at(-1);
   if (goalWeightLbs === undefined || !latest) return { kind: "NONE" };
   const direction = trendDirection(history, goalWeightLbs);
@@ -132,9 +138,26 @@ export function projectGoalDate(history: readonly WeighIn[], goalWeightLbs: numb
   const fittedNow = meanY + slope * (0 - meanX);
   const fittedRemaining = direction === "LOSE" ? fittedNow - goalWeightLbs : goalWeightLbs - fittedNow;
   if (fittedRemaining <= 0) return { kind: "NONE" };
-  const days = fittedRemaining / towardGoal;
-  if (days > 3 * 365) return { kind: "NONE" };
-  return { kind: "DATE", date: new Date(end + days * DAY_MS) };
+  return { kind: "LINE", direction, end, fittedNow, towardGoal };
+}
+
+/** When the line reaches `lbs`, in ms; at or before the latest weigh-in when the line is already past it. */
+export function lineReaches(line: Extract<GoalLine, { kind: "LINE" }>, lbs: number): number {
+  const remaining = line.direction === "LOSE" ? line.fittedNow - lbs : lbs - line.fittedNow;
+  return line.end + (remaining / line.towardGoal) * DAY_MS;
+}
+
+/**
+ * Projected goal date from the last four weeks of weigh-ins (least-squares
+ * line). Needs at least 5 weigh-ins spanning at least 14 days, and a trend
+ * actually heading toward the goal; otherwise NONE, with nothing said.
+ */
+export function projectGoalDate(history: readonly WeighIn[], goalWeightLbs: number | undefined): GoalProjection {
+  const line = goalLine(history, goalWeightLbs);
+  if (line.kind !== "LINE") return line;
+  const at = lineReaches(line, goalWeightLbs!);
+  if (at - line.end > 3 * 365 * DAY_MS) return { kind: "NONE" };
+  return { kind: "DATE", date: new Date(at) };
 }
 
 export function formatShortDate(iso: string | Date): string {

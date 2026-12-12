@@ -9,6 +9,7 @@ import {
 } from "../../../application/bodyTrendQueries";
 import { latestTrend, readWeightTrendPreference, smoothWeights, TREND_ALPHA, trendReady, WATER_BANDS, WEIGHT_TREND_WINDOWS, writeWeightTrendPreference, type WeightTrendPreference } from "../../../application/weightTrend";
 import { FASTER_WHY, NO_PACE, PACE_WHY, sevenDayTrendRate, weeklyPaceLine } from "../../../application/weeklyPace";
+import { GOAL_STEP_SIZES, goalSteps, goalStepText, UNDATED_LINE } from "../../../application/goalSteps";
 import { WhyDisclosure } from "../../components/WhyDisclosure";
 import { useId, useState } from "react";
 import { doseLine, doseMarks, type CurrentDose } from "../../../application/shotLogInsights";
@@ -39,6 +40,7 @@ export function WeightTrend({
   dose = null,
   now = new Date(),
   pacePercent,
+  steps = false,
 }: {
   /**
    * GRAYSON-BODY-DATA-001 L17a: his saved pace (% of body weight a week, set at the block review or in Targets). With the
@@ -56,6 +58,8 @@ export function WeightTrend({
   evidence?: Awaited<ReturnType<typeof getWeighInEvidence>> | null;
   onExclude?: (id: string) => void;
   goalWeightLbs?: number | undefined;
+  /** L17b: the next steps to the goal and their step-size choice. YOU / Weight and the weight metric sheet pass it. */
+  steps?: boolean;
   /** CLEANUP-003: the facts stay; the 60-day line hides while the timeline is open. */
   hideChart?: boolean;
   /** Reuse the established historical graph without repeating the visible facts. */
@@ -106,6 +110,8 @@ export function WeightTrend({
   // L17a: the guardrail's own 7-day rate, only once the trend has its 5 weigh-ins over a week.
   const rate = !hideFacts && pacePercent !== undefined && trendReady(history) ? sevenDayTrendRate(history, alpha, now) : null;
   const pace = rate ? weeklyPaceLine(rate, pacePercent) : null;
+  // L17b: the next whole steps and the goal, dated from the goal date's own line.
+  const next = steps && !hideFacts ? goalSteps(history, goalWeightLbs, preference.stepLbs) : null;
 
   return (
     <div className="weight-trend" style={{ marginTop: 16, borderTop: "1px solid var(--border-subtle)", paddingTop: 12 }}>
@@ -178,6 +184,12 @@ export function WeightTrend({
             </select>
           </label>}
         </div>}
+        {steps && goalWeightLbs !== undefined && <label className="field weight-trend__step" htmlFor={`${settingsId}-step`}>Step size
+          <select className="input" id={`${settingsId}-step`} value={preference.stepLbs}
+            onChange={(e) => { const value = GOAL_STEP_SIZES.find((size) => String(size) === e.target.value); if (value) update({ ...preference, stepLbs: value }); }}>
+            {GOAL_STEP_SIZES.map((size) => <option key={size} value={size}>{size} lb</option>)}
+          </select>
+        </label>}
         {preference.show && <details className="weight-trend__why">
           <summary>What's the trend?</summary>
           <p className="meta">Your weigh-ins averaged so one day's water or salt barely moves it. It only moves when your weight really does.</p>
@@ -194,6 +206,12 @@ export function WeightTrend({
       {!hideFacts && projection.kind === "REACHED" && (
         <p className="meta" style={{ margin: "4px 0 0" }}>At or past your goal of {goalWeightLbs} lb</p>
       )}
+      {next && <section className="weight-trend__steps" aria-labelledby={`${settingsId}-steps`} data-next-steps>
+        <h4 id={`${settingsId}-steps`} className="meta-strong weight-trend__steps-title">Next steps</h4>
+        <ul className="weight-trend__steps-list">{next.steps.map((item) => <li key={item.lbs} className="meta">{goalStepText(item)}</li>)}</ul>
+        {!next.dated && <p className="meta">{UNDATED_LINE}</p>}
+        {next.reached && <p className="meta">{next.reached}</p>}
+      </section>}
     </div>
   );
 }

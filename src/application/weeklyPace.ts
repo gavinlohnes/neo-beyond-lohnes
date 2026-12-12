@@ -52,15 +52,16 @@ export const PACE_WHY = "Your trend's change over the last 7 days, as a share of
 const trim = (n: number, places: number) => String(Number(n.toFixed(places)));
 
 /**
- * Pure: "Last 7 days: down 0.8% of body weight a week · your pace 0.75%". One decimal, or two where one would hide which
- * side of his pace it falls on (0.82 against 0.8 reads 0.82, so an amber line never shows two equal numbers).
+ * Pure: "Last 7 days: down 0.8% of body weight a week · your pace 0.75%". One decimal, or more (up to three) where fewer
+ * would hide which side of his pace it falls on: 0.82 against 0.8 reads 0.82, and 0.802 against 0.8 reads 0.802. A loss
+ * under 0.0005 points past his pace can still round to equal numbers; that line is amber by the guardrail's own test.
  */
 export function weeklyPaceLine(rate: Pick<SevenDayTrendRate, "startLbs" | "endLbs">, pacePercent: number | null | undefined): WeeklyPaceLine {
   const loss = lossPercent(rate);
   const pace = pacePercent ?? null;
   const faster = pace !== null && fasterThanPace(rate, pace);
   let shown = trim(Math.abs(loss), 1);
-  if (pace !== null && loss > 0 && (Number(shown) > pace) !== faster) shown = trim(Math.abs(loss), 2);
+  for (let places = 2; places <= 3 && pace !== null && loss > 0 && (Number(shown) > pace) !== faster; places++) shown = trim(Math.abs(loss), places);
   const change = Number(shown) === 0 ? "level" : `${loss > 0 ? "down" : "up"} ${shown}% of body weight a week`;
   return {
     text: `Last 7 days: ${change}${pace !== null ? ` · your pace ${trim(pace, 2)}%` : ""}`,

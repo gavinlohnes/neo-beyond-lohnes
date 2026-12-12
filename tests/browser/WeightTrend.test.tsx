@@ -138,7 +138,7 @@ describe("GRAYSON-WEIGHT-TREND-001", () => {
     expect(plot().querySelectorAll("polyline")).toHaveLength(1);
     expect(plot().getAttribute("aria-label")).toBe("Weight over the last 60 days ending Nov 22, from 185.4 to 183.6 lb");
     expect(screen.getByRole("combobox", { name: "Window" }).elements()).toHaveLength(0);
-    expect(JSON.parse(localStorage.getItem("beyond:weightTrendPreference")!)).toEqual({ show: false, windowDays: 10, waterLine: true, waterBand: 2 });
+    expect(JSON.parse(localStorage.getItem("beyond:weightTrendPreference")!)).toEqual({ show: false, windowDays: 10, waterLine: true, waterBand: 2, stepLbs: 5 });
     await shot("360-trend-off");
     await screen.getByRole("button", { name: "Show trend: Off" }).click();
     await expect.poll(() => readout()).not.toBeNull();
@@ -158,7 +158,7 @@ describe("GRAYSON-WEIGHT-TREND-001", () => {
     localStorage.clear();
     await cleanup();
     await applyRestore(file);
-    expect(JSON.parse(localStorage.getItem("beyond:weightTrendPreference")!)).toEqual({ show: true, windowDays: 5, waterLine: true, waterBand: 2 });
+    expect(JSON.parse(localStorage.getItem("beyond:weightTrendPreference")!)).toEqual({ show: true, windowDays: 5, waterLine: true, waterBand: 2, stepLbs: 5 });
     const restored = await openBody();
     await expect.element(restored.getByRole("combobox", { name: "Window" })).toHaveValue("5");
   });

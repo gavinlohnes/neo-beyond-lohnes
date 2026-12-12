@@ -11,7 +11,7 @@ import type { ReviewOverview } from "../engine/reviewOverview";
  * weigh-in timing and the existing goal-date projection, for the hub's same
  * 28-day window. Read only; nothing here reaches the Engine.
  *
- * GRAYSON-BODY-DATA-001 L17c: the rate is the trend's change over the window's last 7 finished lived days, the same
+ * GRAYSON-BODY-DATA-001 L17a follow-up: the rate is the trend's change over the window's last 7 finished lived days, the same
  * `sevenDayTrendRate` YOU › Weight and the strength guardrail read, so no two screens show different weekly numbers.
  * The window ends at `overview.to`, so it is the same 7 days the hub's weekly comparison calls "latest".
  */
