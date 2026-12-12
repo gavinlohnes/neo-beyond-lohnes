@@ -65,7 +65,9 @@ describe("GRAYSON-SEASON-PACKS-001 on Home", () => {
     await screen.getByRole("button", { name: "SPRING" }).click();
     await expect.poll(() => packs().querySelector('[role="status"]')).toBeNull();
     // Each job row is a full 44px tap target.
-    for (const row of packs().querySelectorAll(".season-job")) expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    const jobRows = packs().querySelectorAll(".season-job");
+    expect(jobRows.length).toBeGreaterThan(0);
+    for (const row of jobRows) expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 
   it("switching season clears the ticks; keyboard only; a failed save keeps everything and says nothing saved", async () => {
