@@ -3,6 +3,7 @@ import { captureCommitFeedback } from "../../feel/feedback";
 import { useEffect, useRef, useState } from "react";
 import { addProgressPhoto, correctProgressPhoto, hideProgressPhoto, deleteProgressPhotoPermanently } from "../../../application/progressPhotoCommands";
 import { getProgressPhotos, isPhotoStoragePersistent } from "../../../application/progressPhotoQueries";
+import { getPhotoNumbers, photoDifference, photoNumbersText, type PhotoNumbers } from "../../../application/photoNumbers";
 import { PHOTO_POSES, type PhotoPose, type PhotoSource, type ProgressPhoto } from "../../../domain/body/types";
 import { describeError } from "../../errorMessage";
 import { useSessionDraft } from "../../sessionDrafts";
@@ -80,6 +81,17 @@ export function ProgressPhotos({ active }: { active: boolean }) {
   useEffect(() => { if (matching.length < 2) setComparing(false); }, [matching.length]);
   const earlier = matching.find((photo) => photo.id === compare.earlier) ?? matching[0];
   const later = matching.find((photo) => photo.id === compare.later) ?? matching.at(-1);
+  // L17c: that day's trend weight and waist under each compared photo. Read only; a failed read just leaves the dates.
+  const [numbers, setNumbers] = useState<Record<string, PhotoNumbers> | null>(null);
+  const firstDay = comparing ? earlier?.takenOn : undefined, secondDay = comparing ? later?.takenOn : undefined;
+  useEffect(() => {
+    if (!firstDay || !secondDay) return;
+    let alive = true;
+    void getPhotoNumbers([firstDay, secondDay]).then((next) => { if (alive) setNumbers(next); }).catch(() => { if (alive) setNumbers(null); });
+    return () => { alive = false; };
+  }, [firstDay, secondDay, revision]);
+  const firstNumbers = firstDay ? numbers?.[firstDay] : undefined, secondNumbers = secondDay ? numbers?.[secondDay] : undefined;
+  const difference = firstNumbers && secondNumbers && earlier?.id !== later?.id ? photoDifference(firstNumbers, secondNumbers) : null;
   function pick(next: File | undefined, origin: PhotoSource) {
     if (lock.current || !next) return;
     setFile(next); setSource(origin); setError(null); setReceipt(null);
@@ -157,7 +169,8 @@ export function ProgressPhotos({ active }: { active: boolean }) {
         <div className="progress-fields"><div><label htmlFor="photo-compare-earlier">First photo</label><select id="photo-compare-earlier" className="input" value={earlier.id} onChange={(event) => setCompare({ ...compare, earlier: event.target.value })}>{matching.map((photo, index) => <option value={photo.id} key={photo.id}>{progressDate(photo.takenOn)} · photo {index + 1}</option>)}</select></div>
           <div><label htmlFor="photo-compare-later">Second photo</label><select id="photo-compare-later" className="input" value={later.id} onChange={(event) => setCompare({ ...compare, later: event.target.value })}>{matching.map((photo, index) => <option value={photo.id} key={photo.id}>{progressDate(photo.takenOn)} · photo {index + 1}</option>)}</select></div></div>
         {earlier.id === later.id && <p className="meta">You selected the same photo twice.</p>}
-        <div className="progress-photos"><figure><PhotoImage image={earlier.image} alt={`First ${poseLabel(filter).toLowerCase()} comparison photo`} /><figcaption>{progressDate(earlier.takenOn)}</figcaption></figure><figure><PhotoImage image={later.image} alt={`Second ${poseLabel(filter).toLowerCase()} comparison photo`} /><figcaption>{progressDate(later.takenOn)}</figcaption></figure></div>
+        <div className="progress-photos"><figure><PhotoImage image={earlier.image} alt={`First ${poseLabel(filter).toLowerCase()} comparison photo`} /><figcaption>{progressDate(earlier.takenOn)}{firstNumbers && <span className="progress-numbers" data-photo-numbers>{photoNumbersText(firstNumbers).split(" · ").map((part) => <span key={part}> · <span className={/\d/.test(part) ? "progress-number" : undefined}>{part}</span></span>)}</span>}</figcaption></figure><figure><PhotoImage image={later.image} alt={`Second ${poseLabel(filter).toLowerCase()} comparison photo`} /><figcaption>{progressDate(later.takenOn)}{secondNumbers && <span className="progress-numbers" data-photo-numbers>{photoNumbersText(secondNumbers).split(" · ").map((part) => <span key={part}> · <span className={/\d/.test(part) ? "progress-number" : undefined}>{part}</span></span>)}</span>}</figcaption></figure></div>
+        {difference && <p className="meta progress-difference" data-photo-difference>{difference}</p>}
       </section>}
       {editing && <form className="progress-form" aria-label="Correct photo details" onSubmit={(event) => { event.preventDefault(); void run(async () => {
     const acknowledge = captureCommitFeedback();

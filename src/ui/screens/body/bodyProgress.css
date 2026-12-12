@@ -65,3 +65,7 @@
 .short-days__row { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; }
 .short-days__row input { width: 24px; height: 24px; flex: none; }
 .short-days button { width: auto; min-height: 44px; padding-inline: 16px; }
+/* GRAYSON-BODY-DATA-001 L17c: that day's trend weight and waist, and one neutral line of differences. */
+.progress-photos .progress-numbers { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.progress-photos .progress-number { white-space: nowrap; }
+.progress-difference { margin: 8px 0 0; font-variant-numeric: tabular-nums; }

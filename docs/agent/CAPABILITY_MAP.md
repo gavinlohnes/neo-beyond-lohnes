@@ -653,7 +653,9 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   (`weightAnswerQueries`, L17a follow-up); the hub's weekly-means comparison is a separate, labelled answer.
 - L17b (GRAYSON-BODY-DATA-001): the goal date's least-squares line is `bodyTrendQueries.goalLine` with `lineReaches`;
   `goalSteps` lists the next whole steps and the goal on it (step size in the weight trend preference). Date any future
-  weight from here so it agrees with the goal date.
+  weight from here so it agrees with the goal date. `goalLine`'s NONE says why (FEW / AWAY / PAST).
+- L17c (GRAYSON-BODY-DATA-001): a day's trend weight and nearby waist for a photo are `photoNumbers` /
+  `getPhotoNumbers` (trend on or up to 7 days before; waist within 7 days), with `photoDifference` for a pair.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 

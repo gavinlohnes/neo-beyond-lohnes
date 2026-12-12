@@ -77,3 +77,4 @@
 .weight-trend__steps-list { margin: 2px 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .weight-trend__steps-list li { margin: 0; }
 .weight-trend__steps p { margin: 2px 0 0; }
+.weight-trend__steps .weight-trend__reached { margin-top: 8px; }

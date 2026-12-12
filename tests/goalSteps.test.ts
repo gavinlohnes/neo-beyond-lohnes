@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatShortDate, goalLine, lineReaches, projectGoalDate, type WeighIn } from "../src/application/bodyTrendQueries";
-import { goalSteps, goalStepText, UNDATED_LINE } from "../src/application/goalSteps";
+import { goalSteps, goalStepText, UNDATED_FAR, UNDATED_LINE, UNDATED_PAST } from "../src/application/goalSteps";
 
 /** GRAYSON-BODY-DATA-001 L17b: the next whole steps to his goal, dated from the goal date's own line. */
 const DAY = 86_400_000;
@@ -53,9 +53,23 @@ describe("goalSteps", () => {
     expect(steps.dated).toBe(false);
     expect(steps.steps.every((s) => s.when === undefined)).toBe(true);
     expect(goalStepText(steps.steps.at(-1)!)).toBe("Goal 170 lb");
-    expect(UNDATED_LINE).toBe("Dates show once your trend heads toward your goal.");
+    expect(steps.undated).toBe("Dates show once your trend heads toward your goal.");
+    expect(UNDATED_LINE).toBe(steps.undated);
     const rising = [0, 4, 8, 12, 16].map((day) => w(day, 200 + day * 0.2));
-    expect(goalSteps(rising, 170, 5)!.dated).toBe(false);
+    expect(goalSteps(rising, 170, 5)).toMatchObject({ dated: false, undated: UNDATED_LINE });
+    expect(goalSteps(cut, 170, 5)!.undated).toBeUndefined();
+  });
+
+  it("says why when the trend heads toward the goal yet there's no date (L17c, L17b review)", () => {
+    // The line is already under the goal while the scale isn't: a heavy last weigh-in.
+    const late = [0, 2, 4, 6, 8, 10, 12, 14].map((day) => w(day, 205 - day * 0.4)).concat(w(16, 201));
+    expect(goalLine(late, 200)).toEqual({ kind: "NONE", why: "PAST" });
+    expect(goalSteps(late, 200, 5)).toMatchObject({ dated: false, undated: UNDATED_PAST });
+    // Heading toward the goal, but more than three years out.
+    const slow = [0, 2, 4, 6, 8, 10, 12, 14, 16].map((day) => w(day, 200.3 - day * 0.012));
+    expect(goalLine(slow, 170).kind).toBe("LINE");
+    expect(projectGoalDate(slow, 170)).toEqual({ kind: "NONE" });
+    expect(goalSteps(slow, 170, 5)).toMatchObject({ dated: false, undated: UNDATED_FAR });
   });
 
   it("is absent with no goal, no weigh-ins, or the goal reached", () => {
