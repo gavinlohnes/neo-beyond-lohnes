@@ -34,12 +34,13 @@ export function photoNumbers(takenOn: string, history: readonly WeighIn[], waist
   const trend = smoothWeights(history, { alpha })
     .filter((point) => { const gap = daysBetween(localDay(point.recordedAt), takenOn); return gap >= 0 && gap <= PHOTO_NEAR_DAYS; })
     .at(-1);
-  // The nearest waist tape; on a tie the earlier one, and of two on one day the later logged (waists come oldest first).
+  // The nearest waist tape; on a tie the earlier day, and of two on one day the later logged (waists come in log order,
+  // so a back-filled tape can arrive after a later day's: compare the days, not the order).
   let waist: (typeof waists)[number] | undefined;
   let best = Infinity;
   for (const entry of waists) {
     const gap = Math.abs(daysBetween(entry.measuredOn, takenOn));
-    if (gap <= PHOTO_NEAR_DAYS && (gap < best || (gap === best && waist && entry.measuredOn === waist.measuredOn))) { waist = entry; best = gap; }
+    if (gap <= PHOTO_NEAR_DAYS && (gap < best || (gap === best && waist !== undefined && entry.measuredOn <= waist.measuredOn))) { waist = entry; best = gap; }
   }
   return { ...(trend ? { trendLbs: trend.trendLbs } : {}), ...(waist ? { waistIn: waist.inches } : {}) };
 }
@@ -52,13 +53,19 @@ export function photoNumbersText(numbers: PhotoNumbers): string {
   ].join(" · ");
 }
 
-const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}`;
+/** Tenths, as each caption shows them. */
+const tenths = (n: number) => Math.round(n * 10);
+/** The difference of the two numbers as the captions show them, so it always matches them and never reads "−0.0". */
+const signed = (from: number, to: number) => {
+  const d = tenths(to) - tenths(from);
+  return `${d > 0 ? "+" : d < 0 ? "−" : ""}${(Math.abs(d) / 10).toFixed(1)}`;
+};
 
 /** "−8.1 lb trend · −2.0 in waist", second photo minus first, only where both have the number. No verdict words. */
 export function photoDifference(first: PhotoNumbers, second: PhotoNumbers): string | null {
   const parts = [
-    first.trendLbs !== undefined && second.trendLbs !== undefined ? `${signed(second.trendLbs - first.trendLbs)} lb trend` : null,
-    first.waistIn !== undefined && second.waistIn !== undefined ? `${signed(second.waistIn - first.waistIn)} in waist` : null,
+    first.trendLbs !== undefined && second.trendLbs !== undefined ? `${signed(first.trendLbs, second.trendLbs)} lb trend` : null,
+    first.waistIn !== undefined && second.waistIn !== undefined ? `${signed(first.waistIn, second.waistIn)} in waist` : null,
   ].filter((part): part is string => part !== null);
   return parts.length ? parts.join(" · ") : null;
 }

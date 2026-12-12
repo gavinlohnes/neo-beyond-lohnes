@@ -92,4 +92,17 @@ describe("L17c · numbers under the two photos", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
     if (SHOTS) await elementShot(`${SHOTS}/l17c-photos-missing-360.png`, document.getElementById("photo-comparison")!);
   });
+
+  it("re-reads the numbers when YOU / Photos shows again after a waist is logged elsewhere; weigh-in never splits", async () => {
+    await seedWeights(20);
+    await addProgressPhoto(await photoBlob(), { pose: "FRONT", takenOn: ymd(daysAgo(60)) }, "IMPORT");
+    await addProgressPhoto(await photoBlob(), { pose: "FRONT", takenOn: ymd(daysAgo(1)) }, "IMPORT");
+    const { screen } = await openComparison();
+    await expect.poll(captions).toEqual([expect.stringMatching(/ · no waist near this day$/), expect.stringMatching(/ · no waist near this day$/)]);
+    expect(document.querySelector("#photo-comparison figcaption .progress-number")?.textContent).toBe("weigh-in");
+    await screen.getByRole("button", { name: /^measurements$/i }).click();
+    await logMeasurement({ site: "WAIST", inches: 41.25, measuredOn: ymd(daysAgo(1)) }, NOW);
+    await screen.getByRole("button", { name: /^photos$/i }).click();
+    await expect.poll(captions).toEqual([expect.stringMatching(/ · no waist near this day$/), expect.stringMatching(/ · waist 41\.3 in$/)]);
+  });
 });

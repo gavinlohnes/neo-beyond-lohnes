@@ -165,6 +165,18 @@ L17c build notes (2026-12-12, branch `claude/grayson-body-data-l17c`):
   difference and no overflow at 320). Screenshots: `screenshots/GRAYSON-BODY-DATA-001/l17c-photos-360.png`,
   `l17c-photos-missing-360.png`.
 
+L17c follow-up (2026-12-12, branch `claude/grayson-body-data-l17c-fix`, #838's review notes 1 to 4):
+
+- The photo numbers re-read when YOU / Photos shows again, so a weigh-in or waist logged elsewhere appears without
+  changing a photo or reloading.
+- A waist tie goes to the earlier day by its date, not by log order, so a back-filled tape can't win it.
+- The difference line subtracts the numbers as the captions show them (tenths): 43.0 and 41.3 read "−1.7", and a
+  sliver reads "0.0", never "−0.0".
+- "weigh-in" no longer splits at its hyphen across caption lines; `l17c-photos-missing-360.png` retaken.
+- Tests: `tests/photoNumbers.test.ts` (out-of-order back-fill tie, caption-matched difference), and
+  `tests/browser/PhotoNumbers001.test.tsx` (log a waist from Measurements, come back to Photos, the number shows;
+  fails without the fix).
+
 ### L17d — height once, and a neck tape site (PROTECTED; Gavin merges)
 
 1. **Height:** one optional field on the nutrition-targets row (`heightInches`, 48 to 96, one decimal), set in
