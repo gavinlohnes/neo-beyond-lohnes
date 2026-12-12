@@ -2,7 +2,8 @@
 
 - **Authorization:** Gavin, 2026-12-12: **"Do FLAKES-005"**, offered as: the MealRoundTrip focus race, the MetricPage002
   weight sheet sometimes not opening (master went red after #836), and similar CI flakes.
-- **Lane: ROUTINE (tests only).** Gavin merges, after an independent exact-head review and green CI.
+- **Lane: ROUTINE** (tests, plus one small BODY focus fix found by the trace). Merged as #840 by the Builder under
+  Gavin's 2026-12-12 merge delegation, after an independent exact-head PASS and green CI.
 - **Starting commit:** `origin/master` `d4264bac`. **Builder:** Claude Code. **Branch:** `claude/grayson-flakes-005`.
 
 ## What failed, and how often

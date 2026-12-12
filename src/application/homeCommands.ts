@@ -25,6 +25,11 @@ export interface HomeItemInput {
   repeat?: { every: number; unit: RepeatUnit; firstDue: string } | undefined;
   /** GRAYSON-C3.4a: HH:MM on the due day (REMIND-AT-001's remindAt). Only with a repeat; an omitted time uses the existing 16:00 default. */
   remindAt?: string | undefined;
+  /**
+   * GRAYSON-SEASON-PACKS-001: false keeps the details as the reminder's words only, with no HOME fact. Defaults to
+   * true, so a job typed by hand still keeps its details as something BEYOND knows about the house.
+   */
+  keepFact?: boolean | undefined;
 }
 
 /**
@@ -50,29 +55,50 @@ function validate(input: HomeItemInput) {
   if (!item) throw new Error("ITEM_REQUIRED: say what this is.");
   if (item.length > 80) throw new Error("ITEM_TOO_LONG: keep the name short.");
   if (!details && !input.repeat) throw new Error("NOTHING_TO_KEEP: add details, a repeat, or both.");
+  if (input.keepFact === false && !input.repeat) throw new Error("NOTHING_TO_KEEP: without a fact, a job needs a repeat.");
   const r = input.repeat;
   if (r && (!Number.isInteger(r.every) || r.every < 1 || r.every > 60)) throw new Error("INVALID_REPEAT: repeat every 1 to 60.");
   if (r && !isRealDate(r.firstDue)) throw new Error("INVALID_DATE: give a real next due date.");
   const remindAt = input.remindAt?.trim() || undefined;
   if (remindAt && !r) throw new Error("REMIND_AT_NEEDS_REPEAT: an alert time goes with a repeating job.");
   if (remindAt && !isClockTime(remindAt)) throw new Error("INVALID_TIME: give the alert time as HH:MM.");
-  return { item, details, repeat: r, remindAt };
+  return { item, details, repeat: r, remindAt, keepFact: input.keepFact !== false };
 }
+
+const HOME_WRITE_TABLES = ["alfredMemories", "beyondDays", ...INTENT_WRITE_TABLES];
 
 /** The fact (if any) and the repeating reminder (if any), together or not at all. */
 export async function addHomeItem(input: HomeItemInput): Promise<{ memory: AlfredMemory | null; reminder: Obligation | null }> {
-  const { item, details, repeat, remindAt } = validate(input);
-  return writeAtomically(["alfredMemories", "beyondDays", ...INTENT_WRITE_TABLES], async () => {
-    const memory = details ? await rememberFact(`${item}: ${details}`, "HOME", "HOME") : null;
-    const reminder = repeat ? await createObligation({
-      title: `${HOME_PREFIX}${item}`,
-      dueAt: repeat.firstDue,
-      ...(remindAt ? { remindAt } : {}),
-      recurrence: { rrule: repeatRule(repeat.every, repeat.unit, repeat.firstDue) },
-      ...(details ? { description: details } : {}),
-    }) : null;
-    return { memory, reminder };
+  const valid = validate(input);
+  // Keep the callback async and awaiting: Dexie follows native await only inside it, and a plain
+  // `() => writeHomeItem(valid)` commits the transaction early (PrematureCommitError).
+  return writeAtomically(HOME_WRITE_TABLES, async () => await writeHomeItem(valid));
+}
+
+/**
+ * GRAYSON-SEASON-PACKS-001: several home jobs on one confirm, all or none. Every job is checked before anything
+ * is written, so one bad job saves nothing.
+ */
+export async function addHomeItems(inputs: readonly HomeItemInput[]): Promise<{ memory: AlfredMemory | null; reminder: Obligation | null }[]> {
+  if (inputs.length === 0) throw new Error("NOTHING_TO_KEEP: tick at least one job.");
+  const valid = inputs.map(validate);
+  return writeAtomically(HOME_WRITE_TABLES, async () => {
+    const saved = [];
+    for (const one of valid) saved.push(await writeHomeItem(one));
+    return saved;
   });
+}
+
+async function writeHomeItem({ item, details, repeat, remindAt, keepFact }: ReturnType<typeof validate>) {
+  const memory = details && keepFact ? await rememberFact(`${item}: ${details}`, "HOME", "HOME") : null;
+  const reminder = repeat ? await createObligation({
+    title: `${HOME_PREFIX}${item}`,
+    dueAt: repeat.firstDue,
+    ...(remindAt ? { remindAt } : {}),
+    recurrence: { rrule: repeatRule(repeat.every, repeat.unit, repeat.firstDue) },
+    ...(details ? { description: details } : {}),
+  }) : null;
+  return { memory, reminder };
 }
 
 /** GRAYSON-HOME-LASTDONE-001: one past done of a home job, on his local date, with the note he left. */

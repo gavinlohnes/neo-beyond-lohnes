@@ -8,6 +8,7 @@ import { describeError } from "../errorMessage";
 import { askAlfred } from "./AlfredSheet";
 import { ReminderAlertLine } from "./ReminderAlertLine";
 import { CommitmentQuickActions } from "../screens/today/CommitmentQuickActions";
+import { SeasonPacks } from "./SeasonPacks";
 
 /**
  * HOME-001: the house, from records BEYOND already keeps: "Home: " repeating commitments and the
@@ -103,6 +104,8 @@ export function HomePanel({ active }: { active: boolean }) {
       <div className="people-names">{HOME_PRESETS.map((preset) => <button type="button" key={preset.item} className="btn-secondary" disabled={busy} onClick={() => { setItem(preset.item); setDetails(preset.details); setEvery(String(preset.every)); setUnit(preset.unit); }}>{preset.item}</button>)}</div>
       <p className="meta">Fills in the form below. Choose the next due date, then SAVE.</p>
     </details>
+    {/* GRAYSON-SEASON-PACKS-001 (C3.5): spring and fall jobs, ticked and added together once Home has read. */}
+    {view && <SeasonPacks openTitles={new Set(view.due.map((d) => d.reminder.title))} onAdded={() => load()} />}
     <label className="field">What<input className="input" value={item} maxLength={80} placeholder="Furnace filter" disabled={busy} onChange={(e) => setItem(e.target.value)} /></label>
     <label className="field">Details (optional)<input className="input" value={details} maxLength={200} placeholder="16x25x1, Home Depot" disabled={busy} onChange={(e) => setDetails(e.target.value)} /></label>
     <div className="intent-dates">

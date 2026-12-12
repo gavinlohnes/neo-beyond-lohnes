@@ -41,6 +41,10 @@
 .people-names { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 16px; }
 .bx-unlinked > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--text-2); }
 .home-presets > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+/* GRAYSON-SEASON-PACKS-001: ticked season jobs; each row is a full-width 44px tap target. */
+.season-jobs { border: 0; margin: 8px 0; padding: 0; min-width: 0; }
+.season-job { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 6px 0; cursor: pointer; overflow-wrap: anywhere; }
+.season-job input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
 mark.search-mark { background: transparent; color: var(--text-1); font-weight: 700; text-decoration: underline; text-decoration-color: var(--text-1); text-underline-offset: 3px; }
 /* GRAYSON-HOME-LASTDONE-001: the dones of a home job, one tap away. */
 .home-history > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 16px; }
