@@ -79,6 +79,17 @@ Progress photos stay on his phone: no share image, no export of the comparison, 
   with the why, plain, no pace, too few weigh-ins, no line without a pace or with facts hidden; axe at 320/360/412).
   Screenshots: `screenshots/GRAYSON-BODY-DATA-001/l17a-faster-360.png`, `l17a-plain-360.png`, `l17a-no-pace-360.png`.
 
+**L17a follow-up, one weekly number in Review (2026-12-12, branch `claude/grayson-body-data-c`, FEATURE, read only).**
+Gavin, 2026-12-12, on L17a's review finding that Review → Weight details showed a different weekly percent: "Yes, that
+makes sense to me." Review's **Rate** row now reads `sevenDayTrendRate` (lb per week = the trend's change; percent =
+that change over the trend at the start), for the 7 finished lived days ending at the hub's `overview.to`, the same 7
+days as YOU / Weight and the guardrail. "Building up" says what the trend needs. The method text says it's the same
+number and that it moves a few days after the weekly means. Left as is: the hub's own answer ("1.4 lb lower · latest
+7-day mean versus previous 7") and the weekly summaries, which compare means and say so; `engine/weightAnswers.ts`
+`weeklyRate` stays with its tests. Tests: `tests/integration/weightAnswersPace.test.ts` (Review's rate equals
+`sevenDayTrendRate` and the YOU / Weight line's percent; building up); `ReviewWeightDetails` now expects the trend's
+−0.9 lb · −0.45% where the means read −1.43 lb. No new event, no Dexie version, no Engine change.
+
 ### L17b — the next steps to the goal on YOU / Weight (FEATURE, read only plus one preference)
 
 1. Under the goal date, **"Next steps"**: the next three whole steps below his latest weight, then the goal, each
