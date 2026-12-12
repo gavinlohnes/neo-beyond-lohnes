@@ -24,7 +24,9 @@
 - **[GRAYSON-FLAKES-004](GRAYSON-FLAKES-004.md)** (2026-12-11, branch `claude/grayson-flakes-004`, ROUTINE plus one History focus race, Gavin merges): four browser tests that lost a race on CI (TrainWeekPlan, RedesignToday, Walkthrough002, ConnectedHealth); History now focuses the record it was opened on after the tab switch's heading focus.
 - **FLAKES-004 merged** as [#834](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/834) (2026-12-12).
 - **L17a, [GRAYSON-BODY-DATA-001](GRAYSON-BODY-DATA-001.md)** (2026-12-12, branch `claude/grayson-body-data-a`, FEATURE, Gavin merges): YOU / Weight and the weight metric sheet say "Last 7 days: down 0.8% of body weight a week · your pace 0.75%", amber with one plain why when faster, "No pace set" when none. The 7-day rate is now one function (`weeklyPace.sevenDayTrendRate`) that the strength guardrail also reads. No new event, no Dexie version, no Engine change. Build notes in the brief.
-- **Next action:** independent review and green CI on L17a, then Gavin's merge. L17b (the next steps to the goal) follows.
+- **L17a merged** as [#835](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/835) (2026-12-12).
+- **L17a follow-up, one weekly number** (2026-12-12, branch `claude/grayson-body-data-c`, FEATURE, Gavin merges): Review → Weight details' Rate row reads `sevenDayTrendRate`, so Review, YOU / Weight and the guardrail show the same weekly change (Gavin: "Yes, that makes sense to me"). Build notes in the brief.
+- **Next action:** independent review and green CI on the follow-up, then Gavin's merge. L17b (the next steps to the goal) follows, with L17a's review fixes 1 (a third decimal when two would still look equal) and 2 (unobstructed screenshots).
 - **Remaining risks:** the saved-link forwarding paths must stay working as screens move in Design 1. D1b: the welcome is timed off the boot sequence's end; a launch path added later that should not get the welcome needs adding to App's skip list.
 
 ## Earlier checkpoint · after #699 (2026-11-24)

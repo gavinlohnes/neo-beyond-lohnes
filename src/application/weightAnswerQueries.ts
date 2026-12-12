@@ -1,13 +1,19 @@
 import { getSleepEntries } from "./queries";
 import { getNutritionTargets } from "./nutritionTargetQueries";
 import { getBodyweightHistory, projectGoalDate } from "./bodyTrendQueries";
-import { dailySwing, weeklyRate, weighInTiming } from "../engine/weightAnswers";
+import { dailySwing, weighInTiming } from "../engine/weightAnswers";
+import { readWeightTrendPreference, TREND_ALPHA } from "./weightTrend";
+import { lossPercent, sevenDayTrendRate } from "./weeklyPace";
 import type { ReviewOverview } from "../engine/reviewOverview";
 
 /**
  * REVIEW-001 "Is my weight going down, and at what rate?": rate, usual swing,
  * weigh-in timing and the existing goal-date projection, for the hub's same
  * 28-day window. Read only; nothing here reaches the Engine.
+ *
+ * GRAYSON-BODY-DATA-001 L17c: the rate is the trend's change over the window's last 7 finished lived days, the same
+ * `sevenDayTrendRate` YOU › Weight and the strength guardrail read, so no two screens show different weekly numbers.
+ * The window ends at `overview.to`, so it is the same 7 days the hub's weekly comparison calls "latest".
  */
 export async function getWeightAnswers(overview: ReviewOverview) {
   const weighed = overview.rows.filter((row) => row.weights.length > 0);
@@ -17,8 +23,9 @@ export async function getWeightAnswers(overview: ReviewOverview) {
     return { weighIns: row.weights.map((weight) => weight.at), mainSleepLoggedAt };
   }));
   const [targets, history] = await Promise.all([getNutritionTargets(), getBodyweightHistory()]);
+  const trend = sevenDayTrendRate(history, TREND_ALPHA[readWeightTrendPreference().windowDays], new Date(overview.to));
   return {
-    rate: weeklyRate(overview.weight),
+    rate: trend ? { lbPerWeek: trend.endLbs - trend.startLbs, percentPerWeek: -lossPercent(trend) } : undefined,
     swing: dailySwing(overview.rows),
     timing: weighInTiming(days),
     goalWeightLbs: targets.goalWeightLbs,

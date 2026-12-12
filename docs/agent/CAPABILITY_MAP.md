@@ -649,7 +649,8 @@ policy, library, database or provider. Separate COMMAND operating surfaces retai
   and as the block review's fold. Reuse it for any other "what lined up" line rather than a new comparison.
 - L17a (GRAYSON-BODY-DATA-001): the last 7 lived days' trend rate is `weeklyPace.sevenDayTrendRate` (the strength
   guardrail reads it too) with `fasterThanPace` and the line `weeklyPaceLine`; `WeightTrend` shows it when given
-  `pacePercent`. Read weekly loss from here, not a new calculation.
+  `pacePercent`. Read weekly loss from here, not a new calculation. Review → Weight details' Rate row reads it too
+  (`weightAnswerQueries`, L17a follow-up); the hub's weekly-means comparison is a separate, labelled answer.
 
 ### HABIT-QUOTA-001 — "N times a week" habits (2026-11-18)
 
