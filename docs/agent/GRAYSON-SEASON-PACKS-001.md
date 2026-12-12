@@ -27,6 +27,7 @@ them as yearly Home jobs that appear in COMING ROUND and the week ahead like any
   his ticks.
 - The how-to line is saved as the job's description only, not as a HOME fact: generic advice isn't something he
   told BEYOND about his house (`keepFact: false`). Jobs typed by hand keep their details as a fact, as before.
+- After ADD, focus lands on the "Added …" line (ADD is disabled then); switching season clears that line.
 - Every job repeats every year; no alert time (the existing 16:00 default and its notes apply). Move any job with
   NEW DATE once added.
 
@@ -39,8 +40,16 @@ them as yearly Home jobs that appear in COMING ROUND and the week ahead like any
 
 ## Acceptance evidence
 - `tests/homeSeasons.test.ts`: season dates and the coming season; only ticked, never already listed; unique names;
-  batch save yearly with no generic fact; one bad job saves none; empty list refused; no-fact-no-repeat refused.
+  batch save yearly with no generic fact; one bad job saves none; a failure on the third of three saves leaves no job
+  and no event; empty list refused; no-fact-no-repeat refused.
 - `tests/browser/SeasonPacks001.test.tsx`: opens on spring in December with Apr 1; fits 320/360/412; FALL; listed
-  job disabled; tick two, change the date, ADD 2 JOBS, rows appear with the date; axe; keyboard tick; season switch
+  job disabled; tick two, change the date, ADD 2 JOBS, rows appear with the date, focus on the "Added" line, switching season clears it, rows at least 44px; axe; keyboard tick; season switch
   clears ticks; a failed save keeps everything and writes nothing.
 - Screenshots: `docs/agent/screenshots/season-packs-001/`.
+
+## Review follow-ups (#841, comment 7651172923)
+Done here: tracker row `Done (#841)`; a mid-batch failure test; focus after ADD; the "Added" line cleared on a season
+switch; a 44px row check. Left as they are, the same as the hand-typed path today: the duplicate check is in the UI,
+not the command (two tabs could add a job twice), and a near-duplicate such as the 6-monthly "Gutters" preset beside
+"Gutters, fall" isn't caught. All ticked jobs share one date and the 16:00 alert; the screen says to move any with
+NEW DATE.

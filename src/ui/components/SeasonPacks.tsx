@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { addHomeItems } from "../../application/homeCommands";
 import { alreadyListed, comingSeason, nextSeasonDate, SEASON_JOBS, SEASONS, seasonInputs, type Season } from "../../application/homeSeasons";
 import { formatLocalDate } from "../../engine/scheduledContext";
@@ -21,11 +21,12 @@ export function SeasonPacks({ openTitles, onAdded }: { openTitles: ReadonlySet<s
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const status = useRef<HTMLParagraphElement>(null);
   const toAdd = seasonInputs(season, ticked, firstDue, openTitles);
 
   function pick(next: Season) {
     if (next === season) return;
-    setSeason(next); setTicked(new Set()); setFirstDue(nextSeasonDate(next, today)); setError(null);
+    setSeason(next); setTicked(new Set()); setFirstDue(nextSeasonDate(next, today)); setError(null); setSaved(null);
   }
   function toggle(item: string) {
     setSaved(null);
@@ -41,6 +42,8 @@ export function SeasonPacks({ openTitles, onAdded }: { openTitles: ReadonlySet<s
       setSaved(`Added ${toAdd.length} ${SEASON_WORD[season].toLowerCase()} ${toAdd.length === 1 ? "job" : "jobs"}, every year from ${shortDate(firstDue)}.`);
       setTicked(new Set());
       await onAdded();
+      // ADD is disabled now, so focus would fall to the page: land on the line that says what was added.
+      requestAnimationFrame(() => status.current?.focus());
     } catch (cause) {
       const m = cause instanceof Error ? cause.message : "";
       setError(m.startsWith("INVALID_") ? "Check the date. Nothing was saved." : describeError(cause, "That didn't save. Nothing changed."));
@@ -65,7 +68,7 @@ export function SeasonPacks({ openTitles, onAdded }: { openTitles: ReadonlySet<s
     <label className="field">First due<input className="input" type="date" min={today} value={firstDue} disabled={busy} onChange={(e) => setFirstDue(e.target.value)} /></label>
     <p className="meta">Each one repeats every year. They all start on this date; move any of them with NEW DATE once added.</p>
     <button type="button" className="btn-primary" disabled={busy || toAdd.length === 0 || !firstDue} onClick={() => void add()}>{toAdd.length === 0 ? "ADD" : `ADD ${toAdd.length} ${toAdd.length === 1 ? "JOB" : "JOBS"}`}</button>
-    {saved && <p role="status" className="meta">{saved}</p>}
+    {saved && <p ref={status} tabIndex={-1} role="status" className="meta">{saved}</p>}
     {error && <p role="alert">{error}</p>}
   </details>;
 }

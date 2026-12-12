@@ -61,6 +61,18 @@ describe("addHomeItems", () => {
     expect(await db.obligations.count()).toBe(0);
   });
 
+  it("a failure on the third of three saves leaves no job and no event behind", async () => {
+    const inputs = seasonInputs("FALL", new Set(SEASON_JOBS.FALL.slice(0, 3).map((j) => j.item)), "2027-10-01", new Set());
+    const eventsBefore = await db.events.count();
+    const add = db.obligations.add.bind(db.obligations);
+    let calls = 0;
+    vi.spyOn(db.obligations, "add").mockImplementation(((...args: Parameters<typeof add>) => (++calls === 3 ? Promise.reject(new Error("disk full")) : add(...args))) as typeof add);
+    await expect(addHomeItems(inputs)).rejects.toThrow("disk full");
+    expect(calls).toBe(3);
+    expect(await db.obligations.count()).toBe(0);
+    expect(await db.events.count()).toBe(eventsBefore);
+  });
+
   it("a job with no fact and no repeat is refused instead of saving nothing", async () => {
     await expect(addHomeItem({ item: "Gutters", details: "words", keepFact: false })).rejects.toThrow(/^NOTHING_TO_KEEP/);
   });

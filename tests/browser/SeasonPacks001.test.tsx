@@ -47,6 +47,8 @@ describe("GRAYSON-SEASON-PACKS-001 on Home", () => {
     expect((await axe.run(packs(), { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
     await screen.getByRole("button", { name: "ADD 2 JOBS" }).click();
     await expect.element(screen.getByRole("status")).toHaveTextContent("Added 2 fall jobs, every year from Sep 15.");
+    // ADD is disabled now; focus lands on the line that says what was added, not on the page.
+    await expect.poll(() => document.activeElement).toBe(screen.getByRole("status").element());
 
     const view = await getHomeView();
     expect(view.due.map((d) => [d.reminder.title, d.reminder.dueAt]).sort()).toEqual([
@@ -59,6 +61,11 @@ describe("GRAYSON-SEASON-PACKS-001 on Home", () => {
     await expect.element(screen.getByRole("button", { name: /^ADD$/ })).toBeDisabled();
     await expect.poll(() => document.querySelector(`[data-home-job="${SEASON_JOBS.FALL[2]!.item}"]`)?.textContent ?? "").toContain("Sep 15");
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/season-fall-added-360.png`, element: packs() });
+    // Switching season clears the "Added" line, so it never reads as the other season's.
+    await screen.getByRole("button", { name: "SPRING" }).click();
+    await expect.poll(() => packs().querySelector('[role="status"]')).toBeNull();
+    // Each job row is a full 44px tap target.
+    for (const row of packs().querySelectorAll(".season-job")) expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 
   it("switching season clears the ticks; keyboard only; a failed save keeps everything and says nothing saved", async () => {
