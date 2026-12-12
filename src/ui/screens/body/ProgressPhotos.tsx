@@ -22,6 +22,12 @@ export function PhotoImage({ image, alt }: { image: Blob; alt: string }) {
   return url ? <img src={url} alt={alt} loading="lazy" /> : null;
 }
 
+/** "weigh-in" never splits at its hyphen across lines; the rest of a missing-number line may wrap. */
+function captionPart(part: string) {
+  const [before, after] = part.split("weigh-in");
+  return after === undefined ? part : <>{before}<span className="progress-number">weigh-in</span>{after}</>;
+}
+
 export function ProgressPhotos({ active }: { active: boolean }) {
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const [visited, setVisited] = useState(false);
@@ -85,11 +91,12 @@ export function ProgressPhotos({ active }: { active: boolean }) {
   const [numbers, setNumbers] = useState<Record<string, PhotoNumbers> | null>(null);
   const firstDay = comparing ? earlier?.takenOn : undefined, secondDay = comparing ? later?.takenOn : undefined;
   useEffect(() => {
-    if (!firstDay || !secondDay) return;
+    // Re-read when YOU / Photos shows again: a weigh-in or waist logged elsewhere changes the numbers.
+    if (!active || !firstDay || !secondDay) return;
     let alive = true;
     void getPhotoNumbers([firstDay, secondDay]).then((next) => { if (alive) setNumbers(next); }).catch(() => { if (alive) setNumbers(null); });
     return () => { alive = false; };
-  }, [firstDay, secondDay, revision]);
+  }, [active, firstDay, secondDay, revision]);
   const firstNumbers = firstDay ? numbers?.[firstDay] : undefined, secondNumbers = secondDay ? numbers?.[secondDay] : undefined;
   const difference = firstNumbers && secondNumbers && earlier?.id !== later?.id ? photoDifference(firstNumbers, secondNumbers) : null;
   function pick(next: File | undefined, origin: PhotoSource) {
@@ -169,7 +176,7 @@ export function ProgressPhotos({ active }: { active: boolean }) {
         <div className="progress-fields"><div><label htmlFor="photo-compare-earlier">First photo</label><select id="photo-compare-earlier" className="input" value={earlier.id} onChange={(event) => setCompare({ ...compare, earlier: event.target.value })}>{matching.map((photo, index) => <option value={photo.id} key={photo.id}>{progressDate(photo.takenOn)} · photo {index + 1}</option>)}</select></div>
           <div><label htmlFor="photo-compare-later">Second photo</label><select id="photo-compare-later" className="input" value={later.id} onChange={(event) => setCompare({ ...compare, later: event.target.value })}>{matching.map((photo, index) => <option value={photo.id} key={photo.id}>{progressDate(photo.takenOn)} · photo {index + 1}</option>)}</select></div></div>
         {earlier.id === later.id && <p className="meta">You selected the same photo twice.</p>}
-        <div className="progress-photos"><figure><PhotoImage image={earlier.image} alt={`First ${poseLabel(filter).toLowerCase()} comparison photo`} /><figcaption>{progressDate(earlier.takenOn)}{firstNumbers && <span className="progress-numbers" data-photo-numbers>{photoNumbersText(firstNumbers).split(" · ").map((part) => <span key={part}> · <span className={/\d/.test(part) ? "progress-number" : undefined}>{part}</span></span>)}</span>}</figcaption></figure><figure><PhotoImage image={later.image} alt={`Second ${poseLabel(filter).toLowerCase()} comparison photo`} /><figcaption>{progressDate(later.takenOn)}{secondNumbers && <span className="progress-numbers" data-photo-numbers>{photoNumbersText(secondNumbers).split(" · ").map((part) => <span key={part}> · <span className={/\d/.test(part) ? "progress-number" : undefined}>{part}</span></span>)}</span>}</figcaption></figure></div>
+        <div className="progress-photos"><figure><PhotoImage image={earlier.image} alt={`First ${poseLabel(filter).toLowerCase()} comparison photo`} /><figcaption>{progressDate(earlier.takenOn)}{firstNumbers && <span className="progress-numbers" data-photo-numbers>{photoNumbersText(firstNumbers).split(" · ").map((part) => <span key={part}> · <span className={/\d/.test(part) ? "progress-number" : undefined}>{captionPart(part)}</span></span>)}</span>}</figcaption></figure><figure><PhotoImage image={later.image} alt={`Second ${poseLabel(filter).toLowerCase()} comparison photo`} /><figcaption>{progressDate(later.takenOn)}{secondNumbers && <span className="progress-numbers" data-photo-numbers>{photoNumbersText(secondNumbers).split(" · ").map((part) => <span key={part}> · <span className={/\d/.test(part) ? "progress-number" : undefined}>{captionPart(part)}</span></span>)}</span>}</figcaption></figure></div>
         {difference && <p className="meta progress-difference" data-photo-difference>{difference}</p>}
       </section>}
       {editing && <form className="progress-form" aria-label="Correct photo details" onSubmit={(event) => { event.preventDefault(); void run(async () => {
