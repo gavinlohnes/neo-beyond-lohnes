@@ -8,6 +8,7 @@ import { App } from "../../src/app/App";
 import { db } from "../../src/persistence/db";
 import { seedLivedMonth, MONTH_FIRST_DAY, MONTH_NOW } from "./helpers/livedMonth";
 import { todaySettled } from "./helpers/todaySettled";
+import { startRaceTrace } from "./helpers/raceTrace";
 import { logProtein } from "../../src/application/commands";
 import { getEffectiveProteinTargetG } from "../../src/application/nutritionTargetQueries";
 import { abandonWorkout, completeWorkout, startWorkout } from "../../src/application/trainCommands";
@@ -36,8 +37,11 @@ describe("METRIC-PAGE-002 slice 1: weight", () => {
     await seedLivedMonth();
     await page.viewport(360, 800);
     const screen = await render(<App />); await todaySettled(); // #624 rule (CI flake on #638: tapped WEIGHT before TODAY settled)
+    // FLAKES-005: once on CI the WEIGHT sheet never opened after this tap; a failure now says what the tap hit.
+    const trace = startRaceTrace();
     await screen.getByRole("button", { name: /^Weight 205\.2 lb/ }).click();
-    await expect.element(sheet()).toBeVisible();
+    await trace.check(expect.element(sheet()).toBeVisible());
+    trace.stop();
     await expect.poll(() => text("[data-md-hero]")).toContain("205.2");
     expect(text(".md-source")).toContain("LOGGED");
     expect(text(".md-source")).toContain("Garmin weight isn't imported");
