@@ -10,6 +10,7 @@ import "./fastCapture.css";
 import { TalkButton } from "../speech/TalkButton";
 import { readDictationSettings } from "../speech/dictationSettings";
 import { HeardPreview } from "./HeardPreview";
+import { WorkBoundaryNote } from "./WorkBoundaryNote";
 import { interpret, isQuestion } from "../../application/helper/freeHelper";
 import { readHelperContext } from "../../application/helper/helperContext";
 import { buildPlanningContext } from "../../application/alfred/personalContext";
@@ -22,8 +23,10 @@ import type { ProposalContext } from "../../application/alfred/contextActions";
  * becomes an "I heard" preview (anything it wasn't sure of is one note, word for word), saved only with SAVE ALL.
  * Typed text still saves raw with CAPTURE; a question, or words it finds nothing in, just stay in the box.
  */
-export function FastCapture({ busy, onBusy, onSaved, onOpenCapture }: {
+export function FastCapture({ busy, onBusy, onSaved, onOpenCapture, active = true }: {
   busy: boolean; onBusy: (busy: boolean) => void; onSaved: () => void; onOpenCapture: () => void;
+  /** GRAYSON-WORK-BOUNDARY-001: false while the sheet holding it is closed or on another page. */
+  active?: boolean;
 }) {
   const [text, setText] = useState("");
   const [saved, setSaved] = useState<CaptureItem | null>(null);
@@ -91,6 +94,8 @@ export function FastCapture({ busy, onBusy, onSaved, onOpenCapture }: {
       onChangeWords={() => { setText(heard.words); setHeard(null); requestAnimationFrame(() => input.current?.focus()); }}
       onKeepOne={() => { const words = heard.words; setHeard(null); setText(words); void saveRawText(words); }} />}
     {!promoting && !heard && <>
+      {/* GRAYSON-WORK-BOUNDARY-001 (C2.6): once per run of shifts, while on shift. */}
+      <WorkBoundaryNote active={active} />
       <label className="field">Capture a thought<textarea ref={input} className="input" aria-label="Capture a thought" rows={4} value={text} disabled={busy} placeholder="Get it down. Decide what it means later." onChange={(e) => setText(e.target.value)} /></label>
       <p className="meta">Raw by default. No destination, type or date needed.</p>
       <div className="fast-capture__actions">

@@ -1,4 +1,5 @@
 import { captureCommitFeedback } from "../../feel/feedback";
+import { WorkBoundaryNote } from "../../components/WorkBoundaryNote";
 import { useSessionDraft } from "../../sessionDrafts";
 import { useEffect, useRef, useState } from "react";
 import type { DomainEvent } from "../../../domain/common/types";
@@ -215,6 +216,8 @@ export function JournalScreen({ active = true, navigationEntryId, onOpenCapture,
         ))}
         <div className="intent-create">
           <FieldDisclosure summary="RECORD A DECISION" open={createOpen} onToggle={setCreateOpen}>
+            {/* GRAYSON-WORK-BOUNDARY-001 (C2.6): once per run of shifts, while on shift. */}
+            {createOpen && <WorkBoundaryNote active={active} />}
             <button type="button" className="btn-secondary" aria-pressed={guided} disabled={busy} onClick={() => setGuided((value) => !value)}>{guided ? "WRITE WITHOUT GUIDANCE" : "SHOW WRITING PROMPTS"}</button>
             {guided && <div className="writing-start"><p>One choice is enough. Your words stay editable; prompts do not fill or save anything.</p><ol><li>Name the choice in the title.</li><li>Describe what you decided. Context, other options and reasoning are optional.</li><li>If useful, write what you expect. Return later for the actual outcome; no outcome is assumed now.</li></ol></div>}
             <p className="card-body" style={{ marginBottom: 12 }}>
