@@ -422,9 +422,9 @@ export function NutritionTargetsSettings() {
           <label className="meta" htmlFor="height-input" style={{ display: "block", marginBottom: 4 }}>
             Height (inches)
           </label>
-          <input id="height-input" type="number" min="48" max="96" step="0.1" inputMode="decimal" aria-label="Height (inches)"
+          <input id="height-input" type="number" min="48" max="96" step="0.1" inputMode="decimal" aria-describedby="height-help"
             placeholder="Optional" value={heightInput} onChange={(e) => setHeightInput(e.target.value)} className="input" />
-          <p className="meta" style={{ marginTop: 4 }}>
+          <p id="height-help" className="meta" style={{ marginTop: 4 }}>
             Entered once, for waist-to-height and the tape body-fat estimate on YOU / Measurements. Blank means no height.
           </p>
         </div>

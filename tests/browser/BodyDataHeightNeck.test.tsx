@@ -55,7 +55,9 @@ it("saves height once from Targets, shows it in the summary, fills the form with
   await expect.element(height).toHaveValue(null);
   await expect.element(screen.getByText("Entered once, for waist-to-height and the tape body-fat estimate on YOU / Measurements. Blank means no height.", { exact: true })).toBeVisible();
   await height.fill("70.5");
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/l17d-targets-height-360.png`, element: height.element().closest("div")! as HTMLElement });
+  await expect.element(height).toHaveAccessibleDescription(/Entered once/);
+  // The whole Targets form, so the screenshot shows where height sits (under Goal weight, above SAVE).
+  if (SHOTS) { await page.viewport(360, 2600); await page.screenshot({ path: `${SHOTS}/l17d-targets-height-360.png`, element: document.querySelector<HTMLElement>(".equipment-row")! }); await page.viewport(360, 800); }
   await screen.getByRole("button", { name: "SAVE", exact: true }).click();
   await expect.element(screen.getByText("Targets saved · 2200 kcal · 1 g/lb protein · height 70.5 in", { exact: true })).toBeVisible();
   expect((await db.nutritionTargets.get("current"))?.heightInches).toBe(70.5);

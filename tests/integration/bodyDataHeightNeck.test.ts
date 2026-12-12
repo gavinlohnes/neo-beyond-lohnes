@@ -9,6 +9,7 @@ import { getLatestMeasurements, getMeasurements } from "../../src/application/me
 import { findActiveLogVoid, undoLogVoid } from "../../src/application/logVoidCommands";
 import { measurementInputSchema } from "../../src/persistence/bodyRecordValidation";
 import { MEASUREMENT_SITES, PRIMARY_MEASUREMENT_SITE } from "../../src/domain/body/types";
+import { applyAnyRestore, previewAnyRestore } from "../../src/persistence/restore";
 
 /**
  * GRAYSON-BODY-DATA-001 L17d (PROTECTED): his height once, on the nutrition-targets row, and a NECK tape site. Both
@@ -125,6 +126,18 @@ describe("backup round trip", () => {
     });
     expect(await getNutritionTargets()).toMatchObject({ calorieTargetKcal: 2200, heightInches: 70.5 });
     expect((await getMeasurements("NECK")).map((m) => [m.inches, m.originalInches, m.correctionCount])).toEqual([[16.25, 16.5, 1]]);
+  });
+
+  it("the app's own preview and replace-only restore carry both", async () => {
+    await updateNutritionTargets({ heightInches: 69.5 });
+    await logMeasurement({ site: "NECK", inches: 15.75, measuredOn: "2026-12-11" }, NOW);
+    const backup = new File([await db.export()], "synthetic-l17d.json", { type: "application/json" });
+    await updateNutritionTargets({ heightInches: null });
+    await logMeasurement({ site: "NECK", inches: 17, measuredOn: "2026-12-12" }, NOW);
+    expect((await previewAnyRestore(backup)).format).toBe("NATIVE");
+    await applyAnyRestore(backup);
+    expect((await getNutritionTargets()).heightInches).toBe(69.5);
+    expect((await getMeasurements("NECK")).map((m) => m.inches)).toEqual([15.75]);
   });
 
   it("an older backup without either restores unchanged", async () => {
