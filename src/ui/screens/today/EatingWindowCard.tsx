@@ -28,12 +28,18 @@ export const span = (minutes: number) => `${Math.floor(minutes / 60)} h ${String
  * GRAYSON C4.8a: the Eating Window on TODAY, shown only once he has turned it on. Neutral: END FAST never asks why,
  * SKIP TODAY needs no excuse, every tap has UNDO, and the context line is labelled typical, not measured in him.
  */
+/** FP-T10: minutes into the lived day (16:30 to 16:30) of an "HH:MM" clock time, for ordering marks. */
+function livedMinute(hhmm: string): number {
+  const [h, m] = hhmm.split(":").map(Number);
+  return (((h ?? 0) * 60 + (m ?? 0)) - (16 * 60 + 30) + 1440) % 1440;
+}
+
 /** FP-T10: what a refused fast time says, in his words. */
 function markError(e: unknown): string {
   const msg = e instanceof Error ? e.message : "";
   if (msg.startsWith("EATING_MARK_STALE")) return "That time changed while you were here. Nothing changed; tap change again.";
   if (msg.startsWith("EATING_MARK_ORDER")) return "That's before the fast's last mark on this card, so it wouldn't change the fast. Nothing changed; pick a later time.";
-  if (msg.startsWith("EATING_MARK_AHEAD")) return "That's later than now. Tonight's lived day runs 16:30 to 16:30, so a time before 16:30 counts as tomorrow morning; for an earlier day use MORE › Daily checks.";
+  if (msg.startsWith("EATING_MARK_AHEAD")) return "That's later than now. Tonight's lived day runs 16:30 to 16:30, so a time before 16:30 counts as tomorrow morning; for an earlier day use YOU › Daily checks.";
   return describeError(e, "That didn't save. Nothing changed; try again.");
 }
 
@@ -196,11 +202,18 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
                 if (timing.replaces && !((state.kind === "FASTING" || state.kind === "OPEN") && state.markId === timing.replaces)) {
                   setTiming(null); throw new Error("EATING_MARK_STALE");
                 }
+                // #869 review: the time has to land after the day's last other mark, or the card wouldn't show it (a fast
+                // "ended" before it started). Checked before writing, in lived-day order (16:30 to 16:30).
+                const before = (await getDayMarks(view.dayId)).filter((m) => m.id !== timing.replaces);
+                const last = before[before.length - 1];
+                if (last && livedMinute(timing.time) < livedMinute(clockOf(last.at))) throw new Error("EATING_MARK_ORDER");
                 const mark = await setDayMark(view.dayId, timing.boundary, timing.time, timing.replaces);
-                // #869 review: the time has to be the day's newest mark, or the card wouldn't show it (a fast "ended"
-                // before it started). Put the day back and say so.
+                // Backstop: if it still isn't the newest (a mark placed differently), put the day back, close the form and
+                // reload so a retry starts from what's saved.
                 const after = await getDayMarks(view.dayId);
-                if (after.length > 0 && after[after.length - 1]?.id !== mark.addedId) { await undoDayMark(mark); throw new Error("EATING_MARK_ORDER"); }
+                if (after.length > 0 && after[after.length - 1]?.id !== mark.addedId) {
+                  await undoDayMark(mark); setTiming(null); setReload((n) => n + 1); throw new Error("EATING_MARK_ORDER");
+                }
                 setUndo({ mark, label: `${word(timing.boundary)} at ${timing.time}.` }); setTiming(null); setReload((n) => n + 1);
                 void handPlanToPhone(undefined, { onlyIfSentBefore: true });
               } catch (e) { setError(markError(e)); }

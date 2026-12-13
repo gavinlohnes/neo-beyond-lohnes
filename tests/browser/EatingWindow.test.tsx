@@ -118,6 +118,15 @@ describe("TODAY card", () => {
     await card.getByRole("button", { name: "SAVE TIME" }).click();
     await expect.element(card.getByText(/^OPEN/)).toBeVisible();
     await expect.poll(since).toBe("Fast ended 00:00 · change");
+    // Changing that end to before the start is refused with nothing written, and a retry right after saves.
+    await card.getByRole("button", { name: "Change when the fast ended" }).click();
+    await card.getByRole("group", { name: "Change when the fast ended" }).getByLabelText("Fast ended at").fill("23:00");
+    await card.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.poll(() => card.element().querySelector("[role=alert]")?.textContent ?? "").toMatch(/before the fast's last mark/);
+    expect(since()).toContain("Fast ended 00:00");
+    await card.getByRole("group", { name: "Change when the fast ended" }).getByLabelText("Fast ended at").fill("23:45");
+    await card.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.poll(since).toBe("Fast ended 23:45 · change");
     for (const b of card.element().querySelectorAll("button")) if (b.getClientRects().length) expect(Math.round(b.getBoundingClientRect().height), b.textContent ?? "").toBeGreaterThanOrEqual(44);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
     expect((await axe.run(card.element(), { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
