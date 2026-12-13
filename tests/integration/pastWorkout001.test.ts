@@ -216,6 +216,10 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     const choices = await getPastWorkoutChoices(at(12, 12));
     expect(choices.routines.slice(0, 3).map((r) => r.templateId)).toEqual(["A", "B", "C"]);
     expect(choices.days.length).toBe(1);
+    // GRAYSON-POLISH-001 FP-T2: it starts on his next routine (A is done, so B) at his usual 18:00 to 18:30; last time's
+    // numbers are marked, so the form shows them as grey hints.
+    expect(choices.start).toEqual({ templateId: "B", startHHMM: "18:00", endHHMM: "18:30" });
+    expect(chest.lastTime).toBe(true);
   });
 
   describe("A, B, C", () => {

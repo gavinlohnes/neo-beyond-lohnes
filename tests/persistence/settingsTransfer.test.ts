@@ -189,6 +189,8 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.daily-note.draft.": "draft", "beyond:gym-draft:": "draft", "beyond:decrypt:": "animation state",
       // GRAYSON-WORKOUT-CHANGES-001: which exercises' rest he moved in the live workout; cleared when it ends.
       "beyond:rest-adjusted:": "live workout state",
+      // GRAYSON-POLISH-001 FP-T5: an unsaved LOG A PAST WORKOUT form, kept until SAVE or THROW AWAY.
+      "beyond:past-workout-draft.v1": "draft",
       // GRAYSON-TRAIN-BODYMAP-001: the map's equipment chips, a view setting on this phone (the brief: doesn't travel).
       "beyond.bodyMap.v1": "view setting",
       // GRAYSON-FLIP-PLAN-001: TODAY's flip line asks ROUTE to open at the card (this visit only).
