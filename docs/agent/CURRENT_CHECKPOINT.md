@@ -6,8 +6,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 - **Updated:** 2026-12-13, from master `f075767` (#848, #851, #853 and #854 merged; the forms pass folded into the
   polish brief).
-- **Objective:** the polish block, Dec 14 to Jan 1 (L18, then one polish pass per tab), toward the Jan 2 to 3 milestone
-  "One night in GRAYSON". The work order is **Next up** at the top of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md).
+- **Objective:** the polish block, Dec 14 to Jan 1 (L18, then one polish pass per tab), toward "One night in BEYOND" on
+  his Wed Dec 30 work night (dry run Dec 28) and the block 1 review on Jan 3. The work order is **Next up** at the top of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md).
 - **Builders:** Claude Code ("Project GRAYSON TRAIN builder") is the standing builder, on FUEL. The Duet lane (a
   Claude Duet thread from Gavin's main chat) has TRAIN; it reviewed #847 and built #849. Codex is backup only.
 - **Merging:** non-Protected PRs merge under DEV-FLOW-002's delegation (independent exact-head PASS, green CI); Gavin,
@@ -19,8 +19,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 - **FLAKES-006**, [#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852) (the Duet lane, ROUTINE, tests
   only): the open flakes from the Dec 2026 hunt.
 - **Forms pass into the polish brief** (branch `claude/project-thread-4w34si`, docs; adds new work, so **Gavin
-  merges**): 36 forms fixes and three demo-script gaps by tab in [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), and a
-  new Next up row, Forms fixes.
+  merges**): 36 forms fixes and the demo-script gaps by tab in [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), a
+  new Next up row (Forms fixes), his YOU Layout A pick, and the demo night moved to Wed Dec 30.
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the
   next Dexie version and a fresh review before it can merge. Not on Next up.
 
@@ -38,9 +38,10 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 1. The Duet lane: FLAKES-006 ([#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852)), then the rest of
    P-TRAIN, now with the forms pass's past-workout fixes.
 2. Claude Code: L18c, then L18d (PROTECTED, each waits for his merge), then Forms fixes (an emptied meal box saves 0,
-   FITS NOW ignores its time, UNDO on a weigh-in, Daily checks' fast to the lock screen), then P-FUEL.
-3. Gavin's calls, listed in GRAYSON-POLISH-001: meal servings (½ to 2), 24-hour times with a typed time box, one day
-   label, and which day the block review opens (it shows on Jan 3, the block's last day).
+   FITS NOW ignores its time, UNDO on a weigh-in, Daily checks' fast to the lock screen), then P-FUEL, then P-YOU in
+   his Layout A.
+3. Gavin's calls, listed in GRAYSON-POLISH-001: meal servings (½ to 2), 24-hour times with a typed time box, and one
+   day label.
 
 ## Phone checks waiting (Mon Dec 14)
 

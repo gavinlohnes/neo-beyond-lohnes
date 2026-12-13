@@ -61,7 +61,7 @@ Standing line: fetch fresh origin/master and read Next up at the top of docs/age
 ## Polish block, Dec 14 to Jan 1 (picks 8 and 9)
 
 Gavin's last stretch of block 1 polishes what he touches every night. In this order: L18a to L18d (the breakfast
-problem), then one polish PR per tab. **No new feature rows until Jan 3**, unless the Jan 2 review needs one. A polish
+problem), then one polish PR per tab. **No new feature rows until Jan 3**, unless the Jan 3 review needs one. A polish
 pass walks its tab at phone width as if it's 2:30 AM on shift and fixes taps, words, empty screens and look-alike
 buttons, aiming at every common job in two taps or fewer; no new screens or data. Each pass's list is in
 [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), from the Dec 13 polish audit.
@@ -71,7 +71,7 @@ buttons, aiming at every common job in two taps or fewer; no new screens or data
 | L18 | FUEL's meals in order, four PRs (the row below) | [GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md) | Claude Code ("Project GRAYSON TRAIN builder") | as its row | a FEATURE; b, c, d PROTECTED |
 | P-FUEL | FUEL polish pass in his Layout A | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL | Claude Code | L18d merged | FEATURE |
 | P-TRAIN | TRAIN polish pass, alongside Claude Code's rows; end card in [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849) (merged) | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN | The Duet lane | the TRAIN fixes PR and FLAKES-006 merged | FEATURE |
-| P-YOU | YOU polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU | Claude Code | P-FUEL merged (FUEL and YOU share `BodyScreen.tsx`) | FEATURE |
+| P-YOU | YOU polish pass in his Layout A (trim the scroll) | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU | Claude Code | P-FUEL and Forms fixes merged (they share `BodyScreen.tsx`) | FEATURE (his pick approves it if `check:risk` says PROTECTED) |
 | P-TODAY | TODAY polish pass in his Layout A | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY | Claude Code | P-YOU merged and FLAKES-006 merged (T5 and Layout A move the TODAY sections that `todaySettled` waits on); the only TODAY PR open | PROTECTED (what TODAY shows) |
 | P-LOG | +LOG polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG | Claude Code | P-TODAY merged | FEATURE |
 
@@ -90,19 +90,23 @@ review follow-up. Three friction notes on one tab move that tab's polish row ont
 
 - **Count since Jan 3:** features 0, fixes 0.
 
-## Jan 2 to 3 milestone: "One night in GRAYSON" (pick 16)
+## Milestone: "One night in BEYOND", Wed Dec 30, and the block review, Jan 3 (pick 16)
 
-A full work night walked on his phone without hunting, ending in the block 1 review on clean data:
+Gavin, 2026-12-13, in his main chat: **"Wed Dec 30"**. The live demo is his Wed Dec 30 work night (Jan 1 to 3 are
+nights off); the block 1 review stays on Jan 3, when its button opens; the dry run stays on Dec 28 in a test copy.
+The name uses BEYOND, by his naming call.
+
+A full work night walked on his phone without hunting, then the block 1 review on clean data:
 
 1. **1630:** open TODAY and see sleep, the shift and tonight's plan without tapping.
 2. **Dinner:** log a saved meal in 2 taps, then fix it in 2 taps.
 3. **Fast:** start it and see the lock-screen timer.
 4. **Gym:** start and finish a workout in TRAIN as easily as in Garmin Connect.
-5. **Jan 2 review:** block 1 on clean data, with weekly pace against his 0.5 to 1%, main lifts up, held or down, and
+5. **Jan 3 review:** block 1 on clean data, with weekly pace against his 0.5 to 1%, main lifts up, held or down, and
    at most 3 changes to accept.
 
 Each step works first time on his phone, and someone new could follow it (his tap-test goal). A Duet thread dry-runs
-the whole night on Dec 28, so Jan 2 is a demo, not a debug.
+the whole night on Dec 28 in a test copy, so Dec 30 is a demo, not a debug.
 
 ## Friction list (pick 10)
 
