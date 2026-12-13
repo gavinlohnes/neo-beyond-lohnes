@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { getCoachCards } from "../../src/application/coachCards";
 import { getProgrammeView } from "../../src/application/trainingProgrammeQueries";
 import { getProgressionSuggestion } from "../../src/application/trainQueries";
@@ -12,6 +12,18 @@ vi.mock("../../src/application/trainQueries", async (original) => ({ ...await or
 vi.mock("../../src/application/tryExperiment", () => ({ getExperiments: vi.fn(), activeExperiments: () => [] }));
 vi.mock("../../src/application/weeklyQueries", () => ({ getWeeklySummary: vi.fn() }));
 vi.mock("../../src/application/delta", () => ({ getDeltaKnowledge: vi.fn() }));
+
+// Flaky-test hunt, Dec 2026, item 3: every test starts from the same empty store and quiet mocks, so none depends on
+// what an earlier test left behind (the last test used to pass only in file order; shuffled it threw on `planned`).
+beforeEach(async () => {
+  await db.open();
+  await db.transaction("rw", db.tables, async () => { for (const table of db.tables) await table.clear(); });
+  vi.mocked(getProgrammeView).mockReset().mockResolvedValue({ planned: { templateId: null } } as unknown as Awaited<ReturnType<typeof getProgrammeView>>);
+  vi.mocked(getProgressionSuggestion).mockReset().mockResolvedValue({ recommendation: "HOLD" } as unknown as Awaited<ReturnType<typeof getProgressionSuggestion>>);
+  vi.mocked(getExperiments).mockReset().mockResolvedValue([]);
+  vi.mocked(getWeeklySummary).mockReset().mockResolvedValue({ calorieProposal: { kind: "NONE" } } as unknown as Awaited<ReturnType<typeof getWeeklySummary>>);
+  vi.mocked(getDeltaKnowledge).mockReset().mockResolvedValue({ learnings: [], suggestion: null } as unknown as Awaited<ReturnType<typeof getDeltaKnowledge>>);
+});
 it("composes approved order without writing and keys dismissals by the evidence", async () => {
   vi.mocked(getProgrammeView).mockResolvedValue({ planned: { templateId: "A" } } as Awaited<ReturnType<typeof getProgrammeView>>);
   vi.mocked(getProgressionSuggestion).mockResolvedValue({ recommendation: "DELOAD", reason: "4 sessions at 100lb", lastWeight: 100, suggestedNextWeight: 90 });
