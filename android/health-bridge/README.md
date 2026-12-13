@@ -165,3 +165,15 @@ without opening anything: the tap is kept on the phone with its time and added (
 Bridge opens (the timer itself, any alert, the widget), where BEYOND saves it as the same mark its own buttons write.
 A swipe hides that fast or window until the next one. Every BEYOND page the Bridge opens now goes through one
 no-screen, unexported activity that adds those taps. No new permission, no Internet permission, no health data read.
+
+### 0.17.0 — Rest alert with the phone locked (GRAYSON-REST-ALERT-001, L2)
+
+After DONE on a set, BEYOND's REST ALERT (on the rest ring in TRAIN) opens the same `beyond-bridge://run` link as the
+run cues, carrying one short timeline: a `REST` cue at the rest's end with the line BEYOND wrote ("Rest's up. Bench
+press, set 3 of 4, 185 for 8."), and, if he chose a heads-up, a `SOON` cue a few seconds before it that only buzzes.
+A rest's end buzzes three firm pulses, so it never feels like a run's change; the heads-up is one short tap. The
+ongoing notification reads "Rest · next Bench press set 3" with Android's countdown to the end, then "Rest's up", and
+the Bridge stops itself 10 seconds after the end. A rest ±, SKIP REST, a new set or the end of the workout sends a new
+timeline or `end`. A timed set (a plank) sends one too, so its target is said ("Time. Plank done."). As with runs, it
+speaks with the screen on and buzzes only with the screen off or locked, so with TRAIN open he feels TRAIN's own buzz
+once. No new permission, no Internet permission, nothing read and nothing written to the phone.

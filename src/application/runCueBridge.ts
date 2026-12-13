@@ -11,7 +11,9 @@ import { runCueSpeaks, type RunCuePrefs } from "./runCuePrefs";
 
 export type RunCueOp = "start" | "pause" | "resume" | "end";
 
-export interface RunCuePayloadCue { at: number; kind: RunningCueKind; text: string; speak: boolean; buzz: boolean }
+/** GRAYSON-REST-ALERT-001 adds REST (a rest or timed set is over) and SOON (its heads-up), Health Bridge 0.17. */
+export type RestCueKind = "REST" | "SOON";
+export interface RunCuePayloadCue { at: number; kind: RunningCueKind | RestCueKind; text: string; speak: boolean; buzz: boolean }
 
 export interface RunCuePayload {
   v: 1;
