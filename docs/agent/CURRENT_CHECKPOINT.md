@@ -31,6 +31,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   (R1, R3's timer time, R4, R8, FP-T7), then the R7 PR (set row in lb, first barbell set at the bar, rest ring not red
   and in view). R2 is the TRAIN tab's marker in the bottom bar, not a TRAIN line, so it's dropped. Next: FP-T2 to FP-T5,
   FP-T6.
+- **L14**, [#873](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/873) (F1, PROTECTED, **Gavin merges**): a note on a whole routine, and notes for today only
+  on an exercise or the workout (`WORKOUT_NOTE_SET`, with UNDO), in History, the block review's fold and ASK ALFRED.
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
   merge. Not on Next up.
 
