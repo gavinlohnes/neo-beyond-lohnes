@@ -11,9 +11,9 @@
   `7fc47a8`, with no screenshots, so each one gets a phone check. Its IDs carry **FP-** here (FP-M3 is its M3), since
   its W, T and S numbers repeat the audit's first IDs. With them, three gaps from the demo script "One night in BEYOND"
   (G1 to G3; G3 is settled). Checked against master `f075767` on 2026-12-13.
-- **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TIME, P-TODAY and P-LOG in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
+- **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TRAIN-2, P-TIME, P-TODAY and P-LOG in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
   each. **Builder:** P-TRAIN is the Duet lane's; P-YOU is the YOU Duet lane's (Gavin, 2026-12-13: "852 is merged.
-  Start the YOU builder now."); the other four are Claude Code's ("Project GRAYSON TRAIN builder").
+  Start the YOU builder now."); the other five are Claude Code's ("Project GRAYSON TRAIN builder").
 - **Starting commit:** `cd2616f` (master, 2026-12-13). Each pass starts from fresh master.
 - **Layout (YOU):** Gavin, 2026-12-13, in his main chat, shown the mockup page "BEYOND YOU mockups" (three layouts,
   sample numbers): **"We will go with option 1. For YOU"**, Layout A, trim the scroll. The P-YOU section gives it.
@@ -106,8 +106,36 @@ sheet and two error messages) and History's lived-day label to them, in TRAIN's 
 `src/ui/screens/train/**`.
 
 R9 and R10 came from phone-check prep on 2026-12-12 and merged as [#851](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/851)
-and [#854](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/854). FP-T6 (UNDO on a logged past workout puts the
-programme step back) changes `src/application/**`, so it goes to Claude Code with P-YOU's row, not this pass.
+and [#854](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/854). The first P-TRAIN PR is
+[#856](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/856) (A2's Fix label on past sets, R5's PARTIAL line and
+one lock-screen switch, R8's "Total lifted" wording), waiting for Gavin's merge. The TRAIN rows that need files
+outside the Duet lane are Claude Code's, in the TRAIN leftovers section below.
+
+## TRAIN leftovers (P-TRAIN-2, Claude Code, after P-FUEL)
+
+The Duet lane left these from #856 because they change shared components, app-wide tests or code outside
+`src/ui/screens/train/**`:
+
+| ID | Fix | Why it's Claude Code's | Size |
+|---|---|---|---|
+| R1 | Remove the Options shortcuts that repeat START (Home workouts, Stretch routines, Running plan) | `Audit.test.tsx` and `GraysonNavSliceB.test.tsx` open Home workouts from them | S |
+| R2 | The stray red line over Progress | Not found in the code; find it on a 360 px screenshot first, and drop the row if it isn't there | S |
+| R4 | End card chips in plain words, no hashtags | The `#` comes from the shared `src/ui/components/QuickTags.tsx` | S |
+| R8 | Hide BACK TO WORKOUT when no workout is running; the drop-set help line says "total lifted", not volume | Five app-wide tests press BACK TO WORKOUT | S |
+| R3 | The end card shows the time the timer ran, not "time not recorded" | See below | S |
+| FP-T6 | UNDO on a logged past workout removes it cleanly and puts the programme step back | `src/application/**` | M |
+
+**R3's rule.** The end card and History show a workout's minutes only when they're at least its number of working
+sets; under that they read "time not recorded". The rule is `plausibleWorkoutMinutes` in
+`src/domain/workout/workoutTime.ts` ("Display only": it was written so a workout entered fast with real sets doesn't
+show a made-up length), called from `trainQueries.ts`, `trainHistoryQueries.ts` and `workoutFixCommands.ts`. A short
+live workout trips it. Changing the rule in `src/domain` is **PROTECTED** (`check:risk` flags any domain change), so
+it needs his OK and his merge. A fix that leaves the rule alone and skips the check only for a workout the live timer
+timed (in `src/application/**`) is FEATURE. The PR says which.
+
+**Waiting on his call: R6, EXIT says HIDE.** It's a rename, and [GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md)
+holds renames to his picks; none of his picks names EXIT. About 20 test files press EXIT by name, so it's Claude
+Code's if he says yes.
 
 ## YOU (P-YOU, the YOU Duet lane, in progress)
 
@@ -168,13 +196,12 @@ pass PROTECTED (YOU's layout), his pick is the approval and he merges it.
 | FP-S3 | The 0 to 10 rating as two rows of bigger buttons, not 28 px buttons at 360 px | (shot log) | S |
 | FP-S4 | Shot settings save as he goes, or ask before CLOSE drops changes | (shot log) | S |
 | FP-S5 | "Name on screen" has autofill off | (shot log) | S |
-| FP-T6 | UNDO on a logged past workout removes it cleanly and puts the programme step back (TRAIN's, but it changes `src/application/**`) | (TRAIN) | M |
 
 If Layout A and the weight and shot rows don't fit one sitting, the weight and shot rows go in a second YOU PR right
 after it.
 
-FP-S1 copies L18b's ask, which was PROTECTED, so the PR that carries it waits for Gavin's merge. FP-T6 changes
-`src/application/**`, so it stays Claude Code's, on Next up after P-FUEL.
+FP-S1 copies L18b's ask, which was PROTECTED, so the PR that carries it waits for Gavin's merge. FP-T6 is in
+TRAIN leftovers, Claude Code's.
 
 Not in Layout A, so later: Y4 (Targets near the top of Settings) waits for a later pass, and Y5 (eleven overlapping
 views into three or four) moves screens, so it stays with Design 1 item 15. Layout A keeps all 11 views.

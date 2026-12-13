@@ -22,6 +22,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   fixes row, his YOU Layout A pick, the YOU Duet lane and its file rule, the demo night moved to Wed Dec 30, and his yes to servings, 24-hour times
   and one day label.
 - **P-YOU** (the YOU Duet lane, being built; Gavin merges): YOU in his Layout A with the weigh-in UNDO.
+- **TRAIN polish**, [#856](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/856) (the Duet lane, Gavin merges): a Fix
+  label on past sets, the PARTIAL line in plain words, one lock-screen switch, "Total lifted".
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the
   next Dexie version and a fresh review before it can merge. Not on Next up.
 
@@ -40,10 +42,10 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 1. Claude Code: L18c, then L18d (PROTECTED, each waits for his merge), then Forms fixes (an emptied meal box saves 0,
    FITS NOW ignores its time, Daily checks' fast to the lock screen), then P-FUEL with his one-tap servings, then
-   P-TIME (24-hour times, a typed time box, one day label).
+   P-TRAIN-2 (TRAIN leftovers from #856), then P-TIME (24-hour times, a typed time box, one day label).
 2. The YOU Duet lane: P-YOU in his Layout A with the weigh-in UNDO, under the build order's file rule for
    `BodyScreen.tsx`, for his merge.
-3. The Duet lane: the rest of P-TRAIN.
+3. The Duet lane: #856, then the rest of P-TRAIN.
 
 ## Phone checks waiting (Mon Dec 14)
 
