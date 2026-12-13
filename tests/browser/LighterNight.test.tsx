@@ -72,11 +72,10 @@ describe("GRAYSON-LIGHTER-NIGHT-001: TODAY", () => {
     await expect.poll(logMealClass).toContain("btn-secondary");
     expect(reds().filter((t) => t === "LOG MEAL")).toEqual([]);
     expect(reds().length).toBeLessThanOrEqual(1);
-    // Gavin, 2026-12-13 ("We can do red buttons"): exactly one red on screen. TAKE IT is it, unless a red next step
-    // sits above the card, and then TAKE IT is grey.
-    await expect.poll(() => drawnReds().length).toBe(1);
+    // Gavin, 2026-12-13 ("We can do red buttons"): exactly one red on screen, and here (no guidance, no early start)
+    // it is TAKE IT.
+    await expect.poll(drawnReds).toEqual(["TAKE IT"]);
     const take = [...card()!.querySelectorAll("button")].find((b) => b.textContent === "TAKE IT")!;
-    if (drawnReds()[0] !== "TAKE IT") expect(take.className).toContain("btn-secondary");
     take.click();
     await expect.poll(() => [...(card()?.querySelectorAll("button") ?? [])].some((b) => b.textContent === "TAKE IT")).toBe(false);
     await expect.poll(() => reds().length).toBeLessThanOrEqual(1);

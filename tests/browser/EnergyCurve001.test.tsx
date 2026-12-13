@@ -26,6 +26,11 @@ describe("ENERGY-CURVE-001", () => {
     await render(<App />);
     await expect.poll(() => panel()?.textContent ?? "").toContain("TONIGHT'S ENERGY");
     const el = panel()!;
+    // Layout A ("1 A and A"): tonight sits after the next action and the numbers.
+    const order = [...document.querySelector(".redesign-today")!.children].filter((n) => n.tagName === "SECTION").map((n) => n.getAttribute("aria-label"));
+    expect(order.indexOf("Next action")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("Next action")).toBeLessThan(order.indexOf("Today's numbers"));
+    expect(order.indexOf("Today's numbers")).toBeLessThan(order.indexOf("Tonight's energy"));
     expect(el.textContent).toContain("ESTIMATE");
     expect(el.querySelector("h2#today-energy-title")).not.toBeNull();
     expect(el.querySelector(".today-energy__line")).not.toBeNull();

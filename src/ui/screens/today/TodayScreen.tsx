@@ -1356,9 +1356,13 @@ export function TodayScreen({
   // The red in the next-action section: Engine guidance to act on, SHIFT DOWN after work, the draft's check-in, and
   // PROCEED ANYWAY. When it's up, it is the one red. Below it, in this order: START DAY on an early start, the open
   // lighter-night offer's TAKE IT (Gavin, 2026-12-13: "We can do red buttons"), then LOG MEAL.
+  // Once he has recorded a decision on the guidance, its red is gone unless it hands off (RecommendationCard's own
+  // canHandoff rule): the recorded button is a dead label, drawn grey, so the red moves down to what's next.
+  const guidanceHandsOff = !!recommendationHandoff && !(recommendationHandoff === "SHIFT_DOWN" && activeShiftDownId !== null)
+    && (recommendationHandoff === "SHIFT_DOWN" || !!onOpenTrain);
   const headRed = overrideWaiting
     || (shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
-    || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED")
+    || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED" && (!decision || guidanceHandsOff))
     || (!recommendation && recommendationDraftPresent);
   const startDayLeads = !!day && !!earlyStart && !bandHidden && !headRed;
   const takeItLeads = !!day && lighterNightInAttention && lighterNightOffer && !bandHidden && !headRed && !earlyStart;

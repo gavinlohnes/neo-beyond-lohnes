@@ -171,3 +171,7 @@
 .today-field.redesign-today .lighter-night .btn-primary:not(:disabled) { background: var(--p-red, var(--action-primary-bg)); color: var(--p-cta-t, var(--action-primary-text)); border: 0; }
 /* FP-T11: the fast button is the card's main button, a full line above MOVE TODAY and SKIP TODAY (neutral, not red). */
 .today-field.redesign-today .today-eating__acts .today-eating__main { flex: 1 0 100%; width: 100%; min-height: 52px; border-color: var(--p-t1, currentColor); }
+/* One red per screen: once a decision on the guidance is recorded and nothing hands off, its disabled RECORDED button is
+   a label, not an action, so it is drawn grey and the red moves to what's next (START DAY, TAKE IT or LOG MEAL). */
+.today-field .cc-cta.cc-cta--recorded,
+.today-field .next-action-card .cc-cta.cc-cta--recorded { background: var(--surface-2); background-image: none; color: var(--text-2, var(--text-1)); border: 1px solid var(--border-strong); padding-right: 16px; }
