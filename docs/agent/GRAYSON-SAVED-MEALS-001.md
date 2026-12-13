@@ -170,6 +170,11 @@ editing or putting away a saved meal never changes a past log.
   no `btn-primary`; Log from a row updates Today's meals at once with no UNDO; name to SERVINGS; All saved meals;
   search, Log from a match in 2, a miss to SEARCH ALL FOODS; edit a saved meal in 3; six then Show all; axe and no
   overflow at 320, 360 and 412; the height.
+- **Review fixes (first review FAIL).** `RecordSheets` forgets its meal read when it closes, and treats a request
+  still waiting at close as used, so FUEL's tap on a meal saved since MY MEALS last opened finds that meal rather than
+  "That saved meal is unavailable" (a test makes the meal through NEW MEAL › Save for next time and fails without
+  the fix). The five saved rows keep their order while FUEL is open (`steadyOrder`), so a Log doesn't reorder the
+  rows under the next tap; a newly likely meal joins at the end. The rows are disabled during a food search too.
 
 ### L18b — ask before a second log, and KEEP ONE (PROTECTED; his yes, 2026-12-12)
 

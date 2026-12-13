@@ -173,6 +173,46 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     await stillFuel(screen);
   });
 
+  it("opens a meal saved since MY MEALS last opened (a closed sheet keeps no stale read)", async () => {
+    const screen = await openFuel();
+    // MY MEALS reads its meals, then closes.
+    await saved(screen).getByRole("button", { name: "All saved meals (10)", exact: true }).click();
+    const list = screen.getByRole("dialog", { name: "MY MEALS", exact: true });
+    await expect.element(list.getByRole("button", { name: "Servings for Overnight oats", exact: true })).toBeVisible();
+    await list.getByRole("button", { name: "CLOSE" }).click();
+    await expect.poll(() => screen.getByRole("dialog", { name: "MY MEALS" }).elements().length).toBe(0);
+    // A new meal saved for next time, through a search miss and NEW MEAL.
+    const search = saved(screen).getByRole("searchbox", { name: "Search your meals", exact: true });
+    await search.fill("Pad thai");
+    await saved(screen).getByRole("button", { name: "Search all foods", exact: true }).click();
+    const meal = screen.getByRole("dialog", { name: "MEAL", exact: true });
+    await meal.getByRole("button", { name: /^NEW MEAL/ }).click();
+    const form = screen.getByRole("dialog", { name: "NEW MEAL", exact: true });
+    await form.getByRole("textbox", { name: "New meal name" }).fill("Pad thai");
+    await form.getByRole("spinbutton", { name: "New meal Calories", exact: true }).fill("620");
+    await form.getByRole("spinbutton", { name: "New meal Protein (g)", exact: true }).fill("24");
+    await form.getByRole("checkbox", { name: "Save for next time" }).click();
+    await form.getByRole("button", { name: "LOG", exact: true }).click();
+    await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
+    await expect.poll(() => screen.getByRole("dialog").elements().length).toBe(0); // LOG closes the sheet
+    await saved(screen).getByRole("button", { name: "Open Pad thai", exact: true }).click();
+    const servings = screen.getByRole("dialog", { name: "SERVINGS", exact: true });
+    await expect.element(servings.getByRole("heading", { name: "Pad thai", exact: true })).toBeVisible();
+    expect(servings.getByText(/unavailable/).elements()).toHaveLength(0);
+  });
+
+  it("keeps the saved rows in place after a Log, so the next tap lands where it was aimed", async () => {
+    const screen = await openFuel();
+    const order = () => [...fuel().querySelectorAll(".fuel-saved-row")].map((row) => row.getAttribute("aria-label"));
+    await expect.poll(() => order().length).toBe(5);
+    const before = order();
+    const last = before[4]!.replace("Saved meal ", "");
+    await saved(screen).getByRole("group", { name: `Saved meal ${last}`, exact: true }).getByRole("button", { name: "Log", exact: true }).click();
+    await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
+    await expect.element(saved(screen).getByRole("group", { name: `Saved meal ${last}`, exact: true })).toHaveTextContent("Logged 8:00 PM");
+    expect(order()).toEqual(before);
+  });
+
   it("searches every saved meal, logs from a match in 2 taps, and a miss opens SEARCH ALL FOODS with the words", async () => {
     const screen = await openFuel();
     const search = saved(screen).getByRole("searchbox", { name: "Search your meals", exact: true });

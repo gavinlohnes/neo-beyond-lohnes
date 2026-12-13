@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { NutritionEntry } from "../../../application/nutritionQueries";
 import { entrySourceLabel } from "../../../application/mealSourceCopy";
 import type { SavedMeal } from "../../../domain/common/types";
@@ -67,8 +67,21 @@ export function FuelTodayMeals({ entries, disabled, onOpen }: {
  * sheet's own order), each with a small unfilled Log and, when logged today, "Logged 7:42 PM". The name opens the MY
  * MEALS sheet on that meal; the rest sit behind "All saved meals (n)". No filled button in this list.
  */
-export function FuelSavedMeals({ likely, all, entries, busy, onLog, onOpenMeal, onOpenAll, onSearchAllFoods, confirmationFor, confirmation }: {
+/**
+ * The five rows keep their order while FUEL stays open, so a Log never moves the row under his finger; the next time
+ * FUEL is shown they take LIKELY NOW's order afresh. Meals put away drop out and new likely meals fill the gaps.
+ */
+export function steadyOrder(previous: readonly string[], likely: readonly SavedMeal[], all: readonly SavedMeal[], size: number): SavedMeal[] {
+  const byId = new Map(all.map((meal) => [meal.id, meal]));
+  const kept = previous.map((id) => byId.get(id)).filter((meal): meal is SavedMeal => !!meal);
+  const added = likely.filter((meal) => !previous.includes(meal.id) && byId.has(meal.id));
+  return [...kept, ...added].slice(0, size);
+}
+
+export function FuelSavedMeals({ likely, all, entries, busy, visible, onLog, onOpenMeal, onOpenAll, onSearchAllFoods, confirmationFor, confirmation }: {
   likely: readonly SavedMeal[];
+  /** FUEL is on screen; each time it comes back the rows take LIKELY NOW's order afresh. */
+  visible: boolean;
   all: readonly SavedMeal[];
   entries: readonly NutritionEntry[];
   busy: boolean;
@@ -81,8 +94,11 @@ export function FuelSavedMeals({ likely, all, entries, busy, onLog, onOpenMeal, 
   confirmation: ReactNode;
 }) {
   const [query, setQuery] = useState("");
+  const order = useRef<string[]>([]);
+  const steady = steadyOrder(order.current, likely, all, SAVED_MEALS_SHOWN);
+  useEffect(() => { order.current = visible ? steady.map((meal) => meal.id) : []; });
   const words = query.trim();
-  const rows = words ? all.filter((meal) => meal.name.toLocaleLowerCase().includes(words.toLocaleLowerCase())) : likely.slice(0, SAVED_MEALS_SHOWN);
+  const rows = words ? all.filter((meal) => meal.name.toLocaleLowerCase().includes(words.toLocaleLowerCase())) : steady;
   const logged = loggedToday(entries);
   const confirmationShown = confirmationFor !== null && rows.some((meal) => meal.id === confirmationFor);
   return <section className="fuel-meals" aria-labelledby="fuel-saved-meals">

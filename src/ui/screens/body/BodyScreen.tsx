@@ -2438,7 +2438,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
           {mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void handleLogMeal(mealId)} />}
           <FuelTodayMeals entries={mealEntries} disabled={busy || foodSearchBusy}
             onOpen={(entry) => { if (day) setFuelEdit({ beyondDayId: day.id, rootEventId: entry.rootEventId }); }} />
-          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy}
+          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible}
             onLog={(mealId) => void handleLogMeal(mealId)}
             onOpenMeal={(mealId) => onOpenSavedMeal?.(mealId)}
             onOpenAll={() => onOpenRecord?.("myMeals")}

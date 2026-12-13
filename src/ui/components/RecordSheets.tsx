@@ -197,7 +197,9 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     if (target === "protein" || target === "sleep" || target === "weight" || target === "urge" || target === "foodLookup") { setBodyFocus(target); setBodyRequest((key) => key + 1); }
   }, [target, correctionRequest]);
   useEffect(() => {
-    if (!target) return;
+    // GRAYSON-SAVED-MEALS-001 L18a review: a closed sheet forgets its read, so the next open waits for a fresh one
+    // (a meal saved since the last open must be found, not reported unavailable).
+    if (!target) { setReadState("loading"); return; }
     let current = true; setReadState("loading");
     Promise.all([getSavedMeals(), getLikelySavedMeals(), getActiveDay().then(async (day) => day ? { water: (await getHydrationEntries(day.id)).at(-1)?.effectiveAmountOz ?? null, diary: await getFoodDiary(day.id), dayId: day.id } : { water: null, diary: null, dayId: null })])
       .then(([all, ranked, { water, diary: today, dayId }]) => { if (current) { setMeals(all); setLikely(ranked); setLastWater(water); setDiary(today); setDiaryDayId(dayId); setReadState("ready"); } })
@@ -232,6 +234,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   }, [target, retry]);
   const appliedMeal = useRef<number | null>(null);
   useEffect(() => {
+    // A request the sheet closed without applying (a read error, then CLOSE) never fires on a later open.
+    if (!target) { if (mealRequest) appliedMeal.current = mealRequest.key; return; }
     if ((target !== "meal" && target !== "myMeals") || queuedDay || !mealRequest || readState !== "ready" || appliedMeal.current === mealRequest.key) return;
     // GRAYSON-SAVED-MEALS-001 L18a: FUEL opens MY MEALS on one meal's servings page; MY MEALS takes nothing else.
     if (target === "myMeals" && (!mealRequest.id || mealRequest.page || mealRequest.query || mealRequest.form)) return;
