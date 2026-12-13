@@ -69,7 +69,7 @@ describe("copy", () => {
     expect(describeRepeatAsk({ at: iso(19, 42), minutesAgo: 6 })).toBe("Logged at 7:42 PM, 6 minutes ago. Log it again?");
     expect(describeRepeatAsk({ at: iso(19, 42), minutesAgo: 1 })).toBe("Logged at 7:42 PM, 1 minute ago. Log it again?");
     expect(describeRepeatAsk({ at: iso(19, 42), minutesAgo: 0 })).toBe("Logged at 7:42 PM, just now. Log it again?");
-    const group = { key: "k", name: "Breakfast bowl", rootEventIds: ["a", "b", "c", "d"], firstAt: iso(19, 40), lastAt: iso(19, 58) };
+    const group = { key: "k", mealKey: "saved:bowl", name: "Breakfast bowl", rootEventIds: ["a", "b", "c", "d"], firstAt: iso(19, 40), lastAt: iso(19, 58) };
     expect(describeRepeatGroup(group)).toBe("Breakfast bowl is logged 4 times between 7:40 and 7:58 PM.");
     expect(describeRepeatGroup({ ...group, rootEventIds: ["a", "b"], firstAt: iso(11, 40), lastAt: iso(12, 10) })).toBe("Breakfast bowl is logged 2 times between 11:40 AM and 12:10 PM.");
   });
@@ -133,6 +133,26 @@ describe("over real logs", () => {
     markRepeatsRight(day.id, again!);
     expect(await getRepeatGroups(day.id)).toEqual([]);
     expect((await getMealEntries(day.id)).filter((e) => e.savedMealId === bowl.id)).toHaveLength(4);
+    // THEY'RE RIGHT is about the meal for the day: a later run of it stays quiet too.
+    vi.setSystemTime(at(22, 0)); await logMeal(day.id, bowl.id);
+    vi.setSystemTime(at(22, 5)); await logMeal(day.id, bowl.id);
+    expect(findRepeatGroups(await getMealEntries(day.id), 60)).toHaveLength(2);
+    expect(await getRepeatGroups(day.id)).toEqual([]);
+  });
+
+  it("THEY'RE RIGHT on one day leaves the same meal's line on another day", async () => {
+    vi.setSystemTime(at(8, 0));
+    const first = await startDay();
+    const bowl = await createSavedMeal({ name: "Breakfast bowl", calories: 520, proteinG: 40, carbsG: 50, fatG: 12 });
+    await logMeal(first.id, bowl.id);
+    vi.setSystemTime(at(8, 5)); await logMeal(first.id, bowl.id);
+    markRepeatsRight(first.id, (await getRepeatGroups(first.id))[0]!);
+    vi.setSystemTime(new Date(2026, 11, 13, 8, 0));
+    const second = await startDay();
+    await logMeal(second.id, bowl.id);
+    vi.setSystemTime(new Date(2026, 11, 13, 8, 5)); await logMeal(second.id, bowl.id);
+    expect(await getRepeatGroups(first.id)).toEqual([]);
+    expect(await getRepeatGroups(second.id)).toHaveLength(1);
   });
 
   it("KEEP ONE is all or none", async () => {

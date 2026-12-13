@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   describeRepeatAsk,
   describeRepeatGroup,
@@ -20,12 +20,20 @@ import "./mealRepeat.css";
  */
 export function useRepeatAsk() {
   const [pending, setPending] = useState<{ key: string; ask: RepeatAsk; run: () => unknown } | null>(null);
+  // A second tap while the first is still checking is ignored, so it can't raise an ask about the log it just made.
+  const checking = useRef(false);
   /** Log through `run` unless `savedMealId` was logged on `beyondDayId` within the window before `at`. */
   async function guard(key: string, beyondDayId: string | null, savedMealId: string, run: () => unknown, at?: Date): Promise<void> {
-    const ask = beyondDayId ? await getRepeatAsk(beyondDayId, savedMealId, at).catch(() => null) : null;
-    if (ask) { setPending({ key, ask, run }); return; }
-    setPending(null);
-    await run();
+    if (checking.current) return;
+    checking.current = true;
+    try {
+      const ask = beyondDayId ? await getRepeatAsk(beyondDayId, savedMealId, at).catch(() => null) : null;
+      if (ask) { setPending({ key, ask, run }); return; }
+      setPending(null);
+      await run();
+    } finally {
+      checking.current = false;
+    }
   }
   async function logAgain() {
     const next = pending;
@@ -80,7 +88,8 @@ export function RepeatGroupLines({ beyondDayId, refreshKey, busy, onChanged }: {
       <div className="meal-repeat__actions">
         <button type="button" className="btn-secondary" disabled={busy || working} onClick={() => void act(async () => {
           const removed = await keepOneMeal(beyondDayId, group);
-          setUndo({ name: group.name, removed });
+          // Nothing left to remove (the extras went elsewhere): no "removed 0" and no UNDO that does nothing.
+          if (removed.length) setUndo({ name: group.name, removed });
         })}>KEEP ONE</button>
         <button type="button" className="btn-secondary" disabled={busy || working} onClick={() => { markRepeatsRight(beyondDayId, group); setReread((n) => n + 1); }}>THEY'RE RIGHT</button>
       </div>

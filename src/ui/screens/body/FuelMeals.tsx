@@ -87,8 +87,8 @@ export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElse
   likely: readonly SavedMeal[];
   /** FUEL is on screen. Leaving it lets go of an order held after a Log. */
   visible: boolean;
-  /** Changes when a sheet over FUEL saves (App's write count); that lets go of a held order too. */
-  writesElsewhere?: number;
+  /** Changes when a sheet over FUEL saves, or a fix or KEEP ONE on FUEL lands; that lets go of a held order too. */
+  writesElsewhere?: number | string;
   all: readonly SavedMeal[];
   entries: readonly NutritionEntry[];
   busy: boolean;
@@ -105,13 +105,14 @@ export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElse
 }) {
   const [query, setQuery] = useState("");
   // LIKELY NOW's latest order, until a Log here holds the rows as they were for the rest of the visit.
-  const held = useRef<string[] | null>(null);
+  // The hold remembers the write count it was taken under: a sheet's save, or a fix or KEEP ONE on FUEL (L18b, #847's
+  // note), changes the count, and the very next render takes LIKELY NOW's latest order instead of lagging behind it.
+  const held = useRef<{ ids: string[]; under: number | string } | null>(null);
   useEffect(() => { if (!visible) held.current = null; }, [visible]);
-  // A sheet's save is followed by FUEL's fresh read, which redraws the rows in LIKELY NOW's order.
-  useEffect(() => { held.current = null; }, [writesElsewhere]);
+  if (held.current && held.current.under !== writesElsewhere) held.current = null;
   const active = new Set(all.map((meal) => meal.id));
-  const steady = held.current ? steadyOrder(held.current, likely, all, SAVED_MEALS_SHOWN) : likely.filter((meal) => active.has(meal.id)).slice(0, SAVED_MEALS_SHOWN);
-  const log = (mealId: string) => { held.current = steady.map((meal) => meal.id); onLog(mealId); };
+  const steady = held.current ? steadyOrder(held.current.ids, likely, all, SAVED_MEALS_SHOWN) : likely.filter((meal) => active.has(meal.id)).slice(0, SAVED_MEALS_SHOWN);
+  const log = (mealId: string) => { held.current = { ids: steady.map((meal) => meal.id), under: writesElsewhere }; onLog(mealId); };
   const words = query.trim();
   const rows = words ? all.filter((meal) => meal.name.toLocaleLowerCase().includes(words.toLocaleLowerCase())) : steady;
   const logged = loggedToday(entries);

@@ -1,4 +1,4 @@
-# GRAYSON-PLAIN-WORDS — plain names on screen, and GRAYSON as the app's name (owner pick, 2026-12-08)
+# GRAYSON-PLAIN-WORDS — plain names on screen (owner pick, 2026-12-08); BEYOND stays the app's name (2026-12-12)
 
 Gavin, 2026-12-08, 19:11 CT, in his main chat, to "say 'go with your picks' and I'll use the first option on each,
 with Targets staying in YOU > Settings": **"Go with your picks"**. These are the picks for
@@ -18,13 +18,12 @@ in Design 1's slices D and E; nothing is renamed before those slices ship.
 | URGE | Craving |
 | MIRROR | Then and now |
 | BURDEN | Logging load |
-| BEYOND as the app's name (page title, boot screen, installed name, screen text) | GRAYSON, everywhere |
+| BEYOND as the app's name (page title, boot screen, installed name, screen text) | ~~GRAYSON, everywhere~~ Replaced 2026-12-12: **BEYOND stays, everywhere** (below) |
 
 - **Only visible words change.** Code names, types, events, stored data, `localStorage` keys, saved links, `?go=`
   shortcuts and CSS class names stay as they are (for example `CaveTab`, `"route"`, `COMMS` in code, `beyond.*` keys).
-- **The app name:** the manifest `name` and `short_name`, the page title and the boot screen's typed word become
-  GRAYSON. The manifest `id`, start URL, icons (`beyond-v3-*`), the service-worker cache name and the logo stay, so the
-  phone keeps one installed app and all its data.
+- **The app name:** replaced on 2026-12-12; BEYOND stays the app's name (see the last section). The manifest, page
+  title, boot screen, icons, service-worker cache name and logo are unchanged.
 - **Locks:** BRAND-MARK-003 is unchanged: the emblem has no lettering, and the logo tile (including the one in the
   cave's heading) stays exactly as it is. NAV-001 and FIELD-AUTHORITY-001 are unaffected.
 - **Approved lines keep their wording** apart from the renamed word (the five tab lines in NAV-MAP, the welcome; for
@@ -36,3 +35,19 @@ in Design 1's slices D and E; nothing is renamed before those slices ship.
 ## Targets
 **Option A:** the Targets editor stays in YOU → Settings (as NAV-MAP says); FUEL shows the numbers and WHY THIS TARGET
 with one quiet link, **Change targets in YOU**.
+
+## BEYOND stays the app's name (owner pick, 2026-12-12)
+Gavin, 2026-12-12, in his main chat. At 22:29 CT, asked by the polish audit whether the app's header says BEYOND or
+GRAYSON: **"Keep BEYOND"**. At 23:05 CT, asked whether BEYOND should stay everywhere or only on the header: **"I think
+I'd like to keep "BEYOND" as the name. Update what you need."**
+
+- **This replaces the Dec 8 pick** "GRAYSON, everywhere" (the last row of Visible names, above) and Design 1 item 20b's
+  option 1. BEYOND stays the app's name everywhere: the header, the page title, the boot screen's typed word, the
+  installed name (manifest `name` and `short_name`) and screen text. Nothing about the installed app changes.
+- The few lines that already say GRAYSON as the app's name on screen (for example TRAIN's "GRAYSON can't tell which
+  workout is next" and the eating window's "GRAYSON won't ask about this for 14 days") read BEYOND when Design 1's
+  slice E ships the renames, so the app has one name. Gavin, 2026-12-12, 23:23 CT, in his main chat, asked whether
+  those lines change to BEYOND too: **"Yes, BEYOND there too"**.
+- **Unchanged:** Project Grayson stays the name of the project and its destination, and the docs, briefs and file
+  names (`GRAYSON-*`) keep it. "Delta" stays the assistant's name. Every other rename in Visible names above, and
+  Targets option A, stand as picked on Dec 8.

@@ -228,6 +228,15 @@ editing or putting away a saved meal never changes a past log.
   minutes, KEEP ONE + UNDO, THEY'RE RIGHT, Food history's past day, the setting and a reload, axe and no overflow at
   320, 360 and 412 px). With the ask switched off in code, 8 of the 14 browser tests fail. Screenshot:
   [l18b-fuel-ask-keep-one-360.png](screenshots/GRAYSON-SAVED-MEALS-001/l18b-fuel-ask-keep-one-360.png).
+- **After the first review (FAIL, one blocker).** LOG AGAIN ran the log as it stood at the first tap, so changing
+  servings, WHEN or the day under an open ask logged the old choice. The sheet's ask now closes when the page, the
+  meal, servings, WHEN, the day, the clock pick or the search changes (tested: 3 servings then LOG AGAIN logs 1020
+  kcal; YESTERDAY closes it; the test fails with the old rule). Also: FUEL's ask closes when FUEL is hidden or the
+  lived day changes; a second tap while the first is checking is ignored; THEY'RE RIGHT covers the meal for the whole
+  day (every run), not one run; KEEP ONE with nothing left to remove shows no "removed 0" and no UNDO.
+- **#847's note (Next up).** A fix or KEEP ONE on FUEL itself now lets go of the saved rows' order held after a Log,
+  like a sheet's save. The hold remembers the write count it was taken under, so the release happens in the same
+  render rather than waiting for a ref cleared in an effect.
 
 ### L18c — UNDO for a saved meal's edit, and bring back a put-away meal (PROTECTED)
 

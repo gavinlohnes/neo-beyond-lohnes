@@ -328,7 +328,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
 } = {}) {
   const [waterFocused, setWaterFocused] = useState(focus === "water");
   const [fuelEdit, setFuelEdit] = useState<LogEntryTarget | null>(null);
+  // L18b (#847's note): a fix or KEEP ONE on FUEL itself lets go of the saved rows' order held after a Log, like a
+  // sheet's save does, so the rows follow LIKELY NOW's latest read instead of lagging behind the edit.
+  const [fuelChanges, setFuelChanges] = useState(0);
+  const refreshAfterFuelChange = () => { setFuelChanges((n) => n + 1); return refresh(); };
   const repeatAsk = useRepeatAsk();
+  // L18b: FUEL's ask closes when FUEL is hidden or the lived day changes, so it never comes back stale.
+  const dismissRepeatAsk = repeatAsk.dismiss;
+  useEffect(() => { if (!visible) dismissRepeatAsk(); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const [mealFocused, setMealFocused] = useState(focus === "meal");
   const [bodyMealsOpen, setBodyMealsOpen] = useState(false);
   const mealsVisible = fuelOnly || mealFocused || bodyMealsOpen;
@@ -503,6 +510,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     else restoreOrigin();
   }
   const [day, setDay] = useState<BeyondDay | null>(null);
+  useEffect(() => { dismissRepeatAsk(); }, [day?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusyState] = useState(false);
   const busyRef = useRef(false);
@@ -2416,9 +2424,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
           {mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void fuelLog(`fits:${mealId}`, mealId)}
             rowExtra={(mealId) => fuelAskLine(`fits:${mealId}`)} />}
           <FuelTodayMeals entries={mealEntries} disabled={busy || foodSearchBusy}
-            above={<RepeatGroupLines beyondDayId={day?.id ?? null} refreshKey={mealEntries} busy={busy || foodSearchBusy} onChanged={refresh} />}
+            above={<RepeatGroupLines beyondDayId={day?.id ?? null} refreshKey={mealEntries} busy={busy || foodSearchBusy} onChanged={refreshAfterFuelChange} />}
             onOpen={(entry) => { if (day) setFuelEdit({ beyondDayId: day.id, rootEventId: entry.rootEventId }); }} />
-          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={refreshKey}
+          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={`${refreshKey}:${fuelChanges}`}
             onLog={(mealId) => void fuelLog(`row:${mealId}`, mealId)}
             askMealId={repeatAsk.pending?.key.startsWith("row:") ? repeatAsk.pending.key.slice(4) : null}
             rowExtra={(mealId) => fuelAskLine(`row:${mealId}`)}
@@ -2659,7 +2667,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {mealSheetContent}
     {dashboard("water")}
     <EatingWindowSetup active={visible} onOpenDailyChecks={onOpenDailyChecks} />
-    <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refresh} />
+    <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refreshAfterFuelChange} />
   </div>;
 
   const weighIns = (!!weighInEvidence?.rows.length && <FieldDisclosure summary="Weigh-ins" open={weighInsOpen} onToggle={setWeighInsOpen}>

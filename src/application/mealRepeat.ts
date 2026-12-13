@@ -68,8 +68,10 @@ export function describeRepeatAsk(ask: Pick<RepeatAsk, "at" | "minutesAgo">): st
 }
 
 export interface RepeatGroup {
-  /** Stable per meal per day: what THEY'RE RIGHT remembers. */
+  /** One run of repeats: its meal and its first log. */
   key: string;
+  /** The meal, whichever run: what THEY'RE RIGHT remembers for the day. */
+  mealKey: string;
   name: string;
   /** Root ids, earliest first; KEEP ONE keeps the first. */
   rootEventIds: string[];
@@ -105,6 +107,7 @@ export function findRepeatGroups(entries: readonly NutritionEntry[], windowMinut
   }
   return runs.filter((run) => run.length > 1).map((run) => ({
     key: `${identity(run[0]!)}@${run[0]!.id}`,
+    mealKey: identity(run[0]!),
     name: entries.find((entry) => entry.rootEventId === run[0]!.id)!.name,
     rootEventIds: run.map((meal) => meal.id),
     firstAt: run[0]!.at,
@@ -116,7 +119,7 @@ export function findRepeatGroups(entries: readonly NutritionEntry[], windowMinut
 export async function getRepeatGroups(beyondDayId: string): Promise<RepeatGroup[]> {
   const windowMinutes: MealRepeatWindow = readMealRepeatWindow() ?? DEFAULT_MEAL_REPEAT_WINDOW;
   return findRepeatGroups(await getMealEntries(beyondDayId), windowMinutes)
-    .filter((group) => !isMealRepeatOk(`${beyondDayId}|${group.key}`));
+    .filter((group) => !isMealRepeatOk(`${beyondDayId}|${group.mealKey}`));
 }
 
 /** "Breakfast bowl is logged 4 times between 7:40 and 7:58 PM." */
@@ -146,7 +149,7 @@ export async function undoKeepOne(rootEventIds: readonly string[]): Promise<void
   });
 }
 
-/** THEY'RE RIGHT: hides this line for this meal on this day, on this phone. */
+/** THEY'RE RIGHT: hides the line for this meal on this day (every run of it), on this phone. */
 export function markRepeatsRight(beyondDayId: string, group: RepeatGroup): void {
-  markMealRepeatOk(`${beyondDayId}|${group.key}`);
+  markMealRepeatOk(`${beyondDayId}|${group.mealKey}`);
 }

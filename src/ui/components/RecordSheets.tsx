@@ -165,13 +165,15 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   const [diaryDayId, setDiaryDayId] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<LogEntryTarget | null>(null);
   const sheetAsk = useRepeatAsk();
-  // L18b: an unanswered ask never outlives the sheet it was asked in.
-  const dismissAsk = sheetAsk.dismiss;
-  useEffect(() => { dismissAsk(); }, [target, open]); // eslint-disable-line react-hooks/exhaustive-deps
   const [online, setOnline] = useState<{ query: string; state: "searching" | "done"; results: FoodSearchResult[] } | null>(null);
   const [food, setFood] = useState<FoundFood | null>(null); const [amount, setAmount] = useState("1");
   const [scanNote, setScanNote] = useState<string | null>(null);
   const [mealId, setMealId] = useState<string | null>(null); const [servings, setServings] = useState(1);
+  // L18b: an unanswered ask never outlives what it asked about. LOG AGAIN runs the log as it stood at the first tap, so
+  // leaving the sheet, its page or the meal, or changing servings, WHEN, the day or the clock pick closes the ask.
+  const dismissAsk = sheetAsk.dismiss;
+  const whenKey = JSON.stringify(when);
+  useEffect(() => { dismissAsk(); }, [target, open, page, mealId, servings, whenKey, logDayId, pickLater, query]); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState<MealForm>(EMPTY); const [quick, setQuick] = useState<MealForm>({ ...EMPTY, name: "Quick add" });
   const [saveNext, setSaveNext] = useState(false); const [edit, setEdit] = useState<MealForm>(EMPTY);
   const [receipts, setReceipts] = useState<(Receipt & { id: number })[]>([]);

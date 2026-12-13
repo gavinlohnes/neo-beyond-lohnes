@@ -9,6 +9,8 @@ import { resetBootSequenceForTests } from "../../src/ui/components/BootSequence"
 import { RecordSheets } from "../../src/ui/components/RecordSheets";
 import { NutritionTargetsSettings } from "../../src/ui/screens/more/NutritionTargetsSettings";
 import { BodyScreen } from "../../src/ui/screens/body/BodyScreen";
+import { FuelSavedMeals } from "../../src/ui/screens/body/FuelMeals";
+import type { SavedMeal } from "../../src/domain/common/types";
 import { startDay } from "../../src/application/commands";
 import { createSavedMeal, logMeal } from "../../src/application/nutritionCommands";
 import { getMealEntries } from "../../src/application/nutritionQueries";
@@ -160,6 +162,38 @@ describe("GRAYSON-SAVED-MEALS-001 L18b · the ask before a second log", () => {
     await expect.poll(() => count("Turkey wrap")).toBe(3);
   });
 
+  it("closes the sheet's ask when servings or the day change, so LOG AGAIN never logs the first tap's choice", async () => {
+    let screen = await sheet("meal");
+    await screen.getByRole("button", { name: "Servings for Turkey wrap" }).click();
+    await screen.getByRole("button", { name: "LOG", exact: true }).click();
+    await expect.element(screen.getByRole("group", { name: "Turkey wrap logged already" })).toBeVisible();
+    await screen.getByRole("spinbutton", { name: "Number of servings" }).fill("3");
+    await expect.poll(() => screen.getByRole("group", { name: "Turkey wrap logged already" }).elements().length).toBe(0);
+    await screen.getByRole("button", { name: "LOG", exact: true }).click();
+    await screen.getByRole("group", { name: "Turkey wrap logged already" }).getByRole("button", { name: "LOG AGAIN" }).click();
+    await expect.poll(() => count("Turkey wrap")).toBe(2);
+    expect((await getMealEntries(today)).map((entry) => entry.effectiveCalories)).toEqual([340, 1020]);
+    await cleanup();
+
+    screen = await sheet("meal");
+    await screen.getByRole("button", { name: "Log Turkey wrap", exact: true }).click();
+    await expect.element(screen.getByRole("group", { name: "Turkey wrap logged already" })).toBeVisible();
+    await screen.getByRole("button", { name: "YESTERDAY", exact: true }).click();
+    await expect.poll(() => screen.getByRole("group", { name: "Turkey wrap logged already" }).elements().length).toBe(0);
+    expect(await count("Turkey wrap")).toBe(2);
+  });
+
+  it("closes FUEL's ask when FUEL is left", async () => {
+    const screen = await openFuel();
+    await row(screen, "Turkey wrap").getByRole("button", { name: "Log", exact: true }).click();
+    await expect.element(ask(screen, "Turkey wrap")).toBeVisible();
+    await navTab(screen, "TODAY").click();
+    await navTab(screen, "FUEL").click();
+    await expect.element(todays(screen)).toBeVisible();
+    expect(document.querySelectorAll("[data-meal-repeat-ask]")).toHaveLength(0);
+    expect(await count("Turkey wrap")).toBe(1);
+  });
+
   it("asks on the MY MEALS sheet's row LOG", async () => {
     const screen = await sheet("myMeals");
     await screen.getByRole("button", { name: "Log Turkey wrap", exact: true }).click();
@@ -215,6 +249,23 @@ describe("GRAYSON-SAVED-MEALS-001 L18b · KEEP ONE", () => {
     await expect.poll(() => history.getByRole("button", { name: /^Fix Shift breakfast/ }).elements().length).toBe(1);
     await history.getByRole("button", { name: "Undo keep one Shift breakfast" }).click();
     await expect.poll(async () => (await getMealEntries(yesterday)).length).toBe(2);
+  });
+});
+
+describe("GRAYSON-SAVED-MEALS-001 L18b · #847's note: an edit lets go of the held order", () => {
+  it("the saved rows hold their order after a Log, and take LIKELY NOW's latest once an edit lands", async () => {
+    const meals = NAMES.map((name, i) => ({ id: `m${i}`, name, calories: 300, proteinG: 20, carbsG: 30, fatG: 10 }) as unknown as SavedMeal);
+    const props = { all: meals, entries: [], busy: false, visible: true, onOpenMeal: () => {}, onOpenAll: () => {}, onSearchAllFoods: () => {}, confirmationFor: null, confirmation: null };
+    const names = () => [...document.querySelectorAll(".fuel-saved-row")].map((el) => el.getAttribute("aria-label")!.replace("Saved meal ", ""));
+    const screen = await render(<FuelSavedMeals {...props} likely={meals} writesElsewhere="0:0" onLog={() => {}} />);
+    const before = names();
+    await screen.getByRole("group", { name: `Saved meal ${NAMES[2]}`, exact: true }).getByRole("button", { name: "Log", exact: true }).click();
+    const reordered = [meals[3]!, meals[2]!, meals[1]!, meals[0]!];
+    await screen.rerender(<FuelSavedMeals {...props} likely={reordered} writesElsewhere="0:0" onLog={() => {}} />);
+    expect(names()).toEqual(before);
+    // A fix or KEEP ONE on FUEL bumps its change count.
+    await screen.rerender(<FuelSavedMeals {...props} likely={reordered} writesElsewhere="0:1" onLog={() => {}} />);
+    await expect.poll(names).toEqual(reordered.map((meal) => meal.name));
   });
 });
 
