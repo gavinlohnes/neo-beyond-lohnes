@@ -1364,11 +1364,15 @@ export function TodayScreen({
     || (shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
     || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED" && (!decision || guidanceHandsOff))
     || (!recommendation && recommendationDraftPresent);
+  // T6 (polish audit): on shift by the clock (or a day started early), not by a pinned look. The lighter-night card
+  // then waits behind MORE TODAY, so its TAKE IT can't hold the red there.
+  const onShiftNow = !!day && (startedEarly || scheduledClock.phase === "SCHEDULED_SHIFT");
+  const lighterNightUp = lighterNightInAttention && lighterNightOffer && !onShiftNow;
   const startDayLeads = !!day && !!earlyStart && !bandHidden && !headRed;
-  const takeItLeads = !!day && lighterNightInAttention && lighterNightOffer && !bandHidden && !headRed && !earlyStart;
+  const takeItLeads = !!day && lighterNightUp && !bandHidden && !headRed && !earlyStart;
   const logMealLeads = !!day && !bandHidden && !headRed
     && !earlyStart
-    && !(lighterNightInAttention && lighterNightOffer);
+    && !lighterNightUp;
   // GRAYSON C1.1: Orientation owns the screen until ENTER TODAY; it steps aside for an operation in progress.
   const closeOrientation = () => { if (day) markOrientationSeen(day.id); setOrientationOpen(false); setOrientationSeenTick((n) => n + 1); };
   if (!operationsOnly && orientationOpen && day && !activeWorkout && !activeResetId && !activeShiftDownId) return <>
@@ -1383,6 +1387,63 @@ export function TodayScreen({
       onSetContext: (value) => handleSetWorkContext(value),
     }} />
     <CheckInSheet previous={activeCheckInDraft} open={checkInFormOpen} close={() => setCheckInFormOpen(false)} values={values} setValues={setValues} busy={busy} isInFlight={() => busyRef.current} submit={() => void handleCheckIn()} quick={() => void handleQuickCheckIn()} sameAsLast={activeCheckInDraft ? () => void handleSameAsLast() : undefined} quickValues={quickCheckInValues} error={checkInError} />
+  </>;
+  const moreToday = <>
+    {/* Layout A: after the numbers, what's left of the after-shift moment (only after SHIFT DOWN), then tonight. */}
+    {/* GRAYSON LOG-CATCHUP-001: after SHIFT DOWN on a shift day, what didn't get logged at work, before the close. */}
+    {day && catchUpDue && (
+      <ShiftCatchUpCard dayId={day.id} busy={busy} onDone={() => { setCloseSeenTick((n) => n + 1); void refresh(); }} onPresence={setCatchUpPresence} />
+    )}
+    {/* GRAYSON C1.3: after SHIFT DOWN (his getting-home ritual), a quiet, optional close, below the next card. */}
+    {/* GRAYSON-TODAY-CALM-001: with one after-shift card at a time, it waits for the catch-up above. */}
+    {day && closeShows && (
+      <CloseCard dayId={day.id} busy={busy} onClosed={() => setCloseSeenTick((n) => n + 1)} />
+    )}
+    {/* LIFE-STATE-003: below the next card, so the day's real next thing still leads (FIELD-AUTHORITY-001). */}
+    {day && runOverShows && <section className="today-run-over" aria-label="After the run">
+        {/* LIFE-STATE-003: the run that just ended, and an optional recovery contract for the first full day off. */}
+        <PostRunReportDisclosure />
+        {/* GRAYSON-RUN-DEBRIEF-001 (C2.5): how the run went, once per run, between the report and the contract. */}
+        <RunDebrief busy={busy} />
+        <RecoveryContractOffer dayLabel={new Date(`${contractDate(now)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} planned={!!recordedNow?.contractPlanned} busy={busy}
+          onSave={async (item) => { await createObligation({ title: item.title, plannedAt: contractDate(new Date()), description: item.description }); }}
+          onSaved={() => void refresh()} />
+      </section>}
+    {/* Layout A: tonight. LIFE-STATE-001: the band (now, next, what's ahead). Like the check-in line, it steps
+        aside while an operation or the late sleep prompt owns the card, so RESUME stays above the fold. */}
+    {day && <div hidden={bandHidden}>
+      <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={aheadShown} since={since} days={recordedNow?.week?.days} now={now}
+        weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
+    {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
+    {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} leads={takeItLeads} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}
+    {/* ENERGY-CURVE-001 (Gavin, 2026-11-19, approved new TODAY panel): tonight's energy estimate, with tonight. */}
+    {dayRead && day && <TodayEnergy now={now.getTime()} active={active} refreshKey={refreshVersion} />}
+    {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. */}
+    {dayRead && day && !onShiftNow && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} />}
+
+    {/* GRAYSON-TODAY-CALM-001 (C9.6): the quiet lines, together, in his order (Layout A: after tonight). */}
+    {dayRead && <TodayQuietLines tuckedCount={quietMoreOpen ? 0 : quiet.tucked.length}
+      onMore={() => { markQuietMoreOpened(new Date()); setQuietMoreTick((n) => n + 1); }}
+      lines={quietSettings.order.filter((id): id is "FIRST_AT_HOME" | "LOG_NIGHT" | "FLIP_PLAN" | "LOG_NUDGE" | "EXPERIMENT" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER" => id === "FIRST_AT_HOME" || id === "LOG_NIGHT" || id === "FLIP_PLAN" || id === "LOG_NUDGE" || id === "EXPERIMENT" || id === "PHONE_ALERTS_BEHIND" || id === "WORK_DUE" || id === "HABIT_LADDER").map((id) => ({ id, node:
+        id === "FLIP_PLAN" ? (flipDue && quietVisible("FLIP_PLAN") && flipPlan ? <FlipPlanLine line={flipPlan.short} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} /> : null)
+        : id === "FIRST_AT_HOME" ? (firstAtHomeDue && quietVisible("FIRST_AT_HOME") && day && homeFirst ? <FirstAtHomeLine dayId={day.id} pick={homeFirst} /> : null)
+        // L16h: mounted while tucked (it reports presence), not while his TODAY switch has it off.
+        : id === "LOG_NIGHT" ? (logNightDue && day && !effectiveQuietOff(quietSettings).includes("LOG_NIGHT") ? <LogNightLine dayId={day.id} dayStartedAt={day.startedAt} now={now} active={active} tucked={!quietVisible("LOG_NIGHT")} onPresence={reportQuiet("LOG_NIGHT")}
+            onOpen={onOpenDailyChecks ? (dayId) => { if (!busyRef.current) onOpenDailyChecks(dayId); } : undefined} /> : null)
+        : id === "LOG_NUDGE" ? (logNudge && quietVisible("LOG_NUDGE") ? <LogNudgeLine nudge={logNudge} busy={busy} /> : null)
+        // GRAYSON-CHALLENGE-LADDER-001: mounted while tucked (it reports presence), not while his TODAY switch has it off.
+        : id === "HABIT_LADDER" ? (day && !effectiveQuietOff(quietSettings).includes("HABIT_LADDER") ? <HabitLadderLine now={now} tucked={!quietVisible("HABIT_LADDER")} onPresence={reportQuiet("HABIT_LADDER")} onOpenHabits={onOpenHabits} /> : null)
+        : id === "PHONE_ALERTS_BEHIND" ? <PhoneAlertsBehindLine now={now} tucked={!quietVisible("PHONE_ALERTS_BEHIND")} onPresence={reportQuiet("PHONE_ALERTS_BEHIND")} />
+        : id === "WORK_DUE" ? <WorkDueLine now={now} tucked={!quietVisible("WORK_DUE")} onPresence={reportQuiet("WORK_DUE")} />
+        : (day ? <ActiveExperimentLine now={now} tucked={!quietVisible("EXPERIMENT")} onPresence={reportQuiet("EXPERIMENT")} /> : null) }))} />}
+    {dayRead && onOpenRecord && <div className="today-note-shortcut"><button type="button" className="btn-secondary" disabled={busy} aria-label="Capture a note" aria-haspopup="dialog" onClick={() => { if (!busyRef.current) onOpenRecord("note"); }}>CAPTURE</button></div>}
+    {/* LIFE-STATE-001: in a work run or on a flip day, the day's own preparation and routines come before your
+        wider life; on a recovery or free day (or when the state is unknown) the usual order stays. Nothing is hidden. */}
+    {/* Keyed, so React moves the two sections instead of remounting them (FIELD-AUTHORITY-001: reorder without remount). */}
+    {(lifeState === "WORK_RUN" || lifeState === "FLIP" ? ["support", "life"] : ["life", "support"]).map((part) => <Fragment key={part}>{part === "support" ? supportSection : lifeLink}</Fragment>)}
+    {brief}
+    {/* GRAYSON-TODAY-CALM-001: a quiet line (REVIEW); it stays below the brief, and counts toward the budget. */}
+    <TodayReviewSupport phase={scheduledClock.phase} now={now} active={active} review={review} onOpen={onOpenWeeklyReview} tucked={!quietVisible("REVIEW")} onPresence={reportQuiet("REVIEW")} />
   </>;
   if (!operationsOnly) return <div className="screen command-console today-field redesign-today">
     <SuitMode mode={pinnedPhase ?? scheduledClock.phase} />
@@ -1485,61 +1546,14 @@ export function TodayScreen({
       </button>}
 
     </section>}
-    {/* Layout A: after the numbers, what's left of the after-shift moment (only after SHIFT DOWN), then tonight. */}
-    {/* GRAYSON LOG-CATCHUP-001: after SHIFT DOWN on a shift day, what didn't get logged at work, before the close. */}
-    {day && catchUpDue && (
-      <ShiftCatchUpCard dayId={day.id} busy={busy} onDone={() => { setCloseSeenTick((n) => n + 1); void refresh(); }} onPresence={setCatchUpPresence} />
-    )}
-    {/* GRAYSON C1.3: after SHIFT DOWN (his getting-home ritual), a quiet, optional close, below the next card. */}
-    {/* GRAYSON-TODAY-CALM-001: with one after-shift card at a time, it waits for the catch-up above. */}
-    {day && closeShows && (
-      <CloseCard dayId={day.id} busy={busy} onClosed={() => setCloseSeenTick((n) => n + 1)} />
-    )}
-    {/* LIFE-STATE-003: below the next card, so the day's real next thing still leads (FIELD-AUTHORITY-001). */}
-    {day && runOverShows && <section className="today-run-over" aria-label="After the run">
-        {/* LIFE-STATE-003: the run that just ended, and an optional recovery contract for the first full day off. */}
-        <PostRunReportDisclosure />
-        {/* GRAYSON-RUN-DEBRIEF-001 (C2.5): how the run went, once per run, between the report and the contract. */}
-        <RunDebrief busy={busy} />
-        <RecoveryContractOffer dayLabel={new Date(`${contractDate(now)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} planned={!!recordedNow?.contractPlanned} busy={busy}
-          onSave={async (item) => { await createObligation({ title: item.title, plannedAt: contractDate(new Date()), description: item.description }); }}
-          onSaved={() => void refresh()} />
-      </section>}
-    {/* Layout A: tonight. LIFE-STATE-001: the band (now, next, what's ahead). Like the check-in line, it steps
-        aside while an operation or the late sleep prompt owns the card, so RESUME stays above the fold. */}
-    {day && <div hidden={bandHidden}>
-      <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={aheadShown} since={since} days={recordedNow?.week?.days} now={now}
-        weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
-    {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
-    {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} leads={takeItLeads} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}
-    {/* ENERGY-CURVE-001 (Gavin, 2026-11-19, approved new TODAY panel): tonight's energy estimate, with tonight. */}
-    {dayRead && day && <TodayEnergy now={now.getTime()} active={active} refreshKey={refreshVersion} />}
-    {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. */}
-    {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} />}
-
-    {/* GRAYSON-TODAY-CALM-001 (C9.6): the quiet lines, together, in his order (Layout A: after tonight). */}
-    {dayRead && <TodayQuietLines tuckedCount={quietMoreOpen ? 0 : quiet.tucked.length}
-      onMore={() => { markQuietMoreOpened(new Date()); setQuietMoreTick((n) => n + 1); }}
-      lines={quietSettings.order.filter((id): id is "FIRST_AT_HOME" | "LOG_NIGHT" | "FLIP_PLAN" | "LOG_NUDGE" | "EXPERIMENT" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER" => id === "FIRST_AT_HOME" || id === "LOG_NIGHT" || id === "FLIP_PLAN" || id === "LOG_NUDGE" || id === "EXPERIMENT" || id === "PHONE_ALERTS_BEHIND" || id === "WORK_DUE" || id === "HABIT_LADDER").map((id) => ({ id, node:
-        id === "FLIP_PLAN" ? (flipDue && quietVisible("FLIP_PLAN") && flipPlan ? <FlipPlanLine line={flipPlan.short} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} /> : null)
-        : id === "FIRST_AT_HOME" ? (firstAtHomeDue && quietVisible("FIRST_AT_HOME") && day && homeFirst ? <FirstAtHomeLine dayId={day.id} pick={homeFirst} /> : null)
-        // L16h: mounted while tucked (it reports presence), not while his TODAY switch has it off.
-        : id === "LOG_NIGHT" ? (logNightDue && day && !effectiveQuietOff(quietSettings).includes("LOG_NIGHT") ? <LogNightLine dayId={day.id} dayStartedAt={day.startedAt} now={now} active={active} tucked={!quietVisible("LOG_NIGHT")} onPresence={reportQuiet("LOG_NIGHT")}
-            onOpen={onOpenDailyChecks ? (dayId) => { if (!busyRef.current) onOpenDailyChecks(dayId); } : undefined} /> : null)
-        : id === "LOG_NUDGE" ? (logNudge && quietVisible("LOG_NUDGE") ? <LogNudgeLine nudge={logNudge} busy={busy} /> : null)
-        // GRAYSON-CHALLENGE-LADDER-001: mounted while tucked (it reports presence), not while his TODAY switch has it off.
-        : id === "HABIT_LADDER" ? (day && !effectiveQuietOff(quietSettings).includes("HABIT_LADDER") ? <HabitLadderLine now={now} tucked={!quietVisible("HABIT_LADDER")} onPresence={reportQuiet("HABIT_LADDER")} onOpenHabits={onOpenHabits} /> : null)
-        : id === "PHONE_ALERTS_BEHIND" ? <PhoneAlertsBehindLine now={now} tucked={!quietVisible("PHONE_ALERTS_BEHIND")} onPresence={reportQuiet("PHONE_ALERTS_BEHIND")} />
-        : id === "WORK_DUE" ? <WorkDueLine now={now} tucked={!quietVisible("WORK_DUE")} onPresence={reportQuiet("WORK_DUE")} />
-        : (day ? <ActiveExperimentLine now={now} tucked={!quietVisible("EXPERIMENT")} onPresence={reportQuiet("EXPERIMENT")} /> : null) }))} />}
-    {dayRead && onOpenRecord && <div className="today-note-shortcut"><button type="button" className="btn-secondary" disabled={busy} aria-label="Capture a note" aria-haspopup="dialog" onClick={() => { if (!busyRef.current) onOpenRecord("note"); }}>CAPTURE</button></div>}
-    {/* LIFE-STATE-001: in a work run or on a flip day, the day's own preparation and routines come before your
-        wider life; on a recovery or free day (or when the state is unknown) the usual order stays. Nothing is hidden. */}
-    {/* Keyed, so React moves the two sections instead of remounting them (FIELD-AUTHORITY-001: reorder without remount). */}
-    {(lifeState === "WORK_RUN" || lifeState === "FLIP" ? ["support", "life"] : ["life", "support"]).map((part) => <Fragment key={part}>{part === "support" ? supportSection : lifeLink}</Fragment>)}
-    {brief}
-    {/* GRAYSON-TODAY-CALM-001: a quiet line (REVIEW); it stays below the brief, and counts toward the budget. */}
-    <TodayReviewSupport phase={scheduledClock.phase} now={now} active={active} review={review} onOpen={onOpenWeeklyReview} tucked={!quietVisible("REVIEW")} onPresence={reportQuiet("REVIEW")} />
+    {/* T6 (polish audit): on shift TODAY is the hero, the quick logs (LOG MEAL, the numbers and, once he has turned it
+        on, the eating window's fast buttons) and the next action. Everything else waits behind MORE TODAY, closed, and
+        stays mounted there, so lines that report their presence still count. Off shift the page is as it was. */}
+    {onShiftNow && dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} />}
+    {onShiftNow ? <details className="today-more">
+      <summary className="today-more__toggle">MORE TODAY</summary>
+      {moreToday}
+    </details> : moreToday}
     {/* GRAYSON-TODAY-SPLIT-003 slice D3: the sheets and toasts at the foot of TODAY live in TodaySheets; TODAY still owns when each opens. */}
     <TodaySheets actions={actions} checkInForm={checkInForm} local={{
       busy, refresh, refreshVersion, fastCaptureOpen, closeFastCapture, captureTool: renderToolsItem("CAPTURE"), measuredOpen, setMeasuredOpen,

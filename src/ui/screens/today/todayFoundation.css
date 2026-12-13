@@ -175,3 +175,11 @@
    a label, not an action, so it is drawn grey and the red moves to what's next (START DAY, TAKE IT or LOG MEAL). */
 .today-field .cc-cta.cc-cta--recorded,
 .today-field .next-action-card .cc-cta.cc-cta--recorded { background: var(--surface-2); background-image: none; color: var(--text-2, var(--text-1)); border: 1px solid var(--border-strong); padding-right: 16px; }
+/* T6 (polish audit): on shift, the rest of TODAY waits behind one quiet MORE TODAY row. */
+.today-field.redesign-today .today-more { display: grid; gap: 12px; }
+.today-field.redesign-today .today-more__toggle { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 12px; list-style: none; cursor: pointer; border: 1px solid var(--p-line-2, #3a3a3a); font-family: var(--font-mono, monospace); font-size: 13px; letter-spacing: .14em; color: var(--p-t1, #f2f2f2); }
+.today-field.redesign-today .today-more__toggle::-webkit-details-marker { display: none; }
+.today-field.redesign-today .today-more__toggle::after { content: "+"; font-size: 18px; color: var(--p-t2, #a8a8a8); }
+.today-field.redesign-today .today-more[open] > .today-more__toggle::after { content: "−"; }
+.today-field.redesign-today .today-eating__since { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; }
+.today-field.redesign-today .today-eating__change { text-decoration: underline; text-transform: none; }
