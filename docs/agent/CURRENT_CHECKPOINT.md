@@ -4,7 +4,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 2026-12-13 is in [the checkpoint history](archive/CHECKPOINT-HISTORY-to-2026-12-13.md); built rows are in
 [the build order's done archive](archive/GRAYSON-BUILD-ORDER-DONE.md). Replace lines here; don't add a log.
 
-- **Updated:** 2026-12-13, from master `f075767` (#848, #851, #853 and #854 merged; L18c open as PRNUM).
+- **Updated:** 2026-12-13, from master `f075767` (#848, #851, #853 and #854 merged; L18c open as #857).
 - **Objective:** the polish block, Dec 14 to Jan 1 (L18, then one polish pass per tab), toward the Jan 2 to 3 milestone
   "One night in GRAYSON". The work order is **Next up** at the top of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md).
 - **Builders:** Claude Code ("Project GRAYSON TRAIN builder") is the standing builder, on FUEL. The Duet lane (a
@@ -15,7 +15,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 ## Open PRs
 
-- **L18c**, PRLINK (Claude Code, branch `claude/grayson-train-builder-83144p`, PROTECTED: a saved meal's put-away
+- **L18c**, [#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857) (Claude Code, branch `claude/grayson-train-builder-83144p`, PROTECTED: a saved meal's put-away
   becomes reversible, **Gavin merges**): SAVE CHANGES on a saved meal shows "Saved." with UNDO, which puts back every
   field and the source; ARCHIVE is Put away with UNDO; MY MEALS ends with "Put away (n)", each with BRING BACK. It also
   takes the L18b re-review's notes 1, 4 and 5. Decision
@@ -40,7 +40,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 1. The Duet lane: FLAKES-006 ([#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852)), then the rest of
    P-TRAIN.
-2. Claude Code: L18c is PRLINK, for Gavin's merge once its independent review passes and CI is green. L18d follows
+2. Claude Code: L18c is [#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857), for Gavin's merge once its independent review passes and CI is green. L18d follows
    once it merges (PROTECTED), then P-FUEL.
 
 ## Phone checks waiting (Mon Dec 14)
