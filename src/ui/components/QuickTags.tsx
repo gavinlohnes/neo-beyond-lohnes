@@ -14,6 +14,12 @@ function keepInDraft(dayId: string, tag: string) {
   if (kept && !noteTags(kept.draft).includes(tag)) writeNoteDraft(dayId, toggleNoteTag(kept.draft, tag), kept.base);
 }
 
+/** GRAYSON-POLISH-001 R4: the chip reads in plain words ("Felt strong"); the note keeps its tag (#felt-strong). */
+export function tagWords(tag: string): string {
+  const words = tag.replace(/-/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function QuickTags({ label, tags }: { label: string; tags: readonly string[] }) {
   const [on, setOn] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +30,7 @@ export function QuickTags({ label, tags }: { label: string; tags: readonly strin
       {tags.map((tag) => {
         const added = on.includes(tag);
         return <button type="button" key={tag} className={added ? "btn-primary" : "btn-secondary"} aria-pressed={added} disabled={added}
-          onClick={() => { setError(null); void addTagToActiveDay(tag).then(({ dayId, tags }) => { setOn(tags); keepInDraft(dayId, tag); }, (e) => setError(describeError(e, "The tag couldn't be saved."))); }}>{added ? "✓ " : ""}#{tag}</button>;
+          onClick={() => { setError(null); void addTagToActiveDay(tag).then(({ dayId, tags }) => { setOn(tags); keepInDraft(dayId, tag); }, (e) => setError(describeError(e, "The tag couldn't be saved."))); }}>{added ? "✓ " : ""}{tagWords(tag)}</button>;
       })}
     </div>
     {error && <p role="alert" className="meta">{error}</p>}

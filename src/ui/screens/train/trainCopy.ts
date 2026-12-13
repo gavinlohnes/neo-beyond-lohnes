@@ -476,7 +476,7 @@ export const SET_KIND_LABEL: Record<import("../../../domain/workout/types").SetK
 export const SET_KIND_EFFECT: Record<import("../../../domain/workout/types").SetKind, string> = {
   WORKING: "Counts toward your best and your next weight.",
   WARMUP: "Preparation only. Your next working set stays open.",
-  DROP: "Drop sets count in volume, not toward your best or your next weight.",
+  DROP: "Drop sets count in total lifted, not toward your best or your next weight.",
   FAILURE: "A working set to failure: 0 reps left. Counts like any working set.",
 };
 /** How a logged set's kind reads in history, export and Delta: "drop", "to failure", "warm-up"; nothing for working. */

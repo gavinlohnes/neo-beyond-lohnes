@@ -29,7 +29,7 @@ it("Gym preserves warm-up and effort drafts through remount and finishes honestl
   await expect.poll(async () => (await getPerformedSets(session.id))[0]?.setKind).toBe("WARMUP");
   await expect.element(screen.getByText("Set 1 of 3 · 8-12 reps", { exact: true })).toBeVisible();
   await screen.getByRole("button", { name: /Fix warm-up/ }).click();
-  await screen.getByRole("button", { name: "REMOVE SET", exact: true }).click();
+  await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET", exact: true }));
   await expect.poll(async () => (await getPerformedSets(session.id)).length).toBe(0);
   await openExerciseSheet(screen, "Machine Chest Press");
   await screen.getByRole("radio", { name: "Working", exact: true }).click();
@@ -84,7 +84,7 @@ it("removing a warm-up after remount keeps the working set regardless of storage
   expect((await getPerformedSets(session.id))[0]?.setKind).toBe("WARMUP");
   const resumed = await render(<TrainScreen />);
   await resumed.getByRole("button", { name: /Fix warm-up/ }).click();
-  await resumed.getByRole("button", { name: "REMOVE SET", exact: true }).click();
+  await holdToConfirm(resumed.getByRole("button", { name: "REMOVE SET", exact: true }));
   await expect.poll(async () => (await getPerformedSets(session.id)).length).toBe(1);
   expect((await getPerformedSets(session.id))[0]).toMatchObject({ weight: 100, setNumber: 1 });
 });

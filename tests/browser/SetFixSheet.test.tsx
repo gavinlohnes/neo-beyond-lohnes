@@ -7,6 +7,7 @@ import axe from "axe-core";
 import { endDay, startDay, submitCheckIn } from "../../src/application/commands";
 import { completeWorkout, logSet, skipSet, startWorkout } from "../../src/application/trainCommands";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
+import { holdToConfirm } from "./helpers/hold";
 
 /**
  * GRAYSON-TRAIN-EDIT-001: fix any logged set from a past session's record or the live workout.
@@ -126,7 +127,7 @@ describe("GRAYSON-TRAIN-EDIT-001 fix any logged set", () => {
     await pastWorkout();
     const screen = await openRecord();
     await screen.getByRole("button", { name: /^Set 2 · 135 lb × 10/ }).click();
-    await screen.getByRole("button", { name: "REMOVE SET" }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET" }));
     await expect.element(screen.getByText("Removed: set 2.")).toBeVisible();
     await expect.element(screen.getByText("Set 2 · removed")).toBeVisible();
     await shot("360-removed-set", record());
