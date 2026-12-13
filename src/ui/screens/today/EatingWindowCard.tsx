@@ -20,7 +20,8 @@ function readDismissed(): Set<string> {
 function dismiss(prompt: MealPrompt) {
   try { localStorage.setItem(DISMISSED, JSON.stringify([...readDismissed(), `${prompt.kind}:${prompt.mealId}`].slice(-50))); } catch { /* offered again */ }
 }
-const span = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+// FP-T9: a length, not a clock time ("16 h 05 m", never "16:05").
+export const span = (minutes: number) => `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} m`;
 
 /**
  * GRAYSON C4.8a: the Eating Window on TODAY, shown only once he has turned it on. Neutral: END FAST never asks why,
@@ -156,8 +157,10 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
         </div>
       </div>}
       <div className="today-eating__acts">
-        {state.kind === "FASTING" && <button type="button" className="btn-secondary" disabled={busy || saving} onClick={() => void act(() => markEatingWindow("OPENED"), "Fast ended.")}>END FAST</button>}
-        {(state.kind === "OPEN" || state.kind === "PLANNED") && <button type="button" className="btn-secondary" disabled={busy || saving} onClick={() => void act(() => markEatingWindow("CLOSED"), "Fast started.")}>{state.kind === "OPEN" ? "CLOSE WINDOW" : "START FAST"}</button>}
+        {/* FP-T11: one name for the fast button (START FAST, open window or not), and it is the main button, on its own
+            line above MOVE TODAY and SKIP TODAY. Not red: TODAY keeps one red. */}
+        {state.kind === "FASTING" && <button type="button" className="btn-secondary today-eating__main" disabled={busy || saving} onClick={() => void act(() => markEatingWindow("OPENED"), "Fast ended.")}>END FAST</button>}
+        {(state.kind === "OPEN" || state.kind === "PLANNED") && <button type="button" className="btn-secondary today-eating__main" disabled={busy || saving} onClick={() => void act(() => markEatingWindow("CLOSED"), "Fast started.")}>START FAST</button>}
         {(state.kind === "PLANNED" || state.kind === "FASTING") && moving === null && <button type="button" className="btn-secondary" disabled={busy || saving} onClick={() => setMoving(today.opensAt)}>MOVE TODAY</button>}
         {state.kind !== "SKIPPED" && state.kind !== "PAUSED" && <button type="button" className="btn-secondary" disabled={busy || saving} onClick={() => void act(skipEatingWindowToday, "Skipped for today.")}>SKIP TODAY</button>}
         {state.kind === "SKIPPED" && <button type="button" className="btn-secondary" disabled={busy || saving} onClick={() => void act(() => voidEatingWindowEvent(state.skipId), null)}>UNDO SKIP</button>}

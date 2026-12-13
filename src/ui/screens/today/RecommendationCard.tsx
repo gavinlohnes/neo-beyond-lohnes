@@ -239,7 +239,7 @@ export function RecommendationCard({
           decision ? isAllClear ? <p className="meta">{describeRecordedDecision(decision)}</p> : <>
             <p className="meta">{describeRecordedDecision(decision)}</p>
             {canHandoff ? <button type="button" className="btn-primary cc-cta" disabled={busy} onClick={() => onHandoff(recommendationHandoff!)}>{describeRecommendationHandoff(recommendationHandoff!)}</button>
-              : <button type="button" className="btn-primary cc-cta" disabled>{describeRecordedDecision(decision)}</button>}
+              : <button type="button" className="btn-primary cc-cta cc-cta--recorded" disabled>{describeRecordedDecision(decision)}</button>}
           </> : !isAllClear && <>
             <button className="btn-primary cc-cta" disabled={busy} onClick={onRecord}>{describeRecommendationAction(recommendation.kind)}</button>
 

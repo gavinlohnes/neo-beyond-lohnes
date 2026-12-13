@@ -1349,11 +1349,24 @@ export function TodayScreen({
   // guidance to act on, SHIFT DOWN after work), the check-in draft's own button, START DAY on an early start, and an
   // open lighter-night offer, and the RED override's PROCEED ANYWAY while it waits for an answer. After SHIFT DOWN,
   // with nothing else asking, logging leads again. (ConfirmPanel is a plain render function: null when nothing waits.)
+  // T2 (polish audit): with no saved schedule NEXT says what to do, not that nothing is known (ahead.ts's own line).
+  const aheadShown = ahead && ahead.confirmed === 0 && ahead.line.endsWith("· no saved schedule")
+    ? { ...ahead, line: "Set your shifts: YOU › Work schedule." } : ahead;
   const overrideWaiting = ConfirmPanel() !== null;
-  const logMealLeads = !!day && !bandHidden && !overrideWaiting
-    && !(shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
-    && !(!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED")
-    && !(!recommendation && recommendationDraftPresent)
+  // The red in the next-action section: Engine guidance to act on, SHIFT DOWN after work, the draft's check-in, and
+  // PROCEED ANYWAY. When it's up, it is the one red. Below it, in this order: START DAY on an early start, the open
+  // lighter-night offer's TAKE IT (Gavin, 2026-12-13: "We can do red buttons"), then LOG MEAL.
+  // Once he has recorded a decision on the guidance, its red is gone unless it hands off (RecommendationCard's own
+  // canHandoff rule): the recorded button is a dead label, drawn grey, so the red moves down to what's next.
+  const guidanceHandsOff = !!recommendationHandoff && !(recommendationHandoff === "SHIFT_DOWN" && activeShiftDownId !== null)
+    && (recommendationHandoff === "SHIFT_DOWN" || !!onOpenTrain);
+  const headRed = overrideWaiting
+    || (shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
+    || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED" && (!decision || guidanceHandsOff))
+    || (!recommendation && recommendationDraftPresent);
+  const startDayLeads = !!day && !!earlyStart && !bandHidden && !headRed;
+  const takeItLeads = !!day && lighterNightInAttention && lighterNightOffer && !bandHidden && !headRed && !earlyStart;
+  const logMealLeads = !!day && !bandHidden && !headRed
     && !earlyStart
     && !(lighterNightInAttention && lighterNightOffer);
   // GRAYSON C1.1: Orientation owns the screen until ENTER TODAY; it steps aside for an operation in progress.
@@ -1374,7 +1387,7 @@ export function TodayScreen({
   if (!operationsOnly) return <div className="screen command-console today-field redesign-today">
     <SuitMode mode={pinnedPhase ?? scheduledClock.phase} />
     <OperatorHeader destination="mission">BEYOND // TODAY</OperatorHeader>
-    {day && earlyStart && !bandHidden && <EarlyStartRow early={earlyStart} busy={busy} onStart={() => void handleStartDay()} />}
+    {day && earlyStart && !bandHidden && <EarlyStartRow early={earlyStart} busy={busy} leads={startDayLeads} onStart={() => void handleStartDay()} />}
     {day ? <section className="today-situation cc-hero-wrap" aria-label="Day mode">          <ModeHeader
             // His day rule (Gavin, 2026-12-13, "Go with that"): TODAY names his night, as TRAIN's History and FUEL do, so
             // at 02:00 it still reads the night that started at 16:30 ("WORK NIGHT SAT, DEC 12"), not the calendar date.
@@ -1495,10 +1508,10 @@ export function TodayScreen({
     {/* Layout A: tonight. LIFE-STATE-001: the band (now, next, what's ahead). Like the check-in line, it steps
         aside while an operation or the late sleep prompt owns the card, so RESUME stays above the fold. */}
     {day && <div hidden={bandHidden}>
-      <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={ahead} since={since} days={recordedNow?.week?.days} now={now}
+      <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={aheadShown} since={since} days={recordedNow?.week?.days} now={now}
         weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
     {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
-    {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}
+    {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} leads={takeItLeads} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}
     {/* ENERGY-CURVE-001 (Gavin, 2026-11-19, approved new TODAY panel): tonight's energy estimate, with tonight. */}
     {dayRead && day && <TodayEnergy now={now.getTime()} active={active} refreshKey={refreshVersion} />}
     {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. */}

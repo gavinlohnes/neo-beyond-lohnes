@@ -69,7 +69,8 @@ it("before 16:30 tonight's shift is next; with no saved schedule NEXT says it is
   const day = await startDay();
   await setWorkContext(day.id, "WORK", "MANUAL");
   await render(<TodayScreen onOpenLife={() => {}} />);
-  await expect.poll(next).toBe("NEXT Days: work or off not known · no saved schedule");
+  // T2 (polish audit): with no saved schedule NEXT says what to do.
+  await expect.poll(next).toBe("NEXT Set your shifts: YOU › Work schedule.");
 });
 
 it("slice 3: names what changed since the last look on this device, once, and not the visit's own changes", async () => {

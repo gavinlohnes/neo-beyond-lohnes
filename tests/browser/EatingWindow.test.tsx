@@ -57,6 +57,9 @@ describe("TODAY card", () => {
       await expect.element(card.getByText("Today's plan: eat 14:00–00:00.")).toBeVisible();
       await card.getByRole("button", { name: "START FAST" }).click();
       await expect.element(card.getByText(/FAST IN PROGRESS/)).toBeVisible();
+      // FP-T9: a length, never a clock time; FP-T11: END FAST is the main button, on its own line.
+      expect(card.element().querySelector(".today-eating__state")!.textContent).toMatch(/^FAST IN PROGRESS \d+ h \d\d m$/);
+      expect(card.getByRole("button", { name: "END FAST" }).element().className).toContain("today-eating__main");
       await expect.element(card.getByText("Typical, not measured in you.")).toBeVisible();
       expect([...card.element().querySelectorAll("button")].some((b) => getComputedStyle(b).backgroundColor === "rgb(208, 20, 27)")).toBe(false);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
