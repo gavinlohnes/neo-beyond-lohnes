@@ -29,6 +29,7 @@ export function RoutineNoteLine({ routineId, name, busy = false, title }: {
   useEffect(() => { setNote(readRoutineNote(routineId)); setEditing(false); setUndo(null); }, [routineId, setUndo]);
   useEffect(() => { if (editing) { setText(note ?? ""); setError(null); requestAnimationFrame(() => inputRef.current?.focus()); } }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (refocus && !editing) { buttonRef.current?.focus(); setRefocus(false); } }, [refocus, editing]);
+  // Enter saves and focus goes back to NOTE at once, so Enter's own default is stopped: it would press NOTE and reopen.
   const close = () => { setEditing(false); setRefocus(true); };
   const commit = (value: string) => {
     setError(null);
@@ -55,7 +56,7 @@ export function RoutineNoteLine({ routineId, name, busy = false, title }: {
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
           <label htmlFor={`${id}-routine`} className="exercise-note-edit__label">Your note on {name}</label>
           <input ref={inputRef} id={`${id}-routine`} type="text" maxLength={ROUTINE_NOTE_MAX} value={text} onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") commit(text); }} placeholder="Do B on days off, it's the long one." />
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(text); } }} placeholder="Do B on days off, it's the long one." />
           <p className="exercise-note-edit__count" aria-live="off">{text.length} of {ROUTINE_NOTE_MAX}</p>
           {error && <p className="exercise-note-edit__count" role="alert">{error}</p>}
           <div className="exercise-note-edit__acts">

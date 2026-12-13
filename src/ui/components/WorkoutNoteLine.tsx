@@ -54,7 +54,7 @@ export function TodayNoteEditor({ label, current, placeholder, onSave, onCancel 
     onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }}>
     <label htmlFor={`${id}-today`} className="exercise-note-edit__label">{label}</label>
     <input ref={inputRef} id={`${id}-today`} type="text" maxLength={WORKOUT_NOTE_MAX} value={text} onChange={(e) => setText(e.target.value)}
-      onKeyDown={(e) => { if (e.key === "Enter") void commit(text); }} placeholder={placeholder} />
+      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void commit(text); } }} placeholder={placeholder} />
     <p className="exercise-note-edit__count" aria-live="off">{text.length} of {WORKOUT_NOTE_MAX}</p>
     {error && <p className="exercise-note-edit__count" role="alert">{error}</p>}
     <div className="exercise-note-edit__acts">
