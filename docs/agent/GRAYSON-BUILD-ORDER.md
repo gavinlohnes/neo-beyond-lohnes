@@ -20,10 +20,10 @@ refills it as rows merge, so it never runs dry.
 
 | # | Row | Builder | Waits on | Lane |
 |---|---|---|---|---|
-| 1 | **L18a** review: an independent exact-head review of [#847](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/847), then the Builder merges it | Review: a fresh Claude Duet thread (Gavin, 2026-12-12: the Duet lane reviews #847 first). Fixes and merge: Claude Code | CI on #847's head | FEATURE |
-| 2 | **L18 follow-up**: the nine leftover review notes, six from L17e (#845) and three from C2.6 (#842), in one small PR | Claude Code ("Project GRAYSON TRAIN builder") | #847 merged | as each note's row |
+| 1 | **TRAIN fixes**: History dates a night-shift workout by its work night, not its start's calendar day; a bodyweight exercise added to a past workout saves without a typed weight ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN, R9 and R10), one PR | The Duet lane: a Claude Duet thread from Gavin's main chat (building now) | Gavin's merge | as its PR says; Gavin merges |
+| 2 | **L18 follow-up**: the nine leftover review notes, six from L17e (#845) and three from C2.6 (#842), plus the #847 review's note that saved-row order can lag behind an edit, in one small PR | Claude Code ("Project GRAYSON TRAIN builder") | nothing (#847 merged 2026-12-13) | as each note's row |
 | 3 | **L18b, L18c, L18d**, one PR each, in order ([GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md)) | Claude Code ("Project GRAYSON TRAIN builder") | the follow-up merged; each waits for Gavin's merge | PROTECTED |
-| 4 | **P-TRAIN**, the TRAIN polish pass ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN list) | The Duet lane: a Claude Duet thread from Gavin's main chat | row 1's review posted | FEATURE |
+| 4 | **P-TRAIN**, the rest of the TRAIN polish pass ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN list; R3's first-workout line is in, #849) | The Duet lane | row 1 merged | FEATURE |
 | 5 | **P-FUEL**, the FUEL polish pass ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL list) | Claude Code ("Project GRAYSON TRAIN builder") | L18d merged | FEATURE |
 
 ## Standing builder line
@@ -39,7 +39,7 @@ Standing line: fetch fresh origin/master and read Next up at the top of docs/age
 
 - **One builder per tab (pick 15).** Claude Code is the standing builder. The Duet lane, a Claude Duet thread started
   from Gavin's main chat, builds small polish fixes only on the tab Next up gives it and Claude Code isn't touching,
-  on its own branch, under DEV-FLOW-002 like any Builder. Its tab now is **TRAIN**. It may change only
+  on its own branch, under DEV-FLOW-002 like any Builder. Its tab now is **TRAIN** (#847 reviewed with nothing blocking; its first TRAIN PR, the end card, merged as [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849), 2026-12-13). It may change only
   `src/ui/screens/train/**`, tests that cover only TRAIN, `docs/agent/screenshots/GRAYSON-POLISH-001/train/` and the
   P-TRAIN lines of its brief. It never touches `src/app/App.tsx`, `src/ui/components/**`, `src/ui/screens/body/**`,
   `src/ui/screens/today/**`, `src/application/**`, `src/engine/**`, `src/persistence/**` or Health Bridge; a fix that
@@ -69,9 +69,9 @@ buttons, aiming at every common job in two taps or fewer; no new screens or data
 |---|---|---|---|---|---|
 | L18 | FUEL's meals in order, four PRs (the row below) | [GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md) | Claude Code ("Project GRAYSON TRAIN builder") | as its row | a FEATURE; b, c, d PROTECTED |
 | P-FUEL | FUEL polish pass in his Layout A | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL | Claude Code | L18d merged | FEATURE |
-| P-TRAIN | TRAIN polish pass, alongside Claude Code's rows | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN | The Duet lane | the #847 review posted | FEATURE |
+| P-TRAIN | TRAIN polish pass, alongside Claude Code's rows; end card in [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849) (merged) | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN | The Duet lane | the TRAIN fixes PR merged | FEATURE |
 | P-YOU | YOU polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU | Claude Code | P-FUEL merged (FUEL and YOU share `BodyScreen.tsx`) | FEATURE |
-| P-TODAY | TODAY polish pass in his Layout A, with no "What kind of day?" step on a known work night | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY | Claude Code | P-YOU merged and #847 merged (both touch `App.tsx`); the only TODAY PR open | PROTECTED (what TODAY shows) |
+| P-TODAY | TODAY polish pass in his Layout A | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY | Claude Code | P-YOU merged; the only TODAY PR open | PROTECTED (what TODAY shows) |
 | P-LOG | +LOG polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG | Claude Code | P-TODAY merged | FEATURE |
 
 The plan's own order was FUEL, YOU, TODAY, TRAIN, +LOG. TRAIN moved to the Duet lane (pick 15) because it shares no
@@ -112,7 +112,8 @@ put that tab's polish row on Next up.
 
 ## Phone checks (picks 11 and 12)
 
-Cleared in one sitting on Mon Dec 14, his friction night. These five stay, because the block review reads their data:
+Cleared in one sitting on Mon Dec 14, his friction night. These five stay, because the block review reads their data (a test copy passed all five on 2026-12-12; checks 1, 2 and 5 were
+checked against the code there, not tapped, so his taps still count):
 
 1. YOU › Weight: the weight window, "Doesn't count", undo.
 2. FUEL: edit a meal on a past day, undo.
@@ -141,7 +142,7 @@ so L18b (ask before a second log) and L18d (four FUEL buttons now) are in; L18a 
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
-| L18 | FUEL: today's meals open first, one tap to fix (a); saved meals as five short rows with a search, a small Log and "Logged 7:42 PM", the rest behind All saved meals (a); an ask before a second log within the hour with FIX THAT ONE, and KEEP ONE for repeats (b); UNDO on a saved meal's edit and BRING BACK for a put-away meal (c); Design 1's four FUEL buttons now (d) | [GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md). Four PRs, L18a to L18d | Claude Code ("Project GRAYSON TRAIN builder") | L17 merged (all slices); no TODAY, Engine, event, Dexie or Health Bridge change | a FEATURE; b, c, d PROTECTED |
+| L18 | FUEL: today's meals open first, one tap to fix (a); saved meals as five short rows with a search, a small Log and "Logged 7:42 PM", the rest behind All saved meals (a); an ask before a second log within the hour with FIX THAT ONE, and KEEP ONE for repeats (b); UNDO on a saved meal's edit and BRING BACK for a put-away meal (c); Design 1's four FUEL buttons now (d) | [GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md). Four PRs, L18a to L18d: a [#847](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/847) (merged 2026-12-13) | Claude Code ("Project GRAYSON TRAIN builder") | L17 merged (all slices); no TODAY, Engine, event, Dexie or Health Bridge change | a FEATURE; b, c, d PROTECTED |
 
 ## Training block additions (Gavin, 2026-12-02: "All four")
 

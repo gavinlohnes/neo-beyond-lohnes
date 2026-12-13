@@ -55,6 +55,7 @@ Layout B (a Today/Saved switch with the red button pinned) wasn't picked. The fi
 | F9 | The hydration chart labels the start and end of his day plainly, not "16:30 NOW 16:30" | S |
 | A2 | A small Fix label on every logged meal and water row | S |
 | A6 | No beige filled button (Add a meal to this day): the outline secondary style | S |
+| F10 | Saved-meal rows stay two lines at 360 px, not three (the #847 review) | S |
 | A8 | Water's "added" line with Undo: check on the phone that it leaves; one undo time | S |
 
 ## TRAIN (P-TRAIN, the Duet lane)
@@ -67,13 +68,17 @@ for Claude Code.
 |---|---|---|
 | R1 | Remove the Options shortcuts that repeat the START buttons (Home workouts, Stretch routines, Running plan); Records and Progress stay one tap from TRAIN ([NAV-002](../decisions/NAV-002.md)) | S |
 | R2 | Remove the stray red line over Progress | S |
-| R3 | End card: a first-workout line instead of "Same as last time" on the first ever, the time the timer ran, "Next up: Workout A" | S |
+| R3 | End card: a first-workout line instead of "Same as last time" on the first ever, the time the timer ran, "Next up: Workout A". The first-workout line and "Next up" are in [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849) (merged 2026-12-13); the timer's time is left | S |
 | R4 | End card chips in plain words (Felt strong), no hashtags | S |
 | R5 | Finish drawer: no empty heading, one lock-screen toggle, "Finish early (you stay on this workout next time)" | S |
 | R6 | Exit, which only hides the workout, says Hide | S |
 | R7 | The set row shows lb, the rest timer stays in view, the rest ring isn't red; the first weight starts at the bar, or his last weight if TRAIN already offers it, with no progression change | M |
 | R8 | History hides Back to workout when none is running and says "Total lifted 10 lb" | S |
 | A2 | A small Fix label on every past set | S |
+| R9 | History dates a workout by its work night, not its start's calendar day (a work night Sun Dec 13 showed as Sat Dec 12; `TrainingHistory.tsx` formats `startedAt`) | S |
+| R10 | A bodyweight exercise added to a past workout saves without a typed weight (the added row starts blank and is refused; `PastWorkoutSheet.tsx`) | S |
+
+R9 and R10 came from phone-check prep on 2026-12-12 and are the Duet lane's first PR after #849, for Gavin's merge.
 
 ## YOU (P-YOU, Claude Code, after P-FUEL)
 
@@ -97,9 +102,9 @@ Design 1 item 15.
 TODAY takes **Layout A** (his pick above), Design 1's order, and stays PROTECTED: it changes what TODAY shows, so
 Gavin merges it.
 
-1. On a work night his saved schedule already knows, TODAY opens straight to this screen with no "What kind of day?"
-   step (W1, after the table). The day keeps its source label ("Saved schedule"); when the day isn't known, the existing question
-   still asks ([LIVED_DAY_ORIENTATION_DESIGN](../LIVED_DAY_ORIENTATION_DESIGN.md), "Unknown context").
+1. With a saved schedule, the day is already set and TODAY shows no "What kind of day?" question, as the app does
+   today (source label "Saved schedule"). When nothing sets the day, the question stays: a prediction is not fact
+   ([LIVED_DAY_ORIENTATION_DESIGN](../LIVED_DAY_ORIENTATION_DESIGN.md), "Unknown context"). No change here.
 2. The shift strip: day, shift times and time until it starts (T2).
 3. Delta's one line about the night.
 4. One red action, the next thing to log (Log meal, opening the likely saved meals from L18, with Tell Delta and
@@ -123,10 +128,8 @@ Layout B (tonight's timeline as the hero) wasn't picked. The fixes:
 T1 (COMMS, Work run, Recover, Situation) waits for his picks and Design 1 slice E. D2 is Alfred becoming Delta,
 slice E.
 
-**W1, skip "What kind of day?" when the schedule knows the day** (audit rank 5, 3 taps before TODAY). Picked as part
-of TODAY's Layout A ("1 A and A"), so it's item 1 above. It changes when GRAYSON asks him to confirm the day, so it
-stays Protected, and it touches `src/app/App.tsx`, which L18a's PR (#847) also changes: P-TODAY starts after #847
-merges. Moving the voice picker to Settings comes with it.
+**W1 (skip "What kind of day?") is dropped.** With a saved schedule the app already skips it, and skipping it without
+one would treat a prediction as fact.
 
 ## +LOG (P-LOG, Claude Code, after P-TODAY)
 

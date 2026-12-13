@@ -33,8 +33,8 @@ checks. Pick 6 and pick 12 amend DEV-FLOW-002, so revoking either is a governanc
 Gavin, 2026-12-12, 22:41 CT, in his main chat, shown the mockup page "BEYOND TODAY and FUEL mockups" (two layouts per
 screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
 
-- **TODAY, Layout A:** Design 1's order. On a work night the saved schedule knows, no "What kind of day?" step; then
-  the shift strip, Delta's line, one red action, sleep, food, protein and water, and what's next tonight.
+- **TODAY, Layout A:** Design 1's order. No "What kind of day?" question when a saved schedule sets the day (the app
+  already works this way; with no schedule it still asks); then the shift strip, Delta's line, one red action, sleep, food, protein and water, and what's next tonight.
 - **FUEL, Layout A:** one scroll in the L18 order. Totals; water and the eating window under them; the red "Tell Delta
   what you ate"; today's meals with a visible Fix label; five short saved-meal rows with a search; the ask before
   logging the same meal twice; the four buttons.
