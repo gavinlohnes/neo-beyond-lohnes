@@ -68,10 +68,10 @@ buttons, aiming at every common job in two taps or fewer; no new screens or data
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
 | L18 | FUEL's meals in order, four PRs (the row below) | [GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md) | Claude Code ("Project GRAYSON TRAIN builder") | as its row | a FEATURE; b, c, d PROTECTED |
-| P-FUEL | FUEL polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL | Claude Code | L18d merged | FEATURE |
+| P-FUEL | FUEL polish pass in his Layout A | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL | Claude Code | L18d merged | FEATURE |
 | P-TRAIN | TRAIN polish pass, alongside Claude Code's rows | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN | The Duet lane | the #847 review posted | FEATURE |
 | P-YOU | YOU polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU | Claude Code | P-FUEL merged (FUEL and YOU share `BodyScreen.tsx`) | FEATURE |
-| P-TODAY | TODAY polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY | Claude Code | P-YOU merged; the only TODAY PR open | PROTECTED (what TODAY shows) |
+| P-TODAY | TODAY polish pass in his Layout A, with no "What kind of day?" step on a known work night | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY | Claude Code | P-YOU merged and #847 merged (both touch `App.tsx`); the only TODAY PR open | PROTECTED (what TODAY shows) |
 | P-LOG | +LOG polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG | Claude Code | P-TODAY merged | FEATURE |
 
 The plan's own order was FUEL, YOU, TODAY, TRAIN, +LOG. TRAIN moved to the Duet lane (pick 15) because it shares no

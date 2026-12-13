@@ -10,6 +10,9 @@
 - **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TODAY and P-LOG in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
   each. **Builder:** P-TRAIN is the Duet lane's; the other four are Claude Code's ("Project GRAYSON TRAIN builder").
 - **Starting commit:** `cd2616f` (master, 2026-12-13). Each pass starts from fresh master.
+- **Layout (TODAY and FUEL):** Gavin, 2026-12-12, 22:41 CT, in his main chat: **"1 A and A"**, Layout A on both
+  screens of the mockup page "BEYOND TODAY and FUEL mockups" (Claude Duet, sample numbers). The P-TODAY and P-FUEL
+  sections below give each order; a pass that can't reach part of it with existing screens and data says so in its PR.
 
 ## What a pass is
 
@@ -29,7 +32,20 @@ Dexie version, no Engine change.** Anything bigger goes back to beyond-research 
 
 ## FUEL (P-FUEL, Claude Code, after L18d)
 
-L18a to L18d cover F1 to F5 and +LOG's L4; the pass checks they hold on the phone, then:
+L18a to L18d cover F1 to F5 and +LOG's L4; the pass checks they hold on the phone, then sets FUEL in **Layout A**
+(his pick above), one scroll in the L18 order:
+
+1. The day strip, then the totals card (food and protein against target, with "Change targets in YOU").
+2. Water and the eating window side by side right under the totals: water with its one-tap add, the window with time
+   left and its open and close times.
+3. The one red button, "Tell Delta what you ate".
+4. Today's meals, newest first, with a visible Fix label on each row (A2) and L18's KEEP ONE line above repeats.
+5. Saved meals: a search and five short rows with a small Log and "Logged" time, L18's ask before a second log within
+   the hour, then All saved meals.
+6. Design 1's four buttons (Scan barcode, Search foods, My meals, Food history), then Plan my meals and Meal tools as
+   plain rows.
+
+Layout B (a Today/Saved switch with the red button pinned) wasn't picked. The fixes:
 
 | ID | Fix | Size |
 |---|---|---|
@@ -78,6 +94,22 @@ Design 1 item 15.
 
 ## TODAY (P-TODAY, Claude Code, after P-YOU; PROTECTED)
 
+TODAY takes **Layout A** (his pick above), Design 1's order, and stays PROTECTED: it changes what TODAY shows, so
+Gavin merges it.
+
+1. On a work night his saved schedule already knows, TODAY opens straight to this screen with no "What kind of day?"
+   step (W1, after the table). The day keeps its source label ("Saved schedule"); when the day isn't known, the existing question
+   still asks ([LIVED_DAY_ORIENTATION_DESIGN](../LIVED_DAY_ORIENTATION_DESIGN.md), "Unknown context").
+2. The shift strip: day, shift times and time until it starts (T2).
+3. Delta's one line about the night.
+4. One red action, the next thing to log (Log meal, opening the likely saved meals from L18, with Tell Delta and
+   Search all foods under them) (A7).
+5. Four numbers: sleep, food, protein, water (water with its one-tap add).
+6. What's next tonight: the next few items he already has (shift, meal, last caffeine, eating window, sleep), with
+   sleep shown as locked. The full editable night plan and its Edit plan button are row L7, not this pass.
+
+Layout B (tonight's timeline as the hero) wasn't picked. The fixes:
+
 | ID | Fix | Size |
 |---|---|---|
 | T2 | One true line about the shift; with no saved schedule, "Set your shifts" | S |
@@ -91,6 +123,11 @@ Design 1 item 15.
 T1 (COMMS, Work run, Recover, Situation) waits for his picks and Design 1 slice E. D2 is Alfred becoming Delta,
 slice E.
 
+**W1, skip "What kind of day?" when the schedule knows the day** (audit rank 5, 3 taps before TODAY). Picked as part
+of TODAY's Layout A ("1 A and A"), so it's item 1 above. It changes when GRAYSON asks him to confirm the day, so it
+stays Protected, and it touches `src/app/App.tsx`, which L18a's PR (#847) also changes: P-TODAY starts after #847
+merges. Moving the voice picker to Settings comes with it.
+
 ## +LOG (P-LOG, Claude Code, after P-TODAY)
 
 | ID | Fix | Size |
@@ -102,11 +139,11 @@ slice E.
 
 ## Not in any pass: Gavin's call first
 
-- **W1, skip "What kind of day?" when the schedule knows the day** (audit rank 5, 3 taps before TODAY). It changes when
-  GRAYSON asks him to confirm the day ("BEYOND doesn't guess"), so it's Protected, and it touches `src/app/App.tsx`,
-  which L18a's PR also changes. Moving the voice picker to Settings comes with it.
 - **A3, one day label everywhere on night shift** (TODAY says Sun 13, FUEL says Sat 12). It's the lived-day model.
-- **A5, 24-hour times everywhere.** His pick.
+- **Waiting on his call (shown on the Layout A mockup page, not picked by "1 A and A"):**
+  - **One-tap fixes in a meal's Fix sheet:** Ate half, 1½ servings, Double, above the servings stepper.
+  - **A5, 24-hour times everywhere** (the mockup shows 18:00, not 6:00 PM). Until he picks, each pass keeps the app's
+    current time format.
 - **A1 and A4, the app's name and one header pattern.** The header keeps BEYOND (his call, 2026-12-12); the rest of
   Design 1's 20b pick is his to revisit.
 - **A9, the Delta mark on the ask button.** Design 1 slice B.

@@ -27,3 +27,20 @@ builder to read first.
 
 Changes Gavin can make in a word: the Next up list, the Duet lane's tab, the friction night, the five kept phone
 checks. Pick 6 and pick 12 amend DEV-FLOW-002, so revoking either is a governance change like any other.
+
+## Polish layouts for TODAY and FUEL (owner pick, 2026-12-12)
+
+Gavin, 2026-12-12, 22:41 CT, in his main chat, shown the mockup page "BEYOND TODAY and FUEL mockups" (two layouts per
+screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
+
+- **TODAY, Layout A:** Design 1's order. On a work night the saved schedule knows, no "What kind of day?" step; then
+  the shift strip, Delta's line, one red action, sleep, food, protein and water, and what's next tonight.
+- **FUEL, Layout A:** one scroll in the L18 order. Totals; water and the eating window under them; the red "Tell Delta
+  what you ate"; today's meals with a visible Fix label; five short saved-meal rows with a search; the ask before
+  logging the same meal twice; the four buttons.
+- **Where it lives:** the P-TODAY and P-FUEL sections of [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md). P-TODAY
+  stays PROTECTED (Gavin merges).
+- **Not picked by this answer, waiting on his call:** one-tap fixes in a meal's Fix sheet (Ate half, 1½ servings,
+  Double) and 24-hour times everywhere. Both show on the mockup page.
+- **Header:** "Keep BEYOND" (22:29 CT, [GRAYSON-PLAIN-WORDS](GRAYSON-PLAIN-WORDS.md)) covers the header only; the rest of
+  the naming question is still open with him.
