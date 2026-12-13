@@ -73,6 +73,8 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
   const atLevelRef = useRef<HTMLButtonElement>(null);
   // Before his first run (and after an UNDO puts him back there) the question shows whenever no answer line is up.
   const asking = level === "ASK" || (level === null && home.askLevel);
+  // The "Back to …" note after an UNDO takes focus once it has rendered (the button it replaced is gone).
+  useEffect(() => { if (levelNote) levelNoteRef.current?.focus(); }, [levelNote]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const returnFocus = useRef<string | null>(null);
   const id = useId();
@@ -111,7 +113,6 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
             onUndo={() => void perform(() => undoRunningJump(level.eventId), (back) => {
               setLevel(null);
               setLevelNote(`Back to ${describeRunningPosition(back as RunningPosition)}.`);
-              requestAnimationFrame(() => levelNoteRef.current?.focus());
             })} />
         : home.canStartAtLevel && <button ref={atLevelRef} type="button" className="btn-secondary running-inline" disabled={busy}
             onClick={() => { setSaved(null); setLevelNote(null); setLevel("ASK"); }}>START AT MY LEVEL</button>}

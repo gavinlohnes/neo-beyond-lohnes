@@ -11,7 +11,7 @@ import { describeRunningLength, describeRunningPosition } from "./trainCopy";
  */
 export const RUNNING_LEVEL_QUESTION = "How long can you run without stopping right now?";
 
-/** Each answer's minutes; null is NOT SURE, which keeps Week 1. */
+/** Each answer's minutes; null is NOT SURE, which keeps his place (Week 1 before his first run). */
 export const RUNNING_LEVEL_ANSWERS: readonly { label: string; minutes: number | null }[] = [
   { label: "NOT YET", minutes: 0 },
   { label: "ABOUT 3 MINUTES", minutes: 3 },
