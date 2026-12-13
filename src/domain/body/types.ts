@@ -12,7 +12,9 @@
  * BeyondDay — like Decision Journal and Time Capsule events, these events
  * carry no beyondDayId.
  */
-export const MEASUREMENT_SITES = ["WAIST", "CHEST", "ARMS", "SHOULDERS", "HIPS"] as const;
+// GRAYSON-BODY-DATA-001 L17d (Gavin, 2026-12-09): NECK is optional, logged and corrected like the others; with a
+// same-day waist and a stored height it feeds L17e's tape body-fat estimate.
+export const MEASUREMENT_SITES = ["WAIST", "CHEST", "ARMS", "SHOULDERS", "HIPS", "NECK"] as const;
 export type MeasurementSite = (typeof MEASUREMENT_SITES)[number];
 
 /** Waist is the primary measurement; the others are optional. */

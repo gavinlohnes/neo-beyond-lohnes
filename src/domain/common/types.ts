@@ -678,6 +678,11 @@ export interface NutritionTargets {
   calorieFloorKcal?: number;
   /** GRAYSON C4.6 (Gavin, 2026-11-23): his own daily water target in oz; unset means no target and no nag. */
   waterTargetOz?: number;
+  /**
+   * GRAYSON-BODY-DATA-001 L17d (Gavin, 2026-12-09): his height in inches, entered once (48 to 96, one decimal).
+   * Optional and additive; nothing reads it until L17e's waist-to-height and tape body-fat estimate.
+   */
+  heightInches?: number;
   /** GRAYSON-DAY-TARGETS-001: operator-owned adjustments layered over the plain daily target. */
   dayTargets?: {
     on: boolean;

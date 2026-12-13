@@ -32,7 +32,8 @@ describe("logMeasurement", () => {
   it("refuses a future date, an impossible date, a bad site and out-of-range values, writing nothing", async () => {
     await expect(logMeasurement({ site: "WAIST", inches: 38, measuredOn: "2026-10-18" }, NOW)).rejects.toThrow(/^MEASUREMENT_IN_FUTURE:/);
     await expect(logMeasurement({ site: "WAIST", inches: 38, measuredOn: "2026-02-30" }, NOW)).rejects.toThrow();
-    await expect(logMeasurement({ site: "NECK" as never, inches: 15, measuredOn: "2026-10-01" }, NOW)).rejects.toThrow();
+    // GRAYSON-BODY-DATA-001 L17d made NECK a real site; THIGH is still not one.
+    await expect(logMeasurement({ site: "THIGH" as never, inches: 15, measuredOn: "2026-10-01" }, NOW)).rejects.toThrow();
     await expect(logMeasurement({ site: "WAIST", inches: 2, measuredOn: "2026-10-01" }, NOW)).rejects.toThrow();
     await expect(logMeasurement({ site: "WAIST", inches: 101, measuredOn: "2026-10-01" }, NOW)).rejects.toThrow();
     await expect(logMeasurement({ site: "WAIST", inches: Number.NaN, measuredOn: "2026-10-01" }, NOW)).rejects.toThrow();

@@ -21,6 +21,8 @@
 .measurement-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--border-subtle); border: 1px solid var(--border-subtle); }
 .measurement-overview > div { background: var(--surface-1); padding: 12px; min-width: 0; }
 .measurement-overview > div:first-child { grid-column: 1 / -1; }
+/* GRAYSON-BODY-DATA-001 L17d: with NECK the sites below waist are odd; the last one takes the whole row, no empty cell. */
+.measurement-overview > div:last-child:nth-child(even) { grid-column: 1 / -1; }
 .measurement-overview strong { display: block; font: 600 27px var(--font-display); margin-block: 4px; }
 .progress-records { list-style: none; padding: 0; }
 .progress-records > li { border-top: 1px solid var(--border-subtle); padding-block: 12px; overflow-wrap: anywhere; }

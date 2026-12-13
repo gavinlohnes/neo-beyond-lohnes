@@ -56,6 +56,9 @@ const nutritionTargetFields = {
   // GRAYSON C4.6 (owner approval 2026-11-23): optional and additive, like calorieFloorKcal; rows and backups without it
   // stay valid and read as "no target".
   waterTargetOz: z.number().int().min(16).max(300).optional(),
+  // GRAYSON-BODY-DATA-001 L17d (Gavin, 2026-12-09): optional and additive, like waterTargetOz; rows and backups without
+  // it stay valid and read as "no height". One decimal at most (70.5 in, not 70.55).
+  heightInches: z.number().min(48).max(96).refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9, "Height takes one decimal at most").optional(),
   dayTargets: z.object({
     on: z.boolean(),
     adjustKcal: z.object({
@@ -75,12 +78,13 @@ export const nutritionTargetsInputSchema = z
     strengthSessionsTargetPerWeek: nutritionTargetFields.strengthSessionsTargetPerWeek.nullable(),
     calorieFloorKcal: nutritionTargetFields.calorieFloorKcal.nullable(),
     waterTargetOz: nutritionTargetFields.waterTargetOz.nullable(),
+    heightInches: nutritionTargetFields.heightInches.nullable(),
     dayTargets: nutritionTargetFields.dayTargets,
     plateau: plateau.optional(),
     proteinHeadsUp: proteinHeadsUp.optional(),
   })
   .refine(
-    (v) => v.calorieTargetKcal !== undefined || v.proteinMultiplierGPerLb !== undefined || v.goalWeightLbs !== undefined || v.weightChangeTargetPercentPerWeek !== undefined || v.muscleSetsTargetPerWeek !== undefined || v.strengthSessionsTargetPerWeek !== undefined || v.calorieFloorKcal !== undefined || v.waterTargetOz !== undefined || v.dayTargets !== undefined || v.proteinHeadsUp !== undefined || v.plateau !== undefined,
+    (v) => v.calorieTargetKcal !== undefined || v.proteinMultiplierGPerLb !== undefined || v.goalWeightLbs !== undefined || v.weightChangeTargetPercentPerWeek !== undefined || v.muscleSetsTargetPerWeek !== undefined || v.strengthSessionsTargetPerWeek !== undefined || v.calorieFloorKcal !== undefined || v.waterTargetOz !== undefined || v.heightInches !== undefined || v.dayTargets !== undefined || v.proteinHeadsUp !== undefined || v.plateau !== undefined,
     "At least one field must change",
   );
 export type NutritionTargetsInput = z.infer<typeof nutritionTargetsInputSchema>;
@@ -95,6 +99,7 @@ export const nutritionTargetsSchema = z.object({
   strengthSessionsTargetPerWeek: nutritionTargetFields.strengthSessionsTargetPerWeek,
   calorieFloorKcal: nutritionTargetFields.calorieFloorKcal,
   waterTargetOz: nutritionTargetFields.waterTargetOz,
+  heightInches: nutritionTargetFields.heightInches,
   dayTargets: nutritionTargetFields.dayTargets,
   proteinHeadsUp: proteinHeadsUp.optional(),
   plateau: plateau.optional(),

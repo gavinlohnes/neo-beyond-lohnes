@@ -46,6 +46,7 @@ function formInputs(targets: NutritionTargets | null) {
     sessions: targets?.strengthSessionsTargetPerWeek?.toString() ?? "",
     floor: targets?.calorieFloorKcal?.toString() ?? "",
     water: targets?.waterTargetOz?.toString() ?? "",
+    height: targets?.heightInches?.toString() ?? "",
   };
 }
 
@@ -54,8 +55,9 @@ function describeTargets(targets: NutritionTargets | null): string {
   const proteinSummary = `${targets?.proteinMultiplierGPerLb ?? 1.0} g/lb protein`;
   const goalSummary = targets?.goalWeightLbs !== undefined ? ` · goal ${targets.goalWeightLbs} lb` : "";
   const waterSummary = targets?.waterTargetOz !== undefined ? ` · water ${targets.waterTargetOz} oz` : "";
+  const heightSummary = targets?.heightInches !== undefined ? ` · height ${targets.heightInches} in` : "";
   const reviewCount = [targets?.weightChangeTargetPercentPerWeek, targets?.muscleSetsTargetPerWeek, targets?.strengthSessionsTargetPerWeek].filter((value) => value !== undefined).length;
-  return `${calorieSummary} · ${proteinSummary}${goalSummary}${waterSummary}${reviewCount ? ` · ${reviewCount} review ${reviewCount === 1 ? "target" : "targets"}` : ""}`;
+  return `${calorieSummary} · ${proteinSummary}${goalSummary}${waterSummary}${heightSummary}${reviewCount ? ` · ${reviewCount} review ${reviewCount === 1 ? "target" : "targets"}` : ""}`;
 }
 export function NutritionTargetsSettings() {
   const [targets, setTargets] = useState<NutritionTargets | null>(null);
@@ -68,6 +70,7 @@ export function NutritionTargetsSettings() {
   const [sessionsInput, setSessionsInput] = useState("");
   const [floorInput, setFloorInput] = useState("");
   const [waterInput, setWaterInput] = useState("");
+  const [heightInput, setHeightInput] = useState("");
   const [dayTargets, setDayTargets] = useState<NutritionTargets["dayTargets"]>({ ...EMPTY_DAY_TARGETS, adjustKcal: { ...EMPTY_DAY_TARGETS.adjustKcal } });
   // The two weeks' kinds and lifts; the line and BALANCE read the steppers' current values against them (#736 review B1).
   const [fitsNowOn, setFitsNowOn] = useState(readFitsNowOn);
@@ -134,6 +137,7 @@ export function NutritionTargetsSettings() {
     setSessionsInput(filled.sessions);
     setFloorInput(filled.floor);
     setWaterInput(filled.water);
+    setHeightInput(filled.height);
     setDayTargets(targets?.dayTargets ?? { ...EMPTY_DAY_TARGETS, adjustKcal: { ...EMPTY_DAY_TARGETS.adjustKcal } });
     setError(null);
     setOpen(true);
@@ -151,6 +155,7 @@ export function NutritionTargetsSettings() {
     const sessionsValue = sessionsInput.trim() ? Number(sessionsInput) : undefined;
     const floorValue = floorInput.trim() ? Number(floorInput) : undefined;
     const waterValue = waterInput.trim() ? Number(waterInput) : undefined;
+    const heightValue = heightInput.trim() ? Number(heightInput) : undefined;
     // Existing nutrition fields retain their historical "blank means unchanged"
     // behavior. The additive Review targets are optional, so blank clears them.
     const changes = {
@@ -166,6 +171,8 @@ export function NutritionTargetsSettings() {
       ...(floorValue !== targets?.calorieFloorKcal ? { calorieFloorKcal: floorValue ?? null } : {}),
       // GRAYSON C4.6: optional; blank clears it (no target, nothing shown).
       ...(waterValue !== targets?.waterTargetOz ? { waterTargetOz: waterValue ?? null } : {}),
+      // GRAYSON-BODY-DATA-001 L17d: optional; blank clears it.
+      ...(heightValue !== targets?.heightInches ? { heightInches: heightValue ?? null } : {}),
       ...(JSON.stringify(dayTargets) !== JSON.stringify(targets?.dayTargets ?? EMPTY_DAY_TARGETS) ? { dayTargets } : {}),
     };
     if (Object.keys(changes).length === 0) {
@@ -409,6 +416,16 @@ export function NutritionTargetsSettings() {
           />
           <p className="meta" style={{ marginTop: 4 }}>
             Used only for DATA's projected goal date.
+          </p>
+        </div>
+        <div>
+          <label className="meta" htmlFor="height-input" style={{ display: "block", marginBottom: 4 }}>
+            Height (inches)
+          </label>
+          <input id="height-input" type="number" min="48" max="96" step="0.1" inputMode="decimal" aria-describedby="height-help"
+            placeholder="Optional" value={heightInput} onChange={(e) => setHeightInput(e.target.value)} className="input" />
+          <p id="height-help" className="meta" style={{ marginTop: 4 }}>
+            Entered once, for waist-to-height and the tape body-fat estimate on YOU / Measurements. Blank means no height.
           </p>
         </div>
         {error && <p className="meta" role={error === NO_CHANGES_MESSAGE ? "status" : "alert"}>{error}</p>}

@@ -194,6 +194,33 @@ L17c follow-up (2026-12-12, branch `claude/grayson-body-data-l17c-fix`, #838's r
    fixtures are not edited.
 4. No reading uses height or neck yet in this slice; L17e adds the readings.
 
+L17d build notes (2026-12-12, branch `claude/grayson-train-builder-83144p`, Gavin's go: "build row L17d"):
+
+- **Height.** `NutritionTargets.heightInches?` (`domain/common/types.ts`), validated in
+  `nutritionTargetValidation.ts` as 48 to 96 with one decimal at most ("Height takes one decimal at most"); on the
+  input schema it is nullable, so blank clears it, like the water target. `updateNutritionTargets` carries it through
+  every other save. YOU › Settings › Targets has "Height (inches)" under Goal weight, opens filled, and SAVE shows
+  "· height 70.5 in" in the summary with the usual UNDO (`saveNutritionTargets` puts the whole row back). A stored row
+  with a height outside the range fails the read check like any other bad field, so the defaults show. No Dexie
+  version: the row is one stored object and the field is not indexed.
+- **Neck.** `NECK` is the last entry of `MEASUREMENT_SITES`, so the event validation, the site picker, the latest
+  measurements, history, CORRECT, the History removal and its put-back, Review's measurement summaries and the
+  monthly review take it as they take the other optional sites. Waist stays first and the default. The hint reads
+  "Waist first. Add your neck on the same day for a body-fat estimate. Use the date you measured." The latest
+  measurements grid now has an odd tile after waist, so the last tile spans the row (no empty cell).
+- **Nothing reads them yet.** No ratio, estimate or line; L17e adds the readings.
+- **Backups.** dexie-export-import carries both as they are: a backup with them restores both, and one without them
+  restores unchanged (the row and events compare equal). The protected fixtures are not edited.
+- **One existing test changed its example.** `tests/integration/measurements.test.ts` used `NECK` as its made-up
+  "bad site"; it now uses `THIGH`, still refused, with a comment.
+- **Tests.** `tests/integration/bodyDataHeightNeck.test.ts` (height default, save, carry-through, clear, bounds and
+  decimals, bad stored row, UNDO with and without an earlier height; neck validation, past date, correction chain with
+  the original kept, stale correction refused, future date refused, removal and put-back; backup with both and
+  without either). `tests/browser/BodyDataHeightNeck.test.tsx` (neck logged and corrected from YOU / Measurements at
+  320, 360 and 412 with axe and no overflow; height save, summary and UNDO; opens filled, a second decimal refused
+  with nothing written, blank clears). Screenshots: `screenshots/GRAYSON-BODY-DATA-001/l17d-measurements-neck-360.png`,
+  `l17d-targets-height-360.png`.
+
 ### L17e — waist-to-height, body-fat estimate and the steady lean-mass line (FEATURE, read only)
 
 1. **Waist-to-height** on YOU / Measurements under the waist row: "Waist-to-height 0.52" and a small neutral line of
