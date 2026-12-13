@@ -30,7 +30,7 @@ it("sets a programme, starts its template through TRAIN, and clears it at 360px 
   await screen.getByRole("button", { name: "START PLANNED WORKOUT", exact: true }).click();
   await expect.poll(() => db.workoutSessions.count()).toBe(1);
   expect((await db.workoutSessions.toArray())[0]!.templateId).toBe("A");
-  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+  await screen.getByRole("button", { name: "HIDE", exact: true }).click();
   await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "EDIT PROGRAMME", exact: true }).click();
   await screen.getByRole("button", { name: "CONFIRM CLEAR PROGRAMME", exact: true }).click();
@@ -105,7 +105,7 @@ it("reviews and activates three saved workouts, shows evidence, and starts the n
   await screen.getByRole("button", { name: "START NEXT · A", exact: true }).click();
   await expect.poll(() => db.workoutSessions.count()).toBe(1);
   expect((await db.workoutSessions.toArray())[0]!.templateId).toBe(templates[0]!.id);
-  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+  await screen.getByRole("button", { name: "HIDE", exact: true }).click();
   await openTrainRow(screen, "Routines");
   await screen.getByRole("button", { name: "UNDO ACTIVATION", exact: true }).click();
   await expect.element(screen.getByRole("group", { name: "Confirm activation undo", exact: true })).toBeVisible();

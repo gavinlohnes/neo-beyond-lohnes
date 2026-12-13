@@ -17,7 +17,7 @@ for(const width of [320,360,390,412])it(`offers one-tap history and records at $
  await screen.getByRole('spinbutton',{name:'Set 1 weight in pounds'}).fill('112.5');
  await screen.getByRole('spinbutton',{name:'Set 1 repetitions'}).fill('8');
  const before=await db.events.toArray();
- await screen.getByRole('button',{name:'EXIT',exact:true}).click();
+ await screen.getByRole('button',{name:'HIDE',exact:true}).click();
  for(const name of ['History','Records'] as const){
    await openTrainRow(screen,name);
    await expect.element(screen.getByRole('heading',{name,exact:true})).toBeVisible();
@@ -50,6 +50,6 @@ it('shows dated last performance and the existing best PR without changing any r
  const sheet=await openExerciseSheet(screen,'Machine Chest Press');
  await expect.element(sheet.getByText('LAST TIME: 110 lb x 8 · Oct 12, 2026',{exact:true})).toBeVisible();
  await expect.element(sheet.getByText('BEST: Heaviest: 110 lb × 8 · Oct 12, 2026',{exact:true})).toBeVisible();
- await closeSheet(screen);await screen.getByRole('button',{name:'EXIT',exact:true}).click();await openTrainRow(screen,'Records');await screen.getByRole('button',{name:/Machine Chest Press: Heaviest: 110/}).click();
+ await closeSheet(screen);await screen.getByRole('button',{name:'HIDE',exact:true}).click();await openTrainRow(screen,'Records');await screen.getByRole('button',{name:/Machine Chest Press: Heaviest: 110/}).click();
  await expect.element(screen.getByRole('heading',{name:/Machine Chest Press/})).toBeVisible();expect(await db.events.toArray()).toEqual(before);
 });

@@ -62,7 +62,7 @@ describe("DAILY-EXPERIENCE-001 continuity", () => {
     const reps = screen.getByRole("spinbutton", { name: "Set 1 repetitions", exact: true });
     await reps.fill("9");
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds", exact: true }).fill("85");
-    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+    await screen.getByRole("button", { name: "HIDE", exact: true }).click();
     await tab(screen, "FUEL"); await tab(screen, "TRAIN");
     await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
     await expect.element(reps).toHaveValue(9);

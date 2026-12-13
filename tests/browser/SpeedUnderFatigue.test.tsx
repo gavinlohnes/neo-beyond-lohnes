@@ -39,7 +39,7 @@ it("TODAY opens the canonical note in one tap, focuses it, keeps a closed draft 
 it("TODAY resume lands on the next working set with defaults/rest intact and no write", async () => {
   const session = await workout(); const before = await db.workoutSessions.get(session.id);
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+  await screen.getByRole("button", { name: "HIDE", exact: true }).click();
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
   await expect.poll(() => document.activeElement?.textContent).toBe("Machine Chest Press");

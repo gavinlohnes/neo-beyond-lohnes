@@ -150,6 +150,22 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     await expect.poll(() => ops(open)).toEqual(["start", "start", "end"]);
   });
 
+  it("a ± after he changes the next set mid-rest speaks the new weight", async () => {
+    const open = vi.spyOn(runCueOpener, "open").mockReturnValue(true);
+    await bridgeHasSentData();
+    await workoutStarted();
+    const screen = await render(<TrainScreen />);
+    await settle();
+    await doneSet(screen);
+    expect(lastPayload(open).cues.at(-1)!.text).toMatch(/set 2 of \d+, 135 for 10\.$/);
+
+    await screen.getByRole("spinbutton", { name: "Set 2 weight in pounds" }).fill("140");
+    if (!screen.getByRole("button", { name: "Add 15 seconds to rest" }).elements().length) await screen.getByRole("button", { name: "Expand rest timer controls" }).click();
+    await screen.getByRole("button", { name: "Add 15 seconds to rest" }).click();
+    await expect.poll(() => ops(open)).toEqual(["start", "start"]);
+    expect(lastPayload(open).cues.at(-1)!.text).toMatch(/set 2 of \d+, 140 for 10\.$/);
+  });
+
   it("a reload mid-rest sends nothing until a ±, and the switch off stops it and sends nothing on the next DONE SET", async () => {
     const open = vi.spyOn(runCueOpener, "open").mockReturnValue(true);
     await bridgeHasSentData();

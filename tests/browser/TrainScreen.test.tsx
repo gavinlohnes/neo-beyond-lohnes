@@ -614,8 +614,8 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     expect(doneBg).not.toBe("rgb(242, 242, 242)"); // was the VISUAL-001 neutral fill
     expect(doneBg).toBe("rgb(208, 20, 27)"); // var(--accent) = HUD-001's one red
 
-    // EXIT and the steppers stay dark and quiet beside it.
-    expect(getComputedStyle(screen.getByRole("button", { name: "EXIT" }).element()).backgroundColor).not.toBe(doneBg);
+    // HIDE and the steppers stay dark and quiet beside it.
+    expect(getComputedStyle(screen.getByRole("button", { name: "HIDE" }).element()).backgroundColor).not.toBe(doneBg);
     expect(getComputedStyle(screen.getByRole("button", { name: "Increase set 1 weight" }).element()).backgroundColor).not.toBe(doneBg);
   });
 });
