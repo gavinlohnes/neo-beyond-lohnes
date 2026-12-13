@@ -3,7 +3,7 @@ import { getCustomTemplates, getRoutineEditEntries } from "./customTemplateQueri
 import { getTrainingProgramme } from "./trainingProgramme";
 import { EXERCISE_LIBRARY } from "../domain/workout/exerciseLibrary";
 import { TEMPLATE_TO_LIBRARY_ID } from "../domain/workout/exerciseHowTo";
-import { describeOpenExercise, OPEN_REP_HIGH, OPEN_REP_LOW } from "../domain/workout/openLibrary";
+import { describeOpenExercise, OPEN_ID_PREFIX, OPEN_REP_HIGH, OPEN_REP_LOW } from "../domain/workout/openLibrary";
 import { deriveIncrementLbs, WORKOUT_TEMPLATE_ORDER, type ExercisePrescription } from "../domain/workout/types";
 import { builtInRoutineAt, originalBuiltInExercises, routineEditState, sameRoutine, type RoutineEditEntry } from "../domain/workout/routineEdit";
 
@@ -79,12 +79,21 @@ const LIBRARY_EQUIPMENT = new Map(EXERCISE_LIBRARY.map((ex) => [ex.id, ex.equipm
 const equipmentOf = (exerciseId: string): string | undefined =>
   LIBRARY_EQUIPMENT.get(exerciseId) ?? LIBRARY_EQUIPMENT.get(TEMPLATE_TO_LIBRARY_ID[exerciseId] ?? "");
 
-/** The ids of every exercise whose equipment is Bodyweight: the bundled library's and his own. */
-export async function getBodyweightExerciseIds(): Promise<Set<string>> {
+/**
+ * The ids whose equipment is Bodyweight: the bundled library's (and the built-in template ids that are its twins), his
+ * own (archived too, since a routine may still hold one), and any open-set ids in `among`, read from the open set.
+ */
+export async function getBodyweightExerciseIds(among: Iterable<string> = []): Promise<Set<string>> {
   const ids = new Set(EXERCISE_LIBRARY.filter((ex) => ex.equipment === BODYWEIGHT).map((ex) => ex.id));
   for (const [templateId, libraryId] of Object.entries(TEMPLATE_TO_LIBRARY_ID)) if (ids.has(libraryId)) ids.add(templateId);
-  // An open-set exercise he used is saved as his own, with its equipment, so it's covered here.
-  for (const ex of await getCustomExercises()) if (ex.equipment === BODYWEIGHT) ids.add(ex.id);
+  for (const ex of await getCustomExercises({ includeArchived: true })) if (ex.equipment === BODYWEIGHT) ids.add(ex.id);
+  const open = [...among].filter((id) => id.startsWith(OPEN_ID_PREFIX));
+  if (open.length) {
+    try {
+      const { getOpenExercise } = await import("./openLibrary");
+      for (const id of open) if ((await getOpenExercise(id))?.equipment === BODYWEIGHT) ids.add(id);
+    } catch { /* The open set couldn't load (offline before its first load): those weights start blank, as before. */ }
+  }
   return ids;
 }
 

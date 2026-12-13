@@ -46,7 +46,8 @@ export interface PastWorkoutDraftExercise {
  * exercise (0 is a bodyweight set), and reps the range's low.
  */
 export async function getPastWorkoutDraft(templateId: WorkoutTemplateId): Promise<PastWorkoutDraftExercise[]> {
-  const [exercises, last, bodyweight] = await Promise.all([resolveTemplateExercises(templateId, "STANDARD"), lastWorkingSets(), getBodyweightExerciseIds()]);
+  const [exercises, last] = await Promise.all([resolveTemplateExercises(templateId, "STANDARD"), lastWorkingSets()]);
+  const bodyweight = await getBodyweightExerciseIds(exercises.map((ex) => ex.exerciseId));
   return exercises.map((ex) => {
     const timed = ex.measure === "TIME";
     const prior = last.get(ex.exerciseId);

@@ -13,11 +13,11 @@ import { getWeeklySummary } from "../../src/application/weeklyQueries";
 import { groupForExercise } from "../../src/application/exerciseByMuscle";
 import { getWeekInNumbers } from "../../src/application/weeklyDebriefQueries";
 import { getWeeklyDashboard } from "../../src/application/weeklyDashboardQueries";
-import { createCustomExercise } from "../../src/application/exerciseLibraryCommands";
+import { archiveCustomExercise, createCustomExercise } from "../../src/application/exerciseLibraryCommands";
 import { getCustomExercises } from "../../src/application/exerciseLibraryQueries";
 import { saveRoutineEdit } from "../../src/application/routineEditCommands";
 import { resolveTemplateExercises } from "../../src/application/customTemplateQueries";
-import { countOpenMatches, filterRoutineExerciseChoices, getRoutineExerciseChoices, OPEN_CHOICES_SHOWN } from "../../src/application/routineEditQueries";
+import { countOpenMatches, filterRoutineExerciseChoices, getBodyweightExerciseIds, getRoutineExerciseChoices, OPEN_CHOICES_SHOWN } from "../../src/application/routineEditQueries";
 import {
   copyOpenExerciseToMine, getOpenLibrary, getOpenMuscleGroups, getOpenLibraryPrefs, getVisibleOpenExercises, hideOpenExercise, OPEN_LIBRARY_KEY, setShowStretches,
   showHiddenOpenExercises,
@@ -116,6 +116,16 @@ describe("GRAYSON-OPEN-LIBRARY-001 the bundled file", () => {
 });
 
 describe("GRAYSON-OPEN-LIBRARY-001 in the app", () => {
+  it("phone check: an open-set or archived bodyweight move counts as bodyweight, so a past-workout draft starts it at 0 lb", async () => {
+    const mine = await createCustomExercise({ name: "Ring Row", muscleGroup: "Back", equipment: "Bodyweight", repRangeLow: 8, repRangeHigh: 12 });
+    await archiveCustomExercise(mine.id);
+    const ids = await getBodyweightExerciseIds(["fedb-3_4_Sit-Up", "fedb-Cable_Chest_Press"]);
+    expect(ids.has("fedb-3_4_Sit-Up")).toBe(true);
+    expect(ids.has("fedb-Cable_Chest_Press")).toBe(false);
+    expect(ids.has(mine.id)).toBe(true);
+    expect(ids.has("home-plank")).toBe(true);
+  });
+
   it("search shows his own first, then open ones; the empty picker lists none of the open set", async () => {
     const choices = await getRoutineExerciseChoices({ open: true });
     expect(filterRoutineExerciseChoices(choices, "").some((c) => c.open)).toBe(false);
