@@ -31,7 +31,8 @@ Dexie version, no Engine or recommendation change, no new colour token; the four
   LAST TIME, BEST, HISTORY, progression, set type and reps left, SKIP SET, ADD DROP, SWAP, substitution and FIND BY
   MUSCLE, and Delta's reasons. When every set is logged, COMPLETE (held) takes DONE SET's place and the red.
 - **After:** one end card: "Workout B done · 52 min" (or "saved, partial"), WHAT WENT UP (records and next-time
-  increases; "Same as last time. That counts." when nothing went up), one Delta line with the rest behind "More from
+  increases; "Same as last time. That counts." when nothing went up; on the first saved session of that routine and
+  variant, "Nothing earlier to compare with yet. Next time compares with this one.", polish audit R3, 2026-12-13), one Delta line with the rest behind "More from
   Delta", Next up, KEEP CHANGES and SAVE AS ROUTINE when they apply, one row of feel tags, DONE and ASK ALFRED. Exercises,
   sets, minutes, volume, other next-time changes and the recap sit behind Details. Garmin's heart rate and calories
   show, marked GARMIN, only when X5 has already matched a Garmin workout.

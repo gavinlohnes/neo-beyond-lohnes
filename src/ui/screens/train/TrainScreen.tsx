@@ -1658,7 +1658,8 @@ export function TrainScreen({
       {!reading && !readError && <>
 
       {/* GRAYSON-TRAIN-LAYOUT-001: one end card. The title and time; what went up (records and next-time increases in
-          one short list, or "Same as last time. That counts."); one Delta line with the rest a tap away; the questions
+          one short list, or "Same as last time. That counts.", or on a first session of the routine and variant
+          FIRST_OF_ROUTINE_LINE); one Delta line with the rest a tap away; the questions
           that need him (KEEP CHANGES, SAVE AS ROUTINE); feel tags; DONE and ASK ALFRED. Sets, exercises, volume and the
           recap sit behind Details. No streaks, badges or confetti. TRAIN-WAVE-A: the distinguished closure stays for a
           genuine COMPLETED only; PARTIAL is neutral wording, not fail. */}

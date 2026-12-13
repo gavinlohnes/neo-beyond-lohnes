@@ -110,6 +110,8 @@ tap away.
 1. **"Workout B done · 52 min"** (or "saved, partial", neutral wording as now).
 2. **What went up:** new records and next-time increases merged into one short list ("Lat pulldown: 140 next time",
    "Record: 135 × 14"). Nothing went up: "Same as last time. That counts." with no fake praise.
+   First saved session of that routine and variant (nothing to compare with): "Nothing earlier to compare with yet. Next
+   time compares with this one." (polish audit R3, 2026-12-13).
 3. **One Delta line:** the first of WHAT DELTA NOTICED; the rest behind "More from Delta ›".
 4. **Garmin:** when X5 has already matched a Garmin workout to this session, average heart rate and calories in one line,
    marked GARMIN. When it hasn't arrived yet, nothing (no placeholder); it shows on the workout in History once it does.
