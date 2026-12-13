@@ -11,10 +11,10 @@
   `7fc47a8`, with no screenshots, so each one gets a phone check. Its IDs carry **FP-** here (FP-M3 is its M3), since
   its W, T and S numbers repeat the audit's first IDs. With them, three gaps from the demo script "One night in BEYOND"
   (G1 to G3; G3 is settled). Checked against master `f075767` on 2026-12-13.
-- **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TRAIN-2, P-TIME, P-TODAY and P-LOG in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
+- **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TODAY, P-LOG, P-TRAIN-2, P-TIME and P-LOG-2 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
   each. **Builder:** P-TRAIN (done) and P-TODAY are the Duet lane's (Gavin, 2026-12-13: "Start TODAY build"); P-YOU
-  is the YOU Duet lane's (Gavin, 2026-12-13: "852 is merged. Start the YOU builder now."); P-FUEL, P-TRAIN-2, P-TIME
-  and P-LOG are Claude Code's ("Project GRAYSON TRAIN builder").
+  is the YOU Duet lane's (Gavin, 2026-12-13: "852 is merged. Start the YOU builder now."); P-LOG goes to the first free Duet lane; P-FUEL, P-TRAIN-2,
+  P-TIME and P-LOG-2 are Claude Code's ("Project GRAYSON TRAIN builder").
 - **Starting commit:** `cd2616f` (master, 2026-12-13). Each pass starts from fresh master.
 - **Layout (YOU):** Gavin, 2026-12-13, in his main chat, shown the mockup page "BEYOND YOU mockups" (three layouts,
   sample numbers): **"We will go with option 1. For YOU"**, Layout A, trim the scroll. The P-YOU section gives it.
@@ -214,7 +214,7 @@ gets an independent exact-head review and Gavin merges it. The Duet lane builds 
 build"), in `src/ui/screens/today/**` and TODAY's tests, under the file rule in
 [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), How builders work. FLAKES-006 merged (#852), so this pass owns
 `tests/browser/helpers/todaySettled.ts` and updates it for the new order. D1 changes the shared `AlfredSheet.tsx`, so
-it moves to Claude Code's P-LOG.
+it moves to Claude Code's P-LOG-2.
 
 1. With a saved schedule, the day is already set and TODAY shows no "What kind of day?" question, as the app does
    today (source label "Saved schedule"). When nothing sets the day, the question stays: a prediction is not fact
@@ -248,19 +248,77 @@ slice E.
 **W1 (skip "What kind of day?") is dropped.** With a saved schedule the app already skips it, and skipping it without
 one would treat a prediction as fact.
 
-## +LOG (P-LOG, Claude Code, after P-TODAY)
+## +LOG (P-LOG, his Layout B; a Duet lane, after L18d)
+
+Gavin, 2026-12-13, in his main chat, shown the mockup page of three +LOG layouts: **"+LOG layout B"**, the grid and
+the hold row. One PR, size M. Covers L1, A1 and A2 on +LOG, and Design 1 items 13, 25 and 28.
+
+**Tap +LOG** opens the LOG sheet. Red only on the Delta mark, the active tab and Tell Delta.
+
+1. Header "/// LOG" with one close (×), and a night line under it: "Work night Sun, Dec 13 · 04:22 · on shift"
+   (24-hour, labelled by his night, the rule TRAIN History uses since #854).
+2. One red main action, **Tell Delta**, in place of SAY IT TO ALFRED; it opens Delta's sheet as it is today.
+3. A 3 by 3 grid of icon tiles, ordered by use (L1): Meal, Water, Weigh-in; Workout (small "opens TRAIN"), Sleep,
+   Note; Craving, Shot, Daily checks. Shot keeps its slot and greys out with "Turn on in YOU" when the shot log is
+   off, so the grid never reorders. Each tile opens the sheet it opens today; Meal opens the MEAL sheet unchanged,
+   Weigh-in opens YOU's weigh-in sheet. **Protein:** L18d adds PROTEIN to +LOG's list (his pick of 2026-12-12), and
+   the grid has no slot for it. The builder's default: Protein takes Workout's tile, and Workout becomes a quiet link
+   under the grid ("Log a workout in TRAIN ›"), since TRAIN's tab already starts workouts and Set ✓ is on the hold
+   row. He can swap it in a word.
+4. JUST LOGGED: the last three entries of this night, newest first, each with clock time, name, amount and a visible
+   Fix label (A2); a tap opens the existing `LogEntrySheet` (unchanged). A quiet link "All of this night on TODAY ›".
+   No "log again" button on these rows.
+5. A foot line, once: "Hold +LOG on any tab for quick buttons."
+
+**Press and hold +LOG** (about 450 ms, Design 1 item 13) opens a quick row above the bar, on any tab:
+
+6. Water +N oz (N is his last amount; Design 1 item 25's default until he logs one) logs in one tap. Weigh-in opens
+   the weigh-in sheet. Delta opens Delta. Set ✓ shows only while a workout is live and logs the set matching last
+   time (Design 1 item 26).
+7. Every quick log shows "Water 16 oz · 04:22 · Work night Sun, Dec 13" with UNDO for 5 s (Design 1 item 28), the
+   buzz and flash, never a confirm. UNDO removes exactly that entry.
+8. A hold never also fires the tap; releasing outside the bar cancels; the scrim or Escape closes the row.
+
+Taps: water from any tab 3 to 2, with UNDO; fixing what he just logged about 4 to 2; the sheet fits one screen.
+
+**Names on the grid.** URGE becomes **Craving**: his pick of 2026-12-08 ([GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md)),
+which also renames the quit tracker's entry, and which that record ships with Design 1's slices D and E, so P-LOG
+shows Craving only if he says to ship it now (then the quit tracker changes in the same PR). BODYWEIGHT to
+**Weigh-in** and CHECKS to **Daily checks** are on the mockup but in none of his rename picks, so they **wait on his
+call**; both match names already on screen (YOU's Daily checks button, his YOU Layout A's LOG WEIGH-IN). Until he
+answers, the grid keeps today's words for all three. WORKOUT SET → TRAIN becoming "Workout" is a shorter label for
+the same button, not a rename.
+
+**Files.** `RecordSheets.tsx`, the `target === "log"` block only, with `logSheet.css`; a new small `QuickLogRow`
+part; and the +LOG button's hold in `src/app/App.tsx`, its nav block only. Never the MEAL sheet, WHEN chips, FITS
+NOW or saved meals (Claude Code's: #857, L18d, Forms fixes), TODAY's WATER and MEAL shortcuts or QUICK LOG (the
+TODAY lane), or the weigh-in sheet (the YOU lane). Tests: a tap opens the sheet and a hold opens the row, not the
+sheet; a water quick log and UNDO leave no entry; Set ✓ only with a live workout; Shot greyed when off; Just logged
+rows open `LogEntrySheet`; one red button on the sheet.
+
+**Builder and start.** L18c ([#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857)) changes
+`RecordSheets.tsx` right beside the log block, and L18d adds PROTEIN to that block, so P-LOG starts **after L18d
+merges**. The lane: whichever Duet lane finishes its tab first (TODAY's or YOU's PR merged), since Claude Code's queue
+(Forms fixes, P-FUEL, P-TRAIN-2, P-TIME) runs past the Dec 28 dry run; if neither is free when L18d merges, Claude Code
+takes it after Forms fixes. That lane may touch `App.tsx`'s nav block for the hold, and nothing else in `App.tsx`.
+
+Not in Layout B: the shared WHEN strip, dated day chips (FP-M6) and the 24-hour time box (FP-T1) on +LOG are P-TIME's;
+Layout C wasn't picked.
+
+## +LOG's MEAL sheet and Delta's sheet (P-LOG-2, Claude Code, after P-TIME)
+
+The MEAL sheet is Claude Code's (#857, L18d, Forms fixes), so its rows stay off P-LOG:
 
 | ID | Fix | Size |
 |---|---|---|
-| L1 | Rows ordered by use (Meal, Water, Weight, Workout first); the shot row shows once turned on | S |
 | L2 | The new meal form's Log pinned to the bottom of the sheet as its red main action | S |
 | L3 | "Save for next time" ticked by default, unless L18 already did it | S |
 | L5 | The Talk button in line with search | S |
-| D1 | Delta's sheet: dark option cards with spacing (from TODAY; `AlfredSheet.tsx` is shared) | S |
 | FP-M7 | The meal receipt says when and which day ("Logged 19:42, Sat Dec 12"), as water's does | S |
 | FP-M8 | On a past day, saved-meal LOG stays grey until a time is picked; the error shows by the button | M |
 | FP-M9 | The MEAL sheet: one NOW chip with EARLIER behind it, so LIKELY NOW sits higher (with L2) | M |
 | FP-M13 | NEW MEAL, QUICK ADD and EDIT SAVED MEAL number boxes open the decimal pad and select on tap (FP-M4) | S |
+| D1 | Delta's sheet: dark option cards with spacing (from TODAY; `AlfredSheet.tsx` is shared). P-LOG's Tell Delta opens this sheet but doesn't restyle it | S |
 
 ## Forms fixes before the dry run (Claude Code, after L18d)
 

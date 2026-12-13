@@ -65,3 +65,6 @@ screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
 - Gavin, in his main chat: **"Start TODAY build"**. The Duet lane, its TRAIN PRs merged, builds P-TODAY (Layout A
   and QUICK LOG's "log it again?") for his merge; the rest of TRAIN goes to Claude Code after P-FUEL. Three lanes:
   Claude Code FUEL then TRAIN, the Duet lane TODAY, the YOU Duet lane YOU.
+- Gavin, in his main chat, shown three +LOG layouts: **"+LOG layout B"**, the grid of tiles, Just logged and the hold
+  row. It is P-LOG in [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md). Its URGE to Craving is his 2026-12-08 pick,
+  shipped early only if he says so; Weigh-in and Daily checks wait on his call.

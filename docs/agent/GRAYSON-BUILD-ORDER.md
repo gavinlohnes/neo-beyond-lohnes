@@ -38,7 +38,8 @@ Standing line: fetch fresh origin/master and read Next up at the top of docs/age
 ## How builders work (operating plan, 2026-12-12)
 
 - **One builder per tab (pick 15), three lanes from 2026-12-13.** Claude Code is the standing builder, on FUEL (L18c,
-  L18d, Forms fixes, P-FUEL), then the rest of TRAIN (P-TRAIN-2), P-TIME and P-LOG. Two Claude Duet threads, started
+  L18d, Forms fixes, P-FUEL), then the rest of TRAIN (P-TRAIN-2), P-TIME and P-LOG-2. P-LOG (+LOG, his Layout B) goes to
+  the first Duet lane to finish its tab. Two Claude Duet threads, started
   from Gavin's main chat, each build one tab on their own branch, under DEV-FLOW-002 like any Builder:
   - **The Duet lane: TODAY** (Gavin, 2026-12-13, in his main chat: **"Start TODAY build"**). Its TRAIN PRs all
     merged: [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849),
@@ -51,8 +52,11 @@ Standing line: fetch fresh origin/master and read Next up at the top of docs/age
     `src/application/**` and `src/ui/components/**` (FP-M11 reuses L18b's `MealRepeat.tsx` and `mealRepeat.ts`, and
     FP-T10 the existing `markEatingWindow(boundary, at)`) but never edits them (L18c, [#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857), is changing
     `MealRepeat.tsx`); a fix that needs one goes back on Next up for Claude Code. It never touches `src/app/App.tsx`,
-    `src/ui/screens/body/**`, `src/ui/screens/train/**`, `src/engine/**`, `src/persistence/**` or Health Bridge. D1 (Delta's sheet, `AlfredSheet.tsx`) is Claude Code's, with P-LOG. P-TODAY is
-    PROTECTED: independent exact-head review and Gavin's merge.
+    `src/ui/screens/body/**`, `src/ui/screens/train/**`, `src/engine/**`, `src/persistence/**` or Health Bridge.
+    D1 (Delta's sheet, `AlfredSheet.tsx`) is Claude Code's, with P-LOG-2. `src/ui/screens/today/SleepMetricSheet.tsx`
+    is YOU's sleep sheet: the YOU lane's [#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858) changes it,
+    so the TODAY lane leaves it alone until #858 merges. P-TODAY is PROTECTED: independent exact-head review and
+    Gavin's merge.
   - **The YOU Duet lane: YOU** (Gavin, 2026-12-13, in his main chat: **"852 is merged. Start the YOU builder now."**).
     It builds P-YOU, for Gavin's merge, while Claude Code builds L18c, L18d, Forms fixes and P-FUEL.
 - **The file rule for three lanes.** TODAY's files are its own, so the TODAY lane meets the others only in shared
@@ -77,6 +81,9 @@ Standing line: fetch fresh origin/master and read Next up at the top of docs/age
   - **Stylesheets all three use** (`global.css`, `suitPolish.css`, `bodyDashboard.css`): add new rules at the end
     under a comment naming the tab; change an existing shared rule only after the other lanes' open PRs merge.
   - **TRAIN's files** (`src/ui/screens/train/**`) are Claude Code's now, for P-TRAIN-2; neither Duet lane edits them.
+  - **+LOG (P-LOG, his Layout B):** the lane that takes it changes only `RecordSheets.tsx`'s `target === "log"` block,
+    `logSheet.css`, a new `QuickLogRow` and the +LOG button's hold in `App.tsx`'s nav block, after L18d merges. The
+    MEAL sheet and the rest of `RecordSheets.tsx` stay Claude Code's.
   - **Tests:** each lane puts new tests in new files named for its tab; in a shared test file (`BodyScreen.test.tsx`,
     `BodyDash001`, `RedesignBody`, `BodyPrimaryNavigation`, and app-wide ones like `Audit.test.tsx`) each changes only
     its own tab's cases. A TODAY change that breaks another tab's test fixes that test's TODAY step only.
@@ -115,7 +122,8 @@ buttons, aiming at every common job in two taps or fewer; no new screens or data
 | P-TRAIN | TRAIN polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN | The Duet lane | done: [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849), [#851](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/851), [#854](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/854), [#856](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/856), all merged; the rest moved to P-TRAIN-2 | FEATURE |
 | P-YOU | YOU polish pass in his Layout A (trim the scroll), with FP-W1 | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU | The YOU Duet lane (in progress) | nothing; the file rule in How builders work | FEATURE (his pick approves it if `check:risk` says PROTECTED); Gavin merges |
 | P-TODAY | TODAY polish pass in his Layout A, with FP-M11 | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY | The Duet lane (in progress) | nothing; the file rule in How builders work | PROTECTED (what TODAY shows); Gavin merges |
-| P-LOG | +LOG polish pass, with D1 (Delta's sheet, a shared component) | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG | Claude Code | P-TIME merged | FEATURE |
+| P-LOG | +LOG in his Layout B: the grid, Just logged and the hold row | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG | The first Duet lane to finish its tab (TODAY or YOU); Claude Code after Forms fixes if neither is free | L18d merged (L18c and L18d change `RecordSheets.tsx` beside the log block) | FEATURE |
+| P-LOG-2 | +LOG's MEAL sheet rows and Delta's sheet (D1) | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG's MEAL sheet | Claude Code | P-TIME merged | FEATURE |
 
 **Test files between builders.** FLAKES-006 merged ([#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852)),
 so the TODAY Duet lane now owns `tests/browser/helpers/todaySettled.ts`: Layout A and T5 change what it waits on, and
