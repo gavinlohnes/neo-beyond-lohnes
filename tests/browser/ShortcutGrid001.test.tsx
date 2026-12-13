@@ -64,7 +64,10 @@ for (const width of [320, 360, 412, 768, 1024]) {
     const data = screen.getByRole("navigation", { name: "YOU shortcuts" });
     await expect.element(data).toBeVisible();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/data-${width}.png`, element: data.element() });
-    checkGrid(data.element() as HTMLElement, `DATA ${width}`);
+    // YOU Layout A: the shortcuts sit in three headed groups; each group is its own two-column grid.
+    const grids = [...data.element().querySelectorAll<HTMLElement>(".sys-area-nav")];
+    expect(grids.length, `DATA groups ${width}`).toBe(3);
+    grids.forEach((grid, i) => checkGrid(grid, `DATA ${width} group ${i + 1}`));
     await axeGrid(data.element(), `axe DATA ${width}`);
     // MORE
     await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();

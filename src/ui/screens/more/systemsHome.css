@@ -41,3 +41,7 @@
 
 .sys-home .sys-section--status .sys-card p.sys-card__warning { color: var(--warning); }
 .sys-backup-fallback { width: auto; margin-top: 8px; }
+
+/* YOU Layout A (2026-12-13): on YOU the systems start with one small label, not a second hero; red stays off it. */
+.sys-you-title { margin: 24px 0 8px; font: 600 12px/1.4 var(--font-mono, monospace); letter-spacing: .14em; color: var(--text-2); text-transform: uppercase; }
+.sys-home--you .sys-section--status > .sys-eyebrow::before { color: var(--text-3, var(--text-2)); }

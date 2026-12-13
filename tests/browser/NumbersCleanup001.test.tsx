@@ -31,10 +31,12 @@ it("folds NUMBERS' copy of today's numbers and weight into a closed disclosure t
   expect(screen.getByRole("button", { name: "water history", exact: true }).elements().every((e) => (e as HTMLElement).offsetParent === null)).toBe(true);
   await expect.element(screen.getByRole("region", { name: "History" })).toBeVisible();
   await summary.click();
-  // Open: the same tiles, ways in and LOG WEIGHT as before.
+  // Open: the same tiles and ways in. YOU Layout A (2026-12-13): weight's way in and its one log button now lead the
+  // page in the weight card, so the disclosure holds tonight's totals only.
   await expect.element(screen.getByRole("button", { name: "water history", exact: true })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "WEIGHT HISTORY", exact: true })).toBeVisible();
-  await expect.element(screen.getByRole("region", { name: "Progress" }).getByRole("button", { name: "LOG WEIGHT", exact: true })).toBeVisible();
+  const weight = screen.getByRole("article", { name: /^WEIGHT/ });
+  await expect.element(weight.getByRole("button", { name: "Trend", exact: true })).toBeVisible();
+  await expect.element(weight.getByRole("button", { name: "LOG WEIGH-IN", exact: true })).toBeVisible();
   expect((await axe.run(document.body, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => v.id)).toEqual([]);
   await screen.getByRole("button", { name: "water history", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "BACK TO YOU", exact: true })).toBeVisible();
@@ -46,12 +48,12 @@ it("Lifestyle: HABITS opens YOUR LIFE and QUIT TRACKER opens the quit tracker in
   const before = await db.events.count();
   const screen = await render(<App />);
   await openData(screen);
-  await screen.getByRole("button", { name: "QUIT TRACKER" }).click();
+  await screen.getByRole("button", { name: "Quit tracker", exact: true }).click();
   const sheet = screen.getByRole("dialog");
   await expect.element(sheet).toBeVisible();
   await expect.element(sheet.getByText("URGE", { exact: true }).first()).toBeVisible();
   await sheet.getByRole("button", { name: "CLOSE", exact: true }).click();
-  await screen.getByRole("button", { name: "HABITS" }).click();
+  await screen.getByRole("button", { name: "Habits", exact: true }).click();
   await expect.poll(() => document.querySelector("#workspace-COMMAND")?.hasAttribute("hidden")).toBe(false);
   await expect.poll(() => document.querySelector("#workspace-COMMAND")?.textContent ?? "").toMatch(/LIFE/);
   expect(await db.events.count()).toBe(before);

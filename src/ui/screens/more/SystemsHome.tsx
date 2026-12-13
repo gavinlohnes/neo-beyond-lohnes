@@ -51,9 +51,12 @@ export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, ba
       : undefined;
 
   return (
-    <div className="sys-home">
+    <div className={inYou ? "sys-home sys-home--you" : "sys-home"}>
       {/* VISUAL-FOUNDATION-004 (Gavin, 2026-11-14): the hero is the foundation's command bar, as on BODY, TRAIN and TODAY.
           YOUR SYSTEMS. stays the heading for screen readers; the purpose line, both actions and the status stay. */}
+      {/* YOU Layout A (Gavin, 2026-12-13, spec items 10-12): on YOU there is no second hero or search button: the header's
+          search is the one way to find anything. How things are comes first, then the areas. MORE keeps its own hero. */}
+      {inYou ? <h2 id="sys-home-title" className="sys-you-title">YOU // SYSTEMS</h2> : <>
       <section className="bf sys-hero sys-hero--bar" aria-labelledby="sys-home-title">
         <h2 id="sys-home-title" className="visually-hidden">YOUR SYSTEMS.</h2>
         <CommandBar eyebrow={inYou ? "YOU // SYSTEMS" : "MORE // SYSTEMS"} context={<>
@@ -68,6 +71,31 @@ export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, ba
         {!inYou && onFileFallback && <button type="button" className="btn-secondary sys-backup-fallback" disabled={busy} onClick={onFileFallback}>SAVE A FILE INSTEAD</button>}
       </section>
 
+      </>}
+      {inYou && <>
+      <section className="bf sys-section sys-section--status" aria-labelledby="sys-status-title">
+        <p className="sys-eyebrow">HOW THINGS ARE</p>
+        <h3 id="sys-status-title">Status</h3>
+        <ul className="sys-cards">
+          <li><StatusCard icon={<HardDriveDownload size={22} />} name="Backup" line={describeBackup(backup)} warning={backup.stale} action={backupAction} /></li>
+          <li><StatusCard icon={<Watch size={22} />} name="Garmin" line={describeGarmin(overview, now)} action={{ label: "Sync or import", onClick: onGarmin }} /></li>
+          <li><StatusCard icon={<CalendarDays size={22} />} name="Work schedule" line={describeSchedule(overview)} action={{ label: "Open schedule", onClick: onSchedule }} /></li>
+          {onWorkRecord && <li><StatusCard icon={<CalendarDays size={22} />} name="Work record" line="Training hours, certifications, court and training dates, and milestones." action={{ label: "Open work record", onClick: onWorkRecord }} /></li>}
+          <li><StatusCard icon={<MessageCircle size={22} />} name="Alfred" line={hasAlfredKey ? "Your Claude key is on this phone." : "No Claude key on this phone. BEYOND works without it."} /></li>
+          {facts?.calendar.connected && <li><StatusCard icon={<CalendarDays size={22} />} name="Google Calendar" line={facts.calendar.lastSyncAt ? `Connected · synced ${since(Date.parse(facts.calendar.lastSyncAt), now)}.` : "Connected · not synced yet."} /></li>}
+        </ul>
+      </section>
+
+      <nav className="sys-area-nav" aria-label={inYou ? "YOU areas" : "MORE areas"}>
+        {areas.map((area) => (
+          <button type="button" key={area.group} title={area.hint} onClick={() => onArea(area.group)}>
+            <span>{area.group}</span><ChevronRight size={18} aria-hidden="true" />
+          </button>
+        ))}
+      </nav>
+
+      </>}
+      {!inYou && <>
       <nav className="sys-area-nav" aria-label={inYou ? "YOU areas" : "MORE areas"}>
         {areas.map((area) => (
           <button type="button" key={area.group} title={area.hint} onClick={() => onArea(area.group)}>
@@ -89,6 +117,7 @@ export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, ba
         </ul>
       </section>
 
+      </>}
     </div>
   );
 }

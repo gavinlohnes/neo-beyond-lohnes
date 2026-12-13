@@ -12,14 +12,17 @@ import type { HealthEvidenceRequest } from "../../../application/healthRecordQue
 import type { SourceSelection } from "./HealthSources";
 import { getBodyInsights, INSIGHT_DAY_MS, type BodyInsights } from "../../../application/bodyInsightsQueries";
 import { InsightsExplorer, type InsightExploration } from "./InsightsExplorer";
+import type { InsightMetric } from "../../../application/bodyInsightsQueries";
 import { BodyComposition } from "./BodyComposition";
 import { MetricDetailSheet } from "../../metrics/MetricDetailSheet";
 
-export function BodyProgress({ weighIns, refreshKey, weightHistory, goalWeightLbs, request, compositionRequest, onSources, returnFocusRequest = 0, active = true }: {
+export function BodyProgress({ weighIns, onMetricChange, refreshKey, weightHistory, goalWeightLbs, request, compositionRequest, onSources, returnFocusRequest = 0, active = true }: {
   active?: boolean;
   weighIns?: ReactNode;
   returnFocusRequest?: number;
   request?: HealthEvidenceRequest | null;
+  /** Y3 (2026-12-13): YOU titles this screen WEIGHT while it shows weight. */
+  onMetricChange?: ((metric: InsightMetric) => void) | undefined;
   compositionRequest?: { key: number; view: "photos" | "measurements" } | null | undefined;
   onSources?: ((selection: SourceSelection) => void) | undefined;
   refreshKey: number;
@@ -34,6 +37,7 @@ export function BodyProgress({ weighIns, refreshKey, weightHistory, goalWeightLb
       setTimelineOpen(false);
     }
   }, [request]);
+  useEffect(() => { onMetricChange?.(exploration.metric); }, [exploration.metric, onMetricChange]);
   const readPending = useRef(false);
   const returnToObservation = useRef(false);
   const [summary, setSummary] = useState<WeeklySummary | null>(null);

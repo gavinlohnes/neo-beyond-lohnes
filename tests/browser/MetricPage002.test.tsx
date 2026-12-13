@@ -90,16 +90,18 @@ describe("METRIC-PAGE-002 slice 1: weight", () => {
     await expect.poll(() => window.history.state?.recordSheet).toBe("weight");
   });
 
-  it("BODY's WEIGHT opens the same page, and its records go to BODY's weight history", async () => {
+  it("YOU's weight card opens the WEIGHT screen, with the trend and its records", async () => {
+    // YOU Layout A (Gavin, 2026-12-13, spec item 3 and audit Y3): "Trend ›" opens the weight screen, titled WEIGHT.
     await seedLivedMonth();
     await page.viewport(360, 800);
-    const screen = await render(<App />); await todaySettled(); // #624 rule (CI flake on #638: tapped WEIGHT before TODAY settled)
+    const screen = await render(<App />); await todaySettled();
     await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
-    await screen.getByRole("button", { name: "Open weight", exact: true }).click();
-    await expect.element(sheet()).toBeVisible();
-    await expect.poll(() => text("[data-md-hero]")).toContain("205.2");
-    await expect.element(sheet().getByRole("button", { name: "WEIGHT RECORDS", exact: true })).toBeVisible();
-    await expect.element(sheet().getByRole("button", { name: "LOG WEIGHT", exact: true })).toBeVisible();
+    const card = screen.getByRole("article", { name: /^WEIGHT/ });
+    await expect.element(card.getByText("205.2", { exact: false }).first()).toBeVisible();
+    await card.getByRole("button", { name: "Trend", exact: true }).click();
+    await expect.element(screen.getByRole("heading", { name: "WEIGHT", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("combobox", { name: "EXPLORE A MEASURE", exact: true })).toHaveValue("weight");
+    await expect.element(screen.getByText("Trend details", { exact: true })).toBeInTheDocument();
   });
 
   it("with no weigh-ins it says so plainly and draws no trend", async () => {

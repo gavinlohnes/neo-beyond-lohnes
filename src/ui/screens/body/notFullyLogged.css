@@ -1,7 +1,18 @@
-/* GRAYSON-MISSION-REVIEW-001 slice A: "Not fully logged" under a day's food. */
+/* GRAYSON-MISSION-REVIEW-001 slice A: "Not fully logged" under a day's food.
+   Y10 (YOU polish, 2026-12-13): a styled switch in place of the browser's white checkbox; the same checkbox underneath,
+   so it still reads and works as a switch. White when on, never red. */
 .health-partial { margin: 8px 0 12px; }
-.health-partial__switch { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; }
-.health-partial__switch input { width: 24px; height: 24px; }
+.health-partial__switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 16px; cursor: pointer; }
+.health-partial__switch span { order: -1; }
+.health-partial__switch input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 48px; height: 28px; margin: 0;
+  border: 1px solid var(--border-strong, #5c5c5c); border-radius: 14px; background: var(--surface-2, #0f0f0f); cursor: pointer; transition: background .15s, border-color .15s; }
+.health-partial__switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--text-2, #a8a8a8); transition: transform .15s, background .15s; }
+.health-partial__switch input:checked { background: var(--text-1, #f2f2f2); border-color: var(--text-1, #f2f2f2); }
+.health-partial__switch input:checked::after { transform: translateX(20px); background: var(--bg, #000); }
+.health-partial__switch input:focus-visible { outline: 2px solid var(--text-1, #f2f2f2); outline-offset: 2px; }
+.health-partial__switch input:disabled { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .health-partial__switch input, .health-partial__switch input::after { transition: none; } }
 .health-partial > p { margin: 2px 0 0; }
 .health-partial__undo { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .health-partial__undo button { width: auto; min-height: 44px; padding-inline: 16px; }

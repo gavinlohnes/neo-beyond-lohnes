@@ -31,7 +31,7 @@ afterEach(async () => { await cleanup(); vi.restoreAllMocks(); vi.useRealTimers(
 
 async function expectDailyRecord(screen: Screen) {
   await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "WEIGHT HISTORY", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("article", { name: /^WEIGHT/ }).getByRole("button", { name: "Trend", exact: true })).toBeVisible();
   expect(screen.getByRole("button", { name: "CLOSE" }).elements()).toHaveLength(0);
   expect(screen.getByRole("heading", { name: "DATA // WATER" }).elements()).toHaveLength(0);
   expect(screen.getByRole("dialog", { name: "MEAL TOOLS", exact: true }).elements()).toHaveLength(0);
@@ -82,12 +82,12 @@ describe("BODY primary navigation after a TODAY shortcut", () => {
 
   it("keeps a chosen progress range through a tab detour while BODY returns to its overview", async () => {
     const screen = await render(<App />);
-    await tapBody(screen); await screen.getByRole("button", { name: "WEIGHT HISTORY", exact: true }).click();
+    await tapBody(screen); await screen.getByRole("article", { name: /^WEIGHT/ }).getByRole("button", { name: "Trend", exact: true }).click();
     await screen.getByRole("button", { name: "7 DAYS", exact: true }).click();
     const before = await db.events.toArray();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click(); await tapBody(screen);
     await tapBody(screen); await expectDailyRecord(screen);
-    await screen.getByRole("button", { name: "WEIGHT HISTORY", exact: true }).click();
+    await screen.getByRole("article", { name: /^WEIGHT/ }).getByRole("button", { name: "Trend", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "7 DAYS", exact: true })).toHaveAttribute("aria-pressed", "true");
     await tapBody(screen); await expectDailyRecord(screen);
     expect(await db.events.toArray()).toEqual(before);
@@ -113,30 +113,44 @@ describe("BODY primary navigation after a TODAY shortcut", () => {
 });
 
 describe("FRICTION-001 slice 2 — BODY home", () => {
-  it("shows weight once, logs a weigh-in from the WEIGHT card in one tap, and dates a lone weigh-in", async () => {
+  it("shows weight once, logs a weigh-in from the WEIGHT card in one tap, can undo it, and labels it by night", async () => {
     const screen = await render(<App />);
     await tapBody(screen);
     await expectDailyRecord(screen);
-    // The WEIGHT card is the one weight surface on BODY home; the readout grid no longer repeats it.
+    // The WEIGHT card is the one weight surface on YOU; the readout grid no longer repeats it.
     expect([...document.querySelectorAll(".body-home .health-overview .tool-label")].map((el) => el.textContent)).not.toContain("LAST WEIGHT");
-    await screen.getByRole("button", { name: "LOG WEIGHT", exact: true }).click();
+    const card = screen.getByRole("article", { name: /^WEIGHT/ });
+    await card.getByRole("button", { name: "LOG WEIGH-IN", exact: true }).click();
     const weight = screen.getByRole("dialog", { name: "BODYWEIGHT", exact: true });
     await weight.getByRole("spinbutton", { name: "Weight (lbs)", exact: true }).fill("181");
+    await weight.getByRole("button", { name: "Add 0.1 lb", exact: true }).click();
+    await expect.element(weight.getByRole("spinbutton", { name: "Weight (lbs)", exact: true })).toHaveValue(181.1);
     await weight.getByRole("button", { name: "LOG BODYWEIGHT", exact: true }).click();
     await expect.poll(() => db.events.where("type").equals("BODYWEIGHT_LOGGED").count()).toBe(1);
+    // YOU Layout A: an UNDO follows the save, and it takes the weigh-in back off the card.
+    await weight.getByRole("button", { name: "UNDO", exact: true }).click();
     await weight.getByRole("button", { name: "CLOSE", exact: true }).click();
-    // One weigh-in has no trend line yet, so the card carries its date (the trend line does once there are two).
-    await expect.element(screen.getByText(/^181 lb · [A-Z][a-z]{2} \d{1,2}$/)).toBeVisible();
+    await expect.element(card.getByText("Weigh in to start a trend.", { exact: true })).toBeVisible();
+    await card.getByRole("button", { name: "LOG WEIGH-IN", exact: true }).click();
+    await weight.getByRole("spinbutton", { name: "Weight (lbs)", exact: true }).fill("181");
+    await weight.getByRole("button", { name: "LOG BODYWEIGHT", exact: true }).click();
+    await weight.getByRole("button", { name: "CLOSE", exact: true }).click();
+    // The card names the weigh-in by his night, with the clock time.
+    await expect.element(card.getByText(/^Last weigh-in: .*Mon, Oct 12 · 22:00$/)).toBeVisible();
   });
 
-  it("dates a lone weigh-in from an earlier year with its year, and returns focus to LOG WEIGHT", async () => {
+  it("dates a weigh-in from an earlier year with its year, and returns focus to LOG WEIGH-IN", async () => {
     vi.setSystemTime(new Date(2025, 5, 3, 9)); await logBodyweight(dayId, 200);
     vi.setSystemTime(new Date(2026, 9, 12, 22));
     const screen = await render(<App />);
     await tapBody(screen);
-    await expect.element(screen.getByText("200 lb · Jun 3, 2025", { exact: true })).toBeVisible();
-    const log = screen.getByRole("button", { name: "LOG WEIGHT", exact: true });
+    const card = screen.getByRole("article", { name: /^WEIGHT/ });
+    // 09:00 belongs to the lived day that began at 16:30 the day before.
+    await expect.element(card.getByText(/^Last weigh-in: .*Mon, Jun 2, 2025 · 09:00$/)).toBeVisible();
+    const log = card.getByRole("button", { name: "LOG WEIGH-IN", exact: true });
     await log.click();
+    // The sheet starts at the last weigh-in.
+    await expect.element(screen.getByRole("dialog", { name: "BODYWEIGHT", exact: true }).getByRole("spinbutton", { name: "Weight (lbs)", exact: true })).toHaveValue(200);
     await screen.getByRole("dialog", { name: "BODYWEIGHT", exact: true }).getByRole("button", { name: "CLOSE", exact: true }).click();
     await expect.poll(() => document.activeElement).toBe(log.element());
   });

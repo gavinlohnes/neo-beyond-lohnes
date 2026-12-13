@@ -26,12 +26,14 @@ describe("C9.2 DATA home", () => {
     const views = screen.getByRole("region", { name: "VIEWS" });
     await expect.element(views).toBeVisible();
     const labels = [...views.element().querySelectorAll("nav button")].map((b) => b.textContent);
-    expect(labels).toEqual(["Shot log", "Weekly check-in", "Life", "Weight", "Health progress", ...labels.filter((label) => label === "Training records"), "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]);
+    // YOU Layout A (Gavin, 2026-12-13): the same shortcuts, grouped under PROGRESS, RECORDS and CHECK-INS AND PLANS.
+    expect(labels).toEqual(["Weight", "Photos", "Measurements", "Health progress", "Health history", "Whole picture", ...labels.filter((label) => label === "Training records"), "Shot log", "Weekly check-in", "Life", "Your rotation"]);
+    expect([...views.element().querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["PROGRESS", "RECORDS", "CHECK-INS AND PLANS"]);
     for (const l of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) expect(labels).toContain(l);
     for (const b of views.element().querySelectorAll("nav button")) expect((b as HTMLElement).getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     const history = document.querySelector('section[aria-label="History"]')!;
     expect(history.classList.contains("bf-panel")).toBe(true);
-    await expect.element(screen.getByRole("heading", { name: "HISTORY", exact: true })).toBeInTheDocument();
+    await expect.element(screen.getByRole("heading", { name: /^ON RECORD/ })).toBeInTheDocument();
   });
 
   for (const width of [320, 360, 412]) {

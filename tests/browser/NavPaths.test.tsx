@@ -102,7 +102,7 @@ describe("NAV-001 top tasks from TODAY", () => {
   it("back up: YOU → Settings → Back up my data exports a valid backup without changing records", async () => {
     await startDay(); const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
-    await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
+    await screen.getByRole("group", { name: "Quick links" }).getByRole("button", { name: "Settings", exact: true }).click();
     const backup = screen.getByRole("button", { name: "Back up my data", exact: true });
     await expect.element(backup).toBeVisible();
     expect(backup.element().closest("#command-settings-panel")?.querySelector("button")).toBe(backup.element());

@@ -1,0 +1,67 @@
+/* YOU Layout A (Gavin, 2026-12-13, "option 1": trim the scroll). One page, each thing once, weight on top. Red only on
+   the Delta mark, the active tab and the one main action here, LOG WEIGH-IN; amber only for warnings. Tokens only. */
+.you-strip { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-family: var(--font-mono, monospace); font-size: 16px; letter-spacing: .04em; color: var(--bf-quiet); }
+.you-home .you-top-shortcuts { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.you-home .you-top-shortcuts button { padding-inline: 4px; }
+
+.you-health { display: grid; gap: 10px; }
+.you-label { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--font-mono, monospace); font-size: 14px; font-weight: 500; letter-spacing: .08em; color: var(--p-t1, #f2f2f2); }
+.you-label span { color: var(--bf-quiet); letter-spacing: .02em; }
+.you-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--p-t1, #f2f2f2); font: inherit; font-size: 16px; cursor: pointer; }
+.you-link:disabled { color: var(--text-3); }
+
+.you-weight { display: grid; gap: 6px; padding: 10px 12px 12px; background: var(--bf-s1); border: 1px solid var(--bf-line); }
+.you-weight__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.you-weight__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.you-weight .bf-meta b { color: var(--p-t1, #f2f2f2); font-weight: 500; }
+.you-weigh-in { width: 100%; min-height: 52px; margin-top: 4px; background: var(--p-red, #D0141B); color: #fff; border: 0; font-family: var(--font-mono, monospace);
+  font-size: 16px; font-weight: 700; letter-spacing: .06em; cursor: pointer; }
+.you-weigh-in:disabled { background: var(--surface-2); color: var(--text-3); }
+
+.you-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.you-tile { position: relative; display: grid; align-content: start; gap: 4px; min-width: 0; min-height: 104px; padding: 8px; text-align: left;
+  background: var(--bf-s1); border: 1px solid var(--bf-line); color: inherit; font: inherit; }
+button.you-tile { cursor: pointer; }
+.you-tile__head { display: flex; align-items: center; gap: 4px; min-width: 0; padding-right: 16px; }
+.you-tile__icon { display: inline-flex; color: var(--bf-quiet); flex: none; }
+.you-tile__label { font-family: var(--font-mono, monospace); font-size: 12px; letter-spacing: .04em; color: var(--bf-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.you-tile__open { position: absolute; top: 8px; right: 6px; color: var(--p-t1, #f2f2f2); }
+.you-tile__value { font-family: var(--font-display, sans-serif); font-weight: 700; font-size: 24px; line-height: 1.05; overflow-wrap: anywhere; }
+.you-tile__value small { font-family: var(--font-body, sans-serif); font-weight: 400; font-size: 16px; color: var(--bf-quiet); }
+.you-tile__value .bf-none { font-family: var(--font-body, sans-serif); font-weight: 400; font-size: 16px; line-height: 1.25; }
+.you-tile__meta { font-size: 16px; line-height: 1.3; color: var(--bf-quiet); }
+.you-tile__src .bf-src { font-size: 11px; }
+
+.you-life { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 0; border-top: 1px solid var(--bf-line); border-bottom: 1px solid var(--bf-line); }
+.you-life .bd-chips { flex: 1 1 100%; }
+
+/* Spec item 7: three headings over the same rows. */
+.data-home__groups { display: grid; gap: 6px; }
+.data-home__heading { margin: 8px 0 0 10px; font-family: var(--font-mono, monospace); font-size: 13px; font-weight: 500; letter-spacing: .1em; color: var(--bf-quiet); }
+.sys-home .data-home__views .data-home__groups .sys-area-nav { border-bottom: 0; column-gap: 12px; }
+.sys-home .data-home__views .data-home__groups .sys-area-nav button { gap: 4px; border-bottom: 1px solid var(--bf-line); }
+
+.data-history__night { color: var(--bf-quiet); letter-spacing: .04em; }
+
+/* On YOU the frames are quiet: no red brackets or red cave rules; red stays on LOG WEIGH-IN. */
+.you-home .bf-panel::before, .you-home .data-home__views::before { border-color: var(--bf-line); }
+.you-home .cave .cave__head { border-left-color: var(--bf-line, #292929); }
+.you-home .cave .cave__tab[aria-pressed="true"] { border-bottom-color: var(--p-t1, #f2f2f2); }
+
+/* Spec item 8: the cave as one row of views that scrolls sideways on a narrow phone. */
+.cave--chips .cave__tabs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; border-bottom: 0; scrollbar-width: none; }
+.cave--chips .cave__tabs::-webkit-scrollbar { display: none; }
+.cave--chips .cave__tab { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--bf-line, #292929); }
+.cave--chips .cave__tab[aria-pressed="true"] { border-color: var(--p-t1, #f2f2f2); }
+
+/* FP-W1..W4: the weigh-in sheet. */
+.weigh-in { display: grid; gap: 10px; }
+.weigh-in__when { margin: 0; font-family: var(--font-mono, monospace); }
+.weigh-in__field { margin: 0; }
+.weigh-in__value { font-size: 28px; font-family: var(--font-mono, monospace); }
+.weigh-in__steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.weigh-in__steps button { width: 100%; min-height: 48px; padding: 0; font-family: var(--font-mono, monospace); font-size: 18px; }
+.body-log-sheet .weigh-in__log { background: var(--text-1); color: var(--bg); }
+.body-log-sheet .weigh-in__log:disabled { background: var(--surface-2); color: var(--text-3); }
+.sleep-sheet__log { margin-bottom: 12px; }
+/* The repo's text rule: sentences are 16 px or larger; only short capital labels may be smaller. */

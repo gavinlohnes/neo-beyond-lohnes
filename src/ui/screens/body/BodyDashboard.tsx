@@ -1,18 +1,20 @@
 import { HABIT_ANSWER_LABEL } from "../../../domain/habits";
-import { useEffect, useState } from "react";
-import { ChevronRight, Droplet, Footprints, HeartPulse, ListChecks, Moon, Scale, Utensils } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ChevronRight, Droplet, Footprints, HeartPulse, Moon, Scale, Utensils } from "lucide-react";
 import type { BeyondDay, HydrationEntry } from "../../../domain/common/types";
 import type { WeighIn } from "../../../application/bodyTrendQueries";
 import { clockOf, garminFreshness, stepsSoFar, waterByHour, weightChange } from "../../../application/bodyDashboard";
 import { mostRecentBoundaryAtOrBefore } from "../../../engine/dayRollover";
 import { getBodyDashboardExtras, type BodyDashboardExtras } from "../../../application/bodyDashboardQueries";
 import { minuteOfDay, paceReading } from "../../../application/pace";
-import { hypnogram, sleepMinutes, stageMinutes, STAGE_ORDER, type StageName } from "../../../domain/health/measuredSeries";
+import { sleepMinutes } from "../../../domain/health/measuredSeries";
 import { describeDayContext } from "../../../application/dayContext";
-import { STAGE_COLORS } from "../today/MeasuredSheet";
+import { formatShortDate, projectGoalDate } from "../../../application/bodyTrendQueries";
+import { describeNightStrip } from "./youCopy";
 import { WATER_QUICK_ADD_OZ } from "./bodyScreenCopy";
-import { CommandBar, Meter, Panel, SourceTag as Source, Sparkline as Spark, SPARK_H, SPARK_W } from "../../foundation/primitives";
+import { Meter, Panel, SourceTag as Source, Sparkline as Spark, SPARK_H, SPARK_W } from "../../foundation/primitives";
 import "./bodyDashboard.css";
+import "./youHome.css";
 import { MetricDetailSheet } from "../../metrics/MetricDetailSheet";
 import type { DetailMetric } from "../../../application/metricDetail";
 
@@ -46,6 +48,10 @@ export interface BodyDashboardProps {
   onLog?: ((target: DashLog) => void) | undefined;
   /** Lifestyle opens the existing habits page (YOUR LIFE); the quit tracker opens through LOG ("urge"). */
   onOpenHabits?: (() => void) | undefined;
+  /** YOU Layout A: the last weigh-in named by its night, with its clock time ("Day off Sat, Dec 12 · 16:05"). */
+  lastWeighInLabel?: string | undefined;
+  /** YOU Layout A, spec item 2: the Settings · Backup · Daily checks row sits right under the night strip. */
+  topRow?: ReactNode;
 }
 
 const W = SPARK_W, H = SPARK_H;
@@ -67,15 +73,6 @@ function WaterBars({ slots, nowSlot }: { slots: readonly number[]; nowSlot: numb
       {slots.map((oz, i) => oz > 0 && <rect key={i} className="bd-bars__bar" x={i * bw + 1} width={bw - 2} y={H - (oz / max) * (H - 6)} height={(oz / max) * (H - 6)} />)}
       {nowSlot >= 0 && nowSlot < 24 && <line className="bd-bars__now" x1={(nowSlot + 0.5) * bw} x2={(nowSlot + 0.5) * bw} y1={0} y2={H} />}
     </svg>
-  );
-}
-
-function StageBar({ intervals, from, to }: { intervals: readonly { from: number; to: number; stage: StageName }[]; from: number; to: number }) {
-  const span = to - from || 1;
-  return (
-    <div className="bd-stages" aria-hidden="true">
-      {intervals.map((s) => <i key={`${s.from}-${s.stage}`} style={{ left: `${((s.from - from) / span) * 100}%`, width: `${Math.max(0.6, ((s.to - s.from) / span) * 100)}%`, background: STAGE_COLORS[s.stage] }} />)}
-    </div>
   );
 }
 
@@ -107,25 +104,22 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const pace = p.day && extras?.pace ? paceReading("water", p.water.totalOz, extras.pace.water, minuteOfDay(p.day.startedAt, now)) : null;
   const lastWater = [...p.water.entries].filter((e) => e.effectiveAmountOz > 0).sort((a, b) => b.at.localeCompare(a.at))[0];
 
-  // Sleep: Garmin's night (with stages) when it is the main sleep; otherwise your logged main sleep.
+  // Sleep: Garmin's night when it is the main sleep; otherwise your logged main sleep.
   const night = m?.lastNight ?? null;
   const sleepFromGarmin = !!night && (p.sleep?.fromGarmin ?? !p.sleep);
-  const stages = night && sleepFromGarmin ? hypnogram(night) : [];
 
-  // Weight, nutrition, steps, resting HR.
-  const latestWeight = [...p.weight.history].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt)).at(-1) ?? null;
-  const change = weightChange(p.weight.history);
-  const weightSeries = [...p.weight.history].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt)).filter((w) => Date.parse(w.recordedAt) > nowMs - 30 * 86_400_000).map((w) => w.weightLbs);
+  // Weight: last weigh-in, its change over two weeks, the last 30 days as a line, the goal and when the trend reaches it.
+  const sortedWeights = [...p.weight.history].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+  const latestWeight = sortedWeights.at(-1) ?? null;
+  const change = weightChange(p.weight.history, 14);
+  const weightSeries = sortedWeights.filter((w) => Date.parse(w.recordedAt) > nowMs - 30 * 86_400_000).map((w) => w.weightLbs);
+  const goal = p.weight.goalLbs ? projectGoalDate(p.weight.history, p.weight.goalLbs) : null;
   const burned = m?.anyCalories ? m.burnedToday.at(-1)?.total ?? null : null;
   // Only real watch data, read as TODAY reads it (review of #512).
   const steps = stepsSoFar(m);
   const restingLatest = m?.any ? [...m.resting].reverse().find((r) => r.value !== null) ?? null : null;
-  const restingSeries = m ? m.resting.slice(-14).map((r) => r.value) : [];
   const usualSteps = m?.usual.steps.value ?? null, usualResting = m?.usual.resting.value ?? null;
-
-  const stageMins = night && sleepFromGarmin && stages.length ? stageMinutes(night) : null;
   const log = (target: DashLog, label: string) => (p.onLog ? { label, onClick: () => p.onLog!(target), disabled: p.busy } : undefined);
-  const dateLabel = now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase();
 
   const health = !p.section || p.section === "health";
   const water = !p.section || p.section === "water";
@@ -134,12 +128,60 @@ export function BodyDashboard(p: BodyDashboardProps) {
   return (
     <section className="bf bd" aria-labelledby={titleId}>
       <h2 id={titleId} className="visually-hidden">{health ? "Your numbers" : water ? "Water today" : "Nutrition today"}</h2>
-      {/* The app header already says DATA; this command bar carries what it doesn't: BODY, the lived day, LOG. */}
-      {health && <CommandBar eyebrow="YOU // HEALTH"
-        context={<p className="bf-bar__day" data-dash-day><span className="bf-bar__date">{dateLabel}</span><span className="bf-bar__ctx"><Moon size={14} aria-hidden="true" />{context}{contextBasis === "schedule" ? <em> · schedule</em> : null}</span></p>}
-        action={p.onLog ? { text: "LOG", label: "Log a record", disabled: p.busy, onClick: () => p.onLog!("log") } : undefined} />}
+      {/* YOU Layout A (Gavin, 2026-12-13, "option 1", spec item 1): one quiet strip names the night and its shift. The
+          header's own LOG and the +LOG tab already log anything, so YOU keeps one main action: LOG WEIGH-IN, below. */}
+      {health && <p className="you-strip" data-dash-day><Moon size={14} aria-hidden="true" />{describeNightStrip(p.day, { text: context, basis: contextBasis })}</p>}
+      {health && p.topRow}
+      {health && <div className="you-health">
+        {/* Spec item 3: weight first, open. The trend, goal and goal date stay; "Trend ›" opens the WEIGHT screen. */}
+        <article className="you-weight" aria-labelledby="bd-weight" data-dash="weight">
+          <header className="you-weight__head">
+            <h3 id="bd-weight" className="you-label"><Scale size={16} aria-hidden="true" />WEIGHT <span>· LAST 2 WEEKS</span></h3>
+            <button type="button" className="you-link" onClick={() => p.onOpen("weight")}>Trend<ChevronRight size={16} aria-hidden="true" /></button>
+          </header>
+          <div className="you-weight__row">
+            <p className="bf-value bf-value--xl">{latestWeight ? <>{latestWeight.weightLbs}<small> lb</small></> : <span className="bf-none">Not logged</span>}</p>
+            {change && <p className="bf-delta">{change.lbs > 0 ? "▲ +" : change.lbs < 0 ? "▼ " : ""}{change.lbs} lb · {change.days} days</p>}
+          </div>
+          {weightSeries.length > 1 && <Spark values={weightSeries} tone="own" />}
+          {p.weight.goalLbs ? <p className="bf-meta" data-you-goal>Goal {p.weight.goalLbs} lb{goal?.kind === "DATE" ? <> · on pace for <b>{formatShortDate(goal.date)}</b></> : ""}</p> : null}
+          <p className="bf-meta">{latestWeight ? <>Last weigh-in: {p.lastWeighInLabel ?? new Date(latestWeight.recordedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</> : "Weigh in to start a trend."}</p>
+          {p.onLog && <button type="button" className="you-weigh-in" disabled={p.busy} onClick={() => p.onLog!("weight")}>LOG WEIGH-IN</button>}
+        </article>
 
-      <div className={p.section === "nutrition" ? "bd-grid bd-grid--single" : "bd-grid"}>
+        {/* Spec item 5: sleep, steps and resting heart rate as one row of matching tiles, › in the same corner.
+            Logging sleep lives inside the sleep screen the tile opens. */}
+        <div className="you-tiles" role="group" aria-label="Sleep, steps and resting heart rate">
+          <Tile id="sleep" label="SLEEP" icon={<Moon size={16} />} openLabel="Open sleep" onOpen={() => p.onOpen("sleep")}
+            value={sleepFromGarmin && night ? hm(sleepMinutes(night)) : p.sleep ? hm(p.sleep.minutes) : null}
+            meta={sleepFromGarmin && night ? `${clockOf(night.startTime)}–${clockOf(night.endTime)}` : p.sleep ? "Logged" : "Not logged"}
+            source={sleepFromGarmin && night ? garminSource : null} />
+          <Tile id="steps" label="STEPS" icon={<Footprints size={16} />} openLabel="Open steps history" onOpen={m?.any ? () => setDetailOpen("steps") : undefined}
+            value={steps !== null ? fmt(steps) : null} empty="Not measured"
+            meta={usualSteps !== null ? `Usual ${fmt(usualSteps)}` : steps !== null ? "So far tonight" : "From your watch"}
+            source={steps !== null ? garminSource : null} />
+          <Tile id="resting" label="RESTING HR" icon={<HeartPulse size={16} />} openLabel="Open resting heart rate history" onOpen={m?.any ? () => setDetailOpen("resting") : undefined}
+            value={restingLatest ? `${Math.round(restingLatest.value!)}` : null} unit="bpm" empty="Not measured"
+            meta={usualResting !== null ? `Usual ${Math.round(usualResting)}` : restingLatest ? "Usual after 14 days" : "From your watch"}
+            source={restingLatest ? garminSource : null} />
+        </div>
+        {/* The watch's numbers say when they're old, as the sleep card did. */}
+        {fresh?.stale && <p className="bf-meta you-tiles__fresh" data-you-fresh>{fresh.label}</p>}
+
+        {/* Spec item 6: lifestyle on one line, the habits as pills, then the two ways in that already existed. */}
+        <section className="you-life" aria-labelledby="bd-lifestyle" data-dash="lifestyle">
+          <h3 id="bd-lifestyle" className="visually-hidden">LIFESTYLE</h3>
+          <ul className="bd-chips" aria-label="Today's habits and quit tracker">
+            {(extras?.habits ?? []).map((h) => <li key={h.name} className={h.done ? "bd-chip bd-chip--done" : "bd-chip"}>{h.name}{h.week ? ` · ${h.week.done} of ${h.week.target}` : ""}<span className="visually-hidden">{`${h.week ? " this week" : ""}, ${HABIT_ANSWER_LABEL[h.answer ?? (h.done ? "DONE" : "UNRECORDED")].toLowerCase()} today`}</span><span className="bd-chip__mark" aria-hidden="true">{h.done ? "✓" : h.answer === "NOT_DONE" ? "×" : "—"}</span></li>)}
+            {extras?.quit && <li className={extras.quit.cleanToday ? "bd-chip bd-chip--done" : "bd-chip"}>{extras.quit.habit.name} · {extras.quit.cleanThisMonth} clean this month{extras.quit.cleanToday ? " · today ✓" : ""}</li>}
+            {extras && !extras.habits?.length && !extras.quit && <li className="bd-chip bd-chip--empty">No habits or quit tracker set up</li>}
+          </ul>
+          {p.onOpenHabits && <button type="button" className="you-link" onClick={p.onOpenHabits}>Habits<ChevronRight size={16} aria-hidden="true" /></button>}
+          {p.onLog && <button type="button" className="you-link" disabled={p.busy} onClick={() => p.onLog!("urge")}>Quit tracker<ChevronRight size={16} aria-hidden="true" /></button>}
+        </section>
+      </div>}
+
+      {p.section !== "health" && <div className={p.section === "nutrition" ? "bd-grid bd-grid--single" : "bd-grid"}>
         {water && <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide source={<Source>LOGGED</Source>} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
           <div className="bd-split">
             <div className="bd-split__num">
@@ -155,34 +197,6 @@ export function BodyDashboard(p: BodyDashboardProps) {
             : lastWater && <p className="bf-meta">Last {clockOf(lastWater.at)} · +{fmt(lastWater.effectiveAmountOz)} oz</p>}
         </Card>}
 
-        {health && <><Card id="sleep" primary icon={<Moon size={18} />} label="SLEEP" wide source={sleepFromGarmin ? garminSource : p.sleep ? <Source>LOGGED</Source> : null}
-          action={log("sleep", "Log sleep")} onOpen={() => p.onOpen("sleep")} openLabel="Open sleep history">
-          {sleepFromGarmin && night ? <>
-            <div className="bd-split bd-split--sleep">
-              <p className="bf-value bf-value--xl">{hm(sleepMinutes(night))}</p>
-              <p className="bd-span"><span>{clockOf(night.startTime)}</span><span aria-hidden="true">→</span><span>{clockOf(night.endTime)}</span></p>
-            </div>
-            {stages.length > 0 ? <StageBar intervals={stages} from={Date.parse(night.startTime)} to={Date.parse(night.endTime)} /> : <p className="bf-meta">No stages in this record.</p>}
-            {stageMins && <ul className="bd-stage-key" aria-label="Sleep stages">{STAGE_ORDER.slice().reverse().map((st) => <li key={st}><i style={{ background: STAGE_COLORS[st] }} aria-hidden="true" />{st === "REM" ? "REM" : st[0] + st.slice(1).toLowerCase()} <b>{stageMins[st] === null ? "—" : hm(stageMins[st]!)}</b></li>)}</ul>}
-            <p className="bf-meta">{fresh ? fresh.label : "Garmin"}{usualSleep(m)}</p>
-          </> : p.sleep ? <>
-            <p className="bf-value bf-value--xl">{hm(p.sleep.minutes)}</p>
-            <div className="bd-stages bd-stages--own" aria-hidden="true"><i style={{ left: 0, width: "100%" }} /></div>
-            <p className="bf-meta">Main sleep, logged{p.sleep.occurredAt ? ` · ${new Date(p.sleep.occurredAt).toLocaleDateString("en-US", { weekday: "short" })} ${clockOf(p.sleep.occurredAt)}` : ""}</p>
-          </> : <>
-            <p className="bf-value"><span className="bf-none">Not logged</span></p>
-            <p className="bf-meta">No main sleep in the last 36 hours.</p>
-          </>}
-        </Card>
-
-        <Card id="weight" icon={<Scale size={18} />} label="WEIGHT" source={latestWeight ? <Source>LOGGED</Source> : null} action={log("weight", "Log weight")} onOpen={() => setDetailOpen("weight")} openLabel="Open weight">
-          <p className="bf-value">{latestWeight ? <>{latestWeight.weightLbs}<small> lb</small></> : <span className="bf-none">Not logged</span>}</p>
-          {change && <p className="bf-delta">{change.lbs > 0 ? "▲ +" : change.lbs < 0 ? "▼ " : ""}{change.lbs} lb · {change.days}d</p>}
-          <Spark values={weightSeries} tone="own" />
-          <p className="bf-meta">{latestWeight ? new Date(latestWeight.recordedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Weigh in to start a trend"}{p.weight.goalLbs ? ` · goal ${p.weight.goalLbs} lb` : ""}</p>
-        </Card>
-
-        </>}
         {nutrition && <Card id="nutrition" icon={<Utensils size={18} />} label="NUTRITION" source={p.nutrition.mealsLogged || p.nutrition.proteinG ? <Source>LOGGED</Source> : null} action={log("meal", "Log food")} onOpen={() => p.onOpen("nutrition")} openLabel="Open nutrition history">
           {/* Review of #512: no bare zero (DENSITY-001). Calories need a logged meal; protein needs a protein record. */}
           {p.nutrition.mealsLogged > 0 || p.nutrition.proteinG > 0 ? <>
@@ -193,31 +207,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
         </Card>
 
         }
-        {health && <><Card id="steps" icon={<Footprints size={18} />} label="STEPS" source={steps !== null ? garminSource : null} onOpen={m?.any ? () => setDetailOpen("steps") : undefined} openLabel="Open steps history">
-          <p className="bf-value">{steps !== null ? fmt(steps) : <span className="bf-none">Not measured</span>}</p>
-          {steps !== null && m!.stepsToday.length > 1 && <Spark values={m!.stepsToday.map((s) => s.total)} tone="garmin" area />}
-          <p className="bf-meta">{usualSteps !== null ? `Usual ${m!.usual.steps.dayKind === "WORK" ? "work day" : "day off"} ${fmt(usualSteps)}` : steps !== null ? "So far this lived day" : "From your watch, when synced"}</p>
-        </Card>
-
-        <Card id="resting" icon={<HeartPulse size={18} />} label="RESTING HR" source={restingLatest ? garminSource : null} onOpen={m?.any ? () => setDetailOpen("resting") : undefined} openLabel="Open resting heart rate history">
-          <p className="bf-value">{restingLatest ? <>{Math.round(restingLatest.value!)}<small> bpm</small></> : <span className="bf-none">Not measured</span>}</p>
-          {restingSeries.some((v) => v !== null) && <Spark values={restingSeries} tone="garmin" />}
-          <p className="bf-meta">{usualResting !== null ? `Usual ${Math.round(usualResting)} bpm` : restingLatest ? "Usual after 14 days" : "From your watch, when synced"}</p>
-        </Card>
-
-        <Card id="lifestyle" icon={<ListChecks size={18} />} label="LIFESTYLE" wide>
-          <ul className="bd-chips" aria-label="Today's habits and quit tracker">
-            {(extras?.habits ?? []).map((h) => <li key={h.name} className={h.done ? "bd-chip bd-chip--done" : "bd-chip"}>{h.name}{h.week ? ` · ${h.week.done} of ${h.week.target} this week` : ""}<span className="visually-hidden">{`, ${HABIT_ANSWER_LABEL[h.answer ?? (h.done ? "DONE" : "UNRECORDED")].toLowerCase()} today`}</span><span className="bd-chip__mark" aria-hidden="true">{h.done ? "✓" : h.answer === "NOT_DONE" ? "×" : "—"}</span></li>)}
-            {extras?.quit && <li className={extras.quit.cleanToday ? "bd-chip bd-chip--done" : "bd-chip"}>{extras.quit.habit.name} · {extras.quit.cleanThisMonth} clean this month{extras.quit.cleanToday ? " · today ✓" : ""}</li>}
-            {extras && !extras.habits?.length && !extras.quit && <li className="bd-chip bd-chip--empty">No habits or quit tracker set up</li>}
-          </ul>
-          {/* The existing tools, not an inline form: Habits live in YOUR LIFE, the quit tracker in LOG. */}
-          <div className="bd-links">
-            {p.onOpenHabits && <button type="button" className="bd-link" onClick={p.onOpenHabits}>HABITS <ChevronRight size={16} aria-hidden="true" /></button>}
-            {p.onLog && <button type="button" className="bd-link" disabled={p.busy} onClick={() => p.onLog!("urge")}>QUIT TRACKER <ChevronRight size={16} aria-hidden="true" /></button>}
-          </div>
-        </Card></>}
-      </div>
+      </div>}
       <MetricDetailSheet open={detailOpen !== null} metric={detailOpen ?? "water"} onClose={() => setDetailOpen(null)} refreshKey={p.refreshKey}
         onRecords={detailOpen === "water" || detailOpen === "weight" ? () => p.onOpen(detailOpen) : undefined}
         onLog={(detailOpen === "water" || detailOpen === "weight") && p.onLog ? () => p.onLog!(detailOpen) : undefined} />
@@ -225,7 +215,18 @@ export function BodyDashboard(p: BodyDashboardProps) {
   );
 }
 
-function usualSleep(m: BodyDashboardExtras["measured"]): string {
-  const v = m?.usual.sleep.value;
-  return v ? ` · usual ${hm(v)}` : "";
+/** YOU Layout A: one of three matching tiles. The whole tile opens its screen; › sits in the same corner on each. */
+function Tile({ id, label, icon, value, unit, empty = "Not logged", meta, source, onOpen, openLabel }: {
+  id: string; label: string; icon: ReactNode; value: string | null; unit?: string; empty?: string; meta: string; source: ReactNode;
+  onOpen?: (() => void) | undefined; openLabel: string;
+}) {
+  const body = <>
+    <span className="you-tile__head"><span className="you-tile__icon" aria-hidden="true">{icon}</span><span className="you-tile__label" id={`bd-${id}`}>{label}</span>{onOpen && <ChevronRight className="you-tile__open" size={16} aria-hidden="true" />}</span>
+    <span className="you-tile__value">{value !== null ? <>{value}{unit && <small> {unit}</small>}</> : <span className="bf-none">{empty}</span>}</span>
+    <span className="you-tile__meta">{meta}</span>
+    {source && <span className="you-tile__src">{source}</span>}
+  </>;
+  return onOpen
+    ? <button type="button" className="you-tile" data-dash={id} aria-label={`${openLabel}: ${value !== null ? `${value}${unit ? ` ${unit}` : ""}` : empty}`} onClick={onOpen}>{body}</button>
+    : <div className="you-tile" data-dash={id}>{body}</div>;
 }
