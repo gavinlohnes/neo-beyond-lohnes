@@ -15,7 +15,7 @@ builder to read first.
 | 5 | The main chat sends the standing line to Claude Code's "Project GRAYSON TRAIN builder" chat when he says "go" | Gavin's main chat |
 | 6 | Docs PRs that only record his picks merge themselves after green CI | [DEV-FLOW-002](../agent/DEV-FLOW-002.md), "Pick-record PRs" amendment |
 | 7 | Trim the checkpoint to one page and archive the history; the build order keeps Next up and open rows, done rows archived | [CURRENT_CHECKPOINT](../agent/CURRENT_CHECKPOINT.md); [checkpoint history](../agent/archive/CHECKPOINT-HISTORY-to-2026-12-13.md); [done rows](../agent/archive/GRAYSON-BUILD-ORDER-DONE.md) |
-| 8 | Polish block Dec 14 to Jan 1: L18, then one polish PR each for FUEL, YOU, TODAY, TRAIN and +LOG; no new feature rows until Jan 3 unless the Jan 2 review needs them | Build order, Polish block; [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md) |
+| 8 | Polish block Dec 14 to Jan 1: L18, then one polish PR each for FUEL, YOU, TODAY, TRAIN and +LOG; no new feature rows until Jan 3 unless the Jan 2 review needs them (amended 2026-12-13: feature lanes start now, below) | Build order, Polish block; [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md) |
 | 9 | From Jan 3, one fix for every two features, counted in the build order; three friction notes on a tab move its polish row onto Next up | Build order, Polish block |
 | 10 | A weekly friction night and "Friction:" notes in the main chat, filed by tab | Build order, Friction list |
 | 11 | Clear phone checks on Mon Dec 14: keep 5, retire the rest | Build order, Phone checks |
@@ -68,3 +68,15 @@ screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
 - Gavin, in his main chat, shown three +LOG layouts: **"+LOG layout B"**, the grid of tiles, Just logged and the hold
   row. It is P-LOG in [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md). Its URGE to Craving is his 2026-12-08 pick,
   shipped early only if he says so; Weigh-in and Daily checks wait on his call.
+
+## Feature work starts now (owner pick, 2026-12-13)
+
+- Gavin, in his main chat, after the feature order for Jan 3 was posted: **"We can actually start feature
+  implementation now. I want to use this time wisely"**. Then, on the plan of two Claude Duet feature lanes (F1 on
+  TRAIN features, F2 on the stall check and the Garmin rows) beside Claude Code's FUEL rows and the two polish lanes,
+  with every PR reviewed, screenshotted and phone-checked before it reaches him, merges in two sittings on his work
+  nights and PRs only opened on his nights off: **"Yes, set it up"**.
+- This amends pick 8: feature rows no longer wait for Jan 3. The order is L2, L6b, a wrong Garmin night, supersets,
+  brisk minutes, L13, L14; lanes, files and the work-night rhythm are in
+  [the build order](../agent/GRAYSON-BUILD-ORDER.md) (Feature lanes; How builders work). P-TRAIN-2 moves to F1 so
+  all of TRAIN has one builder. Pick 9's one fix after every two features still counts from Jan 3.

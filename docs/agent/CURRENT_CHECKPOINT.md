@@ -4,13 +4,13 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 2026-12-13 is in [the checkpoint history](archive/CHECKPOINT-HISTORY-to-2026-12-13.md); built rows are in
 [the build order's done archive](archive/GRAYSON-BUILD-ORDER-DONE.md). Replace lines here; don't add a log.
 
-- **Updated:** 2026-12-13, from master `ed19898` (#855 and #856 merged; three builders at once).
+- **Updated:** 2026-12-13, from master `ed19898` (#855 and #856 merged; five lanes at once, feature work started).
 - **Objective:** the polish block, Dec 14 to Jan 1 (L18, then one polish pass per tab), toward "One night in BEYOND" on
   his Wed Dec 30 work night (dry run Dec 28) and the block 1 review on Jan 3. The work order is **Next up** at the top of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md).
-- **Builders (three lanes, from 2026-12-13):** Claude Code ("Project GRAYSON TRAIN builder") has FUEL, then the rest of
-  TRAIN, P-TIME and P-LOG-2. The Duet lane (a Claude Duet thread) has TODAY; its TRAIN PRs all merged. The YOU Duet
-  lane (a second Claude Duet thread) has YOU. The file rule is in the build order's How builders work. Codex is
-  backup only.
+- **Builders (five lanes, from 2026-12-13):** Claude Code ("Project GRAYSON TRAIN builder") has FUEL, then P-TIME and
+  P-LOG-2. The Duet lane has TODAY; the YOU Duet lane has YOU. Two feature lanes started on Gavin's "Yes, set it up":
+  F1 (TRAIN features: L2, P-TRAIN-2, supersets, L13, L14) and F2 (L6b, a wrong Garmin night, brisk minutes). The file
+  rule and the work-night rhythm are in the build order's How builders work. Codex is backup only.
 - **Merging:** non-Protected PRs merge under DEV-FLOW-002's delegation (independent exact-head PASS, green CI); Gavin,
   2026-12-12: "You may merge everything you can from now on." Docs PRs that only record his pick merge after green CI.
   Protected work waits for his merge.
@@ -23,7 +23,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 - **P-TODAY** (the Duet lane, being built; PROTECTED, Gavin merges): TODAY in his Layout A with QUICK LOG's "log it
   again?".
 - **Lanes and picks** (branch `claude/project-thread-4w34si`, docs; Gavin merges): the three lanes and their file
-  rule, his yes to servings, 24-hour times and one day label, the TRAIN leftovers row, and +LOG in his Layout B.
+  rule, his yes to servings, 24-hour times and one day label, the TRAIN leftovers row, +LOG in his Layout B, and the
+  feature lanes F1 and F2.
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
   merge. Not on Next up.
 
@@ -39,11 +40,14 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 ## Next action
 
 1. Claude Code: L18c ([#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857)) for Gavin's merge, then L18d, then Forms fixes, then P-FUEL with his one-tap
-   servings, then P-TRAIN-2 (the rest of TRAIN), then P-TIME (24-hour times, a typed time box, one day label), then
-   P-LOG-2 (+LOG's MEAL sheet and Delta's sheet).
+   servings, then P-TIME (24-hour times, a typed time box, one day label), then P-LOG-2 (+LOG's MEAL sheet and Delta's
+   sheet).
 2. The Duet lane: P-TODAY in his Layout A, PROTECTED.
 3. The YOU Duet lane: P-YOU in his Layout A with the weigh-in UNDO ([#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858)).
-4. P-LOG, +LOG in his Layout B: the first Duet lane to finish its tab, once L18d merges.
+4. P-LOG, +LOG in his Layout B: the first polish Duet lane to finish its tab, once L18d merges.
+5. F1: L2 (rest alert with the phone locked, a new Health Bridge build), then P-TRAIN-2 while L2 waits on his phone
+   check, then the supersets brief.
+6. F2: L6b (the real stall check), aiming to merge before block 2 starts Mon Jan 4.
 
 ## Phone checks waiting (Mon Dec 14)
 

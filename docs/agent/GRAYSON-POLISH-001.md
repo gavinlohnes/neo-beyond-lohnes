@@ -13,8 +13,8 @@
   (G1 to G3; G3 is settled). Checked against master `f075767` on 2026-12-13.
 - **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TODAY, P-LOG, P-TRAIN-2, P-TIME and P-LOG-2 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
   each. **Builder:** P-TRAIN (done) and P-TODAY are the Duet lane's (Gavin, 2026-12-13: "Start TODAY build"); P-YOU
-  is the YOU Duet lane's (Gavin, 2026-12-13: "852 is merged. Start the YOU builder now."); P-LOG goes to the first free Duet lane; P-FUEL, P-TRAIN-2,
-  P-TIME and P-LOG-2 are Claude Code's ("Project GRAYSON TRAIN builder").
+  is the YOU Duet lane's (Gavin, 2026-12-13: "852 is merged. Start the YOU builder now."); P-LOG goes to the first free Duet lane; P-TRAIN-2 is F1's, the TRAIN feature
+  lane (Gavin, 2026-12-13: "Yes, set it up"); P-FUEL, P-TIME and P-LOG-2 are Claude Code's ("Project GRAYSON TRAIN builder").
 - **Starting commit:** `cd2616f` (master, 2026-12-13). Each pass starts from fresh master.
 - **Layout (YOU):** Gavin, 2026-12-13, in his main chat, shown the mockup page "BEYOND YOU mockups" (three layouts,
   sample numbers): **"We will go with option 1. For YOU"**, Layout A, trim the scroll. The P-YOU section gives it.
@@ -109,9 +109,12 @@ R9 and R10 came from phone-check prep on 2026-12-12 and merged as [#851](https:/
 and [#854](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/854). The first P-TRAIN PR is
 [#856](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/856) (A2's Fix label on past sets, R5's PARTIAL line and
 one lock-screen switch, R8's "Total lifted" wording), merged 2026-12-13. The Duet lane then moved to TODAY, so every
-TRAIN row not yet built is Claude Code's, in the TRAIN leftovers section below.
+TRAIN row not yet built is in the TRAIN leftovers section below, now F1's.
 
-## TRAIN leftovers (P-TRAIN-2, Claude Code, after P-FUEL)
+## TRAIN leftovers (P-TRAIN-2, F1, the TRAIN feature lane, after L2's PR opens)
+
+Moved from Claude Code to F1 on 2026-12-13 (Gavin: "Yes, set it up"), so all of TRAIN has one builder. The column
+below says why each row left the first Duet pass.
 
 The Duet lane left the first five from #856 because they change shared components, app-wide tests or code outside
 `src/ui/screens/train/**`. It then moved to TODAY, so R7, FP-T2 to FP-T5 and FP-T7 from the TRAIN list above come here
@@ -135,8 +138,8 @@ it needs his OK and his merge. A fix that leaves the rule alone and skips the ch
 timed (in `src/application/**`) is FEATURE. The PR says which.
 
 **Waiting on his call: R6, EXIT says HIDE.** It's a rename, and [GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md)
-holds renames to his picks; none of his picks names EXIT. About 20 test files press EXIT by name, so it's Claude
-Code's if he says yes.
+holds renames to his picks; none of his picks names EXIT. About 20 test files press EXIT by name, so it's F1's
+if he says yes.
 
 ## YOU (P-YOU, the YOU Duet lane, in progress)
 
@@ -333,7 +336,7 @@ a path the app already has. FP-W1 (UNDO on a weigh-in) moved to P-YOU on 2026-12
 
 They wait for L18d because L18c also changes `RecordSheets.tsx` and L18d changes FUEL's part of `BodyScreen.tsx`.
 
-## Times and days (P-TIME, Claude Code, after P-TRAIN-2)
+## Times and days (P-TIME, Claude Code, after P-FUEL)
 
 His pick of 2026-12-13 ("Yes to all 3 of those things"). Two PRs, one tool each, so every tab shows one clock and one
 day:
@@ -342,12 +345,13 @@ day:
 |---|---|---|
 | A5 | 24-hour times everywhere (18:00, not 6:00 PM): one shared formatter beside `src/ui/formatDate.ts`, then every 12-hour string outside TRAIN switches to it (FUEL's meal rows included) | M |
 | FP-T1 | One shared 24-hour time box in `src/ui/components/` where he types four digits (0130), in place of the phone's AM/PM wheel, used by every time field outside TRAIN | M |
-| A3 | One day label everywhere on night shift (TODAY says Sun 13, FUEL says Sat 12 today): a shared lived-day label, lifted from TRAIN's `describeLivedDay` in `trainCopy.ts` into a shared file (TRAIN's copy stays until the Duet lane switches), used on TODAY, FUEL, +LOG and YOU | M |
+| A3 | One day label everywhere on night shift (TODAY says Sun 13, FUEL says Sat 12 today): a shared lived-day label, lifted from TRAIN's `describeLivedDay` in `trainCopy.ts` into a shared file (TRAIN's copy stays until F1 switches), used on TODAY, FUEL, +LOG and YOU | M |
 | FP-M6 | The TODAY and YESTERDAY chips in the log sheets show the date under the word, with A3's label | S |
 
 A3 changes only which label a day shows. If a record would have to move to another day to match, that's the lived-day
 model itself (PROTECTED): stop and ask him. P-TIME edits shared components and other tabs' text, so it opens after
-P-TRAIN-2 and while no P-YOU or P-TODAY PR is open, and also switches TRAIN's text to the new helpers.
+P-FUEL and while no P-YOU or P-TODAY PR is open. It changes no TRAIN file: F1 switches TRAIN's text to the new helpers
+in its next PR after P-TIME merges.
 
 ## Not in any pass
 
