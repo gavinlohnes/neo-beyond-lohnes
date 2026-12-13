@@ -26,7 +26,7 @@ Dexie version, no Engine change.** Anything bigger goes back to beyond-research 
 - **Names need his pick.** A fix that renames a screen, view or feature needs Gavin's pick first ("No rename ships
   without his pick", [GRAYSON-DESIGN-002](GRAYSON-DESIGN-002.md)). The renames he already picked in
   [GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md), and Alfred becoming Delta, ship with Design 1 slice E,
-  not here. Rewording a sentence or a button's verb is fine. The app header keeps BEYOND (his call, 2026-12-12).
+  not here. Rewording a sentence or a button's verb is fine. BEYOND stays the app's name everywhere (his call, 2026-12-12, [GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md)), so no fix renames it.
 - **Reuse:** the existing foundation components and the black outline secondary button; one red per screen
   (Design 1 rule 1). No new component library.
 
@@ -147,8 +147,7 @@ one would treat a prediction as fact.
   - **One-tap fixes in a meal's Fix sheet:** Ate half, 1½ servings, Double, above the servings stepper.
   - **A5, 24-hour times everywhere** (the mockup shows 18:00, not 6:00 PM). Until he picks, each pass keeps the app's
     current time format.
-- **A1 and A4, the app's name and one header pattern.** The header keeps BEYOND (his call, 2026-12-12); the rest of
-  Design 1's 20b pick is his to revisit.
+- **A4, one header pattern.** Design 1. (A1, the app's name, is decided: BEYOND stays, his call of 2026-12-12.)
 - **A9, the Delta mark on the ask button.** Design 1 slice B.
 
 ## Acceptance

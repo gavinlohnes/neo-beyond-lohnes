@@ -15,7 +15,9 @@ import { db } from "../../src/persistence/db";
 import { PRIVACY_LINE, RETRY_LINE } from "../../src/ui/speech/TalkButton";
 
 /** GRAYSON-DICTATE-001 (C7.1): TALK in quick capture, the meal log and the check-in. Invented data; fake voice. */
-const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
+/** Its screenshots belong in their own folder, so a shots run aimed at another brief's folder doesn't add them there. */
+const SHOTS = (import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined)?.replace(/\/+$/, "").endsWith("GRAYSON-DICTATE-001")
+  ? import.meta.env.VITE_WALKTHROUGH_SHOTS as string : undefined;
 let script: string[] = [];
 class FakeRecognition {
   lang = ""; interimResults = false;

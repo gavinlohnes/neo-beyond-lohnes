@@ -4,7 +4,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 2026-12-13 is in [the checkpoint history](archive/CHECKPOINT-HISTORY-to-2026-12-13.md); built rows are in
 [the build order's done archive](archive/GRAYSON-BUILD-ORDER-DONE.md). Replace lines here; don't add a log.
 
-- **Updated:** 2026-12-13, from master `90fb2f2` (#847 and #849 merged).
+- **Updated:** 2026-12-13, from master `374733f` (#847, #849 and #850 merged).
 - **Objective:** the polish block, Dec 14 to Jan 1 (L18, then one polish pass per tab), toward the Jan 2 to 3 milestone
   "One night in GRAYSON". The work order is **Next up** at the top of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md).
 - **Builders:** Claude Code ("Project GRAYSON TRAIN builder") is the standing builder, on FUEL. The Duet lane (a
@@ -29,14 +29,15 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   L18d, the L18 follow-up and P-FUEL (F10).
 - **TRAIN end card**, [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849), 2026-12-13, merged by
   Gavin: a routine's first workout no longer says "Same as last time"; "Next up: Workout B".
+- **Nine leftover review notes**, [#850](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/850), 2026-12-13, by
+  the Builder: six from L17e (#845), three from C2.6 (#842). Notes in GRAYSON-BODY-DATA-001 and
+  GRAYSON-WORK-BOUNDARY-001.
 
 ## Next action
 
 1. The Duet lane: the TRAIN fixes PR (R9, R10) for Gavin's merge, then the rest of P-TRAIN.
-2. Claude Code: one small PR for the nine leftover review notes (six from L17e #845, three from C2.6 #842: clear a
-   stale "On shift" note when a later check finds him off shift; tests for a day started before 16:30 and for that
-   stale note; drop four Dictate001 screenshots in `screenshots/work-boundary-001/`; the L17e notes are on #845), plus #847's note that saved-row order can lag behind an edit.
-3. Then L18b, L18c, L18d in order (PROTECTED, each waits for Gavin's merge), then P-FUEL.
+2. Claude Code: L18b, L18c, L18d in order (PROTECTED, each waits for Gavin's merge; L18b also takes #847's note that
+   saved-row order can lag behind an edit), then P-FUEL.
 
 ## Phone checks waiting (Mon Dec 14)
 

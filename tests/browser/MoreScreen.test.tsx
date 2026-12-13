@@ -14,7 +14,9 @@ import { archiveMission, createMission, createObligation } from "../../src/appli
 import { captureItem, startDay, updateSchedulePattern } from "../../src/application/commands";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
-const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
+/** Its screenshots belong in their own folder, so a shots run aimed at another brief's folder doesn't add them there. */
+const SHOTS = (import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined)?.replace(/\/+$/, "").endsWith("grayson-day-targets-001")
+  ? import.meta.env.VITE_WALKTHROUGH_SHOTS as string : undefined;
 
 /**
  * BEYOND FIELD ALPHA Phase 4 — first real-browser acceptance layer for

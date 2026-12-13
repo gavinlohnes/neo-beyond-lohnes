@@ -42,5 +42,6 @@ screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
   stays PROTECTED (Gavin merges).
 - **Not picked by this answer, waiting on his call:** one-tap fixes in a meal's Fix sheet (Ate half, 1½ servings,
   Double) and 24-hour times everywhere. Both show on the mockup page.
-- **Header:** "Keep BEYOND" (22:29 CT, [GRAYSON-PLAIN-WORDS](GRAYSON-PLAIN-WORDS.md)) covers the header only; the rest of
-  the naming question is still open with him.
+- **The app's name:** BEYOND stays, everywhere. "Keep BEYOND" (22:29 CT, for the header), then at 23:05 CT "I think
+  I'd like to keep "BEYOND" as the name. Update what you need." It replaces the Dec 8 pick "GRAYSON, everywhere";
+  recorded in [GRAYSON-PLAIN-WORDS](GRAYSON-PLAIN-WORDS.md). Project and file names (GRAYSON-*) are unchanged.

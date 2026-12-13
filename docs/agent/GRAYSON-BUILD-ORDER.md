@@ -21,10 +21,10 @@ refills it as rows merge, so it never runs dry.
 | # | Row | Builder | Waits on | Lane |
 |---|---|---|---|---|
 | 1 | **TRAIN fixes**: History dates a night-shift workout by its work night, not its start's calendar day; a bodyweight exercise added to a past workout saves without a typed weight ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN, R9 and R10), one PR | The Duet lane: a Claude Duet thread from Gavin's main chat (building now) | Gavin's merge | as its PR says; Gavin merges |
-| 2 | **L18 follow-up**: the nine leftover review notes, six from L17e (#845) and three from C2.6 (#842), plus the #847 review's note that saved-row order can lag behind an edit, in one small PR | Claude Code ("Project GRAYSON TRAIN builder") | nothing (#847 merged 2026-12-13) | as each note's row |
-| 3 | **L18b, L18c, L18d**, one PR each, in order ([GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md)) | Claude Code ("Project GRAYSON TRAIN builder") | the follow-up merged; each waits for Gavin's merge | PROTECTED |
-| 4 | **P-TRAIN**, the rest of the TRAIN polish pass ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN list; R3's first-workout line is in, #849) | The Duet lane | row 1 merged | FEATURE |
-| 5 | **P-FUEL**, the FUEL polish pass ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL list) | Claude Code ("Project GRAYSON TRAIN builder") | L18d merged | FEATURE |
+| 2 | **L18b, L18c, L18d**, one PR each, in order ([GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md)). L18b also takes the #847 review's note that saved-row order can lag behind an edit | Claude Code ("Project GRAYSON TRAIN builder") | nothing for L18b (the nine-note follow-up merged as [#850](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/850)); each waits for Gavin's merge | PROTECTED |
+| 3 | **P-TRAIN**, the rest of the TRAIN polish pass ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN list; R3's first-workout line is in, #849) | The Duet lane | row 1 merged | FEATURE |
+| 4 | **P-FUEL**, the FUEL polish pass ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL list) | Claude Code ("Project GRAYSON TRAIN builder") | L18d merged | FEATURE |
+| 5 | **P-YOU**, the YOU polish pass ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU list) | Claude Code ("Project GRAYSON TRAIN builder") | P-FUEL merged | FEATURE |
 
 ## Standing builder line
 

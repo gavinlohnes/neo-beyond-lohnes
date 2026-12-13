@@ -1,5 +1,5 @@
 import type { WeighIn } from "./bodyTrendQueries";
-import { smoothWeights } from "./weightTrend";
+import { calendarDaysBetween as daysBetween, localDate, smoothWeights } from "./weightTrend";
 
 /**
  * GRAYSON-BODY-DATA-001 L17e (Gavin, 2026-12-09, "All five"): readings from his own tape and his height, entered once in
@@ -17,7 +17,6 @@ export const LEAN_MIN_TAPE_DAYS = 3;
 export const LEAN_MIN_SPAN_DAYS = 14;
 /** A tape day borrows the trend weight from that day or up to a week before it, never after. */
 export const LEAN_TREND_LOOKBACK_DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface TapeEntry { site: string; inches: number; measuredOn: string }
 export interface TapeDay { date: string; waistIn: number; neckIn: number }
@@ -25,23 +24,12 @@ export interface RatioPoint { date: string; ratio: number }
 export interface LeanPoint { date: string; bodyFatPercent: number; leanLbs: number }
 export type LeanMassLine =
   | { status: "NO_HEIGHT" }
-  | { status: "WAITING"; tapeDays: number }
+  | { status: "WAITING"; tapeDays: number; spanDays: number }
   | { status: "NO_TREND" }
   | { status: "READY"; points: LeanPoint[]; latest: LeanPoint };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const round1 = (n: number) => Math.round(n * 10) / 10;
-
-function daysBetween(a: string, b: string): number {
-  const [ay, am, ad] = a.split("-").map(Number) as [number, number, number];
-  const [by, bm, bd] = b.split("-").map(Number) as [number, number, number];
-  return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / DAY_MS);
-}
-
-function localDate(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 const usableHeight = (height: number | undefined): height is number => height !== undefined && Number.isFinite(height) && height > 0;
 
@@ -93,7 +81,8 @@ export function leanMassLine(history: readonly WeighIn[], entries: readonly Tape
     .map((day) => ({ date: day.date, percent: navyBodyFatPercent(day.waistIn, day.neckIn, heightIn) }))
     .filter((day): day is { date: string; percent: number } => day.percent !== null);
   if (estimates.length < LEAN_MIN_TAPE_DAYS || daysBetween(estimates[0]!.date, estimates.at(-1)!.date) < LEAN_MIN_SPAN_DAYS) {
-    return { status: "WAITING", tapeDays: estimates.length };
+    const spanDays = estimates.length ? daysBetween(estimates[0]!.date, estimates.at(-1)!.date) : 0;
+    return { status: "WAITING", tapeDays: estimates.length, spanDays };
   }
   const trend = smoothWeights(history, { alpha }).map((p) => ({ date: localDate(p.recordedAt), lbs: p.trendLbs }));
   let smoothed = estimates[0]!.percent;
@@ -113,6 +102,13 @@ export const LEAN_WAITING = `Lean-mass line shows after ${LEAN_MIN_TAPE_DAYS} wa
 export const LEAN_NO_HEIGHT = "Add your height in YOU › Settings › Targets to see the lean-mass line.";
 export const LEAN_NO_TREND = "Lean-mass line shows once your weight trend reaches your tape days.";
 export const RATIO_NO_HEIGHT = "Add your height in YOU › Settings › Targets to see waist-to-height.";
+/** Under the waiting line: how many tape days so far, or, with enough days, how far apart they are. */
+export function leanWaitingCount(tapeDays: number, spanDays: number): string | null {
+  if (tapeDays <= 0) return null;
+  if (tapeDays < LEAN_MIN_TAPE_DAYS) return `${tapeDays} of ${LEAN_MIN_TAPE_DAYS} so far.`;
+  return `${tapeDays} so far, ${spanDays} ${spanDays === 1 ? "day" : "days"} apart; the line needs ${LEAN_MIN_SPAN_DAYS}.`;
+}
+
 export const LEAN_HOW = [
   "Body fat comes from the US Navy tape formula (Hodgdon and Beckett, 1984): 86.010 × log10(waist − neck) − 70.041 × log10(height) + 36.76, in inches, from a day you taped both waist and neck.",
   "It uses your own tape and the height you entered. The estimates are smoothed the same way as your trend weight, with the same Smoothing window, and lean mass is that day's trend weight less the smoothed body fat.",
