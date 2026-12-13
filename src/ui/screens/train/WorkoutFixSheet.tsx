@@ -9,12 +9,12 @@ import {
   type NextWorkoutPreview,
   type WorkoutEditChoices,
 } from "../../../application/workoutFixCommands";
-import type { BeyondDay } from "../../../domain/common/types";
 import { HoldButton } from "../../components/HoldButton";
 import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import { FIX_UNDO_MS, useUndoWindow } from "../../hooks/useUndoWindow";
 import { formatDate } from "../../formatDate";
+import { describeLivedDay } from "./trainCopy";
 
 /**
  * GRAYSON-OLD-RECORDS-001 L9b (Gavin, 2026-11-30 "Do both"): on a finished workout's record, EDIT WORKOUT (its start,
@@ -25,11 +25,8 @@ export type WorkoutFixDone = { fixEventId: string; text: string };
 
 type DayChoice = WorkoutEditChoices["days"][number];
 
-/** The lived day as he knows it: "work night Tue, Nov 17", "day off Sat, Nov 21", or just "Wed, Nov 18". */
-export function describeLivedDay(day: Pick<BeyondDay, "startedAt" | "workContext">): string {
-  const date = formatDate(day.startedAt, "en-US", { weekday: "short", month: "short", day: "numeric" });
-  return `${day.workContext === "WORK" ? "work night " : day.workContext === "OFF" ? "day off " : ""}${date}`;
-}
+/** The lived day as he knows it; kept here for the sheets that already import it from this file. */
+export { describeLivedDay };
 
 const clock = (iso: string) => formatDate(iso, "en-US", { hour: "numeric", minute: "2-digit" });
 const hhmm = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
