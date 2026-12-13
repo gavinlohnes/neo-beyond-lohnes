@@ -131,7 +131,7 @@ describe("GRAYSON-SUPERSETS-001 supersets come up by themselves", { timeout: 120
     advance(10);
     await (await openExerciseList(screen)).getByRole("button", { name: /^Machine Chest Press — / }).click();
     await expect.poll(heading).toBe("Machine Chest Press");
-    await (await openExerciseSheet(screen, "Machine Chest Press")).getByRole("button", { name: "ADD DROP AFTER SET 1" }).click();
+    await (await openExerciseSheet(screen, "Machine Chest Press")).getByRole("button", { name: "Add a drop set after set 1" }).click();
     await expect.poll(heading).toBe("Pec Deck");
     await expect.poll(() => restSeconds(session.id)).toBe(30);
 
