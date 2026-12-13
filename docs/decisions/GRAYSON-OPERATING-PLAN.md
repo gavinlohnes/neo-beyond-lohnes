@@ -62,3 +62,6 @@ screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
 - Gavin, in his main chat, asked about three choices (one-tap ½ to 2 servings when he fixes a meal, 24-hour times
   everywhere with a typed time box, one day label per night shift): **"Yes to all 3 of those things"**. Servings go in
   P-FUEL; times and days are the P-TIME row in [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md).
+- Gavin, in his main chat: **"Start TODAY build"**. The Duet lane, its TRAIN PRs merged, builds P-TODAY (Layout A
+  and QUICK LOG's "log it again?") for his merge; the rest of TRAIN goes to Claude Code after P-FUEL. Three lanes:
+  Claude Code FUEL then TRAIN, the Duet lane TODAY, the YOU Duet lane YOU.

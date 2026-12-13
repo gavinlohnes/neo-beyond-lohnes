@@ -12,8 +12,9 @@
   its W, T and S numbers repeat the audit's first IDs. With them, three gaps from the demo script "One night in BEYOND"
   (G1 to G3; G3 is settled). Checked against master `f075767` on 2026-12-13.
 - **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TRAIN-2, P-TIME, P-TODAY and P-LOG in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
-  each. **Builder:** P-TRAIN is the Duet lane's; P-YOU is the YOU Duet lane's (Gavin, 2026-12-13: "852 is merged.
-  Start the YOU builder now."); the other five are Claude Code's ("Project GRAYSON TRAIN builder").
+  each. **Builder:** P-TRAIN (done) and P-TODAY are the Duet lane's (Gavin, 2026-12-13: "Start TODAY build"); P-YOU
+  is the YOU Duet lane's (Gavin, 2026-12-13: "852 is merged. Start the YOU builder now."); P-FUEL, P-TRAIN-2, P-TIME
+  and P-LOG are Claude Code's ("Project GRAYSON TRAIN builder").
 - **Starting commit:** `cd2616f` (master, 2026-12-13). Each pass starts from fresh master.
 - **Layout (YOU):** Gavin, 2026-12-13, in his main chat, shown the mockup page "BEYOND YOU mockups" (three layouts,
   sample numbers): **"We will go with option 1. For YOU"**, Layout A, trim the scroll. The P-YOU section gives it.
@@ -75,7 +76,7 @@ Layout B (a Today/Saved switch with the red button pinned) wasn't picked. The fi
 FP-M3, FP-M5 and FP-W1 come first, in the Forms fixes row below. FP-M2 (swap a logged meal for another, keeping its
 time) is a new capability, so it's a row after Jan 3, not this pass.
 
-## TRAIN (P-TRAIN, the Duet lane)
+## TRAIN (P-TRAIN, the Duet lane; done, the rest in P-TRAIN-2)
 
 It may change only `src/ui/screens/train/**`, tests that cover only TRAIN, its screenshots in
 `docs/agent/screenshots/GRAYSON-POLISH-001/train/` and these lines. A fix that needs another file goes back on Next up
@@ -101,20 +102,20 @@ for Claude Code.
 | FP-T5 | The past-workout draft survives a reload; CANCEL asks before throwing it away | S |
 | FP-T7 | REMOVE SET in the set fix sheet is a hold, like REMOVE WORKOUT (with A2) | S |
 
-Once P-TIME lands its shared time and day helpers, the Duet lane switches TRAIN's own 12-hour text (the workout fix
-sheet and two error messages) and History's lived-day label to them, in TRAIN's files; P-TIME doesn't edit
-`src/ui/screens/train/**`.
+Once P-TIME lands its shared time and day helpers, TRAIN's own 12-hour text (the workout fix sheet and two error
+messages) and History's lived-day label switch to them, in whichever TRAIN PR comes next.
 
 R9 and R10 came from phone-check prep on 2026-12-12 and merged as [#851](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/851)
 and [#854](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/854). The first P-TRAIN PR is
 [#856](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/856) (A2's Fix label on past sets, R5's PARTIAL line and
-one lock-screen switch, R8's "Total lifted" wording), waiting for Gavin's merge. The TRAIN rows that need files
-outside the Duet lane are Claude Code's, in the TRAIN leftovers section below.
+one lock-screen switch, R8's "Total lifted" wording), merged 2026-12-13. The Duet lane then moved to TODAY, so every
+TRAIN row not yet built is Claude Code's, in the TRAIN leftovers section below.
 
 ## TRAIN leftovers (P-TRAIN-2, Claude Code, after P-FUEL)
 
-The Duet lane left these from #856 because they change shared components, app-wide tests or code outside
-`src/ui/screens/train/**`:
+The Duet lane left the first five from #856 because they change shared components, app-wide tests or code outside
+`src/ui/screens/train/**`. It then moved to TODAY, so R7, FP-T2 to FP-T5 and FP-T7 from the TRAIN list above come here
+too:
 
 | ID | Fix | Why it's Claude Code's | Size |
 |---|---|---|---|
@@ -206,10 +207,14 @@ TRAIN leftovers, Claude Code's.
 Not in Layout A, so later: Y4 (Targets near the top of Settings) waits for a later pass, and Y5 (eleven overlapping
 views into three or four) moves screens, so it stays with Design 1 item 15. Layout A keeps all 11 views.
 
-## TODAY (P-TODAY, Claude Code, after P-YOU; PROTECTED)
+## TODAY (P-TODAY, the Duet lane, in progress; PROTECTED)
 
-TODAY takes **Layout A** (his pick above), Design 1's order, and stays PROTECTED: it changes what TODAY shows, so
-Gavin merges it.
+TODAY takes **Layout A** (his pick above), Design 1's order, and stays PROTECTED: it changes what TODAY shows, so it
+gets an independent exact-head review and Gavin merges it. The Duet lane builds it (Gavin, 2026-12-13: "Start TODAY
+build"), in `src/ui/screens/today/**` and TODAY's tests, under the file rule in
+[GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), How builders work. FLAKES-006 merged (#852), so this pass owns
+`tests/browser/helpers/todaySettled.ts` and updates it for the new order. D1 changes the shared `AlfredSheet.tsx`, so
+it moves to Claude Code's P-LOG.
 
 1. With a saved schedule, the day is already set and TODAY shows no "What kind of day?" question, as the app does
    today (source label "Saved schedule"). When nothing sets the day, the question stays: a prediction is not fact
@@ -232,7 +237,6 @@ Layout B (tonight's timeline as the hero) wasn't picked. The fixes:
 | T5 | Empty cards hide (Tonight's energy, a next-action card with no action) | S |
 | T6 | On shift: the hero, quick logs and next action, the rest behind More today | M |
 | A7 | One red button on first open | S |
-| D1 | Delta's sheet: dark option cards with spacing | S |
 | FP-M11 | QUICK LOG keeps its order after a log and asks "log it again?" as FUEL does since L18b (#853 covered FUEL only) | M |
 | FP-T9 | The fast timer reads "16 h 05 m", not "16:05" | S |
 | FP-T10 | The eating window card shows "Started 21:30 · change", with an EARLIER choice on START FAST and END FAST | M |
@@ -252,6 +256,7 @@ one would treat a prediction as fact.
 | L2 | The new meal form's Log pinned to the bottom of the sheet as its red main action | S |
 | L3 | "Save for next time" ticked by default, unless L18 already did it | S |
 | L5 | The Talk button in line with search | S |
+| D1 | Delta's sheet: dark option cards with spacing (from TODAY; `AlfredSheet.tsx` is shared) | S |
 | FP-M7 | The meal receipt says when and which day ("Logged 19:42, Sat Dec 12"), as water's does | S |
 | FP-M8 | On a past day, saved-meal LOG stays grey until a time is picked; the error shows by the button | M |
 | FP-M9 | The MEAL sheet: one NOW chip with EARLIER behind it, so LIKELY NOW sits higher (with L2) | M |
@@ -284,7 +289,7 @@ day:
 
 A3 changes only which label a day shows. If a record would have to move to another day to match, that's the lived-day
 model itself (PROTECTED): stop and ask him. P-TIME edits shared components and other tabs' text, so it opens after
-P-TRAIN-2 and while no P-YOU PR is open (or after it merges), and leaves TRAIN's files to the Duet lane.
+P-TRAIN-2 and while no P-YOU or P-TODAY PR is open, and also switches TRAIN's text to the new helpers.
 
 ## Not in any pass
 
