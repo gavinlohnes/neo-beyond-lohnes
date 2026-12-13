@@ -37,6 +37,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.runCues.v1": "Run cue words and voice",
   "beyond.lockScreenSets.v1": "Lock-screen sets",
   "beyond.exerciseNotes.v1": "Exercise notes",
+  // GRAYSON-WORKOUT-NOTES-001 (L14): his note on each routine. Today-only notes are events and travel in the backup itself.
+  "beyond.routineNotes.v1": "Routine notes",
   "beyond.standardTargets.v1": "Standards targets",
   "beyond:weightTrendPreference": "Weight trend",
   "beyond:whatMovesPreference": "What moves your numbers",

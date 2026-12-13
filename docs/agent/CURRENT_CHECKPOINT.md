@@ -30,13 +30,14 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   plan; STEP BACK a week after two stopped runs in one week. Built while the supersets brief waits for his merge.
 - **L2**, [#861](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/861) (F1, PROTECTED, **Gavin merges**): rest's end buzzed and spoken with the phone locked;
   Health Bridge 0.17 for him to install and phone-check. Merged 2026-12-13; his phone check is still owed.
-- **P-TRAIN-2**, F1, Gavin merges each as it's ready: #862, #865 (R7) and #866 (EXIT says HIDE, his pick) merged
-  2026-12-13; [#868](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/868) (FP-T2 to FP-T5, the past-workout form)
-  and [#870](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/870) (FP-T6, UNDO on a logged past workout,
-  PROTECTED) wait for his merge. R2 is the TRAIN tab's marker in the bottom bar, not a TRAIN line, so it's dropped.
-- **Supersets brief**, [GRAYSON-SUPERSETS-001](GRAYSON-SUPERSETS-001.md) (F1, docs; **Gavin merges**, which approves
-  its defaults): KEEP keeps a superset whole (PROTECTED, first), the partner exercise comes up by itself (FEATURE), and
-  DO NEXT and DO LAST move an exercise (PROTECTED).
+- **P-TRAIN-2**, F1: #862, #865 (R7), #866 (EXIT says HIDE, his pick), #868 (FP-T2 to FP-T5, the past-workout form)
+  and #870 (FP-T6, UNDO on a logged past workout) merged 2026-12-13. R2 is the TRAIN tab's marker in the bottom bar,
+  not a TRAIN line, so it's dropped.
+- **Supersets brief**, [GRAYSON-SUPERSETS-001](GRAYSON-SUPERSETS-001.md) (F1, docs), #871 merged 2026-12-13 with his
+  pick of a 30 second rest inside a round: KEEP keeps a superset whole (PROTECTED, first), the partner exercise comes
+  up by itself (FEATURE), and DO NEXT and DO LAST move an exercise (PROTECTED).
+- **L14**, [#873](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/873) (F1, PROTECTED): a note on a whole routine, and notes for today only
+  on an exercise or the workout (`WORKOUT_NOTE_SET`, with UNDO), in History, the block review's fold and ASK ALFRED.
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
   merge. Not on Next up.
 

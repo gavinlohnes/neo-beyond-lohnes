@@ -9,6 +9,8 @@ import { describeError } from "../../errorMessage";
 export interface GymModeProps {
   /** "WORKOUT B", "WORKOUT B · HOME": the routine at the top. */
   routineTitle: string;
+  /** GRAYSON-WORKOUT-NOTES-001 (L14): his note on this routine, one muted line under the title; nothing when empty. */
+  routineNote?: string | null;
   exercise: ExercisePrescription;
   exerciseIndex: number;
   exerciseCount: number;
@@ -148,6 +150,7 @@ export function GymMode(props: GymModeProps) {
         <div className="gym-mode__top">
           <div className="gym-mode__where">
             <p className="gym-mode__routine">{props.routineTitle}</p>
+            {props.routineNote && <p className="gym-mode__routine-note" data-routine-note>{props.routineNote}</p>}
             <p className="gym-mode__count">
               Exercise {props.exerciseIndex + 1} of {props.exerciseCount}
             </p>

@@ -22,6 +22,8 @@ import {
   type WorkoutSessionRecord,
 } from "../../../application/trainHistoryQueries";
 import { describePersonalRecord } from "../../../application/personalRecordQueries";
+import { getNotedExercises, getWorkoutNotesBySession } from "../../../application/workoutNoteQueries";
+import { WorkoutNoteLine } from "../../components/WorkoutNoteLine";
 import { describeError } from "../../errorMessage";
 import { describeHistoryFacts, describeHistoryTitle, describeRecordedSet, describeWorkoutWhen, TRAINING_HISTORY_EMPTY } from "./trainCopy";
 
@@ -70,6 +72,8 @@ export function TrainingHistory({
   const [removed, setRemoved] = useState<RemovedWorkout[]>([]);
   const [putBackError, setPutBackError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  // GRAYSON-WORKOUT-NOTES-001 (L14): each workout's own note, shown on its row.
+  const [notes, setNotes] = useState<Record<string, string>>({});
   // GRAYSON-OLD-RECORDS-001 L9c: LOG A PAST WORKOUT, with an 8-second UNDO (it removes the workout, as L9b does).
   const [logging, setLogging] = useState(false);
   const [logged, setLogged] = useUndoWindow<PastWorkoutDone>(FIX_UNDO_MS);
@@ -90,6 +94,7 @@ export function TrainingHistory({
       (error) => current && setReadError(describeError(error, "Training history is unavailable. Please retry.")),
     );
     getRemovedWorkouts().then((next) => current && setRemoved(next), () => current && setRemoved([]));
+    getWorkoutNotesBySession().then((next) => current && setNotes(next), () => current && setNotes({}));
     return () => {
       current = false;
     };
@@ -156,7 +161,7 @@ export function TrainingHistory({
                 id={historyRowId(entry.id)}
                 type="button"
                 className="record-card__open"
-                aria-label={`${describeHistoryTitle(entry, customTemplates)}, ${describeWorkoutWhen(entry)}. ${describeHistoryFacts(entry)}`}
+                aria-label={`${describeHistoryTitle(entry, customTemplates)}, ${describeWorkoutWhen(entry)}. ${describeHistoryFacts(entry)}${notes[entry.id] ? `. Note: ${notes[entry.id]}` : ""}`}
                 onClick={() => setOpenId(entry.id)}
               >
                 <span className="record-card__head">
@@ -164,6 +169,7 @@ export function TrainingHistory({
                   <span className="record-card__date meta">{describeWorkoutWhen(entry)}</span>
                 </span>
                 <span className="card-body" style={{ display: "block", marginTop: 4 }}>{describeHistoryFacts(entry)}</span>
+                {notes[entry.id] && <span className="exercise-note" style={{ display: "block" }} data-history-note>Note: {notes[entry.id]}</span>}
               </button>
               {garminRows.filter((row) => garmin.data?.matches.get(row.id) === entry.id).map((row) =>
                 <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
@@ -231,6 +237,8 @@ function SessionRecordView({
     if (focusAddExercise && addingExercise === null) { addExerciseRef.current?.focus(); setFocusAddExercise(false); }
   }, [focusAddExercise, addingExercise]);
   const [fixError, setFixError] = useState<string | null>(null);
+  // L14: exercises with a note for today but no sets, so the note still shows here.
+  const [noted, setNoted] = useState<{ exerciseId: string; name: string }[]>([]);
   const refreshRecord = () => setReload((n) => n + 1);
   const undo = useSetFixUndo(refreshRecord);
   // GRAYSON-OLD-RECORDS-001 L9b: EDIT WORKOUT / REMOVE WORKOUT, with their own 8-second UNDO.
@@ -248,6 +256,7 @@ function SessionRecordView({
     if (!active) return;
     let current = true;
     setReadError(null);
+    getNotedExercises(sessionId).then((next) => current && setNoted(next), () => current && setNoted([]));
     getWorkoutSessionRecord(sessionId).then(
       (next) => current && setRecord(next),
       (error) => current && setReadError(describeError(error, "This session is unavailable. Please retry.")),
@@ -277,6 +286,8 @@ function SessionRecordView({
       ) : (
         <>
           <p className="card-body" style={{ marginBottom: 12 }}>{describeHistoryFacts(record.entry)}</p>
+          {/* GRAYSON-WORKOUT-NOTES-001 (L14): his note on this workout, and below each exercise its note, each changeable with UNDO. */}
+          <WorkoutNoteLine sessionId={sessionId} exerciseId={null} name="this workout" lead="Note" placeholder="Shoulder tight, kept it light" />
           {record.entry.moved && record.entry.newestSessionFixEventId && (
             <p className="meta set-fix-removed">
               <span>Its time or day was changed.</span>
@@ -295,6 +306,7 @@ function SessionRecordView({
             record.exercises.map((exercise) => (
               <div key={exercise.exerciseId} className="equipment-row">
                 <h3 className="tool-label" style={{ marginBottom: 4 }}>{exercise.name}</h3>
+                <WorkoutNoteLine sessionId={sessionId} exerciseId={exercise.exerciseId} name={exercise.name} lead="Note" placeholder="Went lighter, shoulder" addLabel="Add a note" />
                 <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
                   {exercise.sets.map((set) => (
                     <li key={set.id} className={set.skipped ? "meta" : "card-body"} style={{ marginBottom: 2 }}>
@@ -333,6 +345,13 @@ function SessionRecordView({
               </div>
             ))
           )}
+          {noted.filter((n) => !record.exercises.some((x) => x.exerciseId === n.exerciseId)).map((n) => (
+            <div key={`noted-${n.exerciseId}`} className="equipment-row" data-noted-exercise={n.exerciseId}>
+              <h3 className="tool-label" style={{ marginBottom: 4 }}>{n.name}</h3>
+              <WorkoutNoteLine sessionId={sessionId} exerciseId={n.exerciseId} name={n.name} lead="Note" placeholder="Went lighter, shoulder" addLabel="Add a note" />
+              <p className="meta">No sets.</p>
+            </div>
+          ))}
         </>
       )}
       {record && (record.entry.status === "COMPLETED" || record.entry.status === "PARTIAL") && (

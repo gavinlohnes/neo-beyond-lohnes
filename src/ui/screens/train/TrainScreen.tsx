@@ -6,6 +6,10 @@ import { RestAlertSettings, useRestAlert } from "./RestAlert";
 import type { RestNextSet } from "../../../application/restAlert";
 import type { PlannedSet } from "../../../application/lockScreenSets";
 import { ExerciseNoteBlock } from "../../components/ExerciseNoteLine";
+import { WorkoutNoteLine } from "../../components/WorkoutNoteLine";
+import { RoutineNoteLine } from "./RoutineNoteLine";
+import { readRoutineNote } from "./routineNotesStore";
+import { describeWorkoutNotesForAsk } from "../../../application/workoutNoteQueries";
 import { BodyMap } from "../../components/BodyMap";
 import { groupForExercise } from "../../../application/exerciseByMuscle";
 import type { CustomExercise } from "../../../domain/workout/customExercise";
@@ -1793,11 +1797,14 @@ export function TrainScreen({
             {c.oneOff && <SaveAsRoutineLine sessionId={c.sessionId} />}
             {/* DELTA-NEXT 4: how the workout felt, as a tag on today's note. */}
             <QuickTags label="How did it feel" tags={["felt-strong", "felt-flat", "short-on-time", "sore"]} />
+            {/* GRAYSON-WORKOUT-NOTES-001 (L14): one line for a note on this workout. Never asks; saved with the workout. */}
+            <WorkoutNoteLine sessionId={c.sessionId} exerciseId={null} name="this workout" lead="Note" placeholder="Shoulder tight, kept it light" />
             <div className="train-end__acts">
               <button className="btn-secondary" onClick={() => { setCompletionSummary(null); headingRef.current?.focus(); }}>DONE</button>
               {/* ALFRED-007: ask Alfred about the workout just finished. */}
-              <button className="btn-secondary" onClick={() => askAlfred(
-                `I just finished a ${sentenceCase(c.bodyAreas) || "workout"}: ${c.setsLogged} sets${c.volumeLbs > 0 ? `, ${c.volumeLbs.toLocaleString("en-US")} lb lifted in total` : ""}${c.records.length ? `, ${c.records.length} new PR${c.records.length === 1 ? "" : "s"}` : ""}. How does it compare with my last ones, and what should I do next time?`)}>
+              {/* GRAYSON-WORKOUT-NOTES-001 (L14): Delta reads his notes from this workout when he asks about it. */}
+              <button className="btn-secondary" onClick={() => void describeWorkoutNotesForAsk(c.sessionId).catch(() => "").then((notes) => askAlfred(
+                `I just finished a ${sentenceCase(c.bodyAreas) || "workout"}: ${c.setsLogged} sets${c.volumeLbs > 0 ? `, ${c.volumeLbs.toLocaleString("en-US")} lb lifted in total` : ""}${c.records.length ? `, ${c.records.length} new PR${c.records.length === 1 ? "" : "s"}` : ""}.${notes ? ` ${notes}` : ""} How does it compare with my last ones, and what should I do next time?`))}>
                 ASK ALFRED
               </button>
             </div>
@@ -1946,9 +1953,15 @@ export function TrainScreen({
             <button type="button" className="btn-secondary routine-inline" disabled={busy}
               onClick={() => void setNormalThisWeek().then(() => refresh(true)).catch((e) => setReadError(describeError(e, "That didn't save.")))}>NORMAL THIS WEEK</button>
           </p>}
-          <h2 className="command-title train-start-title">
-            {chosenVariant === "RECOVERY" ? "Recovery session" : selectedRoutineName ? `Workout ${selectedRoutineName}${onShift ? ", after shift" : ""}` : "Workout"}
-          </h2>
+          {/* GRAYSON-WORKOUT-NOTES-001 (L14): his note on this routine, muted under its name, and NOTE beside the name. */}
+          {(() => {
+            const title = <h2 className="command-title train-start-title">
+              {chosenVariant === "RECOVERY" ? "Recovery session" : selectedRoutineName ? `Workout ${selectedRoutineName}${onShift ? ", after shift" : ""}` : "Workout"}
+            </h2>;
+            return chosenVariant !== "RECOVERY" && chosenTemplate
+              ? <RoutineNoteLine routineId={chosenTemplate} name={selectedRoutineName ? `Workout ${selectedRoutineName}` : "this routine"} busy={busy} title={title} />
+              : title;
+          })()}
           {chosenVariant !== "RECOVERY" && suggestedExercises.length > 0 && (
             <p className="meta train-routine-line">{suggestedExercises.map((exercise) => exercise.name).join(", ")}</p>
           )}
@@ -2156,6 +2169,7 @@ export function TrainScreen({
         return (
           <GymMode
             routineTitle={routine}
+            routineNote={readRoutineNote(session.templateId)}
             headingRef={exerciseHeadingRef}
             exercise={ex}
             exerciseIndex={currentExerciseIndex}
@@ -2258,7 +2272,7 @@ export function TrainScreen({
               <LogSheet open={liveSheet === "EXERCISE"} title={ex.name.toUpperCase()} onClose={() => { setLiveSheet(null); setChangeSheet(null); setFindByMuscle(false); }}>
                 {liveSheet === "EXERCISE" && <div className="live-sheet">
                   {/* GRAYSON-TRAIN-NOTES-001 / HOWTO-001: his note, and how to do it. */}
-                  <ExerciseNoteBlock exerciseId={ex.exerciseId} name={ex.name}
+                  <ExerciseNoteBlock exerciseId={ex.exerciseId} name={ex.name} sessionId={session.id}
                     beside={howToFor(ex.exerciseId) && <button type="button" className="btn-secondary howto-open" aria-label={`How to do ${ex.name}`}
                       onClick={() => setHowToOpen({ id: ex.exerciseId, name: ex.name })}>HOW TO</button>} />
                   <p className="meta train-live-ref">
