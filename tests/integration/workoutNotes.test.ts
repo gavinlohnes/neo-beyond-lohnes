@@ -4,7 +4,7 @@ import { endDay, startDay, submitCheckIn } from "../../src/application/commands"
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
 import { setWorkoutNote, undoWorkoutNote } from "../../src/application/workoutNoteCommands";
 import {
-  describeWorkoutNotesForAsk, getSessionNotes, getWorkoutNote, getWorkoutNotesBetween, getWorkoutNotesBySession,
+  describeWorkoutNotesForAsk, getSessionNotes, getWorkoutNote, getWorkoutNotesBetween, getWorkoutNotesBySession, getNotedExercises,
 } from "../../src/application/workoutNoteQueries";
 import { removeWorkout } from "../../src/application/workoutFixCommands";
 import { applyAnyRestore, previewAnyRestore } from "../../src/persistence/restore";
@@ -121,6 +121,9 @@ describe("today's notes (record)", () => {
     expect(notes.workout?.text).toBe("Days off only");
     expect(notes.byExercise[latPulldown]?.text).toBe("Went lighter");
     expect(await getWorkoutNotesBySession()).toEqual({ [session.id]: "Days off only" });
+    const noted = await getNotedExercises(session.id);
+    expect(noted.map((n) => n.exerciseId)).toEqual([latPulldown]);
+    expect(noted[0]!.name).not.toBe(latPulldown);
     expect((await getWorkoutNotesBetween("2026-12-07", "2026-12-13")).map((n) => [n.date, n.exerciseId, n.text]))
       .toEqual([["2026-12-09", null, "Days off only"], ["2026-12-09", latPulldown, "Went lighter"]]);
     expect(await getWorkoutNotesBetween("2026-12-10", "2026-12-13")).toEqual([]);

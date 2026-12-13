@@ -22,7 +22,7 @@ import {
   type WorkoutSessionRecord,
 } from "../../../application/trainHistoryQueries";
 import { describePersonalRecord } from "../../../application/personalRecordQueries";
-import { getWorkoutNotesBySession } from "../../../application/workoutNoteQueries";
+import { getNotedExercises, getWorkoutNotesBySession } from "../../../application/workoutNoteQueries";
 import { WorkoutNoteLine } from "../../components/WorkoutNoteLine";
 import { describeError } from "../../errorMessage";
 import { describeHistoryFacts, describeHistoryTitle, describeRecordedSet, describeWorkoutWhen, TRAINING_HISTORY_EMPTY } from "./trainCopy";
@@ -237,6 +237,8 @@ function SessionRecordView({
     if (focusAddExercise && addingExercise === null) { addExerciseRef.current?.focus(); setFocusAddExercise(false); }
   }, [focusAddExercise, addingExercise]);
   const [fixError, setFixError] = useState<string | null>(null);
+  // L14: exercises with a note for today but no sets, so the note still shows here.
+  const [noted, setNoted] = useState<{ exerciseId: string; name: string }[]>([]);
   const refreshRecord = () => setReload((n) => n + 1);
   const undo = useSetFixUndo(refreshRecord);
   // GRAYSON-OLD-RECORDS-001 L9b: EDIT WORKOUT / REMOVE WORKOUT, with their own 8-second UNDO.
@@ -254,6 +256,7 @@ function SessionRecordView({
     if (!active) return;
     let current = true;
     setReadError(null);
+    getNotedExercises(sessionId).then((next) => current && setNoted(next), () => current && setNoted([]));
     getWorkoutSessionRecord(sessionId).then(
       (next) => current && setRecord(next),
       (error) => current && setReadError(describeError(error, "This session is unavailable. Please retry.")),
@@ -342,6 +345,13 @@ function SessionRecordView({
               </div>
             ))
           )}
+          {noted.filter((n) => !record.exercises.some((x) => x.exerciseId === n.exerciseId)).map((n) => (
+            <div key={`noted-${n.exerciseId}`} className="equipment-row" data-noted-exercise={n.exerciseId}>
+              <h3 className="tool-label" style={{ marginBottom: 4 }}>{n.name}</h3>
+              <WorkoutNoteLine sessionId={sessionId} exerciseId={n.exerciseId} name={n.name} lead="Note" placeholder="Went lighter, shoulder" addLabel="Add a note" />
+              <p className="meta">No sets.</p>
+            </div>
+          ))}
         </>
       )}
       {record && (record.entry.status === "COMPLETED" || record.entry.status === "PARTIAL") && (

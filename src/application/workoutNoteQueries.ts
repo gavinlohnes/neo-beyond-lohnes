@@ -75,3 +75,15 @@ export async function describeWorkoutNotesForAsk(sessionId: string): Promise<str
     .map((n) => (n.exerciseId === null ? `"${n.text}"` : `on ${names(n.exerciseId)}, "${n.text}"`));
   return `My notes from it: ${lines.join("; ")}.`;
 }
+
+/**
+ * History's record lists the exercises he logged sets on. A note for today on an exercise he never logged a set on
+ * (opened, noted "machine taken", moved on) would be lost there, so these are the exercises with a note, named.
+ */
+export async function getNotedExercises(sessionId: string): Promise<{ exerciseId: string; name: string }[]> {
+  const { byExercise } = await getSessionNotes(sessionId);
+  const ids = Object.keys(byExercise);
+  if (!ids.length) return [];
+  const exerciseNames = await getExerciseNames().catch(() => ({} as Record<string, string>));
+  return ids.map((exerciseId) => ({ exerciseId, name: exerciseNames[exerciseId] ?? exerciseId }));
+}
