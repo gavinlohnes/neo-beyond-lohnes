@@ -118,7 +118,7 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
       onCancel={() => { setPicking(false); setReturnFocus(true); }}
       onPick={(choice) => {
         setExercises((list) => [...list, { key: nextKey(), exerciseId: choice.exerciseId, name: choice.name, timed: choice.measure === "TIME",
-          sets: [{ weight: "", reps: choice.measure === "TIME" ? String(choice.targetSec ?? 30) : String(choice.repRangeLow), kind: "WORKING", rir: "" }] }]);
+          sets: [{ weight: choice.bodyweight ? "0" : "", reps: choice.measure === "TIME" ? String(choice.targetSec ?? 30) : String(choice.repRangeLow), kind: "WORKING", rir: "" }] }]);
         setPicking(false); setReturnFocus(true);
       }} />;
   }

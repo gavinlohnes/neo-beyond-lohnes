@@ -4,6 +4,7 @@ import { getTrainingProgramme } from "./trainingProgramme";
 import { getSequenceNextTemplateId } from "./trainingProgrammeQueries";
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 import { getUndoneSetIds } from "./trainQueries";
+import { getBodyweightExerciseIds } from "./routineEditQueries";
 import { isWorkingSet, WORKOUT_TEMPLATE_ORDER, type PerformedSet, type WorkoutTemplateId } from "../domain/workout/types";
 import type { BeyondDay } from "../domain/common/types";
 
@@ -35,22 +36,23 @@ export interface PastWorkoutDraftExercise {
   exerciseId: string;
   name: string;
   timed: boolean;
-  /** weight null: no last time to prefill from (0 is a bodyweight set). */
+  /** weight null: no last time to prefill from (a bodyweight exercise starts at 0, which is a bodyweight set). */
   sets: { weight: number | null; reps: number; durationSec?: number }[];
 }
 
 /**
  * A routine's exercises, each prefilled with last time's numbers (his newest working set of it, from any finished
- * workout), as many sets as the routine prescribes. With no last time, the weight is blank (null) and reps the range's low.
+ * workout), as many sets as the routine prescribes. With no last time, the weight is blank (null), or 0 for a bodyweight
+ * exercise (0 is a bodyweight set), and reps the range's low.
  */
 export async function getPastWorkoutDraft(templateId: WorkoutTemplateId): Promise<PastWorkoutDraftExercise[]> {
-  const [exercises, last] = await Promise.all([resolveTemplateExercises(templateId, "STANDARD"), lastWorkingSets()]);
+  const [exercises, last, bodyweight] = await Promise.all([resolveTemplateExercises(templateId, "STANDARD"), lastWorkingSets(), getBodyweightExerciseIds()]);
   return exercises.map((ex) => {
     const timed = ex.measure === "TIME";
     const prior = last.get(ex.exerciseId);
     const set = prior
       ? { weight: prior.weight, reps: prior.reps, ...(timed && prior.durationSec !== undefined ? { durationSec: prior.durationSec } : {}) }
-      : { weight: null, reps: timed ? 0 : ex.repRangeLow, ...(timed ? { durationSec: ex.targetSec ?? 30 } : {}) };
+      : { weight: bodyweight.has(ex.exerciseId) ? 0 : null, reps: timed ? 0 : ex.repRangeLow, ...(timed ? { durationSec: ex.targetSec ?? 30 } : {}) };
     return { exerciseId: ex.exerciseId, name: ex.name, timed, sets: Array.from({ length: Math.max(1, ex.sets) }, () => ({ ...set })) };
   });
 }

@@ -18,6 +18,8 @@ import { createCustomTemplateSet } from "../../src/application/customTemplateCom
 import { saveTrainingProgramme } from "../../src/application/trainingProgramme";
 import { buildSequenceProgramme, getProgrammeView } from "../../src/application/trainingProgrammeQueries";
 import { getExerciseNames } from "../../src/application/exerciseLibraryQueries";
+import { getRoutineExerciseChoices } from "../../src/application/routineEditQueries";
+import { GRAYSON_HOME_TEMPLATE_INPUTS } from "../../src/domain/workout/homeTemplates";
 import { describeEvent } from "../../src/ui/screens/history/historyCopy";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
 import { applyRestore, exportNativeBackup } from "../../src/persistence/backup";
@@ -174,6 +176,22 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     expect(await db.workoutSessions.count()).toBe(0);
     const draft = await getPastWorkoutDraft("A");
     expect(draft.every((ex) => ex.sets.every((x) => x.weight === null))).toBe(true);
+  });
+
+  it("phone check: a bodyweight exercise starts at 0 lb, in the picker and in a HOME draft, so it saves without typing a weight", async () => {
+    const choices = await getRoutineExerciseChoices();
+    expect(choices.find((c) => c.exerciseId === DIPS)?.bodyweight).toBe(true);
+    expect(choices.find((c) => c.exerciseId === "home-incline-push-up")?.bodyweight).toBe(true);
+    expect(choices.find((c) => c.exerciseId === CHEST)?.bodyweight).toBeUndefined();
+    const [home] = await createCustomTemplateSet(GRAYSON_HOME_TEMPLATE_INPUTS);
+    const draft = await getPastWorkoutDraft(home!.id);
+    expect(draft.length).toBeGreaterThan(0);
+    expect(draft.every((ex) => ex.sets.every((x) => x.weight === 0))).toBe(true);
+    // A 0 lb set saves, as the sheet's prefill now sends it.
+    const day = await pastDay(16);
+    go(at(17, 20));
+    await logPastWorkout({ ...chestA(day.id, at(16, 19), at(16, 19, 30), []), exercises: [{ exerciseId: DIPS, name: "Chest Dip", sets: [{ weight: 0, reps: 10 }] }] });
+    expect((await getTrainingHistory()).length).toBe(1);
   });
 
   it("refuses a day older than the last 30, as the sheet offers", async () => {
