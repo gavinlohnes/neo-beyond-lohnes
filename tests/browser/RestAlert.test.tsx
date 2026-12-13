@@ -202,7 +202,9 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     expect(quiet.cues.map((c) => [c.kind, c.speak, c.buzz])).toEqual([["SOON", false, true], ["REST", false, true]]);
     expect(quiet.cues[0]!.at).toBe(endAtOf(quiet) - 10);
 
-    await screen.getByRole("button", { name: "RESET" }).click(); // still open after CHANGE
+    // A new rest shows a fresh card, folded: CHANGE, then RESET.
+    await screen.getByRole("button", { name: "CHANGE" }).click();
+    await screen.getByRole("button", { name: "RESET" }).click();
 
     expect(JSON.parse(localStorage.getItem(REST_ALERT_KEY)!)).toMatchObject({ voice: "FULL", headsUp: 0, timed: true });
   });
