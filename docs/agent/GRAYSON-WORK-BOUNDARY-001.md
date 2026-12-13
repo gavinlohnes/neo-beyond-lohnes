@@ -41,3 +41,7 @@ once a run, keeps that boundary in view without nagging or getting in the way.
   quiet and carries the run on; after days off it shows again; not on shift or the sheet not showing: no note; the
   journal shows it once RECORD A DECISION is open.
 - Screenshot: `docs/agent/screenshots/work-boundary-001/capture-on-shift-360.png`.
+- Follow-up (#842 review nits, 2026-12-13): a note left open from last night's shift goes when the sheet opens again
+  off shift (the sheet stays mounted, so the effect now clears it); tests for a day started at 5 AM, before the 16:30
+  rollover, taking last night's shift, and for the stale note. Four Dictate001 screenshots that a shots run left in
+  this folder are removed, and Dictate001 now writes only into its own folder.

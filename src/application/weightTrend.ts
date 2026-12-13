@@ -25,13 +25,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface TrendPoint { recordedAt: string; trendLbs: number }
 export type LatestTrend = { trendLbs: number; scaleLbs: number; scaleAt: string } | { waiting: true };
 
-function localDate(iso: string): string {
+/** The local calendar date (YYYY-MM-DD) of an ISO time. */
+export function localDate(iso: string): string {
   const d = new Date(iso);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 /** Whole local calendar days from `a` to `b` (YYYY-MM-DD), immune to daylight-saving hours. */
-function calendarDaysBetween(a: string, b: string): number {
+export function calendarDaysBetween(a: string, b: string): number {
   const [ay, am, ad] = a.split("-").map(Number) as [number, number, number];
   const [by, bm, bd] = b.split("-").map(Number) as [number, number, number];
   return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / DAY_MS);

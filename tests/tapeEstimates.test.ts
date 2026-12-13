@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   LEAN_MIN_SPAN_DAYS,
   leanMassLine,
+  leanWaitingCount,
   leanReadout,
   navyBodyFatPercent,
   tapeDays,
@@ -79,14 +80,14 @@ describe("the steady lean-mass line", () => {
   });
 
   it("waits for 3 waist-and-neck days spread over at least 2 weeks", () => {
-    expect(leanMassLine(history, tapes.slice(0, 4), 70, 0.1)).toEqual({ status: "WAITING", tapeDays: 2 });
+    expect(leanMassLine(history, tapes.slice(0, 4), 70, 0.1)).toEqual({ status: "WAITING", tapeDays: 2, spanDays: 7 });
     // Three days but only 13 days apart.
     const close = [...tapes.slice(0, 4), tape("WAIST", 40, "2026-12-03"), tape("NECK", 16.5, "2026-12-03")];
     expect(LEAN_MIN_SPAN_DAYS).toBe(14);
-    expect(leanMassLine(history, close, 70, 0.1)).toEqual({ status: "WAITING", tapeDays: 3 });
+    expect(leanMassLine(history, close, 70, 0.1)).toEqual({ status: "WAITING", tapeDays: 3, spanDays: 13 });
     // A day whose neck isn't smaller than its waist gives no estimate, so it doesn't count.
     const bad = [...tapes.slice(0, 4), tape("WAIST", 16, "2026-12-04"), tape("NECK", 16.5, "2026-12-04")];
-    expect(leanMassLine(history, bad, 70, 0.1)).toEqual({ status: "WAITING", tapeDays: 2 });
+    expect(leanMassLine(history, bad, 70, 0.1)).toEqual({ status: "WAITING", tapeDays: 2, spanDays: 7 });
   });
 
   it("smooths body fat on elapsed days with his alpha and multiplies that day's trend weight", () => {
@@ -121,6 +122,21 @@ describe("the steady lean-mass line", () => {
     expect(line.points.map((p) => p.date)).toEqual(["2026-11-20", "2026-11-27"]);
     // With no trend near any tape day there is no line yet.
     expect(leanMassLine(weighIns("2026-10-01", 10, 210), tapes, 70, 0.1)).toEqual({ status: "NO_TREND" });
+  });
+
+  it("never borrows a weigh-in from after the tape day, even one a day later", () => {
+    // Weigh-ins start on Nov 21, the day after the first tape: that tape has no trend before it, so no point.
+    const late = weighIns("2026-11-21", 20, 210, 0.2);
+    const line = leanMassLine(late, tapes, 70, 0.1);
+    if (line.status !== "READY") throw new Error(line.status);
+    expect(line.points.map((p) => p.date)).toEqual(["2026-11-27", "2026-12-04"]);
+  });
+
+  it("says how many tape days so far, and once there are three, how far apart against the two weeks", () => {
+    expect(leanWaitingCount(0, 0)).toBeNull();
+    expect(leanWaitingCount(2, 7)).toBe("2 of 3 so far.");
+    expect(leanWaitingCount(3, 13)).toBe("3 so far, 13 days apart; the line needs 14.");
+    expect(leanWaitingCount(4, 1)).toBe("4 so far, 1 day apart; the line needs 14.");
   });
 
   it("reads plainly and says estimate twice", () => {

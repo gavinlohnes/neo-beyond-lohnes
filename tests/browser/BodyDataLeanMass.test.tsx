@@ -143,3 +143,27 @@ it("YOU / Weight reads his tapes and height from the app and shows the lean-mass
   await expect.poll(() => document.querySelector(".data-weight-instrument [data-lean-readout]")?.textContent ?? "")
     .toMatch(/^Lean mass about \d{3} lb \(estimate\) · body fat about \d{2}% \(estimate\)$/);
 });
+
+it("a tape logged while PROGRESS is open shows on YOU / Weight once PROGRESS closes", async () => {
+  await page.viewport(360, 900);
+  vi.setSystemTime(NOW.getTime() - 41 * DAY);
+  const day = await startDay();
+  for (const w of HISTORY) { vi.setSystemTime(Date.parse(w.recordedAt)); await logBodyweight(day.id, w.weightLbs); }
+  vi.setSystemTime(NOW);
+  // Two tape days to start: the line waits.
+  for (const tape of TAPES.slice(0, 4)) await logMeasurement({ site: tape.site as "WAIST", inches: tape.inches, measuredOn: tape.measuredOn }, NOW);
+  await updateNutritionTargets({ heightInches: 70 });
+  const screen = await render(<App />);
+  const you = screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true });
+  await you.click();
+  await screen.getByRole("region", { name: "VIEWS" }).getByRole("button", { name: "Measurements", exact: true }).click();
+  await expect.element(screen.getByRole("heading", { name: "PROGRESS", exact: true })).toBeVisible();
+  // Logged inside PROGRESS (Measurements); the read waits for PROGRESS to close.
+  for (const tape of TAPES.slice(4)) await logMeasurement({ site: tape.site as "WAIST", inches: tape.inches, measuredOn: tape.measuredOn }, NOW);
+  await you.click();
+  await expect.poll(() => [...document.querySelectorAll("summary")].some((s) => s.textContent === "Today's readings")).toBe(true);
+  const readings = [...document.querySelectorAll("summary")].find((s) => s.textContent === "Today's readings")!;
+  if (!readings.parentElement!.hasAttribute("open")) readings.click();
+  await expect.poll(() => document.querySelector(".data-weight-instrument [data-lean-readout]")?.textContent ?? "")
+    .toMatch(/^Lean mass about \d{3} lb \(estimate\) · body fat about \d{2}% \(estimate\)$/);
+});

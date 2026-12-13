@@ -17,9 +17,11 @@ export function WorkBoundaryNote({ active = true }: { active?: boolean }) {
     if (!active) return;
     let live = true;
     void getShiftNow().then((now) => {
-      if (!live || !now) return;
+      if (!live) return;
+      // Off shift now: a note left from an earlier shift goes (the sheet can stay mounted overnight).
+      if (!now) { setShift(null); return; }
       // Seen earlier in this run: carry the run on to this shift and stay quiet.
-      if (!boundaryNoteDue(readSeen(), now)) { writeSeen(now.end); return; }
+      if (!boundaryNoteDue(readSeen(), now)) { writeSeen(now.end); setShift(null); return; }
       setShift(now);
     }).catch(() => { /* no note rather than a wrong one */ });
     return () => { live = false; };
