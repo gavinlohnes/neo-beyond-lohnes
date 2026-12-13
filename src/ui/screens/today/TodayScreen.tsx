@@ -108,7 +108,7 @@ import { unusualAria, unusualTileLabel } from "./unusualCopy";
 import { ConsoleControls } from "./ConsoleControls";
 import { EarlyStartRow } from "./EarlyStartRow";
 import { SmallSteps } from "./SmallSteps";
-import type { LogEntryTarget } from "../../components/LogEntrySheet";
+import { LogEntrySheet, type LogEntryTarget } from "../../components/LogEntrySheet";
 import type { DetailMetric } from "../../../application/metricDetail";
 import "./smallSteps.css";
 import "../../foundation/foundation.css";
@@ -131,7 +131,7 @@ import {
 } from "../../../application/trainQueries";
 import { getQuitHabit } from "../../../application/quitQueries";
 import { getCustomTemplates } from "../../../application/customTemplateQueries";
-import { templateLabel } from "../train/trainCopy";
+import { describeLivedDay, templateLabel } from "../train/trainCopy";
 import { CollapsibleRow } from "../../components/CollapsibleRow";
 import { formatDuration } from "../body/bodyScreenCopy";
 import {
@@ -217,7 +217,7 @@ export function TodayScreen({
   onOpenDailyChecks?: (dayId: string) => void;
   onOpenHealthEvidence?: (metric: "water" | "protein" | "weight" | "sleep") => void;
   /** Existing shell-owned forms: metric LOG WATER and direct quick Note, with canonical saves. */
-  onOpenRecord?: ((target: "water" | "weight" | "protein" | "note") => void) | undefined;
+  onOpenRecord?: ((target: "water" | "weight" | "protein" | "note" | "meal") => void) | undefined;
   onOpenBody?: (target?: BodyFocus) => void;
   /** COMMAND-CENTER-001: COMMAND's "TODAY TOOLS" result opens TOOLS with its heading focused. */
   operationsOnly?: boolean;
@@ -1072,6 +1072,7 @@ export function TodayScreen({
       setCheckInFormOpen,
       setCommitmentsOpen,
       setDetailOpen,
+      setEditTarget,
       setEndDayOpen,
       setHydrationConfirmation,
       setHydrationOperationOpen,
@@ -1363,7 +1364,9 @@ export function TodayScreen({
     <OperatorHeader destination="mission">BEYOND // TODAY</OperatorHeader>
     {day && earlyStart && !bandHidden && <EarlyStartRow early={earlyStart} busy={busy} onStart={() => void handleStartDay()} />}
     {day ? <section className="today-situation cc-hero-wrap" aria-label="Day mode">          <ModeHeader
-            eyebrow={now.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}
+            // His day rule (Gavin, 2026-12-13, "Go with that"): TODAY names his night, as TRAIN's History and FUEL do, so
+            // at 02:00 it still reads the night that started at 16:30 ("WORK NIGHT SAT, DEC 12"), not the calendar date.
+            eyebrow={describeLivedDay({ startedAt: livedDayStart.toISOString(), workContext: day.workContext }).toUpperCase()}
             run={bandCarriesRun ? null : todayRun}
             operation={bandHidden}
             // DAY-MAP-001: like the band, the map steps aside while an operation owns the screen, so RESUME stays above the fold.
@@ -1431,14 +1434,32 @@ export function TodayScreen({
       : <section className="today-situation cc-hero-wrap" aria-label="Day mode"><div className="cc-mode mode-empty"><h2 className="cc-mode-name">Mode not set</h2><p className="cc-mode-meta">Start a day to set your context.</p><ModeCity now={now} workDay={false} /><ModeScene now={now} workDay={false} hasAction={false} /></div></section>}
     {/* SYNC-002: the shell's one line here (what SYNC GARMIN brought back), right under the hero. */}
     {banners && <div className="today-banners">{banners}</div>}
-    {/* LIFE-STATE-001: the state frames the day, right above its next action. Like the check-in line, it steps
-        aside while an operation or the late sleep prompt owns the card, so RESUME stays above the fold. */}
-    {day && <div hidden={bandHidden}>
-      <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={ahead} since={since} days={recordedNow?.week?.days} now={now}
-        weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
     {nextSection}
-    {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
-    {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} onPresence={setLighterNightPresent} onChanged={() => void refresh()} />}
+    {/* GRAYSON-POLISH-001 P-TODAY, his Layout A (Gavin, 2026-12-12, "1 A and A"): one action right under Delta's line,
+        the next thing to log. It opens the MEAL sheet (his likely saved meals, Tell Delta, search). It's the screen's
+        one red button only when nothing else leads (FIELD-AUTHORITY-001: a real next step keeps the red). */}
+    {dayRead && day && onOpenRecord && <div className="today-log-meal">
+      <button type="button" className={nextIsReal ? "btn-secondary" : "btn-primary"} disabled={busy} aria-haspopup="dialog"
+        onClick={() => { if (!busyRef.current) onOpenRecord("meal"); }}>LOG MEAL</button>
+    </div>}
+    {/* Layout A: the four numbers right under the one action (LAUNCH-STEADY-001: no NOT LOGGED tiles before the day
+        has been read). VISUAL-FOUNDATION-003 put them after the next step; Layout A keeps that and moves them up. */}
+    {dayRead && <section className="today-numbers" aria-label="Today's numbers">
+      {renderFuel()}
+      {stale && <p role="status"><Signal data-signal="stale-note">{staleRefresh === "HELD"
+        ? "These are yesterday’s numbers. Today starts when you finish your workout, or 2 hours after your last set."
+        : staleRefresh === "FAILED" ? "These are yesterday’s numbers. Today didn’t load. Try again." : "These are yesterday’s numbers."}</Signal><button type="button" className="btn-secondary" disabled={busy || staleRefresh === "RUNNING"} onClick={() => void handleStaleRefresh()}>REFRESH</button></p>}
+      {/* FIELD-AUTHORITY-001: one compact signal line. System Status joins it only when the next card
+          isn't already speaking (no real recommendation) — never NOT CHECKED IN, which the card owns. */}
+      {(!online || backupDue || undoFailure || checkInError || statusSignal) && <button type="button" className="btn-secondary today-system-signal" onClick={backupDue?.driveWarning ? onOpenBackup ?? onOpenSystems : onOpenSystems}>
+        {(undoFailure || checkInError) && <><Signal data-signal="save-failed">{undoFailure ?? checkInError}</Signal>{" "}</>}
+        {!online && <><Signal data-signal="offline-line">Offline. Logging still saves on this phone.</Signal>{" "}</>}
+        {statusSignal && systemStatus && <><span data-system-status={systemStatus.level}>STATUS · {describeSystemStatus(systemStatus)}</span>{" "}</>}
+        {backupDue && <Signal className={backupDue.driveWarning ? "today-drive-backup-warning" : ""} data-signal="backup-line">{backupDue.driveWarning ?? (backupDue.days === null ? "No backup yet." : "Backup overdue.")}</Signal>}
+      </button>}
+
+    </section>}
+    {/* Layout A: after the numbers, what's left of the after-shift moment (only after SHIFT DOWN), then tonight. */}
     {/* GRAYSON LOG-CATCHUP-001: after SHIFT DOWN on a shift day, what didn't get logged at work, before the close. */}
     {day && catchUpDue && (
       <ShiftCatchUpCard dayId={day.id} busy={busy} onDone={() => { setCloseSeenTick((n) => n + 1); void refresh(); }} onPresence={setCatchUpPresence} />
@@ -1458,29 +1479,19 @@ export function TodayScreen({
           onSave={async (item) => { await createObligation({ title: item.title, plannedAt: contractDate(new Date()), description: item.description }); }}
           onSaved={() => void refresh()} />
       </section>}
-    {/* VISUAL-FOUNDATION-003 (Gavin, 2026-11-14, Protected, approved): the numbers come right after the day's next step
-        (and the after-the-run report); the preparation/life order below them is LIFE-STATE-001's, unchanged. */}
-    {/* ENERGY-CURVE-001 (Gavin, 2026-11-19, approved new TODAY panel): tonight's energy estimate, just above the numbers. */}
+    {/* Layout A: tonight. LIFE-STATE-001: the band (now, next, what's ahead). Like the check-in line, it steps
+        aside while an operation or the late sleep prompt owns the card, so RESUME stays above the fold. */}
+    {day && <div hidden={bandHidden}>
+      <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={ahead} since={since} days={recordedNow?.week?.days} now={now}
+        weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
+    {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
+    {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} onPresence={setLighterNightPresent} onChanged={() => void refresh()} />}
+    {/* ENERGY-CURVE-001 (Gavin, 2026-11-19, approved new TODAY panel): tonight's energy estimate, with tonight. */}
     {dayRead && day && <TodayEnergy now={now.getTime()} active={active} refreshKey={refreshVersion} />}
     {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. */}
     {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} />}
-    {/* LAUNCH-STEADY-001: no NOT LOGGED tiles before the day has been read. */}
-    {dayRead && <section className="today-numbers" aria-label="Today's numbers">
-      {renderFuel()}
-      {stale && <p role="status"><Signal data-signal="stale-note">{staleRefresh === "HELD"
-        ? "These are yesterday’s numbers. Today starts when you finish your workout, or 2 hours after your last set."
-        : staleRefresh === "FAILED" ? "These are yesterday’s numbers. Today didn’t load. Try again." : "These are yesterday’s numbers."}</Signal><button type="button" className="btn-secondary" disabled={busy || staleRefresh === "RUNNING"} onClick={() => void handleStaleRefresh()}>REFRESH</button></p>}
-      {/* FIELD-AUTHORITY-001: one compact signal line. System Status joins it only when the next card
-          isn't already speaking (no real recommendation) — never NOT CHECKED IN, which the card owns. */}
-      {(!online || backupDue || undoFailure || checkInError || statusSignal) && <button type="button" className="btn-secondary today-system-signal" onClick={backupDue?.driveWarning ? onOpenBackup ?? onOpenSystems : onOpenSystems}>
-        {(undoFailure || checkInError) && <><Signal data-signal="save-failed">{undoFailure ?? checkInError}</Signal>{" "}</>}
-        {!online && <><Signal data-signal="offline-line">Offline. Logging still saves on this phone.</Signal>{" "}</>}
-        {statusSignal && systemStatus && <><span data-system-status={systemStatus.level}>STATUS · {describeSystemStatus(systemStatus)}</span>{" "}</>}
-        {backupDue && <Signal className={backupDue.driveWarning ? "today-drive-backup-warning" : ""} data-signal="backup-line">{backupDue.driveWarning ?? (backupDue.days === null ? "No backup yet." : "Backup overdue.")}</Signal>}
-      </button>}
 
-    </section>}
-    {/* GRAYSON-TODAY-CALM-001 (C9.6): the quiet lines, together, right under the numbers, in his order. */}
+    {/* GRAYSON-TODAY-CALM-001 (C9.6): the quiet lines, together, in his order (Layout A: after tonight). */}
     {dayRead && <TodayQuietLines tuckedCount={quietMoreOpen ? 0 : quiet.tucked.length}
       onMore={() => { markQuietMoreOpened(new Date()); setQuietMoreTick((n) => n + 1); }}
       lines={quietSettings.order.filter((id): id is "FIRST_AT_HOME" | "LOG_NIGHT" | "FLIP_PLAN" | "LOG_NUDGE" | "EXPERIMENT" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER" => id === "FIRST_AT_HOME" || id === "LOG_NIGHT" || id === "FLIP_PLAN" || id === "LOG_NUDGE" || id === "EXPERIMENT" || id === "PHONE_ALERTS_BEHIND" || id === "WORK_DUE" || id === "HABIT_LADDER").map((id) => ({ id, node:
@@ -2157,6 +2168,8 @@ export function TodayScreen({
         )}
       {/* DECLUTTER Drop 3: backup status moved to MORE → Settings. */}
       </div>
+      {/* FP-M11: QUICK LOG's FIX THAT ONE opens the earlier log here, as TODAY's own fix sheet does. */}
+      <LogEntrySheet target={editTarget} onClose={() => setEditTarget(null)} onChanged={() => refresh()} />
     </div>
   );
 }

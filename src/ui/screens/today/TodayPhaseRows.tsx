@@ -81,6 +81,7 @@ export function todayPhaseRows({ snapshot, view, actions, resetSession, shiftDow
     postShiftPlan,
     refresh,
     setCheckInFormOpen,
+    setEditTarget,
     setShiftDownOpen,
     setSleepDraftAdjust,
     setSleepNotYetDay,
@@ -146,8 +147,10 @@ export function todayPhaseRows({ snapshot, view, actions, resetSession, shiftDow
             refreshKey={tonight}
             lastWaterAmount={lastWaterAmount}
             busy={busy}
+            beyondDayId={day?.id ?? null}
             onLogMeal={handleLogSavedMeal}
             onLogWater={(amount) => handleMinimumDayLogWater(amount)}
+            onFix={(target) => { if (!busyRef.current) setEditTarget(target); }}
           />
         );
       case "NIGHT_CLOSED":
