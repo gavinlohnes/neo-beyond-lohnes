@@ -6,8 +6,8 @@
   (2026-11-07), stored today as `supersetWithNext` but shown only as a line of text. His standing rule: **"I should be
   able to edit and tweak or correct everything in this app."** Merging this brief approves the defaults below.
 - **Lanes, three PRs, in this order:**
-  - **K, KEEP keeps a superset whole: PROTECTED**, small and first. What KEEP FOR NEXT TIME saves changes (B.6's last
-    two sentences, in `routineToKeep`), so A never makes a pair he didn't from a saved routine.
+  - **K, KEEP keeps a superset whole: PROTECTED**, small and first. What KEEP FOR NEXT TIME saves changes (B.6's sentences
+    marked (PR K), in `routineToKeep`), so A never makes a pair he didn't from a saved routine.
   - **A, supersets come up by themselves: FEATURE.** Display and focus only, in `src/ui/screens/train/**`, plus at
     most a read-only query. No new event, field, table or Dexie version. It uses the stored `supersetWithNext`.
   - **B, move an exercise: PROTECTED.** A new kind of today-only change, `MOVE`, in the existing `WORKOUT_PLAN_CHANGED`
@@ -60,7 +60,9 @@ made in the live workout (the routine editor already does it, and a live one wou
    didn't. A's helper checks this against the routine as the workout started (`routineBase`). A swap's new exercise
    stands in for the one it replaced (a swap keeps the slot's superset, as today), so swapping one of a pair keeps the
    pair: the helper maps a swapped-in exercise back to the routine's through the session's SWAP changes, as
-   `routineStillToAsk`'s alias map does.
+   `routineStillToAsk`'s alias map does, for every SWAP whatever its scope. A swap that keeps the old exercise's done
+   sets leaves both in today's plan (the old one at its sets done, then the new one); the helper treats them as one
+   slot.
 3. **Rounds:** round n is each exercise's set n, whatever order the sets were logged in. **After a working set** of an
    exercise in a group, the next exercise in the group that still has sets left comes up
    by itself, at its next set, and no rest starts. A set inside a round also ends any rest still running (as a drop
@@ -77,8 +79,8 @@ made in the live workout (the routine editor already does it, and a live one wou
 6. **He can still go anywhere.** A jump to another exercise works as today. When he comes back, the group picks up at
    the next set due.
 7. **On screen:** the cue line becomes "Superset · then Seated row" on every exercise but the group's last, and
-   "Superset · back to Bench press" on the last, naming the group's first exercise with sets left (no cue once the group
-   is done). The Next peek names the partner during a round ("Next: Seated row ·
+   "Superset · back to Bench press" on the last, naming the group's first exercise with sets left (no cue once only one
+   exercise in the group has sets left). The Next peek names the partner during a round ("Next: Seated row ·
    set 2"). The rest alert's line ("set 2 of 3, 135 for 10") names the set that comes up after the rest: the group's
    first exercise with sets left. Once the whole group is done, the Next peek and the rest alert go back to plan order,
    as today.
@@ -107,11 +109,11 @@ made in the live workout (the routine editor already does it, and a live one wou
    alert's next set, and the lock screen (`lockScreenPlanned` is built from today's exercises, so it follows for free).
 6. **At the end:** when the order he did them in differs from the routine (as a jump already does today), "You changed
    this workout." shows, and KEEP FOR NEXT TIME saves that order (done in the order done, then the ones not done, in
-   the routine's order). A move he didn't follow asks nothing. **(PR K)** What KEEP saves keeps each superset group
-   together, in the routine's group order, placed where its first done exercise falls, so no pair the routine didn't
-   have is saved; a flag whose partner left the routine drops. Today `routineToKeep` can save [A, C, D, B] from
-   [A, B, C, D] with A and B paired (B not done), which pairs A with C. `routineStillToAsk` handles MOVE (today it reads every
-   kind but ADD and REMOVE as a SWAP).
+   the routine's order). A move he didn't follow asks nothing. `routineStillToAsk` handles MOVE (today it reads every
+   kind but ADD and REMOVE as a SWAP). **(PR K)** What KEEP saves keeps each superset group together, in the routine's
+   group order, placed where its first done exercise falls, so no pair the routine didn't have is saved; a flag whose
+   partner left the routine drops; a swapped pair still saves as a pair. Today `routineToKeep` can save [A, C, D, B]
+   from [A, B, C, D] with A and B paired (B not done), which pairs A with C.
 7. **Backups and readers:** backups without MOVE read unchanged, and a backup round-trips a MOVE. History's copy names
    it ("Moved Leg press to the end."). An older app shown a MOVE (a newer backup restored on an older build) would
    label it "Removed from today's workout" in History; that's accepted, since it's today-only and changes no sets.
@@ -128,7 +130,8 @@ NEXT TIME or JUST TODAY at the end.
 
 ## Scope
 - **K:** `routineToKeep` in `src/domain/workout/workoutChanges.ts`, and tests: a group partly done, or done around a
-  jump, saves no new pair; a flag whose partner was removed drops; a group done whole keeps its pair.
+  jump, saves no new pair; a group partly done with nothing else changed asks nothing; a flag whose partner was
+  removed drops; a group done whole keeps its pair; a swapped pair still saves as a pair.
 - **A:** `TrainScreen.tsx` (where focus goes after a set, when the rest starts and ends, `restNextSet`, and the cue
   and Next peek strings it builds, `context` and `nextLabel`; `GymMode.tsx` only shows them), a pure helper beside
   them for the group, checked against the routine as the workout started (read through the existing workout-plan reads
@@ -154,8 +157,10 @@ always none). Anything in the Health Bridge build (the rest alert's line already
 workouts gaining supersets.
 
 ## Acceptance (phone checks)
-- **K:** in a workout with a superset, skip the partner and finish: KEEP FOR NEXT TIME, then the routine editor shows
-  no new Superset with next.
+- **K:** in a workout with a superset (bench press then seated row), skip the seated row and do the rest in order: no
+  "You changed this workout." line. In another, skip the seated row and do the two exercises after it in the other
+  order: KEEP FOR NEXT TIME, then the routine editor shows bench press still paired with the seated row, and no new
+  Superset with next.
 - **A:** in the routine editor, tick Superset with next on bench press (2 taps), start that workout, log a bench set:
   the seated row comes up with no rest; log it: the rest starts, then bench is back.
 - **B:** in a workout, open EXERCISES and tap DO LAST on an exercise: it's at the end of the list and the Next peek

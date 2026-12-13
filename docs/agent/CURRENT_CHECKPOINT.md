@@ -54,7 +54,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 2. The Duet lane: P-TODAY in his Layout A, PROTECTED.
 3. The YOU Duet lane: P-YOU in his Layout A with the weigh-in UNDO ([#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858)).
 4. P-LOG, +LOG in his Layout B: the first polish Duet lane to finish its tab, once L18d merges.
-5. F1: the supersets brief for his merge, then its two PRs, then L13 and L14. L2's phone check with Health Bridge 0.17
+5. F1: the supersets brief for his merge, then its three PRs (K, A, B), then L13 and L14. L2's phone check with Health Bridge 0.17
    is still owed.
 6. F2: L6b (the real stall check), aiming to merge before block 2 starts Mon Jan 4.
 
