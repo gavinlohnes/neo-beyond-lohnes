@@ -147,8 +147,8 @@ editing or putting away a saved meal never changes a past log.
 - **Order on FUEL:** totals > FITS NOW and protein heads-up lines (and, from the eating window alert, "Log a saved
   meal" with the full FITS NOW block) > Today's meals · n > Your saved meals > the button row > Food history (when
   opened) > SAME AS YESTERDAY > SHOW ADD MEAL > meal plan > water > eating window.
-- **Today's meals** is not a disclosure: one row per meal, newest first, "380 kcal · 26 g protein · 7:55 PM" plus the
-  source label ("from your saved meal") where one exists; six show, then "Show all n". The row (`Edit <name>`) opens
+- **Today's meals** is not a disclosure: one row per meal, newest first, the name and "7:55 PM", then "380 kcal ·
+  26 g protein" plus the source label ("saved meal" on FUEL) where one exists; six show, then "Show all n". The row (`Edit <name>`) opens
   `LogEntrySheet` as before. The FUEL-only branches of the old "SHOW TODAY'S MEALS" disclosure stay for BODY.
 - **Saved meals.** `getLikelySavedMeals(now, 5)`, the very call the MEAL sheet's LIKELY NOW makes
   (`getRecentSavedMeals(limit, now)`), read with FUEL's other readings. Search filters every active saved meal by
@@ -177,6 +177,10 @@ editing or putting away a saved meal never changes a past log.
   they had (`steadyOrder`) until FUEL is left, so the log doesn't move a row under the next tap. A meal logged
   elsewhere or saved through the MEAL sheet shows in the five at once (tests for both, with the search empty). The
   rows are disabled during a food search too.
+- **Second-builder review (Gavin's side) at `d5f2f6fb`.** No blocking findings; two acted on. Today's meals rows
+  are two short lines at 360 px: the name with the time on the right, then "380 kcal · 26 g protein · saved meal".
+  FUEL says "saved meal" for the shared "from your saved meal"; other sources keep their label. A save from a sheet
+  over FUEL (App's write count) lets a held order go, so a meal saved and logged there joins the five at once.
 
 ### L18b — ask before a second log, and KEEP ONE (PROTECTED; his yes, 2026-12-12)
 

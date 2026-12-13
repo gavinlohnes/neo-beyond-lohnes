@@ -7,8 +7,10 @@
   padding: 6px 0; background: none; border: none; border-bottom: 1px solid var(--border-subtle);
   color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-.fuel-meal-row__text { display: block; min-width: 0; }
+.fuel-meal-row__text { display: block; flex: 1; min-width: 0; }
 .fuel-meal-row strong, .fuel-meal-row .meta { display: block; overflow-wrap: anywhere; }
+.fuel-meal-row__name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fuel-meal-row__name .meta { flex: none; white-space: nowrap; }
 /* A saved meal is a plain line like Today's meals: the name opens it, and only the small Log is a bordered button. */
 .fuel-meal-list .fuel-saved-row { align-items: center; margin: 0; border-bottom: 1px solid var(--border-subtle); }
 .fuel-saved-row__open {

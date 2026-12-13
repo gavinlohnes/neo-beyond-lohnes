@@ -84,13 +84,20 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
   it("puts Today's meals, open, under the totals and above the saved meals and the button row; no MY MEALS label", async () => {
     const screen = await openFuel();
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 3", exact: true })).toBeVisible();
-    // Newest first, one line of numbers each with the clock.
+    // Newest first: the name and clock, then the numbers and a short source.
     const rows = [...fuel().querySelectorAll(".fuel-meal-row")].map((row) => row.textContent);
     expect(rows).toEqual([
-      "Chicken rice bowl380 kcal · 26 g protein · 7:55 PM · from your saved meal",
-      "Turkey wrap340 kcal · 23 g protein · 7:42 PM · from your saved meal",
-      "Shift breakfast300 kcal · 20 g protein · 7:30 PM · from your saved meal",
+      "Chicken rice bowl7:55 PM380 kcal · 26 g protein · saved meal",
+      "Turkey wrap7:42 PM340 kcal · 23 g protein · saved meal",
+      "Shift breakfast7:30 PM300 kcal · 20 g protein · saved meal",
     ]);
+    // Two lines each at 360 px: the name and time, then the numbers and source.
+    for (const row of fuel().querySelectorAll<HTMLElement>(".fuel-meal-row__text")) {
+      for (const part of [row.querySelector("strong")!, row.querySelector(":scope > .meta")!]) {
+        // One line: shorter than two font sizes (two lines of any line height would pass it).
+        expect(part.getBoundingClientRect().height).toBeLessThan(2 * parseFloat(getComputedStyle(part).fontSize));
+      }
+    }
     expect(top('[aria-label="Nutrition recorded today"]')).toBeLessThan(top("#fuel-today-meals"));
     expect(top("#fuel-today-meals")).toBeLessThan(top("#fuel-saved-meals"));
     expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Food and water tools"]'));
@@ -216,6 +223,21 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
     await expect.element(saved(screen).getByRole("group", { name: `Saved meal ${last}`, exact: true })).toHaveTextContent("Logged 8:00 PM");
     expect(order()).toEqual(before);
+    // A meal saved and logged from the MEAL sheet over FUEL lets the rows go back to LIKELY NOW's latest order.
+    await screen.getByRole("button", { name: "Open LOG", exact: true }).click();
+    await screen.getByRole("dialog").getByRole("button", { name: "MEAL", exact: true }).click();
+    const meal = screen.getByRole("dialog", { name: "MEAL", exact: true });
+    await meal.getByRole("button", { name: /^NEW MEAL/ }).click();
+    const form = screen.getByRole("dialog", { name: "NEW MEAL", exact: true });
+    await form.getByRole("textbox", { name: "New meal name" }).fill("Pad thai");
+    await form.getByRole("spinbutton", { name: "New meal Calories", exact: true }).fill("620");
+    await form.getByRole("spinbutton", { name: "New meal Protein (g)", exact: true }).fill("24");
+    await form.getByRole("checkbox", { name: "Save for next time" }).click();
+    await form.getByRole("button", { name: "LOG", exact: true }).click();
+    await expect.poll(() => screen.getByRole("dialog").elements().length).toBe(0);
+    const likelyNow = (await getLikelySavedMeals(new Date(), 5)).map((m) => `Saved meal ${m.name}`);
+    expect(likelyNow).toContain("Saved meal Pad thai");
+    await expect.poll(order).toEqual(likelyNow);
   });
 
   it("takes LIKELY NOW's latest order when FUEL comes back after a meal is logged elsewhere", async () => {

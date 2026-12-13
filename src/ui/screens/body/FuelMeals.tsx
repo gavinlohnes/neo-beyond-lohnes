@@ -27,8 +27,9 @@ export function loggedToday(entries: readonly NutritionEntry[]): Map<string, str
 }
 
 /**
- * L18a item 1: FUEL's "Today's meals", open and first under the totals. One-line rows, newest first; the row is the
- * button and opens the meal's fix sheet (EDIT AMOUNT, RENAME, hold REMOVE, the time, UNDO) in one tap.
+ * L18a item 1: FUEL's "Today's meals", open and first under the totals. Short rows (the name and time, then the
+ * numbers and source), newest first; the row is the button and opens the meal's fix sheet (EDIT AMOUNT, RENAME, hold
+ * REMOVE, the time, UNDO) in one tap.
  */
 export function FuelTodayMeals({ entries, disabled, onOpen }: {
   entries: readonly NutritionEntry[];
@@ -42,12 +43,13 @@ export function FuelTodayMeals({ entries, disabled, onOpen }: {
     <h2 className="section-label" id="fuel-today-meals">Today's meals{entries.length ? ` · ${entries.length}` : ""}</h2>
     {entries.length === 0 ? <p className="card-body">{MEALS_TODAY_EMPTY}</p> : <ul className="fuel-meal-list">
       {shown.map((entry) => {
-        const source = entrySourceLabel(entry.source);
+        // Most of his meals are saved meals, so FUEL says it shortly and each row keeps to two lines at 360 px.
+        const source = entry.source === "saved" ? "saved meal" : entrySourceLabel(entry.source);
         return <li key={entry.rootEventId}>
           <button type="button" className="fuel-meal-row" aria-label={`Edit ${entry.name}`} aria-haspopup="dialog" disabled={disabled} onClick={() => onOpen(entry)}>
             <span className="fuel-meal-row__text">
-              <strong>{entry.name}</strong>
-              <span className="meta">{entry.effectiveCalories} kcal · {entry.effectiveProteinG} g protein · {mealClock(entry.at)}{source ? ` · ${source}` : ""}</span>
+              <span className="fuel-meal-row__name"><strong>{entry.name}</strong><span className="meta">{mealClock(entry.at)}</span></span>
+              <span className="meta">{entry.effectiveCalories} kcal · {entry.effectiveProteinG} g protein{source ? ` · ${source}` : ""}</span>
             </span>
             <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" className="disclosure-chevron">
               <path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="square" strokeLinejoin="miter" />
@@ -78,10 +80,12 @@ export function steadyOrder(previous: readonly string[], likely: readonly SavedM
  * sheet's own order), each with a small unfilled Log and, when logged today, "Logged 7:42 PM". The name opens the MY
  * MEALS sheet on that meal; the rest sit behind "All saved meals (n)". No filled button in this list.
  */
-export function FuelSavedMeals({ likely, all, entries, busy, visible, onLog, onOpenMeal, onOpenAll, onSearchAllFoods, confirmationFor, confirmation }: {
+export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElsewhere = 0, onLog, onOpenMeal, onOpenAll, onSearchAllFoods, confirmationFor, confirmation }: {
   likely: readonly SavedMeal[];
   /** FUEL is on screen. Leaving it lets go of an order held after a Log. */
   visible: boolean;
+  /** Changes when a sheet over FUEL saves (App's write count); that lets go of a held order too. */
+  writesElsewhere?: number;
   all: readonly SavedMeal[];
   entries: readonly NutritionEntry[];
   busy: boolean;
@@ -97,6 +101,8 @@ export function FuelSavedMeals({ likely, all, entries, busy, visible, onLog, onO
   // LIKELY NOW's latest order, until a Log here holds the rows as they were for the rest of the visit.
   const held = useRef<string[] | null>(null);
   useEffect(() => { if (!visible) held.current = null; }, [visible]);
+  // A sheet's save is followed by FUEL's fresh read, which redraws the rows in LIKELY NOW's order.
+  useEffect(() => { held.current = null; }, [writesElsewhere]);
   const active = new Set(all.map((meal) => meal.id));
   const steady = held.current ? steadyOrder(held.current, likely, all, SAVED_MEALS_SHOWN) : likely.filter((meal) => active.has(meal.id)).slice(0, SAVED_MEALS_SHOWN);
   const log = (mealId: string) => { held.current = steady.map((meal) => meal.id); onLog(mealId); };
