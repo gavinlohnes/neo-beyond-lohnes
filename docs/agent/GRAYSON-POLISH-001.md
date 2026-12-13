@@ -127,7 +127,7 @@ too:
 | R4 | End card chips in plain words, no hashtags | The `#` comes from the shared `src/ui/components/QuickTags.tsx` | S |
 | R8 | Hide BACK TO WORKOUT when no workout is running; the drop-set help line says "total lifted", not volume | Five app-wide tests press BACK TO WORKOUT | S |
 | R3 | The end card shows the time the timer ran, not "time not recorded" | See below | S |
-| FP-T6 | UNDO on a logged past workout removes it cleanly and puts the programme step back | `src/application/**` | M |
+| FP-T6 | UNDO on a logged past workout removes it cleanly and puts the programme step back. F1: a test showed his next already went back (a log that moved it loses its workout; KEEP's revision already names the member that was next), so the fix is the "cleanly": `undoLoggedPastWorkout` writes the removal with the log as its cause, and Removed workouts doesn't offer it back. REMOVE WORKOUT is unchanged | `src/application/**` | M |
 
 **R3's rule.** The end card and History show a workout's minutes only when they're at least its number of working
 sets; under that they read "time not recorded". The rule is `plausibleWorkoutMinutes` in

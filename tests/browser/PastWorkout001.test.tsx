@@ -11,7 +11,7 @@ import { completeWorkout, logSet, startWorkout } from "../../src/application/tra
 import { createCustomTemplateSet } from "../../src/application/customTemplateCommands";
 import { saveTrainingProgramme } from "../../src/application/trainingProgramme";
 import { buildSequenceProgramme, getProgrammeView } from "../../src/application/trainingProgrammeQueries";
-import { getTrainingHistory } from "../../src/application/trainHistoryQueries";
+import { getRemovedWorkouts, getTrainingHistory } from "../../src/application/trainHistoryQueries";
 import { getPerformedSets } from "../../src/application/trainQueries";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
@@ -140,6 +140,9 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
 
     await screen.getByRole("button", { name: "UNDO" }).click();
     await expect.poll(async () => (await getTrainingHistory()).length).toBe(0);
+    // FP-T6: UNDO takes it back cleanly: it isn't kept under Removed workouts with PUT IT BACK.
+    expect(await getRemovedWorkouts()).toEqual([]);
+    await expect.poll(() => document.querySelector(".workout-fix-removed")).toBeNull();
   });
 
   it("refuses a workout that overlaps another, in one sentence, and writes nothing", async () => {
