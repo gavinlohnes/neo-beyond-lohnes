@@ -46,7 +46,8 @@ I'd like to keep "BEYOND" as the name. Update what you need."**
   installed name (manifest `name` and `short_name`) and screen text. Nothing about the installed app changes.
 - The few lines that already say GRAYSON as the app's name on screen (for example TRAIN's "GRAYSON can't tell which
   workout is next" and the eating window's "GRAYSON won't ask about this for 14 days") read BEYOND when Design 1's
-  slice E ships the renames, so the app has one name.
+  slice E ships the renames, so the app has one name. Gavin, 2026-12-12, 23:23 CT, in his main chat, asked whether
+  those lines change to BEYOND too: **"Yes, BEYOND there too"**.
 - **Unchanged:** Project Grayson stays the name of the project and its destination, and the docs, briefs and file
   names (`GRAYSON-*`) keep it. "Delta" stays the assistant's name. Every other rename in Visible names above, and
   Targets option A, stand as picked on Dec 8.

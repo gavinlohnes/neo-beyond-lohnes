@@ -44,4 +44,5 @@ screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
   Double) and 24-hour times everywhere. Both show on the mockup page.
 - **The app's name:** BEYOND stays, everywhere. "Keep BEYOND" (22:29 CT, for the header), then at 23:05 CT "I think
   I'd like to keep "BEYOND" as the name. Update what you need." It replaces the Dec 8 pick "GRAYSON, everywhere";
-  recorded in [GRAYSON-PLAIN-WORDS](GRAYSON-PLAIN-WORDS.md). Project and file names (GRAYSON-*) are unchanged.
+  recorded in [GRAYSON-PLAIN-WORDS](GRAYSON-PLAIN-WORDS.md). Lines on screen that call the app GRAYSON read BEYOND too
+  (23:23 CT, "Yes, BEYOND there too"). Project and file names (GRAYSON-*) are unchanged.
