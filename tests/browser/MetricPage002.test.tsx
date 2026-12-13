@@ -99,7 +99,8 @@ describe("METRIC-PAGE-002 slice 1: weight", () => {
     const card = screen.getByRole("article", { name: /^WEIGHT/ });
     await expect.element(card.getByText("205.2", { exact: false }).first()).toBeVisible();
     await card.getByRole("button", { name: "Trend", exact: true }).click();
-    await expect.element(screen.getByRole("heading", { name: "WEIGHT", exact: true })).toBeVisible();
+    // The screen's own title (Weight progress has its own WEIGHT h3 further down).
+    await expect.poll(() => [...document.querySelectorAll("#health-progress-heading")].some((h) => h.textContent === "WEIGHT" && h.getClientRects().length > 0)).toBe(true);
     await expect.element(screen.getByRole("combobox", { name: "EXPLORE A MEASURE", exact: true })).toHaveValue("weight");
     await expect.element(screen.getByText("Trend details", { exact: true })).toBeInTheDocument();
   });

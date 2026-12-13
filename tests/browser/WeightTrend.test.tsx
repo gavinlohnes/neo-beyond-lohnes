@@ -75,8 +75,8 @@ describe("GRAYSON-WEIGHT-TREND-001", () => {
     expect(plot().querySelectorAll("polyline")).toHaveLength(2);
     expect(plot().querySelector("[data-weight-trend-line]")).not.toBeNull();
     expect(plot().getAttribute("aria-label")).toMatch(/from 185\.4 to 183\.6 lb\. Two lines: scale weight, and the smoothed trend from \d{3}\.\d to \d{3}\.\d lb$/);
-    // The scale weight stays the big number; the trend sits beside it.
-    expect(card().querySelector(":scope > p")!.textContent).toBe("183.6 lb");
+    // The scale weight stays the big number (on YOU's weight card); the trend sits beside it.
+    expect(document.querySelector(".you-weight .bf-value")!.textContent).toBe("183.6 lb");
     // The trend reads apart from the scale line without colour.
     const trendLine = getComputedStyle(plot().querySelector("[data-weight-trend-line]")!);
     const scaleLine = getComputedStyle(plot().querySelector("polyline:not([data-weight-trend-line])")!);

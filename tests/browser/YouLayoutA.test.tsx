@@ -36,6 +36,8 @@ for (const width of [320, 360, 412]) it(`lays YOU out top to bottom in the picke
   await page.viewport(width, 900);
   const screen = await openYou();
   const before = await db.events.count();
+  // The shortcut groups and the cave render after their own reads; wait for the last of them.
+  await expect.poll(() => document.querySelector(".data-home__groups") !== null && document.querySelector(".cave") !== null).toBe(true);
   const order = [
     document.querySelector("[data-dash-day]"),
     document.querySelector(".you-top-shortcuts"),
@@ -122,7 +124,8 @@ it("Trend opens the weight screen titled WEIGHT, and the sleep tile's screen has
   const screen = await openYou();
   const before = await db.events.count();
   await screen.getByRole("article", { name: /^WEIGHT/ }).getByRole("button", { name: "Trend", exact: true }).click();
-  await expect.element(screen.getByRole("heading", { name: "WEIGHT", exact: true })).toBeVisible();
+  // The screen's own title (Weight progress has its own WEIGHT h3 further down).
+    await expect.poll(() => [...document.querySelectorAll("#health-progress-heading")].some((h) => h.textContent === "WEIGHT" && h.getClientRects().length > 0)).toBe(true);
   await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
   await screen.getByRole("button", { name: "Open sleep history", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "LOG SLEEP", exact: true })).toBeVisible();
