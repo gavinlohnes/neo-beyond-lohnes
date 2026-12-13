@@ -318,6 +318,8 @@ export function TrainScreen({
   const [lastPerformedSets, setLastPerformedSets] = useState<Record<string, LastSetInfo>>({});
   // GRAYSON-POLISH-001 R7: barbell lifts, so a first-ever set's weight box starts at the bar.
   const [barbellIds, setBarbellIds] = useState<ReadonlySet<string>>(() => new Set());
+  // Exercises whose last time has been looked up: until then a lift with history mustn't show the bar for a moment.
+  const [lastLoadedIds, setLastLoadedIds] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
     let live = true;
     void getBarbellExerciseIds().then((ids) => { if (live) setBarbellIds(ids); }).catch(() => { /* The box stays empty, as before. */ });
@@ -695,6 +697,7 @@ export function TrainScreen({
       setSets([]);
       setProgressionSuggestions({});
       setLastPerformedSets({});
+      setLastLoadedIds(new Set());
       setRecentSubstitutions({});
       if (draftSessionRef.current) {
         try {
@@ -728,6 +731,7 @@ export function TrainScreen({
       setSessionExercises([]);
       setProgressionSuggestions({});
       setLastPerformedSets({});
+      setLastLoadedIds(new Set());
       setRecentSubstitutions({});
       return;
     }
@@ -763,6 +767,7 @@ export function TrainScreen({
     setLastPerformedSets(
       Object.fromEntries(lastSetEntries.filter((entry): entry is [string, LastSetInfo] => entry[1] !== undefined)),
     );
+    setLastLoadedIds(new Set(exercises.map((ex) => ex.exerciseId)));
     const best = await getBestRecords();
     setBestRecords(Object.fromEntries(best.map((record) => [record.exerciseId, record])));
     const substitutionEntries = await Promise.all(
@@ -915,7 +920,7 @@ export function TrainScreen({
   function suggestedDisplay(exerciseId: string, setNumber: number): SetInputState {
     const suggestion = suggestedInputFor(exerciseId, setNumber);
     if (suggestion) return { weight: String(suggestion.weight), reps: String(suggestion.reps) };
-    return { weight: barbellIds.has(exerciseId) ? String(BAR_LBS) : "", reps: "" };
+    return { weight: barbellIds.has(exerciseId) && lastLoadedIds.has(exerciseId) ? String(BAR_LBS) : "", reps: "" };
   }
 
   function getInputDisplay(exerciseId: string, setNumber: number): SetInputState {

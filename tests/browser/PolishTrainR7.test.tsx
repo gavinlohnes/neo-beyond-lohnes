@@ -37,9 +37,9 @@ describe("GRAYSON-POLISH-001 R7: the set in front of him", () => {
     const screen = await render(<TrainScreen />);
     const dialog = screen.getByRole("dialog", { name: "Workout" });
     await expect.element(dialog.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toHaveValue(45);
-    // At the bar there's no warm-up to show, and the reps are his to type.
-    expect(document.querySelectorAll(".gym-mode__hint")).toHaveLength(1);
+    // At the bar there's no warm-up to show (only the plate line), and the reps are his to type.
     await expect.element(dialog.getByText("45 lb = the bar")).toBeVisible();
+    expect(document.querySelectorAll(".gym-mode__hint")).toHaveLength(1);
     await dialog.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("5");
     await dialog.getByRole("button", { name: "DONE SET" }).click();
 
