@@ -281,6 +281,8 @@ delete or undo. That can go away too." Brief: [`agent/OWNER-GO-001.md`](agent/OW
   BOTH, HISTORY / CORRECT or DISMISS after a log; receipts leave by themselves. Same-meal and
   same-food prompts are gone. Corrections stay in DATA's history (CORRECT / DELETE on the entry).
   Supersedes UNDO-001 and DUP-MEAL-001/002's prompts and Drop 15's "Same food?".
+  *Amended 2026-12-12 by [GRAYSON-DOUBLE-LOG](decisions/GRAYSON-DOUBLE-LOG.md): a Log of a saved meal already
+  logged within his window (1 hour by default, or Off) asks once before logging, and repeats get a KEEP ONE line.*
 - **PREFLIGHT** is the sleep line plus one line of what's still to do; the cave's BRIEF keeps the
   per-system list.
 - **STARTED WORK puts TODAY on shift** at once (placement only, like the pin; decisions still read

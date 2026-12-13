@@ -170,6 +170,7 @@ describe("C8.1 settings travel with the backup", () => {
    */
   it("every storage key in the app is classified: travels, or stays on the phone for a stated reason", () => {
     const STAYS_ON_PHONE: Record<string, string> = {
+      "beyond.mealRepeatOk.v1": "THEY'RE RIGHT marks: one day's answer about one meal on this phone (GRAYSON-SAVED-MEALS-001 L18b)",
       "beyond:garminWorkoutSync": "incremental cursor for the paired Health Bridge on this phone",
       "beyond.alfredKey": "secret", "beyond.ifttt.config": "secret (webhook key)", "beyond.googleCalendar": "sign-in",
       "beyond.googleCalendar.events": "cache", "beyond.googleCalendar.family": "cache", "beyond:driveBackupState": "Drive link",

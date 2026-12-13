@@ -1,0 +1,9 @@
+/* GRAYSON-SAVED-MEALS-001 L18b: the ask before a second log and the KEEP ONE line. Quiet: neutral ink, no colour. */
+.meal-repeat { margin: 4px 0 8px; padding: 8px 0 8px 12px; border-left: 2px solid var(--border-subtle); }
+.meal-repeat p { margin: 0 0 6px; }
+.meal-repeat__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.meal-repeat__actions .btn-secondary { width: auto; min-height: 44px; padding-inline: 16px; }
+.meal-repeat-lines { margin-bottom: 8px; }
+.meal-repeat__done .text-button { min-height: 44px; }
+/* In the LOG sheet's two-column meal row, the ask sits under both buttons. */
+.record-meal-row > .meal-repeat { grid-column: 1 / -1; }

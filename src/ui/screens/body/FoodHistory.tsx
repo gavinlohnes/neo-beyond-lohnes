@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LogEntrySheet, type LogEntryTarget } from "../../components/LogEntrySheet";
+import { RepeatGroupLines } from "../../components/MealRepeat";
 import { getHealthDay, getLastFoodDayStart, healthDayStart, type HealthDay } from "../../../application/healthRecordQueries";
 import { describeRecord, type HealthRecord } from "./DailyHealthRecord";
 import { HealthDayPicker } from "./HealthDayBrowser";
@@ -68,6 +69,9 @@ export function FoodHistory({ openRequest, visible, disabled, refreshKey, onAddM
         : !record || record.start !== start ? <p role="status" className="meta">Reading the selected day…</p> : <>
           <p className="meta">{selected ? `${dayName(start)} · tap an entry to fix its amount or time, or remove it.` : "Your current day · tap an entry to fix it."}</p>
           {!food.length && <p className="meta">No food or water recorded on this day.</p>}
+          {/* GRAYSON-SAVED-MEALS-001 L18b: last night's extras clear the same way as today's (Today's meals has its own line). */}
+          {selected && record.days.map((day) => <RepeatGroupLines key={day.id} beyondDayId={day.id} refreshKey={record} busy={disabled}
+            onChanged={() => { setRetry((n) => n + 1); return Promise.resolve(onRecordsChanged?.()).catch(() => {}); }} />)}
           {food.length > 0 && <ul className="food-history__list">{food.map(({ beyondDayId, record: r }) => {
             const label = describeRecord(r);
             const detail = r.kind === "MEAL" ? `${r.entry.effectiveCalories} kcal · ${r.entry.effectiveProteinG} g protein` : "";

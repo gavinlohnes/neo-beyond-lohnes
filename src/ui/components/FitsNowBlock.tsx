@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { getFitsNow } from "../../application/fitsNowQueries";
 import type { FitsNow } from "../../engine/fitsNow";
 
@@ -7,8 +7,10 @@ import type { FitsNow } from "../../engine/fitsNow";
  * saying what it leaves. LOG logs one serving now; the sheet's own receipt carries UNDO. Calm: no colour, no nag.
  * `compact` is the BODY food card's one line.
  */
-export function FitsNowBlock({ busy, refreshKey = 0, onLog, compact = false }: {
+export function FitsNowBlock({ busy, refreshKey = 0, onLog, compact = false, rowExtra }: {
   busy: boolean;
+  /** GRAYSON-SAVED-MEALS-001 L18b: shown under a row (its "Log it again?"). */
+  rowExtra?: (mealId: string) => ReactNode;
   refreshKey?: number;
   onLog?: (mealId: string, name: string) => void;
   compact?: boolean;
@@ -30,8 +32,8 @@ export function FitsNowBlock({ busy, refreshKey = 0, onLog, compact = false }: {
     <section className="fits-now" aria-label="Fits now">
       <h3>FITS NOW</h3>
       {fits.windowLine && <p className="meta">{fits.windowLine}</p>}
-      {fits.kind === "NONE" ? <p className="meta">{fits.line}</p> : fits.rows.map((row) => (
-        <div className="record-meal-row fits-now__row" key={row.meal.id}>
+      {fits.kind === "NONE" ? <p className="meta">{fits.line}</p> : fits.rows.map((row) => (<div key={row.meal.id}>
+        <div className="record-meal-row fits-now__row">
           <div className="fits-now__text">
             <strong>{row.meal.name}</strong>
             <span className="meta">{Math.round(row.meal.calories)} kcal · {Math.round(row.meal.proteinG)} g protein</span>
@@ -39,7 +41,8 @@ export function FitsNowBlock({ busy, refreshKey = 0, onLog, compact = false }: {
           </div>
           {onLog && <button type="button" className="btn-secondary" disabled={busy} aria-label={`Log ${row.meal.name} now`} onClick={() => onLog(row.meal.id, row.meal.name)}>LOG</button>}
         </div>
-      ))}
+        {rowExtra?.(row.meal.id)}
+      </div>))}
     </section>
   );
 }

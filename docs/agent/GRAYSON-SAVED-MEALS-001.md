@@ -204,6 +204,31 @@ editing or putting away a saved meal never changes a past log.
 5. **Record the amendment** in `docs/decisions/GRAYSON-DOUBLE-LOG.md`: OWNER-GO-001's "Same-meal and same-food prompts
    are gone" now allows this one ask before a second log and the KEEP ONE line, with his words.
 
+**L18b build notes (2026-12-13, PROTECTED, Gavin merges).**
+
+- **Where.** The reads are `src/application/mealRepeat.ts` (beside `sameFoodQueries.ts`): `findRecentLog` and
+  `findRepeatGroups` are pure over `getMealEntries`; `keepOneMeal` voids all but the first inside one
+  `writeAtomically(DAY_WRITE_TABLES)` and `undoKeepOne` puts each back through `putBackLogEntry`. The window is
+  `src/persistence/mealRepeatPreference.ts` (`beyond.mealRepeat.v1`, added to `TRAVELLING_SETTINGS`); THEY'RE RIGHT
+  marks (`beyond.mealRepeatOk.v1`, at most 200) stay on the phone and do not travel. The UI is
+  `src/ui/components/MealRepeat.tsx`: `useRepeatAsk` (the ask), `RepeatAskLine`, and `RepeatGroupLines` (KEEP ONE).
+- **Every Log asks.** FUEL's saved rows and FITS NOW (BodyScreen `fuelLog`); the MEAL and MY MEALS sheets' rows, the
+  MEAL sheet's FITS NOW and the servings page (RecordSheets). The sheet checks the day and time the log would land on
+  (a chosen past day and WHEN included) without opening a day first; with no day yet there is nothing to repeat. A
+  failed read logs without asking. FIX THAT ONE opens `LogEntrySheet` on the earlier log (FUEL's own, or the sheet's).
+  The ask closes with the sheet and never shows after a plain log. BODY's own meal Log is unchanged.
+- **KEEP ONE** sits over Today's meals on FUEL and over a past day in Food history (not the current day there, which
+  Today's meals already shows). With the ask Off, the line still reads over the default hour.
+- **Setting:** "Ask before logging a meal again within" in YOU › Settings › TARGETS, right after FOOD LOOKUP.
+- **Removed:** BodyScreen's unrendered `duplicateMeal` state, `handleDuplicateMealRemoveThisOne` and its after-log
+  `getDuplicateMealCheck` call. `getDuplicateMealCheck`, `findDuplicateMeal` and their tests stay (SAME AS YESTERDAY).
+- **Tests:** `tests/integration/mealRepeat.test.ts` (59 vs 61 minutes, Off, copy, runs, one-offs by name and numbers,
+  KEEP ONE all or none, UNDO, THEY'RE RIGHT, the setting through the backup's settings block) and
+  `tests/browser/MealRepeat001.test.tsx` (every Log path, LOG AGAIN logs one, FIX THAT ONE, 61 minutes, Off, 15
+  minutes, KEEP ONE + UNDO, THEY'RE RIGHT, Food history's past day, the setting and a reload, axe and no overflow at
+  320, 360 and 412 px). With the ask switched off in code, 8 of the 14 browser tests fail. Screenshot:
+  [l18b-fuel-ask-keep-one-360.png](screenshots/GRAYSON-SAVED-MEALS-001/l18b-fuel-ask-keep-one-360.png).
+
 ### L18c — UNDO for a saved meal's edit, and bring back a put-away meal (PROTECTED)
 
 1. **SAVE CHANGES** on EDIT SAVED MEAL shows "Saved. UNDO" for the fix-undo window (`FIX_UNDO_MS`); UNDO puts back the

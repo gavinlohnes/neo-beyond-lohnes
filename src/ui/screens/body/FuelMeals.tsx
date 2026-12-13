@@ -31,8 +31,10 @@ export function loggedToday(entries: readonly NutritionEntry[]): Map<string, str
  * numbers and source), newest first; the row is the button and opens the meal's fix sheet (EDIT AMOUNT, RENAME, hold
  * REMOVE, the time, UNDO) in one tap.
  */
-export function FuelTodayMeals({ entries, disabled, onOpen }: {
+export function FuelTodayMeals({ entries, disabled, onOpen, above }: {
   entries: readonly NutritionEntry[];
+  /** L18b: the KEEP ONE lines, over the rows. */
+  above?: ReactNode;
   disabled: boolean;
   onOpen: (entry: NutritionEntry) => void;
 }) {
@@ -41,6 +43,7 @@ export function FuelTodayMeals({ entries, disabled, onOpen }: {
   const shown = showAll ? newest : newest.slice(0, TODAY_MEALS_SHOWN);
   return <section className="fuel-meals" aria-labelledby="fuel-today-meals">
     <h2 className="section-label" id="fuel-today-meals">Today's meals{entries.length ? ` · ${entries.length}` : ""}</h2>
+    {above}
     {entries.length === 0 ? <p className="card-body">{MEALS_TODAY_EMPTY}</p> : <ul className="fuel-meal-list">
       {shown.map((entry) => {
         // Most of his meals are saved meals, so FUEL says it shortly and each row keeps to two lines at 360 px.
@@ -80,7 +83,7 @@ export function steadyOrder(previous: readonly string[], likely: readonly SavedM
  * sheet's own order), each with a small unfilled Log and, when logged today, "Logged 7:42 PM". The name opens the MY
  * MEALS sheet on that meal; the rest sit behind "All saved meals (n)". No filled button in this list.
  */
-export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElsewhere = 0, onLog, onOpenMeal, onOpenAll, onSearchAllFoods, confirmationFor, confirmation }: {
+export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElsewhere = 0, onLog, onOpenMeal, onOpenAll, onSearchAllFoods, confirmationFor, confirmation, askMealId = null, rowExtra }: {
   likely: readonly SavedMeal[];
   /** FUEL is on screen. Leaving it lets go of an order held after a Log. */
   visible: boolean;
@@ -96,6 +99,9 @@ export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElse
   /** The saved meal whose log confirmation shows under its row, when it is one of the rows on screen. */
   confirmationFor: string | null;
   confirmation: ReactNode;
+  /** L18b: the meal whose "Log it again?" is showing; it sits under its row, or above the list when that row is off screen. */
+  askMealId?: string | null;
+  rowExtra?: (mealId: string) => ReactNode;
 }) {
   const [query, setQuery] = useState("");
   // LIKELY NOW's latest order, until a Log here holds the rows as they were for the rest of the visit.
@@ -117,6 +123,7 @@ export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElse
         <input className="input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
       {confirmationFor !== null && !confirmationShown && confirmation}
+      {askMealId !== null && !rows.some((meal) => meal.id === askMealId) && rowExtra?.(askMealId)}
       {rows.length === 0 ? <div className="fuel-meals__miss">
         <p className="meta">{SAVED_MEAL_NO_MATCH}</p>
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => onSearchAllFoods(words)}>Search all foods</button>
@@ -133,6 +140,7 @@ export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElse
               {/* Named "Log" inside the "Saved meal <name>" group, so it never doubles the LOG sheet's own "Log <name>". */}
               <button type="button" className="btn-secondary fuel-saved-row__log" disabled={busy} onClick={() => log(meal.id)}>Log</button>
             </div>
+            {rowExtra?.(meal.id)}
             {confirmationFor === meal.id && confirmation}
           </li>;
         })}
