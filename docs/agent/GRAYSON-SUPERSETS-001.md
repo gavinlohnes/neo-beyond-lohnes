@@ -70,7 +70,7 @@ made in the live workout (the routine editor already does it, and a live one wou
    alert names the partner's set. After the set that ends a round (the last exercise in the
    group that still had a set left this round), the rest starts with that exercise's rest, and the group's first
    exercise with sets left comes up.
-4. **Uneven sets:** the exercises with sets left keep going back to back. Once only one has sets left, it carries on
+4. **Uneven sets:** the exercises with sets left keep going round, with the 30 second rest between them. Once only one has sets left, it carries on
    alone with its own rest after each set.
 5. **Warm-ups and drop sets:** a warm-up keeps him on its exercise, with no rest, as today. A drop set is logged on
    its own exercise as today: after the working set the partner is on screen, so he jumps back (EXERCISES, then the
@@ -163,7 +163,7 @@ workouts gaining supersets.
   order: KEEP FOR NEXT TIME, then the routine editor shows bench press still paired with the seated row, and no new
   Superset with next.
 - **A:** in the routine editor, tick Superset with next on bench press (2 taps), start that workout, log a bench set:
-  the seated row comes up with a 30 second rest; log it: bench's own rest starts, then bench is back.
+  the seated row comes up with a 30 second rest; log it: the seated row's own rest starts, then bench is back.
 - **B:** in a workout, open EXERCISES and tap DO LAST on an exercise: it's at the end of the list and the Next peek
   names the one after the current exercise.
 
