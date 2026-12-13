@@ -41,6 +41,10 @@ describe("TODAY: one muted quiet line on the flip days", () => {
       await expect.poll(moment).toMatch(new RegExp(`^${label} `));
       await expect.poll(() => flipLine()?.textContent ?? "").toMatch(new RegExp(`^${starts.replace(/[().]/g, "\\$&")}`));
       const line = flipLine()!;
+      // T6 (polish audit): on shift the quiet lines wait behind MORE TODAY; open it to read the line.
+      const more = document.querySelector<HTMLButtonElement>(".redesign-today .today-more__toggle");
+      if (more?.getAttribute("aria-expanded") === "false") more.click();
+      await expect.poll(() => line.getClientRects().length).toBeGreaterThan(0);
       expect(document.querySelector("[aria-label='Operating state'] [data-flip-line]")).toBeNull();
       expect(getComputedStyle(line).fontSize).toBe("16px");
       expect(Math.round(line.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);

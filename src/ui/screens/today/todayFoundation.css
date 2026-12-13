@@ -180,7 +180,7 @@
 .today-field.redesign-today .today-more { display: contents; }
 .today-field.redesign-today .today-more[hidden] { display: none; }
 .today-field.redesign-today .today-more__toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0 12px; background: transparent; border: 1px solid var(--p-line-2, #3a3a3a); border-radius: 0; font-family: var(--font-mono, monospace); font-size: 13px; letter-spacing: .14em; color: var(--p-t1, #f2f2f2); cursor: pointer; }
-.today-field.redesign-today .today-more__toggle::after { content: "+"; font-size: 18px; color: var(--p-t2, #a8a8a8); }
-.today-field.redesign-today .today-more__toggle[aria-expanded="true"]::after { content: "−"; }
+/* The sign is a span hidden from screen readers, so the button's name stays exactly MORE TODAY (aria-expanded says open or closed). */
+.today-field.redesign-today .today-more__sign { font-size: 18px; color: var(--p-t2, #a8a8a8); }
 .today-field.redesign-today .today-eating__since { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; }
 .today-field.redesign-today .today-eating__change { text-decoration: underline; text-transform: none; }

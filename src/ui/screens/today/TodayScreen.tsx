@@ -1524,7 +1524,7 @@ export function TodayScreen({
         contents), so lines that report their presence still count and nothing remounts when the shift starts or ends.
         Off shift there is no row and the page is as it was. */}
     {onShiftNow && <button type="button" className="today-more__toggle" aria-expanded={moreOpen} aria-controls="today-more"
-      onClick={() => setMoreOpen((open) => !open)}>MORE TODAY</button>}
+      onClick={() => setMoreOpen((open) => !open)}>MORE TODAY<span className="today-more__sign" aria-hidden="true">{moreOpen ? "−" : "+"}</span></button>}
     <div id="today-more" className="today-more" hidden={onShiftNow && !moreOpen}>
     {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
     {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} leads={takeItLeads} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}
