@@ -4,7 +4,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 2026-12-13 is in [the checkpoint history](archive/CHECKPOINT-HISTORY-to-2026-12-13.md); built rows are in
 [the build order's done archive](archive/GRAYSON-BUILD-ORDER-DONE.md). Replace lines here; don't add a log.
 
-- **Updated:** 2026-12-13, from master `374733f` (#847, #849 and #850 merged).
+- **Updated:** 2026-12-13, from master `f7de8ba` (#847, #849 and #850 merged; L18b open as #853).
 - **Objective:** the polish block, Dec 14 to Jan 1 (L18, then one polish pass per tab), toward the Jan 2 to 3 milestone
   "One night in GRAYSON". The work order is **Next up** at the top of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md).
 - **Builders:** Claude Code ("Project GRAYSON TRAIN builder") is the standing builder, on FUEL. The Duet lane (a
@@ -15,6 +15,11 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 ## Open PRs
 
+- **L18b**, [#853](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/853) (Claude Code, branch
+  `claude/grayson-train-builder-83144p`, PROTECTED: amends OWNER-GO-001, **Gavin merges**): an ask before a second log
+  of a saved meal inside his window (1 hour by default, or Off), on every saved-meal Log; KEEP ONE with one UNDO on
+  Today's meals and a past day in Food history. It also takes #847's note: an edit on FUEL lets go of the saved rows'
+  held order. Decision [GRAYSON-DOUBLE-LOG](../decisions/GRAYSON-DOUBLE-LOG.md).
 - **TRAIN fixes** (the Duet lane, being built; Gavin merges): R9 History's work-night date and R10 the past-workout
   bodyweight save, in [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md).
 - **Operating plan**, [#848](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/848) (branch `claude/project-thread-4w34si`, docs, Protected governance: DEV-FLOW-002's
@@ -37,8 +42,9 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 1. The Duet lane: the TRAIN fixes PR (R9, R10) for Gavin's merge, then FLAKES-006 (test-only flake fixes from the
    Dec 2026 hunt), then the rest of P-TRAIN.
-2. Claude Code: L18b, L18c, L18d in order (PROTECTED, each waits for Gavin's merge; L18b also takes #847's note that
-   saved-row order can lag behind an edit), then P-FUEL.
+2. Claude Code: L18b is [#853](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/853), ready for Gavin's merge once
+   its re-review passes and CI is green. L18c and L18d follow in order once it merges (PROTECTED, each waits for his
+   merge), then P-FUEL.
 
 ## Phone checks waiting (Mon Dec 14)
 

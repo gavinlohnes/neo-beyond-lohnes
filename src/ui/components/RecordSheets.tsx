@@ -23,6 +23,7 @@ import { describeProposal, type AlfredProposal } from "../../application/alfred/
 import type { ProposalContext } from "../../application/alfred/contextActions";
 import { getActiveDay, getHydrationEntries } from "../../application/queries";
 import { FitsNowBlock } from "./FitsNowBlock";
+import { RepeatAskLine, useRepeatAsk } from "./MealRepeat";
 import { getSavedMeals, getLikelySavedMeals } from "../../application/nutritionQueries";
 import { logMeal, logManualMeal, updateSavedMeal, archiveSavedMeal, voidMealLog, createSavedMeal, MAX_SERVINGS } from "../../application/nutritionCommands";
 import { getFoodDiary, type FoodDiary } from "../../application/foodDiaryQueries";
@@ -97,11 +98,27 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   async function place(): Promise<{ id: string; at: string | undefined; on: string }> {
     if (handedDayUnavailable || (logDayId && !chosenDay)) throw new Error("DAY_NOT_FOUND: that recorded day is unavailable. Reopen it from YOU → Health history.");
     const day = chosenDay ?? await ensureActiveDay();
-    const shift = chosenDay ? chosenDay.shift : todayShift;
-    const at = (pickLater ? pastClock?.later : undefined) ?? resolveWhen(when, day.startedAt, new Date(), day.createdAt, shift);
+    const at = whenOn(day);
     if (chosenDay && at === undefined) throw new Error(`LOG_TIME_NEEDED: pick when on ${dayWords(chosenDay)}.`);
     return { id: day.id, at, on: chosenDay ? (chosenDay.label === "Yesterday" ? " yesterday" : ` on ${chosenDay.label}`) : "" };
   }
+  function whenOn(day: { startedAt: string; createdAt: string }) {
+    return (pickLater ? pastClock?.later : undefined) ?? resolveWhen(when, day.startedAt, new Date(), day.createdAt, chosenDay ? chosenDay.shift : todayShift);
+  }
+  /**
+   * GRAYSON-SAVED-MEALS-001 L18b: the day and time the next log would land on, without opening a day, so a second log
+   * of a saved meal inside his window asks first. No day yet means nothing to repeat; a bad pick lets `place()` say so.
+   */
+  async function guardMealLog(key: string, mealId: string, run: () => unknown) {
+    if (busyRef.current) return;
+    const day = handedDayUnavailable || (logDayId && !chosenDay) ? null : chosenDay ?? await getActiveDay().catch(() => undefined) ?? null;
+    const at = day ? whenOn(day) : undefined;
+    await sheetAsk.guard(key, day?.id ?? null, mealId, run, at ? new Date(at) : undefined);
+  }
+  const askLine = (key: string) => {
+    const ask = sheetAsk.pendingFor(key);
+    return ask ? <RepeatAskLine ask={ask} busy={busy} onLogAgain={() => void sheetAsk.logAgain()} onFix={(earlier) => { sheetAsk.dismiss(); setEditTarget({ beyondDayId: earlier.beyondDayId, rootEventId: earlier.rootEventId }); }} /> : null;
+  };
   const resetWhen = () => { setWhen({ kind: "NOW" }); setLogDayId(null); };
   // GRAYSON-DICTATE-001: TALK on the meal list (logging to today only). Saved meals he names become "I heard" cards
   // with the sheet's WHEN applied when saved; the first food it didn't match goes into the search box; other words
@@ -147,10 +164,16 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   // TIMELINE-EDIT-001: the day the diary belongs to, and the entry open for a fix.
   const [diaryDayId, setDiaryDayId] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<LogEntryTarget | null>(null);
+  const sheetAsk = useRepeatAsk();
   const [online, setOnline] = useState<{ query: string; state: "searching" | "done"; results: FoodSearchResult[] } | null>(null);
   const [food, setFood] = useState<FoundFood | null>(null); const [amount, setAmount] = useState("1");
   const [scanNote, setScanNote] = useState<string | null>(null);
   const [mealId, setMealId] = useState<string | null>(null); const [servings, setServings] = useState(1);
+  // L18b: an unanswered ask never outlives what it asked about. LOG AGAIN runs the log as it stood at the first tap, so
+  // leaving the sheet, its page or the meal, or changing servings, WHEN, the day or the clock pick closes the ask.
+  const dismissAsk = sheetAsk.dismiss;
+  const whenKey = JSON.stringify(when);
+  useEffect(() => { dismissAsk(); }, [target, open, page, mealId, servings, whenKey, logDayId, pickLater, query]); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState<MealForm>(EMPTY); const [quick, setQuick] = useState<MealForm>({ ...EMPTY, name: "Quick add" });
   const [saveNext, setSaveNext] = useState(false); const [edit, setEdit] = useState<MealForm>(EMPTY);
   const [receipts, setReceipts] = useState<(Receipt & { id: number })[]>([]);
@@ -348,16 +371,17 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {target === "meal" && mealMissed.length > 0 && <p className="meta" data-didnt-catch>Didn't catch: {mealMissed.join("; ")}</p>}
           {readState === "loading" ? <p role="status">Reading meals…</p> : readState === "error" ? <p role="alert">Could not read your meals.<button type="button" className="btn-secondary" onClick={() => setRetry((key) => key + 1)}>RETRY MEALS</button></p> : <>
             {/* GRAYSON-FITS-NOW-001: his own meals that fit what's left of today, above LIKELY NOW; LOG logs one serving now. */}
-            {target === "meal" && !queuedDay && !query.trim() && !chosenDay && <FitsNowBlock busy={busy} refreshKey={retry} onLog={(mealId) => void commit(async () => {
+            {target === "meal" && !queuedDay && !query.trim() && !chosenDay && <FitsNowBlock busy={busy} refreshKey={retry} rowExtra={(mealId) => askLine(`fits:${mealId}`)} onLog={(mealId) => void (async () => { if (busyRef.current) return; const today = await getActiveDay().catch(() => undefined); await sheetAsk.guard(`fits:${mealId}`, today?.id ?? null, mealId, () => commit(async () => {
               const day = await getActiveDay();
               if (!day) throw new Error("Start your day first.");
               const result = await logMeal(day.id, mealId, 1); resetWhen();
               return mealReceipt(day.id, result.eventId, result.name);
-            })} />}
+            })); })()} />}
             <h3>{target === "myMeals" ? "MY MEALS" : query.trim() ? "MATCHES" : "LIKELY NOW"}</h3>
             {(target === "myMeals" && !query.trim() ? meals : displayed).map((meal) => <div className="record-meal-row" key={meal.id}>
               <button type="button" className="btn-secondary" disabled={busy} aria-label={`Servings for ${meal.name}`} onClick={() => chooseMeal(meal)}><strong>{meal.name}</strong><span className="meta">{meal.calories} kcal · {meal.proteinG} g protein · 1 serving</span></button>
-              <button type="button" className="btn-secondary" disabled={busy} aria-label={`Log ${meal.name}`} onClick={() => void commit(async () => { const day = await place(); const result = await logMeal(day.id, meal.id, 1, day.at); resetWhen(); return mealReceipt(day.id, result.eventId, result.name, day.on); })}>LOG</button>
+              <button type="button" className="btn-secondary" disabled={busy} aria-label={`Log ${meal.name}`} onClick={() => void guardMealLog(`row:${meal.id}`, meal.id, () => commit(async () => { const day = await place(); const result = await logMeal(day.id, meal.id, 1, day.at); resetWhen(); return mealReceipt(day.id, result.eventId, result.name, day.on); }))}>LOG</button>
+              {askLine(`row:${meal.id}`)}
             </div>)}
             {!displayed.length && <p>No matching meals.</p>}
             {/* FOOD-001: MyFitnessPal's "search all foods" — online only when asked, so nothing leaves the phone by typing. */}
@@ -408,7 +432,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {/* FOOD-001: any number of servings, as MyFitnessPal allows. */}
           <label className="field">Servings<input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label="Number of servings" value={servings} onChange={(event) => setServings(Number(event.target.value))} /></label>
           <p>{Math.round(selected.calories * servings)} kcal · {round1(selected.proteinG * servings)} g protein</p>
-          <button type="button" className="btn-primary" disabled={busy || !(servings > 0 && servings <= MAX_SERVINGS)} onClick={() => void commit(async () => { const day = await place(); const result = await logMeal(day.id, selected.id, servings, day.at); resetWhen(); return mealReceipt(day.id, result.eventId, result.name, day.on); })}>LOG</button>
+          <button type="button" className="btn-primary" disabled={busy || !(servings > 0 && servings <= MAX_SERVINGS)} onClick={() => void guardMealLog(`servings:${selected.id}`, selected.id, () => commit(async () => { const day = await place(); const result = await logMeal(day.id, selected.id, servings, day.at); resetWhen(); return mealReceipt(day.id, result.eventId, result.name, day.on); }))}>LOG</button>
+          {askLine(`servings:${selected.id}`)}
           <button type="button" className="btn-secondary" onClick={() => { setEdit({ name: selected.name, calories: String(selected.calories), proteinG: String(selected.proteinG), carbsG: String(selected.carbsG), fatG: String(selected.fatG) }); setPage("edit"); }}>EDIT SAVED MEAL</button>
         </>}
         {page === "edit" && selected && <>

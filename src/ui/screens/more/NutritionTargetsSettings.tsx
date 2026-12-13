@@ -11,6 +11,7 @@ import { getNutritionTargets, getTwoWeekDayTargetProjection } from "../../../app
 import { saveNutritionTargets } from "../../../application/nutritionTargetCommands";
 import { readFitsNowOn, writeFitsNowOn } from "../../../application/fitsNowQueries";
 import { FoodLookupSettingsCard } from "./FoodLookupSettings";
+import { MealRepeatSetting } from "./MealRepeatSetting";
 import { saveProteinHeadsUpSettings } from "../../../application/proteinPatternQueries";
 import { DEFAULT_PROTEIN_HEADSUP } from "../../../engine/proteinPattern";
 import { averageDayTargets, balancedOffAdjustment } from "../../../engine/dayTarget";
@@ -324,6 +325,8 @@ export function NutritionTargetsSettings() {
         </label>
         {/* GRAYSON-MEAL-LOOKUP-001: where Delta and the free helper look foods up. */}
         <FoodLookupSettingsCard />
+        {/* GRAYSON-SAVED-MEALS-001 L18b: the window for the ask before a second log of a saved meal. */}
+        <MealRepeatSetting />
         <fieldset style={{ border: "1px solid var(--border-subtle)", padding: 12 }}>
           <legend className="tool-label">TARGETS BY KIND OF DAY</legend>
           <label className="meta" style={{ display: "flex", gap: 10, alignItems: "center" }}>

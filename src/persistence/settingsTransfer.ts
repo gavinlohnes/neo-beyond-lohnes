@@ -68,6 +68,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.workRecord.v1": "Work record",
   // GRAYSON-CHALLENGE-LADDER-001: the habits he told Delta to stop asking about.
   "beyond.habitLadder.v1": "Habit check-ins: habits Delta doesn't ask about",
+  // GRAYSON-SAVED-MEALS-001 L18b: how long after a saved meal's log a second log of it asks first (THEY'RE RIGHT marks stay).
+  "beyond.mealRepeat.v1": "Ask before logging a meal again",
 };
 
 const MAX_VALUE_LENGTH = 16_384;

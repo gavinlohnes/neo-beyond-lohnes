@@ -11,6 +11,7 @@ import { SleepMetricSheet } from "../today/SleepMetricSheet";
 import { WholePicture } from "../review/WholePicture";
 import { WeightTrend } from "./WeightTrend";
 import { FuelSavedMeals, FuelTodayMeals, SAVED_MEALS_SHOWN } from "./FuelMeals";
+import { RepeatAskLine, RepeatGroupLines, useRepeatAsk } from "../../components/MealRepeat";
 import { getRecordedHealthDay } from "../../../application/healthRecordQueries";
 import type { RecordCorrectionRequest } from "../../recordSheets";
 import "../health/healthImport.css";
@@ -79,7 +80,7 @@ import {
   type NutritionEntry,
 } from "../../../application/nutritionQueries";
 import { searchFoods, type FoodSearchResult } from "../../../application/foodLookupQueries";
-import { getBatchDuplicateMealCheck, getDuplicateMealCheck, getSameFoodCheck } from "../../../application/sameFoodQueries";
+import { getBatchDuplicateMealCheck, getSameFoodCheck } from "../../../application/sameFoodQueries";
 import type { DuplicateMealPair, SameFoodPair } from "../../../engine/sameFood";
 import { ProteinHeadsUpLine } from "../../components/ProteinHeadsUpLine";
 import { FitsNowBlock } from "../../components/FitsNowBlock";
@@ -130,8 +131,6 @@ import {
   describeCalorieProgress,
   describeMacros,
   describeMealLogged,
-  describeDuplicateMealQuestion,
-  describeDuplicateMealRemoved,
   describeRepeatDuplicatesQuestion,
   describeRepeatDuplicatesRemoved,
   describeMealsRelogged,
@@ -329,6 +328,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
 } = {}) {
   const [waterFocused, setWaterFocused] = useState(focus === "water");
   const [fuelEdit, setFuelEdit] = useState<LogEntryTarget | null>(null);
+  // L18b (#847's note): a fix or KEEP ONE on FUEL itself lets go of the saved rows' order held after a Log, like a
+  // sheet's save does, so the rows follow LIKELY NOW's latest read instead of lagging behind the edit.
+  const [fuelChanges, setFuelChanges] = useState(0);
+  const refreshAfterFuelChange = () => { setFuelChanges((n) => n + 1); return refresh(); };
+  const repeatAsk = useRepeatAsk();
+  // L18b: FUEL's ask closes when FUEL is hidden or the lived day changes, so it never comes back stale.
+  const dismissRepeatAsk = repeatAsk.dismiss;
+  useEffect(() => { if (!visible) dismissRepeatAsk(); }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
   const [mealFocused, setMealFocused] = useState(focus === "meal");
   const [bodyMealsOpen, setBodyMealsOpen] = useState(false);
   const mealsVisible = fuelOnly || mealFocused || bodyMealsOpen;
@@ -503,6 +510,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     else restoreOrigin();
   }
   const [day, setDay] = useState<BeyondDay | null>(null);
+  useEffect(() => { dismissRepeatAsk(); }, [day?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusyState] = useState(false);
   const busyRef = useRef(false);
@@ -598,8 +606,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   const [sameFood, setSameFood] = useState<(SameFoodPair & { anchor: "PROTEIN" | { savedMealId: string } }) | null>(null);
   // What REMOVE ONE did, said where the question was asked.
   const [sameFoodNotice, setSameFoodNotice] = useState<{ anchor: "PROTEIN" | { savedMealId: string }; message: string } | null>(null);
-  const [duplicateMeal, setDuplicateMeal] = useState<DuplicateMealPair | null>(null);
-  const [duplicateMealNotice, setDuplicateMealNotice] = useState<{ savedMealId: string; message: string } | null>(null);
   // DUP-MEAL-002: SAME AS YESTERDAY meals that repeat a meal logged moments before the tap.
   const [repeatDuplicates, setRepeatDuplicates] = useState<DuplicateMealPair[] | null>(null);
   const [repeatDuplicatesNotice, setRepeatDuplicatesNotice] = useState<string | null>(null);
@@ -1253,27 +1259,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     }
   }
 
-  async function handleDuplicateMealRemoveThisOne() {
-    const acknowledge = captureCommitFeedback();
-    if (busyRef.current || !day || !duplicateMeal) return;
-    const { justLogged } = duplicateMeal;
-    setBusy(true);
-    try {
-      if (await voidMealLog(day.id, justLogged.id)) acknowledge("HEAVY");
-      setDuplicateMeal(null);
-      if (mealConfirmation?.mealEventIds.includes(justLogged.id)) setMealConfirmation(null);
-      await refresh();
-      setDuplicateMealNotice({
-        savedMealId: justLogged.savedMealId,
-        message: describeDuplicateMealRemoved(justLogged.name, await getDayProteinTotalG(day.id)),
-      });
-    } catch (e) {
-      setError(describeError(e, "Could not remove the meal."));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   // ---- MEAL MEMORY (NUTRITION-001) ----
 
   async function handleSearchFoods() {
@@ -1428,14 +1413,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       // failed log (which invites a duplicate retry).
       mealReadRetry.current = async () => {
         await refresh();
-        const duplicate = await getDuplicateMealCheck(activeDay.id, result.eventId);
-        setDuplicateMeal(duplicate ?? null);
-        if (duplicate) {
-          setSameFood(null);
-          setSameFoodNotice(null);
-        } else {
-          await askSameFood(result.eventId, "MEAL", { savedMealId: mealId });
-        }
+        // L18b: the after-log duplicate question is gone; FUEL asks before a second log instead (MealRepeat.tsx).
+        await askSameFood(result.eventId, "MEAL", { savedMealId: mealId });
       };
       try {
         await mealReadRetry.current();
@@ -1453,8 +1432,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     setBusy(true);
     setMealError(null);
     setMealPresetNotice(null);
-    setDuplicateMeal(null);
-    setDuplicateMealNotice(null);
     setRepeatDuplicates(null);
     setRepeatDuplicatesNotice(null);
     try {
@@ -1465,6 +1442,17 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       setBusy(false);
       mealWriteInFlight.current = false;
     }
+  }
+
+  // GRAYSON-SAVED-MEALS-001 L18b: a second log of a saved meal inside his window asks first, under its row.
+  function fuelLog(key: string, mealId: string) {
+    if (busyRef.current || mealWriteInFlight.current) return;
+    return repeatAsk.guard(key, day?.id ?? null, mealId, () => handleLogMeal(mealId));
+  }
+  function fuelAskLine(key: string) {
+    const ask = repeatAsk.pendingFor(key);
+    return ask ? <RepeatAskLine ask={ask} busy={busy || foodSearchBusy} onLogAgain={() => void repeatAsk.logAgain()}
+      onFix={(earlier) => { repeatAsk.dismiss(); setFuelEdit({ beyondDayId: earlier.beyondDayId, rootEventId: earlier.rootEventId }); }} /> : null;
   }
 
   async function handleRepeatMeals() {
@@ -1601,7 +1589,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       for (const id of mealEventIds) changed = await voidMealLog(dayId, id) || changed;
       if (changed) acknowledge("HEAVY");
       setMealConfirmation(null);
-      if (duplicateMeal && mealEventIds.includes(duplicateMeal.justLogged.id)) setDuplicateMeal(null);
       if (repeatDuplicates?.some((p) => mealEventIds.includes(p.justLogged.id))) setRepeatDuplicates(null);
       await refresh();
     } catch (e) {
@@ -1622,7 +1609,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       if (await voidMealLog(day.id, entry.rootEventId)) acknowledge("HEAVY");
       setCorrectingMealEventId(null);
       if (mealConfirmation?.mealEventIds.includes(entry.rootEventId)) setMealConfirmation(null);
-      if (duplicateMeal?.justLogged.id === entry.rootEventId) setDuplicateMeal(null);
       await refresh();
     } catch (e) {
       setMealEditNotice(describeError(e, "Could not delete meal."));
@@ -2435,11 +2421,15 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             BODY's and the LOG sheet's meal views keep their layout. */}
         {fuelOnly && <>
           {mealFocused && savedMeals.length > 0 && <h2 className="section-label">Log a saved meal</h2>}
-          {mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void handleLogMeal(mealId)} />}
+          {mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void fuelLog(`fits:${mealId}`, mealId)}
+            rowExtra={(mealId) => fuelAskLine(`fits:${mealId}`)} />}
           <FuelTodayMeals entries={mealEntries} disabled={busy || foodSearchBusy}
+            above={<RepeatGroupLines beyondDayId={day?.id ?? null} refreshKey={mealEntries} busy={busy || foodSearchBusy} onChanged={refreshAfterFuelChange} />}
             onOpen={(entry) => { if (day) setFuelEdit({ beyondDayId: day.id, rootEventId: entry.rootEventId }); }} />
-          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={refreshKey}
-            onLog={(mealId) => void handleLogMeal(mealId)}
+          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={`${refreshKey}:${fuelChanges}`}
+            onLog={(mealId) => void fuelLog(`row:${mealId}`, mealId)}
+            askMealId={repeatAsk.pending?.key.startsWith("row:") ? repeatAsk.pending.key.slice(4) : null}
+            rowExtra={(mealId) => fuelAskLine(`row:${mealId}`)}
             onOpenMeal={(mealId) => onOpenSavedMeal?.(mealId)}
             onOpenAll={() => onOpenRecord?.("myMeals")}
             onSearchAllFoods={(words) => onSearchAllFoods?.(words)}
@@ -2677,7 +2667,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {mealSheetContent}
     {dashboard("water")}
     <EatingWindowSetup active={visible} onOpenDailyChecks={onOpenDailyChecks} />
-    <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refresh} />
+    <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refreshAfterFuelChange} />
   </div>;
 
   const weighIns = (!!weighInEvidence?.rows.length && <FieldDisclosure summary="Weigh-ins" open={weighInsOpen} onToggle={setWeighInsOpen}>
