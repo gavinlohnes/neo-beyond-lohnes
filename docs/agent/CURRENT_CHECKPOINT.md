@@ -35,7 +35,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 ## Next action
 
-1. The Duet lane: the TRAIN fixes PR (R9, R10) for Gavin's merge, then the rest of P-TRAIN.
+1. The Duet lane: the TRAIN fixes PR (R9, R10) for Gavin's merge, then FLAKES-006 (test-only flake fixes from the
+   Dec 2026 hunt), then the rest of P-TRAIN.
 2. Claude Code: L18b, L18c, L18d in order (PROTECTED, each waits for Gavin's merge; L18b also takes #847's note that
    saved-row order can lag behind an edit), then P-FUEL.
 
@@ -46,6 +47,7 @@ all five on 2026-12-12 (checks 1, 2 and 5 against the code only, not tapped).
 
 ## Remaining risks
 
-- When MetricPage002 next fails on CI, fix the race its trace names.
+- Known flakes cost about 31 CI re-runs since Nov 23; FLAKES-006 (the Duet lane) takes the three open ones. When
+  MetricPage002 next fails on CI, fix the race its trace names.
 - The saved-link forwarding paths must keep working as screens move in Design 1.
 - D1b's welcome is timed off the boot sequence's end; a new launch path that shouldn't get it joins App's skip list.
