@@ -340,6 +340,9 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     expect(list.getByText(/stay on this workout next time/).elements()).toHaveLength(0);
     // GRAYSON-POLISH-001 R5: between rests the sheet holds the one lock-screen switch, above the Finish heading.
     expect(document.querySelectorAll("[data-lockscreen-switch]")).toHaveLength(1);
+    const sheetSwitch = list.element().querySelector("[data-lockscreen-switch]");
+    expect(sheetSwitch).not.toBeNull();
+    expect(sheetSwitch!.nextElementSibling?.textContent).toBe("Finish");
     await list.getByRole("button", { name: "CLOSE" }).click();
     await skipSet(screen, "Machine Chest Press", 1); // a skip alone doesn't make PARTIAL a real choice
     list = await openExerciseList(screen);
