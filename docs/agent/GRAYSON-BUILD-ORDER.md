@@ -122,12 +122,12 @@ From his FUEL screenshot on a work night. Gavin, 20:34 CT: "The 2nd screen shot 
 the page on the fuel tab and I think it looks bad and it isn't organised. I also tried to add and edit a meal I had for
 breakfast and it took me a long time to find where to even go as well as to edit it. I ended up logging the meal 3 more
 times before I figured it out." **L18 comes after L17 and moves no existing row:** read the order as ... > L16 > L17 >
-**L18** > L13 > L14 > L1 onward. Its slices go one at a time, a to d, by one builder. L18b and L18d each wait on his
-pick in the brief; L18a follows Design 1 item 14's FUEL order, so Design 1 restyles it later rather than redoing it.
+**L18** > L13 > L14 > L1 onward. Its slices go one at a time, a to d, by one builder. Gavin, 21:03 CT: **"Yes to both"**,
+so L18b (ask before a second log) and L18d (four FUEL buttons now) are in; L18a follows Design 1 item 14's FUEL order, so Design 1 restyles it later rather than redoing it.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
-| L18 | FUEL: today's meals open first, one tap to fix (a); saved meals as five short rows with a search, a small Log and "Logged 7:42 PM", the rest behind All saved meals (a); with his pick, an ask before a second log within the hour with FIX THAT ONE, and KEEP ONE for repeats (b); UNDO on a saved meal's edit and BRING BACK for a put-away meal (c); with his pick, Design 1's four FUEL buttons now (d) | [GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md). Up to four PRs, L18a to L18d | Claude Code ("Project GRAYSON TRAIN builder") | L17 merged (all slices); b and d his pick; no TODAY, Engine, event, Dexie or Health Bridge change | a FEATURE; b, c, d PROTECTED |
+| L18 | FUEL: today's meals open first, one tap to fix (a); saved meals as five short rows with a search, a small Log and "Logged 7:42 PM", the rest behind All saved meals (a); an ask before a second log within the hour with FIX THAT ONE, and KEEP ONE for repeats (b); UNDO on a saved meal's edit and BRING BACK for a put-away meal (c); Design 1's four FUEL buttons now (d) | [GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md). Four PRs, L18a to L18d | Claude Code ("Project GRAYSON TRAIN builder") | L17 merged (all slices); no TODAY, Engine, event, Dexie or Health Bridge change | a FEATURE; b, c, d PROTECTED |
 
 ## Launch 1.0 first (Gavin, 2026-11-26)
 

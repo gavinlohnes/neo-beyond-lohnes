@@ -4,8 +4,9 @@
   shot is the saved meals. It takes up most of the page on the fuel tab and I think it looks bad and it isn't
   organised. I also tried to add and edit a meal I had for breakfast and it took me a long time to find where to even
   go as well as to edit it. I ended up logging the meal 3 more times before I figured it out." Merging this brief is
-  his approval of slice L18a and of the defaults below. **L18b and L18d each wait on his own pick** (see "His picks"),
-  recorded here or on their PRs; L18b, L18c and L18d are PROTECTED and also need his merge of their own PRs.
+  his approval of slice L18a and of the defaults below. **His picks (Gavin, 2026-12-12 21:03 CT, "Yes to both"):**
+  L18b (ask before a second log) and L18d (Design 1's four FUEL buttons now) are both in; see "His picks". L18b,
+  L18c and L18d are PROTECTED and also need his merge of their own PRs.
 - **Row:** L18 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md). Four PRs, L18a to L18d, one at a time, one builder.
 - **Lanes:** L18a **FEATURE** (FUEL's layout order and rows, the "careful" kind in DEV-FLOW-002's 2026-10-23
   clarification; no data, event or Engine change). L18b **PROTECTED** (amends the locked OWNER-GO-001 ruling on
@@ -82,6 +83,9 @@ Other facts the slices rest on:
 
 ## His picks
 
+**Answered:** Gavin, 2026-12-12 21:03 CT, to both questions below with option 1 recommended: **"Yes to both"**.
+L18b and L18d are built as written.
+
 1. **L18b, ask before a second log** (amends OWNER-GO-001). **(1, recommended)** Yes: when he taps Log on a saved meal
    already logged in the last 60 minutes, FUEL asks once, with FIX THAT ONE, and Today's meals offers KEEP ONE when
    the same meal is logged more than once inside the hour. **(2)** No ask: L18a's "Logged 7:42 PM" mark on the row
@@ -135,7 +139,7 @@ editing or putting away a saved meal never changes a past log.
 8. **Note for Design 1's FUEL slice:** this order is item 14's order minus the red "Tell Delta what you ate", which D1
    inserts between the totals and Today's meals. D1 restyles these rows; it doesn't rebuild them.
 
-### L18b — ask before a second log, and KEEP ONE (PROTECTED, only with his pick 1 above)
+### L18b — ask before a second log, and KEEP ONE (PROTECTED; his yes, 2026-12-12)
 
 1. **Before, not after.** When he taps Log (FUEL rows, the MY MEALS and MEAL sheets' rows, the servings page's LOG,
    FITS NOW's LOG) on a saved meal **already logged on this lived day within the last 60 minutes**, nothing logs yet.
@@ -168,7 +172,7 @@ editing or putting away a saved meal never changes a past log.
    travels in the backup; no schema or Dexie version change. Backup round-trip test for a meal put away and brought
    back.
 
-### L18d — FUEL's first row down to four (PROTECTED, only with his pick 1 above)
+### L18d — FUEL's first row down to four (PROTECTED; his yes, 2026-12-12)
 
 Design 1 item 14a, built now, with one difference until D1 adds "Tell Delta what you ate":
 
