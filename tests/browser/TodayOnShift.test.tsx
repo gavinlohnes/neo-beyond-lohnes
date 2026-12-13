@@ -57,6 +57,12 @@ it("on shift: the hero, NOW and NEXT, LOG MEAL, the numbers and the next action 
   await expect.poll(() => shown(note)).toBe(true);
   for (const w of [320, 360, 412]) { await page.viewport(w, 800); expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(w); }
   expect((await axe.run(document.querySelector(".redesign-today")!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
+  expect(reds().length).toBeLessThanOrEqual(1);
+  // TODAY stays mounted between tabs: leaving and coming back closes MORE TODAY again.
+  await screen.rerender(<TodayScreen active={false} onOpenLife={() => {}} onOpenRecord={() => {}} />);
+  await screen.rerender(<TodayScreen active onOpenLife={() => {}} onOpenRecord={() => {}} />);
+  await expect.poll(() => toggle()?.getAttribute("aria-expanded")).toBe("false");
+  expect(more()!.hidden).toBe(true);
 });
 
 it("off shift TODAY has no MORE TODAY: the page is as it was", async () => {

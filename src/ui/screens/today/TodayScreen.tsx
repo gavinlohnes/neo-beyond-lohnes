@@ -592,9 +592,10 @@ export function TodayScreen({
   const [quietPresence, setQuietPresence] = useState<{ ROUTINE: boolean; EXPERIMENT: boolean; REVIEW: boolean; PHONE_ALERTS_BEHIND: boolean; WORK_DUE: boolean; HABIT_LADDER: boolean; LOG_NIGHT: boolean }>({ ROUTINE: false, EXPERIMENT: false, REVIEW: false, PHONE_ALERTS_BEHIND: false, WORK_DUE: false, HABIT_LADDER: false, LOG_NIGHT: false });
   const [catchUpPresence, setCatchUpPresence] = useState<CatchUpPresence>("LOADING");
   const [quietMoreTick, setQuietMoreTick] = useState(0);
-  // T6 (polish audit): MORE TODAY, open or closed, on shift. Starts closed each time TODAY opens.
-  const [moreOpen, setMoreOpen] = useState(false);
-  useEffect(() => { if (!active) { lookPrevRef.current = undefined; lookBaseRef.current = null; setSince(null); setFreshMarks(new Set()); } }, [active]);
+  // T6 (polish audit): MORE TODAY is open only for the lived day he opened it on, and only until he leaves TODAY, so it
+  // starts closed each time TODAY opens and on each new shift (#869 review B1: TODAY stays mounted between tabs).
+  const [moreOpenDay, setMoreOpenDay] = useState<string | null>(null);
+  useEffect(() => { if (!active) { lookPrevRef.current = undefined; lookBaseRef.current = null; setSince(null); setFreshMarks(new Set()); setMoreOpenDay(null); } }, [active]);
 
   useEffect(() => {
     const tick = setInterval(() => setNow(new Date()), 30_000);
@@ -1369,6 +1370,7 @@ export function TodayScreen({
   // T6 (polish audit): on shift by the clock (or a day started early), not by a pinned look. The lighter-night card
   // then waits behind MORE TODAY, so its TAKE IT can't hold the red there.
   const onShiftNow = !!day && (startedEarly || scheduledClock.phase === "SCHEDULED_SHIFT");
+  const moreOpen = onShiftNow && !!day && moreOpenDay === day.id;
   const lighterNightUp = lighterNightInAttention && lighterNightOffer && !onShiftNow;
   const startDayLeads = !!day && !!earlyStart && !bandHidden && !headRed;
   const takeItLeads = !!day && lighterNightUp && !bandHidden && !headRed && !earlyStart;
@@ -1524,7 +1526,7 @@ export function TodayScreen({
         contents), so lines that report their presence still count and nothing remounts when the shift starts or ends.
         Off shift there is no row and the page is as it was. */}
     {onShiftNow && <button type="button" className="today-more__toggle" aria-expanded={moreOpen} aria-controls="today-more"
-      onClick={() => setMoreOpen((open) => !open)}>MORE TODAY<span className="today-more__sign" aria-hidden="true">{moreOpen ? "−" : "+"}</span></button>}
+      onClick={() => setMoreOpenDay(moreOpen || !day ? null : day.id)}>MORE TODAY<span className="today-more__sign" aria-hidden="true">{moreOpen ? "−" : "+"}</span></button>}
     <div id="today-more" className="today-more" hidden={onShiftNow && !moreOpen}>
     {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
     {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} leads={takeItLeads} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}

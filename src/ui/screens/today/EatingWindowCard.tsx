@@ -28,6 +28,15 @@ export const span = (minutes: number) => `${Math.floor(minutes / 60)} h ${String
  * GRAYSON C4.8a: the Eating Window on TODAY, shown only once he has turned it on. Neutral: END FAST never asks why,
  * SKIP TODAY needs no excuse, every tap has UNDO, and the context line is labelled typical, not measured in him.
  */
+/** FP-T10: what a refused fast time says, in his words. */
+function markError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : "";
+  if (msg.startsWith("EATING_MARK_STALE")) return "That time changed while you were here. Nothing changed; tap change again.";
+  if (msg.startsWith("EATING_MARK_ORDER")) return "That's before the fast's last mark on this card, so it wouldn't change the fast. Nothing changed; pick a later time.";
+  if (msg.startsWith("EATING_MARK_AHEAD")) return "That's later than now. Tonight's lived day runs 16:30 to 16:30, so a time before 16:30 counts as tomorrow morning; for an earlier day use MORE › Daily checks.";
+  return describeError(e, "That didn't save. Nothing changed; try again.");
+}
+
 export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean; refreshKey: number; busy: boolean }) {
   const [view, setView] = useState<EatingWindowView | null>(null);
   const [reload, setReload] = useState(0);
@@ -183,10 +192,18 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
               setSaving(true); setError(null);
               if (tapsLine) setTapsLine(null);
               try {
+                // #869 review: a Health Bridge tap can change the shown mark while the form is open; don't void the wrong one.
+                if (timing.replaces && !((state.kind === "FASTING" || state.kind === "OPEN") && state.markId === timing.replaces)) {
+                  setTiming(null); throw new Error("EATING_MARK_STALE");
+                }
                 const mark = await setDayMark(view.dayId, timing.boundary, timing.time, timing.replaces);
+                // #869 review: the time has to be the day's newest mark, or the card wouldn't show it (a fast "ended"
+                // before it started). Put the day back and say so.
+                const after = await getDayMarks(view.dayId);
+                if (after.length > 0 && after[after.length - 1]?.id !== mark.addedId) { await undoDayMark(mark); throw new Error("EATING_MARK_ORDER"); }
                 setUndo({ mark, label: `${word(timing.boundary)} at ${timing.time}.` }); setTiming(null); setReload((n) => n + 1);
                 void handPlanToPhone(undefined, { onlyIfSentBefore: true });
-              } catch (e) { setError(describeError(e, "That didn't save. Nothing changed; try again.")); }
+              } catch (e) { setError(markError(e)); }
               finally { setSaving(false); }
             })()}>SAVE TIME</button>
           <button type="button" className="today-eating__not" onClick={() => setTiming(null)}>CANCEL</button>
