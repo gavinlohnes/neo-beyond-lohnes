@@ -8,6 +8,7 @@ import axe from "axe-core";
 import { createCustomExercise } from "../../src/application/exerciseLibraryCommands";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
+import { startRunningAtLevel } from "../../src/application/runningCommands";
 import { getActiveWorkoutSession, getPerformedSets } from "../../src/application/trainQueries";
 import { db } from "../../src/persistence/db";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
@@ -153,6 +154,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
 
   it("RUN starts the next planned run in one tap (RunningPanel's own start)", async () => {
     await seedHistory();
+    await startRunningAtLevel(null); // GRAYSON-RUN-LEVEL-001: his level is answered, so RUN starts in one tap
     const screen = await render(<TrainScreen />);
     await expect.element(screen.getByRole("button", { name: "Start the next run" })).toBeEnabled();
     await screen.getByRole("button", { name: "Start the next run" }).click();

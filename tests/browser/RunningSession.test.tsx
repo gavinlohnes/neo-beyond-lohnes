@@ -6,7 +6,7 @@ import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
 import { startDay } from "../../src/application/commands";
-import { advanceRunningPlan, endRunningSession, setRunningCuePreference, setRunningPosition, startRunningSession } from "../../src/application/runningCommands";
+import { advanceRunningPlan, endRunningSession, setRunningCuePreference, setRunningPosition, startRunningAtLevel, startRunningSession } from "../../src/application/runningCommands";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { focusAfterSettle } from "./helpers/focus";
 
@@ -72,9 +72,13 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await openTrainRow(screen, "Running plan");
     await expect.element(screen.getByText("0 of 2 done this week · a third is optional")).toBeVisible();
     await expect.element(screen.getByText(/Every run starts and ends with a 5-minute walk/)).toBeVisible();
+    // GRAYSON-RUN-LEVEL-001: before his first run, the plan asks his level once. NOT SURE keeps Week 1.
+    await expect.element(screen.getByRole("heading", { name: "How long can you run without stopping right now?" })).toBeVisible();
     await axeClean("plan", "[data-running-plan]");
     await shot("360-plan-first-time", "[data-running-plan]");
     await captureDesignSurface("TRAIN · running plan");
+    await screen.getByRole("button", { name: "NOT SURE" }).click();
+    await expect.element(screen.getByText(/^Starting at Week 1, run 1: runs of 1 minute\./)).toBeVisible();
     await screen.getByRole("button", { name: "BACK", exact: true }).click();
 
     await screen.getByRole("button", { name: "Start the next run" }).click();
@@ -135,6 +139,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
 
   it("the pain control ends the run as partial and offers Repeat only", async () => {
     await startDay();
+    await startRunningAtLevel(null); // GRAYSON-RUN-LEVEL-001: answered, so RUN starts in one tap
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
@@ -156,6 +161,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     const vibrate = vi.spyOn(navigator, "vibrate").mockImplementation(() => true);
     setRunningCuePreference("buzz", false);
     await startDay();
+    await startRunningAtLevel(null); // GRAYSON-RUN-LEVEL-001: answered, so RUN starts in one tap
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");

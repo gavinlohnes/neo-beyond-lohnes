@@ -37,6 +37,7 @@ import {
   RUNNING_RUNS_IN_WEEK_MAX,
   runningSegmentsAt,
   runningTotalSeconds,
+  startWeekForMinutes,
   validateRunningPlanVersion,
   validateRunningSegments,
   validateRunningWeekSettings,
@@ -237,15 +238,66 @@ export async function undoRunningAdvance(advanceEventId: string): Promise<Runnin
   });
 }
 
-/** Jump to any week and run, forward or back. */
-export async function setRunningPosition(to: RunningPosition): Promise<void> {
-  await write(async () => {
+/** Jump to any week and run, forward or back. Returns the event id, for an UNDO. */
+export async function setRunningPosition(to: RunningPosition): Promise<string> {
+  return write(async () => {
     const events = await runningEvents();
     const { plan } = projectRunningPlan(events);
     if (!isRunningPositionInPlan(plan, to)) throw new Error("RUNNING_RUN_NOT_IN_PLAN: That run isn't in your plan.");
     const commandId = newId();
     const payload: RunningPlanPositionSetPayload = { commandId, to: { week: to.week, run: to.run }, reason: "JUMP" };
-    await logIntentEvent("RUNNING_PLAN_POSITION_SET", payload, "USER", commandId, {});
+    return logIntentEvent("RUNNING_PLAN_POSITION_SET", payload, "USER", commandId, {});
+  });
+}
+
+// ---- Start at his level, step back (GRAYSON-RUN-LEVEL-001) -----------------------------------------------------
+
+export interface RunningJumpResult { eventId: string; to: RunningPosition }
+
+/**
+ * His answer to "How long can you run without stopping right now?": Run 1 of the week startWeekForMinutes picks from
+ * his plan. `null` is NOT SURE, which keeps Week 1. Either way the answer is recorded as a JUMP, so it isn't asked
+ * again; UNDO (undoRunningJump) takes it back.
+ */
+export async function startRunningAtLevel(minutes: number | null): Promise<RunningJumpResult> {
+  if (minutes !== null && (!Number.isFinite(minutes) || minutes < 0)) throw new Error("RUNNING_LEVEL_INVALID: Pick one of the answers.");
+  return write(async () => {
+    if (await getActiveRunningSession()) throw new Error("RUNNING_ACTIVE: End the run before changing where the plan starts.");
+    const { plan } = projectRunningPlan(await runningEvents());
+    const to = { week: minutes === null ? 1 : startWeekForMinutes(plan, minutes), run: 1 };
+    return { eventId: await setRunningPosition(to), to };
+  });
+}
+
+/** The step-back offer on the finish card: Run 1 of the week before, only while the offer still stands. */
+export async function stepBackRunningWeek(runningSessionId: string): Promise<RunningJumpResult> {
+  return write(async () => {
+    const offer = (await getRunningHome()).stepBack;
+    if (!offer || offer.runningSessionId !== runningSessionId) throw new Error("RUNNING_STEP_BACK_STALE: Your place in the plan has changed since. Pick the run from the plan instead.");
+    return { eventId: await setRunningPosition(offer.to), to: offer.to };
+  });
+}
+
+/** UNDO for a jump he just made (his level answer, a step back): back to where he was, only while it's the newest. */
+export async function undoRunningJump(jumpEventId: string): Promise<RunningPosition> {
+  return write(async () => {
+    const [rows, events, days] = await Promise.all([db.runningSessions.toArray(), runningEvents(), db.beyondDays.toArray()]);
+    const jump = events.find((e) => e.id === jumpEventId);
+    if (jump?.type !== "RUNNING_PLAN_POSITION_SET" || (jump.payload as RunningPlanPositionSetPayload).reason !== "JUMP") {
+      throw new Error("RUNNING_UNDO_NOT_FOUND: There's nothing to undo.");
+    }
+    const { plan } = projectRunningPlan(events);
+    const sessions = projectRunningSessions(rows, events, days);
+    if (projectRunningPosition(events, sessions, plan).latestEventId !== jumpEventId) {
+      throw new Error("RUNNING_UNDO_STALE: Your place in the plan has changed since. Pick the run from the plan instead.");
+    }
+    const ordered = [...events].sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.recordedAt.localeCompare(b.recordedAt));
+    const before = ordered.slice(0, ordered.findIndex((e) => e.id === jumpEventId));
+    const to = { ...projectRunningPosition(before, sessions, plan).position };
+    const commandId = newId();
+    const payload: RunningPlanPositionSetPayload = { commandId, to, reason: "JUMP" };
+    await logIntentEvent("RUNNING_PLAN_POSITION_SET", payload, "USER", commandId, {}, jumpEventId);
+    return to;
   });
 }
 

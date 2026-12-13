@@ -138,3 +138,22 @@ export function validateRunningPlanVersion(plan: RunningPlanVersion): string | n
   }
   return validateRunningWeekSettings(plan);
 }
+
+// ---- Start at his level (GRAYSON-RUN-LEVEL-001) ----------------------------------------------------------------
+
+/** The longest non-stop run (seconds) that any run in this week asks for; 0 for a week with no running interval. */
+export function longestRunInWeek(plan: RunningPlan, week: number): number {
+  return Math.max(0, ...(plan.weeks[week - 1] ?? []).flat().filter((s) => s.kind === "RUN").map((s) => s.seconds));
+}
+
+/**
+ * The week to start at when he can run `minutes` without stopping: the highest week in which no run asks for a
+ * longer non-stop run than that, so every run that week is one he can do. Read from his plan (edits included);
+ * Week 1 when no week fits.
+ */
+export function startWeekForMinutes(plan: RunningPlan, minutes: number): number {
+  const limit = Math.max(0, minutes) * 60;
+  let best = 1;
+  plan.weeks.forEach((runs, i) => { if (runs.length > 0 && longestRunInWeek(plan, i + 1) <= limit) best = i + 1; });
+  return best;
+}
