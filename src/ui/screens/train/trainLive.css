@@ -210,3 +210,7 @@
 .rest-alert__field select { font-size: 16px; min-height: 44px; }
 .rest-alert__acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .rest-alert > .meta, .rest-alert__options > .meta { margin: 0; font-size: 16px; }
+/* GRAYSON-POLISH-001 FP-T4: the past-workout form's SAVE stays above the tab bar while he scrolls; hints read grey. */
+.past-workout__foot { position: sticky; bottom: calc(var(--p-nav-h, 0px) + env(safe-area-inset-bottom, 0px)); z-index: 2; display: grid; gap: 8px; padding: 10px 0; background: var(--p-bg, var(--bg)); border-top: 1px solid var(--bf-line, var(--border-subtle)); }
+.past-workout__foot .set-fix__acts { margin: 0; }
+.past-workout input::placeholder { color: var(--text-3); opacity: 1; }
