@@ -165,9 +165,11 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await screen.getByRole("searchbox", { name: "Search" }).fill("chest dip");
     await screen.getByRole("button", { name: /^Chest Dip/ }).first().click();
     await expect.element(screen.getByRole("heading", { name: "Add a set to Chest Dip" })).toBeVisible();
-    // Nothing to prefill: the weight starts blank (0 means bodyweight), and a blank weight is refused.
-    await expect.element(screen.getByRole("spinbutton", { name: "Weight (lb)" })).toHaveValue(null);
+    // A bodyweight exercise starts at 0 lb (0 means bodyweight), so it saves without typing a weight (phone check,
+    // 2026-12-13). A cleared weight is still refused, never saved as 0.
+    await expect.element(screen.getByRole("spinbutton", { name: "Weight (lb)" })).toHaveValue(0);
     await screen.getByRole("spinbutton", { name: "Reps" }).fill("12");
+    await screen.getByRole("spinbutton", { name: "Weight (lb)" }).fill("");
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByRole("alert")).toHaveTextContent("Weight must be 0 or more.");
     await screen.getByRole("spinbutton", { name: "Weight (lb)" }).fill("0");
@@ -179,6 +181,24 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await axeClean("record with added exercise", record());
     await screen.getByRole("button", { name: "UNDO" }).click();
     await expect.poll(() => record()?.textContent?.includes("Chest Dip")).toBe(false);
+  });
+
+  it("LOG A PAST WORKOUT: a bodyweight exercise added to an empty workout starts at 0 lb and saves without a weight typed", async () => {
+    await days();
+    const screen = await openHistory();
+    await screen.getByRole("button", { name: "LOG A PAST WORKOUT" }).click();
+    await screen.getByRole("combobox", { name: "Routine" }).selectOptions("Empty");
+    await screen.getByRole("combobox", { name: "Day" }).selectOptions("Mon, Nov 16");
+    await screen.getByLabelText("Start").fill("19:00");
+    await screen.getByLabelText("End").fill("19:30");
+    await screen.getByRole("button", { name: "ADD EXERCISE" }).click();
+    await screen.getByRole("searchbox", { name: "Search" }).fill("chest dip");
+    await screen.getByRole("button", { name: /^Chest Dip/ }).first().click();
+    await expect.element(screen.getByRole("spinbutton", { name: "Chest Dip, set 1, weight in pounds" })).toHaveValue(0);
+    await screen.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByText("Workout logged for Mon, Nov 16.")).toBeVisible();
+    const sets = await getPerformedSets((await getTrainingHistory())[0]!.id);
+    expect(sets.map((x) => [x.exerciseId, x.weight])).toEqual([["lib-dip", 0]]);
   });
 
   it("A, B, C: logging a past A offers KEEP A NEXT by default and keeps it", async () => {

@@ -2,7 +2,8 @@ import { getCustomExercises } from "./exerciseLibraryQueries";
 import { getCustomTemplates, getRoutineEditEntries } from "./customTemplateQueries";
 import { getTrainingProgramme } from "./trainingProgramme";
 import { EXERCISE_LIBRARY } from "../domain/workout/exerciseLibrary";
-import { describeOpenExercise, OPEN_REP_HIGH, OPEN_REP_LOW } from "../domain/workout/openLibrary";
+import { TEMPLATE_TO_LIBRARY_ID } from "../domain/workout/exerciseHowTo";
+import { describeOpenExercise, OPEN_ID_PREFIX, OPEN_REP_HIGH, OPEN_REP_LOW } from "../domain/workout/openLibrary";
 import { deriveIncrementLbs, WORKOUT_TEMPLATE_ORDER, type ExercisePrescription } from "../domain/workout/types";
 import { builtInRoutineAt, originalBuiltInExercises, routineEditState, sameRoutine, type RoutineEditEntry } from "../domain/workout/routineEdit";
 
@@ -67,6 +68,33 @@ export interface RoutineExerciseChoice {
   /** GRAYSON-SET-TYPES-001: a timed exercise brings its target with it. */
   measure?: "TIME";
   targetSec?: number;
+  /** Its equipment is Bodyweight, so a new set of it starts at 0 lb (0 means bodyweight), not blank. */
+  bodyweight?: true;
+}
+
+const BODYWEIGHT = "Bodyweight";
+const bodyweightOf = (equipment: string | undefined): { bodyweight?: true } => (equipment === BODYWEIGHT ? { bodyweight: true } : {});
+const LIBRARY_EQUIPMENT = new Map(EXERCISE_LIBRARY.map((ex) => [ex.id, ex.equipment] as const));
+/** A library id, or a built-in template id (A, B, C and HOME's home-glute-bridge, home-plank) through its library twin. */
+const equipmentOf = (exerciseId: string): string | undefined =>
+  LIBRARY_EQUIPMENT.get(exerciseId) ?? LIBRARY_EQUIPMENT.get(TEMPLATE_TO_LIBRARY_ID[exerciseId] ?? "");
+
+/**
+ * The ids whose equipment is Bodyweight: the bundled library's (and the built-in template ids that are its twins), his
+ * own (archived too, since a routine may still hold one), and any open-set ids in `among`, read from the open set.
+ */
+export async function getBodyweightExerciseIds(among: Iterable<string> = []): Promise<Set<string>> {
+  const ids = new Set(EXERCISE_LIBRARY.filter((ex) => ex.equipment === BODYWEIGHT).map((ex) => ex.id));
+  for (const [templateId, libraryId] of Object.entries(TEMPLATE_TO_LIBRARY_ID)) if (ids.has(libraryId)) ids.add(templateId);
+  for (const ex of await getCustomExercises({ includeArchived: true })) if (ex.equipment === BODYWEIGHT) ids.add(ex.id);
+  const open = [...among].filter((id) => id.startsWith(OPEN_ID_PREFIX));
+  if (open.length) {
+    try {
+      const { getOpenExercise } = await import("./openLibrary");
+      for (const id of open) if ((await getOpenExercise(id))?.equipment === BODYWEIGHT) ids.add(id);
+    } catch { /* The open set couldn't load (offline before its first load): those weights start blank, as before. */ }
+  }
+  return ids;
 }
 
 const timedOf = (ex: { measure?: string | undefined; targetSec?: number | undefined }): { measure?: "TIME"; targetSec?: number } =>
@@ -81,21 +109,21 @@ export async function getRoutineExerciseChoices(options: { open?: boolean } = {}
   const mine = await getCustomExercises();
   const seeded = new Set(mine.flatMap((ex) => (ex.libraryExerciseId ? [ex.libraryExerciseId] : [])));
   const choices: RoutineExerciseChoice[] = mine.map((ex) => ({ exerciseId: ex.id, name: ex.name, detail: `${ex.muscleGroup} · ${ex.equipment} · yours`,
-    repRangeLow: ex.repRangeLow, repRangeHigh: ex.repRangeHigh, incrementLbs: deriveIncrementLbs(ex.equipment, ex.muscleGroup), mine: true, ...timedOf(ex) }));
+    repRangeLow: ex.repRangeLow, repRangeHigh: ex.repRangeHigh, incrementLbs: deriveIncrementLbs(ex.equipment, ex.muscleGroup), mine: true, ...timedOf(ex), ...bodyweightOf(ex.equipment) }));
   const named = new Set(choices.map((c) => c.name.trim().toLowerCase()));
   const seen = new Set<string>();
   for (const id of WORKOUT_TEMPLATE_ORDER) {
     for (const ex of originalBuiltInExercises(id) ?? []) {
       if (seen.has(ex.exerciseId) || named.has(ex.name.toLowerCase())) continue;
       seen.add(ex.exerciseId);
-      choices.push({ exerciseId: ex.exerciseId, name: ex.name, detail: `In Workout ${id}`, repRangeLow: ex.repRangeLow, repRangeHigh: ex.repRangeHigh, incrementLbs: ex.incrementLbs, mine: false, ...timedOf(ex) });
+      choices.push({ exerciseId: ex.exerciseId, name: ex.name, detail: `In Workout ${id}`, repRangeLow: ex.repRangeLow, repRangeHigh: ex.repRangeHigh, incrementLbs: ex.incrementLbs, mine: false, ...timedOf(ex), ...bodyweightOf(equipmentOf(ex.exerciseId)) });
     }
   }
   for (const c of choices) named.add(c.name.trim().toLowerCase());
   for (const ex of EXERCISE_LIBRARY) {
     if (seeded.has(ex.id) || named.has(ex.name.toLowerCase())) continue;
     choices.push({ exerciseId: ex.id, name: ex.name, detail: `${ex.muscleGroup} · ${ex.equipment}`, repRangeLow: ex.repRangeLow,
-      repRangeHigh: ex.repRangeHigh, incrementLbs: deriveIncrementLbs(ex.equipment, ex.muscleGroup), mine: false, ...timedOf(ex) });
+      repRangeHigh: ex.repRangeHigh, incrementLbs: deriveIncrementLbs(ex.equipment, ex.muscleGroup), mine: false, ...timedOf(ex), ...bodyweightOf(ex.equipment) });
   }
   // GRAYSON-OPEN-LIBRARY-001: the open set last, when the picker asks (it loads the bundled file). His names win.
   if (options.open) {
@@ -105,7 +133,7 @@ export async function getRoutineExerciseChoices(options: { open?: boolean } = {}
       const open = (await getVisibleOpenExercises()).filter((ex) => !named.has(ex.name.trim().toLowerCase()));
       for (const ex of open) {
         choices.push({ exerciseId: ex.id, name: ex.name, detail: `${describeOpenExercise(ex)} · open set`, repRangeLow: OPEN_REP_LOW, repRangeHigh: OPEN_REP_HIGH,
-          incrementLbs: deriveIncrementLbs(ex.equipment, ex.muscleGroup), mine: false, open: true });
+          incrementLbs: deriveIncrementLbs(ex.equipment, ex.muscleGroup), mine: false, open: true, ...bodyweightOf(ex.equipment) });
       }
     } catch { /* The open set couldn't load (offline before its first load): his own and the library still list. */ }
   }
