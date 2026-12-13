@@ -3,7 +3,7 @@ import { newestStandingFix, projectSetFixes, type SetFixEntry } from "../domain/
 import { newestStandingSessionFix, type SessionFixProjection } from "../domain/workout/sessionFixes";
 import { isWorkingSet } from "../domain/workout/types";
 import { db } from "../persistence/db";
-import type { WorkoutSession } from "../domain/common/types";
+import type { BeyondDay, WorkoutSession } from "../domain/common/types";
 import type { PerformedSet, WorkoutTemplateId } from "../domain/workout/types";
 import { getPerformedSets, getSetFixEvents, getUndoneSetIds } from "./trainQueries";
 import { byLoggedOrder, getAllRecords, type PersonalRecord } from "./personalRecordQueries";
@@ -55,6 +55,19 @@ export interface TrainingHistoryEntry {
   newestSessionFixEventId?: string;
   /** GRAYSON-OLD-RECORDS-001 L9c: logged after the fact. */
   loggedLater?: boolean;
+  /** The lived day it belongs to (after any move), so History labels it by his night; absent when the day can't be read. */
+  livedDay?: LivedDay;
+}
+
+/** What History needs of a lived day to label a workout by it. */
+export type LivedDay = Pick<BeyondDay, "startedAt" | "workContext">;
+
+/** The lived days behind these day ids; a day that can't be read is left out, and History falls back to the calendar date. */
+async function getLivedDays(dayIds: Iterable<string>): Promise<Map<string, LivedDay>> {
+  const ids = [...new Set(dayIds)];
+  if (ids.length === 0) return new Map();
+  const days = await db.beyondDays.bulkGet(ids);
+  return new Map(days.flatMap((d) => (d ? [[d.id, { startedAt: d.startedAt, workContext: d.workContext }] as const] : [])));
 }
 
 function isHistorySession(s: WorkoutSession): s is WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus } {
@@ -80,7 +93,8 @@ export async function getBackloggedSessionIds(): Promise<Set<string>> {
   return new Set(events.flatMap((e) => { const id = (e.payload as { sessionId?: unknown } | null)?.sessionId; return typeof id === "string" ? [id] : []; }));
 }
 
-function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus }, sets: readonly PerformedSet[], recordCount: number, fixes?: SessionFixProjection, backlogged?: ReadonlySet<string>): TrainingHistoryEntry {
+function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; status: HistoryStatus }, sets: readonly PerformedSet[], recordCount: number, fixes?: SessionFixProjection, backlogged?: ReadonlySet<string>, livedDays?: ReadonlyMap<string, LivedDay>): TrainingHistoryEntry {
+  const livedDay = livedDays?.get(session.beyondDayId);
   const newestFix = fixes ? newestStandingSessionFix(fixes, session.id) : null;
   const workingSetCount = sets.filter(isWorkingSet).length;
   return {
@@ -103,6 +117,7 @@ function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; s
     ...(fixes?.moved.has(session.id) ? { moved: true } : {}),
     ...(newestFix ? { newestSessionFixEventId: newestFix.eventId } : {}),
     ...(backlogged?.has(session.id) ? { loggedLater: true } : {}),
+    ...(livedDay ? { livedDay } : {}),
   };
 }
 
@@ -111,10 +126,11 @@ export async function getTrainingHistory(): Promise<TrainingHistoryEntry[]> {
   const [sessions, setsBySession, records, fixes, backlogged] = await Promise.all([getEffectiveWorkoutSessions(), countedSetsBySession(), getAllRecords(), getSessionFixes(), getBackloggedSessionIds()]);
   const recordCounts = new Map<string, number>();
   for (const r of records) recordCounts.set(r.sessionId, (recordCounts.get(r.sessionId) ?? 0) + 1);
-  return sessions
-    .filter(isHistorySession)
+  const history = sessions.filter(isHistorySession);
+  const livedDays = await getLivedDays(history.map((s) => s.beyondDayId));
+  return history
     .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))
-    .map((s) => toEntry(s, setsBySession.get(s.id) ?? [], recordCounts.get(s.id) ?? 0, fixes, backlogged));
+    .map((s) => toEntry(s, setsBySession.get(s.id) ?? [], recordCounts.get(s.id) ?? 0, fixes, backlogged, livedDays));
 }
 
 /** The latest saved strength workout for exactly this routine. */
@@ -218,7 +234,7 @@ export async function getWorkoutSessionRecord(sessionId: string): Promise<Workou
     exercises.set(raw.exerciseId, exercise);
   }
 
-  return { entry: toEntry(session, sets, recordBySet.size, sessionFixes, await getBackloggedSessionIds()), exercises: [...exercises.values()] };
+  return { entry: toEntry(session, sets, recordBySet.size, sessionFixes, await getBackloggedSessionIds(), await getLivedDays([session.beyondDayId])), exercises: [...exercises.values()] };
 }
 
 export interface LiftSession {
@@ -307,6 +323,8 @@ export interface RemovedWorkout {
   startedAt: string;
   /** The WORKOUT_REMOVED event, which PUT IT BACK undoes. */
   removalEventId: string;
+  /** The lived day of its stored row, so the list labels it by his night; absent when the day can't be read. */
+  livedDay?: LivedDay;
 }
 
 /**
@@ -317,10 +335,12 @@ export async function getRemovedWorkouts(): Promise<RemovedWorkout[]> {
   const fixes = await getSessionFixes();
   if (fixes.removedSessionIds.size === 0) return [];
   const rows = (await db.workoutSessions.bulkGet([...fixes.removedSessionIds])).filter((s): s is WorkoutSession => s !== undefined);
+  const livedDays = await getLivedDays(rows.map((s) => s.beyondDayId));
   return rows.flatMap((s) => {
     const fix = newestStandingSessionFix(fixes, s.id);
+    const livedDay = livedDays.get(s.beyondDayId);
     return fix?.kind === "REMOVED"
-      ? [{ id: s.id, templateId: s.templateId as WorkoutTemplateId, sessionType: s.sessionType, startedAt: s.startedAt, removalEventId: fix.eventId, seq: fix.seq }]
+      ? [{ id: s.id, templateId: s.templateId as WorkoutTemplateId, sessionType: s.sessionType, startedAt: s.startedAt, removalEventId: fix.eventId, seq: fix.seq, ...(livedDay ? { livedDay } : {}) }]
       : [];
   }).sort((a, b) => b.seq - a.seq).map(({ seq: _seq, ...rest }) => rest);
 }

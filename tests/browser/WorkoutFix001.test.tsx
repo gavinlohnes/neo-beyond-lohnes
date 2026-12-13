@@ -148,7 +148,8 @@ describe("GRAYSON-OLD-RECORDS-001 L9b edit or remove a workout", () => {
     await screen.getByRole("button", { name: "Put this workout's time and day back" }).click();
     await expect.poll(() => record()?.textContent?.includes("moved")).toBe(false);
     await screen.getByRole("button", { name: "BACK TO HISTORY" }).click();
-    await expect.element(screen.getByText(/Mon, Nov 16, 2026/)).toBeVisible();
+    // History labels a workout by his lived day with its clock time (Gavin, 2026-12-13), back on Monday at 18:00.
+    await expect.element(screen.getByText(/Mon, Nov 16 · 18:00$/)).toBeVisible();
   });
 
   it("A, B, C: says when removing would move his next workout, keeps it by default, and can make it A", async () => {

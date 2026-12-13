@@ -23,8 +23,7 @@ import {
 } from "../../../application/trainHistoryQueries";
 import { describePersonalRecord } from "../../../application/personalRecordQueries";
 import { describeError } from "../../errorMessage";
-import { describeHistoryFacts, describeHistoryTitle, describeRecordedSet, TRAINING_HISTORY_EMPTY } from "./trainCopy";
-import { formatDate } from "../../formatDate";
+import { describeHistoryFacts, describeHistoryTitle, describeRecordedSet, describeWorkoutWhen, TRAINING_HISTORY_EMPTY } from "./trainCopy";
 
 /**
  * ULTIMATE-FOUNDATION-002 (Training Record, owner-approved 2026-10-17):
@@ -154,12 +153,12 @@ export function TrainingHistory({
                 id={historyRowId(entry.id)}
                 type="button"
                 className="record-card__open"
-                aria-label={`${describeHistoryTitle(entry, customTemplates)}, ${formatSessionDate(entry.startedAt)}. ${describeHistoryFacts(entry)}`}
+                aria-label={`${describeHistoryTitle(entry, customTemplates)}, ${describeWorkoutWhen(entry)}. ${describeHistoryFacts(entry)}`}
                 onClick={() => setOpenId(entry.id)}
               >
                 <span className="record-card__head">
                   <span className="card-title">{describeHistoryTitle(entry, customTemplates)}</span>
-                  <span className="record-card__date meta">{formatSessionDate(entry.startedAt)}</span>
+                  <span className="record-card__date meta">{describeWorkoutWhen(entry)}</span>
                 </span>
                 <span className="card-body" style={{ display: "block", marginTop: 4 }}>{describeHistoryFacts(entry)}</span>
               </button>
@@ -176,8 +175,8 @@ export function TrainingHistory({
         <summary>Removed workouts</summary>
         <ul>
           {removed.map((w) => <li key={w.id} className="meta set-fix-removed">
-            <span>{describeHistoryTitle({ templateId: w.templateId, sessionType: w.sessionType as TrainingHistoryEntry["sessionType"] }, customTemplates)} · {formatSessionDate(w.startedAt)}</span>
-            <button type="button" className="btn-secondary set-fix-history__back" aria-label={`Put back the workout of ${formatSessionDate(w.startedAt)}`}
+            <span>{describeHistoryTitle({ templateId: w.templateId, sessionType: w.sessionType as TrainingHistoryEntry["sessionType"] }, customTemplates)} · {describeWorkoutWhen(w)}</span>
+            <button type="button" className="btn-secondary set-fix-history__back" aria-label={`Put back the workout of ${describeWorkoutWhen(w)}`}
               onClick={() => void putBack(w)}>PUT IT BACK</button>
           </li>)}
         </ul>
@@ -261,7 +260,7 @@ function SessionRecordView({
     headingRef.current?.focus();
   }, [record]);
 
-  const title = record ? `${describeHistoryTitle(record.entry, customTemplates)} · ${formatSessionDate(record.entry.startedAt)}` : "Session";
+  const title = record ? `${describeHistoryTitle(record.entry, customTemplates)} · ${describeWorkoutWhen(record.entry)}` : "Session";
   return (
     <section aria-labelledby="session-record-heading">
       <h2 id="session-record-heading" ref={headingRef} tabIndex={-1} className="section-label">{title}</h2>
@@ -353,6 +352,3 @@ function historyRowId(sessionId: string): string {
   return `training-history-${sessionId}`;
 }
 
-function formatSessionDate(iso: string): string {
-  return formatDate(iso, "en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-}

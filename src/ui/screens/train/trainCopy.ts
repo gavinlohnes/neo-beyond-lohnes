@@ -6,6 +6,8 @@ import { doesSessionAdvanceRotation, deriveRecoverySessionStatus } from "../../.
 import type { ProgressionSuggestion } from "../../../engine/progression";
 import type { LastStrengthSessionSummary, RecentStrengthSessionEntry } from "../../../application/trainQueries";
 import type { SessionRecordSet, TrainingHistoryEntry } from "../../../application/trainHistoryQueries";
+import type { BeyondDay } from "../../../domain/common/types";
+import { formatDate } from "../../formatDate";
 
 /**
  * Phase 6 (TRAIN redesign): pure copy/derivation helpers, kept separate
@@ -480,4 +482,26 @@ export const SET_KIND_EFFECT: Record<import("../../../domain/workout/types").Set
 /** How a logged set's kind reads in history, export and Delta: "drop", "to failure", "warm-up"; nothing for working. */
 export function describeSetKind(kind: string | undefined): string {
   return kind === "DROP" ? "drop" : kind === "FAILURE" ? "to failure" : kind === "WARMUP" ? "warm-up" : "";
+}
+
+/** The lived day as he knows it: "work night Tue, Nov 17", "day off Sat, Nov 21", or just "Wed, Nov 18". */
+export function describeLivedDay(day: Pick<BeyondDay, "startedAt" | "workContext">): string {
+  const date = formatDate(day.startedAt, "en-US", { weekday: "short", month: "short", day: "numeric" });
+  return `${day.workContext === "WORK" ? "work night " : day.workContext === "OFF" ? "day off " : ""}${date}`;
+}
+
+const clock24 = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+/**
+ * When a workout in History happened (Gavin, 2026-12-13, "Go with that": label by his night, with the clock time
+ * beside it). His days run 1800 to 0600, so a 0130 workout belongs to the night it was part of, not the next calendar
+ * day: "Work night Sun, Dec 13 · 02:10", "Day off Sat, Dec 12 · 01:30". The lived day comes from the workout's own day
+ * (after any EDIT WORKOUT move). With no day to read, the calendar date. The year shows only when it isn't this year.
+ */
+export function describeWorkoutWhen(workout: { startedAt: string; livedDay?: Pick<BeyondDay, "startedAt" | "workContext"> }, now: Date = new Date()): string {
+  const dayStart = workout.livedDay?.startedAt ?? workout.startedAt;
+  const label = workout.livedDay ? describeLivedDay(workout.livedDay) : formatDate(dayStart, "en-US", { weekday: "short", month: "short", day: "numeric" });
+  const year = new Date(dayStart).getFullYear();
+  const withYear = Number.isNaN(year) || year === now.getFullYear() ? label : `${label}, ${year}`;
+  return `${withYear.charAt(0).toUpperCase()}${withYear.slice(1)} · ${clock24(workout.startedAt)}`;
 }
