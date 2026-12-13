@@ -66,7 +66,7 @@ for (const width of [320, 360, 412]) {
   it(`${width} px: a normal set stays quiet; the panels fit; the end review sums up once`, async () => {
     const screen = await start(width);
     await log(screen, "135", "10");
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     expect(screen.getByRole("group", { name: "Delta's suggestion" }).elements()).toHaveLength(0);
     await log(screen, "135", "15");
     await expect.element(screen.getByRole("group", { name: "Delta's suggestion" })).toBeVisible();

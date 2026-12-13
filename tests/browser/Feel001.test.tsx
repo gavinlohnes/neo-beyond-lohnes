@@ -59,7 +59,7 @@ describe("FEEL-001", () => {
     await userEvent.type(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }), "100");
     await userEvent.type(screen.getByRole("spinbutton", { name: "Set 1 repetitions" }), "8");
     await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 × 8");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 lb × 8");
     expect(vibrate).toHaveBeenCalledOnce();
   });
 

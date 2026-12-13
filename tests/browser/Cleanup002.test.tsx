@@ -38,7 +38,7 @@ describe("CLEANUP-002", () => {
     await dialog.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("110");
     await dialog.getByRole("button", { name: "DONE SET" }).click();
 
-    await expect.element(dialog.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("110 × 10");
+    await expect.element(dialog.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("110 lb × 10");
     await expect.element(dialog.getByText("heaviest yet (110 lb)")).toBeVisible();
     expect(document.querySelector(".gym-mode .pr-tag")?.textContent).toBe("PR");
 
