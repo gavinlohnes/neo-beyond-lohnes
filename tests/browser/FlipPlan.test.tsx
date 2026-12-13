@@ -24,7 +24,8 @@ beforeEach(async () => {
 });
 afterEach(async () => { await cleanup(); vi.useRealTimers(); await page.viewport(1280, 800); });
 // Gavin, 2026-11-25 ("Quiet line"): the line is one of TODAY's quiet lines, not part of the operating-state band.
-const flipLine = () => document.querySelector("[aria-label='Quiet lines'] [data-flip-line]");
+// Among the quiet lines off shift; out front, above MORE TODAY, on shift.
+const flipLine = () => document.querySelector(".redesign-today [data-flip-line]");
 const moment = () => document.querySelector("[aria-label='Operating state'] .today-life-state__moment")?.textContent ?? null;
 
 describe("TODAY: one muted quiet line on the flip days", () => {
@@ -41,10 +42,15 @@ describe("TODAY: one muted quiet line on the flip days", () => {
       await expect.poll(moment).toMatch(new RegExp(`^${label} `));
       await expect.poll(() => flipLine()?.textContent ?? "").toMatch(new RegExp(`^${starts.replace(/[().]/g, "\\$&")}`));
       const line = flipLine()!;
-      // T6 (polish audit): on shift the quiet lines wait behind MORE TODAY; open it to read the line.
+      // Gavin, 2026-12-13 ("Keep it out front"): on shift the line stays out front with MORE TODAY closed, never behind it.
       const more = document.querySelector<HTMLButtonElement>(".redesign-today .today-more__toggle");
-      if (more?.getAttribute("aria-expanded") === "false") more.click();
-      await expect.poll(() => line.getClientRects().length).toBeGreaterThan(0);
+      if (more) expect(more.getAttribute("aria-expanded")).toBe("false");
+      expect(line.closest("#today-more")?.hasAttribute("hidden") ?? false).toBe(false);
+      if (more) expect(line.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(line.getClientRects().length).toBeGreaterThan(0);
+      if (!more) expect(line.closest("[aria-label='Quiet lines']")).not.toBeNull();
+      // LAST SHIFT at 18:00 is on shift, so this case does check the out-front placement.
+      if (label === "LAST SHIFT") expect(more).not.toBeNull();
       expect(document.querySelector("[aria-label='Operating state'] [data-flip-line]")).toBeNull();
       expect(getComputedStyle(line).fontSize).toBe("16px");
       expect(Math.round(line.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);

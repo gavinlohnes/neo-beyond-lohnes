@@ -1371,6 +1371,10 @@ export function TodayScreen({
   // then waits behind MORE TODAY, so its TAKE IT can't hold the red there.
   const onShiftNow = !!day && (startedEarly || scheduledClock.phase === "SCHEDULED_SHIFT");
   const moreOpen = onShiftNow && !!day && moreOpenDay === day.id;
+  // The flip-back quiet line, built once: among the quiet lines off shift, out front on shift.
+  const flipLineNode = flipDue && quietVisible("FLIP_PLAN") && flipPlan
+    ? <FlipPlanLine line={flipPlan.short} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} />
+    : null;
   const lighterNightUp = lighterNightInAttention && lighterNightOffer && !onShiftNow;
   const startDayLeads = !!day && !!earlyStart && !bandHidden && !headRed;
   const takeItLeads = !!day && lighterNightUp && !bandHidden && !headRed && !earlyStart;
@@ -1525,6 +1529,9 @@ export function TodayScreen({
         window, and the next action. Everything below waits behind one MORE TODAY row, closed. It stays mounted (the wrapper is display:
         contents), so lines that report their presence still count and nothing remounts when the shift starts or ends.
         Off shift there is no row and the page is as it was. */}
+    {/* Gavin, 2026-12-13 ("Keep it out front"): on shift the flip-back line (how to flip his sleep) stays out front,
+        above MORE TODAY, not behind it. Off shift it stays among the quiet lines. */}
+    {onShiftNow && flipLineNode && <div className="today-flip-front">{flipLineNode}</div>}
     {onShiftNow && <button type="button" className="today-more__toggle" aria-expanded={moreOpen} aria-controls="today-more"
       onClick={() => setMoreOpenDay(moreOpen || !day ? null : day.id)}>MORE TODAY<span className="today-more__sign" aria-hidden="true">{moreOpen ? "−" : "+"}</span></button>}
     <div id="today-more" className="today-more" hidden={onShiftNow && !moreOpen}>
@@ -1537,7 +1544,7 @@ export function TodayScreen({
     {dayRead && <TodayQuietLines tuckedCount={quietMoreOpen ? 0 : quiet.tucked.length}
       onMore={() => { markQuietMoreOpened(new Date()); setQuietMoreTick((n) => n + 1); }}
       lines={quietSettings.order.filter((id): id is "FIRST_AT_HOME" | "LOG_NIGHT" | "FLIP_PLAN" | "LOG_NUDGE" | "EXPERIMENT" | "PHONE_ALERTS_BEHIND" | "WORK_DUE" | "HABIT_LADDER" => id === "FIRST_AT_HOME" || id === "LOG_NIGHT" || id === "FLIP_PLAN" || id === "LOG_NUDGE" || id === "EXPERIMENT" || id === "PHONE_ALERTS_BEHIND" || id === "WORK_DUE" || id === "HABIT_LADDER").map((id) => ({ id, node:
-        id === "FLIP_PLAN" ? (flipDue && quietVisible("FLIP_PLAN") && flipPlan ? <FlipPlanLine line={flipPlan.short} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} /> : null)
+        id === "FLIP_PLAN" ? (onShiftNow ? null : flipLineNode)
         : id === "FIRST_AT_HOME" ? (firstAtHomeDue && quietVisible("FIRST_AT_HOME") && day && homeFirst ? <FirstAtHomeLine dayId={day.id} pick={homeFirst} /> : null)
         // L16h: mounted while tucked (it reports presence), not while his TODAY switch has it off.
         : id === "LOG_NIGHT" ? (logNightDue && day && !effectiveQuietOff(quietSettings).includes("LOG_NIGHT") ? <LogNightLine dayId={day.id} dayStartedAt={day.startedAt} now={now} active={active} tucked={!quietVisible("LOG_NIGHT")} onPresence={reportQuiet("LOG_NIGHT")}
