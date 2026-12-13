@@ -23,7 +23,7 @@ builder to read first.
 | 13 | Claude Code works in one-sitting slices, started when he wakes, and waits for usage resets | Build order, How builders work |
 | 14 | Claude Duet threads take audits, reviews, check prep, mockups and flaky tests through Jan 8 | Gavin's main chat and beyond-research |
 | 15 | A Claude Duet thread builds polish fixes on a tab the build order gives it and Claude Code isn't touching | Build order, How builders work (its tab: TRAIN) |
-| 16 | "One night in GRAYSON" is the Jan 2 to 3 milestone | Build order, milestone |
+| 16 | "One night in GRAYSON" is the Jan 2 to 3 milestone (moved 2026-12-13: "One night in BEYOND" on Wed Dec 30, review Jan 3; below) | Build order, milestone |
 
 Changes Gavin can make in a word: the Next up list, the Duet lane's tab, the friction night, the five kept phone
 checks. Pick 6 and pick 12 amend DEV-FLOW-002, so revoking either is a governance change like any other.
@@ -46,3 +46,12 @@ screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
   I'd like to keep "BEYOND" as the name. Update what you need." It replaces the Dec 8 pick "GRAYSON, everywhere";
   recorded in [GRAYSON-PLAIN-WORDS](GRAYSON-PLAIN-WORDS.md). Lines on screen that call the app GRAYSON read BEYOND too
   (23:23 CT, "Yes, BEYOND there too"). Project and file names (GRAYSON-*) are unchanged.
+
+## Milestone night and YOU layout (owner picks, 2026-12-13)
+
+- Gavin, in his main chat, on when to walk the milestone night: **"Wed Dec 30"**. "One night in BEYOND" (his naming
+  call keeps BEYOND) is his Wed Dec 30 work night, since Jan 1 to 3 are nights off. The block 1 review stays on Jan 3,
+  the block's last day, when REVIEW THE BLOCK opens. The Dec 28 dry run in a test copy stays. Pick 16 otherwise holds.
+- Gavin, in his main chat, shown the mockup page "BEYOND YOU mockups": **"We will go with option 1. For YOU"**, Layout
+  A, trim the scroll: one page with the repeats removed, the weight card and one red LOG WEIGH-IN on top, the Cave as
+  a row of chips. [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md), YOU, gives the order.
