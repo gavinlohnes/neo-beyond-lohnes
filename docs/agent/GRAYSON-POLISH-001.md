@@ -11,11 +11,14 @@
   `7fc47a8`, with no screenshots, so each one gets a phone check. Its IDs carry **FP-** here (FP-M3 is its M3), since
   its W, T and S numbers repeat the audit's first IDs. With them, three gaps from the demo script "One night in BEYOND"
   (G1 to G3; G3 is settled). Checked against master `f075767` on 2026-12-13.
-- **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TODAY and P-LOG in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
-  each. **Builder:** P-TRAIN is the Duet lane's; the other four are Claude Code's ("Project GRAYSON TRAIN builder").
+- **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TIME, P-TODAY and P-LOG in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
+  each. **Builder:** P-TRAIN is the Duet lane's; P-YOU is the YOU Duet lane's (Gavin, 2026-12-13: "852 is merged.
+  Start the YOU builder now."); the other four are Claude Code's ("Project GRAYSON TRAIN builder").
 - **Starting commit:** `cd2616f` (master, 2026-12-13). Each pass starts from fresh master.
 - **Layout (YOU):** Gavin, 2026-12-13, in his main chat, shown the mockup page "BEYOND YOU mockups" (three layouts,
   sample numbers): **"We will go with option 1. For YOU"**, Layout A, trim the scroll. The P-YOU section gives it.
+- **Three picks (2026-12-13):** Gavin, in his main chat, asked about meal servings, 24-hour times and one day label:
+  **"Yes to all 3 of those things"**. Servings go in P-FUEL; times and days are the P-TIME row below.
 - **Layout (TODAY and FUEL):** Gavin, 2026-12-12, 22:41 CT, in his main chat: **"1 A and A"**, Layout A on both
   screens of the mockup page "BEYOND TODAY and FUEL mockups" (Claude Duet, sample numbers). The P-TODAY and P-FUEL
   sections below give each order; a pass that can't reach part of it with existing screens and data says so in its PR.
@@ -63,6 +66,7 @@ Layout B (a Today/Saved switch with the red button pinned) wasn't picked. The fi
 | A6 | No beige filled button (Add a meal to this day): the outline secondary style | S |
 | F10 | Saved-meal rows stay two lines at 360 px, not three (the #847 review) | S |
 | A8 | Water's "added" line with Undo: check on the phone that it leaves; one undo time | S |
+| FP-M1 | His pick: one-tap ½, 1, 1½ and 2 servings in a logged meal's fix sheet (½ is "Ate half", 2 is "Double"), scaling calories, protein, carbs and fat together, with UNDO; fixing a meal drops from 4 taps and typing to 2 (demo gap G2) | M |
 | FP-M10 | SAVE FOR NEXT TIME in a logged one-off meal's fix sheet (quick add, search, voice) | M |
 | FP-M12 | One way to put a saved meal away: a hold, with L18c's UNDO and BRING BACK, also in More meal tools; one word for it, not ARCHIVE, preset and REMOVE | S |
 | FP-M4 | FUEL's number boxes select their text on tap and open the decimal pad; SAVE AMOUNT is the fix sheet's main button | S |
@@ -97,14 +101,21 @@ for Claude Code.
 | FP-T5 | The past-workout draft survives a reload; CANCEL asks before throwing it away | S |
 | FP-T7 | REMOVE SET in the set fix sheet is a hold, like REMOVE WORKOUT (with A2) | S |
 
+Once P-TIME lands its shared time and day helpers, the Duet lane switches TRAIN's own 12-hour text (the workout fix
+sheet and two error messages) and History's lived-day label to them, in TRAIN's files; P-TIME doesn't edit
+`src/ui/screens/train/**`.
+
 R9 and R10 came from phone-check prep on 2026-12-12 and merged as [#851](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/851)
 and [#854](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/854). FP-T6 (UNDO on a logged past workout puts the
 programme step back) changes `src/application/**`, so it goes to Claude Code with P-YOU's row, not this pass.
 
-## YOU (P-YOU, Claude Code, after P-FUEL)
+## YOU (P-YOU, the YOU Duet lane, in progress)
 
-FUEL and YOU share `src/ui/screens/body/BodyScreen.tsx` (YOU is its `body` destination), so this pass follows P-FUEL
-and opens only after the Forms fixes row (FP-W1 is on the same weigh-in banner) has merged.
+FUEL and YOU share `src/ui/screens/body/BodyScreen.tsx` (YOU is its `overviewOnly` page), so this pass runs beside
+Claude Code's FUEL rows under the file rule in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), How builders work: YOU
+changes only the YOU page, the weigh-in and sleep sheets and YOU's own files, and whoever merges second merges master
+in. The first PR is Layout A with Y3, Y10, FP-W1 to FP-W4; the weight-screen and shot-log rows can follow in a second
+YOU PR.
 
 **His Layout A, trim the scroll.** One page in today's order, with the repeats taken out and nothing he uses removed,
 about three screens long. The header reads "BEYOND // YOU".
@@ -145,11 +156,13 @@ pass PROTECTED (YOU's layout), his pick is the approval and he merges it.
 | Y8 | Bodyweight sheet: one title, one close, last weight filled in with 0.1 steps | item 4 | S |
 | Y9 | Weight view in plain words: "Last 4 weeks", "days with meals logged" | item 3 | S |
 | Y10 | "Not fully logged" is a styled switch, not the browser's white checkbox (`NotFullyLoggedRow.tsx`, also on Health history) | item 9 | S |
+| FP-W1 | UNDO on the weigh-in banner, as water has (BodyScreen already has the void; no button calls it) | item 4 | S |
 | FP-W2 | SAME AS LAST gets UNDO, or goes once the sheet starts at the last weigh-in | item 4 | S |
 | FP-W3 | The weight field stays open after the first weigh-in of the day, not behind SHOW MANUAL ENTRY | item 4 | S |
 | FP-W4 | Weight boxes open the decimal pad with 0.1 steps, so 182.4 is taken | item 4 | S |
 | FP-W6 | DOESN'T COUNT on each weigh-in row, not behind SHOW TODAY'S ENTRIES and CORRECT | (weight screen) | M |
-| FP-W7 | Each weigh-in row shows its time and has FIX, with its UNDO by the row | (weight screen) | M |
+| FP-W7 | Each weigh-in row shows its time and has FIX, with its UNDO by the row (uses the shared fix sheet, so after P-FUEL) | (weight screen) | M |
+| FP-W5 | Back-date a weigh-in and show its day, with P-TIME's day label (so after P-TIME) | item 4 | M |
 | FP-S1 | The shot log asks "you logged one at 19:10, log another?" as L18b asks for meals | (shot log) | M |
 | FP-S2 | Shot rows show a Fix label (with A2); REMOVE SHOT is a hold, like weight | (shot log) | S |
 | FP-S3 | The 0 to 10 rating as two rows of bigger buttons, not 28 px buttons at 360 px | (shot log) | S |
@@ -160,8 +173,8 @@ pass PROTECTED (YOU's layout), his pick is the approval and he merges it.
 If Layout A and the weight and shot rows don't fit one sitting, the weight and shot rows go in a second YOU PR right
 after it.
 
-FP-S1 copies L18b's ask, which was PROTECTED, so the PR that carries it waits for Gavin's merge. FP-W1 (UNDO on a
-weigh-in) and G1 come first, in the Forms fixes row below.
+FP-S1 copies L18b's ask, which was PROTECTED, so the PR that carries it waits for Gavin's merge. FP-T6 changes
+`src/application/**`, so it stays Claude Code's, on Next up after P-FUEL.
 
 Not in Layout A, so later: Y4 (Targets near the top of Settings) waits for a later pass, and Y5 (eleven overlapping
 views into three or four) moves screens, so it stays with Design 1 item 15. Layout A keeps all 11 views.
@@ -219,35 +232,41 @@ one would treat a prediction as fact.
 
 ## Forms fixes before the dry run (Claude Code, after L18d)
 
-Four bugs that store the wrong thing or block the Dec 28 dry run, in one small PR ahead of P-FUEL. FEATURE: each uses
-a path the app already has.
+Three bugs that store the wrong thing or block the Dec 28 dry run, in one small PR ahead of P-FUEL. FEATURE: each uses
+a path the app already has. FP-W1 (UNDO on a weigh-in) moved to P-YOU on 2026-12-13.
 
 | ID | Fix | Where | Size |
 |---|---|---|---|
 | FP-M3 | Clearing a meal's amount box and saving is an error, not 0 calories (`Number("")` is 0) | `LogEntrySheet.tsx` | S |
 | FP-M5 | FITS NOW's LOG uses the WHEN chip above it; today it always logs at now | `RecordSheets.tsx` | S |
-| FP-W1 | UNDO on the weigh-in banner, as water has (BodyScreen already has the void; no button calls it) | `BodyScreen.tsx` | S |
 | G1 | START FAST and END FAST in YOU › Daily checks send the timer to the phone, as TODAY's card does (it calls `handPlanToPhone`; Daily checks doesn't) | `DailyChecksScreen.tsx` | S |
 
-They wait for L18d because L18c and L18d also change `BodyScreen.tsx` and `RecordSheets.tsx`.
+They wait for L18d because L18c also changes `RecordSheets.tsx` and L18d changes FUEL's part of `BodyScreen.tsx`.
 
-## Not in any pass: Gavin's call first
+## Times and days (P-TIME, Claude Code, after P-FUEL)
 
-- **A3, one day label everywhere on night shift** (TODAY says Sun 13, FUEL says Sat 12). It's the lived-day model.
-- **Waiting on his call (shown on the Layout A mockup page, not picked by "1 A and A"):**
-  - **One-tap fixes in a meal's Fix sheet:** Ate half, 1½ servings, Double, above the servings stepper. The forms pass
-    asks the same (FP-M1, ½ to 2 servings scaling all four numbers), and the demo script's gap G2 (fixing a meal takes
-    4 taps and typing) closes with it.
-  - **A5, 24-hour times everywhere** (the mockup shows 18:00, not 6:00 PM). Until he picks, each pass keeps the app's
-    current time format. With it, **FP-T1**: one shared 24-hour time box where he types four digits (0130), in place
-    of the phone's AM/PM wheel. The 12-hour text also shows on FUEL's meal rows, the workout fix sheet and two TRAIN
-    error messages.
+His pick of 2026-12-13 ("Yes to all 3 of those things"). Two PRs, one tool each, so every tab shows one clock and one
+day:
+
+| ID | Fix | Size |
+|---|---|---|
+| A5 | 24-hour times everywhere (18:00, not 6:00 PM): one shared formatter beside `src/ui/formatDate.ts`, then every 12-hour string outside TRAIN switches to it (FUEL's meal rows included) | M |
+| FP-T1 | One shared 24-hour time box in `src/ui/components/` where he types four digits (0130), in place of the phone's AM/PM wheel, used by every time field outside TRAIN | M |
+| A3 | One day label everywhere on night shift (TODAY says Sun 13, FUEL says Sat 12 today): a shared lived-day label, lifted from TRAIN's `describeLivedDay` in `trainCopy.ts` into a shared file (TRAIN's copy stays until the Duet lane switches), used on TODAY, FUEL, +LOG and YOU | M |
+| FP-M6 | The TODAY and YESTERDAY chips in the log sheets show the date under the word, with A3's label | S |
+
+A3 changes only which label a day shows. If a record would have to move to another day to match, that's the lived-day
+model itself (PROTECTED): stop and ask him. P-TIME edits shared components and other tabs' text, so it opens after
+P-FUEL and while no P-YOU PR is open (or after it merges), and leaves TRAIN's files to the Duet lane.
+
+## Not in any pass
+
 - **G3, the block review's day, is settled.** REVIEW THE BLOCK first shows on a block's last day, Sun Jan 3 for the
   block that started Mon Dec 7. His Dec 13 pick moved the demo night to Wed Dec 30 and keeps the review on Jan 3, when
   the button opens, so there's no gap and no row.
-- **FP-M6 and FP-W5, dates on the day chips and back-dating a weigh-in** go with A3 (one day label on night shift).
 - **A4, one header pattern.** Design 1. (A1, the app's name, is decided: BEYOND stays, his call of 2026-12-12.)
 - **A9, the Delta mark on the ask button.** Design 1 slice B.
+- **FP-M2, swap a logged meal for another keeping its time:** a new capability, a row after Jan 3.
 
 ## Acceptance
 

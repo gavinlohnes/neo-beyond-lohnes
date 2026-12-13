@@ -55,3 +55,10 @@ screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
 - Gavin, in his main chat, shown the mockup page "BEYOND YOU mockups": **"We will go with option 1. For YOU"**, Layout
   A, trim the scroll: one page with the repeats removed, the weight card and one red LOG WEIGH-IN on top, the Cave as
   a row of chips. [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md), YOU, gives the order.
+- Gavin, in his main chat: **"852 is merged. Start the YOU builder now."** A second Claude Duet thread, the YOU Duet
+  lane, builds P-YOU (Layout A and the weigh-in UNDO) for his merge, beside Claude Code's FUEL rows, under the file
+  rule in [the build order](../agent/GRAYSON-BUILD-ORDER.md), How builders work. Pick 15's one builder per tab holds:
+  TRAIN and YOU are the Duet threads', FUEL is Claude Code's.
+- Gavin, in his main chat, asked about three choices (one-tap ½ to 2 servings when he fixes a meal, 24-hour times
+  everywhere with a typed time box, one day label per night shift): **"Yes to all 3 of those things"**. Servings go in
+  P-FUEL; times and days are the P-TIME row in [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md).
