@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
 import { startDay } from "../../src/application/commands";
+import { startRunningAtLevel } from "../../src/application/runningCommands";
 import { readRunCuePrefs, RUN_CUES_KEY } from "../../src/application/runCuePrefs";
 import { db } from "../../src/persistence/db";
 import { runCueOpener } from "../../src/ui/screens/train/runCueLink";
@@ -87,6 +88,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
   it("with no Health Bridge data, the switch is off with one line, and START opens nothing", async () => {
     const open = vi.spyOn(runCueOpener, "open").mockReturnValue(true);
     await startDay();
+    await startRunningAtLevel(null); // GRAYSON-RUN-LEVEL-001: his level is answered, so RUN starts in one tap
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
@@ -109,6 +111,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     const open = vi.spyOn(runCueOpener, "open").mockReturnValue(true);
     await bridgeHasSentData();
     await startDay();
+    await startRunningAtLevel(null); // GRAYSON-RUN-LEVEL-001: his level is answered, so RUN starts in one tap
     let screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
@@ -152,6 +155,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     const open = vi.spyOn(runCueOpener, "open").mockReturnValue(true);
     await bridgeHasSentData();
     await startDay();
+    await startRunningAtLevel(null); // GRAYSON-RUN-LEVEL-001: his level is answered, so RUN starts in one tap
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
@@ -177,6 +181,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     vi.spyOn(runCueOpener, "open").mockReturnValue(true);
     await bridgeHasSentData();
     await startDay();
+    await startRunningAtLevel(null); // GRAYSON-RUN-LEVEL-001: his level is answered, so RUN starts in one tap
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
@@ -192,6 +197,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     vi.spyOn(speechSynthesis, "cancel").mockImplementation(() => {});
     await bridgeHasSentData();
     await startDay();
+    await startRunningAtLevel(null); // GRAYSON-RUN-LEVEL-001: his level is answered, so RUN starts in one tap
     const screen = await render(<TrainScreen />);
     await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");

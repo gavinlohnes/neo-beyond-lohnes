@@ -592,7 +592,10 @@ export function TodayScreen({
   const [quietPresence, setQuietPresence] = useState<{ ROUTINE: boolean; EXPERIMENT: boolean; REVIEW: boolean; PHONE_ALERTS_BEHIND: boolean; WORK_DUE: boolean; HABIT_LADDER: boolean; LOG_NIGHT: boolean }>({ ROUTINE: false, EXPERIMENT: false, REVIEW: false, PHONE_ALERTS_BEHIND: false, WORK_DUE: false, HABIT_LADDER: false, LOG_NIGHT: false });
   const [catchUpPresence, setCatchUpPresence] = useState<CatchUpPresence>("LOADING");
   const [quietMoreTick, setQuietMoreTick] = useState(0);
-  useEffect(() => { if (!active) { lookPrevRef.current = undefined; lookBaseRef.current = null; setSince(null); setFreshMarks(new Set()); } }, [active]);
+  // T6 (polish audit): MORE TODAY is open only for the lived day he opened it on, and only until he leaves TODAY, so it
+  // starts closed each time TODAY opens and on each new shift (#869 review B1: TODAY stays mounted between tabs).
+  const [moreOpenDay, setMoreOpenDay] = useState<string | null>(null);
+  useEffect(() => { if (!active) { lookPrevRef.current = undefined; lookBaseRef.current = null; setSince(null); setFreshMarks(new Set()); setMoreOpenDay(null); } }, [active]);
 
   useEffect(() => {
     const tick = setInterval(() => setNow(new Date()), 30_000);
@@ -1364,11 +1367,16 @@ export function TodayScreen({
     || (shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
     || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED" && (!decision || guidanceHandsOff))
     || (!recommendation && recommendationDraftPresent);
+  // T6 (polish audit): on shift by the clock (or a day started early), not by a pinned look. The lighter-night card
+  // then waits behind MORE TODAY, so its TAKE IT can't hold the red there.
+  const onShiftNow = !!day && (startedEarly || scheduledClock.phase === "SCHEDULED_SHIFT");
+  const moreOpen = onShiftNow && !!day && moreOpenDay === day.id;
+  const lighterNightUp = lighterNightInAttention && lighterNightOffer && !onShiftNow;
   const startDayLeads = !!day && !!earlyStart && !bandHidden && !headRed;
-  const takeItLeads = !!day && lighterNightInAttention && lighterNightOffer && !bandHidden && !headRed && !earlyStart;
+  const takeItLeads = !!day && lighterNightUp && !bandHidden && !headRed && !earlyStart;
   const logMealLeads = !!day && !bandHidden && !headRed
     && !earlyStart
-    && !(lighterNightInAttention && lighterNightOffer);
+    && !lighterNightUp;
   // GRAYSON C1.1: Orientation owns the screen until ENTER TODAY; it steps aside for an operation in progress.
   const closeOrientation = () => { if (day) markOrientationSeen(day.id); setOrientationOpen(false); setOrientationSeenTick((n) => n + 1); };
   if (!operationsOnly && orientationOpen && day && !activeWorkout && !activeResetId && !activeShiftDownId) return <>
@@ -1510,12 +1518,20 @@ export function TodayScreen({
     {day && <div hidden={bandHidden}>
       <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={aheadShown} since={since} days={recordedNow?.week?.days} now={now}
         weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
+    {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. T6: START FAST and END FAST are logs he makes at
+        work, so the card sits with the quick logs, before MORE TODAY, on shift and off. */}
+    {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} />}
+    {/* T6 (polish audit): on shift TODAY is the hero (with NOW and NEXT above), LOG MEAL, the numbers and the eating
+        window, and the next action. Everything below waits behind one MORE TODAY row, closed. It stays mounted (the wrapper is display:
+        contents), so lines that report their presence still count and nothing remounts when the shift starts or ends.
+        Off shift there is no row and the page is as it was. */}
+    {onShiftNow && <button type="button" className="today-more__toggle" aria-expanded={moreOpen} aria-controls="today-more"
+      onClick={() => setMoreOpenDay(moreOpen || !day ? null : day.id)}>MORE TODAY<span className="today-more__sign" aria-hidden="true">{moreOpen ? "−" : "+"}</span></button>}
+    <div id="today-more" className="today-more" hidden={onShiftNow && !moreOpen}>
     {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
     {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} leads={takeItLeads} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}
     {/* ENERGY-CURVE-001 (Gavin, 2026-11-19, approved new TODAY panel): tonight's energy estimate, with tonight. */}
     {dayRead && day && <TodayEnergy now={now.getTime()} active={active} refreshKey={refreshVersion} />}
-    {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. */}
-    {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} />}
 
     {/* GRAYSON-TODAY-CALM-001 (C9.6): the quiet lines, together, in his order (Layout A: after tonight). */}
     {dayRead && <TodayQuietLines tuckedCount={quietMoreOpen ? 0 : quiet.tucked.length}
@@ -1540,6 +1556,7 @@ export function TodayScreen({
     {brief}
     {/* GRAYSON-TODAY-CALM-001: a quiet line (REVIEW); it stays below the brief, and counts toward the budget. */}
     <TodayReviewSupport phase={scheduledClock.phase} now={now} active={active} review={review} onOpen={onOpenWeeklyReview} tucked={!quietVisible("REVIEW")} onPresence={reportQuiet("REVIEW")} />
+    </div>
     {/* GRAYSON-TODAY-SPLIT-003 slice D3: the sheets and toasts at the foot of TODAY live in TodaySheets; TODAY still owns when each opens. */}
     <TodaySheets actions={actions} checkInForm={checkInForm} local={{
       busy, refresh, refreshVersion, fastCaptureOpen, closeFastCapture, captureTool: renderToolsItem("CAPTURE"), measuredOpen, setMeasuredOpen,

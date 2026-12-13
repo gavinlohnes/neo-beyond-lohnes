@@ -6,7 +6,7 @@ import { SetFixHistory, SetFixSheet, useSetFixUndo } from "./SetFixSheet";
 import { undoSetFix } from "../../../application/trainFixCommands";
 import { RunningHistory } from "./RunningSession";
 import { WorkoutFixPanel, useWorkoutFixUndo } from "./WorkoutFixSheet";
-import { removeWorkout, undoWorkoutFix } from "../../../application/workoutFixCommands";
+import { undoLoggedPastWorkout, undoWorkoutFix } from "../../../application/workoutFixCommands";
 import { PastWorkoutSheet, type PastWorkoutDone } from "./PastWorkoutSheet";
 import { ExercisePicker } from "./RoutineEditor";
 import { FIX_UNDO_MS, useUndoWindow } from "../../hooks/useUndoWindow";
@@ -81,7 +81,7 @@ export function TrainingHistory({
   const logButtonRef = useRef<HTMLButtonElement>(null);
   const undoLogged = async () => {
     if (!logged) return;
-    try { await removeWorkout(logged.sessionId); setLogged(null); setLoggedError(null); setReload((n) => n + 1); }
+    try { await undoLoggedPastWorkout(logged.sessionId); setLogged(null); setLoggedError(null); setReload((n) => n + 1); }
     catch (e) { setLogged(null); setLoggedError(describeError(e, "That couldn't be undone. Nothing changed.")); }
   };
 

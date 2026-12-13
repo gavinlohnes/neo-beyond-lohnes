@@ -78,3 +78,10 @@
 .run-words__play { justify-self: start; width: auto; min-height: 44px; padding: 8px 16px; font-size: 16px; }
 .run-words__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .run-words__acts > button { flex: 1 1 140px; min-height: 44px; font-size: 16px; }
+
+/* GRAYSON-RUN-LEVEL-001: the one level question and the line after it. Neutral, like the rest of the plan. */
+.running-level { margin: 12px 0; padding-top: 10px; border-top: 1px solid var(--p-line, #2a2a2a); display: grid; gap: 8px; }
+.running-level__q, .running-level__line { margin: 0; font-size: 16px; color: var(--text-1); }
+.running-level__hint { margin: 0; }
+.running-level__answers, .running-level__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.running-level__answers > button, .running-level__acts > button { flex: 1 1 140px; min-height: 44px; font-size: 16px; }

@@ -8,14 +8,19 @@ import {
   pauseRunningSession,
   resumeRunningSession,
   startRunningSession,
+  stepBackRunningWeek,
   undoRunningAdvance,
+  undoRunningJump,
   voidRunningSession,
   type RunningAdvanceResult,
+  type RunningJumpResult,
 } from "../../../application/runningCommands";
 import {
   getRunningHome,
   readRunningCuePreferences,
   runningElapsedSeconds,
+  runningGarminHint,
+  type RunningGarminHint,
   type RunningHistoryEntry,
   type RunningHome,
 } from "../../../application/runningQueries";
@@ -77,7 +82,12 @@ function useScreenAwake(on: boolean) {
   }, [on]);
 }
 
-interface FinishState { session: RunningSession; advanced: RunningAdvanceResult | null }
+interface FinishState {
+  session: RunningSession;
+  advanced: RunningAdvanceResult | null;
+  /** GRAYSON-RUN-LEVEL-001: he took the step-back offer (UNDO takes it back). */
+  stepped?: RunningJumpResult | null;
+}
 
 /** GRAYSON-TRAIN-LAYOUT-001: what TRAIN's start row and list show for running, and how they start it. */
 export interface RunningControl {
@@ -108,6 +118,7 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
   onPlanChange?: (open: boolean) => void;
 }) {
   const [home, setHome] = useState<RunningHome | null>(null);
+  const [garminHint, setGarminHint] = useState<RunningGarminHint | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -119,7 +130,10 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
   const cues = useRunCues();
 
   const refresh = useCallback(async () => {
-    try { setHome((await getGarminTraining()).running); setReadError(null); }
+    try {
+      const garmin = await getGarminTraining();
+      setHome(garmin.running); setGarminHint(runningGarminHint(garmin.workouts)); setReadError(null);
+    }
     catch (e) { setReadError(describeError(e, "Running couldn't be read. Nothing changed.")); }
   }, []);
   useEffect(() => { if (active) void refresh(); }, [active, refresh]);
@@ -163,7 +177,8 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
     const started = await act(async () => startRunningSession((await ensureActiveDay()).id));
     if (started) { cues.send("start", started); feedback("MEDIUM"); await refresh(); }
   }
-  if (control) control.current = { start: () => { if (canStart) void startNext(); }, openPlan: () => setPlanOpen(true) };
+  // GRAYSON-RUN-LEVEL-001: before his first run, RUN opens the plan with the one level question first.
+  if (control) control.current = { start: () => { if (!canStart) return; if (home?.askLevel) setPlanOpen(true); else void startNext(); }, openPlan: () => setPlanOpen(true) };
 
   if (!active && !home) return null;
   if (readError) return <section className="card running-card" aria-label="Running"><p className="meta" role="alert">{readError}</p>
@@ -181,6 +196,15 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
         const back = await act(() => undoRunningAdvance(finish.advanced!.eventId));
         if (back) { setFinish({ ...finish, advanced: null }); await refresh(); }
       }}
+      onStepBack={async () => {
+        const stepped = await act(() => stepBackRunningWeek(finish.session.id));
+        if (stepped) { feedback("MEDIUM"); setFinish({ ...finish, stepped }); await refresh(); }
+      }}
+      onUndoStep={async () => {
+        if (!finish.stepped) return;
+        const back = await act(() => undoRunningJump(finish.stepped!.eventId));
+        if (back) { setFinish({ ...finish, stepped: null }); await refresh(); }
+      }}
       onClose={() => { setFinish(null); setError(null); }} />;
   }
 
@@ -189,7 +213,7 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
     onResume={async () => { const s = await act(() => resumeRunningSession(home.active!.id)); if (s) { cues.send("resume", s); await refresh(); } }}
     onEnd={end} />;
 
-  if (planOpen) return <RunningPlanEditor home={home} onChanged={refresh} startDisabled={liftActive}
+  if (planOpen) return <RunningPlanEditor home={home} garminHint={garminHint} onChanged={refresh} startDisabled={liftActive}
     onStart={async (position) => {
       const started = await act(async () => startRunningSession((await ensureActiveDay()).id, position));
       if (started) { cues.send("start", started); feedback("MEDIUM"); setPlanOpen(false); await refresh(); }
@@ -210,7 +234,8 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
     {liftActive && <p className="meta">Finish or stop your workout to start a run.</p>}
     {error && <p className="meta" role="alert">{error}</p>}
     <div className="running-card__acts">
-      {home.next && !home.done && <button type="button" className="btn-primary train-launch" disabled={busy || liftActive} onClick={() => void startNext()}>START RUN</button>}
+      {home.next && !home.done && <button type="button" className="btn-primary train-launch" disabled={busy || liftActive}
+        onClick={() => { if (home.askLevel) setPlanOpen(true); else void startNext(); }}>START RUN</button>}
       <button ref={planButtonRef} type="button" className="btn-secondary" onClick={() => setPlanOpen(true)}>PLAN</button>
     </div>
   </section>;
@@ -290,38 +315,43 @@ function RunningLive({ session, busy, error, cues: runCues, onPause, onResume, o
   </section>;
 }
 
-function RunningFinishSheet({ finish, home, busy, error, onMoveOn, onUndo, onClose }: {
+function RunningFinishSheet({ finish, home, busy, error, onMoveOn, onUndo, onStepBack, onUndoStep, onClose }: {
   finish: FinishState; home: RunningHome; busy: boolean; error: string | null;
-  onMoveOn: () => void; onUndo: () => void; onClose: () => void;
+  onMoveOn: () => void; onUndo: () => void; onStepBack: () => void; onUndoStep: () => void; onClose: () => void;
 }) {
   const { session, advanced } = finish;
+  const stepped = finish.stepped ?? null;
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { headingRef.current?.focus(); }, [advanced]);
+  useEffect(() => { headingRef.current?.focus(); }, [advanced, stepped]);
   const total = runningTotalSeconds(session.segments);
   const where = describeRunningPosition(session);
   const completed = session.status === "COMPLETED";
+  // GRAYSON-RUN-LEVEL-001: after two stopped runs in the same week (never after pain), one tap back a week.
+  const stepBack = !completed && !advanced && !stepped && session.endReason !== "PAIN" && home.stepBack?.runningSessionId === session.id ? home.stepBack : null;
   const nextInPlan = home.plan.plan.weeks[session.week - 1]?.[session.run]
     ? { week: session.week, run: session.run + 1 }
     : home.plan.plan.weeks[session.week] ? { week: session.week + 1, run: 1 } : null;
 
   return <section className="card running-finish" aria-labelledby="running-finish-title" data-running-finish>
     <h3 id="running-finish-title" ref={headingRef} tabIndex={-1} className="card-title">
-      {advanced ? (advanced.done ? RUNNING_FOUNDATION_DONE : `Next: ${describeRunningPosition(advanced.to)}.`)
+      {stepped ? `Next: ${describeRunningPosition(stepped.to)}.`
+        : advanced ? (advanced.done ? RUNNING_FOUNDATION_DONE : `Next: ${describeRunningPosition(advanced.to)}.`)
         : completed ? `${where} done.` : `${where} stopped at ${describeRunningLength(session.completedSeconds)} of ${describeRunningLength(total)}.`}
     </h3>
     {session.endReason === "PAIN" && !advanced && <p className="train-delta__line">{RUNNING_PAIN_LINE}</p>}
-    {!completed && !advanced && <p className="meta">A partial run doesn't move the plan on. Repeat it when you're ready.</p>}
+    {!completed && !advanced && !stepped && <p className="meta">A partial run doesn't move the plan on. Repeat it when you're ready.</p>}
     {error && <p className="meta" role="alert">{error}</p>}
     <div className="running-finish__acts">
-      {advanced
+      {advanced || stepped
         ? <>
-            <button type="button" className="btn-secondary" disabled={busy} onClick={onUndo}>UNDO</button>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={advanced ? onUndo : onUndoStep}>UNDO</button>
             <button type="button" className="btn-primary" onClick={onClose}>DONE</button>
           </>
         : <>
             {completed && <button type="button" className="btn-primary" disabled={busy} onClick={onMoveOn}>
               {nextInPlan ? `MOVE ON TO ${describeRunningPosition(nextInPlan).toUpperCase()}` : "FINISH THE FOUNDATION"}</button>}
             <button type="button" className={completed ? "btn-secondary" : "btn-primary"} disabled={busy} onClick={onClose}>REPEAT THIS RUN</button>
+            {stepBack && <button type="button" className="btn-secondary" disabled={busy} onClick={onStepBack}>STEP BACK TO WEEK {stepBack.to.week}</button>}
           </>}
     </div>
   </section>;

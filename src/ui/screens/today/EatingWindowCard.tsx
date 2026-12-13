@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import {
-  getEatingWindowView, liftOffToday, markEatingWindow, moveToday, presetLabel, resumeEatingWindow, saveMoveAsPlan, skipEatingWindowToday, undoPauseChange, undoPlanChange,
-  voidEatingWindowEvent, widenToday, windowFuelLine, TYPICAL_LABEL, WINDOW_KIND_LABEL, type EatingWindowView, type MealPrompt, type PauseUndo, type PlanUndo,
+  getDayMarks, getEatingWindowView, liftOffToday, markEatingWindow, moveToday, presetLabel, resumeEatingWindow, saveMoveAsPlan, setDayMark, skipEatingWindowToday,
+  undoDayMark, undoPauseChange, undoPlanChange, voidEatingWindowEvent, widenToday, windowFuelLine, TYPICAL_LABEL, WINDOW_KIND_LABEL, type EatingWindowView,
+  type MealPrompt, type PastMarkUndo, type PauseUndo, type PlanUndo,
 } from "../../../application/eatingWindow";
 import { oneLength, opensFor } from "../../../domain/body/eatingPlan";
 import { describeError } from "../../errorMessage";
+import { timeInLivedDay } from "../../../domain/body/drinks";
 import { handPlanToPhone } from "../../bridgeHandoff";
 import { BRIDGE_TAPS_EVENT, bridgeTapsNotice, clearBridgeTapsNotice } from "../../bridgeTaps";
 import { getProteinFloor, type ProteinFloorView } from "../../../application/proteinFloor";
@@ -27,10 +29,23 @@ export const span = (minutes: number) => `${Math.floor(minutes / 60)} h ${String
  * GRAYSON C4.8a: the Eating Window on TODAY, shown only once he has turned it on. Neutral: END FAST never asks why,
  * SKIP TODAY needs no excuse, every tap has UNDO, and the context line is labelled typical, not measured in him.
  */
+/** FP-T10: what a refused fast time says, in his words. */
+function markError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : "";
+  if (msg.startsWith("EATING_MARK_STALE")) return "That time changed while you were here. Nothing changed; tap change again.";
+  if (msg.startsWith("EATING_MARK_ORDER")) return "That's before the fast's last mark on this card, so it wouldn't change the fast. Nothing changed; pick a later time.";
+  if (msg.startsWith("EATING_MARK_AHEAD")) return "That's later than now. Tonight's lived day runs 16:30 to 16:30, so a time before 16:30 counts as tomorrow morning; for an earlier day use YOU › Daily checks.";
+  return describeError(e, "That didn't save. Nothing changed; try again.");
+}
+
 export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean; refreshKey: number; busy: boolean }) {
   const [view, setView] = useState<EatingWindowView | null>(null);
   const [reload, setReload] = useState(0);
-  const [undo, setUndo] = useState<{ id: string; label: string } | { pause: PauseUndo; label: string } | { plan: PlanUndo; label: string } | null>(null);
+  const [undo, setUndo] = useState<{ id: string; label: string } | { pause: PauseUndo; label: string } | { plan: PlanUndo; label: string } | { mark: PastMarkUndo; label: string } | null>(null);
+  // FP-T10: setting a fast's start or end by time. EARLIER (no mark replaced) or CHANGE (the shown mark replaced).
+  const [timing, setTiming] = useState<{ boundary: "CLOSED" | "OPENED"; time: string; replaces: string | null } | null>(null);
+  // FP-T10: the marks on today's lived day, so CHANGE is offered only for a time it can change here.
+  const [todayMarks, setTodayMarks] = useState<ReadonlySet<string>>(new Set());
   // L16d · MOVE TODAY: the time he's picking, or null when closed.
   const [moving, setMoving] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -55,6 +70,8 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
     void getEatingWindowView(now, readDismissed()).then(async (v) => {
       if (cancelled) return;
       setView(v);
+      const marks = v ? await getDayMarks(v.dayId).catch(() => []) : [];
+      if (!cancelled) setTodayMarks(new Set(marks.map((m) => m.id)));
       const f = v ? await getProteinFloor(now, v).catch(() => null) : null;
       const meals = f && (f.phase === "BEFORE" || f.short) ? await getFitsNow(now, { beforeOpeningMinutes: f.leadIn, proteinFirst }).catch(() => null) : null;
       if (!cancelled) { setFloor(f); setFits(meals); }
@@ -76,6 +93,7 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
     setSaving(true); setError(null);
     try {
       if ("id" in undo) await voidEatingWindowEvent(undo.id);
+      else if ("mark" in undo) await undoDayMark(undo.mark);
       else if (!("plan" in undo ? await undoPlanChange(undo.plan) : await undoPauseChange(undo.pause))) throw new Error("It changed again since, so nothing was undone.");
       setUndo(null); setReload((n) => n + 1); void handPlanToPhone(undefined, { onlyIfSentBefore: true });
     } catch (e) { setError(describeError(e, "That didn't undo. Try again.")); }
@@ -87,6 +105,12 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
   const plan = length !== null ? `${presetLabel(length)} PLAN` : "YOUR PLAN";
   const today = view.plan;
   const hoursWord = (h: number) => Number.isInteger(h) ? `${h}` : h.toFixed(1);
+  const word = (b: "CLOSED" | "OPENED") => (b === "CLOSED" ? "Fast started" : "Fast ended");
+  // FP-T10: "Started 21:30 · change". CHANGE moves that time; it's offered when the mark is on today's lived day.
+  const sinceLine = (lead: string, since: string, boundary: "CLOSED" | "OPENED", markId: string) => <p className="bf-meta today-eating__since">
+    {lead} {clockOf(since)}{todayMarks.has(markId) && timing === null && <>{" · "}<button type="button" className="today-eating__not today-eating__change"
+      aria-label={`Change when the ${boundary === "CLOSED" ? "fast started" : "fast ended"}`} disabled={busy || saving}
+      onClick={() => setTiming({ boundary, time: clockOf(since), replaces: markId })}>change</button></>}</p>;
   return (
     <section className="bf today-eating" aria-label="Eating window">
       <div className="today-eating__head">
@@ -95,11 +119,13 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
       </div>
       {state.kind === "FASTING" && <>
         <p className="today-eating__state">FAST IN PROGRESS <b>{span(state.elapsedMinutes)}</b></p>
+        {sinceLine("Started", state.since, "CLOSED", state.markId)}
         <p className="bf-meta">{state.opensAt ? `Eating planned to open at ${state.opensAt}.` : "Your planned opening for today has passed."}</p>
         <p className="today-eating__context">{state.context} <em>{TYPICAL_LABEL}</em></p>
       </>}
       {state.kind === "OPEN" && <>
         <p className="today-eating__state">OPEN <b>{span(state.leftMinutes)} LEFT</b></p>
+        {sinceLine("Fast ended", state.since, "OPENED", state.markId)}
         <p className="bf-meta">{state.leftMinutes > 0 ? `Window planned to close at ${state.closesAt}.` : `The planned ${hoursWord(today.hours)} hours are up. Close it when you're done.`}</p>
       </>}
       {fuelLine && <p className="bf-meta today-eating__fuel">{fuelLine}</p>}
@@ -156,11 +182,52 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
           <button type="button" className="today-eating__not" onClick={() => setMoving(null)}>CANCEL</button>
         </div>
       </div>}
+      {timing !== null && <div className="today-eating__move" role="group" aria-label={timing.replaces ? `Change when the ${timing.boundary === "CLOSED" ? "fast started" : "fast ended"}` : timing.boundary === "CLOSED" ? "Start fast earlier" : "End fast earlier"}>
+        <label className="today-eating__field">{word(timing.boundary)} at
+          <input type="time" value={timing.time} onChange={(e) => setTiming({ ...timing, time: e.target.value })} /></label>
+        <p className="bf-meta">Placed in tonight's lived day (16:30 to 16:30), never later than now.</p>
+        <div className="today-eating__acts">
+          <button type="button" className="btn-secondary" disabled={busy || saving || !timing.time}
+            onClick={() => void (async () => {
+              if (saving) return;
+              setSaving(true); setError(null);
+              if (tapsLine) setTapsLine(null);
+              try {
+                // #869 review: a Health Bridge tap can change the shown mark while the form is open; don't void the wrong one.
+                if (timing.replaces && !((state.kind === "FASTING" || state.kind === "OPEN") && state.markId === timing.replaces)) {
+                  setTiming(null); throw new Error("EATING_MARK_STALE");
+                }
+                // #869 review: the time has to land after the day's last other mark, or the card wouldn't show it (a fast
+                // "ended" before it started). Checked before writing, as instants: the time is placed in the lived day as
+                // setDayMark places it, and a day opened early can hold marks from before 16:30.
+                const before = (await getDayMarks(view.dayId)).filter((m) => m.id !== timing.replaces);
+                const last = before[before.length - 1];
+                const placed = timeInLivedDay(view.date, timing.time);
+                if (last && placed && placed.getTime() < Date.parse(last.at)) throw new Error("EATING_MARK_ORDER");
+                const mark = await setDayMark(view.dayId, timing.boundary, timing.time, timing.replaces);
+                // Backstop: if it still isn't the newest (a mark placed differently), put the day back, close the form and
+                // reload so a retry starts from what's saved.
+                const after = await getDayMarks(view.dayId);
+                if (after.length > 0 && after[after.length - 1]?.id !== mark.addedId) {
+                  await undoDayMark(mark); setTiming(null); setReload((n) => n + 1); throw new Error("EATING_MARK_ORDER");
+                }
+                setUndo({ mark, label: `${word(timing.boundary)} at ${timing.time}.` }); setTiming(null); setReload((n) => n + 1);
+                void handPlanToPhone(undefined, { onlyIfSentBefore: true });
+              } catch (e) { setError(markError(e)); }
+              finally { setSaving(false); }
+            })()}>SAVE TIME</button>
+          <button type="button" className="today-eating__not" onClick={() => setTiming(null)}>CANCEL</button>
+        </div>
+      </div>}
       <div className="today-eating__acts">
         {/* FP-T11: one name for the fast button (START FAST, open window or not), and it is the main button, on its own
             line above MOVE TODAY and SKIP TODAY. Not red: TODAY keeps one red. */}
         {state.kind === "FASTING" && <button type="button" className="btn-secondary today-eating__main" disabled={busy || saving} onClick={() => void act(() => markEatingWindow("OPENED"), "Fast ended.")}>END FAST</button>}
         {(state.kind === "OPEN" || state.kind === "PLANNED") && <button type="button" className="btn-secondary today-eating__main" disabled={busy || saving} onClick={() => void act(() => markEatingWindow("CLOSED"), "Fast started.")}>START FAST</button>}
+        {/* FP-T10: EARLIER, for a fast that started or ended before he got to the phone. */}
+        {(state.kind === "FASTING" || state.kind === "OPEN" || state.kind === "PLANNED") && timing === null && <button type="button" className="btn-secondary" disabled={busy || saving}
+          aria-label={state.kind === "FASTING" ? "End fast earlier" : "Start fast earlier"}
+          onClick={() => setTiming({ boundary: state.kind === "FASTING" ? "OPENED" : "CLOSED", time: "", replaces: null })}>EARLIER</button>}
         {(state.kind === "PLANNED" || state.kind === "FASTING") && moving === null && <button type="button" className="btn-secondary" disabled={busy || saving} onClick={() => setMoving(today.opensAt)}>MOVE TODAY</button>}
         {state.kind !== "SKIPPED" && state.kind !== "PAUSED" && <button type="button" className="btn-secondary" disabled={busy || saving} onClick={() => void act(skipEatingWindowToday, "Skipped for today.")}>SKIP TODAY</button>}
         {state.kind === "SKIPPED" && <button type="button" className="btn-secondary" disabled={busy || saving} onClick={() => void act(() => voidEatingWindowEvent(state.skipId), null)}>UNDO SKIP</button>}

@@ -96,10 +96,10 @@ for Claude Code.
 | R9 | History dates a workout by its work night, not its start's calendar day (a work night Sun Dec 13 showed as Sat Dec 12; `TrainingHistory.tsx` formats `startedAt`) | S |
 | R10 | A bodyweight exercise added to a past workout saves without a typed weight (the added row starts blank and is refused; `PastWorkoutSheet.tsx`) | S |
 
-| FP-T2 | LOG A PAST WORKOUT starts on his next routine and his usual training hour, not routine A at 18:00 | M |
-| FP-T3 | An end time before the start shows the workout's length and asks past 4 hours, so 17:00 for 19:00 isn't a 23-hour workout | S |
-| FP-T4 | The past-workout form's SAVE is pinned; last time's numbers show as grey hints, not typed values | M |
-| FP-T5 | The past-workout draft survives a reload; CANCEL asks before throwing it away | S |
+| FP-T2 | LOG A PAST WORKOUT starts on his next routine and his usual training hour, not routine A at 18:00 (F1: the next TRAIN offers; the half hour he starts at most often in his last 20 workouts, plus his middle length) | M |
+| FP-T3 | An end time before the start shows the workout's length and asks past 4 hours, so 17:00 for 19:00 isn't a 23-hour workout (F1: a Length line, SAVE ANYWAY or CHANGE TIMES) | S |
+| FP-T4 | The past-workout form's SAVE is pinned; last time's numbers show as grey hints, not typed values (F1: a box left blank saves its hint) | M |
+| FP-T5 | The past-workout draft survives a reload; CANCEL asks before throwing it away (F1: THROW AWAY or KEEP EDITING, only once he's changed something) | S |
 | FP-T7 | REMOVE SET in the set fix sheet is a hold, like REMOVE WORKOUT (with A2) | S |
 
 Once P-TIME lands its shared time and day helpers, TRAIN's own 12-hour text (the workout fix sheet and two error
@@ -127,7 +127,7 @@ too:
 | R4 | End card chips in plain words, no hashtags | The `#` comes from the shared `src/ui/components/QuickTags.tsx` | S |
 | R8 | Hide BACK TO WORKOUT when no workout is running; the drop-set help line says "total lifted", not volume | Five app-wide tests press BACK TO WORKOUT | S |
 | R3 | The end card shows the time the timer ran, not "time not recorded" | See below | S |
-| FP-T6 | UNDO on a logged past workout removes it cleanly and puts the programme step back | `src/application/**` | M |
+| FP-T6 | UNDO on a logged past workout removes it cleanly and puts the programme step back. F1: a test showed his next already went back (a log that moved it loses its workout; KEEP's revision already names the member that was next), so the fix is the "cleanly": `undoLoggedPastWorkout` writes the removal with the log as its cause, and Removed workouts doesn't offer it back. REMOVE WORKOUT is unchanged | `src/application/**` | M |
 
 **R3's rule.** The end card and History show a workout's minutes only when they're at least its number of working
 sets; under that they read "time not recorded". The rule is `plausibleWorkoutMinutes` in

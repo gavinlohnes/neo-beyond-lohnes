@@ -11,10 +11,11 @@ import { completeWorkout, logSet, startWorkout } from "../../src/application/tra
 import { createCustomTemplateSet } from "../../src/application/customTemplateCommands";
 import { saveTrainingProgramme } from "../../src/application/trainingProgramme";
 import { buildSequenceProgramme, getProgrammeView } from "../../src/application/trainingProgrammeQueries";
-import { getTrainingHistory } from "../../src/application/trainHistoryQueries";
+import { getRemovedWorkouts, getTrainingHistory } from "../../src/application/trainHistoryQueries";
 import { getPerformedSets } from "../../src/application/trainQueries";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
+import { PAST_WORKOUT_DRAFT_KEY } from "../../src/ui/screens/train/PastWorkoutSheet";
 
 /**
  * GRAYSON-OLD-RECORDS-001 L9c: LOG A PAST WORKOUT from History, and ADD EXERCISE on a past workout's record.
@@ -140,6 +141,9 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
 
     await screen.getByRole("button", { name: "UNDO" }).click();
     await expect.poll(async () => (await getTrainingHistory()).length).toBe(0);
+    // FP-T6: UNDO takes it back cleanly: it isn't kept under Removed workouts with PUT IT BACK.
+    expect(await getRemovedWorkouts()).toEqual([]);
+    await expect.poll(() => document.querySelector(".workout-fix-removed")).toBeNull();
   });
 
   it("refuses a workout that overlaps another, in one sentence, and writes nothing", async () => {
@@ -220,5 +224,112 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByText("Workout logged for Mon, Nov 16. A is still next.")).toBeVisible();
     expect((await getProgrammeView()).sequence?.nextMember?.key).toBe("A");
+  });
+});
+
+describe("GRAYSON-POLISH-001 FP-T2 to FP-T5: the past-workout form", () => {
+  const weightBox = (screen: Awaited<ReturnType<typeof render>>, n: number) => screen.getByRole("spinbutton", { name: `Machine Chest Press, set ${n}, weight in pounds` });
+  const repsBox = (screen: Awaited<ReturnType<typeof render>>, n: number) => screen.getByRole("spinbutton", { name: `Machine Chest Press, set ${n}, reps` });
+  async function trimToChest(screen: Awaited<ReturnType<typeof render>>) {
+    for (const ex of WORKOUT_TEMPLATES.A!.exercises.filter((e) => e.exerciseId !== CHEST)) await screen.getByRole("button", { name: `Remove ${ex.name}` }).click();
+  }
+
+  it("starts on his next routine at his usual hour, shows last time as grey hints, and a blank box saves its hint", async () => {
+    await days(true); // A on Monday 18:00 to 18:30, chest press 135 × 10
+    const screen = await openHistory();
+    await screen.getByRole("button", { name: "LOG A PAST WORKOUT" }).click();
+    await expect.element(screen.getByRole("combobox", { name: "Routine" })).toHaveValue("B");
+    await expect.element(screen.getByLabelText("Start")).toHaveValue("18:00");
+    await expect.element(screen.getByLabelText("End")).toHaveValue("18:30");
+    await expect.element(screen.getByText("Length: 30 min", { exact: true })).toBeVisible();
+
+    await screen.getByRole("combobox", { name: "Routine" }).selectOptions("A");
+    await expect.element(weightBox(screen, 1)).toHaveValue(null);
+    await expect.element(weightBox(screen, 1)).toHaveAttribute("placeholder", "135");
+    await expect.element(repsBox(screen, 1)).toHaveAttribute("placeholder", "10");
+    // SAVE stays in reach while he scrolls the sets.
+    expect(getComputedStyle(document.querySelector(".past-workout__foot")!).position).toBe("sticky");
+    await axeClean("past workout with hints", sheet());
+
+    await trimToChest(screen);
+    await repsBox(screen, 2).fill("8");
+    await screen.getByRole("combobox", { name: "Day" }).selectOptions("Mon, Nov 16");
+    await screen.getByLabelText("Start").fill("19:00");
+    await screen.getByLabelText("End").fill("19:30");
+    await shot("360-past-workout-hints", sheet());
+    await screen.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByText("Workout logged for Mon, Nov 16.")).toBeVisible();
+    const logged = (await getTrainingHistory()).find((x) => x.startedAt === at(16, 19).toISOString())!;
+    const sets = (await getPerformedSets(logged.id)).sort((a, b) => a.setNumber - b.setNumber);
+    expect(sets.map((x) => [x.weight, x.reps])).toEqual(sets.map((x) => [135, x.setNumber === 2 ? 8 : 10]));
+    expect(localStorage.getItem(PAST_WORKOUT_DRAFT_KEY)).toBeNull();
+  });
+
+  it("an end before the start shows the length and asks before saving past 4 hours", async () => {
+    await days();
+    const screen = await openHistory();
+    await screen.getByRole("button", { name: "LOG A PAST WORKOUT" }).click();
+    await expect.poll(() => sheet()?.querySelectorAll(".past-workout__exercise").length).toBeGreaterThan(0);
+    await screen.getByRole("combobox", { name: "Day" }).selectOptions("Mon, Nov 16");
+    await screen.getByLabelText("Start").fill("19:00");
+    await screen.getByLabelText("End").fill("17:00");
+    await expect.element(screen.getByText("Length: 22 h. The end is before the start, so it runs past midnight.")).toBeVisible();
+    fillWeights();
+    await screen.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByText("That's 22 h. Save it anyway?")).toBeVisible();
+    await axeClean("long workout ask", sheet());
+    await shot("360-past-workout-long", document.querySelector(".past-workout__foot"));
+    expect(await getTrainingHistory()).toEqual([]);
+    await screen.getByRole("button", { name: "CHANGE TIMES" }).click();
+    // A long day that doesn't cross midnight still asks, without the midnight sentence.
+    await screen.getByLabelText("Start").fill("08:00");
+    await screen.getByLabelText("End").fill("13:00");
+    await expect.element(screen.getByText("Length: 5 h", { exact: true })).toBeVisible();
+    expect(sheet()?.textContent).not.toContain("past midnight");
+    await screen.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByText("That's 5 h. Save it anyway?")).toBeVisible();
+    await screen.getByRole("button", { name: "CHANGE TIMES" }).click();
+    await screen.getByLabelText("Start").fill("19:00");
+    await screen.getByLabelText("End").fill("20:10");
+    await expect.element(screen.getByText("Length: 1 h 10 min", { exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByText("Workout logged for Mon, Nov 16.")).toBeVisible();
+  });
+
+  it("the draft survives a reload, and CANCEL asks before throwing it away", async () => {
+    await days();
+    let screen = await openHistory();
+    await screen.getByRole("button", { name: "LOG A PAST WORKOUT" }).click();
+    await expect.poll(() => sheet()?.querySelectorAll(".past-workout__exercise").length).toBeGreaterThan(0);
+    // Untouched, CANCEL just closes.
+    await screen.getByRole("button", { name: "CANCEL" }).click();
+    await expect.element(screen.getByRole("button", { name: "LOG A PAST WORKOUT" })).toBeVisible();
+    expect(localStorage.getItem(PAST_WORKOUT_DRAFT_KEY)).toBeNull();
+
+    await screen.getByRole("button", { name: "LOG A PAST WORKOUT" }).click();
+    await expect.poll(() => sheet()?.querySelectorAll(".past-workout__exercise").length).toBeGreaterThan(0);
+    await trimToChest(screen);
+    await weightBox(screen, 1).fill("140");
+    await screen.getByLabelText("Start").fill("19:15");
+    await cleanup();
+
+    screen = await openHistory();
+    await screen.getByRole("button", { name: "LOG A PAST WORKOUT" }).click();
+    await expect.element(weightBox(screen, 1)).toHaveValue(140);
+    await expect.element(screen.getByLabelText("Start")).toHaveValue("19:15");
+    expect(sheet()?.querySelectorAll(".past-workout__exercise").length).toBe(1);
+
+    await screen.getByRole("button", { name: "CANCEL" }).click();
+    await expect.element(screen.getByText("Throw away this workout? Nothing is saved.")).toBeVisible();
+    await axeClean("throw away ask", sheet());
+    await screen.getByRole("button", { name: "KEEP EDITING" }).click();
+    await expect.element(weightBox(screen, 1)).toHaveValue(140);
+    await screen.getByRole("button", { name: "CANCEL" }).click();
+    await screen.getByRole("button", { name: "THROW AWAY" }).click();
+    await expect.element(screen.getByRole("button", { name: "LOG A PAST WORKOUT" })).toBeVisible();
+    expect(localStorage.getItem(PAST_WORKOUT_DRAFT_KEY)).toBeNull();
+    await screen.getByRole("button", { name: "LOG A PAST WORKOUT" }).click();
+    await expect.element(screen.getByLabelText("Start")).toHaveValue("18:00");
+    await expect.poll(() => sheet()?.querySelectorAll(".past-workout__exercise").length).toBe(WORKOUT_TEMPLATES.A!.exercises.length);
   });
 });

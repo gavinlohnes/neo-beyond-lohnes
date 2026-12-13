@@ -334,7 +334,12 @@ export interface RemovedWorkout {
 export async function getRemovedWorkouts(): Promise<RemovedWorkout[]> {
   const fixes = await getSessionFixes();
   if (fixes.removedSessionIds.size === 0) return [];
-  const rows = (await db.workoutSessions.bulkGet([...fixes.removedSessionIds])).filter((s): s is WorkoutSession => s !== undefined);
+  // FP-T6: a past workout taken back by its own UNDO (the removal is caused by its log) was never logged to him,
+  // so it isn't offered back.
+  const loggedEventIds = new Set((await db.events.where("type").equals("WORKOUT_BACKLOGGED").primaryKeys()) as string[]);
+  const removalIds = [...fixes.removedSessionIds].flatMap((id) => { const fix = newestStandingSessionFix(fixes, id); return fix?.kind === "REMOVED" ? [fix.eventId] : []; });
+  const undoneLogs = new Set((await db.events.bulkGet(removalIds)).flatMap((e) => (e?.causationId && loggedEventIds.has(e.causationId) ? [(e.payload as { sessionId: string }).sessionId] : [])));
+  const rows = (await db.workoutSessions.bulkGet([...fixes.removedSessionIds].filter((id) => !undoneLogs.has(id)))).filter((s): s is WorkoutSession => s !== undefined);
   // A workout moved before it was removed comes back to the moved night and time, so the list names those.
   // (The projection drops a move while a removal stands, so read the newest standing move from the session's history.)
   const lastMove = (id: string) => (fixes.historyBySession.get(id) ?? []).filter((f) => f.kind === "RETIMED" && !f.undone && f.after).sort((a, b) => a.seq - b.seq).at(-1)?.after;
