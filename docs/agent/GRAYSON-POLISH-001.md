@@ -270,7 +270,7 @@ a path the app already has. FP-W1 (UNDO on a weigh-in) moved to P-YOU on 2026-12
 
 They wait for L18d because L18c also changes `RecordSheets.tsx` and L18d changes FUEL's part of `BodyScreen.tsx`.
 
-## Times and days (P-TIME, Claude Code, after P-FUEL)
+## Times and days (P-TIME, Claude Code, after P-TRAIN-2)
 
 His pick of 2026-12-13 ("Yes to all 3 of those things"). Two PRs, one tool each, so every tab shows one clock and one
 day:
@@ -284,7 +284,7 @@ day:
 
 A3 changes only which label a day shows. If a record would have to move to another day to match, that's the lived-day
 model itself (PROTECTED): stop and ask him. P-TIME edits shared components and other tabs' text, so it opens after
-P-FUEL and while no P-YOU PR is open (or after it merges), and leaves TRAIN's files to the Duet lane.
+P-TRAIN-2 and while no P-YOU PR is open (or after it merges), and leaves TRAIN's files to the Duet lane.
 
 ## Not in any pass
 
