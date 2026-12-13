@@ -44,11 +44,24 @@ async function planEvents() {
   return db.events.where("type").equals("WORKOUT_PLAN_CHANGED").toArray();
 }
 
-/** Today's plan for a strength workout, and the routine KEEP would save. RECOVERY has none. */
-export async function getWorkoutPlan(session: Pick<WorkoutSession, "id" | "startedAt" | "templateId" | "sessionType">): Promise<WorkoutPlanState & { routineBase: ExercisePrescription[] }> {
-  if (session.sessionType === "RECOVERY") return { today: [], routine: [], changes: 0, routineBase: [] };
+/**
+ * GRAYSON-SUPERSETS-001 (PR A): each of today's exercises that stands in a routine slot through today's swaps, by its
+ * id: the routine exercise whose slot it took (a chain of swaps unwinds to the first). Read-only.
+ */
+export function swapSlots(changes: readonly WorkoutPlanChange[]): Record<string, string> {
+  const slotOf: Record<string, string> = {};
+  for (const c of changes) if (c.kind === "SWAP") slotOf[c.exercise.exerciseId] = slotOf[c.fromExerciseId] ?? c.fromExerciseId;
+  return slotOf;
+}
+
+/**
+ * Today's plan for a strength workout, and the routine KEEP would save. RECOVERY has none. `slotOf` (PR A): today's
+ * swapped-in exercises by the routine slot they took, so a superset counts only where the routine made it.
+ */
+export async function getWorkoutPlan(session: Pick<WorkoutSession, "id" | "startedAt" | "templateId" | "sessionType">): Promise<WorkoutPlanState & { routineBase: ExercisePrescription[]; slotOf: Record<string, string> }> {
+  if (session.sessionType === "RECOVERY") return { today: [], routine: [], changes: 0, routineBase: [], slotOf: {} };
   // GRAYSON-ONE-OFF-001: an empty workout has no routine; today's plan is what he added.
-  if (!session.templateId) return { ...projectWorkoutPlan([], [], sessionPlanChanges(await planEvents(), session.id, parseWorkoutPlanChangedPayload)), routineBase: [] };
+  if (!session.templateId) return { ...projectWorkoutPlan([], [], sessionPlanChanges(await planEvents(), session.id, parseWorkoutPlanChangedPayload)), routineBase: [], slotOf: {} };
   const point = await getSessionRoutinePoint(session);
   const templateId = session.templateId as WorkoutTemplateId;
   const [routineBase, todayBase, events] = await Promise.all([
@@ -59,7 +72,8 @@ export async function getWorkoutPlan(session: Pick<WorkoutSession, "id" | "start
   // GRAYSON-BLOCK-CYCLE-001: a light week's workout has fewer sets of the same exercises; the routine doesn't change.
   const light = await isLightSession(session);
   const today = light ? todayBase.map((ex) => ({ ...ex, sets: lightSets(ex.sets, light.lightFraction) })) : todayBase;
-  return { ...projectWorkoutPlan(today, routineBase, sessionPlanChanges(events, session.id, parseWorkoutPlanChangedPayload)), routineBase };
+  const changes = sessionPlanChanges(events, session.id, parseWorkoutPlanChangedPayload);
+  return { ...projectWorkoutPlan(today, routineBase, changes), routineBase, slotOf: swapSlots(changes) };
 }
 
 async function liveSets(sessionId: string): Promise<PerformedSet[]> {
