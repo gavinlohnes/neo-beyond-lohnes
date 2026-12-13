@@ -61,6 +61,9 @@
 /* GRAYSON-TRAIN-EDIT-001: fix any logged set. Rows stay as they read today; editing appears only on tap. */
 .set-fix-row { display: block; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; background: transparent; border: 0; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
 .set-fix-row:focus-visible { outline: 2px solid var(--focus, var(--text-1)); outline-offset: 2px; }
+/* GRAYSON-POLISH-001 A2: History's past sets carry a quiet Fix label at the row's end, so a row reads as changeable. */
+.set-fix-row--labelled { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.set-fix-row__fix { flex: none; font-size: 16px; letter-spacing: 0.04em; color: var(--text-2, #8c8c8c); text-decoration: underline; text-underline-offset: 3px; }
 .set-fix-add { min-height: 44px; padding: 8px 0; background: transparent; border: 0; color: var(--text-2); font: inherit; font-size: 16px; text-decoration: underline; cursor: pointer; }
 .set-fix { display: grid; gap: 10px; margin: 6px 0 12px; padding: 12px; border: 1px solid var(--p-line-2, #3a3a3a); }
 .set-fix__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }

@@ -1706,7 +1706,7 @@ export function TrainScreen({
               <button className="btn-secondary" onClick={() => { setCompletionSummary(null); headingRef.current?.focus(); }}>DONE</button>
               {/* ALFRED-007: ask Alfred about the workout just finished. */}
               <button className="btn-secondary" onClick={() => askAlfred(
-                `I just finished a ${sentenceCase(c.bodyAreas) || "workout"}: ${c.setsLogged} sets${c.volumeLbs > 0 ? `, ${c.volumeLbs.toLocaleString("en-US")} lb volume` : ""}${c.records.length ? `, ${c.records.length} new PR${c.records.length === 1 ? "" : "s"}` : ""}. How does it compare with my last ones, and what should I do next time?`)}>
+                `I just finished a ${sentenceCase(c.bodyAreas) || "workout"}: ${c.setsLogged} sets${c.volumeLbs > 0 ? `, ${c.volumeLbs.toLocaleString("en-US")} lb lifted in total` : ""}${c.records.length ? `, ${c.records.length} new PR${c.records.length === 1 ? "" : "s"}` : ""}. How does it compare with my last ones, and what should I do next time?`)}>
                 ASK ALFRED
               </button>
             </div>
@@ -1718,7 +1718,7 @@ export function TrainScreen({
                 <Readout label="SETS LOGGED" value={c.setsLogged} detail={c.setsSkipped > 0 ? `${c.setsSkipped} skipped` : undefined} />
                 {c.durationMinutes !== null && <Readout label="MINUTES" value={c.durationMinutes} />}
               </ReadoutGrid>
-              {c.volumeLbs > 0 && <p className="meta">Volume: {c.volumeLbs.toLocaleString("en-US")} lb</p>}
+              {c.volumeLbs > 0 && <p className="meta">Total lifted: {c.volumeLbs.toLocaleString("en-US")} lb</p>}
               {c.advisoryChanges.some((change) => !change.up) && <div>
                 <p className="meta">Next time:</p>
                 {c.advisoryChanges.filter((change) => !change.up).map((change) => <p key={change.name} className="card-body">{change.name}: {change.after} (was: {change.before})</p>)}
@@ -2149,9 +2149,11 @@ export function TrainScreen({
                 {changeSheet?.kind === "ADD"
                   ? <AddExerciseSheet sessionId={session.id} today={activeExercises} onChanged={async (id) => { setLiveSheet(null); await afterWorkoutChange(id); }} onClose={() => setChangeSheet(null)} />
                   : <div className="train-change-acts"><button type="button" className="btn-secondary" disabled={busy} onClick={() => setChangeSheet({ kind: "ADD" })}>ADD EXERCISE</button></div>}
+                {/* GRAYSON-TRAIN-LOCKSCREEN-001: the switch sits under the rest ring while resting, so this sheet shows it
+                    only between rests, one switch on screen at a time. It comes before Finish, so the Finish heading
+                    sits right on the finish buttons (GRAYSON-POLISH-001 R5). */}
+                {!isResting && <LockScreenSwitch state={lockScreen} />}
                 <p className="section-label">Finish</p>
-                {/* GRAYSON-TRAIN-LOCKSCREEN-001: also under the rest ring while resting. */}
-                <LockScreenSwitch state={lockScreen} />
                 {!allExercisesComplete && finish}
                 {allExercisesComplete && <p className="meta">Every set is logged. COMPLETE is on the workout screen.</p>}
                 </>}

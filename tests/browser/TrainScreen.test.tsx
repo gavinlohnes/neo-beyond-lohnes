@@ -337,15 +337,24 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
   it("FRICTION-001: the PARTIAL rotation note appears once a set is logged, not before", async () => {
     const screen = await startStandardWorkout();
     let list = await openExerciseList(screen);
-    expect(list.getByText(/will NOT advance your rotation/).elements()).toHaveLength(0);
+    expect(list.getByText(/stay on this workout next time/).elements()).toHaveLength(0);
+    // GRAYSON-POLISH-001 R5: between rests the sheet holds the one lock-screen switch, above the Finish heading.
+    expect(document.querySelectorAll("[data-lockscreen-switch]")).toHaveLength(1);
     await list.getByRole("button", { name: "CLOSE" }).click();
     await skipSet(screen, "Machine Chest Press", 1); // a skip alone doesn't make PARTIAL a real choice
     list = await openExerciseList(screen);
-    expect(list.getByText(/will NOT advance your rotation/).elements()).toHaveLength(0);
+    expect(list.getByText(/stay on this workout next time/).elements()).toHaveLength(0);
     await list.getByRole("button", { name: "CLOSE" }).click();
     await logSetWith(screen, 2, "135", "10");
     list = await openExerciseList(screen);
-    await expect.element(list.getByText(/^Saving as PARTIAL will NOT advance your rotation/)).toBeVisible();
+    await expect.element(list.getByText("PARTIAL finishes early, and you stay on this workout next time.", { exact: true })).toBeVisible();
+    // Resting now: the switch is under the rest ring, so the sheet doesn't show a second one,
+    // and the Finish heading sits right on the finish buttons.
+    await expect.poll(() => document.querySelector(".rest-ring")).not.toBeNull();
+    expect(list.element().querySelectorAll("[data-lockscreen-switch]")).toHaveLength(0);
+    expect(document.querySelectorAll("[data-lockscreen-switch]")).toHaveLength(1);
+    const finishHeading = [...document.querySelectorAll(".section-label")].find((e) => e.textContent === "Finish");
+    expect(finishHeading?.nextElementSibling?.classList.contains("live-finish")).toBe(true);
   });
 
   it("skipping a set records it as SKIPPED, not as a logged weight", async () => {
@@ -1062,7 +1071,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
     // GRAYSON-TRAIN-LAYOUT-001: the record leads under WHAT WENT UP; volume is behind Details.
     await expect.element(screen.getByRole("group", { name: "What went up" }).getByText("Record: Machine Chest Press: heaviest yet (145 lb)")).toBeVisible();
     await screen.getByText("Details ›", { exact: true }).click();
-    await expect.element(screen.getByText("Volume: 870 lb", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Total lifted: 870 lb", { exact: true })).toBeVisible();
   });
 
   it("REDESIGN-001: TRAIN → RECORDS leads with each exercise best and retains every PR in history", async () => {
