@@ -262,7 +262,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     peek.element().dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: x, clientY: box.top - 80, pointerId: 7 }));
     const list = screen.getByRole("dialog", { name: "EXERCISES" });
     await expect.element(list).toBeVisible();
-    const names = [...list.getByRole("list", { name: "Today's exercises" }).element().querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
+    const names = [...list.getByRole("list", { name: "Today's exercises" }).element().querySelectorAll(".live-list__row")].map((b) => b.getAttribute("aria-label")); // the rows, not DO NEXT / DO LAST
     expect(names.length).toBeGreaterThan(2);
     await shot("step5-list");
     await checks("exercise list", list.element(), "list");
