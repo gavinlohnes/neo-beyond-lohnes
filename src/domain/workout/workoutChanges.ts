@@ -70,8 +70,11 @@ export function projectWorkoutPlan(todayBase: readonly ExercisePrescription[], r
         ? swapIn(routine, change.fromExerciseId, change.exercise, 0, true)
         : routine.some((ex) => ex.exerciseId === change.exercise.exerciseId) ? routine : [...routine, { ...change.exercise }];
     } else {
+      // GRAYSON-SUPERSETS-001 (PR K): the exercise paired with the one removed loses its pair, so it never pairs with
+      // whatever comes next instead. Today keeps the pair while the removed one stays for its sets done.
+      if (change.keptSets === 0) today = unpairBefore(today, change.exerciseId);
       today = today.flatMap((ex) => (ex.exerciseId !== change.exerciseId ? [ex] : change.keptSets > 0 ? [{ ...ex, sets: change.keptSets, supersetWithNext: undefined }] : []));
-      routine = routine.filter((ex) => ex.exerciseId !== change.exerciseId);
+      routine = unpairBefore(routine, change.exerciseId).filter((ex) => ex.exerciseId !== change.exerciseId);
     }
   }
   return { today: tidy(today), routine: tidy(routine), changes: changes.length };
@@ -90,6 +93,29 @@ function swapIn(list: ExercisePrescription[], fromId: string, exercise: Exercise
   return next;
 }
 
+/** The exercise just before `exerciseId`, when it's paired with it, without its pair. */
+function unpairBefore(list: ExercisePrescription[], exerciseId: string): ExercisePrescription[] {
+  const index = list.findIndex((ex) => ex.exerciseId === exerciseId);
+  if (index < 1 || !list[index - 1]!.supersetWithNext) return list;
+  const next = [...list];
+  next[index - 1] = { ...next[index - 1]!, supersetWithNext: undefined };
+  return next;
+}
+
+/**
+ * GRAYSON-SUPERSETS-001 (PR K): the list cut into superset groups (an exercise with `supersetWithNext` and the one after
+ * it, chained for a circuit) and single exercises, in order.
+ */
+export function supersetGroups<T extends { supersetWithNext?: boolean | undefined }>(list: readonly T[]): T[][] {
+  const groups: T[][] = [];
+  let current: T[] = [];
+  list.forEach((ex, i) => {
+    current.push(ex);
+    if (!(ex.supersetWithNext && i < list.length - 1)) { groups.push(current); current = []; }
+  });
+  return groups;
+}
+
 function tidy(list: ExercisePrescription[]): ExercisePrescription[] {
   return list.map((ex, i) => {
     const { supersetWithNext, ...rest } = ex;
@@ -100,6 +126,8 @@ function tidy(list: ExercisePrescription[]): ExercisePrescription[] {
 /**
  * The routine KEEP FOR NEXT TIME saves: the exercises done, in the order done (first working set), then the ones not
  * done, in plan order. Null when nothing differs from the routine as it started (no question at the end).
+ * GRAYSON-SUPERSETS-001 (PR K): a superset group moves as one, in the routine's own order inside it, placed where its
+ * first done exercise falls. So skipping a partner, or doing the two around a jump, never saves a pair he didn't make.
  */
 export function routineToKeep(routineBase: readonly ExercisePrescription[], state: WorkoutPlanState, sets: readonly { exerciseId: string; recordedAt: string; seq?: number; skipped?: boolean; setKind?: string }[]): ExercisePrescription[] | null {
   // First working set per exercise, by time then event sequence (sets logged in the same millisecond keep their order).
@@ -107,8 +135,10 @@ export function routineToKeep(routineBase: readonly ExercisePrescription[], stat
   const ordered = sets.filter((set) => !set.skipped && set.setKind !== "WARMUP")
     .sort((a, b) => a.recordedAt.localeCompare(b.recordedAt) || (a.seq ?? 0) - (b.seq ?? 0));
   ordered.forEach((set, i) => { if (!first.has(set.exerciseId)) first.set(set.exerciseId, i); });
-  const done = state.routine.filter((ex) => first.has(ex.exerciseId)).sort((a, b) => first.get(a.exerciseId)! - first.get(b.exerciseId)!);
-  const kept = tidy([...done, ...state.routine.filter((ex) => !first.has(ex.exerciseId))]);
+  const groups = supersetGroups(state.routine);
+  const firstOf = (group: ExercisePrescription[]) => Math.min(...group.map((ex) => first.get(ex.exerciseId) ?? Number.POSITIVE_INFINITY));
+  const done = groups.filter((group) => Number.isFinite(firstOf(group))).sort((a, b) => firstOf(a) - firstOf(b));
+  const kept = tidy([...done, ...groups.filter((group) => !Number.isFinite(firstOf(group)))].flat());
   if (kept.length === 0) return null;
   return JSON.stringify(kept) === JSON.stringify(tidy(routineBase.map((ex) => ({ ...ex })))) ? null : kept;
 }
