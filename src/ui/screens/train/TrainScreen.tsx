@@ -43,7 +43,7 @@ import { describeDayContext } from "../../../application/dayContext";
 import { RecordsList } from "./RecordsList";
 import { TrainingHistory } from "./TrainingHistory";
 import { LiftHistoryControl } from "./LiftHistory";
-import { getLastRoutineSession, workoutVolumeLbs, type WorkoutSessionRecord } from "../../../application/trainHistoryQueries";
+import { getLastRoutineSession, getWorkoutRecap, workoutVolumeLbs, type WorkoutSessionRecord } from "../../../application/trainHistoryQueries";
 import { rememberRestAdjustment, restSecondsFor, restStartSeconds } from "../../../application/restMemory";
 import { SetFixSheet, useSetFixUndo } from "./SetFixSheet";
 import { restEndBuzz, shouldBuzzRestEnd } from "../../feel/restEndBuzz";
@@ -222,7 +222,15 @@ interface CompletionSummary {
   oneOff?: boolean;
   /** GRAYSON-TRAIN-LAYOUT-001: "Workout B" for the end card's title. */
   workoutLabel: string;
+  /**
+   * Polish audit R3 (Dec 2026): no earlier saved session of this routine and variant (the recap's own test), so the
+   * end card never says "Same as last time" when there was no last time.
+   */
+  firstOfRoutine?: boolean;
 }
+
+/** Polish audit R3: the end card's line when no earlier session of this routine and variant exists to compare with. */
+const FIRST_OF_ROUTINE_LINE = "Nothing earlier to compare with yet. Next time compares with this one.";
 
 /**
  * TONIGHT-001: TODAY's morning call opens TRAIN with the operator's choice already
@@ -1176,6 +1184,9 @@ export function TrainScreen({
 
       acknowledge("HEAVY");
 
+      // Polish audit R3: the recap's own comparison decides whether an earlier session of this routine exists.
+      const firstOfRoutine = await getWorkoutRecap(session.id).then((recap) => recap !== null && recap.previousStartedAt === null, () => false);
+
       const advisoryChanges: CompletionSummary["advisoryChanges"] = [];
       if (sessionType === "STANDARD" || sessionType === "REDUCED") {
         for (const ex of activeExercises) {
@@ -1207,7 +1218,8 @@ export function TrainScreen({
           const programme = await getProgrammeView();
           return programme.sequence?.status === "READY" && programme.sequence.nextMember
             ? `${programme.sequence.nextMember.key} · ${trainRoutineName(programme.sequence.nextMember.name)}`
-            : `Template ${await suggestTemplateForNextWorkout()}`;
+            // Polish audit R3: the end card calls a routine "Workout A", as its own title does, never "Template A".
+            : `Workout ${trainTemplateLabel(await suggestTemplateForNextWorkout(), customTemplates)}`;
         })(),
         advisoryChanges,
         records,
@@ -1215,6 +1227,7 @@ export function TrainScreen({
         workoutLabel: sessionType === "RECOVERY" ? "Recovery" : templateId ? `Workout ${trainTemplateLabel(templateId, customTemplates)}` : "Workout",
         ...((sessionType === "STANDARD" || sessionType === "REDUCED") && templateId ? { routineLabel: trainTemplateLabel(templateId, customTemplates) } : {}),
         ...((sessionType === "STANDARD" || sessionType === "REDUCED") && !templateId ? { oneOff: true } : {}),
+        ...(firstOfRoutine ? { firstOfRoutine: true } : {}),
       });
       // The workout is finished and saved: stop showing it now, in the same render as the end card, rather than when
       // the read below settles. A DONE tapped before then brought the finished workout and its list back for a moment
@@ -1666,7 +1679,9 @@ export function TrainScreen({
               <p className="tool-label">WHAT WENT UP</p>
               {wentUp.length
                 ? <ul>{wentUp.map((line, i) => <li key={`${i}-${line}`} className="card-body"><ConfirmIcon size={18} /> {line}</li>)}</ul>
-                : <p className="card-body">Same as last time. That counts.</p>}
+                : c.firstOfRoutine
+                  ? <p className="card-body">{FIRST_OF_ROUTINE_LINE}</p>
+                  : <p className="card-body">Same as last time. That counts.</p>}
             </div>
             {/* GRAYSON-TRAIN-GUIDED-001: one Delta line; the rest behind "More from Delta". Nothing here was stored beyond his sets and skips. */}
             {deltaLines.length > 0 && <div className="train-delta train-delta--review" role="group" aria-label="What Delta noticed">
