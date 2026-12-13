@@ -47,8 +47,9 @@ for (const width of [320, 390]) it(`comms opens Tonight with the call, writing n
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   for (const animation of document.getAnimations()) animation.finish();
   expect((await axe.run(document.querySelector(".cave")!)).violations).toEqual([]);
-  // Back to NUMBERS, DATA's own page, in one tap.
-  await screen.getByRole("button", { name: "NUMBERS", exact: true }).click();
-  await expect.element(screen.getByRole("heading", { name: "THE CAVE // NUMBERS", exact: true })).toBeVisible();
+  // YOU Layout A: YOU itself is the numbers, so tapping the open view again closes the cave in one tap.
+  await screen.getByRole("button", { name: "TONIGHT", exact: true }).click();
+  await expect.element(screen.getByRole("heading", { name: "THE CAVE", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "TONIGHT", exact: true })).toHaveAttribute("aria-pressed", "false");
   expect(await db.events.toArray()).toEqual(before);
 });

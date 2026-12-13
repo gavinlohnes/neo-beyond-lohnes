@@ -55,20 +55,23 @@ export function Cave({ initial, lead, request, onBack, onOpenMetric, onOpenUnder
   useEffect(() => { backRef.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
     if (!request?.key) return;
-    setTab(request.tab === "lead" && !lead ? "tonight" : request.tab);
+    setTab(request.tab);
     if (request.vital) setVital(request.vital);
     setSection(request.section ? { key: request.key, name: request.section } : null);
   }, [request?.key]);
   const tabs: (CaveTab | "lead")[] = [...(lead ? ["lead" as const] : []), "tonight", "route", "brief", "vitals", "file", "log", "month"];
-  const name = (t: CaveTab | "lead") => t === "lead" ? lead!.label : TAB_NAME[t];
+  const name = (t: CaveTab | "lead") => t === "lead" ? lead?.label ?? "" : TAB_NAME[t];
+  // YOU Layout A (Gavin, 2026-12-13, spec item 8): with no first view of its own the cave starts closed, one row of
+  // views; a tap opens one, a second tap on it closes it again.
+  const closed = tab === "lead" && !lead;
   return (
-    <section className="cave" aria-labelledby="cave-title">
+    <section className={`cave${lead ? "" : " cave--chips"}`} aria-labelledby="cave-title">
       <div className="cave__head">
-        <h2 id="cave-title" className="cave__title"><Emblem size={24} className="cave__bat" />THE CAVE <span>// {name(tab)}</span></h2>
+        <h2 id="cave-title" className="cave__title"><Emblem size={24} className="cave__bat" />THE CAVE{!closed && <> <span>// {name(tab)}</span></>}</h2>
         {onBack && <button ref={backRef} type="button" className="cave__back" onClick={onBack}>BACK TO SYSTEMS</button>}
       </div>
       <div className={`cave__tabs${lead ? " cave__tabs--seven" : ""}`} role="group" aria-label="Cave view">
-        {tabs.map((t) => <button key={t} type="button" className="cave__tab" data-cave-tab={t} aria-pressed={t === tab} onClick={() => setTab(t)}>{name(t)}</button>)}
+        {tabs.map((t) => <button key={t} type="button" className="cave__tab" data-cave-tab={t} aria-pressed={t === tab} onClick={() => setTab(!lead && t === tab ? "lead" : t)}>{name(t)}</button>)}
       </div>
       {lead && <div className="cave__lead-view" hidden={tab !== "lead"}>{lead.content}</div>}
       {tab === "lead" ? null

@@ -76,7 +76,7 @@ it("puts DATA and the directory in YOU and retains named destinations and histor
   const settings = document.querySelector<HTMLDetailsElement>("#command-settings-panel")!;
   const backup = document.querySelector<HTMLDetailsElement>("#command-backup-panel")!;
   expect(settings.compareDocumentPosition(backup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
+  await screen.getByRole("group", { name: "Quick links" }).getByRole("button", { name: "Settings", exact: true }).click();
   expect(settings.open).toBe(true);
   expect(settings.querySelector("button")?.textContent?.trim()).toBe("Back up my data");
   await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("targets");

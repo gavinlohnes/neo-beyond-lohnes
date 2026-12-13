@@ -148,7 +148,7 @@ it("opens Ask Delta in one tap through the current Ask Alfred control", async ()
   expect(taps).toEqual(["Ask Alfred"]);
 });
 
-snapshot.each(["NUMBERS", "TONIGHT", "ROUTE", "BRIEF", "VITALS", "FILE", "LOG", "MONTH"])("captures the Cave's %s view", async (name) => {
+snapshot.each(["TONIGHT", "ROUTE", "BRIEF", "VITALS", "FILE", "LOG", "MONTH"])("captures the Cave's %s view", async (name) => {
   await startDay();
   const screen = await render(<App />);
   await primary(screen, "YOU").click();

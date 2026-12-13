@@ -4,44 +4,50 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 2026-12-13 is in [the checkpoint history](archive/CHECKPOINT-HISTORY-to-2026-12-13.md); built rows are in
 [the build order's done archive](archive/GRAYSON-BUILD-ORDER-DONE.md). Replace lines here; don't add a log.
 
-- **Updated:** 2026-12-13, from master `f075767` (#848, #851, #853 and #854 merged; the forms pass folded into the
-  polish brief).
+- **Updated:** 2026-12-13, from master `ed19898` (#855 and #856 merged; five lanes at once, feature work started).
 - **Objective:** the polish block, Dec 14 to Jan 1 (L18, then one polish pass per tab), toward "One night in BEYOND" on
   his Wed Dec 30 work night (dry run Dec 28) and the block 1 review on Jan 3. The work order is **Next up** at the top of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md).
-- **Builders:** Claude Code ("Project GRAYSON TRAIN builder") is the standing builder, on FUEL. The Duet lane (a
-  Claude Duet thread from Gavin's main chat) has TRAIN; it reviewed #847 and built #849. Codex is backup only.
+- **Builders (five lanes, from 2026-12-13):** Claude Code ("Project GRAYSON TRAIN builder") has FUEL, then P-TIME and
+  P-LOG-2. The Duet lane has TODAY; the YOU Duet lane has YOU. Two feature lanes started on Gavin's "Yes, set it up":
+  F1 (TRAIN features: L2, P-TRAIN-2, supersets, L13, L14) and F2 (L6b, a wrong Garmin night, brisk minutes). The file
+  rule and the work-night rhythm are in the build order's How builders work. Codex is backup only.
 - **Merging:** non-Protected PRs merge under DEV-FLOW-002's delegation (independent exact-head PASS, green CI); Gavin,
   2026-12-12: "You may merge everything you can from now on." Docs PRs that only record his pick merge after green CI.
   Protected work waits for his merge.
 
 ## Open PRs
 
-- **FLAKES-006**, [#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852) (the Duet lane, ROUTINE, tests
-  only): the open flakes from the Dec 2026 hunt.
-- **Forms pass into the polish brief** (branch `claude/project-thread-4w34si`, docs; adds new work, so **Gavin
-  merges**): 36 forms fixes and the demo-script gaps by tab in [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), a
-  new Next up row (Forms fixes), his YOU Layout A pick, and the demo night moved to Wed Dec 30.
-- **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the
-  next Dexie version and a fresh review before it can merge. Not on Next up.
+- **L18c**, [#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857) (Claude Code, PROTECTED, **Gavin merges**): UNDO on a saved meal's edit; Put away with
+  UNDO and BRING BACK.
+- **P-YOU**, [#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858) (the YOU Duet lane; Gavin merges): YOU in his Layout A with the weigh-in UNDO.
+- **P-TODAY** (the Duet lane, being built; PROTECTED, Gavin merges): TODAY in his Layout A with QUICK LOG's "log it
+  again?".
+- **Lanes and picks** (branch `claude/project-thread-4w34si`, docs; Gavin merges): the three lanes and their file
+  rule, his yes to servings, 24-hour times and one day label, the TRAIN leftovers row, +LOG in his Layout B, and the
+  feature lanes F1 and F2.
+- **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
+  merge. Not on Next up.
 
 ## Merged since the last checkpoint
 
-- **Operating plan**, [#848](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/848), 2026-12-13, merged by Gavin:
-  his 16 picks, Next up, the polish brief, BEYOND stays the name.
-- **TRAIN fixes**, [#851](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/851) (R10, a past workout's bodyweight
-  sets save) and [#854](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/854) (R9, History names the work night).
-- **L18b**, [#853](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/853): an ask before a second log of a saved
-  meal, on FUEL and +LOG; KEEP ONE with UNDO. Decision [GRAYSON-DOUBLE-LOG](../decisions/GRAYSON-DOUBLE-LOG.md).
+- **Forms pass, YOU layout, demo night**, [#855](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/855), 2026-12-13, merged by Gavin: the forms pass by tab, his YOU
+  Layout A, "One night in BEYOND" on Wed Dec 30.
+- **TRAIN polish**, [#856](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/856): a Fix label on past sets, the PARTIAL line in plain words, one lock-screen switch,
+  "Total lifted".
+- **FLAKES-006**, [#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852): test-only flake fixes from the Dec 2026 hunt.
+- **TRAIN fixes**, [#851](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/851) and [#854](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/854); **L18b**, [#853](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/853); **Operating plan**, [#848](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/848).
 
 ## Next action
 
-1. The Duet lane: FLAKES-006 ([#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852)), then the rest of
-   P-TRAIN, now with the forms pass's past-workout fixes.
-2. Claude Code: L18c, then L18d (PROTECTED, each waits for his merge), then Forms fixes (an emptied meal box saves 0,
-   FITS NOW ignores its time, UNDO on a weigh-in, Daily checks' fast to the lock screen), then P-FUEL, then P-YOU in
-   his Layout A.
-3. Gavin's calls, listed in GRAYSON-POLISH-001: meal servings (½ to 2), 24-hour times with a typed time box, and one
-   day label.
+1. Claude Code: L18c ([#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857)) for Gavin's merge, then L18d, then Forms fixes, then P-FUEL with his one-tap
+   servings, then P-TIME (24-hour times, a typed time box, one day label), then P-LOG-2 (+LOG's MEAL sheet and Delta's
+   sheet).
+2. The Duet lane: P-TODAY in his Layout A, PROTECTED.
+3. The YOU Duet lane: P-YOU in his Layout A with the weigh-in UNDO ([#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858)).
+4. P-LOG, +LOG in his Layout B: the first polish Duet lane to finish its tab, once L18d merges.
+5. F1: L2 (rest alert with the phone locked, a new Health Bridge build), then P-TRAIN-2 while L2 waits on his phone
+   check, then the supersets brief.
+6. F2: L6b (the real stall check), aiming to merge before block 2 starts Mon Jan 4.
 
 ## Phone checks waiting (Mon Dec 14)
 

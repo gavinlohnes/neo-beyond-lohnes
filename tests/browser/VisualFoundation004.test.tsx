@@ -45,19 +45,20 @@ async function aa(root: Element, label: string) {
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), label).toEqual([]);
 }
 
-it("MORE opens on the command bar with its actions, and each system's status is a framed panel", async () => {
+it("YOU's systems open on one label, and each system's status is a framed panel", async () => {
   await seedLivedMonth();
   await page.viewport(360, 1400);
   const screen = await render(<App />);
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("article", { name: "Garmin" })).toBeVisible();
   const home = document.querySelector("#workspace-COMMAND .sys-home")!;
-  expect(home.querySelector(".bf-bar")!.textContent).toContain("YOU // SYSTEMS");
-  expect(home.querySelector("[data-more-day]")!.textContent).toBe("WED, OCT 21");
-  expect(home.querySelector(".bf-bar__log")).toBeNull();
-  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
+  // YOU Layout A (Gavin, 2026-12-13): on YOU the systems open on one small label, not a second command bar; the
+  // header's search is the way to find anything, and Settings is in the top row.
+  expect(home.querySelector(".sys-you-title")!.textContent).toBe("YOU // SYSTEMS");
+  expect(home.querySelector(".bf-bar")).toBeNull();
+  await screen.getByRole("group", { name: "Quick links" }).getByRole("button", { name: "Settings", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "Back up my data", exact: true })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Find anything", exact: true })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Find anything", exact: true }).elements()).toHaveLength(0);
   for (const card of home.querySelectorAll(".sys-card")) expect(getComputedStyle(card).clipPath).toContain("polygon");
   for (const width of [320, 360, 412, 768, 1024]) {
     await page.viewport(width, 1400); await settle();
