@@ -36,8 +36,8 @@ for (const width of [320, 360, 412]) it(`lays YOU out top to bottom in the picke
   await page.viewport(width, 900);
   const screen = await openYou();
   const before = await db.events.count();
-  // The shortcut groups and the cave render after their own reads; wait for the last of them.
-  await expect.poll(() => document.querySelector(".data-home__groups") !== null && document.querySelector(".cave") !== null).toBe(true);
+  // The shortcut groups, the cave and Systems render after their own reads (slowest on the first, cold test); wait for them.
+  await expect.poll(() => [".data-home__groups", ".cave", "#workspace-COMMAND .sys-home"].every((sel) => document.querySelector(sel) !== null)).toBe(true);
   const order = [
     document.querySelector("[data-dash-day]"),
     document.querySelector(".you-top-shortcuts"),
