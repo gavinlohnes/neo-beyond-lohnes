@@ -269,6 +269,28 @@ describe("TrainScreen (real browser) — Performance Brief", () => {
     expect(tricepsLines.length).toBe(2);
   });
 
+  it("GRAYSON-POLISH-001 R1 and R8: no shortcut repeats START; History and Records go back with ‹ TRAIN between workouts", async () => {
+    const day = await startDay();
+    await submitCheckIn(day.id, GREEN);
+    const screen = await render(<TrainScreen />);
+    const shortcuts = screen.getByRole("group", { name: "Training shortcuts" });
+    await expect.element(shortcuts).toBeVisible();
+    for (const gone of ["Home workouts", "Stretch routines", "Running plan"]) {
+      expect(shortcuts.getByRole("button", { name: gone, exact: true }).elements(), gone).toHaveLength(0);
+    }
+    // Home workouts still opens, from OPTIONS' list.
+    await openTrainRow(screen, "Home workouts");
+    await expect.element(screen.getByRole("region", { name: "Home workouts" })).toBeVisible();
+    await screen.getByRole("button", { name: "Back to TRAIN" }).click();
+    for (const view of ["History", "Records"] as const) {
+      await openTrainRow(screen, view);
+      await expect.element(screen.getByRole("heading", { name: view, exact: true })).toBeVisible();
+      expect(screen.getByRole("button", { name: "BACK TO WORKOUT" }).elements(), view).toHaveLength(0);
+      await screen.getByRole("button", { name: "Back to TRAIN", exact: true }).click();
+      await expect.element(screen.getByRole("button", { name: "OPTIONS", exact: true })).toBeVisible();
+    }
+  });
+
   it("the Performance Brief is not shown once a workout is active", async () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
@@ -413,6 +435,12 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     await holdToConfirm(list.getByRole("button", { name: "PARTIAL" }));
     await expect.element(screen.getByText("WORKOUT SAVED — PARTIAL", { exact: true })).toBeInTheDocument();
     await expect.element(screen.getByRole("heading", { name: /^Workout A saved, partial/ })).toBeVisible();
+    // GRAYSON-POLISH-001 R3: a live workout's end card shows the time the timer ran, at least a minute, never
+    // "time not recorded". R4: the feel chips read in plain words, no hashtags.
+    await expect.element(screen.getByRole("heading", { name: /^Workout A saved, partial · 1 min$/ })).toBeVisible();
+    const feel = screen.getByRole("group", { name: "How did it feel" });
+    await expect.element(feel.getByRole("button", { name: "Felt strong", exact: true })).toBeVisible();
+    expect(feel.element().textContent).not.toContain("#");
 
     await screen.getByRole("button", { name: "DONE", exact: true }).click();
     expect(screen.getByText("WORKOUT SAVED — PARTIAL", { exact: true }).elements()).toHaveLength(0);
@@ -764,7 +792,7 @@ describe("TrainScreen (real browser) — TRAIN-WAVE-A: Persistent Rest + Set Com
 
     // GRAYSON-TRAIN-LAYOUT-001: routine logs are quiet; the row opens the fix sheet, where REMOVE SET and its Undo live.
     await screen.getByRole("button", { name: "Fix set 1" }).click();
-    await screen.getByRole("button", { name: "REMOVE SET" }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET" }));
     await expect.element(screen.getByRole("button", { name: "Fix set 1" })).not.toBeInTheDocument();
     await expect.element(screen.getByText("RESTING", { exact: true })).not.toBeInTheDocument();
     await expect.element(screen.getByText(/Set 1 of 3/)).toBeVisible();
@@ -1060,7 +1088,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
     await logSetViaInputs(screen, "135", "12");
     await expect.element(screen.getByText("most reps at 135 lb (12)", { exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "Fix set 1" }).click();
-    await screen.getByRole("button", { name: "REMOVE SET" }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET" }));
     await expect.poll(() => document.querySelector(".pr-line")).toBeNull();
   });
 
@@ -1098,7 +1126,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
       await page.viewport(width, 800);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     }
-    await screen.getByRole("button", { name: "BACK TO WORKOUT" }).click();
+    await screen.getByRole("button", { name: "Back to TRAIN", exact: true }).click();
     await openTrainOptions(screen);
     await expect.element(screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Records/ })).toBeVisible();
   });

@@ -38,11 +38,14 @@ export function TrainingHistory({
   focusGarmin = false,
   customTemplates,
   onClose,
+  workoutRunning = true,
 }: {
   active: boolean;
   focusGarmin?: boolean;
   customTemplates: readonly CustomWorkoutTemplate[];
   onClose: () => void;
+  /** GRAYSON-POLISH-001 R8: BACK TO WORKOUT shows only while a workout runs; otherwise TRAIN's ‹ TRAIN is the way back. */
+  workoutRunning?: boolean;
 }) {
   const garmin = useGarminTraining(active);
   const garminRegion = useRef<HTMLElement>(null);
@@ -192,9 +195,9 @@ export function TrainingHistory({
           <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked={false} refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
         <RunningHistory active={active} garmin={garmin} />
       </section>
-      <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={onClose}>
+      {workoutRunning && <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={onClose}>
         BACK TO WORKOUT
-      </button>
+      </button>}
     </section>
   );
 }

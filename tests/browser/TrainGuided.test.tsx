@@ -92,7 +92,7 @@ it("Removing the set a proposal was based on removes the proposal (review on #62
   await log(screen, "135", "14");
   await expect.element(screen.getByRole("group", { name: "Delta's suggestion" })).toBeVisible();
   await screen.getByRole("button", { name: "Fix set 1" }).click();
-  await screen.getByRole("button", { name: "REMOVE SET" }).click();
+  await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET" }));
   const workout = await db.workoutSessions.toCollection().first();
   await expect.poll(async () => (await getPerformedSets(workout!.id)).length).toBe(0);
   expect(screen.getByRole("group", { name: "Delta's suggestion" }).elements()).toHaveLength(0);

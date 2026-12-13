@@ -1,6 +1,6 @@
 import { PresenceContext } from "../../presence";
 import { dayKey, daysBetween } from "../../../domain/workRecords";
-import { estimateWorkoutMinutes, plausibleWorkoutMinutes } from "../../../domain/workout/workoutTime";
+import { estimateWorkoutMinutes } from "../../../domain/workout/workoutTime";
 import { LockScreenSwitch, useLockScreenSets } from "./LockScreenSets";
 import { RestAlertSettings, useRestAlert } from "./RestAlert";
 import type { RestNextSet } from "../../../application/restAlert";
@@ -247,6 +247,12 @@ export type TrainDestination = "LIBRARY" | "HISTORY" | "RECORDS" | "RECOVERY" | 
   | "START_PLANNED" | "START_PLANNED_REDUCED" | "START_EMPTY"
   /** GRAYSON-TRAIN-HOME-001: MORE's ROUTINES · WORKOUTS opens TRAIN's one routines list. */
   | "ROUTINES";
+
+/** GRAYSON-POLISH-001 R3: a live workout's length on its end card, at least a minute. */
+function liveTimedMinutes(startedAt: string, endedAt: Date): number | null {
+  const minutes = (endedAt.getTime() - Date.parse(startedAt)) / 60_000;
+  return Number.isFinite(minutes) && minutes >= 0 ? Math.max(1, Math.round(minutes)) : null;
+}
 
 export function TrainScreen({
   active = true,
@@ -1271,7 +1277,9 @@ export function TrainScreen({
         totalExercises: activeExercises.length,
         setsLogged,
         setsSkipped,
-        durationMinutes: plausibleWorkoutMinutes(session.startedAt, endedAt.toISOString(), setsLogged),
+        // GRAYSON-POLISH-001 R3: this workout was timed live, so the end card shows the time the timer ran. The
+        // display rule (`plausibleWorkoutMinutes`, for fast entries) still holds in History.
+        durationMinutes: liveTimedMinutes(session.startedAt, endedAt),
         nextLabel: await (async () => {
           const programme = await getProgrammeView();
           return programme.sequence?.status === "READY" && programme.sequence.nextMember
@@ -1692,10 +1700,15 @@ export function TrainScreen({
       {/* GRAYSON-TRAIN-LAYOUT-001: History, Records and Progress open from TRAIN's list (two taps from anywhere). */}
       {visitedHistory && <div hidden={trainView !== "HISTORY"}>
         {/* The TRAINING SUMMARY panel folds into History. */}
+        {/* GRAYSON-POLISH-001 R8: with no workout running, ‹ TRAIN is the way back (as on Progress), not BACK TO WORKOUT. */}
+        {!session && <TrainBack onBack={() => openTrainView("WORKOUT")} />}
         {trainView === "HISTORY" && !session && trainingSummary}
-        <TrainingHistory focusGarmin={garminHistory} active={active && trainView === "HISTORY"} customTemplates={customTemplates} onClose={() => openTrainView("WORKOUT")} />
+        <TrainingHistory focusGarmin={garminHistory} active={active && trainView === "HISTORY"} customTemplates={customTemplates} onClose={() => openTrainView("WORKOUT")} workoutRunning={!!session} />
       </div>}
-      {visitedRecords && <div hidden={trainView !== "RECORDS"}><RecordsList active={active && trainView === "RECORDS"} focusExerciseId={recordsFocus} onClose={() => openTrainView("WORKOUT")} /></div>}
+      {visitedRecords && <div hidden={trainView !== "RECORDS"}>
+        {!session && <TrainBack onBack={() => openTrainView("WORKOUT")} />}
+        <RecordsList active={active && trainView === "RECORDS"} focusExerciseId={recordsFocus} onClose={() => openTrainView("WORKOUT")} workoutRunning={!!session} />
+      </div>}
       {/* GRAYSON-TRAIN-PROGRESS-001: read only; blocks, standards and Garmin runs live inside. */}
       {trainView === "PROGRESS" && <><TrainBack onBack={() => openTrainView("WORKOUT")} /><TrainProgress active={active} /></>}
       <div hidden={trainView !== "WORKOUT" || runningActive}>
@@ -1983,11 +1996,10 @@ export function TrainScreen({
             <button type="button" className="btn-secondary" onClick={() => openTrainView("RECORDS")}>Records</button>
             <button type="button" className="btn-secondary" onClick={() => openTrainView("PROGRESS")}>Progress</button>
             {!session && <>
-              <button type="button" className="btn-secondary" onClick={() => setTrainPanel("HOME")}>Home workouts</button>
+              {/* GRAYSON-POLISH-001 R1: Home workouts, Stretch routines and Running plan left the shortcuts, since START's
+                  row already starts them; each still opens from OPTIONS' list. */}
               <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setWeekOpen(true); }}>This week</button>
               <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setRoughSaved(null); setRoughOpen({ existing: roughPlan?.today?.roughWeek ?? null }); }}>Rough week</button>
-              <button type="button" className="btn-secondary" onClick={() => setTrainPanel("STRETCH")}>Stretch routines</button>
-              {runInfo && <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); runningControl.current?.openPlan(); }}>Running plan</button>}
             </>}
           </div>}
           <div id="train-options-list" hidden={!optionsOpen}>
@@ -2002,6 +2014,7 @@ export function TrainScreen({
                   ...(!workoutFinishedToday ? [{ label: "Planned work", detail: plannedWorkDeclaration === undefined ? null : plannedWorkDeclaration ? "Yes" : "No", onOpen: () => setTrainPanel("PLANNED") }] : []),
                   { label: "Draft my 3-day plan", onOpen: () => { rememberListRow(); setPlanDraftOpen(true); } },
                   ...(chosenVariant !== "RECOVERY" ? [{ label: "Walk through the first exercise", onOpen: () => { rememberListRow(); void openCalibrationPreview(); } }] : []),
+                  { label: "Home workouts", onOpen: () => setTrainPanel("HOME") },
                   ...(runInfo ? [{ label: "Running plan", detail: runInfo.detail, onOpen: () => { rememberListRow(); runningControl.current?.openPlan(); } }] : []),
                   { label: "Stretch routines", onOpen: () => setTrainPanel("STRETCH") },
                 ] : []),

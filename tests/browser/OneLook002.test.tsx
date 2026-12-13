@@ -80,7 +80,7 @@ describe("ONE-LOOK-002: the rest of the look", () => {
     await shot("history");
     for (const card of document.querySelectorAll(".record-card:not([hidden] *)")) expectFramed(card, "history card");
     await expectReadable(document.querySelector<HTMLElement>(".train-operator .record-cards")!.parentElement!, "HISTORY");
-    await screen.getByRole("button", { name: "BACK TO WORKOUT", exact: true }).click();
+    await screen.getByRole("button", { name: "Back to TRAIN", exact: true }).click();
     await openTrainRow(screen, "Records");
     await expect.poll(() => document.querySelectorAll(".record-card:not([hidden] *)").length).toBeGreaterThan(0);
     await shot("records");

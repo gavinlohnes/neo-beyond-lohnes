@@ -8,6 +8,7 @@ import { getActiveWorkoutSession } from "../../src/application/trainQueries";
 import { logShot, saveShotPlan } from "../../src/application/shotLogCommands";
 import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { settleVisuals } from "./helpers/settleVisuals";
+import { openTrainRow } from "./helpers/trainLayout";
 
 const shots = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const now = new Date(2026, 11, 5, 12);
@@ -152,8 +153,9 @@ it.each([
   await startDay();
   const screen = await render(<App />);
   await tab(screen, "TRAIN");
-  const shortcuts = screen.getByRole("group", { name: "Training shortcuts" });
-  await shortcuts.getByRole("button", { name: label, exact: true }).click();
+  // GRAYSON-POLISH-001 R1: Home workouts left the shortcuts (START's row starts it) and opens from OPTIONS' list.
+  if (label === "Home workouts") await openTrainRow(screen, label);
+  else await screen.getByRole("group", { name: "Training shortcuts" }).getByRole("button", { name: label, exact: true }).click();
   await expect.element(screen.getByRole(target.role, { name: target.name, exact: false })).toBeVisible();
   expect(await getActiveWorkoutSession()).toBeUndefined();
 });
