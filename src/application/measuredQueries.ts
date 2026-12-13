@@ -7,7 +7,8 @@ import {
 } from "../domain/health/measuredSeries";
 import { getDaySummaries } from "./dayLedgerQueries";
 import { getMealEntries } from "./nutritionQueries";
-import type { ExternalSleep, ExternalSleepRevision } from "../domain/health/sleepImport";
+import { effectiveSleeps, type ExternalSleep, type ExternalSleepRevision } from "../domain/health/sleepImport";
+import { readSleepMarks } from "./garminSleep";
 import { unusualStreak, UNUSUAL_SPECS, type UnusualReading } from "../domain/health/unusual";
 
 /** Enough lived days for a year of weekly bars (53 weeks). */
@@ -53,12 +54,14 @@ export interface MeasuredSnapshot {
  * show, read once. Display-only: no writes, no Engine input, no recommendation change.
  */
 export async function getMeasuredSnapshot(now = Date.now()): Promise<MeasuredSnapshot> {
-  const measured = await db.transaction("r", [db.beyondDays, db.externalActivityHours, db.externalRestingHeartRates, db.externalSleepRecords, db.externalSleepRevisions, db.healthImportReceipts], async () => {
-    const [days, hours, restingRows, pointers, receipts] = await Promise.all([
+  const measured = await db.transaction("r", [db.beyondDays, db.externalActivityHours, db.externalRestingHeartRates, db.externalSleepRecords, db.externalSleepRevisions, db.healthImportReceipts, db.events], async () => {
+    const [days, hours, restingRows, pointers, receipts, marks] = await Promise.all([
       db.beyondDays.toArray(), db.externalActivityHours.toArray(), db.externalRestingHeartRates.toArray(), db.externalSleepRecords.toArray(), db.healthImportReceipts.toArray(),
+      readSleepMarks(),
     ]);
     const revisions = await db.externalSleepRevisions.bulkGet(pointers.map((p) => p.revisionId));
-    const sleeps = revisions.flatMap((r: ExternalSleepRevision | undefined) => (r ? [r.evidence] : []));
+    // GRAYSON-SLEEP-WRONG-001: the nights as he has left them (set aside left out, his own times in place).
+    const sleeps = effectiveSleeps(revisions.flatMap((r: ExternalSleepRevision | undefined) => (r ? [r] : [])), marks).map((r) => r.evidence);
     const periods = recentPeriods(days, now, MEASURED_PERIODS);
     const current = periods.at(-1)!;
     const baselines = personalBaselines({ days, sleeps, hours, resting: restingRows, now });

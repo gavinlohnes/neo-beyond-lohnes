@@ -14,7 +14,9 @@ import { getWeeklyReviewRecords, findWeekReview } from "./weeklyReviewQueries";
 import { getActiveDay, getSchedulePattern, getEffectiveCheckIns } from "./queries";
 import { livedDayShiftWindow } from "../engine/scheduledContext";
 import type { DomainEvent, SleepLoggedPayload } from "../domain/common/types";
-import type { ExternalSleepRevision } from "../domain/health/sleepImport";
+import { effectiveSleep, type ExternalSleepRevision, type GarminSleepMark } from "../domain/health/sleepImport";
+import { parseGarminSleepOverridePayload } from "../persistence/garminSleepOverrideValidation";
+import { readSleepMarks } from "./garminSleep";
 import { latestReviewWeek } from "../engine/weeklyReview";
 import { projectReviewRows } from "../engine/reviewOverview";
 import { attachPictureCheckIns } from "./wholePictureProjection";
@@ -42,9 +44,10 @@ export async function getWholePicture(now = new Date()) {
       db.performedSets.toArray(), getUndoneSetIds(), getExerciseNames(),
       getWeekAhead(now), getWeeklyReviewRecords(), getActiveDay(), getCurrentlyEligibleUnresolvedObligations(),
     ]);
-    const [sleepEvents, revisions, pattern] = await Promise.all([
+    const [sleepEvents, revisions, pattern, marks, markEvents] = await Promise.all([
       db.events.where("type").anyOf(["SLEEP_LOGGED", "SLEEP_LOG_CORRECTED", "SLEEP_LOG_VOIDED", "MEAL_LOGGED", "MEAL_LOG_VOIDED", "WATER_LOGGED", "WATER_LOG_VOIDED", "LOG_RETIMED", "LOG_VOID_UNDONE"]).toArray(),
-      db.externalSleepRevisions.toArray(), getSchedulePattern(),
+      db.externalSleepRevisions.toArray(), getSchedulePattern(), readSleepMarks(),
+      db.events.where("type").equals("GARMIN_SLEEP_OVERRIDE_SET").toArray(),
     ]);
     const window = finishedLivedDays(now, 0, 56);
     const baseRows = projectReviewRows(summaries, weights.flatMap((weight) => weight.beyondDayId ? [{ dayId: weight.beyondDayId, lbs: weight.weightLbs, at: weight.recordedAt, rootId: weight.rootEventId }] : []), window.from, 56);
@@ -62,7 +65,7 @@ export async function getWholePicture(now = new Date()) {
     });
     // ROTATION-002: times only where they are known — Garmin's record behind the day's one main sleep,
     // uncorrected by the owner — and the scheduled shift on a recorded work day.
-    const timing = sleepTiming(sleepEvents as DomainEvent[], revisions);
+    const timing = sleepTiming(sleepEvents as DomainEvent[], revisions, marks, markEvents as DomainEvent[]);
     const marksByDay = dayMarks(sleepEvents as DomainEvent[]);
     const workoutStarts = new Map(summaries.map((day) => [day.beyondDayId, day.workouts.filter((w) => w.status === "COMPLETED" || w.status === "PARTIAL" || w.status === "ACTIVE").map((w) => Date.parse(w.startedAt))]));
     const naps = new Map(summaries.flatMap((day) => day.sleep.napMinutes === undefined ? [] : [[day.beyondDayId, day.sleep.napMinutes] as const]));
@@ -141,16 +144,24 @@ function dayMarks(events: readonly DomainEvent[]): Map<string, { meals: number[]
   return result;
 }
 /** Per BEYOND day: the Garmin start/end behind its single live main-sleep log, when the owner has not corrected it. */
-function sleepTiming(events: readonly DomainEvent[], revisions: readonly ExternalSleepRevision[]): Map<string, { start: number; end: number }> {
+function sleepTiming(events: readonly DomainEvent[], revisions: readonly ExternalSleepRevision[],
+  marks: ReadonlyMap<string, GarminSleepMark>, markEvents: readonly DomainEvent[]): Map<string, { start: number; end: number }> {
   const voided = activeVoidedIds(events, "SLEEP_LOG_VOIDED");
+  // GRAYSON-SLEEP-WRONG-001: what his marks wrote is not a correction that hides the times: a night with his times
+  // carries them, and a night given back to Garmin carries Garmin's again.
+  const markKey = new Map(markEvents.flatMap((e) => { const p = parseGarminSleepOverridePayload(e.payload); return p && e.source === "USER" ? [[e.id, p.recordKey] as const] : []; }));
+  const byMark = (e: DomainEvent) => e.causationId !== undefined && markKey.has(e.causationId);
   // Garmin's own corrections carry the newer version's source; any owner correction makes the times unknown.
   const corrections = events.filter((e) => e.type === "SLEEP_LOG_CORRECTED").sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
-  const ownerCorrected = new Set(corrections.filter((e) => e.source === "USER").map((e) => (e.payload as { originalEventId: string }).originalEventId));
+  const ownerCorrected = new Set(corrections.filter((e) => e.source === "USER" && !byMark(e)).map((e) => (e.payload as { originalEventId: string }).originalEventId));
   const latestSource = new Map(corrections.flatMap((e) => {
     const payload = e.payload as { originalEventId: string; source?: SleepLoggedPayload["source"] };
     return payload.source ? [[payload.originalEventId, payload.source] as const] : [];
   }));
-  const evidence = new Map(revisions.map((r) => [`${r.recordKey}\u0000${r.sourceVersion}`, r.evidence]));
+  const evidence = new Map(revisions.flatMap((r) => {
+    const night = effectiveSleep(r, marks.get(r.recordKey));
+    return night ? [[`${r.recordKey}\u0000${r.sourceVersion}`, night.evidence] as const] : [];
+  }));
   const live = new Map<string, DomainEvent[]>();
   for (const e of events) {
     const payload = e.payload as SleepLoggedPayload;
@@ -160,6 +171,14 @@ function sleepTiming(events: readonly DomainEvent[], revisions: readonly Externa
   const result = new Map<string, { start: number; end: number }>();
   for (const [dayId, logs] of live) {
     const only = logs.length === 1 ? logs[0]! : undefined;
+    // The entry his own times logged carries his times while the night keeps them.
+    const ownKey = only && byMark(only) ? markKey.get(only.causationId!) : undefined;
+    const own = ownKey ? marks.get(ownKey)?.own : undefined;
+    if (only && own && !ownerCorrected.has(only.id)) {
+      const start = Date.parse(own.startTime), end = Date.parse(own.endTime);
+      if (Number.isFinite(start) && Number.isFinite(end) && end > start) result.set(dayId, { start, end });
+      continue;
+    }
     const source = only && (latestSource.get(only.id) ?? (only.payload as SleepLoggedPayload).source);
     if (!only || !source || ownerCorrected.has(only.id)) continue;
     const record = evidence.get(`${source.recordKey}\u0000${source.sourceVersion}`);

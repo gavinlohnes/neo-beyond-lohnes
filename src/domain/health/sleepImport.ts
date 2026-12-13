@@ -11,6 +11,8 @@ export interface ExternalSleep {
   id: string; dataOriginPackage: string; lastModifiedTime: string;
   startTime: string; endTime: string; startZoneOffsetSeconds: number | null; endZoneOffsetSeconds: number | null;
   stages: SleepStage[];
+  /** GRAYSON-SLEEP-WRONG-001: set only on an effective night that uses his own times; his asleep minutes. */
+  ownerAsleepMinutes?: number | undefined;
 }
 export interface SleepSnapshot {
   format: typeof SLEEP_IMPORT_FORMAT; schemaVersion: 1;
@@ -20,6 +22,8 @@ export interface SleepSnapshot {
 export interface ExternalSleepRevision {
   id: string; recordKey: string; sourceVersion: string; evidence: ExternalSleep;
   importedAt: string; receiptId: string; associatedDayId: string | null;
+  /** GRAYSON-SLEEP-WRONG-001: true on an effective night whose times are his own, never on a stored revision. */
+  ownerTimes?: true | undefined;
 }
 export interface ExternalSleepRecord {
   id: string; revisionId: string; startTime: string; lastModifiedTime: string;
@@ -105,6 +109,7 @@ export function parseSleepSnapshot(input: string): SleepSnapshot {
 /** A session span is not an asleep total. Gaps/unknown stages do not become sleep. */
 export function sleepDurations(record: ExternalSleep): { spanMinutes: number; asleepMinutes: number | null } {
   const span = Date.parse(record.endTime) - Date.parse(record.startTime);
+  if (record.ownerAsleepMinutes !== undefined) return { spanMinutes: span / 60000, asleepMinutes: record.ownerAsleepMinutes };
   let covered = 0, asleep = 0;
   for (const stage of record.stages) {
     const length = Date.parse(stage.endTime) - Date.parse(stage.startTime);
@@ -181,4 +186,72 @@ export function classifyGarminSleep(days: readonly { id: string; startedAt: stri
 export function assignGarminSleep(days: readonly { id: string; startedAt: string }[], records: readonly SleepRecordInput[],
   shiftWindows: readonly ShiftWindow[] = []): GarminSleepAssignment[] {
   return classifyGarminSleep(days, records, shiftWindows).assignments;
+}
+
+// ---- GRAYSON-SLEEP-WRONG-001: a Garmin night he marks as wrong, or uses his own times for ----
+
+export const GARMIN_SLEEP_OVERRIDE_MODES = ["SET_ASIDE", "OWN_TIMES", "GARMIN"] as const;
+export type GarminSleepOverrideMode = (typeof GARMIN_SLEEP_OVERRIDE_MODES)[number];
+export interface GarminSleepOwnTimes { startTime: string; endTime: string; asleepMinutes: number }
+/** GARMIN_SLEEP_OVERRIDE_SET: global, USER, append-only. The latest one for a record key wins; GARMIN means "use Garmin again". */
+export interface GarminSleepOverridePayload {
+  commandId: string;
+  recordKey: string;
+  /** The Garmin version he was looking at when he marked it. */
+  sourceVersion: string;
+  /** Garmin's start of that night, so History can name the night. */
+  nightStartTime?: string | undefined;
+  mode: GarminSleepOverrideMode;
+  own?: GarminSleepOwnTimes | undefined;
+  /** UNDO: the event this one takes back (it writes the state from before). */
+  undoesEventId?: string | undefined;
+}
+/** A night's standing mark. A night with no mark, or marked GARMIN, has none. */
+export interface GarminSleepMark {
+  eventId: string;
+  mode: "SET_ASIDE" | "OWN_TIMES";
+  sourceVersion: string;
+  own?: GarminSleepOwnTimes | undefined;
+}
+/** The longest night his own times may span. */
+export const OWN_SLEEP_MAX_MINUTES = 16 * 60;
+
+/** Why his own times can't be saved, or null. End after start, span under 16 hours, asleep no more than the span. */
+export function ownTimesProblem(own: GarminSleepOwnTimes): string | null {
+  const from = Date.parse(own.startTime), to = Date.parse(own.endTime);
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return "Enter a start and an end.";
+  if (to <= from) return "The end comes after the start.";
+  const span = (to - from) / 60000;
+  if (span >= OWN_SLEEP_MAX_MINUTES) return "A night is under 16 hours.";
+  if (!Number.isInteger(own.asleepMinutes) || own.asleepMinutes < 0) return "Enter the minutes asleep.";
+  if (own.asleepMinutes > span) return "Asleep can't be longer than the night.";
+  return null;
+}
+
+/** The standing mark per record key from his override events, oldest first by write order. */
+export function sleepMarks(rows: readonly { eventId: string; payload: GarminSleepOverridePayload }[]): Map<string, GarminSleepMark> {
+  const marks = new Map<string, GarminSleepMark>();
+  for (const { eventId, payload } of rows) {
+    if (payload.mode === "GARMIN") marks.delete(payload.recordKey);
+    else marks.set(payload.recordKey, { eventId, mode: payload.mode, sourceVersion: payload.sourceVersion, ...(payload.own ? { own: payload.own } : {}) });
+  }
+  return marks;
+}
+
+/**
+ * One night as every reader sees it: null when he set it aside; with his own start, end and asleep minutes (and no
+ * stages) when he used his own times; otherwise Garmin's night unchanged. His mark holds for any Garmin version.
+ */
+export function effectiveSleep(revision: ExternalSleepRevision, mark: GarminSleepMark | undefined): ExternalSleepRevision | null {
+  if (!mark) return revision;
+  if (mark.mode === "SET_ASIDE") return null;
+  if (!mark.own) return revision;
+  return {
+    ...revision, ownerTimes: true,
+    evidence: { ...revision.evidence, startTime: mark.own.startTime, endTime: mark.own.endTime, stages: [], ownerAsleepMinutes: mark.own.asleepMinutes },
+  };
+}
+
+export function effectiveSleeps(revisions: readonly ExternalSleepRevision[], marks: ReadonlyMap<string, GarminSleepMark>): ExternalSleepRevision[] {
+  return revisions.flatMap((r) => { const night = effectiveSleep(r, marks.get(r.recordKey)); return night ? [night] : []; });
 }
