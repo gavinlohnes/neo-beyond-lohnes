@@ -44,7 +44,7 @@ for (const width of [320, 360, 412]) it(`lays YOU out top to bottom in the picke
     document.querySelector(".you-life"),
     document.querySelector(".data-home__groups"),
     document.querySelector(".cave"),
-    document.querySelector('section[aria-label="History"]'),
+    document.querySelector('section.data-history'),
     document.querySelector("#workspace-COMMAND .sys-home"),
   ];
   expect(order.map((el) => el !== null)).toEqual(order.map(() => true));

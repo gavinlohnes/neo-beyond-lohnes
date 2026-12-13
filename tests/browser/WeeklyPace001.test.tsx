@@ -9,6 +9,7 @@ import { getNutritionTargets } from "../../src/application/nutritionTargetQuerie
 import { App } from "../../src/app/App";
 import { WeightTrend } from "../../src/ui/screens/body/WeightTrend";
 import { elementShot } from "./helpers/elementShot";
+import { openWeightDetails } from "./helpers/dataReadings";
 
 /**
  * GRAYSON-BODY-DATA-001 L17a: YOU / Weight's trend card says the last 7 days' rate as a percent of body weight beside his
@@ -35,9 +36,7 @@ async function openWeight() {
   const screen = await render(<App />);
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
-  await expect.poll(() => [...document.querySelectorAll("summary")].some((s) => s.textContent === "Today's readings")).toBe(true);
-  [...document.querySelectorAll("summary")].find((s) => s.textContent === "Today's readings")!.click();
-  await expect.poll(() => document.querySelector(".data-weight-instrument")).not.toBeNull();
+  await openWeightDetails();
   return screen;
 }
 const block = () => document.querySelector<HTMLElement>(".data-weight-instrument [data-weekly-pace]");

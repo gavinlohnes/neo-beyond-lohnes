@@ -2685,7 +2685,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     setCaveView({ key: ++caveViewKey.current, tab: "lead" });
     setHealthHistoryOpen(true);
     setHealthDaysRequest((key) => key + 1);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('#workspace-BODY section[aria-label="History"]')?.scrollIntoView({ block: "start" }));
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('#workspace-BODY section.data-history')?.scrollIntoView({ block: "start" }));
   }
 
 
@@ -2774,11 +2774,11 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     <div hidden={progressOpen || pictureOpen}><Cave initial={{ tab: "lead" }} request={caveView} onOpenMetric={(metric) => showProgress(metric)}
       onOpenUnderstanding={onOpenReview ? () => onOpenReview("overview") : undefined}
       onOpenWholePicture={openPicture}
-      onInspectDay={(id) => { setHealthDay(id); setCaveView({ key: ++caveViewKey.current, tab: "lead" }); }} /></div>
+      onInspectDay={(id) => { openHealthDays(); setHealthDay(id); }} /></div>
     {/* Review of #513: the read-failure alert stays visible. */}
     {!progressOpen && !pictureOpen && mealReadFailed && <p role="alert">Could not refresh DATA.<button type="button" className="btn-secondary" onClick={() => void retryMealRead()}>RETRY READINGS</button></p>}
     {/* Spec item 9: tonight's records with their clock times, then "Not fully logged" as a switch, then older days. */}
-    <section aria-label="History" className="bf bf-panel bf-panel--wide data-history" hidden={progressOpen || pictureOpen}><h2 className="bf-panel__label">ON RECORD{day ? <span className="data-history__night"> · {describeNightOfDay(day)}</span> : null}</h2>
+    <section aria-labelledby="you-on-record" className="bf bf-panel bf-panel--wide data-history" hidden={progressOpen || pictureOpen}><h2 id="you-on-record" className="bf-panel__label">ON RECORD{day ? <span className="data-history__night"><span className="visually-hidden"> · </span>{describeNightOfDay(day)}</span> : null}</h2>
       {!healthDay && readingsReady && day && <DailyHealthRecord water={entries} sleep={sleepEntries} weight={bodyweightEntries} protein={proteinEntries} meals={mealEntries} disabled={busy} onInspect={(record) => onEditRecord?.(record, day.id)} />}
       {/* GRAYSON-MISSION-REVIEW-001 slice A: "Not fully logged" under the day's food. */}
       {!healthDay && readingsReady && day && <NotFullyLoggedRow dayId={day.id} disabled={busy} />}

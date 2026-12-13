@@ -19,7 +19,7 @@ for(const width of [320,360,390,412])it(`puts numbers, progress and history firs
   // YOU Layout A (Gavin, 2026-12-13): YOU itself is the numbers, so the cave has no NUMBERS view. Tonight's records
   // sit under "On record", with today's totals still one tap away in "Today's readings".
   expect(root.querySelector('.cave__lead-view:not([hidden])')).toBeNull();
-  const history=root.querySelector('section[aria-label="History"]')!;
+  const history=root.querySelector('section.data-history')!;
   expect([...history.querySelectorAll('.data-readings section')].filter(el=>!el.parentElement!.closest('.data-readings section')).map(el=>el.getAttribute('aria-label'))).toEqual(["Today's numbers"]);
   expect(root.querySelector('input[type="number"]')).toBeNull();
   await document.fonts.ready;

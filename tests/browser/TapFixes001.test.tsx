@@ -139,7 +139,7 @@ describe("welcome", () => {
     const screen = await render(<App />);
     await navTab(screen, "YOU").click();
     let taps = 0;
-    await screen.getByRole("group", { name: "YOU shortcuts" }).getByRole("button", { name: "Settings", exact: true }).click(); taps++;
+    await screen.getByRole("group", { name: "Quick links" }).getByRole("button", { name: "Settings", exact: true }).click(); taps++;
     await screen.getByRole("button", { name: "How this app works", exact: true }).click(); taps++;
     await expect.element(welcome(screen)).toBeVisible();
     expect(taps).toBe(2);
@@ -308,7 +308,7 @@ describe("YOU top shortcuts", () => {
     await page.viewport(width, 640);
     const screen = await render(<App />);
     await navTab(screen, "YOU").click();
-    const group = screen.getByRole("group", { name: "YOU shortcuts" });
+    const group = screen.getByRole("group", { name: "Quick links" });
     await expect.element(group).toBeVisible();
     window.scrollTo({ top: 0, behavior: "instant" });
     for (const name of ["Settings", "Backup"]) {

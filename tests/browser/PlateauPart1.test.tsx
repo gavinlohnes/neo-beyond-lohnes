@@ -12,6 +12,7 @@ import { getBodyweightHistory } from "../../src/application/bodyTrendQueries";
 import { NutritionTargetsSettings } from "../../src/ui/screens/more/NutritionTargetsSettings";
 import { WeeklyCheckInScreen } from "../../src/ui/screens/weekly/WeeklyCheckInScreen";
 import "../../src/ui/styles/global.css";
+import { openWeightDetails } from "./helpers/dataReadings";
 
 const shots = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const clock = (day: number, hour = 19) => { const date = new Date(2026, 11, day, hour); vi.setSystemTime(date); return date; };
@@ -40,7 +41,7 @@ it("shows the neutral water line and after-sleep work label, and excludes or res
   }
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByText("Today's readings", { exact: true }).click();
+  await openWeightDetails();
   const water = screen.getByText(/Yesterday's carbs were higher than usual/);
   await expect.element(water).toBeVisible();
   await capture("water", water.element().closest(".data-weight-instrument")!);

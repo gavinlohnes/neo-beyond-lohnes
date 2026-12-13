@@ -112,7 +112,7 @@ describe("BODY-DASH-001", () => {
     expect(text("weight")).toMatch(/Last weigh-in: .*\d\d:\d\d/); // by night, with the clock time
     // Sleep, steps and resting heart rate: three matching tiles; the sleep stages live in the sleep screen.
     expect(text("sleep")).toMatch(/SLEEP\dh \d\dm.*GARMIN/);
-    expect(text("steps")).toMatch(/STEPS[\d,]+Usual [\d,]+.*GARMIN/);
+    expect(text("steps")).toMatch(/STEPS[\d,]+Usual (work day|day off) [\d,]+.*GARMIN/);
     expect(text("resting")).toMatch(/RESTING HR\d+ bpm.*GARMIN/);
     const tiles = [...document.querySelectorAll<HTMLElement>(".you-tile")].map((t) => t.getBoundingClientRect());
     expect(tiles).toHaveLength(3);

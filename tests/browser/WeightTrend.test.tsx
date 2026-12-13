@@ -7,6 +7,7 @@ import { logBodyweight, startDay } from "../../src/application/commands";
 import { App } from "../../src/app/App";
 import { WeightTrend } from "../../src/ui/screens/body/WeightTrend";
 import { applyRestore, exportNativeBackup } from "../../src/persistence/backup";
+import { openWeightDetails } from "./helpers/dataReadings";
 
 /**
  * GRAYSON-WEIGHT-TREND-001: DATA's weight card (BodyScreen) shows a smoothed trend weight beside the scale weight and as a second,
@@ -18,14 +19,12 @@ const DAY = 86_400_000;
 // Two weeks of zig-zag weigh-ins ending Nov 22, the last one 183.6 lb.
 const ZIGZAG = [185.4, 184.2, 185.8, 184.0, 184.9, 183.2, 185.1, 183.7, 184.6, 182.9, 184.3, 183.0, 184.0, 183.6];
 
-/** NUMBERS-CLEANUP-001 folds BODY's weight card into the closed "Today's readings" disclosure. */
+/** YOU Layout A: the full weight instrument sits on the WEIGHT screen under "Trend details". */
 async function openBody() {
   const screen = await render(<App />);
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
-  await expect.poll(() => [...document.querySelectorAll("summary")].some((s) => s.textContent === "Today's readings")).toBe(true);
-  [...document.querySelectorAll("summary")].find((s) => s.textContent === "Today's readings")!.click();
-  await expect.poll(() => document.querySelector(".data-weight-instrument")).not.toBeNull();
+  await openWeightDetails();
   return screen;
 }
 

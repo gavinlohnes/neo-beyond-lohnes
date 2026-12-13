@@ -29,7 +29,7 @@ it("folds NUMBERS' copy of today's numbers and weight into a closed disclosure t
   expect((summary.parentElement as HTMLDetailsElement).open).toBe(false);
   // Closed: the cave's copies aren't on screen; History still is.
   expect(screen.getByRole("button", { name: "water history", exact: true }).elements().every((e) => (e as HTMLElement).offsetParent === null)).toBe(true);
-  await expect.element(screen.getByRole("region", { name: "History" })).toBeVisible();
+  await expect.element(screen.getByRole("region", { name: /^ON RECORD/ })).toBeVisible();
   await summary.click();
   // Open: the same tiles and ways in. YOU Layout A (2026-12-13): weight's way in and its one log button now lead the
   // page in the weight card, so the disclosure holds tonight's totals only.

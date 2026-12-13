@@ -41,7 +41,7 @@ button.you-tile { cursor: pointer; }
 .sys-home .data-home__views .data-home__groups .sys-area-nav { border-bottom: 0; column-gap: 12px; }
 .sys-home .data-home__views .data-home__groups .sys-area-nav button { gap: 4px; border-bottom: 1px solid var(--bf-line); }
 
-.data-history__night { color: var(--bf-quiet); letter-spacing: .04em; }
+.data-history__night { display: block; margin-top: 4px; font: 400 16px/1.35 var(--font-body, sans-serif); letter-spacing: 0; color: var(--bf-quiet); }
 
 /* On YOU the frames are quiet: no red brackets or red cave rules; red stays on LOG WEIGH-IN. */
 .you-home .bf-panel::before, .you-home .data-home__views::before { border-color: var(--bf-line); }
@@ -65,3 +65,6 @@ button.you-tile { cursor: pointer; }
 .body-log-sheet .weigh-in__log:disabled { background: var(--surface-2); color: var(--text-3); }
 .sleep-sheet__log { margin-bottom: 12px; }
 /* The repo's text rule: sentences are 16 px or larger; only short capital labels may be smaller. */
+/* Review: an open cave view's corner brackets stay quiet on YOU too. */
+.you-home .cave .cave__block:not(.cave__block .cave__block)::before, .you-home .cave .cave__route::after, .you-home .cave .log__list::after,
+.you-home .cave .brief__poll::after, .you-home .cave .brief__aar::after { border-color: var(--bf-line, #292929); }

@@ -10,7 +10,7 @@ import { minuteOfDay, paceReading } from "../../../application/pace";
 import { sleepMinutes } from "../../../domain/health/measuredSeries";
 import { describeDayContext } from "../../../application/dayContext";
 import { formatShortDate, projectGoalDate } from "../../../application/bodyTrendQueries";
-import { describeNightStrip } from "./youCopy";
+import { clock24, describeNightOf, describeNightStrip, livedDayStartFor } from "./youCopy";
 import { WATER_QUICK_ADD_OZ } from "./bodyScreenCopy";
 import { Meter, Panel, SourceTag as Source, Sparkline as Spark, SPARK_H, SPARK_W } from "../../foundation/primitives";
 import "./bodyDashboard.css";
@@ -108,11 +108,11 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const night = m?.lastNight ?? null;
   const sleepFromGarmin = !!night && (p.sleep?.fromGarmin ?? !p.sleep);
 
-  // Weight: last weigh-in, its change over two weeks, the last 30 days as a line, the goal and when the trend reaches it.
+  // Weight: last weigh-in, its change over two weeks, the same two weeks as a line, the goal and when the trend reaches it.
   const sortedWeights = [...p.weight.history].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
   const latestWeight = sortedWeights.at(-1) ?? null;
   const change = weightChange(p.weight.history, 14);
-  const weightSeries = sortedWeights.filter((w) => Date.parse(w.recordedAt) > nowMs - 30 * 86_400_000).map((w) => w.weightLbs);
+  const weightSeries = sortedWeights.filter((w) => Date.parse(w.recordedAt) > nowMs - 14 * 86_400_000).map((w) => w.weightLbs);
   const goal = p.weight.goalLbs ? projectGoalDate(p.weight.history, p.weight.goalLbs) : null;
   const burned = m?.anyCalories ? m.burnedToday.at(-1)?.total ?? null : null;
   // Only real watch data, read as TODAY reads it (review of #512).
@@ -145,7 +145,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
           </div>
           {weightSeries.length > 1 && <Spark values={weightSeries} tone="own" />}
           {p.weight.goalLbs ? <p className="bf-meta" data-you-goal>Goal {p.weight.goalLbs} lb{goal?.kind === "DATE" ? <> · on pace for <b>{formatShortDate(goal.date)}</b></> : ""}</p> : null}
-          <p className="bf-meta">{latestWeight ? <>Last weigh-in: {p.lastWeighInLabel ?? new Date(latestWeight.recordedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</> : "Weigh in to start a trend."}</p>
+          <p className="bf-meta">{latestWeight ? <>Last weigh-in: {p.lastWeighInLabel ?? `${describeNightOf(livedDayStartFor(latestWeight.recordedAt), null)} · ${clock24(latestWeight.recordedAt)}`}</> : "Weigh in to start a trend."}</p>
           {p.onLog && <button type="button" className="you-weigh-in" disabled={p.busy} onClick={() => p.onLog!("weight")}>LOG WEIGH-IN</button>}
         </article>
 
@@ -158,7 +158,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
             source={sleepFromGarmin && night ? garminSource : null} />
           <Tile id="steps" label="STEPS" icon={<Footprints size={16} />} openLabel="Open steps history" onOpen={m?.any ? () => setDetailOpen("steps") : undefined}
             value={steps !== null ? fmt(steps) : null} empty="Not measured"
-            meta={usualSteps !== null ? `Usual ${fmt(usualSteps)}` : steps !== null ? "So far tonight" : "From your watch"}
+            meta={usualSteps !== null ? `Usual ${m!.usual.steps.dayKind === "WORK" ? "work day" : "day off"} ${fmt(usualSteps)}` : steps !== null ? "So far tonight" : "From your watch"}
             source={steps !== null ? garminSource : null} />
           <Tile id="resting" label="RESTING HR" icon={<HeartPulse size={16} />} openLabel="Open resting heart rate history" onOpen={m?.any ? () => setDetailOpen("resting") : undefined}
             value={restingLatest ? `${Math.round(restingLatest.value!)}` : null} unit="bpm" empty="Not measured"

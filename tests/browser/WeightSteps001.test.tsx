@@ -9,6 +9,7 @@ import { getNutritionTargets } from "../../src/application/nutritionTargetQuerie
 import { App } from "../../src/app/App";
 import { elementShot } from "./helpers/elementShot";
 import { todaySettled } from "./helpers/todaySettled";
+import { openWeightDetails } from "./helpers/dataReadings";
 
 /**
  * GRAYSON-BODY-DATA-001 L17b: YOU / Weight lists the next whole steps to his goal with dates from the goal date's own
@@ -36,9 +37,7 @@ async function openWeight() {
   const screen = await render(<App />);
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
-  await expect.poll(() => [...document.querySelectorAll("summary")].some((s) => s.textContent === "Today's readings")).toBe(true);
-  [...document.querySelectorAll("summary")].find((s) => s.textContent === "Today's readings")!.click();
-  await expect.poll(() => document.querySelector(".data-weight-instrument")).not.toBeNull();
+  await openWeightDetails();
   return screen;
 }
 const card = () => document.querySelector<HTMLElement>(".data-weight-instrument")!;

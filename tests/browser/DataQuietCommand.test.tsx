@@ -31,7 +31,7 @@ describe("C9.2 DATA home", () => {
     expect([...views.element().querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["PROGRESS", "RECORDS", "CHECK-INS AND PLANS"]);
     for (const l of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) expect(labels).toContain(l);
     for (const b of views.element().querySelectorAll("nav button")) expect((b as HTMLElement).getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    const history = document.querySelector('section[aria-label="History"]')!;
+    const history = document.querySelector('section.data-history')!;
     expect(history.classList.contains("bf-panel")).toBe(true);
     await expect.element(screen.getByRole("heading", { name: /^ON RECORD/ })).toBeInTheDocument();
   });
