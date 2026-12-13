@@ -26,7 +26,9 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 
 /**
- * GRAYSON-TRAIN-RUN-CUES-001: speaks and buzzes the cues BEYOND sent, with the phone locked.
+ * GRAYSON-TRAIN-RUN-CUES-001: speaks and buzzes the cues BEYOND sent, with the phone locked. GRAYSON-REST-ALERT-001
+ * reuses it for the end of a rest or a timed set: BEYOND sends one short REST timeline per rest, and it stops itself
+ * 10 seconds after the rest ends.
  *
  * A foreground service of type `health` (Android names exercise trackers for it), so it keeps running with the screen
  * off. It holds the payload in memory only: nothing is written to disk, nothing is read from any sensor, and it never
@@ -48,8 +50,8 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
 
         private fun channel(context: Context) {
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Run cues", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "While a BEYOND run is going: this interval and the next change"
+                NotificationChannel(CHANNEL, "Run and rest cues", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "While a BEYOND run or rest is going: this interval and the next change, or when the rest ends"
                 })
         }
 
@@ -205,9 +207,12 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
     private fun notification(): Notification {
         val p = payload
         val now = System.currentTimeMillis()
-        val interval = p?.let { runInterval(it, now) }
+        // GRAYSON-REST-ALERT-001: a rest counts down to its end; a run to its next change.
+        val rest = p != null && isRestCues(p)
+        val interval = if (p != null && !rest) runInterval(p, now) else null
         val line = when {
-            p == null -> "Starting run cues"
+            p == null -> "Starting cues"
+            rest -> restLine(p, now)
             p.pausedAt != null -> "Paused"
             interval == null -> "Run cues"
             else -> runIntervalLine(interval)
@@ -220,7 +225,7 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
         // Android's countdown chronometer, so the line needn't be posted every second.
-        val change = interval?.nextChangeAt
+        val change = if (rest) restEndsAt(p!!) else interval?.nextChangeAt
         if (p != null && p.pausedAt == null && change != null && change > now) {
             builder.setUsesChronometer(true).setChronometerCountDown(true).setWhen(change).setShowWhen(true)
         } else builder.setShowWhen(false)

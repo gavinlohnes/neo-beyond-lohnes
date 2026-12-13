@@ -9,13 +9,15 @@ import { restEndBuzz } from "../../feel/restEndBuzz";
  * at his chosen strength); DONE logs the time held. He can type the seconds instead and use LOG. Nothing is stored
  * until DONE or LOG: the clock lives in this component only.
  */
-export function TimedSet({ setNumber, targetSec, value, disabled, onChange, onDone }: {
+export function TimedSet({ setNumber, targetSec, value, disabled, onChange, onStart, onDone }: {
   setNumber: number;
   targetSec: number;
   /** The typed seconds, as the input holds them. */
   value: string;
   disabled?: boolean;
   onChange: (seconds: string) => void;
+  /** GRAYSON-REST-ALERT-001: START was tapped at this time (Health Bridge says "Time" at the target). */
+  onStart?: (startedAtMs: number) => void;
   onDone: (seconds: number) => void;
 }) {
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -36,7 +38,7 @@ export function TimedSet({ setNumber, targetSec, value, disabled, onChange, onDo
     if (pref.enabled) restEndBuzz(pref.strength);
   }, [elapsed, startedAt, targetSec]);
 
-  const start = () => { buzzed.current = false; const t = Date.now(); setNow(t); setStartedAt(t); };
+  const start = () => { buzzed.current = false; const t = Date.now(); setNow(t); setStartedAt(t); onStart?.(t); };
   const done = () => {
     const held = Math.max(1, Math.floor((Date.now() - (startedAt ?? Date.now())) / 1000));
     setStartedAt(null);

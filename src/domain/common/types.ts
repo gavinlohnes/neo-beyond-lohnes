@@ -692,7 +692,18 @@ export interface NutritionTargets {
    * GRAYSON-PROTEIN-HEADSUP-001 (Gavin, 2026-11-26): the protein heads-up's switch and his numbers (under `underPercent`
    * on `days` of the last `windowDays` logged days), and when he last tapped THAT'S FINE. Optional and additive.
    */
-  plateau?: { strengthGuardrailOn: boolean; fallingSessions: number; slowByPoints: number; minimumPacePercent: number };
+  plateau?: {
+    strengthGuardrailOn: boolean; fallingSessions: number; slowByPoints: number; minimumPacePercent: number;
+    /**
+     * GRAYSON-PLATEAU-001 L6b (Part 2): the stall check's settings, each optional so a row or backup written before L6b
+     * stays valid and reads as the defaults (`engine/plateau.ts` DEFAULT_PLATEAU).
+     */
+    stallWeeks?: number | undefined; underShare?: number | undefined; loggedDaysNeeded?: number | undefined;
+    stepCapKcal?: number | undefined; proteinFirstPercent?: number | undefined; stepDropPercent?: number | undefined;
+    sleepFloorHours?: number | undefined; restingHoldOn?: boolean | undefined; restingMinDays?: number | undefined;
+    shiftAllowancePercent?: number | undefined; startPacePercent?: number | undefined; maximumPacePercent?: number | undefined;
+    fixOrder?: "CALORIES_FIRST" | "SLEEP_STEPS_FIRST" | undefined;
+  };
   proteinHeadsUp?: { on: boolean; underPercent: number; days: number; windowDays: number; dismissedAt?: string | undefined };
   createdAt: string;
   updatedAt: string;

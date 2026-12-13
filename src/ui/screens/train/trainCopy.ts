@@ -476,7 +476,7 @@ export const SET_KIND_LABEL: Record<import("../../../domain/workout/types").SetK
 export const SET_KIND_EFFECT: Record<import("../../../domain/workout/types").SetKind, string> = {
   WORKING: "Counts toward your best and your next weight.",
   WARMUP: "Preparation only. Your next working set stays open.",
-  DROP: "Drop sets count in volume, not toward your best or your next weight.",
+  DROP: "Drop sets count in total lifted, not toward your best or your next weight.",
   FAILURE: "A working set to failure: 0 reps left. Counts like any working set.",
 };
 /** How a logged set's kind reads in history, export and Delta: "drop", "to failure", "warm-up"; nothing for working. */
@@ -505,3 +505,12 @@ export function describeWorkoutWhen(workout: { startedAt: string; livedDay?: Pic
   const withYear = Number.isNaN(year) || year === now.getFullYear() ? label : `${label}, ${year}`;
   return `${withYear.charAt(0).toUpperCase()}${withYear.slice(1)} · ${clock24(workout.startedAt)}`;
 }
+
+// GRAYSON-REST-ALERT-001: REST ALERT, under the rest ring.
+export const REST_ALERT_SWITCH = "Buzz and speak when rest ends, phone locked (Health Bridge)";
+export const REST_ALERT_INSTALL = "Install Health Bridge 0.17 to feel and hear rest's end with the phone locked.";
+export const REST_ALERT_BRIDGE_MISSING = "Health Bridge didn't answer, so rest ends on this screen only. Install Health Bridge 0.17 for the alert with the phone locked.";
+export const REST_ALERT_NOT_ANDROID = "Health Bridge runs on Android phones, so rest ends on this screen only.";
+export const REST_ALERT_LOCK_SCREEN_DONE = "Rests started from the lock screen show their end time but don't alert.";
+export const REST_ALERT_VOICE = { FULL: "Rest's up, and the next set", SHORT: "\"Rest's up\" only", NONE: "Buzz only" } as const;
+export const REST_ALERT_EXAMPLE = "\"Rest's up. Bench press, set 3 of 4, 185 for 8.\"";

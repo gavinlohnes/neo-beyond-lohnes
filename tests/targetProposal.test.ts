@@ -14,7 +14,7 @@ describe("TARGET-PROPOSAL-001 proposeCalorieTarget", () => {
     // 200 lb × 0.5% = 1 lb a week = 500 kcal a day under the 2,450 middle.
     expect(proposeCalorieTarget(estimate(2350, 2550), { goalWeightLbs: 180, weightChangeTargetPercentPerWeek: 0.5 }, w(200))).toEqual({
       kind: "PROPOSAL", kcal: 1950, aimKcal: 1950, maintenance: { lowKcal: 2350, highKcal: 2550 }, direction: "LOSE", ratePercent: 0.5,
-      weeklyLbs: -1, rateLbs: -1, floorKcal: 1500, weight: w(200), goalWeightLbs: 180, limits: [],
+      weeklyLbs: -1, rateLbs: -1, floorKcal: 1500, weight: w(200), goalWeightLbs: 180, limits: [], stepCapKcal: 150,
     });
   });
 

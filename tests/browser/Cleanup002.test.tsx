@@ -42,9 +42,9 @@ describe("CLEANUP-002", () => {
     await expect.element(dialog.getByText("heaviest yet (110 lb)")).toBeVisible();
     expect(document.querySelector(".gym-mode .pr-tag")?.textContent).toBe("PR");
 
-    // Routine logs stay quiet: removing it is one tap on the row, then REMOVE SET, with its own UNDO after.
+    // Routine logs stay quiet: removing it is one tap on the row, then a hold on REMOVE SET (FP-T7), with its own UNDO after.
     await dialog.getByRole("button", { name: "Fix set 1" }).click();
-    await dialog.getByRole("button", { name: "REMOVE SET" }).click();
+    await holdToConfirm(dialog.getByRole("button", { name: "REMOVE SET" }));
     await expect.poll(async () => (await getPerformedSets(session.id)).filter((s) => !s.skipped).length).toBe(0);
     await expect.element(dialog.getByRole("button", { name: "DONE SET" })).toBeVisible();
     await expect.element(dialog.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toBeVisible();

@@ -200,3 +200,13 @@
 .past-workout__kind .set-kind > legend, .past-workout__kind .set-kind > p {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .past-workout__exercise .set-fix__acts button { min-height: 44px; font-size: 16px; }
+
+/* GRAYSON-REST-ALERT-001: REST ALERT under the rest ring, the LOCK SCREEN switch's look. */
+.rest-alert { margin: 0 0 12px; padding: 10px 0 0; border: 0; border-top: 1px solid var(--p-line, #2a2a2a); display: grid; gap: 2px; min-width: 0; }
+.rest-alert > legend { padding: 0; }
+.rest-alert__option { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; color: var(--text-1); }
+.rest-alert__option input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--text-1); }
+.rest-alert__field { display: grid; gap: 4px; margin: 6px 0; font-size: 16px; color: var(--text-1); }
+.rest-alert__field select { font-size: 16px; min-height: 44px; }
+.rest-alert__acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.rest-alert > .meta, .rest-alert__options > .meta { margin: 0; font-size: 16px; }
