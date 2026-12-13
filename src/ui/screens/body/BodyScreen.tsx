@@ -1,5 +1,6 @@
 import { LogEntrySheet, type LogEntryTarget } from "../../components/LogEntrySheet";
 import { getWeighInEvidence } from "../../../application/weighInEvidence";
+import { getMeasurements, type MeasurementEntry } from "../../../application/measurementQueries";
 import { setWeighInExcluded } from "../../../application/weighInExclusion";
 import { MealPlanPanel } from "./MealPlanPanel";
 import { EatingWindowSetup } from "./EatingWindowSetup";
@@ -676,6 +677,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // Drop 5: every weigh-in across all days, for the trend, best-since, milestone and goal date.
   const [weightHistory, setWeightHistory] = useState<WeighIn[]>([]);
   const [weighInEvidence, setWeighInEvidence] = useState<Awaited<ReturnType<typeof getWeighInEvidence>> | null>(null);
+  const [tapeEntries, setTapeEntries] = useState<MeasurementEntry[] | null>(null);
   const [weightMark, setWeightMark] = useState<{ text: string; undo?: () => Promise<boolean> } | null>(null);
   const [weighInsOpen, setWeighInsOpen] = useState(false);
   // GRAYSON-SHOT-LOG-001 L15b: dose ticks and the dose line on the weight chart, only while Shot log is on.
@@ -685,8 +687,11 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     if (!visible || !readingsReady) return;
     let live = true;
     void getWeighInEvidence().then((result) => { if (live) setWeighInEvidence(result); }).catch(() => { if (live) setWeighInEvidence(null); });
+    // GRAYSON-BODY-DATA-001 L17e: his tapes for the lean-mass line. A failed read hides the line rather than showing
+    // "waiting" for tapes he has. Tapes are logged inside PROGRESS, so leaving it reads them again.
+    void getMeasurements().then((rows) => { if (live) setTapeEntries(rows); }).catch(() => { if (live) setTapeEntries(null); });
     return () => { live = false; };
-  }, [visible, readingsReady, weightHistory]);
+  }, [visible, readingsReady, weightHistory, progressOpen]);
 
   async function markWeight(rootId: string, excluded: boolean) {
     if (weightMarkWorking.current) return;
@@ -2705,7 +2710,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       <section aria-label="Progress" className="bx-section data-progress">
         <header className="bx-head"><div><p className="bx-eyebrow">PROGRESS</p><h2 className="bx-title">Weight</h2></div>
           <WayIn label="Weight history" ariaLabel="WEIGHT HISTORY" onClick={() => showProgress("weight")} /></header>
-        <div className="body-progress-card data-weight-instrument"><p>{weightHistory.at(-1) ? `${weightHistory.at(-1)!.weightLbs} lb${weightHistory.length < 2 ? ` · ${weighInDate(weightHistory.at(-1)!.recordedAt)}` : ""}` : "No weight recorded yet."}</p><WeightTrend history={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} pacePercent={nutritionTargets ? nutritionTargets.weightChangeTargetPercentPerWeek ?? null : undefined} steps evidence={weighInEvidence} onExclude={(id) => void markWeight(id, true)} dose={doseOnTrend} />
+        <div className="body-progress-card data-weight-instrument"><p>{weightHistory.at(-1) ? `${weightHistory.at(-1)!.weightLbs} lb${weightHistory.length < 2 ? ` · ${weighInDate(weightHistory.at(-1)!.recordedAt)}` : ""}` : "No weight recorded yet."}</p><WeightTrend history={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} pacePercent={nutritionTargets ? nutritionTargets.weightChangeTargetPercentPerWeek ?? null : undefined} steps evidence={weighInEvidence} onExclude={(id) => void markWeight(id, true)} dose={doseOnTrend}
+          leanMass={tapeEntries && nutritionTargets ? { entries: tapeEntries, heightInches: nutritionTargets.heightInches } : undefined} />
           {!progressOpen && <>{weighInNotice}{weighIns}</>}
           {onLogWeight && <button type="button" className="btn-secondary" disabled={busy || foodSearchBusy} onClick={onLogWeight}>LOG WEIGHT</button>}</div>
         {/* DENSITY-001: photos, measurements, records, whole picture and rotation are DATA's shortcuts above; not listed twice. */}

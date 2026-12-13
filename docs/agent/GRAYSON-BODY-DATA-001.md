@@ -239,6 +239,36 @@ L17d build notes (2026-12-12, branch `claude/grayson-train-builder-83144p`, Gavi
 5. Exclusions: no lean-mass warning, no hook into the block review or Delta's advice yet (a later item needing his
    OK), and no change to targets, protein or calories.
 
+**L17e build notes (2026-12-13, FEATURE, Builder merges).**
+
+- **One pure module.** `src/application/tapeEstimates.ts` holds the ratio, the formula, the tape days and the line;
+  no database, no Engine change, no new event, no stored field. The screens read tapes with `getMeasurements()` and
+  height from the targets row.
+- **Tape days.** A date counts when it has both a waist and a neck tape; when either was taped twice that day, the
+  later logged one counts (corrections already resolve to the effective value). A day whose formula gives nothing
+  (neck not smaller than waist, or a result outside 0 to 100) does not count toward the floor.
+- **Smoothing.** Body-fat estimates are smoothed on elapsed days with the weight trend's own alpha (the Smoothing
+  window on YOU / Weight), so a gap of g days moves the line by 1 − (1 − alpha)^g. Lean mass is the trend weight of
+  the tape day, or of the last weigh-in up to 7 days before it (never after), times 1 − smoothed body fat. A tape
+  day with no trend weight that close is skipped; when none has one, the card says "Lean-mass line shows once your
+  weight trend reaches your tape days."
+- **Where it sits.** Inside the weight card on YOU / Weight, under the trend chart and above the trend settings, in
+  the same neutral ink. Its chart is at least 4 lb tall so a sub-pound wobble reads flat. Without height:
+  "Add your height in YOU › Settings › Targets to see the lean-mass line." The sparse state adds "N of 3 so far."
+  The chart-less weight copies (Progress, Review) do not show it. Tapes are read again when PROGRESS closes, so a
+  tape logged in Measurements shows on return.
+- **Waist-to-height** sits in the waist tile on YOU / Measurements: "Waist-to-height 0.57" and, from two waist dates,
+  a small grey line. No cutoff, range or verdict words.
+- **Tests.** `tests/tapeEstimates.test.ts` (ratio and series; the formula pinned to four worked values and its null
+  cases; tape-day pairing; the 3-day and 14-day floor; elapsed-day smoothing worked by hand; a slower Smoothing
+  moving less; the 7-day look-back; no height; no trend; the readout). `tests/browser/BodyDataLeanMass.test.tsx`
+  (the line, readout and disclosure at 320, 360 and 412 with axe and no overflow; empty, sparse and no-height states;
+  no line on the chart-less card; waist-to-height and its line at 320, 360 and 412; no height then one waist; the
+  full app reading tapes and height onto YOU / Weight). Screenshots: `l17e-lean-mass-360.png`,
+  `l17e-lean-mass-empty-360.png`, `l17e-lean-mass-sparse-360.png`, `l17e-lean-mass-no-height-360.png`,
+  `l17e-waist-height-360.png`, `l17e-waist-height-no-height-360.png`. The stray `day-targets-320.png` that an older
+  test wrote into this folder is removed.
+
 ## Acceptance evidence
 
 - Unit tests for each pure read: the % rate and amber test (faster, equal, slower, gaining, no pace); step dates

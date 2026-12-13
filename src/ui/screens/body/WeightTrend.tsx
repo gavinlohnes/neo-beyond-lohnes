@@ -14,6 +14,8 @@ import { WhyDisclosure } from "../../components/WhyDisclosure";
 import { useId, useState } from "react";
 import { doseLine, doseMarks, type CurrentDose } from "../../../application/shotLogInsights";
 import "../../charts/suitData.css";
+import { LeanMassLine } from "./LeanMassLine";
+import type { TapeEntry } from "../../../application/tapeEstimates";
 
 const WINDOW_DAYS = 60;
 const W = 300;
@@ -41,7 +43,13 @@ export function WeightTrend({
   now = new Date(),
   pacePercent,
   steps = false,
+  leanMass,
 }: {
+  /**
+   * GRAYSON-BODY-DATA-001 L17e: his tapes and height for the steady lean-mass line, a second small chart beside the trend
+   * that follows the same Smoothing window. YOU / Weight passes it; left out, nothing shows.
+   */
+  leanMass?: { entries: readonly TapeEntry[]; heightInches: number | undefined } | undefined;
   /**
    * GRAYSON-BODY-DATA-001 L17a: his saved pace (% of body weight a week, set at the block review or in Targets). With the
    * facts shown, one line gives the last 7 days' rate beside it, amber when faster. Null: no pace set (the line says
@@ -163,6 +171,7 @@ export function WeightTrend({
       </svg>{marks.map((m) => { const left = (x(m.at) / W) * 100; return <span key={m.at} aria-hidden="true" className={`weight-trend__dose${left > 70 ? " weight-trend__dose--end" : ""}`} style={{ left: `${left}%` }}>{m.label}</span>; })}</div><p className="suit-data-readout"><span>{formatShortDate(shown[0]!.recordedAt)}–{formatShortDate(latest.recordedAt)}</span><strong>{latest.weightLbs} lb</strong></p>
         {trendShown.length > 1 && <p className="weight-trend__legend meta" aria-hidden="true"><span className="weight-trend__key weight-trend__key--scale" />Scale<span className="weight-trend__key weight-trend__key--trend" />Trend</p>}</div>}
       {doseSentence && <p className="meta weight-trend__dose-line" data-dose-line>{doseSentence}</p>}
+      {!hideChart && leanMass && <LeanMassLine history={history} entries={leanMass.entries} heightInches={leanMass.heightInches} alpha={alpha} />}
       {!hideChart && <div className="weight-trend__settings" role="group" aria-labelledby={`${settingsId}-label`}>
         <p id={`${settingsId}-label`} className="visually-hidden">Weight trend settings</p>
         <button type="button" className="btn-secondary weight-trend__toggle" aria-pressed={preference.show}
