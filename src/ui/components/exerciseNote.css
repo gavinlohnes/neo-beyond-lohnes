@@ -12,3 +12,16 @@
 .exercise-note-edit__acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .exercise-note-edit__acts > button { width: auto; flex: 1 1 90px; min-height: 44px; padding: 6px 12px; font-size: 16px; }
 .exercise-note-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* GRAYSON-WORKOUT-NOTES-001 (L14): today's notes and the routine note. Same muted line; 44 px controls. */
+.workout-note { min-width: 0; }
+.workout-note__line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 2px 0 4px; min-width: 0; }
+.workout-note__line .exercise-note { margin: 0; flex: 1 1 160px; min-width: 0; }
+.workout-note__change { width: auto; min-height: 44px; padding: 4px 12px; font-size: 16px; flex: none; }
+.workout-note__add { width: auto; }
+.exercise-note-tabs { display: flex; gap: 6px; margin: 4px 0 2px; }
+.exercise-note-tabs > button { width: auto; flex: 1 1 0; min-height: 44px; padding: 4px 10px; font-size: 16px; }
+.exercise-note-tabs > button[aria-pressed="true"] { border-color: var(--text-1); color: var(--text-1); font-weight: 700; }
+.routine-note { margin: 0 0 8px; font-size: 16px; line-height: 1.35; color: var(--text-2); overflow-wrap: anywhere; }
+.routine-note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.routine-note-head > h2 { min-width: 0; overflow-wrap: anywhere; }
+.routine-note__open { flex: none; }

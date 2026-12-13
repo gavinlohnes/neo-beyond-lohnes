@@ -1,3 +1,4 @@
+import { RoutineNoteLine } from "./RoutineNoteLine";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { resetRoutine, saveRoutineEdit, undoRoutineEdit, type RoutineEditResult } from "../../../application/routineEditCommands";
 import { archiveCustomTemplate, createCustomTemplate, unarchiveCustomTemplate } from "../../../application/customTemplateCommands";
@@ -230,6 +231,8 @@ export function RoutineEditor({ routine, workoutActive, onCancel, onDone }: {
     {routine?.inProgramme && <p className="meta">In your programme: saving keeps the programme in step.</p>}
     {!builtIn && <label className="routine-field routine-field--name">Name
       <input type="text" className="input" value={name} disabled={busy} onChange={(e) => setName(e.target.value)} /></label>}
+    {/* GRAYSON-WORKOUT-NOTES-001 (L14): the routine's note saves on its own SAVE, with UNDO, apart from the exercises. */}
+    {routine && <RoutineNoteLine routineId={routine.templateId} name={`Workout ${trainRoutineName(routine.label)}`} busy={busy} />}
 
     {exercises.length === 0 && <p className="empty-state">No exercises yet. ADD EXERCISE to start.</p>}
     <ol className="routine-rows">

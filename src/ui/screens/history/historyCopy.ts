@@ -206,6 +206,9 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return "Workout change undone.";
     case "WORKOUT_BACKLOGGED":
       return `Workout logged later.${p.keptNextRevisionId ? " Your next workout stayed the same." : ""}`;
+    // GRAYSON-WORKOUT-NOTES-001 (L14): his words stay in the workout's History; the ledger only says a note changed.
+    case "WORKOUT_NOTE_SET":
+      return p.undoesEventId ? "Note change undone." : `${p.exerciseId ? `Note for today on ${exercise(String(p.exerciseId))}` : "Workout note"} ${typeof p.text === "string" && p.text ? "saved" : "cleared"}.`;
     case "SET_LOGGED":
       return `Set logged: ${exercise(p.exerciseId)}${p.substitutedName ? ` (as ${p.substitutedName})` : ""} #${p.setNumber} — ${p.weight} lb x ${p.reps}.`;
     case "SET_SKIPPED":
