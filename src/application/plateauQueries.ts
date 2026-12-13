@@ -76,7 +76,7 @@ export async function projectPlateau(input: PlateauInputs): Promise<PlateauCheck
   const extra = state.kind === "STALL" && !input.guardrail ? await stallEvidence(finishedLivedDays(input.now, 0, 7)) : empty;
   const fix = firstFix({
     state, settings, guardrail: input.guardrail, // Section 9 takes the place of the proposal's own "set how fast" wait.
-    paceWanted: input.proposal.kind === "WAITING" && input.proposal.reason === "NO_RATE", loggingOk: weeks[0]?.loggingOk ?? false, excludedWeighIns: extra.excluded,
+    paceWanted: losing && input.proposal.kind === "WAITING" && input.proposal.reason === "NO_RATE", loggingOk: weeks[0]?.loggingOk ?? false, excludedWeighIns: extra.excluded,
     protein: input.protein, proposal: { applies, cuts }, resting: extra.resting, steps: extra.steps, sleepMinutes: extra.sleep,
   });
   return { state, fix, settings };

@@ -139,8 +139,9 @@ describe("TARGET-PROPOSAL-001", () => {
 
   it("TARGET-PROPOSAL-002: the floor is set in TARGETS, holds the proposal up, and blank goes back to 1,500", async () => {
     await seedMonth();
-    // A steep rate that would aim far lower than 2,200.
-    await updateNutritionTargets({ calorieTargetKcal: 2250, goalWeightLbs: 150, weightChangeTargetPercentPerWeek: 2 });
+    // A steep rate that would aim far lower than 2,200. GRAYSON-PLATEAU-001 L6b: at 2% the seed's loss is a stall, so the
+    // protein target is set where the seed's 120 g meets it and the calorie update stays THIS WEEK's fix.
+    await updateNutritionTargets({ calorieTargetKcal: 2250, goalWeightLbs: 150, weightChangeTargetPercentPerWeek: 2, proteinMultiplierGPerLb: 0.6 });
     const screen = await render(<NutritionTargetsSettings />);
     await screen.getByRole("button", { name: "Open TARGETS", exact: true }).click();
     const floor = screen.getByRole("spinbutton", { name: "Lowest calorie target BEYOND may propose (kcal/day)", exact: true });

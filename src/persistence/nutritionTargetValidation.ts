@@ -43,7 +43,7 @@ const plateau = z.object({
   minimumPacePercent: z.number().min(0.25).max(1),
   // GRAYSON-PLATEAU-001 L6b: optional and additive, so older rows and backups stay valid and read as the defaults.
   stallWeeks: z.number().int().min(2).max(5).optional(),
-  underShare: z.number().min(0.25).max(0.75).optional(),
+  underShare: z.number().refine((n) => [0.25, 0.5, 0.75].includes(n), "a quarter, half or three quarters").optional(),
   loggedDaysNeeded: z.number().int().min(3).max(7).optional(),
   stepCapKcal: z.number().int().multipleOf(50).min(100).max(250).optional(),
   proteinFirstPercent: z.number().int().min(70).max(100).optional(),
@@ -55,6 +55,8 @@ const plateau = z.object({
   startPacePercent: z.number().min(0.25).max(1.5).optional(),
   maximumPacePercent: z.number().min(0.5).max(1.5).optional(),
   fixOrder: z.enum(["CALORIES_FIRST", "SLEEP_STEPS_FIRST"]).optional(),
+  // No cross-check of the three paces here: an L6a row may hold a slowest pace of 1%. The engine keeps Delta's
+  // suggestion inside his slowest and fastest (`suggestedPace`), and SET MY OWN offers only that range.
 });
 
 const nutritionTargetFields = {

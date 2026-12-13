@@ -110,7 +110,8 @@ function CalorieFix({ proposal }: { proposal: Extract<Proposal, { kind: "PROPOSA
 function PaceFix({ pace, min, max }: { pace: number; min: number; max: number }) {
   const { busy, run } = useSave();
   const choices: number[] = [];
-  for (let p = Math.ceil(min / PACE_STEP) * PACE_STEP; p <= max + 1e-9; p += PACE_STEP) choices.push(Number(p.toFixed(2)));
+  for (let p = Math.ceil(min / PACE_STEP - 1e-9) * PACE_STEP; p <= Math.max(min, max) + 1e-9; p += PACE_STEP) choices.push(Number(p.toFixed(2)));
+  if (!choices.includes(pace)) choices.push(pace), choices.sort((a, b) => a - b);
   const [editing, setEditing] = useState(false);
   const [own, setOwn] = useState(choices.includes(pace) ? pace : choices[0] ?? pace);
   const [outcome, setOutcome] = useState<{ text: string; undo?: () => Promise<boolean> } | null>(null);

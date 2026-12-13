@@ -50,6 +50,10 @@ check-in's THIS WEEK and Delta's weekly review both read its result.
 - **Delta.** `reviewContext` adds one PLATEAU CHECK line, read as of the week's last lived day's end, with the state and
   the fix THIS WEEK shows, and says Delta may explain it, never suggest a different fix, a bigger cut, a fast or a
   maintenance week; on the recovery fix it names no cause.
+- **Review notes kept as built.** Protein first also fires when last week's proposal fits (the brief's protein test
+  does not depend on a cut). Delta reads the check as of Monday 16:30 after the week; THIS WEEK reads it when Weekly
+  opens, so they match on the Monday they matter. The suggested pace is held inside his slowest and fastest pace, and a
+  stored row may still hold a slowest pace above the fastest (no cross-field rule, so L6a rows stay valid).
 - **Block review `PACE`** (section 9) was built in L8 (`engine/blockReview.ts`); L6b doesn't change it.
 - **Follow-up, not F2's file:** `engine/waterExplainer.ts` still uses its own 6.5 h sleep constant; Part 1 said to use
   Part 2's Sleep floor setting.

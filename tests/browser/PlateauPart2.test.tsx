@@ -100,7 +100,7 @@ describe("THIS WEEK", () => {
     await setWeighInExcluded(ids[28]!, true);
     vi.setSystemTime(now);
     const screen = await render(<WeeklyCheckInScreen now={now} />);
-    await expect.element(screen.getByText("Before changing anything, fill in the short days so the numbers are right.", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Two weigh-ins this week don't count, so before changing anything, a few more weigh-ins will make the trend right.", { exact: true })).toBeVisible();
     await capture("this-week-data", section().element() as HTMLElement);
     await access(section().element() as HTMLElement);
   });

@@ -199,11 +199,16 @@ export function sleepFix(minutes: readonly number[], settings: PlateauSettings):
   return avg < settings.sleepFloorHours * 60 ? { kind: "SLEEP", avgMinutes: Math.round(avg) } : null;
 }
 
+/** Delta's starting pace, kept inside his slowest and fastest pace (section 9: never a pace outside his bounds). */
+export function suggestedPace(settings: Pick<PlateauSettings, "startPacePercent" | "minimumPacePercent" | "maximumPacePercent">): number {
+  return Math.min(Math.max(settings.startPacePercent, settings.minimumPacePercent), Math.max(settings.minimumPacePercent, settings.maximumPacePercent));
+}
+
 /** The first fix that applies, and only that one. */
 export function firstFix(input: FixInput): PlateauFix {
   const { state, settings } = input;
   if (input.guardrail) return { kind: "GUARDRAIL" };
-  if (state.kind === "NO_PACE") return input.paceWanted ? { kind: "SET_PACE", pacePercent: settings.startPacePercent } : { kind: "NONE" };
+  if (state.kind === "NO_PACE") return input.paceWanted ? { kind: "SET_PACE", pacePercent: suggestedPace(settings) } : { kind: "NONE" };
   if (state.kind !== "STALL") return { kind: "NONE" };
   if (!input.loggingOk || input.excludedWeighIns > 1) return { kind: "DATA", shortLogging: !input.loggingOk, excludedWeighIns: input.excludedWeighIns };
 
@@ -248,7 +253,8 @@ export function stallLine(state: StallState, settings: PlateauSettings): string 
 export function fixLine(fix: PlateauFix): string | null {
   switch (fix.kind) {
     case "SET_PACE": return `Set your pace. Delta suggests ${fix.pacePercent}% of your body weight a week.`;
-    case "DATA": return "Before changing anything, fill in the short days so the numbers are right.";
+    case "DATA": return fix.shortLogging ? "Before changing anything, fill in the short days so the numbers are right."
+      : `${capital(count(fix.excludedWeighIns))} weigh-ins this week don't count, so before changing anything, a few more weigh-ins will make the trend right.`;
     case "PROTEIN": return `Protein averaged ${fix.avgGrams} g of your ${fix.targetGrams} g. Getting that up comes before eating less.`;
     case "RECOVERY": return `Your resting heart rate averaged ${fix.medianBpm} this week, above your usual ${fix.low} to ${fix.high}. Rest and sleep come before eating less, so calories stay where they are this week.`;
     case "CALORIES": return "Your logging is complete, so the calorie update below is this week's fix.";
@@ -263,9 +269,10 @@ export function fixLine(fix: PlateauFix): string | null {
  * cause for a resting heart rate reading.
  */
 export function plateauFact(state: StallState, fix: PlateauFix, settings: PlateauSettings): string {
-  const stateText = fix.kind === "GUARDRAIL" ? "the strength guardrail applies this week" : stallLine(state, settings) ?? (state.kind === "NO_PACE" ? "no pace set" : "no trend yet for this week");
-  const fixText = fix.kind === "GUARDRAIL" ? "slow the pace (the strength guardrail's offer); no calorie cut"
-    : fix.kind === "NONE" ? "none; the calorie proposal shows as usual" : fixLine(fix);
+  const stateText = fix.kind === "GUARDRAIL" ? "The strength guardrail applies this week." : stallLine(state, settings)
+    ?? (fix.kind === "SET_PACE" ? "No pace set." : state.kind === "NO_PACE" ? "No stall check: no pace in use, or the goal is to hold or gain." : "No trend yet for this week.");
+  const fixText = fix.kind === "GUARDRAIL" ? "Slow the pace (the strength guardrail's offer); no calorie cut."
+    : fix.kind === "NONE" ? "None; the calorie proposal shows as usual." : fixLine(fix);
   return `PLATEAU CHECK (the Weekly check-in's THIS WEEK, same rule): state: ${stateText} Fix shown: ${fixText}`
     + " Explain it if useful; never suggest a different fix, a bigger cut, a fast or a maintenance week."
     + (fix.kind === "RECOVERY" ? " Name no cause for the resting heart rate and make no medical claim." : "");

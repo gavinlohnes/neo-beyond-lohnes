@@ -86,6 +86,9 @@ describe("7. one fix a week, in a fixed order", () => {
     expect(firstFix(fixInput({ state: { kind: "NO_PACE" }, paceWanted: true }))).toEqual({ kind: "SET_PACE", pacePercent: 0.75 });
     expect(firstFix(fixInput({ state: { kind: "NO_PACE" }, paceWanted: true, settings: { ...settings, startPacePercent: 1 } }))).toEqual({ kind: "SET_PACE", pacePercent: 1 });
     expect(firstFix(fixInput({ state: { kind: "NO_PACE" }, paceWanted: false }))).toEqual({ kind: "NONE" });
+    // Never a suggestion outside his slowest and fastest pace.
+    expect(firstFix(fixInput({ state: { kind: "NO_PACE" }, paceWanted: true, settings: { ...settings, startPacePercent: 1, maximumPacePercent: 0.75 } }))).toEqual({ kind: "SET_PACE", pacePercent: 0.75 });
+    expect(firstFix(fixInput({ state: { kind: "NO_PACE" }, paceWanted: true, settings: { ...settings, startPacePercent: 0.5, minimumPacePercent: 0.75 } }))).toEqual({ kind: "SET_PACE", pacePercent: 0.75 });
   });
 
   it("1 data: short logging or more than one weigh-in marked doesn't count", () => {
@@ -151,6 +154,7 @@ describe("words", () => {
     expect(fixLine({ kind: "STEPS", dropPercent: 18, usualSteps: 8400 })).toBe("Your steps are down about 18% from your usual. Getting back to about 8,400 a day comes before eating less.");
     expect(fixLine({ kind: "SLEEP", avgMinutes: 340 })).toBe("Your sleep averaged 5 h 40 m. Short sleep slows fat loss and raises hunger, so protecting sleep after your 06:00 finish comes first.");
     expect(fixLine({ kind: "DATA", shortLogging: true, excludedWeighIns: 0 })).toBe("Before changing anything, fill in the short days so the numbers are right.");
+    expect(fixLine({ kind: "DATA", shortLogging: false, excludedWeighIns: 2 })).toBe("Two weigh-ins this week don't count, so before changing anything, a few more weigh-ins will make the trend right.");
     expect(fixLine({ kind: "SET_PACE", pacePercent: 0.75 })).toBe("Set your pace. Delta suggests 0.75% of your body weight a week.");
     expect(hoursAndMinutes(365)).toBe("6 h 05 m");
     const all = [...states.map((s) => stallLine(s, settings)), ...(["DATA", "CALORIES"] as const).map((kind) => fixLine(kind === "DATA" ? { kind, shortLogging: true, excludedWeighIns: 0 } : { kind }))];

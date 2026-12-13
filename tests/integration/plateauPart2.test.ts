@@ -61,6 +61,7 @@ describe("GRAYSON-PLATEAU-001 L6b", () => {
     const plateau = { ...L6A, stallWeeks: 4, stepCapKcal: 100, fixOrder: "SLEEP_STEPS_FIRST" as const, sleepFloorHours: 7 };
     await expect(saveNutritionTargets({ plateau: { ...plateau, stallWeeks: 6 } })).rejects.toThrow();
     await expect(saveNutritionTargets({ plateau: { ...plateau, stepCapKcal: 120 } })).rejects.toThrow();
+    await expect(saveNutritionTargets({ plateau: { ...plateau, underShare: 0.4 } })).rejects.toThrow();
     await saveNutritionTargets({ plateau });
     const summary = await getWeeklySummary(clock(31));
     expect(summary.calorieProposal).toMatchObject({ kind: "PROPOSAL", kcal: 2000, stepCapKcal: 100 });
@@ -76,6 +77,9 @@ describe("GRAYSON-PLATEAU-001 L6b", () => {
     const summary = await getWeeklySummary(clock(31));
     expect(summary.calorieProposal).toEqual({ kind: "WAITING", reason: "NO_RATE" });
     expect(summary.plateau).toMatchObject({ state: { kind: "NO_PACE" }, fix: { kind: "SET_PACE", pacePercent: 0.75 } });
+    // A goal above his weight is not an aim to lose: no pace is suggested.
+    await saveNutritionTargets({ goalWeightLbs: 220 });
+    expect((await getWeeklySummary(clock(31))).plateau.fix).toEqual({ kind: "NONE" });
   });
 
   it("work nights lower the target change by the shift allowance", async () => {
