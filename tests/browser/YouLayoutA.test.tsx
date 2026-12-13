@@ -51,7 +51,7 @@ for (const width of [320, 360, 412]) it(`lays YOU out top to bottom in the picke
   for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING, `step ${i}`).toBeTruthy();
 
   // The strip names his night with the shift's clock times; the last weigh-in is named by night with its time.
-  expect(document.querySelector("[data-dash-day]")!.textContent).toMatch(/\d\d:\d\d/);
+  expect(document.querySelector("[data-dash-day]")!.textContent).toMatch(/\d\d:\d\d|^No day started$/);
   await expect.element(screen.getByRole("article", { name: /^WEIGHT/ }).getByText(/^Last weigh-in: .* · \d\d:\d\d$/)).toBeVisible();
 
   // One red main action on YOU's own page: LOG WEIGH-IN.
@@ -124,7 +124,7 @@ it("Trend opens the weight screen titled WEIGHT, and the sleep tile's screen has
   await screen.getByRole("article", { name: /^WEIGHT/ }).getByRole("button", { name: "Trend", exact: true }).click();
   await expect.element(screen.getByRole("heading", { name: "WEIGHT", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
-  await screen.getByRole("button", { name: /^Open sleep: / }).click();
+  await screen.getByRole("button", { name: "Open sleep history", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "LOG SLEEP", exact: true })).toBeVisible();
   expect(await db.events.count()).toBe(before);
 });

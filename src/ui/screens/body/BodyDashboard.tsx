@@ -152,7 +152,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
         {/* Spec item 5: sleep, steps and resting heart rate as one row of matching tiles, › in the same corner.
             Logging sleep lives inside the sleep screen the tile opens. */}
         <div className="you-tiles" role="group" aria-label="Sleep, steps and resting heart rate">
-          <Tile id="sleep" label="SLEEP" icon={<Moon size={16} />} openLabel="Open sleep" onOpen={() => p.onOpen("sleep")}
+          <Tile id="sleep" label="SLEEP" icon={<Moon size={16} />} openLabel="Open sleep history" onOpen={() => p.onOpen("sleep")}
             value={sleepFromGarmin && night ? hm(sleepMinutes(night)) : p.sleep ? hm(p.sleep.minutes) : null}
             meta={sleepFromGarmin && night ? `${clockOf(night.startTime)}–${clockOf(night.endTime)}` : p.sleep ? "Logged" : "Not logged"}
             source={sleepFromGarmin && night ? garminSource : null} />
@@ -222,11 +222,11 @@ function Tile({ id, label, icon, value, unit, empty = "Not logged", meta, source
 }) {
   const body = <>
     <span className="you-tile__head"><span className="you-tile__icon" aria-hidden="true">{icon}</span><span className="you-tile__label" id={`bd-${id}`}>{label}</span>{onOpen && <ChevronRight className="you-tile__open" size={16} aria-hidden="true" />}</span>
-    <span className="you-tile__value">{value !== null ? <>{value}{unit && <small> {unit}</small>}</> : <span className="bf-none">{empty}</span>}</span>
+    <span className="you-tile__value" id={`bd-${id}-value`}>{value !== null ? <>{value}{unit && <small> {unit}</small>}</> : <span className="bf-none">{empty}</span>}</span>
     <span className="you-tile__meta">{meta}</span>
     {source && <span className="you-tile__src">{source}</span>}
   </>;
   return onOpen
-    ? <button type="button" className="you-tile" data-dash={id} aria-label={`${openLabel}: ${value !== null ? `${value}${unit ? ` ${unit}` : ""}` : empty}`} onClick={onOpen}>{body}</button>
+    ? <button type="button" className="you-tile" data-dash={id} aria-label={openLabel} aria-describedby={`bd-${id}-value`} onClick={onOpen}>{body}</button>
     : <div className="you-tile" data-dash={id}>{body}</div>;
 }

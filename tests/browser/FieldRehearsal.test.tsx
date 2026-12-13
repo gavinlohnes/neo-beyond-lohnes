@@ -160,7 +160,8 @@ it.each([
   expect(document.querySelector(".shell-nav")!.contains(screen.getByRole("button", { name: "Open LOG" }).element())).toBe(true);
   window.scrollTo(0, 0); await settleToday();
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  for (const tab of ["lead", "tonight", "route", "brief", "vitals", "file", "log"]) {
+  // YOU Layout A: YOU's cave has no first view of its own; it starts closed and each chip opens one view.
+  for (const tab of ["tonight", "route", "brief", "vitals", "file", "log"]) {
     const button = document.querySelector<HTMLButtonElement>(`[data-cave-tab="${tab}"]`);
     expect(button, tab).not.toBeNull();
     button!.click();
