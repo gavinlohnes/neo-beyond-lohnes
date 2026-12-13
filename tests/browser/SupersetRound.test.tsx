@@ -58,6 +58,7 @@ async function supersetWorkout() {
   const past = await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
   await logSet(day.id, past.id, "machine-chest-press", 1, 135, 10);
   await logSet(day.id, past.id, "pec-deck", 1, 100, 12);
+  await logSet(day.id, past.id, "leg-press", 1, 200, 10);
   await completeWorkout(day.id, past.id, "STANDARD", "COMPLETED");
   return startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });
 }
