@@ -195,6 +195,11 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     await form.getByRole("button", { name: "LOG", exact: true }).click();
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
     await expect.poll(() => screen.getByRole("dialog").elements().length).toBe(0); // LOG closes the sheet
+    // With the search cleared, the new meal is among the five, in LIKELY NOW's latest order.
+    await search.fill("");
+    const likelyNow = (await getLikelySavedMeals(new Date(), 5)).map((m) => `Saved meal ${m.name}`);
+    expect(likelyNow).toContain("Saved meal Pad thai");
+    await expect.poll(() => [...fuel().querySelectorAll(".fuel-saved-row")].map((row) => row.getAttribute("aria-label"))).toEqual(likelyNow);
     await saved(screen).getByRole("button", { name: "Open Pad thai", exact: true }).click();
     const servings = screen.getByRole("dialog", { name: "SERVINGS", exact: true });
     await expect.element(servings.getByRole("heading", { name: "Pad thai", exact: true })).toBeVisible();
@@ -211,6 +216,19 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
     await expect.element(saved(screen).getByRole("group", { name: `Saved meal ${last}`, exact: true })).toHaveTextContent("Logged 8:00 PM");
     expect(order()).toEqual(before);
+  });
+
+  it("takes LIKELY NOW's latest order when FUEL comes back after a meal is logged elsewhere", async () => {
+    const screen = await openFuel();
+    const order = () => [...fuel().querySelectorAll(".fuel-saved-row")].map((row) => row.getAttribute("aria-label"));
+    await expect.poll(() => order().length).toBe(5);
+    const outside = NAMES.findIndex((name) => !order().includes(`Saved meal ${name}`));
+    await navTab(screen, "TODAY").click();
+    await logMeal(dayId, ids[outside]!, 1); // a meal not in the five, logged away from FUEL
+    await navTab(screen, "FUEL").click();
+    const likelyNow = (await getLikelySavedMeals(new Date(), 5)).map((m) => `Saved meal ${m.name}`);
+    expect(likelyNow).toContain(`Saved meal ${NAMES[outside]}`);
+    await expect.poll(order).toEqual(likelyNow);
   });
 
   it("searches every saved meal, logs from a match in 2 taps, and a miss opens SEARCH ALL FOODS with the words", async () => {
