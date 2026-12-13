@@ -118,9 +118,9 @@ export function describeStopConfirm(loggedSetCount: number): string {
 export function describePartialAdvancement(sessionType: SessionType): string {
   const advances = doesSessionAdvanceRotation(sessionType, "PARTIAL" as WorkoutSessionStatus);
   if (advances) {
-    return "Saving as PARTIAL will still advance your rotation, same as COMPLETED.";
+    return "PARTIAL finishes early, and you still move on to the next workout, same as COMPLETE.";
   }
-  return "Saving as PARTIAL will NOT advance your rotation — only COMPLETED does for a STANDARD session.";
+  return "PARTIAL finishes early, and you stay on this workout next time.";
 }
 
 /**
@@ -132,9 +132,9 @@ export function describePartialAdvancement(sessionType: SessionType): string {
 export function describePartialAdvancementResult(sessionType: SessionType): string {
   const advances = doesSessionAdvanceRotation(sessionType, "PARTIAL" as WorkoutSessionStatus);
   if (advances) {
-    return "PARTIAL still advanced your rotation, same as COMPLETED.";
+    return "Saved as partial, and you still move on to the next workout.";
   }
-  return "PARTIAL did NOT advance your rotation — only COMPLETED does for a STANDARD session.";
+  return "Saved as partial, so this workout comes up again next time.";
 }
 
 /**
@@ -378,7 +378,7 @@ export function describeHistoryFacts(entry: TrainingHistoryEntry): string {
   const minutes = entry.displayDurationMinutes === undefined ? entry.durationMinutes : entry.displayDurationMinutes;
   parts.push(minutes !== null ? `${minutes} min` : "time not recorded");
   parts.push(`${entry.workingSetCount} working ${entry.workingSetCount === 1 ? "set" : "sets"}`);
-  if (entry.volumeLbs > 0) parts.push(`${entry.volumeLbs.toLocaleString("en-US")} lb volume`);
+  if (entry.volumeLbs > 0) parts.push(`total lifted ${entry.volumeLbs.toLocaleString("en-US")} lb`);
   if (entry.recordCount > 0) parts.push(`${entry.recordCount} ${entry.recordCount === 1 ? "record" : "records"}`);
   // GRAYSON-OLD-RECORDS-001 L9b: its time or day was changed.
   if (entry.moved) parts.push("moved");
