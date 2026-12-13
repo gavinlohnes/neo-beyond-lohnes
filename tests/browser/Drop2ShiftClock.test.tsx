@@ -13,7 +13,6 @@ import { db } from "../../src/persistence/db";
 import { openTodayTools, revealAllGood } from "./helpers/todayTools";
 import type { BeyondDay } from "../../src/domain/common/types";
 import { openMealInBody } from "./helpers/mealSheet";
-import { todaySettled } from "./helpers/todaySettled";
 
 /**
  * Drop 2 — Shift Clock, one real-browser pass per phase. The clock (Date
@@ -196,7 +195,6 @@ describe("Shift Clock — after shift (06:00 → main sleep)", () => {
     await expect.poll(() => screen.getByRole("button", { name: "MARK WORK ENDED" }).elements().length).toBe(0);
 
     // Check-in produces the same guidance; the console renders it once.
-    await todaySettled(); // flaky-test hunt Dec 2026 item 2 (FLAKES-003 rule 3): tap TODAY only once it stops moving
     await screen.getByRole("button", { name: "CHECK IN FIRST" }).click();
     await revealAllGood(screen);
     await screen.getByRole("button", { name: "ALL GOOD" }).click();
@@ -258,7 +256,6 @@ describe("Shift Clock — day off", () => {
     expect(screen.getByRole("group", { name: /^Protein .* · Water/ }).elements()).toHaveLength(1);
 
     // TONIGHT-001: the check-in waits behind the wake card's CHECK IN FIRST, and guidance shows once.
-    await todaySettled(); // flaky-test hunt Dec 2026 item 2 (FLAKES-003 rule 3): tap TODAY only once it stops moving
     await screen.getByRole("button", { name: "CHECK IN FIRST" }).click();
     await revealAllGood(screen);
     await screen.getByRole("button", { name: "ALL GOOD" }).click();
