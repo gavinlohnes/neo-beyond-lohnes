@@ -181,8 +181,9 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
       ["Routines", async () => { await expect.element(screen.getByRole("heading", { name: /Routines/i }).first()).toBeVisible(); }, () => back(/^(CLOSE|BACK|DONE)/)],
       ["This week", async () => { await expect.element(screen.getByText(/week/i).first()).toBeVisible(); }, () => back(/^(CLOSE|BACK|DONE)/)],
       ["Variant and why", async () => { await expect.element(screen.getByRole("group", { name: "Variant" })).toBeVisible(); }, () => back("Back to TRAIN")],
-      ["History", async () => { await expect.element(screen.getByText("TRAINING SUMMARY")).toBeVisible(); }, () => back(/^(CLOSE|BACK)/)],
-      ["Records", async () => { await settle(); }, () => back(/^(CLOSE|BACK)/)],
+      // GRAYSON-POLISH-001 R8: with no workout running, History and Records go back with ‹ TRAIN.
+      ["History", async () => { await expect.element(screen.getByText("TRAINING SUMMARY")).toBeVisible(); }, () => back("Back to TRAIN")],
+      ["Records", async () => { await settle(); }, () => back("Back to TRAIN")],
       ["Progress", async () => { await settle(); }, () => back("Back to TRAIN")],
       ["Library", async () => { await expect.element(screen.getByRole("searchbox", { name: "Search exercises" })).toBeVisible(); }, () => back("Back to TRAIN")],
     ];

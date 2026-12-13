@@ -99,7 +99,7 @@ export function SetFixSheet({ target, exerciseName, onDone, onCancel }: {
     <div className="set-fix__acts">
       <button type="button" className="btn-primary" disabled={busy} onClick={() => void save()}>SAVE</button>
       {/* GRAYSON-POLISH-001 FP-T7: REMOVE SET is a press and hold, like REMOVE WORKOUT, with its UNDO after. */}
-      {set && <HoldButton className="btn-secondary" disabled={busy} hint="Press and hold to remove this set. You can undo." onConfirm={() => void remove()}>REMOVE SET</HoldButton>}
+      {set && <HoldButton className="btn-secondary" style={{ flex: "1 1 100px" }} disabled={busy} hint="Press and hold to remove this set. You can undo." onConfirm={() => void remove()}>REMOVE SET</HoldButton>}
       <button type="button" className="btn-secondary" disabled={busy} onClick={onCancel}>CANCEL</button>
     </div>
   </div>;
