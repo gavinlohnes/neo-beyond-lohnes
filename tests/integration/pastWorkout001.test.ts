@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { endDay, startDay, submitCheckIn } from "../../src/application/commands";
 import { completeWorkout, logPastWorkout, logSet, startWorkout, type PastWorkoutInput } from "../../src/application/trainCommands";
 import { getPerformedSets, getProgressionSuggestion } from "../../src/application/trainQueries";
-import { getLiftRecentSessions, getTrainingHistory, getWorkoutSessionRecord } from "../../src/application/trainHistoryQueries";
+import { getLiftRecentSessions, getRemovedWorkouts, getTrainingHistory, getWorkoutSessionRecord } from "../../src/application/trainHistoryQueries";
 import { getBestRecords } from "../../src/application/personalRecordQueries";
 import { getStrengthReview } from "../../src/application/strengthReviewQueries";
 import { getWorkoutRecordMismatches } from "../../src/application/workoutIntegrityQueries";
@@ -12,7 +12,7 @@ import { getDaySummaries } from "../../src/application/dayLedgerQueries";
 import { getGarminTraining } from "../../src/application/garminTrainingQueries";
 import { importWorkoutSnapshot } from "../../src/application/externalWorkouts";
 import { addSetToSession, undoSetFix } from "../../src/application/trainFixCommands";
-import { removeWorkout, undoWorkoutFix } from "../../src/application/workoutFixCommands";
+import { removeWorkout, retimeWorkout, undoLoggedPastWorkout, undoWorkoutFix, workoutTimesAt } from "../../src/application/workoutFixCommands";
 import { getPastWorkoutChoices, getPastWorkoutDraft, previewPastWorkoutNext } from "../../src/application/pastWorkoutQueries";
 import { createCustomTemplateSet } from "../../src/application/customTemplateCommands";
 import { saveTrainingProgramme } from "../../src/application/trainingProgramme";
@@ -266,6 +266,43 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
       const { keptNext } = await logPastWorkout(withTemplate(templates[0]!.id, day.id));
       expect(keptNext).toBe(false);
       await clean();
+    });
+
+    it("FP-T6: UNDO right after a log takes it back cleanly, with his next as it was, after MAKE IT or KEEP", async () => {
+      const { templates, day } = await sequence();
+      const revisions = await db.events.where("type").equals("TRAIN_PROGRAM_SET").count();
+      // MAKE IT B: the log moves his next to B; UNDO puts A back and writes no programme change.
+      const made = await logPastWorkout(withTemplate(templates[0]!.id, day.id));
+      expect((await getProgrammeView()).sequence?.nextMember?.key).toBe("B");
+      await undoLoggedPastWorkout(made.sessionId);
+      expect((await getProgrammeView()).sequence?.nextMember?.key).toBe("A");
+      expect(await db.events.where("type").equals("TRAIN_PROGRAM_SET").count()).toBe(revisions);
+      // KEEP A NEXT: the log's revision already names A, so UNDO leaves A next and writes nothing more.
+      const kept = await logPastWorkout({ ...withTemplate(templates[0]!.id, day.id), keepNext: true });
+      const afterKeep = await db.events.where("type").equals("TRAIN_PROGRAM_SET").count();
+      await undoLoggedPastWorkout(kept.sessionId);
+      expect((await getProgrammeView()).sequence?.nextMember?.key).toBe("A");
+      expect(await db.events.where("type").equals("TRAIN_PROGRAM_SET").count()).toBe(afterKeep);
+      // Both are gone everywhere, and neither is offered back under Removed workouts.
+      expect(await getTrainingHistory()).toEqual([]);
+      expect(await getRemovedWorkouts()).toEqual([]);
+      await clean();
+    });
+
+    it("FP-T6: REMOVE WORKOUT on a logged workout still offers it back; the log's UNDO refuses a live workout and a changed one", async () => {
+      const { templates, day } = await sequence();
+      const logged = await logPastWorkout(withTemplate(templates[0]!.id, day.id));
+      // Moved since it was logged: the log's UNDO no longer applies, and nothing is written.
+      await retimeWorkout(logged.sessionId, workoutTimesAt(day, "20:00", "20:40")!);
+      const events = await db.events.count();
+      await expect(undoLoggedPastWorkout(logged.sessionId)).rejects.toThrow(/^WORKOUT_FIX_STALE:/);
+      expect(await db.events.count()).toBe(events);
+      // REMOVE WORKOUT is the ordinary removal: it stays under Removed workouts with PUT IT BACK.
+      await removeWorkout(logged.sessionId);
+      expect((await getRemovedWorkouts()).map((w) => w.id)).toEqual([logged.sessionId]);
+      // A workout done live wasn't logged after the fact.
+      const live = await liveWorkout(18, [[100, 10]]);
+      await expect(undoLoggedPastWorkout(live.session.id)).rejects.toThrow(/^WORKOUT_NOT_LOGGED_LATER:/);
     });
 
     it("EMPTY or a routine outside the sequence moves nothing", async () => {
