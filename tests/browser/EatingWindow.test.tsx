@@ -109,8 +109,9 @@ describe("TODAY card", () => {
     await card.getByRole("group", { name: "End fast earlier" }).getByLabelText("Fast ended at").fill("23:00");
     await card.getByRole("button", { name: "SAVE TIME" }).click();
     await expect.poll(() => card.element().querySelector("[role=alert]")?.textContent ?? "").toMatch(/before the fast's last mark/);
-    expect(since()).toBe("Started 23:30 · change");
+    expect(since()).toContain("Started 23:30");
     await card.getByRole("button", { name: "CANCEL" }).click();
+    await expect.poll(since).toBe("Started 23:30 · change");
     // EARLIER beside END FAST: the fast ended before he got to the phone.
     await card.getByRole("button", { name: "End fast earlier" }).click();
     await card.getByRole("group", { name: "End fast earlier" }).getByLabelText("Fast ended at").fill("00:00");
