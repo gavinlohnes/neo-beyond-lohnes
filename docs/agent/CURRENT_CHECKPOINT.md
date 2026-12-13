@@ -40,7 +40,10 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   where its first done exercise fell, and removing an exercise unpairs the one paired with it.
 - **Supersets A** (F1, FEATURE, stacked on K): in a superset, DONE SET brings the next exercise of the round up by
   itself with a 30 second rest; the round's last set starts that exercise's own rest and brings the group's first back.
-  The cue line, the Next peek and the rest alert name what really comes next. The lock screen is unchanged. Next: B.
+  The cue line, the Next peek and the rest alert name what really comes next. The lock screen is unchanged.
+- **Supersets B** (F1, PROTECTED, stacked on A): DO NEXT and DO LAST in the exercise list move an exercise (its whole
+  superset group) in today's workout, with UNDO. A new `WORKOUT_PLAN_CHANGED` change kind, `MOVE`, today's order only;
+  KEEP FOR NEXT TIME saves the order done. Next for F1: L13.
 - **L14**, [#873](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/873) (F1, PROTECTED): a note on a whole routine, and notes for today only
   on an exercise or the workout (`WORKOUT_NOTE_SET`, with UNDO), in History, the block review's fold and ASK ALFRED.
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can

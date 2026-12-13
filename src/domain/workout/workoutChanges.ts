@@ -18,7 +18,13 @@ export type WorkoutPlanChange =
    * at once (`saved`: each routine's ROUTINE_EDITED event). Absent (before L11): undecided, asked on the end card.
    */
   | { kind: "SWAP"; fromExerciseId: string; exercise: ExercisePrescription; keptSets: number; scope?: SwapScope; saved?: SwapSaved[] }
-  | { kind: "REMOVE"; exerciseId: string; keptSets: number };
+  | { kind: "REMOVE"; exerciseId: string; keptSets: number }
+  /**
+   * GRAYSON-SUPERSETS-001 (PR B): DO NEXT and DO LAST. Today's order only: the exercise (its whole superset group) goes
+   * right after `afterExerciseId` (after that exercise's group), or first when null. An id no longer in today's plan is
+   * ignored. The routine changes only on KEEP FOR NEXT TIME, by the order done.
+   */
+  | { kind: "MOVE"; exerciseId: string; afterExerciseId: string | null };
 
 export type SwapScope = "TODAY" | "ROUTINE";
 /** A routine FROM NOW ON saved into: its id, its name then (for History), and the ROUTINE_EDITED event UNDO reverses. */
@@ -56,10 +62,13 @@ export function sessionPlanChanges(events: readonly DomainEvent[], sessionId: st
  * sets already done stays today at the sets done, and leaves the routine.
  */
 export function projectWorkoutPlan(todayBase: readonly ExercisePrescription[], routineBase: readonly ExercisePrescription[], changes: readonly WorkoutPlanChange[]): WorkoutPlanState {
-  let today = todayBase.map((ex) => ({ ...ex }));
+  // GRAYSON-SUPERSETS-001 (PR B): a flag a REDUCED cut left on today's last exercise pairs nothing, even after a move.
+  let today = tidy(todayBase.map((ex) => ({ ...ex })));
   let routine = routineBase.map((ex) => ({ ...ex }));
   for (const change of changes) {
-    if (change.kind === "ADD") {
+    if (change.kind === "MOVE") {
+      today = moveGroup(tidy(today), change.exerciseId, change.afterExerciseId);
+    } else if (change.kind === "ADD") {
       if (!today.some((ex) => ex.exerciseId === change.exercise.exerciseId)) today.push({ ...change.exercise });
       if (!routine.some((ex) => ex.exerciseId === change.exercise.exerciseId)) routine.push({ ...change.exercise });
     } else if (change.kind === "SWAP") {
@@ -116,6 +125,23 @@ export function supersetGroups<T extends { supersetWithNext?: boolean | undefine
   return groups;
 }
 
+/**
+ * GRAYSON-SUPERSETS-001 (PR B): the list with the group holding `exerciseId` moved to right after the group holding
+ * `afterExerciseId` (first when null), so nothing lands inside a group. Unchanged when either id isn't in the list or
+ * both are in the same group.
+ */
+export function moveGroup<T extends { exerciseId: string; supersetWithNext?: boolean | undefined }>(list: readonly T[], exerciseId: string, afterExerciseId: string | null): T[] {
+  const groups = supersetGroups(list);
+  const has = (id: string) => (group: T[]) => group.some((ex) => ex.exerciseId === id);
+  const from = groups.findIndex(has(exerciseId));
+  if (from < 0 || (afterExerciseId !== null && has(afterExerciseId)(groups[from]!))) return [...list];
+  const rest = groups.filter((_, i) => i !== from);
+  const after = afterExerciseId === null ? -1 : rest.findIndex(has(afterExerciseId));
+  if (afterExerciseId !== null && after < 0) return [...list];
+  rest.splice(after + 1, 0, groups[from]!);
+  return rest.flat();
+}
+
 function tidy(list: ExercisePrescription[]): ExercisePrescription[] {
   return list.map((ex, i) => {
     const { supersetWithNext, ...rest } = ex;
@@ -169,6 +195,7 @@ export function routineStillToAsk(
   for (const c of changes) {
     if (c.kind === "ADD") pending.add(c.exercise.exerciseId);
     else if (c.kind === "REMOVE") pending.delete(c.exerciseId);
+    else if (c.kind === "MOVE") continue; // today's order only: what KEEP saves follows the order done
     else if (c.scope === undefined || (c.scope === "TODAY" && pending.has(c.fromExerciseId))) {
       if (c.scope === "TODAY") undecidedToday.add(c);
       pending.delete(c.fromExerciseId);

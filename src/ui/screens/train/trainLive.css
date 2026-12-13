@@ -161,6 +161,10 @@
 .live-list__n, .live-list__sets { font-family: var(--font-mono, monospace); color: var(--bf-quiet); }
 .live-list__sets { display: inline-flex; align-items: center; gap: 6px; }
 .live-list__name { overflow-wrap: anywhere; }
+/* GRAYSON-SUPERSETS-001 (PR B): DO NEXT and DO LAST under an exercise that can move. */
+.live-list__moves { display: flex; gap: 8px; padding: 0 4px 8px calc(3ch + 14px); border-bottom: 1px solid var(--bf-line); }
+.live-list__moves > button { width: auto; min-height: 44px; padding: 4px 12px; font-size: 14px; flex: none; }
+.live-list li:has(> .live-list__moves) > .live-list__row { border-bottom: 0; }
 .live-finish { display: grid; gap: 8px; margin: 8px 0 0; }
 .live-finish__row { display: flex; gap: 8px; }
 .live-finish__confirm { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border-strong); }
