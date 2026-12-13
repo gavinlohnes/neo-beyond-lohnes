@@ -206,7 +206,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     // Prefilled from the existing suggestion (last time, 135 × 10).
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toHaveValue(135);
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 repetitions" })).toHaveValue(10);
-    await expect.element(screen.getByText("Last time 135 × 10")).toBeVisible();
+    await expect.element(screen.getByText("Last time 135 lb × 10")).toBeVisible();
     expect(visibleRed(screen.getByRole("dialog", { name: "Workout" }).element())).toEqual(["DONE SET"]);
     await shot("step2-workout-opens");
     await checks("live", screen.getByRole("dialog", { name: "Workout" }).element(), "live");
@@ -231,7 +231,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await shot("step4-fix");
     await screen.getByRole("button", { name: /^SAVE/ }).first().click();
     await expect.poll(async () => (await getPerformedSets(session.id))[0]?.reps).toBe(12);
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 12");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 12");
   });
 
   it("keeps keyboard navigation inside Gym until EXIT", async () => {

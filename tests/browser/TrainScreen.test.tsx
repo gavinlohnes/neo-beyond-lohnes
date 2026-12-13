@@ -352,7 +352,7 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     const screen = await startStandardWorkout();
     await logSetWith(screen, 1, "135", "10");
 
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();
   });
 
@@ -502,7 +502,7 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     await userEvent.type(repsInput, "8");
     await screen.getByRole("button", { name: "DONE SET" }).click();
 
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("185 × 8");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("185 lb × 8");
     expect(screen.getByRole("button", { name: "Fix set 1" }).elements()).toHaveLength(1);
     const session = await db.workoutSessions.filter((x) => x.status === "ACTIVE").first();
     expect((await db.performedSets.where("sessionId").equals(session!.id).toArray()).map((x) => [x.weight, x.reps])).toEqual([[185, 8]]);
@@ -530,7 +530,7 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     await expect.element(screen.getByRole("spinbutton", { name: "Set 2 repetitions" })).toHaveValue(10);
     await screen.getByRole("button", { name: "DONE SET" }).click();
 
-    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 lb × 10");
     await expect.element(screen.getByText(/Set 3 of 3/)).toBeVisible();
   });
 
@@ -561,7 +561,7 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
 
     // Logging set 2 moves the earned flash — set 1 is no longer "just logged."
     await screen.getByRole("button", { name: "DONE SET" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 lb × 10");
 
     expect(screen.getByRole("button", { name: "Fix set 1" }).element().className).not.toContain("set-earned");
     expect(screen.getByRole("button", { name: "Fix set 2" }).element().className).toContain("set-earned");
@@ -585,7 +585,7 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     list = await openExerciseList(screen);
     await list.getByRole("button", { name: /Machine Chest Press — 1 of 3 sets/ }).click();
     await expect.element(screen.getByRole("heading", { name: "Machine Chest Press", exact: true })).toBeVisible();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     expect(screen.getByRole("button", { name: "Fix set 1" }).element().className).not.toContain("set-earned");
   });
 
@@ -721,7 +721,7 @@ describe("TrainScreen (real browser) — TRAIN-WAVE-A: Persistent Rest + Set Com
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("135");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("10");
     await screen.getByRole("button", { name: "DONE SET" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
   }
   /** GRAYSON-TRAIN-LAYOUT-001: SKIP SET is in the exercise sheet. */
   async function skipFirstSet(screen: Awaited<ReturnType<typeof startStandardWorkout>>) {
@@ -801,7 +801,7 @@ describe("TrainScreen (real browser) — TRAIN-WAVE-A: Persistent Rest + Set Com
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("140");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("8");
     await screen.getByRole("button", { name: "DONE SET" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("140 × 8");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("140 lb × 8");
   });
 
   it("routine logs stay quiet: no UNDO after a set; every logged set, not only the last, is one tap to fix", async () => {
@@ -810,7 +810,7 @@ describe("TrainScreen (real browser) — TRAIN-WAVE-A: Persistent Rest + Set Com
     expect(screen.getByRole("button", { name: "UNDO" }).elements()).toHaveLength(0);
 
     await screen.getByRole("button", { name: "DONE SET" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 lb × 10");
 
     expect(screen.getByRole("button", { name: "UNDO" }).elements()).toHaveLength(0);
     // The earlier set still opens its fix sheet in one tap.
@@ -914,7 +914,7 @@ describe("TrainScreen (real browser) — DECLUTTER-001 one set at a time", () =>
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("10");
     await screen.getByRole("button", { name: "DONE SET" }).click();
 
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     await expect.element(screen.getByText(/^Set 2 of 3/)).toBeVisible();
     expect(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).elements()).toHaveLength(0);
     expect(screen.getByRole("spinbutton", { name: "Set 3 weight in pounds" }).elements()).toHaveLength(0);
@@ -1056,7 +1056,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
       expect(vibrate).toHaveBeenCalledExactlyOnceWith(20);
       vibrate.mockClear();
       await logSetViaInputs(screen, "145", "6");
-      await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("145 × 6");
+      await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("145 lb × 6");
       await expect.element(screen.getByText("heaviest yet (145 lb)", { exact: true })).toBeVisible();
       // PR-CARDS-001: a 1px red outline, no fill.
       const tag = document.querySelector(".pr-line .pr-tag")!;
@@ -1079,7 +1079,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
   it("matching the best so far is not a PR, and says nothing about it", async () => {
     const screen = await seedHistoryAndStart();
     await logSetViaInputs(screen, "135", "10");
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     expect(document.querySelector(".pr-line")).toBeNull();
   });
 

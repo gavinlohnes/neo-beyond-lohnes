@@ -77,7 +77,7 @@ describe("GRAYSON-SET-TYPES-001 set kinds on TRAIN", () => {
     await screen.getByRole("button", { name: "Fix set 1" }).click();
     await userEvent.fill(screen.getByRole("spinbutton", { name: "Weight (lb)" }), "105");
     await screen.getByRole("button", { name: "SAVE" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("105 × 8");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("105 lb × 8");
     await expect.element(screen.getByText("drop — 80 lb x 8")).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Fix the drop set after set 1" })).toBeVisible();
     // And removing it keeps the drop too, still fixable.

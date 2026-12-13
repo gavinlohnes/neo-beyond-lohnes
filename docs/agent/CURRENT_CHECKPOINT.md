@@ -26,7 +26,11 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   rule, his yes to servings, 24-hour times and one day label, the TRAIN leftovers row, +LOG in his Layout B, and the
   feature lanes F1 and F2.
 - **L2**, [#861](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/861) (F1, PROTECTED, **Gavin merges**): rest's end buzzed and spoken with the phone locked;
-  Health Bridge 0.17 for him to install and phone-check. F1 builds P-TRAIN-2 meanwhile.
+  Health Bridge 0.17 for him to install and phone-check. Merged 2026-12-13; his phone check is still owed.
+- **P-TRAIN-2**, F1, FEATURE, Gavin merges each as it's ready: [#862](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/862)
+  (R1, R3's timer time, R4, R8, FP-T7), then the R7 PR (set row in lb, first barbell set at the bar, rest ring not red
+  and in view). R2 is the TRAIN tab's marker in the bottom bar, not a TRAIN line, so it's dropped. Next: FP-T2 to FP-T5,
+  FP-T6.
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
   merge. Not on Next up.
 

@@ -133,7 +133,7 @@ describe("GYM-001 — gym screen", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Workout" });
     await expect.element(dialog).toBeVisible();
-    await expect.element(screen.getByText("Last time 185 × 5")).toBeVisible();
+    await expect.element(screen.getByText("Last time 185 lb × 5")).toBeVisible();
     await expect.element(dialog.getByText("Warm-up: 45 ×10 · 95 ×5 · 130 ×3 · 155 ×1")).toBeVisible();
     await expect.element(dialog.getByText("185 lb = bar + 45 + 25 per side")).toBeVisible();
     expect(request).toHaveBeenCalledWith("screen");

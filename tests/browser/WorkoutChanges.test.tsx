@@ -78,7 +78,7 @@ describe("GRAYSON-WORKOUT-CHANGES-001 changes in the live workout", () => {
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("50");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("12");
     await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("50 × 12");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("50 lb × 12");
 
     await (await openExerciseList(screen)).getByRole("button", { name: "ADD EXERCISE" }).click();
     await screen.getByRole("button", { name: /^Cable Fly/ }).first().click();
@@ -113,7 +113,7 @@ describe("GRAYSON-WORKOUT-CHANGES-001 changes in the live workout", () => {
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("100");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("10");
     await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 lb × 10");
     // Remove an exercise from today, then finish.
     await (await openExerciseList(screen)).getByRole("button", { name: /^Triceps Pressdown — / }).click();
     await openExerciseSheet(screen, "Triceps Pressdown");

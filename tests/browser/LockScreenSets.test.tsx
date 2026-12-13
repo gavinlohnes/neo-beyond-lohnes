@@ -113,7 +113,7 @@ describe("GRAYSON-TRAIN-LOCKSCREEN-001 lock-screen sets", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toBeVisible();
     const marks = () => [...document.querySelectorAll("[data-from-lock-screen]")].map((e) => e.closest("button")?.textContent);
-    await expect.poll(marks).toEqual(expect.arrayContaining([expect.stringMatching(/95 × 9.*from lock screen/)]));
+    await expect.poll(marks).toEqual(expect.arrayContaining([expect.stringMatching(/95 lb × 9.*from lock screen/)]));
     expect((await cache.keys()).length).toBe(0);
     const row = document.querySelector("[data-from-lock-screen]")!.closest("button")!.parentElement as HTMLElement;
     // Measure the resting colours: logged rows fade in, and axe sampling mid-fade reports low contrast under load

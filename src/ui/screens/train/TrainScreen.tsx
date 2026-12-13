@@ -29,6 +29,7 @@ import { useSessionDraft } from "../../sessionDrafts";
 import { MemoryPanel } from "../../components/MemoryPanel";
 import { askAlfred } from "../../components/AlfredSheet";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { BAR_LBS, getBarbellExerciseIds } from "../../../application/gymModeQueries";
 import { haptic } from "../../feel/haptics";
 import { describeError } from "../../errorMessage";
 import { ConfirmIcon } from "../../icons/Icon";
@@ -321,6 +322,15 @@ export function TrainScreen({
   useSessionDraft("workout-set", Object.entries(inputs).some(([key, input]) => Boolean(input.weight || input.reps) && !sets.some((set) => set.setKind !== "WARMUP" && set.setKind !== "DROP" && `${set.exerciseId}#${set.setNumber}` === key)));
   const [progressionSuggestions, setProgressionSuggestions] = useState<Record<string, ProgressionSuggestion>>({});
   const [lastPerformedSets, setLastPerformedSets] = useState<Record<string, LastSetInfo>>({});
+  // GRAYSON-POLISH-001 R7: barbell lifts, so a first-ever set's weight box starts at the bar.
+  const [barbellIds, setBarbellIds] = useState<ReadonlySet<string>>(() => new Set());
+  // Exercises whose last time has been looked up: until then a lift with history mustn't show the bar for a moment.
+  const [lastLoadedIds, setLastLoadedIds] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    let live = true;
+    void getBarbellExerciseIds().then((ids) => { if (live) setBarbellIds(ids); }).catch(() => { /* The box stays empty, as before. */ });
+    return () => { live = false; };
+  }, []);
   const [recentSubstitutions, setRecentSubstitutions] = useState<Record<string, string[]>>({});
   const [showStopConfirm, setShowStopConfirm] = useState(false);
   // FIELD-001 (Review Correction): Performance Brief is real, truthful,
@@ -693,6 +703,7 @@ export function TrainScreen({
       setSets([]);
       setProgressionSuggestions({});
       setLastPerformedSets({});
+      setLastLoadedIds(new Set());
       setRecentSubstitutions({});
       if (draftSessionRef.current) {
         try {
@@ -726,6 +737,7 @@ export function TrainScreen({
       setSessionExercises([]);
       setProgressionSuggestions({});
       setLastPerformedSets({});
+      setLastLoadedIds(new Set());
       setRecentSubstitutions({});
       return;
     }
@@ -761,6 +773,7 @@ export function TrainScreen({
     setLastPerformedSets(
       Object.fromEntries(lastSetEntries.filter((entry): entry is [string, LastSetInfo] => entry[1] !== undefined)),
     );
+    setLastLoadedIds(new Set(exercises.map((ex) => ex.exerciseId)));
     const best = await getBestRecords();
     setBestRecords(Object.fromEntries(best.map((record) => [record.exerciseId, record])));
     const substitutionEntries = await Promise.all(
@@ -898,7 +911,9 @@ export function TrainScreen({
    * logged last time this exercise was trained in this exact context,
    * else nothing (a true first-ever set genuinely has no basis to
    * suggest, so it stays empty rather than showing a 0 that could be
-   * mistaken for an already-recorded value).
+   * mistaken for an already-recorded value). GRAYSON-POLISH-001 R7: a
+   * barbell lift's first-ever set starts at the bar (see suggestedDisplay);
+   * it's only where the weight box starts, not a progression step.
    */
   function suggestedInputFor(exerciseId: string, setNumber: number): LastSetInfo | undefined {
     const prevInSession = sets.find(
@@ -910,7 +925,8 @@ export function TrainScreen({
 
   function suggestedDisplay(exerciseId: string, setNumber: number): SetInputState {
     const suggestion = suggestedInputFor(exerciseId, setNumber);
-    return suggestion ? { weight: String(suggestion.weight), reps: String(suggestion.reps) } : { weight: "", reps: "" };
+    if (suggestion) return { weight: String(suggestion.weight), reps: String(suggestion.reps) };
+    return { weight: barbellIds.has(exerciseId) && lastLoadedIds.has(exerciseId) ? String(BAR_LBS) : "", reps: "" };
   }
 
   function getInputDisplay(exerciseId: string, setNumber: number): SetInputState {
@@ -1457,8 +1473,9 @@ export function TrainScreen({
     const warmUps = sets.filter((s) => s.exerciseId === ex.exerciseId && s.setKind === "WARMUP").sort(compareSetOrder);
     const logged = Array.from({ length: ex.sets }, (_, i) => i + 1).map((setNumber) => ({ setNumber,
       set: sets.find((s) => s.exerciseId === ex.exerciseId && s.setNumber === setNumber && s.setKind !== "WARMUP" && s.setKind !== "DROP") }));
+    // GRAYSON-POLISH-001 R7: the row says lb, as the weight box does.
     const describe = (s: PerformedSet) => s.skipped ? "skipped" : s.durationSec !== undefined
-      ? `${s.weight > 0 ? `${s.weight} × ` : ""}held ${formatHold(s.durationSec)}` : `${s.weight} × ${s.reps}`;
+      ? `${s.weight > 0 ? `${s.weight} lb × ` : ""}held ${formatHold(s.durationSec)}` : `${s.weight} lb × ${s.reps}`;
     const fix = (s: PerformedSet) => <SetFixSheet key={`fix-${s.id}`} target={{ set: s }} exerciseName={ex.name}
       onDone={(done) => { setFixingSetId(null); liveFixUndo.show(done); void afterLiveFix(s); }} onCancel={() => setFixingSetId(null)} />;
     if (!warmUps.length && !logged.some((l) => l.set || dropsAt(ex.exerciseId, l.setNumber).length)) return liveFixUndo.node;
@@ -1466,7 +1483,7 @@ export function TrainScreen({
       <div className="live-sets" role="group" aria-label={`${ex.name} sets logged`}>
         {warmUps.map((w) => fixingSetId === w.id ? fix(w) : (
           <button key={w.id} type="button" className="set-fix-row live-sets__row" aria-label={`Fix warm-up ${w.weight} lb × ${w.reps}`} disabled={busy}
-            onClick={() => setFixingSetId(w.id)}>Warm-up · {w.weight} × {w.reps}</button>
+            onClick={() => setFixingSetId(w.id)}>Warm-up · {w.weight} lb × {w.reps}</button>
         ))}
         {logged.map(({ setNumber, set }) => {
           if (!set) return dropsAt(ex.exerciseId, setNumber).length ? <div key={setNumber}>{dropRows(ex, setNumber)}</div> : null;
@@ -2182,7 +2199,7 @@ export function TrainScreen({
             delta={<DeltaProposal proposal={proposal && proposal.exerciseId === ex.exerciseId ? proposal : null} why={proposalWhy} busy={busy} onAnswer={answerProposal} onToggleWhy={() => setProposalWhy((v) => !v)} />}
             loggedRows={liveSetRows(ex)}
             rest={isResting && restRemainingMs !== null ? <>
-              <RestRing remainingMs={restRemainingMs} clock={formatRestRemaining(restRemainingMs)} totalSec={restStartRef.current ?? null} complete={restComplete} justDone={restJustDone}
+              <RestRing restKey={session.activeRestEndsAt ?? ""} remainingMs={restRemainingMs} clock={formatRestRemaining(restRemainingMs)} totalSec={restStartRef.current ?? null} complete={restComplete} justDone={restJustDone}
                 onMinus={() => void handleAdjustRest(-15)} onPlus={() => void handleAdjustRest(15)} onSkip={() => void handleSkipRest()}
                 buzz={{ enabled: restBuzz.enabled, onToggle: toggleRestBuzz }} />
               {/* GRAYSON-TRAIN-LOCKSCREEN-001: the lock-screen switch sits under the ring. */}

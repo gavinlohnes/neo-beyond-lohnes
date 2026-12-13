@@ -172,7 +172,7 @@ export function GymMode(props: GymModeProps) {
         </p>
         {props.ghost && !props.timedSet && (
           <p className="gym-mode__ghost">
-            Last time {props.ghost.weight} × {props.ghost.reps}
+            Last time {props.ghost.weight} lb × {props.ghost.reps}
           </p>
         )}
         {props.delta && <div className="gym-mode__delta">{props.delta}</div>}
