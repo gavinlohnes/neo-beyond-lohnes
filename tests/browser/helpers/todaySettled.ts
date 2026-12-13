@@ -21,9 +21,10 @@ function todayLayout(): string {
  * appears once its read settles, and it pushes the tiles below it down, so a tap located before then can miss
  * (MetricPage001 on #622) and a section-order check can see the page without it (RedesignToday on #620).
  *
- * Four more sections above the tiles (CoachCard, ShiftRecoveryBrief, DeltaNewsLine, WeeklyReviewReadyLine) read
- * their own data and render nothing until it lands, so any of them can push the tiles down after the energy wait
- * (MetricPage002's WEIGHT tap after #836; flaky-test hunt, Dec 2026, item 1). So the helper then waits until TODAY's
+ * Other sections above the tiles read their own data and render nothing until it lands (the CoachCard in the next
+ * section, LighterNightCard, the after-shift cards, the Eating Window card), so any of them can push the tiles down
+ * after the energy wait (MetricPage002's WEIGHT tap after #836; flaky-test hunt, Dec 2026, item 1). So the helper then
+ * waits until TODAY's
  * height and the tiles' top have held still for STILL_FRAMES frames in a row, and fails after MAX_FRAMES.
  */
 export async function todaySettled(): Promise<void> {

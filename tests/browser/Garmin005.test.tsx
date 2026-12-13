@@ -54,8 +54,8 @@ describe("GARMIN-005 — eaten vs burned", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     if (width === 390) await shot("390-today");
 
-    const before = await db.events.toArray();
     await todaySettled(); // flaky-test hunt Dec 2026 item 2 (FLAKES-003 rule 3): tap TODAY only once it stops moving
+    const before = await db.events.toArray();
     await tile.click();
     const sheet = screen.getByRole("dialog", { name: "CALORIES", exact: true });
     await expect.element(sheet.getByRole("img", { name: /^Today so far: eaten 1,300 kcal, burned [\d,]+ kcal\.$/ })).toBeVisible();

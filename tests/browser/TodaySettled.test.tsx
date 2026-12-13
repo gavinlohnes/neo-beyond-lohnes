@@ -12,36 +12,41 @@ import { todaySettled } from "./helpers/todaySettled";
 /**
  * Flaky-test hunt, Dec 2026, item 1: the proof that todaySettled() waits for a TODAY section that lands after
  * TONIGHT'S ENERGY, not only for the energy section. The Eating Window card sits between the energy section and the
- * tiles and renders nothing until its own read finds the window on. Here the window is turned on, with the card's own
- * refresh event, ON_AFTER frames after the energy section appears, so the card lands a few frames later and pushes
- * the tiles down. The old helper (energy, then two frames) returned before the card arrived, so a tile found then
- * could be pushed down before the tap. The helper must not return until the card is on the page and the tiles have
- * stopped moving. Real code throughout: no module is mocked.
+ * tiles and renders nothing until its own read finds the window on. Once the energy section is on the page, the test
+ * turns the window on ON_AFTER frames later and asks the card to read again with its own refresh event; the card lands
+ * a few frames after that and pushes the tiles down. The old helper (energy, then two frames) returned before the
+ * window was even turned on, so a tile found then could be pushed down before the tap. The helper must not return
+ * until the card is on the page and the tiles have stopped moving. Real code throughout: no module is mocked.
  *
- * The limit, on purpose: the helper waits for movement to stop, so it catches a section that lands within a few frames
- * of the last one (TODAY's reads are local and start together at mount). A section held back for longer than the
- * helper's still window would not be caught; the hunt's "stronger later fix" (a pending-reads mark on TODAY) is for that.
+ * Counting from the call, not from a poll, keeps the timing fixed: the helper's energy check passes at once, so it
+ * can return no sooner than STILL_FRAMES (10) frames later, and the card has to land inside that, ON_AFTER (2) frames
+ * plus the save, the card's re-read and a render. That is the limit of the helper itself, on purpose: it waits for
+ * movement to stop, so it catches a section that lands within a few frames of the last one (TODAY's reads are local
+ * and start together at mount), not one held back past its still window. The hunt's "stronger later fix" (a
+ * pending-reads mark on TODAY) is for that. The failure message gives the frames the card took, to read a red run.
  *
  * Set-up as EatingWindow.test.tsx: Sat Nov 14 2026 is a Week A work night, read at 00:05.
  */
-const ON_AFTER = 3;
+const ON_AFTER = 2;
 const ENERGY = '.redesign-today [aria-label="Tonight\'s energy"]';
+const WINDOW_ON = { enabled: true, eatingHours: 10, opensAt: { WORK: "14:00", RECOVERY: "14:00", OFF: "10:00" } } as const;
 
-/** Turns the Eating Window on ON_AFTER frames after the energy section appears, then asks the card to read again. */
-function turnWindowOnLate(): void {
-  let after = -1;
-  let left = 600; // never loops past the test
+/** Turns the Eating Window on ON_AFTER frames from now, asks the card to read again, and counts frames until it shows. */
+function turnWindowOnSoon(): { framesToCard: () => number | null; failed: () => string | null } {
+  let frame = 0;
+  let landed: number | null = null;
+  let failed: string | null = null;
   const step = () => {
-    if (left-- <= 0) return;
-    if (after < 0 && document.querySelector(ENERGY)) after = 0;
-    if (after >= 0 && after++ >= ON_AFTER) {
-      void saveEatingWindowSettings({ enabled: true, eatingHours: 10, opensAt: { WORK: "14:00", RECOVERY: "14:00", OFF: "10:00" }, safetyCheckedAt: at(14, 16).toISOString() })
-        .then(() => window.dispatchEvent(new Event(BRIDGE_TAPS_EVENT)));
-      return;
+    frame += 1;
+    if (frame === ON_AFTER) {
+      saveEatingWindowSettings({ ...WINDOW_ON, safetyCheckedAt: at(14, 16).toISOString() })
+        .then(() => window.dispatchEvent(new Event(BRIDGE_TAPS_EVENT)), (e: unknown) => { failed = String(e); });
     }
-    requestAnimationFrame(step);
+    if (card()) { landed = frame; return; }
+    if (frame < 120 && !failed) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+  return { framesToCard: () => landed, failed: () => failed };
 }
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m);
@@ -68,11 +73,13 @@ beforeEach(async () => {
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 
 it("todaySettled waits for a section that lands after TONIGHT'S ENERGY, and the tiles then hold still", async () => {
-  turnWindowOnLate();
   await render(<TodayScreen onOpenLife={() => {}} />);
+  await expect.poll(() => document.querySelector(ENERGY)).not.toBeNull();
   expect(card(), "the card waits until the window is turned on").toBeNull();
+  const late = turnWindowOnSoon();
   await todaySettled();
-  expect(card(), "the Eating Window card is on the page when todaySettled returns").not.toBeNull();
+  expect(late.failed(), "turning the window on").toBeNull();
+  expect(card(), `the Eating Window card is on the page when todaySettled returns (it took ${late.framesToCard() ?? "more"} frames)`).not.toBeNull();
   const top = tilesTop();
   expect(top).toBeDefined();
   await frames(30);
