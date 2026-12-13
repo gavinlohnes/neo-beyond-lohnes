@@ -116,6 +116,19 @@ a time, a to e, by one builder. No slice touches TODAY or Health Bridge.
 |---|---|---|---|---|---|
 | L17 | Body data: weekly loss as a % of body weight beside his pace on YOU / Weight, amber when faster (a); the next steps to his goal, each with its date, step size his (b); trend weight and waist under the two compared photos (c); height once and a neck tape site (d); waist-to-height, a body-fat estimate and a steady lean-mass line (e) | [GRAYSON-BODY-DATA-001](GRAYSON-BODY-DATA-001.md). Five PRs, L17a to L17e: a merged #835 (follow-up #836), b #837, c #838 (follow-up #839), d [#843](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/843) (merged by Gavin), e [#845](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/845) (Builder merges) | Claude Code ("Project GRAYSON TRAIN builder") | L16 merged (all slices) | a, b, c, e FEATURE; d PROTECTED |
 
+## FUEL's meals in order (Gavin, 2026-12-12: "it took me a long time to find where to even go")
+
+From his FUEL screenshot on a work night. Gavin, 20:34 CT: "The 2nd screen shot is the saved meals. It takes up most of
+the page on the fuel tab and I think it looks bad and it isn't organised. I also tried to add and edit a meal I had for
+breakfast and it took me a long time to find where to even go as well as to edit it. I ended up logging the meal 3 more
+times before I figured it out." **L18 comes after L17 and moves no existing row:** read the order as ... > L16 > L17 >
+**L18** > L13 > L14 > L1 onward. Its slices go one at a time, a to d, by one builder. L18b and L18d each wait on his
+pick in the brief; L18a follows Design 1 item 14's FUEL order, so Design 1 restyles it later rather than redoing it.
+
+| # | Piece | Brief | Builder | Waits on | Lane |
+|---|---|---|---|---|---|
+| L18 | FUEL: today's meals open first, one tap to fix (a); saved meals as five short rows with a search, a small Log and "Logged 7:42 PM", the rest behind All saved meals (a); with his pick, an ask before a second log within the hour with FIX THAT ONE, and KEEP ONE for repeats (b); UNDO on a saved meal's edit and BRING BACK for a put-away meal (c); with his pick, Design 1's four FUEL buttons now (d) | [GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md). Up to four PRs, L18a to L18d | Claude Code ("Project GRAYSON TRAIN builder") | L17 merged (all slices); b and d his pick; no TODAY, Engine, event, Dexie or Health Bridge change | a FEATURE; b, c, d PROTECTED |
+
 ## Launch 1.0 first (Gavin, 2026-11-26)
 
 Gavin, 05:39 CT: **"I like the idea of the smaller launch. I think we shift into that mode."** 05:51 CT, **"Yes"** to
