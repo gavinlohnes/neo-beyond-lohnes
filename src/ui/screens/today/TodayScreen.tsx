@@ -1347,8 +1347,10 @@ export function TodayScreen({
   const bandCarriesRun = !!day && !!lifeReading && !!ahead && !bandHidden;
   // Layout A, one red per screen: LOG MEAL is red only when no other red is up. Those are a real next step (Engine
   // guidance to act on, SHIFT DOWN after work), the check-in draft's own button, START DAY on an early start, and an
-  // open lighter-night offer. After SHIFT DOWN, with nothing else asking, logging leads again.
-  const logMealLeads = !!day && !bandHidden
+  // open lighter-night offer, and the RED override's PROCEED ANYWAY while it waits for an answer. After SHIFT DOWN,
+  // with nothing else asking, logging leads again. (ConfirmPanel is a plain render function: null when nothing waits.)
+  const overrideWaiting = ConfirmPanel() !== null;
+  const logMealLeads = !!day && !bandHidden && !overrideWaiting
     && !(shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
     && !(!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED")
     && !(!recommendation && recommendationDraftPresent)

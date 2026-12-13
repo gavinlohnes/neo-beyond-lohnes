@@ -212,6 +212,9 @@ it('keeps RED Engine guidance and the explicit decline guard on the compact TODA
   const before = await db.events.toArray(); await screen.getByRole('button', { name: 'Not doing this', exact: true }).click();
   await expect.element(screen.getByText('CONFIRM OVERRIDE', { exact: true })).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'PROCEED ANYWAY', exact: true })).toBeVisible();
+  // One red per screen: while PROCEED ANYWAY waits, LOG MEAL is never red beside it.
+  expect(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element().className).toContain('btn-secondary');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).not.toBe('rgb(208, 20, 27)');
   expect(await db.events.toArray()).toEqual(before); await screen.getByRole('button', { name: 'CANCEL', exact: true }).click();
   // Layout A: Engine guidance is the real next step, so LOG MEAL stays quiet (one red per screen).
   expect(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element().className).toContain('btn-secondary');
