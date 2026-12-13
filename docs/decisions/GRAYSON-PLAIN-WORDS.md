@@ -36,3 +36,9 @@ in Design 1's slices D and E; nothing is renamed before those slices ship.
 ## Targets
 **Option A:** the Targets editor stays in YOU → Settings (as NAV-MAP says); FUEL shows the numbers and WHY THIS TARGET
 with one quiet link, **Change targets in YOU**.
+
+## The header keeps BEYOND (owner pick, 2026-12-12)
+Gavin, 2026-12-12, 22:29 CT, in his main chat, asked by the polish audit whether the app's header says BEYOND or
+GRAYSON: **"Keep BEYOND"**. The header on each screen keeps BEYOND; this is his newer call for the header than the
+"GRAYSON, everywhere" row above. The rest of that row (page title, boot screen, installed name and other screen text)
+stands as written until he says otherwise.
