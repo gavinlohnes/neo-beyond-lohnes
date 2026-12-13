@@ -1,6 +1,8 @@
 import { captureCommitFeedback } from "../../feel/feedback";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getMeasurements, type MeasurementEntry } from "../../../application/measurementQueries";
+import { getNutritionTargets } from "../../../application/nutritionTargetQueries";
+import { RATIO_NO_HEIGHT, waistToHeight, waistToHeightSeries } from "../../../application/tapeEstimates";
 import { correctMeasurement, logMeasurement } from "../../../application/measurementCommands";
 import { MEASUREMENT_SITES, MEASUREMENT_MIN_INCHES, MEASUREMENT_MAX_INCHES, type MeasurementSite } from "../../../domain/body/types";
 import type { WeighIn } from "../../../application/bodyTrendQueries";
@@ -18,6 +20,8 @@ export function BodyComposition({ active, refreshKey, metricRequest, viewRequest
   useEffect(() => { if (viewRequest) setView(viewRequest.view); }, [viewRequest]);
   const [view, setView] = useState<ProgressView>("trends");
   const [measurements, setMeasurements] = useState<MeasurementEntry[]>([]);
+  // GRAYSON-BODY-DATA-001 L17e: his height (L17d) for waist-to-height under the waist tile.
+  const [heightInches, setHeightInches] = useState<number | undefined>(undefined);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -28,6 +32,7 @@ export function BodyComposition({ active, refreshKey, metricRequest, viewRequest
     if (!active) return;
     const version = ++readingVersion.current;
     setReading(true);
+    void getNutritionTargets().then((targets) => { if (version === readingVersion.current) setHeightInches(targets.heightInches); }, () => {});
     void getMeasurements().then((rows) => {
       if (version === readingVersion.current) { setMeasurements(rows); setReady(true); setFailed(false); }
     }).catch(() => { if (version === readingVersion.current) setFailed(true); })
@@ -61,7 +66,7 @@ export function BodyComposition({ active, refreshKey, metricRequest, viewRequest
     </nav>
     <div id="progress-trends" hidden={view !== "trends"}>{children}</div>
     <section id="progress-measurements" hidden={view !== "measurements"} aria-labelledby="measurements-heading">
-      <Measurements entries={measurements} ready={ready && !failed} reading={reading} failed={failed} onRefresh={() => setRevision((value) => value + 1)} />
+      <Measurements entries={measurements} heightInches={heightInches} ready={ready && !failed} reading={reading} failed={failed} onRefresh={() => setRevision((value) => value + 1)} />
     </section>
     <section id="progress-photos" hidden={view !== "photos"} aria-labelledby="photos-heading">
       <ProgressPhotos active={active && view === "photos"} />
@@ -69,8 +74,8 @@ export function BodyComposition({ active, refreshKey, metricRequest, viewRequest
   </div>;
 }
 
-function Measurements({ entries, ready, reading, failed, onRefresh }: {
-  entries: MeasurementEntry[]; ready: boolean; reading: boolean; failed: boolean; onRefresh: () => void;
+function Measurements({ entries, heightInches, ready, reading, failed, onRefresh }: {
+  entries: MeasurementEntry[]; heightInches: number | undefined; ready: boolean; reading: boolean; failed: boolean; onRefresh: () => void;
 }) {
   const [site, setSite] = useState<MeasurementSite>("WAIST");
   const [inches, setInches] = useState("");
@@ -157,7 +162,8 @@ function Measurements({ entries, ready, reading, failed, onRefresh }: {
       const delta = entry && first && entry.rootEventId !== first.rootEventId ? Math.round((entry.inches - first.inches) * 100) / 100 : null;
       return <div key={key}><span className="tool-label">{siteLabel(key)}</span><strong>{entry ? `${entry.inches} in` : "Not logged"}</strong>
         <p className="meta">{entry ? progressDate(entry.measuredOn) : key === "WAIST" ? "Start here when useful" : "Optional"}</p>
-        {delta !== null && first && <p className="meta">{delta > 0 ? "+" : ""}{delta} in since {progressDate(first.measuredOn)}</p>}</div>;
+        {delta !== null && first && <p className="meta">{delta > 0 ? "+" : ""}{delta} in since {progressDate(first.measuredOn)}</p>}
+        {key === "WAIST" && entry && <WaistToHeight entries={entries} waistIn={entry.inches} heightInches={heightInches} />}</div>;
     })}</section>}
     <h4>Measurement history</h4>
     <div className="field"><label htmlFor="measurement-filter">Show measurements</label><select id="measurement-filter" className="input" value={filter} onChange={(event) => setFilter(event.target.value as MeasurementSite | "ALL")}><option value="ALL">All measurements</option>{MEASUREMENT_SITES.map((key) => <option value={key} key={key}>{siteLabel(key)}</option>)}</select></div>
@@ -167,4 +173,24 @@ function Measurements({ entries, ready, reading, failed, onRefresh }: {
     </li>)}</ul>}
     {ready && !entries.some((entry) => filter === "ALL" || entry.site === filter) && <p className="meta">No measurements recorded here yet.</p>}
   </>;
+}
+
+/**
+ * GRAYSON-BODY-DATA-001 L17e: waist-to-height under the waist tile, with a small neutral line of its history. No cutoff
+ * line, no range, no verdict.
+ */
+function WaistToHeight({ entries, waistIn, heightInches }: { entries: MeasurementEntry[]; waistIn: number; heightInches: number | undefined }) {
+  const ratio = waistToHeight(waistIn, heightInches);
+  if (ratio === null) return <p className="meta waist-height" data-waist-height>{RATIO_NO_HEIGHT}</p>;
+  const series = waistToHeightSeries(entries, heightInches);
+  const W = 120, H = 24, PAD = 2;
+  const lo = Math.min(...series.map((p) => p.ratio)), hi = Math.max(...series.map((p) => p.ratio)), span = hi - lo || 1;
+  const points = series.map((p, i) => `${(PAD + (series.length > 1 ? i / (series.length - 1) : 0) * (W - 2 * PAD)).toFixed(1)},${(PAD + ((hi - p.ratio) / span) * (H - 2 * PAD)).toFixed(1)}`).join(" ");
+  return <div className="waist-height" data-waist-height>
+    <p className="meta-strong">Waist-to-height {ratio.toFixed(2)}</p>
+    {series.length > 1 && <svg className="waist-height__line" role="img" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none"
+      aria-label={`Waist-to-height over ${series.length} waist tapes, from ${series[0]!.ratio.toFixed(2)} to ${series.at(-1)!.ratio.toFixed(2)}`}>
+      <polyline points={points} fill="none" stroke="var(--text-3)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+    </svg>}
+  </div>;
 }

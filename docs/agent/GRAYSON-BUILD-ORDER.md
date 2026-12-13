@@ -114,7 +114,7 @@ a time, a to e, by one builder. No slice touches TODAY or Health Bridge.
 
 | # | Piece | Brief | Builder | Waits on | Lane |
 |---|---|---|---|---|---|
-| L17 | Body data: weekly loss as a % of body weight beside his pace on YOU / Weight, amber when faster (a); the next steps to his goal, each with its date, step size his (b); trend weight and waist under the two compared photos (c); height once and a neck tape site (d); waist-to-height, a body-fat estimate and a steady lean-mass line (e) | [GRAYSON-BODY-DATA-001](GRAYSON-BODY-DATA-001.md). Five PRs, L17a to L17e: a merged #835 (follow-up #836), b #837, c #838 (follow-up #839), d [#843](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/843) (Gavin merges), e after d | Claude Code ("Project GRAYSON TRAIN builder") | L16 merged (all slices) | a, b, c, e FEATURE; d PROTECTED |
+| L17 | Body data: weekly loss as a % of body weight beside his pace on YOU / Weight, amber when faster (a); the next steps to his goal, each with its date, step size his (b); trend weight and waist under the two compared photos (c); height once and a neck tape site (d); waist-to-height, a body-fat estimate and a steady lean-mass line (e) | [GRAYSON-BODY-DATA-001](GRAYSON-BODY-DATA-001.md). Five PRs, L17a to L17e: a merged #835 (follow-up #836), b #837, c #838 (follow-up #839), d [#843](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/843) (merged by Gavin), e [#845](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/845) (Builder merges) | Claude Code ("Project GRAYSON TRAIN builder") | L16 merged (all slices) | a, b, c, e FEATURE; d PROTECTED |
 
 ## Launch 1.0 first (Gavin, 2026-11-26)
 

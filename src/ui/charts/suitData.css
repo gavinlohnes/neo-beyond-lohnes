@@ -78,3 +78,8 @@
 .weight-trend__steps-list li { margin: 0; }
 .weight-trend__steps p { margin: 2px 0 0; }
 .weight-trend__steps .weight-trend__reached { margin-top: 8px; }
+
+/* GRAYSON-BODY-DATA-001 L17e: the steady lean-mass line beside the weight trend; neutral ink, no warning colour. */
+.lean-mass { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+.lean-mass__readout { margin: 0 0 6px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.lean-mass__waiting { margin: 0; }

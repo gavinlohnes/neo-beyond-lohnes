@@ -71,3 +71,7 @@
 .progress-photos .progress-numbers { color: var(--text-2); font-variant-numeric: tabular-nums; }
 .progress-photos .progress-number { white-space: nowrap; }
 .progress-difference { margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+/* GRAYSON-BODY-DATA-001 L17e: waist-to-height under the waist tile; neutral ink, no band. */
+.waist-height { margin-top: 8px; }
+.waist-height p { margin: 0; }
+.waist-height__line { display: block; width: 100%; max-width: 240px; height: 24px; margin-top: 4px; }
