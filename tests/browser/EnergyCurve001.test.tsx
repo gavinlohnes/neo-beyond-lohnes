@@ -26,8 +26,11 @@ describe("ENERGY-CURVE-001", () => {
     await render(<App />);
     await expect.poll(() => panel()?.textContent ?? "").toContain("TONIGHT'S ENERGY");
     const el = panel()!;
+    // T6: at 22:10 he's on shift, so tonight's energy waits behind MORE TODAY; open it to read the card.
+    document.querySelector<HTMLButtonElement>(".redesign-today .today-more__toggle")?.click();
+    await expect.poll(() => el.getClientRects().length).toBeGreaterThan(0);
     // Layout A ("1 A and A"): tonight sits after the next action and the numbers.
-    const order = [...document.querySelector(".redesign-today")!.children].filter((n) => n.tagName === "SECTION").map((n) => n.getAttribute("aria-label"));
+    const order = [...document.querySelectorAll(".redesign-today section[aria-label]")].map((n) => n.getAttribute("aria-label"));
     expect(order.indexOf("Next action")).toBeGreaterThanOrEqual(0);
     expect(order.indexOf("Next action")).toBeLessThan(order.indexOf("Today's numbers"));
     expect(order.indexOf("Today's numbers")).toBeLessThan(order.indexOf("Tonight's energy"));
