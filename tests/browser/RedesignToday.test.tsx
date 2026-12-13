@@ -223,28 +223,21 @@ it('keeps RED Engine guidance and the explicit decline guard on the compact TODA
   expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).fontSize).toBe('16px');
 });
 
-it('one red per screen: once guidance is recorded and hands off nothing, its RECORDED button is grey and the red moves down', async () => {
+it('one red per screen: once guidance is declined and hands off nothing, its RECORDED button is grey and LOG MEAL leads', async () => {
   const { submitCheckIn } = await import('../../src/application/commands');
   const day = await startDay(); await submitCheckIn(day.id, { energy: 1, stress: 1, mood: 4, soreness: 0, alcoholUrge: 0 });
   const screen = await render(<App />);
-  await expect.element(screen.getByRole('button', { name: 'Not doing this', exact: true })).toBeVisible();
   const red = 'rgb(208, 20, 27)';
   const drawnReds = () => [...document.querySelectorAll<HTMLElement>('.redesign-today button')].filter((b) => b.getClientRects().length && getComputedStyle(b).backgroundColor === red).map((b) => b.textContent);
-  const act = document.querySelector<HTMLButtonElement>('[aria-label="Next action"] .cc-cta:not(:disabled)')!;
-  expect(act).not.toBeNull();
-  act.click();
-  await expect.poll(() => screen.getByRole('button', { name: 'Not doing this', exact: true }).elements().length).toBe(0);
+  // Declining (through the RED override guard) records a decision with nothing to hand off.
+  await screen.getByRole('button', { name: 'Not doing this', exact: true }).click();
+  await screen.getByRole('button', { name: 'PROCEED ANYWAY', exact: true }).click();
+  const recorded = screen.getByRole('button', { name: 'NOT DOING THIS — RECORDED', exact: true });
+  await expect.element(recorded).toBeDisabled();
   await todaySettled();
-  const recorded = document.querySelector<HTMLButtonElement>('[aria-label="Next action"] .cc-cta:disabled');
-  if (recorded) {
-    // A dead label is never the red; with nothing else asking, LOG MEAL leads again.
-    expect(getComputedStyle(recorded).backgroundColor).not.toBe(red);
-    await expect.poll(drawnReds).toEqual(['LOG MEAL']);
-  } else {
-    // The guidance hands off (its own red stays): still exactly one red, and it isn't LOG MEAL.
-    await expect.poll(() => drawnReds().length).toBe(1);
-    expect(drawnReds()).not.toContain('LOG MEAL');
-  }
+  // A dead label is never the red; with nothing else asking, LOG MEAL leads again.
+  expect(getComputedStyle(recorded.element()).backgroundColor).not.toBe(red);
+  await expect.poll(drawnReds).toEqual(['LOG MEAL']);
 });
 
 it('T4 (polish audit): TODAY asks for the check-in once; COMMS keeps its own read and does not ask', async () => {
