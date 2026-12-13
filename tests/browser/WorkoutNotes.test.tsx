@@ -65,8 +65,13 @@ describe("GRAYSON-WORKOUT-NOTES-001 workout notes", { timeout: 120_000 }, () => 
     await completeWorkout(day.id, past.id, "STANDARD", "COMPLETED");
 
     let screen = await render(<TrainScreen />);
+    // Let TRAIN's first read finish (it suggests A) before he picks B, so it can't put A back mid-note.
+    await expect.element(screen.getByRole("heading", { name: /^Workout A/ })).toBeVisible();
+    await settle(400);
     const pick = screen.getByRole("group", { name: "Routine" });
     await pick.getByRole("button", { name: "Workout B" }).click();
+    await expect.element(screen.getByRole("heading", { name: /^Workout B/ })).toBeVisible();
+    await expect.element(pick.getByRole("button", { name: "Workout B" })).toHaveAttribute("aria-pressed", "true");
     expect(document.querySelector("[data-routine-note]")).toBeNull();
     // START stays above the fold: NOTE sits beside the routine's name.
     expect(screen.getByRole("button", { name: "START WORKOUT" }).element().getBoundingClientRect().bottom).toBeLessThanOrEqual(740);
@@ -76,6 +81,8 @@ describe("GRAYSON-WORKOUT-NOTES-001 workout notes", { timeout: 120_000 }, () => 
     const routineInput = screen.getByRole("textbox", { name: "Your note on Workout B" });
     await expect.element(routineInput).toHaveFocus();
     await typeInto(routineInput, "Days off only");
+    await expect.element(routineInput).toHaveValue("Days off only");
+    await expect.element(routineInput).toHaveFocus();
     await shot("360-start-routine-note-editor");
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => document.querySelector("[data-routine-note]")?.textContent).toBe("Days off only");

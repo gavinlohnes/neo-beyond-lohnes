@@ -31,7 +31,7 @@ beforeEach(async () => {
 afterEach(() => vi.useRealTimers());
 
 const B = WORKOUT_TEMPLATES.B!;
-const bench = B.exercises[0]!.exerciseId;
+const latPulldown = B.exercises[0]!.exerciseId;
 
 /** A finished Workout B on lived day `day` (December). */
 async function workout(day: number) {
@@ -41,7 +41,7 @@ async function workout(day: number) {
   go(dec(day, 18));
   const s = await startWorkout(d.id, "B", "STANDARD");
   go(dec(day, 18, 5));
-  await logSet(d.id, s.id, bench, 1, 100, 8);
+  await logSet(d.id, s.id, latPulldown, 1, 100, 8);
   go(dec(day, 19));
   await completeWorkout(d.id, s.id, "STANDARD", "COMPLETED");
   go(dec(day + 1, 16, 29));
@@ -54,10 +54,10 @@ describe("today's notes (domain)", () => {
     ({ eventId: id, seq, recordedAt: `2026-12-09T0${seq}:00:00.000Z`, payload: { commandId: id, sessionId: "s1", exerciseId, text } });
 
   it("latest wins per target, empty clears, and only the newest save can be undone", () => {
-    const saves = [save("e1", 1, null, "First"), save("e2", 2, "bench", "Shoulder"), save("e3", 3, null, "Second"), save("e4", 4, "bench", "")];
+    const saves = [save("e1", 1, null, "First"), save("e2", 2, "latPulldown", "Shoulder"), save("e3", 3, null, "Second"), save("e4", 4, "latPulldown", "")];
     expect(projectWorkoutNotes(saves).map((n) => [n.exerciseId, n.text])).toEqual([[null, "Second"]]);
     expect(workoutNoteUndo(saves, "e3")).toEqual({ ok: true, sessionId: "s1", exerciseId: null, text: "First" });
-    expect(workoutNoteUndo(saves, "e4")).toEqual({ ok: true, sessionId: "s1", exerciseId: "bench", text: "Shoulder" });
+    expect(workoutNoteUndo(saves, "e4")).toEqual({ ok: true, sessionId: "s1", exerciseId: "latPulldown", text: "Shoulder" });
     expect(workoutNoteUndo(saves, "e1")).toEqual({ ok: false, reason: "STALE" });
     expect(workoutNoteUndo(saves, "nope")).toEqual({ ok: false, reason: "NOT_FOUND" });
   });
@@ -78,15 +78,15 @@ describe("today's notes (domain)", () => {
 
 describe("today's notes (record)", () => {
   it("JUST TODAY saves to this workout only and leaves the pinned note alone", async () => {
-    writeExerciseNote(bench, "Seat 4");
+    writeExerciseNote(latPulldown, "Seat 4");
     const first = await workout(9);
     const second = await workout(10);
-    const saved = await setWorkoutNote(first.session.id, bench, "  Shoulder tight, went lighter ");
+    const saved = await setWorkoutNote(first.session.id, latPulldown, "  Shoulder tight, went lighter ");
     expect(saved?.text).toBe("Shoulder tight, went lighter");
-    expect((await getWorkoutNote(first.session.id, bench))?.text).toBe("Shoulder tight, went lighter");
-    expect(await getWorkoutNote(second.session.id, bench)).toBeNull();
+    expect((await getWorkoutNote(first.session.id, latPulldown))?.text).toBe("Shoulder tight, went lighter");
+    expect(await getWorkoutNote(second.session.id, latPulldown)).toBeNull();
     expect(await getWorkoutNote(first.session.id, null)).toBeNull();
-    expect(readExerciseNote(bench)).toBe("Seat 4");
+    expect(readExerciseNote(latPulldown)).toBe("Seat 4");
     const event = (await db.events.where("type").equals("WORKOUT_NOTE_SET").toArray())[0]!;
     expect(event.beyondDayId).toBe(first.day.id);
     expect(event.source).toBe("USER");
@@ -116,24 +116,25 @@ describe("today's notes (record)", () => {
   it("History shows both, and a removed workout's notes leave every list", async () => {
     const { session } = await workout(9);
     await setWorkoutNote(session.id, null, "Days off only");
-    await setWorkoutNote(session.id, bench, "Went lighter");
+    const lighter = await setWorkoutNote(session.id, latPulldown, "Went lighter");
     const notes = await getSessionNotes(session.id);
     expect(notes.workout?.text).toBe("Days off only");
-    expect(notes.byExercise[bench]?.text).toBe("Went lighter");
+    expect(notes.byExercise[latPulldown]?.text).toBe("Went lighter");
     expect(await getWorkoutNotesBySession()).toEqual({ [session.id]: "Days off only" });
     expect((await getWorkoutNotesBetween("2026-12-07", "2026-12-13")).map((n) => [n.date, n.exerciseId, n.text]))
-      .toEqual([["2026-12-09", null, "Days off only"], ["2026-12-09", bench, "Went lighter"]]);
+      .toEqual([["2026-12-09", null, "Days off only"], ["2026-12-09", latPulldown, "Went lighter"]]);
     expect(await getWorkoutNotesBetween("2026-12-10", "2026-12-13")).toEqual([]);
     await removeWorkout(session.id);
     expect(await getWorkoutNotesBetween("2026-12-07", "2026-12-13")).toEqual([]);
     await expect(setWorkoutNote(session.id, null, "Later")).rejects.toThrow(/WORKOUT_REMOVED/);
+    await expect(undoWorkoutNote(lighter!.eventId)).rejects.toThrow(/WORKOUT_REMOVED/);
   });
 
   it("Delta reads today's notes for that workout", async () => {
     const { session } = await workout(9);
     const other = await workout(10);
     expect(await describeWorkoutNotesForAsk(session.id)).toBe("");
-    await setWorkoutNote(session.id, bench, "Shoulder tight");
+    await setWorkoutNote(session.id, latPulldown, "Shoulder tight");
     await setWorkoutNote(session.id, null, "Short on sleep");
     await setWorkoutNote(other.session.id, null, "Not this one");
     expect(await describeWorkoutNotesForAsk(session.id)).toBe(`My notes from it: "Short on sleep"; on ${B.exercises[0]!.name}, "Shoulder tight".`);
@@ -141,13 +142,13 @@ describe("today's notes (record)", () => {
 
   it("the backup round-trips the event", async () => {
     const { session } = await workout(9);
-    await setWorkoutNote(session.id, bench, "Shoulder tight");
+    await setWorkoutNote(session.id, latPulldown, "Shoulder tight");
     const backup = new File([await db.export()], "synthetic-notes.json", { type: "application/json" });
     await db.transaction("rw", db.tables, async () => { for (const table of db.tables) await table.clear(); });
-    expect(await getWorkoutNote(session.id, bench)).toBeNull();
+    expect(await getWorkoutNote(session.id, latPulldown)).toBeNull();
     await previewAnyRestore(backup);
     await applyAnyRestore(backup);
-    expect((await getWorkoutNote(session.id, bench))?.text).toBe("Shoulder tight");
+    expect((await getWorkoutNote(session.id, latPulldown))?.text).toBe("Shoulder tight");
   });
 });
 

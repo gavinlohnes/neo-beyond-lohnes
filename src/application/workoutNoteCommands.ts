@@ -45,6 +45,7 @@ export async function undoWorkoutNote(eventId: string): Promise<void> {
     }
     const session = await db.workoutSessions.get(result.sessionId);
     if (!session) throw fail("WORKOUT_NOT_FOUND", "That workout isn't saved any more.");
+    if (!await getEffectiveWorkoutSession(result.sessionId)) throw fail("WORKOUT_REMOVED", "That workout was removed. Put it back first.");
     const commandId = newId();
     const payload: WorkoutNoteSetPayload = { commandId, sessionId: result.sessionId, exerciseId: result.exerciseId, text: result.text, undoesEventId: eventId };
     await logEvent(session.beyondDayId, "WORKOUT_NOTE_SET", payload, "USER", commandId, eventId);

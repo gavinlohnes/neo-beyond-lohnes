@@ -22,6 +22,10 @@
 .exercise-note-tabs > button { width: auto; flex: 1 1 0; min-height: 44px; padding: 4px 10px; font-size: 16px; }
 .exercise-note-tabs > button[aria-pressed="true"] { border-color: var(--text-1); color: var(--text-1); font-weight: 700; }
 .routine-note { margin: 0 0 8px; font-size: 16px; line-height: 1.35; color: var(--text-2); overflow-wrap: anywhere; }
-.routine-note-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+/* NOTE sits beside the routine's name without making that row any taller: the name keeps its own spacing (its margins
+ * still meet the lines above and below), and the 44 px NOTE target is centred on it at the right. */
+.routine-note-head { position: relative; padding-right: 60px; min-width: 0; }
 .routine-note-head > h2 { min-width: 0; overflow-wrap: anywhere; }
-.routine-note__open { flex: none; }
+.routine-note-head > .routine-note__open { position: absolute; right: 0; top: 50%; transform: translateY(-50%); min-width: 44px; }
+/* An empty UNDO line takes no room and lets the spacing above and below it meet, as it did before NOTE was added. */
+.routine-note-block > .set-fix-undo--empty { display: block; }
