@@ -46,6 +46,8 @@ export type CalorieProposal =
       goalWeightLbs: number;
       /** What shaped the number beyond the plain arithmetic. */
       limits: ("STEP" | "FLOOR" | "BELOW_CAP" | "ABOVE_CAP" | "UNDER_FLOOR")[];
+      /** The weekly step the STEP limit used (his Plateau setting; 150 unless changed). */
+      stepCapKcal: number;
     }
   /** `floorHeld`: the aim is your floor, not your rate (review of #532). */
   | { kind: "FITS"; currentKcal: number; aimKcal: number; direction: ProposalDirection; goalWeightLbs: number; weight: CurrentWeight; floorHeld: boolean }
@@ -59,6 +61,8 @@ export function proposeCalorieTarget(
   expenditure: ExpenditureReadout,
   targets: { calorieTargetKcal?: number; goalWeightLbs?: number; weightChangeTargetPercentPerWeek?: number; calorieFloorKcal?: number },
   weight: CurrentWeight | undefined,
+  /** GRAYSON-PLATEAU-001 L6b: the weekly step is his setting now (Plateau › Calorie step cap); default unchanged. */
+  stepCapKcal: number = MAX_WEEKLY_STEP_KCAL,
 ): CalorieProposal {
   if (expenditure.kind !== "ESTIMATE") return { kind: "WAITING", reason: "ESTIMATE" };
   const goal = targets.goalWeightLbs;
@@ -90,10 +94,10 @@ export function proposeCalorieTarget(
   if (underFloor) limits.push("UNDER_FLOOR");
   const base = underFloor ? floor : current;
   let kcal = aim;
-  if (base !== undefined && Math.abs(aim - base) > MAX_WEEKLY_STEP_KCAL) {
-    kcal = round(base + Math.sign(aim - base) * MAX_WEEKLY_STEP_KCAL);
+  if (base !== undefined && Math.abs(aim - base) > stepCapKcal) {
+    kcal = round(base + Math.sign(aim - base) * stepCapKcal);
     // Rounding a base that isn't a multiple of 50 must never step past the limit.
-    if (Math.abs(kcal - base) > MAX_WEEKLY_STEP_KCAL) kcal -= Math.sign(aim - base) * ROUND_TO;
+    if (Math.abs(kcal - base) > stepCapKcal) kcal -= Math.sign(aim - base) * ROUND_TO;
     limits.push("STEP");
   }
   if (kcal < floor) kcal = floor;
@@ -103,6 +107,6 @@ export function proposeCalorieTarget(
     maintenance: { lowKcal: expenditure.lowKcal, highKcal: expenditure.highKcal },
     direction, ...(rate !== undefined && direction !== "HOLD" ? { ratePercent: rate } : {}),
     weeklyLbs: Math.round(weeklyLbs * 10) / 10, rateLbs: Math.round(rateLbs * 10) / 10, floorKcal: floor, weight,
-    goalWeightLbs: goal, limits,
+    goalWeightLbs: goal, limits, stepCapKcal,
   };
 }

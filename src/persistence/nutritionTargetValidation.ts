@@ -41,6 +41,20 @@ const plateau = z.object({
   fallingSessions: z.number().int().min(2).max(4),
   slowByPoints: z.number().min(0.1).max(0.5),
   minimumPacePercent: z.number().min(0.25).max(1),
+  // GRAYSON-PLATEAU-001 L6b: optional and additive, so older rows and backups stay valid and read as the defaults.
+  stallWeeks: z.number().int().min(2).max(5).optional(),
+  underShare: z.number().min(0.25).max(0.75).optional(),
+  loggedDaysNeeded: z.number().int().min(3).max(7).optional(),
+  stepCapKcal: z.number().int().multipleOf(50).min(100).max(250).optional(),
+  proteinFirstPercent: z.number().int().min(70).max(100).optional(),
+  stepDropPercent: z.number().int().min(5).max(40).optional(),
+  sleepFloorHours: z.number().min(5).max(8.5).optional(),
+  restingHoldOn: z.boolean().optional(),
+  restingMinDays: z.number().int().min(3).max(7).optional(),
+  shiftAllowancePercent: z.number().min(0).max(5).optional(),
+  startPacePercent: z.number().min(0.25).max(1.5).optional(),
+  maximumPacePercent: z.number().min(0.5).max(1.5).optional(),
+  fixOrder: z.enum(["CALORIES_FIRST", "SLEEP_STEPS_FIRST"]).optional(),
 });
 
 const nutritionTargetFields = {

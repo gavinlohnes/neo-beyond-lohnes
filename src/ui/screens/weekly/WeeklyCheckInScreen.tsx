@@ -1,4 +1,4 @@
-import { StrengthGuardrailCard } from "./StrengthGuardrailCard";
+import { ThisWeek } from "./ThisWeek";
 import { ShortDaysRow } from "../review/ShortDaysRow";
 import { RecoveryComparison } from "./RecoveryComparison";
 import { useEffect, useState } from "react";
@@ -11,7 +11,6 @@ import { dayAfterShotWords } from "../../../domain/body/shotLog";
 import { describeExpenditure, describeGarminBurned } from "./weeklyCopy";
 import { describeBurdenLine, describeFindings, describeWaitingFindings } from "./weeklyCopy";
 import { PersonalBaselines } from "./PersonalBaselines";
-import { CalorieProposal } from "./CalorieProposal";
 import { Ribbon } from "./Ribbon";
 import { HeatGrid } from "./HeatGrid";
 import { MirrorView } from "./MirrorView";
@@ -265,9 +264,9 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, calendarRequest, on
             })()}
           </Section>
 
-          {/* TARGET-PROPOSAL-001: a calorie target BEYOND offers; nothing changes until you save. */}
-          <Section label="CALORIES FOR THIS WEEK">
-            {summary.strengthGuardrail ? <StrengthGuardrailCard offer={summary.strengthGuardrail} /> : <CalorieProposal proposal={summary.calorieProposal} />}
+          {/* GRAYSON-PLATEAU-001 L6b: THIS WEEK (was CALORIES FOR THIS WEEK): the stall check's one fix, else the calorie proposal. */}
+          <Section label="THIS WEEK">
+            <ThisWeek summary={summary} onChanged={() => { void getWeeklySummary(now).then(setSummary).catch(() => {}); }} />
           </Section>
 
           {/* Drop 1 (Burden Meter): one neutral, read-only line. */}
