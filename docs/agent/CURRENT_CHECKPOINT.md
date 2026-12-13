@@ -32,8 +32,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   and [#870](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/870) (FP-T6, UNDO on a logged past workout,
   PROTECTED) wait for his merge. R2 is the TRAIN tab's marker in the bottom bar, not a TRAIN line, so it's dropped.
 - **Supersets brief**, [GRAYSON-SUPERSETS-001](GRAYSON-SUPERSETS-001.md) (F1, docs; **Gavin merges**, which approves
-  its defaults): the partner exercise comes up by itself (FEATURE), and DO NEXT and DO LAST move an exercise
-  (PROTECTED).
+  its defaults): KEEP keeps a superset whole (PROTECTED, first), the partner exercise comes up by itself (FEATURE), and
+  DO NEXT and DO LAST move an exercise (PROTECTED).
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
   merge. Not on Next up.
 
