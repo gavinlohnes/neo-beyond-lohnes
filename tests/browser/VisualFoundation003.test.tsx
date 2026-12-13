@@ -51,15 +51,17 @@ function checkLayout(label: string) {
     .toEqual({ spill: [], overlap: false, small: [], pageWidth: true });
 }
 
-it("carries the date on the skyline, frames the band, the next step and the numbers, and puts the numbers after the next step", async () => {
+it("carries his night on the skyline, frames the band, the next step and the numbers, and puts the numbers after the next step", async () => {
   await seedLivedMonth();
   await page.viewport(360, 1600);
   await openToday();
-  expect(document.querySelector("[data-today-date]")!.textContent).toBe("/// WED, OCT 21");
+  // His day rule (Gavin, 2026-12-13, "Go with that"): TODAY names his night, as TRAIN History and FUEL do.
+  expect(document.querySelector("[data-today-date]")!.textContent).toBe("/// WORK NIGHT WED, OCT 21");
   // The skyline stays the horizon behind the mode.
   expect(document.querySelector(".cc-skyline")).not.toBeNull();
-  // Order: the band, then the next step, then the numbers; the life link and the brief come after.
-  const order = [".today-life-state", ".console-guidance", ".today-numbers", ".today-life-link", ".alfred-support"].map((sel) => document.querySelector(sel)!);
+  // Order (his Layout A, GRAYSON-POLISH-001 P-TODAY): the next step, LOG MEAL, the numbers, then tonight's band; the life
+  // link and the brief come after.
+  const order = [".console-guidance", ".today-log-meal", ".today-numbers", ".today-life-state", ".today-life-link", ".alfred-support"].map((sel) => document.querySelector(sel)!);
   for (let i = 1; i < order.length; i++) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING, `${i}`).toBeTruthy();
   // Framed panels: the foundation's cut corners.
   for (const sel of [".today-life-state", ".console-guidance", ".today-numbers .cc-fuel > button"]) expect(getComputedStyle(document.querySelector(sel)!).clipPath, sel).toContain("polygon");

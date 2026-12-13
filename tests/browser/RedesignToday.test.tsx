@@ -4,7 +4,7 @@ import { render, cleanup } from "vitest-browser-react";
 import { page, cdp } from "vitest/browser";
 import axe from "axe-core";
 import { App } from "../../src/app/App";
-import { startShiftDown, startDay, updateSchedulePattern } from "../../src/application/commands";
+import { setWorkContext, startShiftDown, startDay, updateSchedulePattern } from "../../src/application/commands";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { getEffectiveHydrationTotal } from "../../src/application/queries";
 import { db } from "../../src/persistence/db";
@@ -31,8 +31,12 @@ for (const width of [320, 360, 390, 412]) it(`keeps the compact TODAY hierarchy,
     // TODAY-FOLD-001: center LOG owns logging; the next card stays quiet and At a Glance follows. TODAY's async
     // sections (TONIGHT'S ENERGY) settle first, so the order is checked on the final page.
     await todaySettled();
-    expect([...main.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'))).toEqual(['Day mode', 'Next action', "Tonight's energy", "Today's numbers"]);
-    expect([...main.querySelectorAll<HTMLElement>('.btn-primary')].filter((el) => el.getClientRects().length)).toHaveLength(0);
+    // GRAYSON-POLISH-001 P-TODAY, his Layout A ("1 A and A"): the numbers right under the one action, tonight after them.
+    expect([...main.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'))).toEqual(['Day mode', 'Next action', "Today's numbers", "Tonight's energy"]);
+    // At most one red, and only LOG MEAL: the next thing to log, when no real next step leads.
+    const reds = [...main.querySelectorAll<HTMLElement>('.btn-primary')].filter((el) => el.getClientRects().length).map((el) => el.textContent);
+    expect(reds.length).toBeLessThanOrEqual(1);
+    expect(reds.filter((t) => t !== 'LOG MEAL')).toEqual([]);
     expect(screen.getByRole('button', { name: 'CHECK IN', exact: true }).elements()).toHaveLength(1);
     expect(document.body.textContent).not.toContain('NOT CHECKED IN');
     expect(main.querySelector('.cc-systems')).toBeNull();
@@ -144,15 +148,24 @@ it('keeps displaced daily controls reachable in COMMAND without rendering them o
   await expect.element(screen.getByRole('button', { name: 'YOU', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
-it('TODAY-FOLD-001: missing guidance is calm, center LOG owns logging, with one quiet check-in and no red', async () => {
+// GRAYSON-POLISH-001 P-TODAY, his Layout A (Gavin, 2026-12-12, "1 A and A"): with no guidance, logging leads with one
+// red LOG MEAL under Delta's line (it replaces TODAY-FOLD-001's "no red"); the numbers follow, then tonight.
+it('TODAY-FOLD-001 + Layout A: missing guidance is calm, LOG MEAL is the one red, with one quiet check-in', async () => {
   await startDay(); const screen = await render(<App />);
   await expect.element(screen.getByRole('heading', { name: 'Log when you want.', exact: true })).toBeVisible();
   const root = document.querySelector('.redesign-today')!;
-  expect([...root.querySelectorAll<HTMLElement>('.btn-primary')].filter(el => el.getClientRects().length)).toHaveLength(0);
+  await expect.poll(() => [...root.querySelectorAll<HTMLElement>('.btn-primary')].filter(el => el.getClientRects().length).map((el) => el.textContent)).toEqual(['LOG MEAL']);
+  // Red on screen, not just by class (TODAY's other .btn-primary are drawn neutral).
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).toBe('rgb(208, 20, 27)');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).fontSize).toBe('16px'); // full size when it leads
   for (const gone of ['No guidance recorded yet', 'Your tools are ready', 'CHOOSE AN ACTION', 'NOT CHECKED IN']) expect(document.body.textContent).not.toContain(gone);
   await todaySettled(); // TODAY's async sections settle before the order is checked
   const sections = [...root.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'));
-  expect(sections).toEqual(['Day mode', 'Next action', "Tonight's energy", "Today's numbers"]);
+  expect(sections).toEqual(['Day mode', 'Next action', "Today's numbers", "Tonight's energy"]);
+  // LOG MEAL sits between Delta's line and the numbers.
+  const logMeal = screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element();
+  expect(root.querySelector('.console-guidance')!.compareDocumentPosition(logMeal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(logMeal.compareDocumentPosition(root.querySelector('.today-numbers')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Log water', exact: true }).elements()).toHaveLength(0);
   expect(screen.getByRole('button', { name: 'Log a meal', exact: true }).elements()).toHaveLength(0);
   await expect.element(screen.getByRole('button', { name: 'Open LOG', exact: true })).toBeVisible();
@@ -177,13 +190,17 @@ it('FIELD-AUTHORITY-001: a fresh install has one red START DAY and nothing else 
   expect(sections).toEqual(['Day mode', 'Next action', "Today's numbers"]);
 });
 
-it('FIELD-AUTHORITY-001: an all-clear wears no red', async () => {
+it('FIELD-AUTHORITY-001 + Layout A: an all-clear wears no red of its own', async () => {
   const { submitCheckIn } = await import('../../src/application/commands');
   const day = await startDay(); await submitCheckIn(day.id, { energy: 4, stress: 1, mood: 4, soreness: 0, alcoholUrge: 0 });
   const screen = await render(<App />);
   await expect.element(screen.getByRole('heading', { name: 'Nothing needs you.', exact: true })).toBeVisible();
   const root = document.querySelector('.redesign-today')!;
-  expect([...root.querySelectorAll<HTMLElement>('.btn-primary')].filter(el => el.getClientRects().length)).toHaveLength(0);
+  // Layout A: the all-clear itself wears no red; the one red is LOG MEAL, the next thing to log.
+  await expect.poll(() => [...root.querySelectorAll<HTMLElement>('.btn-primary')].filter(el => el.getClientRects().length).map((el) => el.textContent)).toEqual(['LOG MEAL']);
+  // Red on screen, not just by class (TODAY's other .btn-primary are drawn neutral).
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).toBe('rgb(208, 20, 27)');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).fontSize).toBe('16px'); // full size when it leads
   expect(screen.getByRole('button', { name: 'CHECK IN', exact: true }).elements()).toHaveLength(0);
 });
 
@@ -195,7 +212,30 @@ it('keeps RED Engine guidance and the explicit decline guard on the compact TODA
   const before = await db.events.toArray(); await screen.getByRole('button', { name: 'Not doing this', exact: true }).click();
   await expect.element(screen.getByText('CONFIRM OVERRIDE', { exact: true })).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'PROCEED ANYWAY', exact: true })).toBeVisible();
+  // One red per screen: while PROCEED ANYWAY waits, LOG MEAL is never red beside it.
+  expect(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element().className).toContain('btn-secondary');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).not.toBe('rgb(208, 20, 27)');
   expect(await db.events.toArray()).toEqual(before); await screen.getByRole('button', { name: 'CANCEL', exact: true }).click();
+  // Layout A: Engine guidance is the real next step, so LOG MEAL stays quiet (one red per screen).
+  expect(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element().className).toContain('btn-secondary');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).not.toBe('rgb(208, 20, 27)');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).fontSize).toBe('16px');
+});
+
+it('Layout A: LOG MEAL opens the MEAL sheet (his likely saved meals, Tell Delta, search) and writes nothing by itself', async () => {
+  await startDay(); const screen = await render(<App />);
+  await todaySettled();
+  const before = await db.events.toArray();
+  await screen.getByRole('button', { name: 'LOG MEAL', exact: true }).click();
+  await expect.element(screen.getByRole('dialog', { name: 'MEAL', exact: true })).toBeVisible();
+  expect(await db.events.toArray()).toEqual(before);
+});
+
+it("his day rule: at 02:10 TODAY still names the work night that started at 16:30, not the calendar date", async () => {
+  const day = await startDay(); await setWorkContext(day.id, "WORK", "MANUAL");
+  vi.setSystemTime(new Date(2026, 9, 13, 2, 10));
+  await render(<App />);
+  await expect.poll(() => document.querySelector("[data-today-date]")?.textContent).toBe("/// WORK NIGHT MON, OCT 12");
 });
 
 it('keeps short-sleep System Status separate from all-clear Engine guidance overnight', async () => {

@@ -219,3 +219,5 @@
 .cc-log-nudge-actions button + button { color: var(--text-3-strong); }
 .cc-log-nudge-actions button:focus-visible { outline: 2px solid var(--p-t1); outline-offset: 2px; }
 .cc-log-nudge-actions button:disabled { opacity: .5; cursor: default; }
+/* FP-M11: the ask before a second log sits under its own QUICK LOG row, inside the row's padding. */
+.quick-log__meal > .meal-repeat { margin-inline: 14px; }

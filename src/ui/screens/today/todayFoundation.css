@@ -160,3 +160,8 @@
 .today-field.redesign-today .today-eating__protein { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--tf-line); }
 .today-field.redesign-today .today-eating__meals { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .today-field.redesign-today .today-eating__meals li { overflow-wrap: anywhere; }
+/* GRAYSON-POLISH-001 P-TODAY, Layout A: the one action under Delta's line, full width, an easy thumb target. */
+.today-log-meal { margin-block: 8px 12px; }
+.today-field.redesign-today .today-log-meal .btn-primary, .today-field.redesign-today .today-log-meal .btn-secondary { width: 100%; min-height: 56px; font-size: 16px; letter-spacing: .08em; }
+/* When it leads, it wears the next-action red (console.css makes TODAY's other .btn-primary neutral). */
+.today-field.redesign-today .today-log-meal .btn-primary:not(:disabled) { background: var(--p-red, var(--action-primary-bg)); color: var(--p-cta-t, var(--action-primary-text)); border: 0; }
