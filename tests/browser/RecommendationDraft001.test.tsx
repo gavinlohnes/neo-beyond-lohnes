@@ -10,6 +10,10 @@ import { getRecommendationDraft } from "../../src/application/recommendationDraf
 import "../../src/ui/styles/fonts";
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
+
+// GRAYSON-POLISH-001 P-TODAY, Layout A: one red per screen, so LOG MEAL is grey while another red is up.
+const reds = () => [...document.querySelectorAll<HTMLElement>(".redesign-today .btn-primary")].filter((el) => el.getClientRects().length).map((el) => el.textContent);
+const logMealClass = () => [...document.querySelectorAll<HTMLElement>(".today-log-meal button")].map((el) => el.className).join(" ");
 it("TODAY offers inspectable provisional guidance, saves nothing on open, and enters the existing check-in", async () => {
   await seedShortSleepDraft();
   const before = [await db.events.count(), await db.checkIns.count(), await db.recommendations.count()];
@@ -38,6 +42,16 @@ it("TODAY offers inspectable provisional guidance, saves nothing on open, and en
   await expect.poll(() => document.querySelector('[aria-label="Draft recommendation"]')).toBeNull();
 
 });
+it("Layout A: with the draft's own red check-in up, LOG MEAL stays grey", async () => {
+  await seedShortSleepDraft();
+  await page.viewport(390, 900);
+  const screen = await render(<TodayScreen onOpenRecord={() => {}} />);
+  await expect.element(screen.getByRole("button", { name: "CHECK IN TO CONFIRM OR ADJUST" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "LOG MEAL", exact: true })).toBeVisible();
+  await expect.poll(logMealClass).toContain("btn-secondary");
+  expect(reds()).toEqual(["CHECK IN TO CONFIRM OR ADJUST"]);
+});
+
 it("a failed read keeps manual operation reachable", async () => {
   const spy = vi.spyOn(db.beyondDays, "filter").mockImplementationOnce(() => { throw new Error("Read failed"); });
   try {

@@ -13,12 +13,14 @@ import "./lighterNight.css";
  * It reads for itself and reports presence, so TODAY can count it in the attention budget (attentionPolicy.ts);
  * `tucked` keeps it mounted but hidden when the budget is full.
  */
-export function LighterNightCard({ now, refreshKey, busy, tucked = false, onPresence, onChanged }: {
+export function LighterNightCard({ now, refreshKey, busy, tucked = false, onPresence, onOffer, onChanged }: {
   now: number;
   refreshKey: unknown;
   busy: boolean;
   tucked?: boolean;
   onPresence?: (present: boolean) => void;
+  /** Layout A: true while the offer (with its red TAKE IT) is up, not folded to TAKEN, so TODAY keeps one red. */
+  onOffer?: (showing: boolean) => void;
   onChanged?: () => void;
 }) {
   const [data, setData] = useState<LighterNight | null>(null);
@@ -39,6 +41,9 @@ export function LighterNightCard({ now, refreshKey, busy, tucked = false, onPres
   }, [refreshKey, tick, minute]);
   useEffect(() => { onPresence?.(!!data); }, [!!data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => onPresence?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const offering = !!data && data.view.kind !== "TAKEN";
+  useEffect(() => { onOffer?.(offering); }, [offering]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onOffer?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (focusFolded.current && data?.view.kind === "TAKEN") { focusFolded.current = false; foldedRef.current?.focus(); }
   }, [data]);

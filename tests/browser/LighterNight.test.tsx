@@ -21,6 +21,10 @@ const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const card = () => document.querySelector<HTMLElement>("section.lighter-night");
 let dayId = "";
 
+// GRAYSON-POLISH-001 P-TODAY, Layout A: one red per screen, so LOG MEAL is grey while another red is up.
+const reds = () => [...document.querySelectorAll<HTMLElement>(".redesign-today .btn-primary")].filter((el) => el.getClientRects().length).map((el) => el.textContent);
+const logMealClass = () => [...document.querySelectorAll<HTMLElement>(".today-log-meal button")].map((el) => el.className).join(" ");
+
 beforeEach(async () => {
   await page.viewport(360, 740);
   try { localStorage.clear(); sessionStorage.clear(); } catch { /* ignore */ }
@@ -51,6 +55,19 @@ describe("GRAYSON-LIGHTER-NIGHT-001: TODAY", () => {
     await page.viewport(360, 740);
     expect((await axe.run(card()!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
     if (SHOTS) for (const w of [320, 360, 412]) { await page.viewport(w, 740); await page.screenshot({ path: `${SHOTS}/card-${w}.png`, element: card()! }); }
+  });
+
+  it("Layout A: with the offer's red TAKE IT up, LOG MEAL stays grey; once taken, there's still at most one red", async () => {
+    await render(<TodayScreen onOpenLife={() => {}} onOpenCave={() => {}} onOpenRecord={() => {}} />);
+    await todaySettled();
+    await expect.poll(() => card()?.querySelector("h2")?.textContent ?? null).toBe("Lighter last night?");
+    await expect.poll(logMealClass).toContain("btn-secondary");
+    expect(reds().filter((t) => t === "LOG MEAL")).toEqual([]);
+    expect(reds().length).toBeLessThanOrEqual(1);
+    const take = [...card()!.querySelectorAll("button")].find((b) => b.textContent === "TAKE IT")!;
+    take.click();
+    await expect.poll(() => [...(card()?.querySelectorAll("button") ?? [])].some((b) => b.textContent === "TAKE IT")).toBe(false);
+    await expect.poll(() => reds().length).toBeLessThanOrEqual(1);
   });
 
   it("Stop-and-ask check: the card never moves the Engine's next action at 360 px (it renders below it)", async () => {

@@ -34,7 +34,9 @@ for (const width of [320, 360, 390, 412]) it(`keeps the compact TODAY hierarchy,
     // GRAYSON-POLISH-001 P-TODAY, his Layout A ("1 A and A"): the numbers right under the one action, tonight after them.
     expect([...main.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'))).toEqual(['Day mode', 'Next action', "Today's numbers", "Tonight's energy"]);
     // At most one red, and only LOG MEAL: the next thing to log, when no real next step leads.
-    expect([...main.querySelectorAll<HTMLElement>('.btn-primary')].filter((el) => el.getClientRects().length).map((el) => el.textContent).filter((t) => t !== 'LOG MEAL')).toEqual([]);
+    const reds = [...main.querySelectorAll<HTMLElement>('.btn-primary')].filter((el) => el.getClientRects().length).map((el) => el.textContent);
+    expect(reds.length).toBeLessThanOrEqual(1);
+    expect(reds.filter((t) => t !== 'LOG MEAL')).toEqual([]);
     expect(screen.getByRole('button', { name: 'CHECK IN', exact: true }).elements()).toHaveLength(1);
     expect(document.body.textContent).not.toContain('NOT CHECKED IN');
     expect(main.querySelector('.cc-systems')).toBeNull();

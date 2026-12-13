@@ -588,6 +588,7 @@ export function TodayScreen({
   // tick for "N MORE" (its opened state is kept for the lived day in todayQuietStore).
   // GRAYSON-LIGHTER-NIGHT-001: the card reads for itself and says whether it has something, for the attention budget.
   const [lighterNightPresent, setLighterNightPresent] = useState(false);
+  const [lighterNightOffer, setLighterNightOffer] = useState(false);
   const [quietPresence, setQuietPresence] = useState<{ ROUTINE: boolean; EXPERIMENT: boolean; REVIEW: boolean; PHONE_ALERTS_BEHIND: boolean; WORK_DUE: boolean; HABIT_LADDER: boolean; LOG_NIGHT: boolean }>({ ROUTINE: false, EXPERIMENT: false, REVIEW: false, PHONE_ALERTS_BEHIND: false, WORK_DUE: false, HABIT_LADDER: false, LOG_NIGHT: false });
   const [catchUpPresence, setCatchUpPresence] = useState<CatchUpPresence>("LOADING");
   const [quietMoreTick, setQuietMoreTick] = useState(0);
@@ -1344,6 +1345,15 @@ export function TodayScreen({
   // steps aside (an operation, the late sleep prompt) or NEXT couldn't be read, the hero keeps it.
   const bandHidden = dominant === "OPERATION_CONFLICT" || !!activeWorkout || !!activeResetId || !!activeShiftDownId || lateRecoverWithoutSleep;
   const bandCarriesRun = !!day && !!lifeReading && !!ahead && !bandHidden;
+  // Layout A, one red per screen: LOG MEAL is red only when no other red is up. Those are a real next step (Engine
+  // guidance to act on, SHIFT DOWN after work), the check-in draft's own button, START DAY on an early start, and an
+  // open lighter-night offer. After SHIFT DOWN, with nothing else asking, logging leads again.
+  const logMealLeads = !!day && !bandHidden
+    && !(shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
+    && !(!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED")
+    && !(!recommendation && recommendationDraftPresent)
+    && !earlyStart
+    && !(lighterNightInAttention && lighterNightOffer);
   // GRAYSON C1.1: Orientation owns the screen until ENTER TODAY; it steps aside for an operation in progress.
   const closeOrientation = () => { if (day) markOrientationSeen(day.id); setOrientationOpen(false); setOrientationSeenTick((n) => n + 1); };
   if (!operationsOnly && orientationOpen && day && !activeWorkout && !activeResetId && !activeShiftDownId) return <>
@@ -1437,9 +1447,10 @@ export function TodayScreen({
     {nextSection}
     {/* GRAYSON-POLISH-001 P-TODAY, his Layout A (Gavin, 2026-12-12, "1 A and A"): one action right under Delta's line,
         the next thing to log. It opens the MEAL sheet (his likely saved meals, Tell Delta, search). It's the screen's
-        one red button only when nothing else leads (FIELD-AUTHORITY-001: a real next step keeps the red). */}
-    {dayRead && day && onOpenRecord && <div className="today-log-meal">
-      <button type="button" className={nextIsReal ? "btn-secondary" : "btn-primary"} disabled={busy} aria-haspopup="dialog"
+        one red button only when nothing else leads (`logMealLeads`), and it steps aside, like the band, while an operation
+        or the late sleep prompt owns the screen. */}
+    {dayRead && day && onOpenRecord && !bandHidden && <div className="today-log-meal">
+      <button type="button" className={logMealLeads ? "btn-primary" : "btn-secondary"} disabled={busy} aria-haspopup="dialog"
         onClick={() => { if (!busyRef.current) onOpenRecord("meal"); }}>LOG MEAL</button>
     </div>}
     {/* Layout A: the four numbers right under the one action (LAUNCH-STEADY-001: no NOT LOGGED tiles before the day
@@ -1485,7 +1496,7 @@ export function TodayScreen({
       <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={ahead} since={since} days={recordedNow?.week?.days} now={now}
         weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
     {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
-    {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} onPresence={setLighterNightPresent} onChanged={() => void refresh()} />}
+    {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}
     {/* ENERGY-CURVE-001 (Gavin, 2026-11-19, approved new TODAY panel): tonight's energy estimate, with tonight. */}
     {dayRead && day && <TodayEnergy now={now.getTime()} active={active} refreshKey={refreshVersion} />}
     {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. */}
