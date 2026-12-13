@@ -1,0 +1,18 @@
+/* GRAYSON-SAVED-MEALS-001 L18a: FUEL's Today's meals and Your saved meals as short rows. Neutral ink; no filled button. */
+.fuel-meals { margin: 0 0 16px; }
+.fuel-meals .section-label { margin-bottom: 8px; }
+.fuel-meal-list { list-style: none; margin: 0; padding: 0; }
+.fuel-meal-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px;
+  padding: 8px 0; background: none; border: none; border-bottom: 1px solid var(--border-subtle);
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.fuel-meal-row__text { display: block; min-width: 0; }
+.fuel-meal-row strong, .fuel-meal-row .meta { display: block; overflow-wrap: anywhere; }
+.fuel-saved-row { align-items: stretch; }
+.fuel-saved-row > button:first-child { text-align: left; }
+.fuel-saved-row .meta { display: block; }
+.fuel-saved-row__log { min-width: 44px; min-height: 44px; width: auto; padding-inline: 16px; }
+.fuel-meals__search { display: block; margin-bottom: 8px; }
+.fuel-meals__miss { margin-bottom: 8px; }
+.fuel-meals__more { margin-top: 4px; }

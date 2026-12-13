@@ -232,7 +232,9 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   }, [target, retry]);
   const appliedMeal = useRef<number | null>(null);
   useEffect(() => {
-    if (target !== "meal" || queuedDay || !mealRequest || readState !== "ready" || appliedMeal.current === mealRequest.key) return;
+    if ((target !== "meal" && target !== "myMeals") || queuedDay || !mealRequest || readState !== "ready" || appliedMeal.current === mealRequest.key) return;
+    // GRAYSON-SAVED-MEALS-001 L18a: FUEL opens MY MEALS on one meal's servings page; MY MEALS takes nothing else.
+    if (target === "myMeals" && (!mealRequest.id || mealRequest.page || mealRequest.query || mealRequest.form)) return;
     appliedMeal.current = mealRequest.key;
     if (mealRequest.page === "scan") { setScanNote(null); setPage("scan"); return; }
     if (mealRequest.page === "mealTools") { setBodyFocus("meal"); setBodyRequest((key) => key + 1); setPage("mealTools"); return; }
