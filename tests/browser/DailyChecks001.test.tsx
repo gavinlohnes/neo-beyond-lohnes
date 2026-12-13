@@ -134,7 +134,7 @@ describe("GRAYSON-DAILY-CHECKS-001 L16b", () => {
     const screen = await render(<App />);
     const nav = screen.getByRole("navigation", { name: "Primary" });
     await nav.getByRole("button", { name: "YOU", exact: true }).click();
-    await screen.getByRole("group", { name: "YOU shortcuts" }).getByRole("button", { name: "Daily checks", exact: true }).click();
+    await screen.getByRole("group", { name: "Quick links" }).getByRole("button", { name: "Daily checks", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "SET UP DAILY CHECKS" })).toBeVisible();
 
     await nav.getByRole("button", { name: "FUEL", exact: true }).click();

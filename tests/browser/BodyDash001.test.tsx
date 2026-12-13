@@ -103,15 +103,22 @@ describe("BODY-DASH-001", () => {
     await expect.poll(() => text("steps")).toMatch(/GARMIN/);
 
     // Day context, from the record and the saved schedule.
-    await expect.poll(() => document.querySelector("[data-dash-day]")!.textContent).toMatch(/^WED, OCT 21.*(Night shift|Shift) \d\d:\d\d–\d\d:\d\d$/);
+    // YOU Layout A (2026-12-13): the night strip names the night and its shift, with clock times.
+    await expect.poll(() => document.querySelector("[data-dash-day]")!.textContent).toMatch(/^(Work night )?Wed, Oct 21.*(Night shift|Shift) \d\d:\d\d–\d\d:\d\d/i);
     // Your logs are LOGGED; the watch's are GARMIN, with freshness.
     expect(text("weight")).toContain("205.2 lb");
-    expect(text("weight")).toMatch(/▼ -1\.4 lb · 8d/); // vs the weigh-in nearest a week before
+    expect(text("weight")).toMatch(/▼ -\d+(\.\d)? lb · \d+ days/); // vs the weigh-in nearest two weeks before
     expect(text("weight")).not.toContain("Goal"); // no goal unless you set one
-    expect(text("sleep")).toMatch(/SLEEPGARMIN.*\dh \d\dm/);
-    expect(document.querySelectorAll("[data-dash='sleep'] .bd-stages i").length).toBeGreaterThan(0);
-    expect(text("steps")).toMatch(/STEPSGARMIN[\d,]+Usual work day [\d,]+/);
-    expect(text("resting")).toMatch(/RESTING HRGARMIN\d+ bpm/);
+    expect(text("weight")).toMatch(/Last weigh-in: .*\d\d:\d\d/); // by night, with the clock time
+    // Sleep, steps and resting heart rate: three matching tiles; the sleep stages live in the sleep screen.
+    expect(text("sleep")).toMatch(/SLEEP\dh \d\dm.*GARMIN/);
+    expect(text("steps")).toMatch(/STEPS[\d,]+Usual (work day|day off) [\d,]+.*GARMIN/);
+    expect(text("resting")).toMatch(/RESTING HR\d+ bpm.*GARMIN/);
+    const tiles = [...document.querySelectorAll<HTMLElement>(".you-tile")].map((t) => t.getBoundingClientRect());
+    expect(tiles).toHaveLength(3);
+    expect(new Set(tiles.map((r) => Math.round(r.top))).size, "one row of three tiles").toBe(1);
+    // One red main action on YOU.
+    await expect.element(screen.getByRole("article", { name: /^WEIGHT/ }).getByRole("button", { name: "LOG WEIGH-IN", exact: true })).toBeVisible();
     expect(text("lifestyle")).toContain("Fasting, done today✓");
     expect(text("lifestyle")).toContain("Stretch, not recorded today—");
     expect(text("lifestyle")).toContain("Alcohol ·");
@@ -162,11 +169,11 @@ describe("BODY-DASH-001", () => {
 
     // Lifestyle links out to the existing tools rather than expanding a form inline.
     expect(card("lifestyle")!.querySelector("form, input")).toBeNull();
-    await expect.element(screen.getByRole("button", { name: "QUIT TRACKER" })).toBeVisible();
-    await expect.element(screen.getByRole("button", { name: "HABITS" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Quit tracker", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Habits", exact: true })).toBeVisible();
 
-    // The cave's eight tabs and DATA's shortcuts are still there, below the dashboard.
-    expect(document.querySelectorAll("[data-cave-tab]").length).toBe(8);
+    // The cave's seven views (YOU itself is the numbers) and YOU's shortcuts are still there, below the dashboard.
+    expect(document.querySelectorAll("[data-cave-tab]").length).toBe(7);
     const nav = screen.getByRole("navigation", { name: "YOU shortcuts" });
     for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
     const dash = document.querySelector(".bd")!, shortcuts = document.querySelector("[aria-label='YOU shortcuts']")!, cave = document.querySelector("[data-cave-tab]")!;
@@ -208,7 +215,7 @@ describe("BODY-DASH-001", () => {
     const screen = await render(<App />);
     await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
     await expect.poll(() => [...document.querySelectorAll(".bf-src--garmin")].map((e) => e.textContent)).toContain("GARMIN · OLD");
-    expect(text("sleep")).toMatch(/Garmin as of .* · \d+ h old/);
+    expect(document.querySelector("[data-you-fresh]")!.textContent).toMatch(/Garmin as of .* · \d+ h old/);
   });
 
   it("review of #512: protein alone shows protein, not \"0 kcal\" eaten; water's hours start at 16:30, not at day start", async () => {

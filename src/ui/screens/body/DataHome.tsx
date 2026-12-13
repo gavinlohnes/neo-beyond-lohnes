@@ -13,25 +13,32 @@ import "./dataHome.css";
  * hold at 320 px. Same buttons, same order, same handlers.
  */
 export interface DataHomeShortcut { label: string; onOpen: () => void }
+/** YOU Layout A (Gavin, 2026-12-13, spec item 7): the same views, grouped under three headings so they scan. */
+export interface DataHomeGroup { heading: string; shortcuts: readonly DataHomeShortcut[] }
 
-export function DataHome({ onLogWeight, onSleep, shortcuts, busy, compact = false }: {
+export function DataHome({ onLogWeight, onSleep, shortcuts, groups, busy, compact = false }: {
   /** BODY-DASH-001: the dashboard above carries the title and the weight and sleep actions; only the shortcuts stay. */
   compact?: boolean;
   onLogWeight?: (() => void) | undefined;
   onSleep: () => void;
   shortcuts: readonly DataHomeShortcut[];
+  groups?: readonly DataHomeGroup[] | undefined;
   busy: boolean;
 }) {
-  const nav = (
-    <nav className="sys-area-nav" aria-label="YOU shortcuts">
-      {shortcuts.map((s) => (
-        <button type="button" key={s.label} onClick={s.onOpen}>
-          <span>{s.label === "Weekly check-in" ? <>Weekly <span className="data-home__unbroken">check-in</span></> : s.label}</span>
-          <ChevronRight size={18} aria-hidden="true" />
-        </button>
-      ))}
-    </nav>
+  const button = (s: DataHomeShortcut) => (
+    <button type="button" key={s.label} onClick={s.onOpen}>
+      <span>{s.label === "Weekly check-in" ? <>Weekly <span className="data-home__unbroken">check-in</span></> : s.label}</span>
+      <ChevronRight size={18} aria-hidden="true" />
+    </button>
   );
+  const nav = groups
+    ? <nav className="data-home__groups" aria-label="YOU shortcuts">
+        {groups.filter((g) => g.shortcuts.length).map((g) => <div key={g.heading} className="data-home__group">
+          <h3 className="data-home__heading">{g.heading}</h3>
+          <div className="sys-area-nav">{g.shortcuts.map(button)}</div>
+        </div>)}
+      </nav>
+    : <nav className="sys-area-nav" aria-label="YOU shortcuts">{shortcuts.map(button)}</nav>;
   return (
     <div className="sys-home data-home">
       {!compact && <section className="sys-hero" aria-labelledby="data-home-title">

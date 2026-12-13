@@ -13,6 +13,7 @@ import { logMeasurement } from "../../src/application/measurementCommands";
 import { updateNutritionTargets } from "../../src/application/nutritionTargetCommands";
 import { LEAN_NO_HEIGHT, LEAN_WAITING, RATIO_NO_HEIGHT, type TapeEntry } from "../../src/application/tapeEstimates";
 import type { WeighIn } from "../../src/application/bodyTrendQueries";
+import { openWeightDetails } from "./helpers/dataReadings";
 
 /**
  * GRAYSON-BODY-DATA-001 L17e: waist-to-height on the waist tile, and the steady lean-mass line on YOU / Weight.
@@ -138,8 +139,7 @@ it("YOU / Weight reads his tapes and height from the app and shows the lean-mass
   const screen = await render(<App />);
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
-  await expect.poll(() => [...document.querySelectorAll("summary")].some((s) => s.textContent === "Today's readings")).toBe(true);
-  [...document.querySelectorAll("summary")].find((s) => s.textContent === "Today's readings")!.click();
+  await openWeightDetails();
   await expect.poll(() => document.querySelector(".data-weight-instrument [data-lean-readout]")?.textContent ?? "")
     .toMatch(/^Lean mass about \d{3} lb \(estimate\) · body fat about \d{2}% \(estimate\)$/);
 });
@@ -161,9 +161,7 @@ it("a tape logged while PROGRESS is open shows on YOU / Weight once PROGRESS clo
   // Logged inside PROGRESS (Measurements); the read waits for PROGRESS to close.
   for (const tape of TAPES.slice(4)) await logMeasurement({ site: tape.site as "WAIST", inches: tape.inches, measuredOn: tape.measuredOn }, NOW);
   await you.click();
-  await expect.poll(() => [...document.querySelectorAll("summary")].some((s) => s.textContent === "Today's readings")).toBe(true);
-  const readings = [...document.querySelectorAll("summary")].find((s) => s.textContent === "Today's readings")!;
-  if (!readings.parentElement!.hasAttribute("open")) readings.click();
+  await openWeightDetails();
   await expect.poll(() => document.querySelector(".data-weight-instrument [data-lean-readout]")?.textContent ?? "")
     .toMatch(/^Lean mass about \d{3} lb \(estimate\) · body fat about \d{2}% \(estimate\)$/);
 });
