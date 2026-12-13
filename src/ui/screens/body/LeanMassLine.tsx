@@ -1,4 +1,4 @@
-import { LEAN_HOW, LEAN_NO_HEIGHT, LEAN_NO_TREND, LEAN_WAITING, leanMassLine, leanReadout, type TapeEntry } from "../../../application/tapeEstimates";
+import { LEAN_HOW, LEAN_NO_HEIGHT, LEAN_NO_TREND, LEAN_WAITING, leanMassLine, leanWaitingCount, leanReadout, type TapeEntry } from "../../../application/tapeEstimates";
 import { formatShortDate, type WeighIn } from "../../../application/bodyTrendQueries";
 import { WhyDisclosure } from "../../components/WhyDisclosure";
 
@@ -27,7 +27,7 @@ export function LeanMassLine({ history, entries, heightInches, alpha }: {
   if (line.status !== "READY") {
     const text = line.status === "NO_HEIGHT" ? LEAN_NO_HEIGHT : line.status === "NO_TREND" ? LEAN_NO_TREND : LEAN_WAITING;
     return <section className="lean-mass" aria-label="Lean mass"><p className="meta lean-mass__waiting">{text}</p>
-      {line.status === "WAITING" && line.tapeDays > 0 && <p className="meta">{line.tapeDays} of 3 so far.</p>}
+      {line.status === "WAITING" && line.tapeDays > 0 && <p className="meta">{leanWaitingCount(line.tapeDays, line.spanDays)}</p>}
       {how}</section>;
   }
   const { points, latest } = line;

@@ -80,6 +80,24 @@ describe("GRAYSON-WORK-BOUNDARY-001 on quick capture", () => {
     expect(note()).toBeNull();
   });
 
+  it("a day started before 16:30 on last night's shift shows the note (the early-morning start takes that shift)", async () => {
+    await onShiftAt(5); // 5 AM, inside last night's 18:00 to 06:00 shift, before the 16:30 rollover
+    await capture();
+    await expect.poll(note).not.toBeNull();
+  });
+
+  it("a note left open from last night's shift goes when the sheet opens again off shift", async () => {
+    await onShiftAt(20);
+    const props = { busy: false, onBusy: () => {}, onSaved: () => {}, onOpenCapture: () => {} };
+    const screen = await render(<FastCapture {...props} active />);
+    await expect.poll(note).not.toBeNull();
+    // Closed without GOT IT, the sheet stays mounted; he opens it next morning, off shift.
+    await screen.rerender(<FastCapture {...props} active={false} />);
+    vi.setSystemTime(new Date(2026, 9, 17, 10));
+    await screen.rerender(<FastCapture {...props} active />);
+    await expect.poll(note).toBeNull();
+  });
+
   it("the journal shows it when he opens RECORD A DECISION on shift, and not before", async () => {
     await onShiftAt(20);
     const screen = await render(<JournalScreen />);

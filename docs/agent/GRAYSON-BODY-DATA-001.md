@@ -268,6 +268,13 @@ L17d build notes (2026-12-12, branch `claude/grayson-train-builder-83144p`, Gavi
   `l17e-lean-mass-empty-360.png`, `l17e-lean-mass-sparse-360.png`, `l17e-lean-mass-no-height-360.png`,
   `l17e-waist-height-360.png`, `l17e-waist-height-no-height-360.png`. The stray `day-targets-320.png` that an older
   test wrote into this folder is removed.
+- **Follow-up (L17e review nits, 2026-12-13).** With three or more tape days spread over less than two weeks, the
+  waiting line adds "3 so far, 9 days apart; the line needs 14." in place of "3 of 3 so far." "Show trend: Off"
+  hides only the weight trend's chart and line: the lean-mass line stays, since it is its own read (it uses the trend
+  weights, not the drawn trend). The date helpers come from `weightTrend.ts` (one copy). New tests: a weigh-in only
+  after a tape day gives that day no point (never after), and a tape logged while PROGRESS is open shows on YOU /
+  Weight once PROGRESS closes. `MoreScreen` and `Dictate001` write screenshots only when the shots folder is their
+  own, so they no longer land in this folder or in `work-boundary-001`.
 
 ## Acceptance evidence
 
