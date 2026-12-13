@@ -900,6 +900,8 @@ function AppWorkspaces() {
             foodLookupEnabled={hiddenFeatures.foodLookup} onOpenFoodMetric={openBodyEvidence}
             onOpenMealPanel={(page) => { if (canNavigate()) { setRecordMealRequest({ page, key: ++correctionKey.current }); openRecordSheet("meal"); } }}
             onAddMealToDay={(id) => openRecordSheet("meal", id)}
+            onOpenSavedMeal={(id) => { if (canNavigate()) { setRecordMealRequest({ id, key: ++correctionKey.current }); openRecordSheet("myMeals"); } }}
+            onSearchAllFoods={(query) => { if (canNavigate()) { setRecordMealRequest({ query, key: ++correctionKey.current }); openRecordSheet("meal"); } }}
             onOpenNutritionTargets={() => openMore("MENU", null, false, "NUTRITION_TARGETS")}
             onOpenDailyChecks={() => openMore("DAILY_CHECKS", null, false)}
             onOpenRecord={(target) => openRecordSheet(target)} onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
