@@ -5,7 +5,7 @@ import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { REST_ALERT_KEY } from "../../src/application/restAlert";
-import { startWorkout } from "../../src/application/trainCommands";
+import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
 import { db } from "../../src/persistence/db";
 import { runCueOpener } from "../../src/ui/screens/train/runCueLink";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
@@ -62,18 +62,24 @@ async function fits(label: string, shots: string) {
 const links = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((c) => String(c[0]));
 const ops = (spy: { mock: { calls: unknown[][] } }) => links(spy).map((u) => u.match(/^intent:\/\/run\?op=(\w+)&p=/)?.[1] ?? u);
 const payloadOf = (url: string) => JSON.parse(decodeURIComponent(url.slice(url.indexOf("&p=") + 3, url.indexOf("#Intent")))) as {
-  id: string; title: string; startedAt: number; endAt: number; cues: { at: number; kind: string; text: string; speak: boolean; buzz: boolean }[];
+  id: string; title: string; startedAt: number; cues: { at: number; kind: string; text: string; speak: boolean; buzz: boolean }[];
 };
 const lastPayload = (spy: { mock: { calls: unknown[][] } }) => payloadOf(links(spy).at(-1)!);
+/** Seconds from the payload's start to its last cue: the rest's end. */
+const endAtOf = (p: ReturnType<typeof payloadOf>) => p.cues.at(-1)!.at;
 const alertSwitch = (screen: Awaited<ReturnType<typeof render>>) =>
   screen.getByRole("switch", { name: "Buzz and speak when rest ends, phone locked (Health Bridge)" });
 
 async function bridgeHasSentData() {
   await db.healthImportReceipts.add({ id: "r1", importedAt: "2026-12-10T10:00:00.000Z", exportedAt: "2026-12-10T09:59:00.000Z", producerVersion: "0.16.0", inserted: 3, revised: 0, skipped: 0 });
 }
+/** Last time's Machine Chest Press was 135 × 10, so DONE SET logs set 1 with that prefill and a rest starts. */
 async function workoutStarted() {
   const day = await startDay();
   await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
+  const past = await startWorkout(day.id, "C", "STANDARD");
+  await logSet(day.id, past.id, "machine-chest-press", 1, 135, 10);
+  await completeWorkout(day.id, past.id, "STANDARD", "COMPLETED");
   return startWorkout(day.id, "A", "STANDARD");
 }
 async function doneSet(screen: Awaited<ReturnType<typeof render>>) {
@@ -115,7 +121,7 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     await bridgeHasSentData();
     const session = await workoutStarted();
     const screen = await render(<TrainScreen />);
-    await expect.poll(() => (alertSwitch(screen).element() as HTMLInputElement).disabled).toBe(false);
+    await settle(); // the Bridge-seen read settles
     expect(ops(open)).toEqual([]); // nothing on load
 
     await doneSet(screen);
@@ -125,10 +131,11 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     const endsAt = await activeRestEndsAt(session.id);
     expect(endsAt).toBeTruthy();
     expect(first.id).toBe(`${session.id}:rest:${endsAt}`);
-    expect(first.startedAt + first.endAt * 1000).toBe(Date.parse(endsAt!));
+    expect(first.startedAt + endAtOf(first) * 1000).toBe(Date.parse(endsAt!));
     expect(first.cues.map((c) => c.kind)).toEqual(["REST"]); // heads-up off by default
-    expect(first.cues[0]!.text).toMatch(/^Rest's up\. .+, set 2 of \d+, .+\.$/);
-    expect(first.cues[0]).toMatchObject({ speak: true, buzz: true, at: first.endAt });
+    // Set 2 as TRAIN prefills it after set 1 at 135 × 10.
+    expect(first.cues[0]!.text).toMatch(/^Rest's up\. Machine Chest Press, set 2 of \d+, 135 for 10\.$/);
+    expect(first.cues[0]).toMatchObject({ speak: true, buzz: true });
     await axeClean("REST ALERT, on");
     await fits("REST ALERT, on", "rest-alert-on");
 
@@ -137,18 +144,18 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     if (!plus.elements().length) await screen.getByRole("button", { name: "Expand rest timer controls" }).click();
     await screen.getByRole("button", { name: "Add 15 seconds to rest" }).click();
     await expect.poll(() => ops(open)).toEqual(["start", "start"]);
-    expect(lastPayload(open).endAt).toBe(first.endAt + 15);
+    expect(endAtOf(lastPayload(open))).toBe(endAtOf(first) + 15);
 
     await screen.getByRole("button", { name: "SKIP REST" }).click();
     await expect.poll(() => ops(open)).toEqual(["start", "start", "end"]);
   });
 
-  it("a reload mid-rest sends nothing, and the switch off sends nothing on the next DONE SET", async () => {
+  it("a reload mid-rest sends nothing until a ±, and the switch off stops it and sends nothing on the next DONE SET", async () => {
     const open = vi.spyOn(runCueOpener, "open").mockReturnValue(true);
     await bridgeHasSentData();
     await workoutStarted();
     let screen = await render(<TrainScreen />);
-    await expect.poll(() => (alertSwitch(screen).element() as HTMLInputElement).disabled).toBe(false);
+    await settle();
     await doneSet(screen);
     expect(ops(open)).toEqual(["start"]);
 
@@ -159,14 +166,20 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     await settle();
     expect(ops(open)).toEqual(["start"]); // the reload opened nothing
 
+    // A ± after the reload hands the Bridge the new end, with the set after the rest.
+    if (!screen.getByRole("button", { name: "Add 15 seconds to rest" }).elements().length) await screen.getByRole("button", { name: "Expand rest timer controls" }).click();
+    await screen.getByRole("button", { name: "Add 15 seconds to rest" }).click();
+    await expect.poll(() => ops(open)).toEqual(["start", "start"]);
+    expect(lastPayload(open).cues.at(-1)!.text).toMatch(/set 2 of \d+, 135 for 10\.$/);
+
+    // Switching off mid-rest stops the Bridge; the next DONE SET sends nothing.
     await alertSwitch(screen).click();
     await expect.element(alertSwitch(screen)).not.toBeChecked();
     expect(JSON.parse(localStorage.getItem(REST_ALERT_KEY)!)).toMatchObject({ on: false });
-    // This page didn't send the live rest, so switching off has nothing to stop.
-    expect(ops(open)).toEqual(["start"]);
+    expect(ops(open)).toEqual(["start", "start", "end"]);
     await screen.getByRole("button", { name: "SKIP REST" }).click();
     await doneSet(screen);
-    expect(ops(open)).toEqual(["start"]);
+    expect(ops(open)).toEqual(["start", "start", "end"]);
   });
 
   it("CHANGE shows what he hears and the heads-up; buzz only and a 10-second heads-up go in the next rest; RESET puts them back", async () => {
@@ -174,7 +187,7 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     await bridgeHasSentData();
     await workoutStarted();
     const screen = await render(<TrainScreen />);
-    await expect.poll(() => (alertSwitch(screen).element() as HTMLInputElement).disabled).toBe(false);
+    await settle();
     await doneSet(screen);
     await screen.getByRole("button", { name: "CHANGE" }).click();
     await expect.element(screen.getByText("Rests started from the lock screen show their end time but don't alert.")).toBeVisible();
@@ -187,7 +200,7 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     await doneSet(screen);
     const quiet = lastPayload(open);
     expect(quiet.cues.map((c) => [c.kind, c.speak, c.buzz])).toEqual([["SOON", false, true], ["REST", false, true]]);
-    expect(quiet.cues[0]!.at).toBe(quiet.endAt - 10);
+    expect(quiet.cues[0]!.at).toBe(endAtOf(quiet) - 10);
 
     await screen.getByRole("button", { name: "RESET" }).click(); // still open after CHANGE
 

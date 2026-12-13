@@ -992,7 +992,10 @@ export function TrainScreen({
     for (const ex of order) {
       for (let n = 1; n <= ex.sets; n++) {
         if (done.has(`${ex.exerciseId}#${n}`)) continue;
-        const display = getInputDisplay(ex.exerciseId, n);
+        // The prefill from the fresh list of sets, not this render's (which doesn't hold the set just logged yet).
+        const prev = recorded.find((x) => x.exerciseId === ex.exerciseId && x.setNumber === n - 1 && isWorkingSet(x) && x.setKind !== "DROP");
+        const fallback = prev ? { weight: String(prev.weight), reps: String(prev.reps) } : suggestedDisplay(ex.exerciseId, n);
+        const display = inputs[inputKey(ex.exerciseId, n)] ?? fallback;
         if (display.setKind === "WARMUP" || display.setKind === "DROP") continue;
         const weight = use && use.exerciseId === ex.exerciseId && use.setNumber === n ? use.weight : Number(display.weight) || 0;
         return { name: subs[ex.exerciseId] || ex.name, setNumber: n, total: ex.sets, weight,
@@ -1115,7 +1118,9 @@ export function TrainScreen({
       }
       const current = (await getActiveWorkoutSession()) ?? null;
       setSession(current);
-      // GRAYSON-REST-ALERT-001: a new end (or a rest taken past zero, which ends it).
+      // GRAYSON-REST-ALERT-001: a new end (or a rest taken past zero, which ends it). After a reload this page hasn't
+      // sent the rest yet, so the ± tap hands it over now with the set after it.
+      if (!restNextRef.current && current?.activeRestEndsAt) restNextRef.current = restNextSet(restExerciseRef.current ?? focusedExerciseId ?? "", sets);
       if (current?.activeRestEndsAt && restNextRef.current) restAlert.rest(current.id, current.activeRestEndsAt, restNextRef.current);
       else restAlert.end();
     } catch (error) {
@@ -2208,9 +2213,10 @@ export function TrainScreen({
                 {/* GRAYSON-TRAIN-LOCKSCREEN-001: the switch sits under the rest ring while resting, so this sheet shows it
                     only between rests, one switch on screen at a time. It comes before Finish, so the Finish heading
                     sits right on the finish buttons (GRAYSON-POLISH-001 R5). */}
-                {!isResting && <LockScreenSwitch state={lockScreen} />}
-                {/* GRAYSON-REST-ALERT-001: likewise REST ALERT, so he can set it before the first rest. */}
+                {/* GRAYSON-REST-ALERT-001: likewise REST ALERT, so he can set it before the first rest. It sits above the
+                    lock-screen switch, which stays right on the Finish heading (R5). */}
                 {!isResting && <RestAlertSettings alert={restAlert} />}
+                {!isResting && <LockScreenSwitch state={lockScreen} />}
                 <p className="section-label">Finish</p>
                 {!allExercisesComplete && finish}
                 {allExercisesComplete && <p className="meta">Every set is logged. COMPLETE is on the workout screen.</p>}

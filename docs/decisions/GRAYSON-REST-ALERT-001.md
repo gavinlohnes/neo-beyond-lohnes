@@ -13,7 +13,7 @@ that built it. Lane: PROTECTED (a Health Bridge change and a new Bridge build he
 2. **What he hears.** At rest end, one buzz (three pulses, unlike a run's) and "Rest's up. Bench press, set 3 of 4, 185
    for 8.", the next set as TRAIN would prefill it (a bodyweight set says its reps, a timed set its seconds).
 3. **Heads-up.** Off by default; 5, 10 or 15 seconds before the end gives one short buzz.
-4. **Changes keep up.** ± resends the rest with its new end; SKIP REST, a removed set, END or the last set sends `end`.
+4. **Changes keep up.** ± resends the rest with its new end (after a reload too, which itself sends nothing); SKIP REST, a removed set, END or the last set sends `end`.
 5. **No double buzz.** With the screen on and unlocked, the Bridge doesn't buzz (TRAIN's own rest buzz does), as with
    the run cues. The voice still speaks, as the run cues' does.
 6. **Timed sets.** A timed set's START hands the Bridge "Time. Plank done." at its target. On by default.
