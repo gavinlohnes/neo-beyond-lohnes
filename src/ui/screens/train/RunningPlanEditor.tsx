@@ -69,11 +69,14 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
   // GRAYSON-RUN-LEVEL-001: the level question (before his first run, or from START AT MY LEVEL) and its answer.
   const [level, setLevel] = useState<"ASK" | RunningJumpResult | null>(home.askLevel ? "ASK" : null);
   const [levelNote, setLevelNote] = useState<string | null>(null);
-  useEffect(() => { if (home.askLevel) setLevel((now) => now ?? "ASK"); }, [home.askLevel]);
+  const levelNoteRef = useRef<HTMLParagraphElement>(null);
+  const atLevelRef = useRef<HTMLButtonElement>(null);
+  // Before his first run (and after an UNDO puts him back there) the question shows whenever no answer line is up.
+  const asking = level === "ASK" || (level === null && home.askLevel);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const returnFocus = useRef<string | null>(null);
   const id = useId();
-  useEffect(() => { if (!editing) { if (returnFocus.current) document.getElementById(returnFocus.current)?.focus(); else if (level !== "ASK") headingRef.current?.focus(); returnFocus.current = null; } }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!editing) { if (returnFocus.current) document.getElementById(returnFocus.current)?.focus(); else if (!asking) headingRef.current?.focus(); returnFocus.current = null; } }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const perform = async (fn: () => Promise<unknown>, done?: (result: unknown) => void): Promise<boolean> => {
     setBusy(true); setError(null);
@@ -98,20 +101,21 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Running plan{home.plan.edited ? " · your version" : ""}</h3>
     <p className="meta">{describeRunningWeek(home.week)}</p>
     {home.history.length === 0 && <p className="meta">{RUNNING_FIRST_TIME}</p>}
-    {level === "ASK"
+    {asking
       ? <RunningLevelQuestion hint={garminHint} busy={busy}
           onAnswer={(minutes) => void perform(() => startRunningAtLevel(minutes), (result) => { setSaved(null); setLevelNote(null); setLevel(result as RunningJumpResult); })}
-          onCancel={home.askLevel ? undefined : () => setLevel(null)} />
+          onCancel={home.askLevel ? undefined : () => { setLevel(null); requestAnimationFrame(() => atLevelRef.current?.focus()); }} />
       : level
         ? <RunningLevelStarted position={level.to} segments={home.plan.plan.weeks[level.to.week - 1]?.[level.to.run - 1] ?? null}
             busy={busy} startDisabled={startDisabled} onStart={() => void onStart(level.to)}
             onUndo={() => void perform(() => undoRunningJump(level.eventId), (back) => {
               setLevel(null);
               setLevelNote(`Back to ${describeRunningPosition(back as RunningPosition)}.`);
+              requestAnimationFrame(() => levelNoteRef.current?.focus());
             })} />
-        : home.canStartAtLevel && <button type="button" className="btn-secondary running-inline" disabled={busy}
+        : home.canStartAtLevel && <button ref={atLevelRef} type="button" className="btn-secondary running-inline" disabled={busy}
             onClick={() => { setSaved(null); setLevelNote(null); setLevel("ASK"); }}>START AT MY LEVEL</button>}
-    {levelNote && !home.askLevel && <p className="meta" role="status">{levelNote}</p>}
+    {levelNote && !home.askLevel && <p ref={levelNoteRef} tabIndex={-1} className="meta" role="status">{levelNote}</p>}
     <p className="meta"><a href={RUNNING_PLAN_SOURCE.url} target="_blank" rel="noreferrer">{RUNNING_PLAN_SOURCE.text}</a></p>
     {saved && <p className="running-saved" role="status">{saved.text}{" "}
       <button type="button" className="btn-secondary running-inline" disabled={busy}

@@ -109,11 +109,13 @@ describe("GRAYSON-RUN-LEVEL-001 start at his level", () => {
     await expect.element(screen.getByRole("heading", { name: QUESTION })).toBeVisible();
     await screen.getByRole("button", { name: "KEEP MY PLACE" }).click();
     await expect.element(screen.getByRole("button", { name: "START AT MY LEVEL" })).toBeVisible();
+    await expect.poll(() => document.activeElement?.textContent).toBe("START AT MY LEVEL");
     await screen.getByRole("button", { name: "START AT MY LEVEL" }).click();
     await screen.getByRole("button", { name: "ABOUT 20 MINUTES" }).click();
     await expect.element(screen.getByText(/^Starting at Week 5, run 1: runs of 5 minutes\./)).toBeVisible();
     await screen.getByRole("button", { name: "UNDO", exact: true }).click();
     await expect.element(screen.getByText("Back to Week 1, run 1.")).toBeVisible();
+    await expect.poll(() => document.activeElement?.textContent).toBe("Back to Week 1, run 1.");
   });
 });
 

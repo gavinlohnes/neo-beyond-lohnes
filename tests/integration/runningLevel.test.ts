@@ -103,6 +103,9 @@ describe("GRAYSON-RUN-LEVEL-001 asking and answering", () => {
     home = await getRunningHome();
     expect(home.next!.position).toEqual({ week: 2, run: 3 });
     expect(home.askLevel).toBe(false);
+    // Asked again mid-plan, NOT SURE keeps his place.
+    expect((await startRunningAtLevel(null)).to).toEqual({ week: 2, run: 3 });
+    expect((await getRunningHome()).next!.position).toEqual({ week: 2, run: 3 });
   });
 
   it("MAKE NEXT to Week 1, Run 1 is an answer too, and a stale UNDO is refused", async () => {

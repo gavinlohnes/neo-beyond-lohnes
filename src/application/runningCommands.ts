@@ -256,15 +256,20 @@ export interface RunningJumpResult { eventId: string; to: RunningPosition }
 
 /**
  * His answer to "How long can you run without stopping right now?": Run 1 of the week startWeekForMinutes picks from
- * his plan. `null` is NOT SURE, which keeps Week 1. Either way the answer is recorded as a JUMP, so it isn't asked
+ * his plan. `null` is NOT SURE, which keeps his place (Week 1 before his first run). Either way the answer is recorded as a JUMP, so it isn't asked
  * again; UNDO (undoRunningJump) takes it back.
  */
 export async function startRunningAtLevel(minutes: number | null): Promise<RunningJumpResult> {
   if (minutes !== null && (!Number.isFinite(minutes) || minutes < 0)) throw new Error("RUNNING_LEVEL_INVALID: Pick one of the answers.");
   return write(async () => {
     if (await getActiveRunningSession()) throw new Error("RUNNING_ACTIVE: End the run before changing where the plan starts.");
+    if (minutes === null) {
+      // NOT SURE keeps his place: Week 1, Run 1 before his first run, wherever he is when asked again.
+      const to = (await getRunningHome()).next?.position ?? { week: 1, run: 1 };
+      return { eventId: await setRunningPosition(to), to };
+    }
     const { plan } = projectRunningPlan(await runningEvents());
-    const to = { week: minutes === null ? 1 : startWeekForMinutes(plan, minutes), run: 1 };
+    const to = { week: startWeekForMinutes(plan, minutes), run: 1 };
     return { eventId: await setRunningPosition(to), to };
   });
 }
