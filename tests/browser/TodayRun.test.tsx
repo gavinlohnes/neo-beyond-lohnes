@@ -29,7 +29,7 @@ it("on a Week B Wednesday night the band carries the run once; the hero's line r
   await expect.element(workout).toBeVisible();
   await expect.poll(() => [...document.querySelectorAll(".train-shift-line")].map((el) => el.textContent)).toEqual(["ON SHIFTto 06:00, night 1 of 2"]);
   // TODAY's hero line is back in full while the band steps aside.
-  await workout.getByRole("button", { name: "EXIT", exact: true }).click();
+  await workout.getByRole("button", { name: "HIDE", exact: true }).click();
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await expect.element(screen.getByText("scheduled: night 1 of 2 · next day off Fri", { exact: true })).toBeVisible();
   expect([...document.querySelectorAll(".mode-header__run")].map((el) => el.textContent)).toEqual(["scheduled: night 1 of 2 · next day off Fri"]);

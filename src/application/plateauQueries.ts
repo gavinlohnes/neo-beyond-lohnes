@@ -1,6 +1,5 @@
 import { db } from "../persistence/db";
 import type { NutritionTargets } from "../domain/common/types";
-import type { ExternalSleepRevision } from "../domain/health/sleepImport";
 import { recentPeriods, restingByPeriod, sleepByPeriod, stepsByPeriod, type PeriodValue } from "../domain/health/measuredSeries";
 import { UNUSUAL_SPECS } from "../domain/health/unusual";
 import type { DaySummary } from "../engine/dayLedger";
@@ -10,6 +9,7 @@ import { firstFix, plateauSettings, stallState, type PlateauFix, type PlateauSet
 import { formatLocalDate } from "../engine/scheduledContext";
 import { MAIN_SLEEP_MIN_MINUTES } from "../engine/sleepRhythm";
 import { getBodyweightHistoryWithSources, type WeighIn } from "./bodyTrendQueries";
+import { getImportedSleep } from "./externalSleepQueries";
 import { roughWeekDates } from "./roughWeekQueries";
 import { HOLD_BAND_LBS, type CalorieProposal } from "./targetProposal";
 import { weeklyLogging } from "./weeklyLogging";
@@ -89,12 +89,12 @@ export async function projectPlateau(input: PlateauInputs): Promise<PlateauCheck
 
 async function stallEvidence(week: { from: Date; to: Date }) {
   const from = week.from.getTime(), to = week.to.getTime();
-  const [sources, days, hours, restingRows, pointers] = await Promise.all([
+  // GRAYSON-SLEEP-WRONG-001: the nights as he left them (set aside left out, his own times in place).
+  const [sources, days, hours, restingRows, nights] = await Promise.all([
     getBodyweightHistoryWithSources(), db.beyondDays.toArray(), db.externalActivityHours.toArray(),
-    db.externalRestingHeartRates.toArray(), db.externalSleepRecords.toArray(),
+    db.externalRestingHeartRates.toArray(), getImportedSleep(),
   ]);
-  const revisions = await db.externalSleepRevisions.bulkGet(pointers.map((p) => p.revisionId));
-  const sleeps = revisions.flatMap((r: ExternalSleepRevision | undefined) => (r ? [r.evidence] : []));
+  const sleeps = nights.map((r) => r.evidence);
   const excluded = sources.filter((row) => row.excluded && Date.parse(row.recordedAt) >= from && Date.parse(row.recordedAt) < to).length;
   // Periods are lived days; the last one ends where the finished week ends, so `to - 1` is inside it.
   const weekPeriods = recentPeriods(days, to - 1, 7 + UNUSUAL_SPECS.resting.baselinePeriods);

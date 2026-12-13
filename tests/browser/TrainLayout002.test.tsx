@@ -74,7 +74,7 @@ it("fits a real sequence and the check-in and Options above the fold, estimates 
   const edited = await render(<TrainScreen />);
   await expect.element(edited.getByRole("button", { name: /4 exercises · about 65 min/ })).toBeVisible();
   await edited.getByRole("button", { name: "START NEXT · B" }).click();
-  await edited.getByRole("button", { name: "EXIT", exact: true }).click();
+  await edited.getByRole("button", { name: "HIDE", exact: true }).click();
   await expect.element(edited.getByRole("button", { name: "RESUME WORKOUT", exact: true })).toHaveClass("btn-primary");
   await shot("resume");
 }, 30_000);

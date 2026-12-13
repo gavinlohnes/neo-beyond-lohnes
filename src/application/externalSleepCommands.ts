@@ -1,8 +1,11 @@
 import { db } from "../persistence/db";
 import { writeAtomically } from "./atomicWrite";
-import { applyGarminSleep, GARMIN_SLEEP_TABLES } from "./garminSleep";
-import { compareSleepInstants, MAX_SLEEP_FILE_BYTES, parseSleepSnapshot, sleepRecordKey } from "../domain/health/sleepImport";
-import type { ExternalSleepRevision, HealthImportReceipt, SleepSnapshot } from "../domain/health/sleepImport";
+import { applyGarminSleep, GARMIN_SLEEP_TABLES, readSleepMarks } from "./garminSleep";
+import { newId } from "./commands";
+import { logIntentEvent } from "./intentCommands";
+import { parseGarminSleepOverridePayload } from "../persistence/garminSleepOverrideValidation";
+import { compareSleepInstants, MAX_SLEEP_FILE_BYTES, ownTimesProblem, parseSleepSnapshot, sleepRecordKey } from "../domain/health/sleepImport";
+import type { ExternalSleepRevision, GarminSleepOverrideMode, GarminSleepOverridePayload, GarminSleepOwnTimes, HealthImportReceipt, SleepSnapshot } from "../domain/health/sleepImport";
 
 export async function previewSleepImport(file: Pick<File, "size" | "text">): Promise<SleepSnapshot> {
   if (file.size > MAX_SLEEP_FILE_BYTES) throw new Error("Sleep export is too large. Export a smaller window.");
@@ -44,4 +47,46 @@ export async function importSleepSnapshot(input: unknown, associations: Readonly
     }
     return { ...result, ...(await applyGarminSleep()) };
   });
+}
+
+/** What UNDO needs: the event a mark wrote and the state from before it. */
+export interface GarminSleepOverrideUndo {
+  eventId: string;
+  recordKey: string;
+  before: { mode: GarminSleepOverrideMode; own?: GarminSleepOwnTimes | undefined };
+}
+
+/**
+ * GRAYSON-SLEEP-WRONG-001: NOT RIGHT? on a Garmin night. SET_ASIDE leaves it out everywhere, OWN_TIMES puts his start,
+ * end and asleep minutes in its place everywhere, GARMIN uses Garmin's night again. His day's sleep entry follows in
+ * the same write (applyGarminSleep). Saves at once; UNDO calls this again with `before` and the event it undoes.
+ */
+export async function setGarminSleepOverride(recordKey: string, mode: GarminSleepOverrideMode, own?: GarminSleepOwnTimes, undoesEventId?: string): Promise<GarminSleepOverrideUndo> {
+  if (mode === "OWN_TIMES") {
+    if (!own) throw new Error("OWN_TIMES_MISSING: Enter your start, end and minutes asleep.");
+    const problem = ownTimesProblem(own);
+    if (problem) throw new Error(`OWN_TIMES_INVALID: ${problem}`);
+  }
+  return writeAtomically(GARMIN_SLEEP_TABLES, async () => {
+    const pointer = await db.externalSleepRecords.get(recordKey);
+    const revision = pointer ? await db.externalSleepRevisions.get(pointer.revisionId) : undefined;
+    if (!revision) throw new Error("SLEEP_NOT_FOUND: That Garmin night could not be found.");
+    const current = (await readSleepMarks()).get(recordKey);
+    const before = current ? { mode: current.mode, ...(current.own ? { own: current.own } : {}) } : { mode: "GARMIN" as const };
+    const commandId = newId();
+    const payload: GarminSleepOverridePayload = {
+      commandId, recordKey, sourceVersion: revision.sourceVersion, nightStartTime: revision.evidence.startTime, mode,
+      ...(mode === "OWN_TIMES" && own ? { own: { startTime: own.startTime, endTime: own.endTime, asleepMinutes: own.asleepMinutes } } : {}),
+      ...(undoesEventId ? { undoesEventId } : {}),
+    };
+    if (!parseGarminSleepOverridePayload(payload)) throw new Error("OWN_TIMES_INVALID: Those times can't be saved.");
+    const eventId = await logIntentEvent("GARMIN_SLEEP_OVERRIDE_SET", payload, "USER", commandId, {}, undoesEventId);
+    await applyGarminSleep();
+    return { eventId, recordKey, before };
+  });
+}
+
+/** UNDO on a mark: the state from before, as a new event naming the one it undoes. */
+export function undoGarminSleepOverride(undo: GarminSleepOverrideUndo): Promise<GarminSleepOverrideUndo> {
+  return setGarminSleepOverride(undo.recordKey, undo.before.mode, undo.before.own, undo.eventId);
 }

@@ -89,7 +89,7 @@ for Claude Code.
 | R3 | End card: a first-workout line instead of "Same as last time" on the first ever, the time the timer ran, "Next up: Workout A". The first-workout line and "Next up" are in [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849) (merged 2026-12-13); the timer's time is left | S |
 | R4 | End card chips in plain words (Felt strong), no hashtags | S |
 | R5 | Finish drawer: no empty heading, one lock-screen toggle, "Finish early (you stay on this workout next time)" | S |
-| R6 | Exit, which only hides the workout, says Hide | S |
+| R6 | Exit, which only hides the workout, says Hide (Gavin, 2026-12-13: "Rename to HIDE"; F1 builds it, [GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md)) | S |
 | R7 | The set row shows lb, the rest timer stays in view, the rest ring isn't red; the first weight starts at the bar, or his last weight if TRAIN already offers it, with no progression change | M |
 | R8 | History hides Back to workout when none is running and says "Total lifted 10 lb" | S |
 | A2 | A small Fix label on every past set | S |
@@ -140,6 +140,16 @@ timed (in `src/application/**`) is FEATURE. The PR says which.
 **Waiting on his call: R6, EXIT says HIDE.** It's a rename, and [GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md)
 holds renames to his picks; none of his picks names EXIT. About 20 test files press EXIT by name, so it's F1's
 if he says yes.
+
+**R7 (F1, 2026-12-13).** The logged set rows, the warm-up rows and "Last time" read "135 lb × 10", as the weight box and
+the drop rows already did. A barbell lift's first-ever set starts at the bar (45 lb, the same bar the plate math uses);
+any other first-ever set still starts empty, and every later set still starts from the set before it or last time, so
+no progression changes. The rest ring fills in grey, not red, and scrolls just into view when a rest starts or is moved
+with ±, so it no longer starts half under the Next bar.
+
+**R2 is dropped.** The audit's 360 px shot (`06-train-start.png`) shows the red line sitting on the bottom bar's top edge,
+right over TRAIN: it's the bar's mark for the open tab, and Progress only sits under it when the page scrolls. It isn't
+a TRAIN file, and it isn't stray.
 
 ## YOU (P-YOU, the YOU Duet lane, in progress)
 

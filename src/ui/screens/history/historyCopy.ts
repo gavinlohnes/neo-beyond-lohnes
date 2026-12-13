@@ -261,6 +261,11 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return ({ SAVE: "Rough week planned.", CHANGE: "Rough week changed.", REMOVE: "Rough week removed.", UNDO: "Rough week change undone." } as Record<string, string>)[String(p.action)] ?? "Rough week changed.";
     case "ROUGH_WEEK_ENDED":
       return "Rough week ended.";
+    // GRAYSON-SLEEP-WRONG-001: what he did to a Garmin night, and which night.
+    case "GARMIN_SLEEP_OVERRIDE_SET": {
+      const night = typeof p.nightStartTime === "string" ? ` of ${formatDate(p.nightStartTime, "en-US", { weekday: "short", month: "short", day: "numeric" }).replace(",", "")}` : "";
+      return p.mode === "SET_ASIDE" ? `Garmin night${night} set aside.` : p.mode === "OWN_TIMES" ? `Garmin night${night}: your times used.` : `Garmin night${night}: Garmin's times used again.`;
+    }
     // GRAYSON-HOME-STRETCH-001: the routines themselves are in TRAIN · STRETCH.
     case "STRETCH_ROUTINES_SET":
       return "Stretch routines saved.";

@@ -73,7 +73,7 @@ type WakeLockNavigator = Navigator & { wakeLock?: { request: (type: "screen") =>
 /**
  * GYM-001 (owner brief 2026-10-04, rulings 1A and 3A), and since GRAYSON-TRAIN-LAYOUT-001 the workout itself: one
  * exercise, full screen, one red DONE SET. It only presents TRAIN's own state and calls TRAIN's own handlers (the same
- * logSet path); EXIT returns to TRAIN's list with nothing lost. Keeps the screen awake while open where the browser
+ * logSet path); HIDE (once EXIT) returns to TRAIN's list with nothing lost. Keeps the screen awake while open where the browser
  * allows it. Plate math and the warm-up ramp appear for barbell lifts only; the ramp is a suggestion, never logged.
  * Everything else the workout had is one tap away: the exercise sheet (⋯) and the exercise list (the Next peek).
  */
@@ -152,8 +152,9 @@ export function GymMode(props: GymModeProps) {
               Exercise {props.exerciseIndex + 1} of {props.exerciseCount}
             </p>
           </div>
+          {/* GRAYSON-POLISH-001 R6 (Gavin, 2026-12-13: "Rename to HIDE"): it only hides the workout, which keeps running. */}
           <button type="button" className="btn-secondary gym-mode__exit" onClick={props.onExit}>
-            EXIT
+            HIDE
           </button>
         </div>
         <div className="gym-mode__progress" role="progressbar" aria-label="Sets logged" aria-valuemin={0} aria-valuemax={props.progress.total}
@@ -172,7 +173,7 @@ export function GymMode(props: GymModeProps) {
         </p>
         {props.ghost && !props.timedSet && (
           <p className="gym-mode__ghost">
-            Last time {props.ghost.weight} × {props.ghost.reps}
+            Last time {props.ghost.weight} lb × {props.ghost.reps}
           </p>
         )}
         {props.delta && <div className="gym-mode__delta">{props.delta}</div>}
