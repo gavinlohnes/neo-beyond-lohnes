@@ -52,7 +52,8 @@ describe("ENERGY-CURVE-001", () => {
     await page.viewport(360, 800);
     const screen = await render(<App />);
     await expect.element(screen.getByRole("region", { name: "Next action" })).toBeVisible();
-    await new Promise((r) => setTimeout(r, 300)); // the estimate's read has had time to land
+    // The estimate's read has landed: it leaves only a hidden mark, no card.
+    await expect.poll(() => document.querySelector('.redesign-today [data-today-energy="none"]')).not.toBeNull();
     expect(panel()).toBeNull();
   });
 });

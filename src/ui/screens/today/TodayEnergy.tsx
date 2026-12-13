@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Activity } from "lucide-react";
 import { getEnergyToday, type EnergyToday } from "../../../application/alertnessQueries";
-import { MIN_NIGHTS, SOURCES } from "../../../application/alertness";
+import { SOURCES } from "../../../application/alertness";
 import { Panel, SourceTag } from "../../foundation/primitives";
 import "../../foundation/foundation.css";
 import "./todayEnergy.css";
@@ -28,8 +28,9 @@ export function TodayEnergy({ now, active = true, refreshKey = 0 }: { now: numbe
   if (data === null) return null;
   if (data === "ERROR") return <section className="bf today-energy"><p className="bf-meta" role="alert">The energy estimate couldn't be read. Your records are unchanged.</p></section>;
   const curve = data.curve;
-  // T5 (polish audit): an empty card hides. Until there are enough Garmin main sleeps to draw tonight, TODAY shows nothing here.
-  if (!curve) return null;
+  // T5 (polish audit): an empty card hides. Until there are enough Garmin main sleeps to draw tonight, TODAY shows nothing
+  // here: only a hidden mark that the read has landed, so the page (and its tests) know nothing more is coming from it.
+  if (!curve) return <span hidden data-today-energy="none" />;
 
   return <section className="bf today-energy" aria-label="Tonight's energy">
     <Panel headingLevel={2} headingId="today-energy-title" wide icon={<Activity size={18} />} label="TONIGHT'S ENERGY" source={<SourceTag>ESTIMATE</SourceTag>}>

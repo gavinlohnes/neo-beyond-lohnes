@@ -17,8 +17,8 @@ function todayLayout(): string {
 
 /**
  * Waits until TODAY has stopped moving, so a tap or a layout check lands on the final page rather than racing it.
- * TODAY's async sections arrive after first paint. When a day exists, TONIGHT'S ENERGY (ENERGY-CURVE-001) always
- * appears once its read settles, and it pushes the tiles below it down, so a tap located before then can miss
+ * TODAY's async sections arrive after first paint. When a day exists, TONIGHT'S ENERGY (ENERGY-CURVE-001) appears once
+ * its read settles (or, with too few sleeps to draw, leaves a hidden data-today-energy="none" mark: polish T5), and it pushes the tiles below it down, so a tap located before then can miss
  * (MetricPage001 on #622) and a section-order check can see the page without it (RedesignToday on #620).
  *
  * Other sections above the tiles read their own data and render nothing until it lands (the CoachCard in the next
@@ -29,7 +29,7 @@ function todayLayout(): string {
  */
 export async function todaySettled(): Promise<void> {
   await expect.poll(() => document.querySelector(".redesign-today")).not.toBeNull();
-  if (await getActiveDay()) await expect.poll(() => document.querySelector('.redesign-today [aria-label="Tonight\'s energy"]')).not.toBeNull();
+  if (await getActiveDay()) await expect.poll(() => document.querySelector('.redesign-today [aria-label="Tonight\'s energy"], .redesign-today [data-today-energy="none"]')).not.toBeNull();
   let last = todayLayout();
   let still = 0;
   for (let frame = 0; still < STILL_FRAMES; frame += 1) {

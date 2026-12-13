@@ -28,7 +28,8 @@ import { todaySettled } from "./helpers/todaySettled";
  * Set-up as EatingWindow.test.tsx: Sat Nov 14 2026 is a Week A work night, read at 00:05.
  */
 const ON_AFTER = 2;
-const ENERGY = '.redesign-today [aria-label="Tonight\'s energy"]';
+// The energy section, or (too few sleeps to draw it: polish T5) the hidden mark that its read has landed.
+const ENERGY = '.redesign-today [aria-label="Tonight\'s energy"], .redesign-today [data-today-energy="none"]';
 const WINDOW_ON = { enabled: true, eatingHours: 10, opensAt: { WORK: "14:00", RECOVERY: "14:00", OFF: "10:00" } } as const;
 
 /** Turns the Eating Window on ON_AFTER frames from now, asks the card to read again, and counts frames until it shows. */

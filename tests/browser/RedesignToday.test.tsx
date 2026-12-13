@@ -31,8 +31,9 @@ for (const width of [320, 360, 390, 412]) it(`keeps the compact TODAY hierarchy,
     // TODAY-FOLD-001: center LOG owns logging; the next card stays quiet and At a Glance follows. TODAY's async
     // sections (TONIGHT'S ENERGY) settle first, so the order is checked on the final page.
     await todaySettled();
-    // GRAYSON-POLISH-001 P-TODAY, his Layout A ("1 A and A"): the numbers right under the one action, tonight after them.
-    expect([...main.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'))).toEqual(['Day mode', 'Next action', "Today's numbers", "Tonight's energy"]);
+    // GRAYSON-POLISH-001 P-TODAY, his Layout A ("1 A and A"): the numbers right under the one action. Tonight's energy
+    // follows them once there are sleeps to draw it; a fresh install has none, so its empty card hides (polish T5).
+    expect([...main.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'))).toEqual(['Day mode', 'Next action', "Today's numbers"]);
     // At most one red, and only LOG MEAL: the next thing to log, when no real next step leads.
     const reds = [...main.querySelectorAll<HTMLElement>('.btn-primary')].filter((el) => el.getClientRects().length).map((el) => el.textContent);
     expect(reds.length).toBeLessThanOrEqual(1);
@@ -161,7 +162,7 @@ it('TODAY-FOLD-001 + Layout A: missing guidance is calm, LOG MEAL is the one red
   for (const gone of ['No guidance recorded yet', 'Your tools are ready', 'CHOOSE AN ACTION', 'NOT CHECKED IN']) expect(document.body.textContent).not.toContain(gone);
   await todaySettled(); // TODAY's async sections settle before the order is checked
   const sections = [...root.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'));
-  expect(sections).toEqual(['Day mode', 'Next action', "Today's numbers", "Tonight's energy"]);
+  expect(sections).toEqual(['Day mode', 'Next action', "Today's numbers"]); // no sleeps yet, so no energy card (T5)
   // LOG MEAL sits between Delta's line and the numbers.
   const logMeal = screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element();
   expect(root.querySelector('.console-guidance')!.compareDocumentPosition(logMeal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
