@@ -71,7 +71,8 @@ export function SuitLines({ refreshKey, now, onOpen, onShift = false }: { refres
   const showRoute = !onShift && next.some((w) => w.kind !== "DAY_END");
   const callout = route ? routeCallout(route, now) : null;
   const spokenRoute = next.map((w, i) => `${clock(w.at)} ${w.label.toLowerCase()}${w.fixed ? "" : ", usual"}${i === 0 ? `, ${describeIn(w.at, now)}` : ""}`).join("; ");
-  const text = callout ?? comms?.text;
+  // T4 (polish audit): TODAY asks for the check-in once, on the next-action card, so COMMS keeps only its own read.
+  const text = (callout ?? comms?.text)?.replace(/ Log sleep or check in\.$/, " Log sleep to start.");
   const accent = bandAccent({ briefLate: !!(window && brief?.late), callout: !!callout, commsOff: !!comms?.off });
   return <>
     {window && brief ? <button type="button" className={`route-line brief-line${accent === "brief" ? " brief-line--late" : ""}`} aria-label={`${window.kind === "BEFORE" ? `Preflight, shift ${window.label}` : "After-action ready"}. ${brief.text} Open the brief in the cave`} onClick={() => onOpen("brief")}>

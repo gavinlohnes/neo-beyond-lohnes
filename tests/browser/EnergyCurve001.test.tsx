@@ -47,11 +47,12 @@ describe("ENERGY-CURVE-001", () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
 
-  it("without three Garmin main sleeps it says how many it has, and draws nothing", async () => {
+  it("without three Garmin main sleeps TODAY shows no energy card (T5: an empty card hides)", async () => {
     await startDay();
     await page.viewport(360, 800);
-    await render(<App />);
-    await expect.poll(() => panel()?.textContent ?? "").toContain("appears after 3 main sleeps from Garmin in the last week (0 so far)");
-    expect(panel()!.querySelector(".today-energy__chart")).toBeNull();
+    const screen = await render(<App />);
+    await expect.element(screen.getByRole("region", { name: "Next action" })).toBeVisible();
+    await new Promise((r) => setTimeout(r, 300)); // the estimate's read has had time to land
+    expect(panel()).toBeNull();
   });
 });

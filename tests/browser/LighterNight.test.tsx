@@ -24,6 +24,14 @@ let dayId = "";
 // GRAYSON-POLISH-001 P-TODAY, Layout A: one red per screen, so LOG MEAL is grey while another red is up.
 const reds = () => [...document.querySelectorAll<HTMLElement>(".redesign-today .btn-primary")].filter((el) => el.getClientRects().length).map((el) => el.textContent);
 const logMealClass = () => [...document.querySelectorAll<HTMLElement>(".today-log-meal button")].map((el) => el.className).join(" ");
+// Drawn red, not just by class: a probe inside TODAY resolves the theme's --p-red, and a visible button whose
+// background matches it is a red on screen (console.css draws TODAY's other .btn-primary neutral).
+const drawnReds = () => {
+  const root = document.querySelector<HTMLElement>(".redesign-today"); if (!root) return [];
+  const probe = document.createElement("i"); probe.style.background = "var(--p-red)"; root.appendChild(probe);
+  const red = getComputedStyle(probe).backgroundColor; probe.remove();
+  return [...root.querySelectorAll<HTMLElement>("button")].filter((el) => el.getClientRects().length && getComputedStyle(el).backgroundColor === red).map((el) => el.textContent);
+};
 
 beforeEach(async () => {
   await page.viewport(360, 740);
@@ -64,10 +72,15 @@ describe("GRAYSON-LIGHTER-NIGHT-001: TODAY", () => {
     await expect.poll(logMealClass).toContain("btn-secondary");
     expect(reds().filter((t) => t === "LOG MEAL")).toEqual([]);
     expect(reds().length).toBeLessThanOrEqual(1);
+    // Gavin, 2026-12-13 ("We can do red buttons"): exactly one red on screen. TAKE IT is it, unless a red next step
+    // sits above the card, and then TAKE IT is grey.
+    await expect.poll(() => drawnReds().length).toBe(1);
     const take = [...card()!.querySelectorAll("button")].find((b) => b.textContent === "TAKE IT")!;
+    if (drawnReds()[0] !== "TAKE IT") expect(take.className).toContain("btn-secondary");
     take.click();
     await expect.poll(() => [...(card()?.querySelectorAll("button") ?? [])].some((b) => b.textContent === "TAKE IT")).toBe(false);
     await expect.poll(() => reds().length).toBeLessThanOrEqual(1);
+    expect(drawnReds().length).toBeLessThanOrEqual(1);
   });
 
   it("Stop-and-ask check: the card never moves the Engine's next action at 360 px (it renders below it)", async () => {

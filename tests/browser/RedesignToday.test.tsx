@@ -222,6 +222,14 @@ it('keeps RED Engine guidance and the explicit decline guard on the compact TODA
   expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).fontSize).toBe('16px');
 });
 
+it('T4 (polish audit): TODAY asks for the check-in once; COMMS keeps its own read and does not ask', async () => {
+  await startDay(); const screen = await render(<App />);
+  await todaySettled();
+  await expect.poll(() => document.querySelector('.comms-line__text')?.textContent ?? '').toContain('Nothing to read yet.');
+  expect(document.querySelector('.comms-line__text')!.textContent).not.toMatch(/check in/i);
+  expect(screen.getByRole('button', { name: 'CHECK IN', exact: true }).elements().length).toBeLessThanOrEqual(1);
+});
+
 it('Layout A: LOG MEAL opens the MEAL sheet (his likely saved meals, Tell Delta, search) and writes nothing by itself', async () => {
   await startDay(); const screen = await render(<App />);
   await todaySettled();

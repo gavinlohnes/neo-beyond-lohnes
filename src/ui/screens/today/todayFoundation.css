@@ -165,3 +165,9 @@
 .today-field.redesign-today .today-log-meal .btn-primary, .today-field.redesign-today .today-log-meal .btn-secondary { width: 100%; min-height: 56px; font-size: 16px; letter-spacing: .08em; }
 /* When it leads, it wears the next-action red (console.css makes TODAY's other .btn-primary neutral). */
 .today-field.redesign-today .today-log-meal .btn-primary:not(:disabled) { background: var(--p-red, var(--action-primary-bg)); color: var(--p-cta-t, var(--action-primary-text)); border: 0; }
+/* Gavin, 2026-12-13 ("We can do red buttons"): START DAY and the lighter-night TAKE IT wear the next-action red when
+   they lead. TodayScreen gives each btn-primary only when it is the one red; otherwise btn-secondary. */
+.today-field.redesign-today .today-early-start .btn-primary:not(:disabled),
+.today-field.redesign-today .lighter-night .btn-primary:not(:disabled) { background: var(--p-red, var(--action-primary-bg)); color: var(--p-cta-t, var(--action-primary-text)); border: 0; }
+/* FP-T11: the fast button is the card's main button, a full line above MOVE TODAY and SKIP TODAY (neutral, not red). */
+.today-field.redesign-today .today-eating__acts .today-eating__main { flex: 1 0 100%; width: 100%; min-height: 52px; border-color: var(--p-t1, currentColor); }
