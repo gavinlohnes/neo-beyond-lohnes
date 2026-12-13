@@ -1045,7 +1045,10 @@ export function TrainScreen({
       return;
     }
     const group = supersetGroupOf(exerciseId);
-    if (group && group.every((ex) => nextSetDue(ex, loggedIn(recorded)(ex.exerciseId)) === null)) setFocusedExerciseId(null);
+    if (group && group.every((ex) => nextSetDue(ex, loggedIn(recorded)(ex.exerciseId)) === null)) {
+      setFocusedExerciseId(null);
+      requestAnimationFrame(() => exerciseHeadingRef.current?.focus());
+    }
   }
 
   /**
@@ -1109,7 +1112,7 @@ export function TrainScreen({
       const dropOf = parent?.id;
       if (display.setKind === "DROP" && !dropOf) throw new Error("SET_DROP_INVALID: A drop set follows a logged set of this exercise. Log that first.");
       // A drop shares its parent's number, so this slot stays open for the next working set. No rest before it.
-      if (parent && session.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); }
+      if (parent && session.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); restNextExerciseRef.current = null; }
       await logSet(session.beyondDayId, session.id, exerciseId, parent?.setNumber ?? setNumber, weight, reps, subs[exerciseId] || undefined, { setKind: display.setKind ?? "WORKING", ...(dropOf ? { dropOf } : {}), ...(durationSec !== undefined ? { durationSec } : {}), ...(display.setKind !== "WARMUP" && display.setKind !== "FAILURE" && display.repsInReserve ? { repsInReserve: Number(display.repsInReserve) } : {}) });
       committed = true;
       haptic("SET_LOGGED");
@@ -1169,12 +1172,18 @@ export function TrainScreen({
     if (busy || setWriteRef.current || !session) return;
     setWriteRef.current = true; setBusy(true);
     try {
-      if (session.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); }
+      if (session.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); restNextExerciseRef.current = null; }
       await logSet(session.beyondDayId, session.id, parent.exerciseId, parent.setNumber, dropWeight(parent.weight, incrementLbs), parent.reps,
         parent.substitutedName, { setKind: "DROP", dropOf: parent.id });
       feedback("LIGHT");
-      setSets(await getPerformedSets(session.id));
-      await refreshSession();
+      const fresh = await getPerformedSets(session.id);
+      setSets(fresh);
+      // GRAYSON-SUPERSETS-001 (PR A): as a drop from the set picker: the partner comes up again with the round's rest;
+      // a drop that ends a round starts the next round straight away.
+      const round = supersetNext(parent.exerciseId, parent.setNumber, fresh);
+      if (round?.kind === "PARTNER") await startRestAfterCommit(parent.exerciseId, fresh, round);
+      else await refreshSession();
+      bringUp(round, parent.exerciseId, fresh);
     } catch (error) {
       reportOperationFailure(error);
     } finally {
