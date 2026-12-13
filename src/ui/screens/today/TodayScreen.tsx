@@ -1531,7 +1531,7 @@ export function TodayScreen({
         Off shift there is no row and the page is as it was. */}
     {/* Gavin, 2026-12-13 ("Keep it out front"): on shift the flip-back line (how to flip his sleep) stays out front,
         above MORE TODAY, not behind it. Off shift it stays among the quiet lines. */}
-    {onShiftNow && flipLineNode && <div className="today-flip-front">{flipLineNode}</div>}
+    {dayRead && onShiftNow && flipLineNode && <div className="today-flip-front">{flipLineNode}</div>}
     {onShiftNow && <button type="button" className="today-more__toggle" aria-expanded={moreOpen} aria-controls="today-more"
       onClick={() => setMoreOpenDay(moreOpen || !day ? null : day.id)}>MORE TODAY<span className="today-more__sign" aria-hidden="true">{moreOpen ? "−" : "+"}</span></button>}
     <div id="today-more" className="today-more" hidden={onShiftNow && !moreOpen}>

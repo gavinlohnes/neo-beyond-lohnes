@@ -24,7 +24,7 @@ beforeEach(async () => {
 });
 afterEach(async () => { await cleanup(); vi.useRealTimers(); await page.viewport(1280, 800); });
 // Gavin, 2026-11-25 ("Quiet line"): the line is one of TODAY's quiet lines, not part of the operating-state band.
-// Among the quiet lines off shift; out front, above MORE TODAY, on shift.
+// Gavin, 2026-12-13 ("Keep it out front"): on shift it sits out front, above MORE TODAY, instead.
 const flipLine = () => document.querySelector(".redesign-today [data-flip-line]");
 const moment = () => document.querySelector("[aria-label='Operating state'] .today-life-state__moment")?.textContent ?? null;
 
@@ -60,8 +60,15 @@ describe("TODAY: one muted quiet line on the flip days", () => {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
       }
       await page.viewport(360, 800);
-      expect((await axe.run(document.querySelector("[aria-label='Quiet lines']")!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/today-${label.toLowerCase().replace(" ", "-")}-360.png`, element: document.querySelector("[aria-label='Quiet lines']") as HTMLElement });
+      expect((await axe.run(line.parentElement!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/today-${label.toLowerCase().replace(" ", "-")}-360.png`, element: line.parentElement as HTMLElement });
+      // One line, never a second copy behind MORE TODAY, also once it's open.
+      expect(document.querySelectorAll("[data-flip-line]").length).toBe(1);
+      if (more) {
+        more.click();
+        await expect.poll(() => more.getAttribute("aria-expanded")).toBe("true");
+        expect(document.querySelectorAll("[data-flip-line]").length).toBe(1);
+      }
       (line as HTMLElement).click();
       expect(open).toHaveBeenCalledWith("route");
       expect(sessionStorage.getItem("beyond.flipPlan.focus.v1")).toBe("1");
