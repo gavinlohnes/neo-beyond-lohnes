@@ -25,6 +25,9 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 - **Lanes and picks** (branch `claude/project-thread-4w34si`, docs; Gavin merges): the three lanes and their file
   rule, his yes to servings, 24-hour times and one day label, the TRAIN leftovers row, +LOG in his Layout B, and the
   feature lanes F1 and F2.
+- **L13**, [#872](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/872), [GRAYSON-RUN-LEVEL-001](GRAYSON-RUN-LEVEL-001.md) (F1, FEATURE, **Gavin merges**): before his first run, RUN
+  asks how long he can run without stopping and starts him at the week that fits, with UNDO; START AT MY LEVEL in the
+  plan; STEP BACK a week after two stopped runs in one week. Built while the supersets brief waits for his merge.
 - **L2**, [#861](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/861) (F1, PROTECTED, **Gavin merges**): rest's end buzzed and spoken with the phone locked;
   Health Bridge 0.17 for him to install and phone-check. Merged 2026-12-13; his phone check is still owed.
 - **P-TRAIN-2**, F1, FEATURE, Gavin merges each as it's ready: [#862](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/862)
