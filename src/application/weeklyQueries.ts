@@ -26,6 +26,8 @@ import { getStrengthGuardrail, type StrengthGuardrail } from "./strengthGuardrai
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 import { getWeeklyShots, type WeeklyShots } from "./shotLogInsights";
 import { weeklyLogging } from "./weeklyLogging";
+import { projectPlateau, type PlateauCheck } from "./plateauQueries";
+import { plateauSettings } from "../engine/plateau";
 export { weeklyLogging } from "./weeklyLogging";
 
 /**
@@ -95,6 +97,8 @@ export interface WeeklySummary {
   calorieProposal: CalorieProposal;
   logging: { logged: number; enough: boolean; short: ShortDay[] };
   strengthGuardrail: StrengthGuardrail | null;
+  /** GRAYSON-PLATEAU-001 L6b: THIS WEEK's stall state and its one fix (Delta's weekly review reads the same). */
+  plateau: PlateauCheck;
   /**
    * YOUR USUAL (FOUNDATION-A-F1, 2026-10-04): the last 7 finished lived days
    * against Gavin's own usual range for main sleep, water and protein, per
@@ -216,6 +220,12 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
   const [partial, answered, strengthGuardrail] = await Promise.all([getPartialDayIds(), getAnsweredDayIds(), getStrengthGuardrail(now, history, targets, allSessions, allSets)]);
   const expenditure = projectExpenditure(daySummaries, history, now, partial);
   const shots = await getWeeklyShots(now).catch(() => null);
+  const logging = weeklyLogging(daySummaries, partial, answered, now);
+  const calorieProposal = proposeCalorieTarget(expenditure, targets, currentWeight(avgLbs, history, end), plateauSettings(targets.plateau).stepCapKcal);
+  const plateau = await projectPlateau({
+    now, history, targets, daySummaries, partial, answered, expenditure, proposal: calorieProposal, guardrail: strengthGuardrail !== null,
+    protein: { avgGrams, targetGrams },
+  });
   return {
     weight: {
       ...(avgLbs !== undefined ? { avgLbs } : {}),
@@ -241,9 +251,10 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
     findings: { ...findings, exerciseNames },
     expenditure,
     garminBurned: await getGarminBurned(end),
-    logging: weeklyLogging(daySummaries, partial, answered, now),
+    logging,
     strengthGuardrail,
-    calorieProposal: proposeCalorieTarget(expenditure, targets, currentWeight(avgLbs, history, end)),
+    plateau,
+    calorieProposal,
     baselines: projectPersonalBaselines(daySummaries, now),
   };
 }

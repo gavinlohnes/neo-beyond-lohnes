@@ -14,6 +14,7 @@ import { FoodLookupSettingsCard } from "./FoodLookupSettings";
 import { MealRepeatSetting } from "./MealRepeatSetting";
 import { saveProteinHeadsUpSettings } from "../../../application/proteinPatternQueries";
 import { DEFAULT_PROTEIN_HEADSUP } from "../../../engine/proteinPattern";
+import { DEFAULT_PLATEAU, PLATEAU_CHOICES, plateauSettings, type PlateauSettings } from "../../../engine/plateau";
 import { averageDayTargets, balancedOffAdjustment } from "../../../engine/dayTarget";
 import { describeError, NO_CHANGES_MESSAGE } from "../../errorMessage";
 
@@ -89,7 +90,9 @@ export function NutritionTargetsSettings() {
   }
   const guardrail = targets?.plateau ?? DEFAULT_STRENGTH_GUARDRAIL;
   const guardrailBusy = useRef(false);
-  async function saveGuardrail(next: typeof guardrail) {
+  // GRAYSON-PLATEAU-001 L6b: one `plateau` object holds L6a's guardrail and L6b's stall check; each save keeps the other's keys.
+  const plateau = plateauSettings(targets?.plateau);
+  async function saveGuardrail(next: typeof guardrail, plateauMessage?: string) {
     if (busy || guardrailBusy.current) return;
     guardrailBusy.current = true;
     setBusy(true); setError(null);
@@ -97,8 +100,8 @@ export function NutritionTargetsSettings() {
       const { saved, undo } = await saveNutritionTargets({ plateau: next });
       if (disposedRef.current) return;
       setTargets(saved);
-      setConfirmation({ message: "Strength guardrail settings saved.", undo });
-    } catch { setError("Could not save the strength guardrail settings."); }
+      setConfirmation({ message: plateauMessage ?? "Strength guardrail settings saved.", undo });
+    } catch { setError(plateauMessage ? "Could not save the plateau settings." : "Could not save the strength guardrail settings."); }
     finally { guardrailBusy.current = false; setBusy(false); }
   }
 
@@ -316,8 +319,10 @@ export function NutritionTargetsSettings() {
               {[0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1].map((n) => <option key={n} value={n}>{n}% a week</option>)}
             </select>
           </label>
-          <button type="button" className="btn-secondary" disabled={busy} onClick={() => void saveGuardrail(DEFAULT_STRENGTH_GUARDRAIL)}>RESET STRENGTH GUARDRAIL</button>
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => void saveGuardrail({ ...guardrail, ...DEFAULT_STRENGTH_GUARDRAIL })}>RESET STRENGTH GUARDRAIL</button>
         </fieldset>
+        <PlateauSettingsGroup settings={plateau} busy={busy} save={(change) => void saveGuardrail({ ...guardrail, ...change }, "Plateau settings saved.")}
+          reset={() => void saveGuardrail({ strengthGuardrailOn: guardrail.strengthGuardrailOn, fallingSessions: guardrail.fallingSessions, slowByPoints: guardrail.slowByPoints, minimumPacePercent: guardrail.minimumPacePercent }, "Plateau settings are back to their defaults.")} />
         {/* GRAYSON-FITS-NOW-001: on by default; this phone's choice, saved as soon as it's ticked (travels with backups). */}
         <label className="meta" style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44 }}>
           <input type="checkbox" checked={fitsNowOn} onChange={(e) => { writeFitsNowOn(e.target.checked); setFitsNowOn(e.target.checked); }} />
@@ -438,4 +443,46 @@ export function NutritionTargetsSettings() {
       </div>
     </div>
   );
+}
+
+type PlateauKey = Exclude<keyof typeof DEFAULT_PLATEAU, "restingHoldOn" | "fixOrder">;
+const SHARE_LABEL: Record<number, string> = { 0.25: "a quarter of the pace", 0.5: "half the pace", 0.75: "three quarters of the pace" };
+const PLATEAU_ROWS: { key: PlateauKey; label: string; format: (n: number) => string }[] = [
+  { key: "stallWeeks", label: "Stall after", format: (n) => `${n} weeks under` },
+  { key: "underShare", label: "Under means less than", format: (n) => SHARE_LABEL[n] ?? String(n) },
+  { key: "loggedDaysNeeded", label: "Logged days needed", format: (n) => `${n} of 7` },
+  { key: "stepCapKcal", label: "Calorie step cap", format: (n) => `${n} kcal a week` },
+  { key: "proteinFirstPercent", label: "Protein first under", format: (n) => `${n}% of target` },
+  { key: "stepDropPercent", label: "Step drop", format: (n) => `${n}%` },
+  { key: "sleepFloorHours", label: "Sleep floor", format: (n) => `${n} h` },
+  { key: "restingMinDays", label: "Resting heart rate days needed", format: (n) => `${n} measured days` },
+  { key: "shiftAllowancePercent", label: "Shift allowance", format: (n) => n === 0 ? "Off" : `${n}% lower burn on work nights` },
+  { key: "startPacePercent", label: "Delta's starting pace", format: (n) => `${n}% a week` },
+  { key: "maximumPacePercent", label: "Fastest pace", format: (n) => `${n}% a week` },
+];
+
+/**
+ * GRAYSON-PLATEAU-001 L6b, Part 2 settings: the Plateau group. Every value saves as soon as it changes, with UNDO, and
+ * RESET PLATEAU puts them all back to their defaults (L6a's guardrail values stay as they are).
+ */
+function PlateauSettingsGroup({ settings, busy, save, reset }: { settings: PlateauSettings; busy: boolean; save: (change: Partial<PlateauSettings>) => void; reset: () => void }) {
+  return <fieldset style={{ border: "1px solid var(--border-subtle)", padding: 12, minWidth: 0 }}>
+    <legend className="tool-label">PLATEAU</legend>
+    <p className="meta" style={{ margin: "0 0 8px" }}>How the Weekly check-in's THIS WEEK decides a stall and its one fix.</p>
+    {PLATEAU_ROWS.map(({ key, label, format }) => <label key={key} className="field">{label}
+      <select aria-label={label} className="input" value={settings[key]} disabled={busy} onChange={(e) => save({ [key]: Number(e.target.value) })}>
+        {PLATEAU_CHOICES[key].map((n) => <option key={n} value={n}>{format(n)}{n === DEFAULT_PLATEAU[key] ? " (default)" : ""}</option>)}
+      </select>
+    </label>)}
+    <label className="field"><span>Hold a calorie cut when resting heart rate runs above your usual</span>
+      <input type="checkbox" role="switch" checked={settings.restingHoldOn} disabled={busy} onChange={(e) => save({ restingHoldOn: e.target.checked })} />
+    </label>
+    <label className="field">Fix order
+      <select aria-label="Fix order" className="input" value={settings.fixOrder} disabled={busy} onChange={(e) => save({ fixOrder: e.target.value === "SLEEP_STEPS_FIRST" ? "SLEEP_STEPS_FIRST" : "CALORIES_FIRST" })}>
+        <option value="CALORIES_FIRST">Calories first (default)</option>
+        <option value="SLEEP_STEPS_FIRST">Sleep and steps first</option>
+      </select>
+    </label>
+    <button type="button" className="btn-secondary" disabled={busy} onClick={reset}>RESET PLATEAU</button>
+  </fieldset>;
 }
