@@ -291,6 +291,11 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await holdToConfirm(screen.getByRole("dialog", { name: "EXERCISES" }).getByRole("button", { name: "COMPLETE" }));
     await expect.element(screen.getByRole("heading", { name: /^Workout A done/ })).toBeVisible();
     await expect.element(screen.getByRole("group", { name: "What went up" })).toBeVisible();
+    // Polish audit R3: the only earlier session was C, so this first A has nothing to compare with, and the next routine
+    // is named as the end card's title names it ("Workout B", never "Template B").
+    await expect.element(screen.getByRole("group", { name: "What went up" })).toHaveTextContent("Nothing earlier to compare with yet. Next time compares with this one.");
+    expect(screen.getByText("Same as last time. That counts.").elements()).toHaveLength(0);
+    await expect.element(screen.getByText("Next up: Workout B.", { exact: true })).toBeVisible();
     await captureDesignSurface("TRAIN · finish recap");
     // Sets, exercises and the recap sit behind Details.
     await expect.element(screen.getByText("Details ›")).toBeVisible();
@@ -303,6 +308,27 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await checks("end card", document.body, "end");
     await screen.getByRole("button", { name: "DONE", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: /^START/ }).first()).toBeVisible();
+  });
+
+  it("polish audit R3: a second A with nothing heavier still says Same as last time", async () => {
+    const day = await seedHistory();
+    const earlier = await startWorkout(day.id, "A", "STANDARD");
+    await logSet(day.id, earlier.id, "machine-chest-press", 1, 135, 10);
+    await completeWorkout(day.id, earlier.id, "STANDARD", "COMPLETED");
+    const screen = await render(<TrainScreen />);
+    // The rotation now suggests B; pick A again (one tap), then START.
+    const pick = screen.getByRole("group", { name: "Routine" });
+    await pick.getByRole("button", { name: "Workout A" }).click();
+    await expect.element(pick.getByRole("button", { name: "Workout A" })).toHaveAttribute("aria-pressed", "true");
+    await startA(screen);
+    expect((await getActiveWorkoutSession())?.templateId).toBe("A");
+    await screen.getByRole("button", { name: "DONE SET" }).click();
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toBeVisible();
+    await screen.getByRole("button", { name: /Exercises and finish$/ }).click();
+    await holdToConfirm(screen.getByRole("dialog", { name: "EXERCISES" }).getByRole("button", { name: "COMPLETE" }));
+    await expect.element(screen.getByRole("heading", { name: /^Workout A done/ })).toBeVisible();
+    // An earlier A exists, so the comparison line stays as GRAYSON-TRAIN-LAYOUT decided.
+    await expect.element(screen.getByRole("group", { name: "What went up" })).toHaveTextContent("Same as last time. That counts.");
   });
 
   it("PARTIAL and STOP save as before; EXIT keeps the workout running and RESUME WORKOUT comes back", async () => {
