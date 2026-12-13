@@ -263,6 +263,18 @@ whatever is best." So:
 4. A fix that stays inside the breaking PR's approved objective is ROUTINE; it still needs green CI and merges under
    the rules above. A fix that changes what the original PR was approved to do is not a fix: stop and ask Gavin.
 
+**Pick-record PRs and phone checks (amendment, Gavin, 2026-12-12).** Gavin, 22:27 CT, in his main chat, on the GRAYSON
+operating plan: "I also approve of all 16 of your suggestions" (recorded in
+[GRAYSON-OPERATING-PLAN](../decisions/GRAYSON-OPERATING-PLAN.md)). Picks 6 and 12 amend this charter:
+1. **Pick-record PRs.** A docs-only PR whose only change writes down a pick Gavin made in his own words, quoted with its
+   date and time, in a brief, the build order, the checkpoint or a decision file, may be merged by its author once
+   required CI is green on the exact head. It needs no independent review and no owner merge. It adds nothing beyond
+   his words and the lines that point to them: no new brief, no new scope, no code, and no other change to governance or
+   doctrine. A pick whose meaning is unclear goes back to him first. Every other PR follows the rules above.
+2. **Phone checks.** Every PR ends with a "Phone check" of three taps or fewer, and test-browser screenshots at phone
+   width (360 px) of every screen it changes. Gavin checks them in a batch on his weekly friction night; a non-Protected
+   PR doesn't wait on his check.
+
 ## Product identity and engineering safeguards
 
 Preserve the Operator Interface Doctrine, UX Decision Register, engineering contract, path rules,
