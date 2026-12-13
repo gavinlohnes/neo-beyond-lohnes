@@ -278,6 +278,15 @@ describe("GRAYSON-POLISH-001 FP-T2 to FP-T5: the past-workout form", () => {
     await shot("360-past-workout-long", document.querySelector(".past-workout__foot"));
     expect(await getTrainingHistory()).toEqual([]);
     await screen.getByRole("button", { name: "CHANGE TIMES" }).click();
+    // A long day that doesn't cross midnight still asks, without the midnight sentence.
+    await screen.getByLabelText("Start").fill("08:00");
+    await screen.getByLabelText("End").fill("13:00");
+    await expect.element(screen.getByText("Length: 5 h", { exact: true })).toBeVisible();
+    expect(sheet()?.textContent).not.toContain("past midnight");
+    await screen.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByText("That's 5 h. Save it anyway?")).toBeVisible();
+    await screen.getByRole("button", { name: "CHANGE TIMES" }).click();
+    await screen.getByLabelText("Start").fill("19:00");
     await screen.getByLabelText("End").fill("20:10");
     await expect.element(screen.getByText("Length: 1 h 10 min", { exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "SAVE" }).click();

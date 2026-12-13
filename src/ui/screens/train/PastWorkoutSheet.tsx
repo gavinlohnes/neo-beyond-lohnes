@@ -171,7 +171,8 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
       }
       parsed.push({ exerciseId: ex.exerciseId, name: ex.name, sets });
     }
-    // FP-T3: an end before the start runs past midnight; past 4 hours he says so first.
+    // FP-T3: an end at or before the start runs past midnight (the Length line says so);
+    // past 4 hours, for any reason, he says so first.
     if (!longOk && minutes !== null && minutes > LONG_MINUTES) { setAsking("LONG"); return; }
     setAsking(null);
     setBusy(true); setError(null);
@@ -214,7 +215,7 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
       <label className="set-fix__field">End<input type="time" value={end} onChange={(e) => { touched(); setEnd(e.target.value); }} /></label>
     </div>}
     {choices && minutes !== null && <p className="meta" data-past-workout-length>
-      {minutes > LONG_MINUTES ? `Length: ${describeMinutes(minutes)}. The end is before the start, so it runs past midnight.` : `Length: ${describeMinutes(minutes)}`}
+      {end <= start ? `Length: ${describeMinutes(minutes)}. The end is before the start, so it runs past midnight.` : `Length: ${describeMinutes(minutes)}`}
     </p>}
     {choices && <p className="meta">Changing the routine keeps what you entered for exercises both routines share.</p>}
 
