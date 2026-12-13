@@ -6,11 +6,14 @@
   (2026-11-07), stored today as `supersetWithNext` but shown only as a line of text. His standing rule: **"I should be
   able to edit and tweak or correct everything in this app."** Merging this brief approves the defaults below.
 - **Lanes, two PRs:**
-  - **A, supersets come up by themselves: FEATURE.** Display and focus only, in `src/ui/screens/train/**`. No new
-    event, field, table or Dexie version. It uses the stored `supersetWithNext`.
+  - **A, supersets come up by themselves: FEATURE.** Display and focus only, in `src/ui/screens/train/**`, plus at
+    most a read-only query. No new event, field, table or Dexie version. It uses the stored `supersetWithNext`.
   - **B, move an exercise: PROTECTED.** A new kind of today-only change, `MOVE`, in the existing `WORKOUT_PLAN_CHANGED`
     event (`src/domain/workout/workoutChanges.ts` and its payload check). No new table, no Dexie version.
   - Each gets an independent exact-head review, green CI, 360 px screenshots and a phone check. Gavin merges.
+- **Reuse / own / build from scratch:** REUSE `supersetWithNext`, `WORKOUT_PLAN_CHANGED`, `projectWorkoutPlan`,
+  `routineToKeep` and KEEP FOR NEXT TIME, `useUndoWindow` and `FIX_UNDO_MS`, `restNextSet`, `startRest` and `skipRest`.
+  OWN the group helper and the MOVE change. BUILD FROM SCRATCH: none.
 - **Starting commit:** `origin/master` with this brief merged. Re-fetch before starting.
 - **Builder:** F1, the TRAIN feature lane (a Claude Duet thread). Branches `claude/grayson-supersets-a` and
   `claude/grayson-supersets-b`. **Reviewer:** a fresh-context reviewer.
@@ -46,40 +49,55 @@ made in the live workout (the routine editor already does it, and a live one wou
 ### A. Supersets come up by themselves (FEATURE)
 1. **A group:** an exercise with `supersetWithNext` and the one after it. Two linked in a row make a group of three (a
    circuit). The last exercise of a workout never links (the editor already prevents it).
-2. **After a working set** of an exercise in a group, the next exercise in the group that still has sets left comes up
-   by itself, at its next set, and no rest starts. After the set that ends a round (the last exercise in the group
-   that still had a set left this round), the rest starts with that exercise's rest, and the group's first exercise
-   with sets left comes up.
-3. **Uneven sets:** when one exercise in the group has run out of sets, the others carry on with normal rest after
-   each set, as if on their own.
-4. **Warm-ups and drop sets** don't move him: a warm-up of the first exercise keeps him on it, and a drop set stays on
-   its exercise, as today.
-5. **He can still go anywhere.** A jump to another exercise works as today. When he comes back, the group picks up at
+2. **Only pairs the routine made.** A pair counts only when the routine as the workout started has those same two
+   exercises next to each other, linked. So on a REDUCED day the exercise the cut leaves at the end is on its own;
+   when one of a pair is removed, the other is on its own; and no ADD (or MOVE, in B) pairs exercises the routine
+   didn't. A's helper checks this against the routine as the workout started.
+3. **After a working set** of an exercise in a group, the next exercise in the group that still has sets left comes up
+   by itself, at its next set, and no rest starts. A set inside a round also ends any rest still running (as a drop
+   set does today: `skipRest`, and the rest alert ends). After the set that ends a round (the last exercise in the
+   group that still had a set left this round), the rest starts with that exercise's rest, and the group's first
+   exercise with sets left comes up.
+4. **Uneven sets:** the exercises with sets left keep going back to back. Once only one has sets left, it carries on
+   alone with normal rest after each set.
+5. **Warm-ups and drop sets:** a warm-up keeps him on its exercise, with no rest, as today. A drop set is logged on
+   its own exercise as today: after the working set the partner is on screen, so he jumps back (EXERCISES, then the
+   exercise), logs the drop with no rest as today, and then the partner comes up again with no rest.
+6. **He can still go anywhere.** A jump to another exercise works as today. When he comes back, the group picks up at
    the next set due.
-6. **On screen:** the cue line becomes "Superset · then Seated row" on the first and "Superset · back to Bench press"
-   on the last. The Next peek names the partner during a round ("Next: Seated row · set 2"). The rest alert's line
-   ("set 2 of 3, 135 for 10") names the set that comes up after the rest, which is the first exercise's next set.
-7. **REDUCED and RECOVERY** keep their own exercises. A group cut in half by REDUCED is two single exercises.
-8. **Tap bar:** zero taps to reach the partner, against two today (EXERCISES, then the partner).
+7. **On screen:** the cue line becomes "Superset · then Seated row" on every exercise but the group's last, and
+   "Superset · back to Bench press" on the last. The Next peek names the partner during a round ("Next: Seated row ·
+   set 2"). The rest alert's line ("set 2 of 3, 135 for 10") names the set that comes up after the rest: the group's
+   first exercise with sets left.
+8. **The lock screen stays as it is in A.** It keeps offering sets in plan order, with a rest after each DONE
+   (`lockScreenPlanned`, `application/lockScreenSets.ts`). It follows the group in a later PR, briefed with it.
+9. **REDUCED and RECOVERY** keep their own exercises (and item 2 settles a group the cut splits).
+10. **Tap bar:** zero taps to reach the partner, against two today (EXERCISES, then the partner).
 
 ### B. Move an exercise in today's workout (PROTECTED)
 1. **Where:** in the exercise list the Next peek opens. Each exercise with no sets done shows **DO NEXT** (it moves to
    right after the exercise he's on) and **DO LAST** (it moves to the end). One tap each. An exercise with sets done,
-   and the one he's on, show neither.
+   and the one he's on, show neither. For a superset group, DO NEXT and DO LAST show only when no exercise in the group
+   has sets done and he isn't on any of them.
 2. **Superset groups move together.** Moving any exercise in a group moves the whole group. An exercise can't land
-   inside a group: DO NEXT after the first exercise of a group places it after the group.
+   inside a group: DO NEXT while he's on a group places it after the group.
 3. **What's recorded:** one `WORKOUT_PLAN_CHANGED` event with a new change kind,
    `{ kind: "MOVE", exerciseId, afterExerciseId }` (`afterExerciseId` null for first), under the session's lived day
    (USER), as ADD, SWAP and REMOVE are. `projectWorkoutPlan` applies it to today's order only; the routine changes only
-   on KEEP FOR NEXT TIME, as today. An id that's no longer in today's plan is ignored.
+   on KEEP FOR NEXT TIME, as today. An id that's no longer in today's plan is ignored. `projectWorkoutPlan` also keeps
+   the flags honest for today: it drops a flag from today's base that the cut left on the last exercise, and a REMOVE
+   clears the flag of the exercise before the one removed.
 4. **UNDO:** "Moved Leg press to the end." shows UNDO for 8 seconds, like the other fixes. UNDO writes the opposite
    move. Moving it back by hand works too.
 5. **Everything follows the new order:** the list, the Next peek, which exercise comes up when one is finished, the rest
-   alert's next set, and the lock screen.
-6. **At the end:** a move counts as a change, so "You changed this workout." shows. **KEEP FOR NEXT TIME** saves the
-   order he did them in, as the existing rule does (done in the order done, then the ones not done).
-7. **Backups and readers:** older app versions and backups without MOVE read unchanged. A backup round-trips a MOVE.
-   History's copy names it ("Moved Leg press to the end.").
+   alert's next set, and the lock screen (`lockScreenPlanned` is built from today's exercises, so it follows for free).
+6. **At the end:** when the order he did them in differs from the routine (as a jump already does today), "You changed
+   this workout." shows, and KEEP FOR NEXT TIME saves that order (done in the order done, then the ones not done, in
+   the routine's order). A move he didn't follow asks nothing. `routineStillToAsk` handles MOVE (today it reads every
+   kind but ADD and REMOVE as a SWAP).
+7. **Backups and readers:** backups without MOVE read unchanged, and a backup round-trips a MOVE. History's copy names
+   it ("Moved Leg press to the end."). An older app shown a MOVE (a newer backup restored on an older build) would
+   label it "Removed from today's workout" in History; that's accepted, since it's today-only and changes no sets.
 8. **Tap bar:** EXERCISES, then DO LAST: 2 taps.
 
 ## Everything is his to change
@@ -92,22 +110,27 @@ NEXT TIME or JUST TODAY at the end.
   him.
 
 ## Scope
-- **A:** `TrainScreen.tsx` (where focus goes after a set, when the rest starts, `restNextSet` and the Next peek in
-  group order), `GymMode.tsx` (the cue and peek lines), a pure helper beside them for the group and the next set due,
-  and tests.
-- **B:** `src/domain/workout/workoutChanges.ts` (MOVE in `projectWorkoutPlan`), the payload check in
-  `src/application/workoutChanges.ts`, a `moveExerciseInSession` command, the exercise list in `TrainScreen.tsx`,
-  `historyCopy.ts` (one line), and tests.
-- **Tests (A):** a two-exercise group alternates with no rest inside a round and the rest after it; a group of three;
-  uneven sets; a warm-up stays put; a jump away and back; the rest alert names the first exercise's next set; REDUCED
-  splits a group; 360 px screenshots and axe on the live workout.
-- **Tests (B):** DO NEXT and DO LAST; a group moves together; nothing lands inside a group; UNDO; the Next peek, the
+- **A:** `TrainScreen.tsx` (where focus goes after a set, when the rest starts and ends, `restNextSet`, and the cue
+  and Next peek strings it builds, `context` and `nextLabel`; `GymMode.tsx` only shows them), a pure helper beside
+  them for the group, checked against the routine as the workout started (read through the existing workout-plan reads
+  in `src/application/workoutChanges.ts`, or a new read-only query there; no write), and the next set due, and tests.
+- **B:** `src/domain/workout/workoutChanges.ts` (MOVE and the flag tidying in `projectWorkoutPlan`, and MOVE in
+  `routineStillToAsk`), the payload check `workoutPlanChangedPayloadSchema` in
+  `src/persistence/workoutTemplateValidation.ts`, a `moveExerciseInSession` command in `src/application/workoutChanges.ts`,
+  the exercise list in `TrainScreen.tsx`, `historyCopy.ts` (one line), and tests.
+- **Tests (A):** a two-exercise group alternates with no rest inside a round and the rest after it; a set inside a
+  round ends a running rest and its alert; a group of three, including 4/4/3 sets; a warm-up stays put; a drop set
+  after a jump back; a jump away and back; the rest alert names the group's first exercise with sets left; REDUCED
+  leaves the cut's last exercise on its own; an ADD after it doesn't pair; removing one of a pair leaves the other on
+  its own; the lock screen unchanged; 360 px screenshots and axe on the live workout.
+- **Tests (B):** DO NEXT and DO LAST; a group moves together; a group with sets done can't move; nothing lands inside a
+  group; a MOVE on a REDUCED day pairs nothing new; UNDO; a move he didn't follow asks nothing at the end; the Next peek, the
   rest alert and the lock screen follow the new order; KEEP FOR NEXT TIME saves the done order; an unknown id is
   ignored; a native backup round-trip; an older backup without MOVE reads unchanged; 360 px screenshots and axe on the
   list.
 
 ## Excluded
-Making or breaking a superset during a live workout. Dragging to reorder. A separate rest time for inside a round (it's
+Making or breaking a superset during a live workout. Supersets on the lock screen (a later PR). Dragging to reorder. A separate rest time for inside a round (it's
 always none). Anything in the Health Bridge build (the rest alert's line already comes from the app). Built-in
 workouts gaining supersets.
 
