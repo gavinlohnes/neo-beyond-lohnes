@@ -1873,6 +1873,8 @@ enter Engine recommendation arbitration" further below).
   protein/carbs/fat) is a small, directly-mutable reusable record — same
   treatment as CaptureItem/SchedulePattern, not itself event-sourced.
   Editing or archiving it changes the preset going forward only.
+  *Amended 2026-12-13 by [GRAYSON-SAVED-MEAL-PUT-AWAY](decisions/GRAYSON-SAVED-MEAL-PUT-AWAY.md): a saved meal's
+  edit has UNDO, and archiving is "Put away", reversible with UNDO and BRING BACK. Past logs still never change.*
 - **Logging snapshots.** Logging a SavedMeal writes an immutable
   `MEAL_LOGGED` event carrying a copy of its macros AT THAT MOMENT.
   Meal history is DomainEvent truth with the same hydration-style

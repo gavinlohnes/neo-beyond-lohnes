@@ -22,12 +22,17 @@ export function useRepeatAsk() {
   const [pending, setPending] = useState<{ key: string; ask: RepeatAsk; run: () => unknown } | null>(null);
   // A second tap while the first is still checking is ignored, so it can't raise an ask about the log it just made.
   const checking = useRef(false);
+  // L18c (L18b re-review note 1): dismiss starts a new round. A check whose round ended while it read (servings, WHEN,
+  // the day or the page changed under it) neither asks nor logs, so nothing runs on inputs he has since changed.
+  const round = useRef(0);
   /** Log through `run` unless `savedMealId` was logged on `beyondDayId` within the window before `at`. */
   async function guard(key: string, beyondDayId: string | null, savedMealId: string, run: () => unknown, at?: Date): Promise<void> {
     if (checking.current) return;
     checking.current = true;
+    const mine = round.current;
     try {
       const ask = beyondDayId ? await getRepeatAsk(beyondDayId, savedMealId, at).catch(() => null) : null;
+      if (round.current !== mine) return;
       if (ask) { setPending({ key, ask, run }); return; }
       setPending(null);
       await run();
@@ -40,7 +45,7 @@ export function useRepeatAsk() {
     setPending(null);
     await next?.run();
   }
-  return { pending, guard, logAgain, dismiss: () => setPending(null), pendingFor: (key: string) => (pending?.key === key ? pending.ask : null) };
+  return { pending, guard, logAgain, dismiss: () => { round.current += 1; setPending(null); }, pendingFor: (key: string) => (pending?.key === key ? pending.ask : null) };
 }
 
 /** "Logged at 7:42 PM, 6 minutes ago. Log it again?" with LOG AGAIN and FIX THAT ONE. */

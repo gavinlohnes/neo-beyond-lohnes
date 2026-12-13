@@ -1,0 +1,10 @@
+/* GRAYSON-SAVED-MEALS-001 L18c: a saved meal's UNDO line and the "Put away (n)" list. Quiet: neutral ink, no colour. */
+.saved-meal-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 8px; min-width: 0; }
+.saved-meal-undo p { margin: 0; flex: 1 1 12rem; min-width: 0; }
+.saved-meal-undo .btn-secondary { width: auto; min-height: 44px; padding-inline: 16px; }
+.saved-meals-away { display: grid; gap: 8px; margin-top: 12px; min-width: 0; }
+.saved-meals-away > .btn-secondary { justify-self: start; width: auto; min-height: 44px; padding-inline: 16px; }
+.saved-meals-away__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.saved-meals-away__list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.saved-meals-away__list li > span { min-width: 0; overflow-wrap: anywhere; }
+.saved-meals-away__list .btn-secondary { width: auto; flex: none; min-height: 44px; padding-inline: 16px; }

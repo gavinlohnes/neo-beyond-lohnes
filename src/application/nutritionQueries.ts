@@ -41,6 +41,12 @@ export async function getSavedMeals(options: { includeArchived?: boolean } = {})
   return filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/** GRAYSON-SAVED-MEALS-001 L18c: the meals he put away, most recently put away first, for "Put away (n)". */
+export async function getPutAwaySavedMeals(): Promise<SavedMeal[]> {
+  const all = await getSavedMeals({ includeArchived: true });
+  return all.filter((m) => m.archivedAt).sort((a, b) => (b.archivedAt ?? "").localeCompare(a.archivedAt ?? "") || a.id.localeCompare(b.id));
+}
+
 /**
  * BODY-QUICK-001: active presets ordered for quick logging by the most
  * recent surviving MEAL_LOGGED fact. Recency stays derived from history:

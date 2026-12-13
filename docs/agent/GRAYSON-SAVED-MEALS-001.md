@@ -249,6 +249,29 @@ editing or putting away a saved meal never changes a past log.
    travels in the backup; no schema or Dexie version change. Backup round-trip test for a meal put away and brought
    back.
 
+### L18c build notes
+
+- **Built as asked, with three choices.** (1) Put away is one tap with UNDO, not press and hold: UNDO and BRING BACK
+  make it reversible, and L16a's habits and TRAIN's routines put away in one tap too. (2) BODY's saved meal list (the
+  meal-focused BODY view) gets the same words and UNDO (its ARCHIVE is PUT AWAY; SAVE MEAL shows "Saved." with
+  UNDO), so the app says one thing; one BODY test's button name changes from ARCHIVE to PUT AWAY, nothing else in it.
+  (3) An UNDO of an edit checks the meal still stands as the edit left it; if it changed since, nothing is undone and
+  it says so. A change in a sheet over FUEL now re-reads FUEL (`onSaved`), so a put-away meal leaves FUEL's rows at
+  once and an edit shows there at once.
+- **Data:** `undoSavedMealEdit(before, after)` and `bringBackSavedMeal(id)` in `application/nutritionCommands.ts`
+  (each in one write), `getPutAwaySavedMeals()` in `nutritionQueries.ts`. No event, schema, Dexie version or Engine
+  change; `archivedAt` already travels in the backup. Decision
+  [GRAYSON-SAVED-MEAL-PUT-AWAY](../decisions/GRAYSON-SAVED-MEAL-PUT-AWAY.md); NUTRITION-001 amended in the register.
+- **L18b re-review notes taken here.** Note 1: a repeat check that a dismiss overtakes while it reads now neither
+  asks nor logs (a round counter in `useRepeatAsk`). Note 4: the held saved-row order is now tested through FUEL
+  itself (a Log holds it, a fix on Today's meals lets go). Note 5: the checkpoint no longer lists #848 as open.
+- **Tests:** `tests/integration/savedMealUndo.test.ts` (every field and the source back; rename-only; changed since;
+  past logs; offered nowhere while away, FITS NOW included; idempotent; most recent first; backup round trip) and
+  `tests/browser/SavedMealUndo001.test.tsx` (FUEL to SAVE CHANGES in 3 taps and UNDO; the window ends; changed since;
+  Put away from FUEL's sheet leaves FUEL and UNDO returns it; Put away (n), BRING BACK and its UNDO, axe at 360 px;
+  BODY's list; the held order through FUEL; the overtaken check). Screenshot:
+  [l18c-my-meals-put-away-360.png](screenshots/GRAYSON-SAVED-MEALS-001/l18c-my-meals-put-away-360.png).
+
 ### L18d — FUEL's first row down to four (PROTECTED; his yes, 2026-12-12)
 
 Design 1 item 14a, built now, with one difference until D1 adds "Tell Delta what you ate":
