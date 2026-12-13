@@ -139,7 +139,7 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     const screen = await render(<App />);
     await expect.element(screen.getByText("BEYOND // TRAIN", { exact: true })).toBeVisible();
 
-    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+    await screen.getByRole("button", { name: "HIDE", exact: true }).click();
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.poll(() => screen.getByRole("button", { name: "YOU", exact: true }).element().getAttribute("aria-current")).toBe("page");
     await screen.getByText("TRAIN", { exact: true }).click();
@@ -158,7 +158,7 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     const screen = await render(<App />);
     await expect.element(screen.getByText("BEYOND // TRAIN", { exact: true })).toBeVisible();
 
-    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+    await screen.getByRole("button", { name: "HIDE", exact: true }).click();
     await screen.getByText("TODAY", { exact: true }).click();
     await expect.element(screen.getByText("Resume your active workout", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "RESUME WORKOUT" })).toBeVisible();
@@ -170,7 +170,7 @@ describe("Utility Belt (App shell bottom navigation)", () => {
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();
     expect(await db.workoutSessions.filter((row) => row.status === "ACTIVE").count()).toBe(1);
 
-    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+    await screen.getByRole("button", { name: "HIDE", exact: true }).click();
     await screen.getByText("TODAY", { exact: true }).click();
     await screen.getByRole("button", { name: "RESUME WORKOUT" }).click();
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();

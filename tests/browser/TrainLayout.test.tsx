@@ -234,12 +234,12 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 12");
   });
 
-  it("keeps keyboard navigation inside Gym until EXIT", async () => {
+  it("keeps keyboard navigation inside Gym until HIDE", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
     await startA(screen);
     const gym = screen.getByRole("dialog", { name: "Workout", exact: true });
-    const exit = gym.getByRole("button", { name: "EXIT", exact: true });
+    const exit = gym.getByRole("button", { name: "HIDE", exact: true });
     const peek = gym.getByRole("button", { name: /Exercises and finish$/ });
     (peek.element() as HTMLElement).focus();
     await userEvent.keyboard("{Tab}");
@@ -332,11 +332,11 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await expect.element(screen.getByRole("group", { name: "What went up" })).toHaveTextContent("Same as last time. That counts.");
   });
 
-  it("PARTIAL and STOP save as before; EXIT keeps the workout running and RESUME WORKOUT comes back", async () => {
+  it("PARTIAL and STOP save as before; HIDE keeps the workout running and RESUME WORKOUT comes back", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
     await startA(screen);
-    await screen.getByRole("button", { name: "EXIT" }).click();
+    await screen.getByRole("button", { name: "HIDE" }).click();
     await expect.element(screen.getByRole("button", { name: "RESUME WORKOUT" })).toBeVisible();
     expect(visibleRed()).toEqual(["RESUME WORKOUT"]);
     await screen.getByRole("button", { name: "RESUME WORKOUT" }).click();

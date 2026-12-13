@@ -390,7 +390,7 @@ export function TrainScreen({
   const [runInfo, setRunInfo] = useState<RunningIdleInfo | null>(null);
   useEffect(() => { if (recordsFocus) openTrainView("RECORDS"); }, [recordsFocus]);
   // GYM-001: the full-screen gym view over the active workout.
-  // GRAYSON-TRAIN-LAYOUT-001: a running workout opens full screen; EXIT shows TRAIN's list until RESUME WORKOUT.
+  // GRAYSON-TRAIN-LAYOUT-001: a running workout opens full screen; HIDE shows TRAIN's list until RESUME WORKOUT.
   const [liveOpen, setLiveOpen] = useState(true);
   const [liveSheet, setLiveSheet] = useState<"LIST" | "EXERCISE" | null>(null);
   const resumeButtonRef = useRef<HTMLButtonElement>(null);
@@ -1140,9 +1140,10 @@ export function TrainScreen({
       }
       const current = (await getActiveWorkoutSession()) ?? null;
       setSession(current);
-      // GRAYSON-REST-ALERT-001: a new end (or a rest taken past zero, which ends it). After a reload this page hasn't
-      // sent the rest yet, so the ± tap hands it over now with the set after it.
-      if (!restNextRef.current && current?.activeRestEndsAt) restNextRef.current = restNextSet(restExerciseRef.current ?? focusedExerciseId ?? "", sets);
+      // GRAYSON-REST-ALERT-001: a new end (or a rest taken past zero, which ends it), with the set after it read fresh:
+      // he may have changed that set's weight during the rest, the rest may have started from the lock screen, or this
+      // page may not have sent the rest yet after a reload.
+      restNextRef.current = current?.activeRestEndsAt ? restNextSet(restExerciseRef.current ?? focusedExerciseId ?? "", sets) : null;
       if (current?.activeRestEndsAt && restNextRef.current) restAlert.rest(current.id, current.activeRestEndsAt, restNextRef.current);
       else restAlert.end();
     } catch (error) {
@@ -1155,6 +1156,7 @@ export function TrainScreen({
     try {
       await skipRest(session.id);
       restAlert.end();
+      restNextRef.current = null;
       await refreshSession();
     } catch (error) {
       reportOperationFailure(error);
@@ -1442,7 +1444,7 @@ export function TrainScreen({
   // undoLastSet would undo), with its PR wording when it was a record.
 
 
-  // GRAYSON-TRAIN-LAYOUT-001: EXIT goes to TRAIN's list with the workout still running; RESUME WORKOUT comes back.
+  // GRAYSON-TRAIN-LAYOUT-001: HIDE goes to TRAIN's list with the workout still running; RESUME WORKOUT comes back.
   const exitLive = useCallback(() => {
     setLiveOpen(false);
     setLiveSheet(null);
@@ -2099,7 +2101,7 @@ export function TrainScreen({
       <div hidden={Boolean(completionSummary) || (session ? session.sessionType !== "RECOVERY" : chosenVariant !== "RECOVERY")}>
         <MemoryPanel scope="RECOVERY" contextual active={active && !completionSummary && (session ? session.sessionType === "RECOVERY" : chosenVariant === "RECOVERY")} blocked={busy} />
       </div>
-      {/* GRAYSON-TRAIN-LAYOUT-001: the workout IS Gym Mode, full screen: one exercise, one red DONE SET. EXIT goes to
+      {/* GRAYSON-TRAIN-LAYOUT-001: the workout IS Gym Mode, full screen: one exercise, one red DONE SET. HIDE goes to
           TRAIN's list with the workout still running (RESUME WORKOUT there comes back); nothing is lost. Everything the
           long live page had is here or one tap away: the exercise sheet (⋯) and the exercise list (the Next peek). */}
       {session && !routinesOpen && session.sessionType !== "RECOVERY" && !completionSummary && liveOpen && !currentExercise && (

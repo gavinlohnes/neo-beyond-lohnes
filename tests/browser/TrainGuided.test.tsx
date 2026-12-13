@@ -123,7 +123,7 @@ it("keeps programme edits reachable during a workout and set details behind the 
   const gym = screen.getByRole("dialog", { name: "Workout" });
   expect(screen.getByRole("region", { name: "My programme" }).elements()).toHaveLength(0);
   await captureDesignSurface("TRAIN · gym workout");
-  await gym.getByRole("button", { name: "EXIT" }).click();
+  await gym.getByRole("button", { name: "HIDE" }).click();
   await openTrainRow(screen, "Routines");
   await expect.element(screen.getByRole("button", { name: "EDIT PROGRAMME", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "BACK", exact: true }).click();

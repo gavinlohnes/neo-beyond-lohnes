@@ -95,7 +95,7 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     await screen.getByRole("button", { name: "START WORKOUT", exact: true }).click();
     await expect.poll(async () => await getActiveWorkoutSession()).toBeTruthy();
     const activeId = (await getActiveWorkoutSession())!.id;
-    await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+    await screen.getByRole("button", { name: "HIDE", exact: true }).click();
 
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("program");

@@ -89,7 +89,7 @@ for Claude Code.
 | R3 | End card: a first-workout line instead of "Same as last time" on the first ever, the time the timer ran, "Next up: Workout A". The first-workout line and "Next up" are in [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849) (merged 2026-12-13); the timer's time is left | S |
 | R4 | End card chips in plain words (Felt strong), no hashtags | S |
 | R5 | Finish drawer: no empty heading, one lock-screen toggle, "Finish early (you stay on this workout next time)" | S |
-| R6 | Exit, which only hides the workout, says Hide | S |
+| R6 | Exit, which only hides the workout, says Hide (Gavin, 2026-12-13: "Rename to HIDE"; F1 builds it, [GRAYSON-PLAIN-WORDS](../decisions/GRAYSON-PLAIN-WORDS.md)) | S |
 | R7 | The set row shows lb, the rest timer stays in view, the rest ring isn't red; the first weight starts at the bar, or his last weight if TRAIN already offers it, with no progression change | M |
 | R8 | History hides Back to workout when none is running and says "Total lifted 10 lb" | S |
 | A2 | A small Fix label on every past set | S |
