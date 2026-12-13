@@ -505,3 +505,12 @@ export function describeWorkoutWhen(workout: { startedAt: string; livedDay?: Pic
   const withYear = Number.isNaN(year) || year === now.getFullYear() ? label : `${label}, ${year}`;
   return `${withYear.charAt(0).toUpperCase()}${withYear.slice(1)} · ${clock24(workout.startedAt)}`;
 }
+
+// GRAYSON-REST-ALERT-001: REST ALERT, under the rest ring.
+export const REST_ALERT_SWITCH = "Buzz and speak when rest ends, phone locked (Health Bridge)";
+export const REST_ALERT_INSTALL = "Install Health Bridge 0.17 to feel and hear rest's end with the phone locked.";
+export const REST_ALERT_BRIDGE_MISSING = "Health Bridge didn't answer, so rest ends on this screen only. Install Health Bridge 0.17 for the alert with the phone locked.";
+export const REST_ALERT_NOT_ANDROID = "Health Bridge runs on Android phones, so rest ends on this screen only.";
+export const REST_ALERT_LOCK_SCREEN_DONE = "Rests started from the lock screen show their end time but don't alert.";
+export const REST_ALERT_VOICE = { FULL: "Rest's up, and the next set", SHORT: "\"Rest's up\" only", NONE: "Buzz only" } as const;
+export const REST_ALERT_EXAMPLE = "\"Rest's up. Bench press, set 3 of 4, 185 for 8.\"";

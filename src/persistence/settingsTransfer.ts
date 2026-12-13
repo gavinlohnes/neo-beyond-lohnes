@@ -70,6 +70,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.habitLadder.v1": "Habit check-ins: habits Delta doesn't ask about",
   // GRAYSON-SAVED-MEALS-001 L18b: how long after a saved meal's log a second log of it asks first (THEY'RE RIGHT marks stay).
   "beyond.mealRepeat.v1": "Ask before logging a meal again",
+  // GRAYSON-REST-ALERT-001: REST ALERT (Health Bridge buzzes and speaks rest's end with the phone locked).
+  "beyond.restAlert.v1": "Rest alert with the phone locked",
 };
 
 const MAX_VALUE_LENGTH = 16_384;

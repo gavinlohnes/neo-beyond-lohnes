@@ -2,6 +2,8 @@ import { PresenceContext } from "../../presence";
 import { dayKey, daysBetween } from "../../../domain/workRecords";
 import { estimateWorkoutMinutes, plausibleWorkoutMinutes } from "../../../domain/workout/workoutTime";
 import { LockScreenSwitch, useLockScreenSets } from "./LockScreenSets";
+import { RestAlertSettings, useRestAlert } from "./RestAlert";
+import type { RestNextSet } from "../../../application/restAlert";
 import type { PlannedSet } from "../../../application/lockScreenSets";
 import { ExerciseNoteBlock } from "../../components/ExerciseNoteLine";
 import { BodyMap } from "../../components/BodyMap";
@@ -492,6 +494,9 @@ export function TrainScreen({
     if (Date.parse(endsAt) + 3000 >= nowTick) setRestDoneEnd(endsAt);
     if (buzz) restEndBuzz(restBuzz.strength);
   }, [nowTick, session?.activeRestEndsAt, restBuzz]);
+  // GRAYSON-REST-ALERT-001 (L2): the rest's end through Health Bridge with the phone locked, sent from the taps below.
+  const restAlert = useRestAlert();
+  const restNextRef = useRef<RestNextSet | null>(null);
   const toggleRestBuzz = () => {
     const next = { ...restBuzz, enabled: !restBuzz.enabled };
     setRestBuzzPreference(next);
@@ -952,7 +957,7 @@ export function TrainScreen({
    * (handleSkipSet does not: skipping isn't "doing a set," nothing to
    * rest from).
    */
-  async function startRestAfterCommit(exerciseId: string) {
+  async function startRestAfterCommit(exerciseId: string, recorded: readonly PerformedSet[]) {
     if (!session) return;
     // REST-MEMORY-001: the rest you settled on for this exercise last time, else the default.
     // GRAYSON-ROUTINE-EDIT-001: the routine's rest is where it starts, until a ± in this workout moves it.
@@ -967,7 +972,44 @@ export function TrainScreen({
     // this rest started) for up to a second — set it fresh here too so
     // the initial countdown is correct immediately, not after a beat.
     setNowTick(now);
-    await refreshSession();
+    const current = (await getActiveWorkoutSession()) ?? null;
+    setSession(current);
+    // GRAYSON-REST-ALERT-001: hand the Bridge this rest's end and the set after it; after the last set there's no rest
+    // to alert, so it ends whatever the Bridge was holding.
+    restNextRef.current = restNextSet(exerciseId, recorded);
+    if (current?.activeRestEndsAt && restNextRef.current) restAlert.rest(current.id, current.activeRestEndsAt, restNextRef.current);
+    else restAlert.end();
+  }
+
+  /**
+   * GRAYSON-REST-ALERT-001: the set after this rest, as TRAIN would log it: this exercise's next open set, else the
+   * first open set of the workout. `use` is a weight he's just accepted for one set (USE on a proposal). Null after
+   * the last set.
+   */
+  function restNextSet(exerciseId: string, recorded: readonly PerformedSet[], use?: { exerciseId: string; setNumber: number; weight: number }): RestNextSet | null {
+    const done = new Set(recorded.filter((x) => x.setKind !== "WARMUP" && x.setKind !== "DROP").map((x) => `${x.exerciseId}#${x.setNumber}`));
+    const order = [...activeExercises.filter((ex) => ex.exerciseId === exerciseId), ...activeExercises.filter((ex) => ex.exerciseId !== exerciseId)];
+    for (const ex of order) {
+      for (let n = 1; n <= ex.sets; n++) {
+        if (done.has(`${ex.exerciseId}#${n}`)) continue;
+        const display = getInputDisplay(ex.exerciseId, n);
+        if (display.setKind === "WARMUP" || display.setKind === "DROP") continue;
+        const weight = use && use.exerciseId === ex.exerciseId && use.setNumber === n ? use.weight : Number(display.weight) || 0;
+        return { name: subs[ex.exerciseId] || ex.name, setNumber: n, total: ex.sets, weight,
+          reps: isTimed(ex) ? 0 : Number(display.reps) || 0, ...(isTimed(ex) ? { holdSec: targetSecOf(ex) } : {}) };
+      }
+    }
+    return null;
+  }
+
+  /** GRAYSON-REST-ALERT-001: a tap changed the set after a running rest (USE, SKIP): the Bridge gets the new line. */
+  function resendRestAlert(next: RestNextSet | null) {
+    if (!session?.activeRestEndsAt || !restAlert.live()) return;
+    const was = restNextRef.current;
+    restNextRef.current = next;
+    if (JSON.stringify(was) === JSON.stringify(next)) return;
+    if (next) restAlert.rest(session.id, session.activeRestEndsAt, next);
+    else restAlert.end();
   }
 
   async function handleLogSet(exerciseId: string, setNumber: number, heldSec?: number) {
@@ -997,7 +1039,7 @@ export function TrainScreen({
       const dropOf = parent?.id;
       if (display.setKind === "DROP" && !dropOf) throw new Error("SET_DROP_INVALID: A drop set follows a logged set of this exercise. Log that first.");
       // A drop shares its parent's number, so this slot stays open for the next working set. No rest before it.
-      if (parent && session.activeRestEndsAt) await skipRest(session.id);
+      if (parent && session.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); }
       await logSet(session.beyondDayId, session.id, exerciseId, parent?.setNumber ?? setNumber, weight, reps, subs[exerciseId] || undefined, { setKind: display.setKind ?? "WORKING", ...(dropOf ? { dropOf } : {}), ...(durationSec !== undefined ? { durationSec } : {}), ...(display.setKind !== "WARMUP" && display.setKind !== "FAILURE" && display.repsInReserve ? { repsInReserve: Number(display.repsInReserve) } : {}) });
       committed = true;
       haptic("SET_LOGGED");
@@ -1009,7 +1051,7 @@ export function TrainScreen({
         // The slot stays open for the next working set, so its picker goes back to Working.
         patchInput(exerciseId, setNumber, { setKind: "WORKING" });
         await refreshSession();
-      } else if (display.setKind !== "WARMUP") await startRestAfterCommit(exerciseId);
+      } else if (display.setKind !== "WARMUP") await startRestAfterCommit(exerciseId, fresh);
     } catch (error) {
       if (committed) setReadError(`Your set was recorded. Refresh the workout before continuing. ${describeError(error, "Updated workout information is unavailable.")}`);
       else setReadError(`Could not confirm set recording. Read the saved workout before trying again. ${describeError(error, "Workout information is temporarily unavailable.")}`);
@@ -1047,7 +1089,7 @@ export function TrainScreen({
     if (busy || setWriteRef.current || !session) return;
     setWriteRef.current = true; setBusy(true);
     try {
-      if (session.activeRestEndsAt) await skipRest(session.id);
+      if (session.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); }
       await logSet(session.beyondDayId, session.id, parent.exerciseId, parent.setNumber, dropWeight(parent.weight, incrementLbs), parent.reps,
         parent.substitutedName, { setKind: "DROP", dropOf: parent.id });
       feedback("LIGHT");
@@ -1071,7 +1113,11 @@ export function TrainScreen({
         restAdjustedRef.current.add(restExerciseRef.current);
         try { localStorage.setItem(`beyond:rest-adjusted:${session.id}`, JSON.stringify([...restAdjustedRef.current])); } catch { /* Storage may be unavailable. */ }
       }
-      await refreshSession();
+      const current = (await getActiveWorkoutSession()) ?? null;
+      setSession(current);
+      // GRAYSON-REST-ALERT-001: a new end (or a rest taken past zero, which ends it).
+      if (current?.activeRestEndsAt && restNextRef.current) restAlert.rest(current.id, current.activeRestEndsAt, restNextRef.current);
+      else restAlert.end();
     } catch (error) {
       reportOperationFailure(error);
     }
@@ -1081,6 +1127,7 @@ export function TrainScreen({
     if (!session) return;
     try {
       await skipRest(session.id);
+      restAlert.end();
       await refreshSession();
     } catch (error) {
       reportOperationFailure(error);
@@ -1103,7 +1150,10 @@ export function TrainScreen({
   }
   function answerProposal(use: boolean) {
     if (!proposal) return;
-    if (use) patchInput(proposal.exerciseId, proposal.nextSetNumber, { weight: String(proposal.to) });
+    if (use) {
+      patchInput(proposal.exerciseId, proposal.nextSetNumber, { weight: String(proposal.to) });
+      resendRestAlert(restNextSet(restExerciseRef.current ?? proposal.exerciseId, sets, { exerciseId: proposal.exerciseId, setNumber: proposal.nextSetNumber, weight: proposal.to }));
+    }
     setGuidanceNotes((notes) => [...notes, { kind: "PROPOSAL", exerciseName: proposal.exerciseName, line: proposal.line, choice: use ? "USED" : "KEPT" }]);
     setProposal(null);
   }
@@ -1129,7 +1179,9 @@ export function TrainScreen({
     setProposal((p) => p?.exerciseId === exerciseId && p.nextSetNumber === setNumber ? null : p);
     try {
       await skipSet(session.beyondDayId, session.id, exerciseId, setNumber);
-      setSets(await getPerformedSets(session.id));
+      const fresh = await getPerformedSets(session.id);
+      setSets(fresh);
+      resendRestAlert(restNextSet(restExerciseRef.current ?? exerciseId, fresh));
       return true;
     } catch (error) {
       reportOperationFailure(error);
@@ -1181,6 +1233,7 @@ export function TrainScreen({
         });
 
       await completeWorkout(session.beyondDayId, session.id, sessionType, status, durationMinutes ?? undefined);
+      restAlert.end();
 
       acknowledge("HEAVY");
 
@@ -1267,6 +1320,7 @@ export function TrainScreen({
     setBusy(true);
     try {
       await abandonWorkout(session.beyondDayId, session.id, session.sessionType as SessionType);
+      restAlert.end();
       acknowledge("HEAVY");
       // DAY-ROLLOVER-001: see the same comment on completeWorkout's own
       // call site above — abandoning also legitimately ends the workout.
@@ -1378,7 +1432,7 @@ export function TrainScreen({
     const fresh = await getPerformedSets(session.id);
     const slotFilled = fresh.some((x) => x.exerciseId === fixed.exerciseId && x.setNumber === fixed.setNumber && (x.setKind ?? "WORKING") === (fixed.setKind ?? "WORKING"));
     const current = await getActiveWorkoutSession();
-    if (!slotFilled && current?.activeRestEndsAt) { await skipRest(session.id); await refreshSession(); }
+    if (!slotFilled && current?.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); await refreshSession(); }
   }
 
   /**
@@ -2089,6 +2143,7 @@ export function TrainScreen({
               <TimedSet setNumber={n} targetSec={targetSecOf(ex)} disabled={busy}
                 value={getInputDisplay(ex.exerciseId, n).durationSec ?? ""}
                 onChange={(v) => patchInput(ex.exerciseId, n, { durationSec: v })}
+                onStart={(startedAt) => restAlert.hold(session.id, subs[ex.exerciseId] || ex.name, n, targetSecOf(ex), startedAt)}
                 onDone={(held) => void handleLogSet(ex.exerciseId, n, held)} />
             ) : undefined}
             onExit={exitLive}
@@ -2114,6 +2169,7 @@ export function TrainScreen({
                 buzz={{ enabled: restBuzz.enabled, onToggle: toggleRestBuzz }} />
               {/* GRAYSON-TRAIN-LOCKSCREEN-001: the lock-screen switch sits under the ring. */}
               <LockScreenSwitch state={lockScreen} />
+              <RestAlertSettings alert={restAlert} />
             </> : null}
             nextLabel={next ? `Next: ${next.name} · ${next.sets} × ${next.repRangeLow}–${next.repRangeHigh}` : null}
             onOpenList={() => setLiveSheet("LIST")}
@@ -2153,6 +2209,8 @@ export function TrainScreen({
                     only between rests, one switch on screen at a time. It comes before Finish, so the Finish heading
                     sits right on the finish buttons (GRAYSON-POLISH-001 R5). */}
                 {!isResting && <LockScreenSwitch state={lockScreen} />}
+                {/* GRAYSON-REST-ALERT-001: likewise REST ALERT, so he can set it before the first rest. */}
+                {!isResting && <RestAlertSettings alert={restAlert} />}
                 <p className="section-label">Finish</p>
                 {!allExercisesComplete && finish}
                 {allExercisesComplete && <p className="meta">Every set is logged. COMPLETE is on the workout screen.</p>}
