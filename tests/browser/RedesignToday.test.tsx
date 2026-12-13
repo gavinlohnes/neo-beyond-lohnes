@@ -155,6 +155,8 @@ it('TODAY-FOLD-001 + Layout A: missing guidance is calm, LOG MEAL is the one red
   await expect.element(screen.getByRole('heading', { name: 'Log when you want.', exact: true })).toBeVisible();
   const root = document.querySelector('.redesign-today')!;
   await expect.poll(() => [...root.querySelectorAll<HTMLElement>('.btn-primary')].filter(el => el.getClientRects().length).map((el) => el.textContent)).toEqual(['LOG MEAL']);
+  // Red on screen, not just by class (TODAY's other .btn-primary are drawn neutral).
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).toBe('rgb(208, 20, 27)');
   for (const gone of ['No guidance recorded yet', 'Your tools are ready', 'CHOOSE AN ACTION', 'NOT CHECKED IN']) expect(document.body.textContent).not.toContain(gone);
   await todaySettled(); // TODAY's async sections settle before the order is checked
   const sections = [...root.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'));
@@ -195,6 +197,8 @@ it('FIELD-AUTHORITY-001 + Layout A: an all-clear wears no red of its own', async
   const root = document.querySelector('.redesign-today')!;
   // Layout A: the all-clear itself wears no red; the one red is LOG MEAL, the next thing to log.
   await expect.poll(() => [...root.querySelectorAll<HTMLElement>('.btn-primary')].filter(el => el.getClientRects().length).map((el) => el.textContent)).toEqual(['LOG MEAL']);
+  // Red on screen, not just by class (TODAY's other .btn-primary are drawn neutral).
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).toBe('rgb(208, 20, 27)');
   expect(screen.getByRole('button', { name: 'CHECK IN', exact: true }).elements()).toHaveLength(0);
 });
 
@@ -209,6 +213,7 @@ it('keeps RED Engine guidance and the explicit decline guard on the compact TODA
   expect(await db.events.toArray()).toEqual(before); await screen.getByRole('button', { name: 'CANCEL', exact: true }).click();
   // Layout A: Engine guidance is the real next step, so LOG MEAL stays quiet (one red per screen).
   expect(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element().className).toContain('btn-secondary');
+  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).not.toBe('rgb(208, 20, 27)');
 });
 
 it('Layout A: LOG MEAL opens the MEAL sheet (his likely saved meals, Tell Delta, search) and writes nothing by itself', async () => {
