@@ -10,6 +10,7 @@ import { importSleepSnapshot } from "../../src/application/externalSleepCommands
 import { createSavedMeal, logMeal } from "../../src/application/nutritionCommands";
 import { db } from "../../src/persistence/db";
 import { syntheticGarminMonth } from "../helpers/syntheticGarminMonth";
+import { todaySettled } from "./helpers/todaySettled";
 
 /** GARMIN-005 (owner approval 2026-10-22): eaten (logged) next to burned (Garmin), display only. */
 const H = 3600_000, DAY = 24 * H;
@@ -53,6 +54,7 @@ describe("GARMIN-005 — eaten vs burned", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     if (width === 390) await shot("390-today");
 
+    await todaySettled(); // flaky-test hunt Dec 2026 item 2 (FLAKES-003 rule 3): tap TODAY only once it stops moving
     const before = await db.events.toArray();
     await tile.click();
     const sheet = screen.getByRole("dialog", { name: "CALORIES", exact: true });

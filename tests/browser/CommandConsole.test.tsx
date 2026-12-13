@@ -15,6 +15,7 @@ import { db } from "../../src/persistence/db";
 import { searchCommand, openTodayTools, revealAllGood } from "./helpers/todayTools";
 import { openMealInBody } from "./helpers/mealSheet";
 import { openLogTarget } from "./helpers/logSheet";
+import { todaySettled } from "./helpers/todaySettled";
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -170,6 +171,7 @@ describe("Production Command Console", () => {
     const screen = await render(<App />);
     // TONIGHT-001: on a day off the check-in opens from the wake card.
     await expect.element(screen.getByRole("button", { name: "Open LOG", exact: true })).toBeVisible();
+    await todaySettled(); // flaky-test hunt Dec 2026 item 2 (FLAKES-003 rule 3): tap TODAY only once it stops moving
     await screen.getByRole("button", { name: "CHECK IN", exact: true }).click();
     await revealAllGood(screen);
     await expect.element(screen.getByRole("button", { name: "ALL GOOD" })).toBeVisible();
