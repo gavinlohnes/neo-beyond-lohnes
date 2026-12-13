@@ -41,6 +41,15 @@ describe("NOT RIGHT? on a Garmin night", () => {
     await form.getByLabelText("Minutes asleep").fill("100000");
     await form.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByRole("alert")).toHaveTextContent("Asleep can't be longer than the night.");
+    await form.getByLabelText("Minutes asleep").fill("");
+    await form.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Enter the minutes asleep.");
+    await form.getByLabelText("Woke up").fill("");
+    await form.getByLabelText("Minutes asleep").fill("40");
+    await form.getByRole("button", { name: "SAVE" }).click();
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Enter a start and an end.");
+    await screen.getByRole("button", { name: "USE MY TIMES" }).click();
+    await screen.getByRole("button", { name: "USE MY TIMES" }).click();
     await form.getByLabelText("Minutes asleep").fill("40");
     await form.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByText(/^Your times: \d\d:\d\d → \d\d:\d\d, 40m asleep\.$/)).toBeVisible();

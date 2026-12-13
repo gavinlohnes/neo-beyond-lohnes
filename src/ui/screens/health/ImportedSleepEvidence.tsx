@@ -57,6 +57,12 @@ function NotRight({ night, onChanged }: { night: GarminNight; onChanged: () => v
   const [end, setEnd] = useState(() => localInput(night.mark?.own?.endTime ?? r.endTime));
   const [asleep, setAsleep] = useState(() => String(night.mark?.own?.asleepMinutes ?? Math.round(garmin.asleepMinutes ?? garmin.spanMinutes)));
   const [problem, setProblem] = useState<string | null>(null);
+  /** The form opens filled with his times if the night has them, else Garmin's. */
+  function fill() {
+    setStart(localInput(night.mark?.own?.startTime ?? r.startTime));
+    setEnd(localInput(night.mark?.own?.endTime ?? r.endTime));
+    setAsleep(String(night.mark?.own?.asleepMinutes ?? Math.round(garmin.asleepMinutes ?? garmin.spanMinutes)));
+  }
   const [undo, setUndo] = useState<{ undo: GarminSleepOverrideUndo; words: string } | null>(null);
   const busy = useRef(false);
   async function run(fn: () => Promise<GarminSleepOverrideUndo>, words: string | null) {
@@ -74,8 +80,11 @@ function NotRight({ night, onChanged }: { night: GarminNight; onChanged: () => v
   const mark = (mode: GarminSleepOverrideMode, words: string, own?: { startTime: string; endTime: string; asleepMinutes: number }) =>
     void run(() => setGarminSleepOverride(night.revision.recordKey, mode, own), words);
   function save() {
-    const own = { startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(), asleepMinutes: Number(asleep) };
-    const why = Number.isFinite(Date.parse(own.startTime)) && Number.isFinite(Date.parse(own.endTime)) ? ownTimesProblem(own) : "Enter a start and an end.";
+    const from = Date.parse(start), to = Date.parse(end);
+    if (!Number.isFinite(from) || !Number.isFinite(to)) { setProblem("Enter a start and an end."); return; }
+    if (asleep.trim() === "") { setProblem("Enter the minutes asleep."); return; }
+    const own = { startTime: new Date(from).toISOString(), endTime: new Date(to).toISOString(), asleepMinutes: Number(asleep) };
+    const why = ownTimesProblem(own);
     if (why) { setProblem(why); return; }
     mark("OWN_TIMES", "Your times saved.", own);
   }
@@ -88,7 +97,7 @@ function NotRight({ night, onChanged }: { night: GarminNight; onChanged: () => v
     </div>
     {open && <div role="group" aria-label="What's not right about this night" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
       {night.mark?.mode !== "SET_ASIDE" && <button type="button" className="btn-secondary" onClick={() => mark("SET_ASIDE", "Set aside.")}>I DIDN'T SLEEP THEN</button>}
-      <button type="button" className="btn-secondary" aria-expanded={form} onClick={() => setForm(!form)}>USE MY TIMES</button>
+      <button type="button" className="btn-secondary" aria-expanded={form} onClick={() => { if (!form) fill(); setForm(!form); }}>USE MY TIMES</button>
     </div>}
     {open && form && <form aria-label="Your times for this night" onSubmit={(e) => { e.preventDefault(); save(); }} style={{ display: "grid", gap: 8, marginTop: 8 }}>
       <label style={{ display: "grid", gap: 4 }}>Fell asleep <input className="input" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></label>

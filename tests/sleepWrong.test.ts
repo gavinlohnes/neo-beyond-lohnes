@@ -48,3 +48,22 @@ describe("GRAYSON-SLEEP-WRONG-001 marks", () => {
     expect(parseGarminSleepOverridePayload({ ...ok, mode: "GARMIN", own: undefined })).toMatchObject({ mode: "GARMIN" });
   });
 });
+
+describe("GRAYSON-SLEEP-WRONG-001: one effective read", () => {
+  it("only the files that apply his marks read Garmin's raw sleep tables", async () => {
+    const { readdirSync, readFileSync, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? walk(path) : /\.tsx?$/.test(name) ? [path] : [];
+    });
+    const readers = walk("src").filter((file) => /externalSleep(Records|Revisions)/.test(readFileSync(file, "utf8")))
+      .map((file) => file.replaceAll("\\", "/")).sort();
+    // Everything else reads the nights as he left them through getImportedSleep.
+    expect(readers).toEqual([
+      "src/application/externalSleepCommands.ts", "src/application/externalSleepQueries.ts", "src/application/garminSleep.ts",
+      "src/application/measuredQueries.ts", "src/application/wholePictureQueries.ts",
+      "src/persistence/compat/legacyBackup.ts", "src/persistence/db.ts",
+    ]);
+  });
+});

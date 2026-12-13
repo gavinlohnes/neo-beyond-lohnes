@@ -14,7 +14,7 @@ words: "I should be able to edit and tweak or correct everything in this app." B
 - **One effective read.** `getImportedSleep` returns every night as he left it: a set-aside night is left out, an
   own-times night carries his start and end, his minutes asleep and no stages (`ownerTimes: true`). Every reader goes
   through it: the sleep plan and the short-sleep rule, alertness, sleep rhythm, the rotation map, Delta, the family
-  calendar, the month recap, the year review and stretch routines. `measuredQueries.ts` and `wholePictureQueries.ts`
+  calendar, the month recap, the year review, stretch routines and the weekly stall check's sleep (L6b). `measuredQueries.ts` and `wholePictureQueries.ts`
   apply the same marks. `getImportedSleepAsRecorded` keeps Garmin's nights as recorded; `getGarminNights` gives the
   evidence view each night with its mark.
 - **His lived-day entry follows.** Set aside: an untouched Garmin entry is withdrawn (SYSTEM, caused by the mark) and

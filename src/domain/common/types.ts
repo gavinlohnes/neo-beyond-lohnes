@@ -354,9 +354,6 @@ export type DomainEventType =
   // writes the snapshot from before) and END IT NOW. Global (no beyondDayId), USER. Payloads in domain/workout/roughWeek.ts.
   | "ROUGH_WEEK_SET"
   | "ROUGH_WEEK_ENDED"
-  // GRAYSON-SLEEP-WRONG-001 (Gavin, 2026-11-24): a Garmin night he sets aside, uses his own times for, or gives back to
-  // Garmin. Global (no beyondDayId), USER, append-only; the latest per record key wins. Payload in domain/health/sleepImport.ts.
-  | "GARMIN_SLEEP_OVERRIDE_SET"
   // GRAYSON-TRAIN-STANDARDS-001 (Gavin, 2026-11-24): a sit-and-reach, one-minute sit-up or 1.5-mile run test result,
   // day-scoped to the lived day it was recorded in. Removed through the shared void family (STANDARD_TEST_VOIDED,
   // domain/logVoids.ts) and put back with LOG_VOID_UNDONE; a fix voids the old result and records a new one.
@@ -381,7 +378,10 @@ export type DomainEventType =
   | "SHOT_LOG_RESTORED"
   | "SHOT_SYMPTOMS_SET"
   | "FOOD_NOISE_SET"
-  | "SHOT_PLAN_SET";
+  | "SHOT_PLAN_SET"
+  // GRAYSON-SLEEP-WRONG-001 (Gavin, 2026-11-24): a Garmin night he sets aside, uses his own times for, or gives back to
+  // Garmin. Global (no beyondDayId), USER, append-only; the latest per record key wins. Payload in domain/health/sleepImport.ts.
+  | "GARMIN_SLEEP_OVERRIDE_SET";
 
 /**
  * DERIVED, not stored. Computed by walking a WATER_LOGGED event and any
