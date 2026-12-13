@@ -113,24 +113,24 @@ describe("describeStopConfirm", () => {
 describe("describePartialAdvancement — reflects the real locked rotation rule, never reimplements it", () => {
   it("STANDARD PARTIAL does not advance — matches doesSessionAdvanceRotation directly", () => {
     expect(doesSessionAdvanceRotation("STANDARD", "PARTIAL")).toBe(false);
-    expect(describePartialAdvancement("STANDARD")).toContain("will NOT advance");
+    expect(describePartialAdvancement("STANDARD")).toBe("PARTIAL finishes early, and you stay on this workout next time.");
   });
 
   it("REDUCED PARTIAL does advance — matches doesSessionAdvanceRotation directly", () => {
     expect(doesSessionAdvanceRotation("REDUCED", "PARTIAL")).toBe(true);
-    expect(describePartialAdvancement("REDUCED")).toContain("will still advance");
+    expect(describePartialAdvancement("REDUCED")).toContain("still move on to the next workout");
   });
 });
 
 describe("describePartialAdvancementResult — past-tense sibling, same real locked rule", () => {
   it("STANDARD: matches doesSessionAdvanceRotation directly", () => {
     expect(doesSessionAdvanceRotation("STANDARD", "PARTIAL")).toBe(false);
-    expect(describePartialAdvancementResult("STANDARD")).toContain("did NOT advance");
+    expect(describePartialAdvancementResult("STANDARD")).toBe("Saved as partial, so this workout comes up again next time.");
   });
 
   it("REDUCED: matches doesSessionAdvanceRotation directly", () => {
     expect(doesSessionAdvanceRotation("REDUCED", "PARTIAL")).toBe(true);
-    expect(describePartialAdvancementResult("REDUCED")).toContain("still advanced");
+    expect(describePartialAdvancementResult("REDUCED")).toContain("still move on to the next workout");
   });
 });
 
@@ -422,7 +422,7 @@ describe("ULTIMATE-FOUNDATION-002 — Training Record copy", () => {
   });
 
   it("states the real status and only what was recorded", () => {
-    expect(describeHistoryFacts(entry)).toBe("Completed · 41 min · 12 working sets · 14,250 lb volume · 2 records");
+    expect(describeHistoryFacts(entry)).toBe("Completed · 41 min · 12 working sets · total lifted 14,250 lb · 2 records");
     expect(describeHistoryFacts({ ...entry, status: "ABANDONED", durationMinutes: null, workingSetCount: 1, volumeLbs: 0, recordCount: 0 })).toBe(
       "Abandoned · time not recorded · 1 working set",
     );

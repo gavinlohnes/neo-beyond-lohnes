@@ -299,10 +299,12 @@ function SessionRecordView({
                       {fixing && "setId" in fixing && fixing.setId === set.id
                         ? <SetFixSheet target={{ set }} exerciseName={exercise.name}
                             onDone={(done) => { setFixing(null); undo.show(done); refreshRecord(); }} onCancel={() => setFixing(null)} />
-                        : <button type="button" className="set-fix-row" id={`set-row-${set.id}`}
+                        : <button type="button" className="set-fix-row set-fix-row--labelled" id={`set-row-${set.id}`}
                             aria-label={`${({ WARMUP: "Warm-up · ", DROP: "Drop · ", FAILURE: "To failure · " } as Record<string, string>)[set.setKind ?? ""] ?? ""}${describeRecordedSet(set)}${set.repsInReserve !== undefined && set.setKind !== "FAILURE" ? ` · ${set.repsInReserve} reps left` : ""}. Fix this set`}
                             onClick={() => setFixing({ setId: set.id })}>
-                            {({ WARMUP: "Warm-up · ", DROP: "Drop · ", FAILURE: "To failure · " } as Record<string, string>)[set.setKind ?? ""] ?? ""}{describeRecordedSet(set)}{set.repsInReserve !== undefined && set.setKind !== "FAILURE" ? ` · ${set.repsInReserve} reps left` : ""}
+                            <span className="set-fix-row__text">{({ WARMUP: "Warm-up · ", DROP: "Drop · ", FAILURE: "To failure · " } as Record<string, string>)[set.setKind ?? ""] ?? ""}{describeRecordedSet(set)}{set.repsInReserve !== undefined && set.setKind !== "FAILURE" ? ` · ${set.repsInReserve} reps left` : ""}</span>
+                            {/* GRAYSON-POLISH-001 A2: a visible Fix label, so a past set reads as something he can change. */}
+                            <span className="set-fix-row__fix" aria-hidden="true">Fix</span>
                           </button>}
                       {set.fixes && <SetFixHistory fixes={set.fixes} newestFixEventId={set.newestFixEventId} onPutBack={(id) => void putBack(id)} />}
                       {set.record && (

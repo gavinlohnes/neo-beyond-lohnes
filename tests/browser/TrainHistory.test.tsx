@@ -86,9 +86,9 @@ describe("TRAIN → HISTORY", () => {
     const rows = screen.getByRole("list").getByRole("button");
     await expect.element(rows.first()).toBeVisible();
     expect(rows.elements().map((row) => row.getAttribute("aria-label"))).toEqual([
-      `WORKOUT B · REDUCED, ${when(8)}. Abandoned · 2 min · 1 working set · 960 lb volume`,
-      `WORKOUT A, ${when(3)}. Partial · 4 min · 2 working sets · 1,600 lb volume · 1 record`,
-      `WORKOUT A, ${when(0)}. Completed · 2 min · 1 working set · 900 lb volume`,
+      `WORKOUT B · REDUCED, ${when(8)}. Abandoned · 2 min · 1 working set · total lifted 960 lb`,
+      `WORKOUT A, ${when(3)}. Partial · 4 min · 2 working sets · total lifted 1,600 lb · 1 record`,
+      `WORKOUT A, ${when(0)}. Completed · 2 min · 1 working set · total lifted 900 lb`,
     ]);
     // What is read is what is shown: the name only adds separators between the visible title, date and facts.
     for (const row of rows.elements()) {

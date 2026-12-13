@@ -15,12 +15,12 @@ export function WorkoutRecap({ sessionId }: { sessionId: string }) {
   return <div className="train-workout-recap">
     <h3 className="tool-label">SESSION RECAP</h3>
     <p className="meta">{recap.warmups} warm-ups · effort recorded for {recap.effortRecorded} working sets</p>
-    {!recap.previousStartedAt ? <p className="card-body">First saved session in this template and workout variant. Your baseline starts here.</p> : <>
-      <p className="meta">Compared with {new Date(recap.previousStartedAt).toLocaleDateString()}{recap.previousStatus === "PARTIAL" ? " (partial)" : ""} · same template and workout variant</p>
+    {!recap.previousStartedAt ? <p className="card-body">First time you saved this workout. Your baseline starts here.</p> : <>
+      <p className="meta">Compared with {new Date(recap.previousStartedAt).toLocaleDateString()}{recap.previousStatus === "PARTIAL" ? " (partial)" : ""} · same workout</p>
       {recap.matchedLifts > 0 ? <>
         <p className="card-body">{recap.matchedLifts} matching lifts · {recap.currentSets} working sets (previously {recap.previousSets})</p>
-        <p className="card-body">Working volume: {recap.currentVolume.toLocaleString()} lb (previously {recap.previousVolume.toLocaleString()} lb)</p>
-        <p className="meta">Volume is weight × reps, not a strength score.</p>
+        <p className="card-body">Total lifted: {recap.currentVolume.toLocaleString()} lb (last time {recap.previousVolume.toLocaleString()} lb)</p>
+        <p className="meta">Total lifted is weight × reps, not a strength score.</p>
       </> : <p className="card-body">No matching lifts to compare.</p>}
       {recap.changedLifts > 0 && <p className="meta">Changed or missing lifts are excluded from this comparison.</p>}
     </>}

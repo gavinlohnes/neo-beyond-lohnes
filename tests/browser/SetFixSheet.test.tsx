@@ -84,6 +84,12 @@ describe("GRAYSON-TRAIN-EDIT-001 fix any logged set", () => {
     const screen = await openRecord();
     await shot("360-past-session-record", record());
     const row = screen.getByRole("button", { name: /^Set 1 · 1350 lb × 10\. Fix this set$/ });
+    // GRAYSON-POLISH-001 A2: each past set shows a Fix label, on the same row, without changing what's read aloud.
+    const fix = row.element().querySelector(".set-fix-row__fix") as HTMLElement;
+    expect(fix.textContent).toBe("Fix");
+    expect(fix.getAttribute("aria-hidden")).toBe("true");
+    expect(fix.getBoundingClientRect().width).toBeGreaterThan(0);
+    expect(Math.abs(fix.getBoundingClientRect().top - (row.element().querySelector(".set-fix-row__text") as HTMLElement).getBoundingClientRect().top)).toBeLessThan(12);
     (row.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(screen.getByRole("heading", { name: "Fix Machine Chest Press, set 1" })).toBeVisible();
