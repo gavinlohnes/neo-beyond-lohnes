@@ -18,7 +18,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 - **L18a**, [#847](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/847) (branch
   `claude/grayson-train-builder-83144p`, FEATURE, Builder merges; Gavin's go: "build row L18a"): FUEL's meals in
   order, today's meals first and saved meals as five short rows. Waits on an independent review and CI.
-- **Operating plan**, [#848](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/848) (branch `claude/project-thread-4w34si` (docs, Protected governance: DEV-FLOW-002's
+- **Operating plan**, [#848](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/848) (branch `claude/project-thread-4w34si`, docs, Protected governance: DEV-FLOW-002's
   pick-record and phone-check amendment, so Gavin merges).
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the
   next Dexie version and a fresh review before it can merge. Not on Next up.
