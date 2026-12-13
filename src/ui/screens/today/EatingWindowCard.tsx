@@ -6,6 +6,7 @@ import {
 } from "../../../application/eatingWindow";
 import { oneLength, opensFor } from "../../../domain/body/eatingPlan";
 import { describeError } from "../../errorMessage";
+import { timeInLivedDay } from "../../../domain/body/drinks";
 import { handPlanToPhone } from "../../bridgeHandoff";
 import { BRIDGE_TAPS_EVENT, bridgeTapsNotice, clearBridgeTapsNotice } from "../../bridgeTaps";
 import { getProteinFloor, type ProteinFloorView } from "../../../application/proteinFloor";
@@ -28,12 +29,6 @@ export const span = (minutes: number) => `${Math.floor(minutes / 60)} h ${String
  * GRAYSON C4.8a: the Eating Window on TODAY, shown only once he has turned it on. Neutral: END FAST never asks why,
  * SKIP TODAY needs no excuse, every tap has UNDO, and the context line is labelled typical, not measured in him.
  */
-/** FP-T10: minutes into the lived day (16:30 to 16:30) of an "HH:MM" clock time, for ordering marks. */
-function livedMinute(hhmm: string): number {
-  const [h, m] = hhmm.split(":").map(Number);
-  return (((h ?? 0) * 60 + (m ?? 0)) - (16 * 60 + 30) + 1440) % 1440;
-}
-
 /** FP-T10: what a refused fast time says, in his words. */
 function markError(e: unknown): string {
   const msg = e instanceof Error ? e.message : "";
@@ -203,10 +198,12 @@ export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean
                   setTiming(null); throw new Error("EATING_MARK_STALE");
                 }
                 // #869 review: the time has to land after the day's last other mark, or the card wouldn't show it (a fast
-                // "ended" before it started). Checked before writing, in lived-day order (16:30 to 16:30).
+                // "ended" before it started). Checked before writing, as instants: the time is placed in the lived day as
+                // setDayMark places it, and a day opened early can hold marks from before 16:30.
                 const before = (await getDayMarks(view.dayId)).filter((m) => m.id !== timing.replaces);
                 const last = before[before.length - 1];
-                if (last && livedMinute(timing.time) < livedMinute(clockOf(last.at))) throw new Error("EATING_MARK_ORDER");
+                const placed = timeInLivedDay(view.date, timing.time);
+                if (last && placed && placed.getTime() < Date.parse(last.at)) throw new Error("EATING_MARK_ORDER");
                 const mark = await setDayMark(view.dayId, timing.boundary, timing.time, timing.replaces);
                 // Backstop: if it still isn't the newest (a mark placed differently), put the day back, close the form and
                 // reload so a retry starts from what's saved.
