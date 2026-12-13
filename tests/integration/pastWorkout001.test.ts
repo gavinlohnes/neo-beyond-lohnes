@@ -183,10 +183,14 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     expect(choices.find((c) => c.exerciseId === DIPS)?.bodyweight).toBe(true);
     expect(choices.find((c) => c.exerciseId === "home-incline-push-up")?.bodyweight).toBe(true);
     expect(choices.find((c) => c.exerciseId === CHEST)?.bodyweight).toBeUndefined();
-    const [home] = await createCustomTemplateSet(GRAYSON_HOME_TEMPLATE_INPUTS);
-    const draft = await getPastWorkoutDraft(home!.id);
-    expect(draft.length).toBeGreaterThan(0);
-    expect(draft.every((ex) => ex.sets.every((x) => x.weight === 0))).toBe(true);
+    // HOME A, B and C, including B's Glute Bridge and Plank, which reach the library through their twins.
+    const homes = await createCustomTemplateSet(GRAYSON_HOME_TEMPLATE_INPUTS);
+    expect(homes.length).toBe(3);
+    for (const home of homes) {
+      const draft = await getPastWorkoutDraft(home.id);
+      expect(draft.length).toBeGreaterThan(0);
+      expect(draft.filter((ex) => ex.sets.some((x) => x.weight !== 0)).map((ex) => ex.name)).toEqual([]);
+    }
     // A 0 lb set saves, as the sheet's prefill now sends it.
     const day = await pastDay(16);
     go(at(17, 20));

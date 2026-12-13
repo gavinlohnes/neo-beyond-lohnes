@@ -2,6 +2,7 @@ import { getCustomExercises } from "./exerciseLibraryQueries";
 import { getCustomTemplates, getRoutineEditEntries } from "./customTemplateQueries";
 import { getTrainingProgramme } from "./trainingProgramme";
 import { EXERCISE_LIBRARY } from "../domain/workout/exerciseLibrary";
+import { TEMPLATE_TO_LIBRARY_ID } from "../domain/workout/exerciseHowTo";
 import { describeOpenExercise, OPEN_REP_HIGH, OPEN_REP_LOW } from "../domain/workout/openLibrary";
 import { deriveIncrementLbs, WORKOUT_TEMPLATE_ORDER, type ExercisePrescription } from "../domain/workout/types";
 import { builtInRoutineAt, originalBuiltInExercises, routineEditState, sameRoutine, type RoutineEditEntry } from "../domain/workout/routineEdit";
@@ -74,10 +75,15 @@ export interface RoutineExerciseChoice {
 const BODYWEIGHT = "Bodyweight";
 const bodyweightOf = (equipment: string | undefined): { bodyweight?: true } => (equipment === BODYWEIGHT ? { bodyweight: true } : {});
 const LIBRARY_EQUIPMENT = new Map(EXERCISE_LIBRARY.map((ex) => [ex.id, ex.equipment] as const));
+/** A library id, or a built-in template id (A, B, C and HOME's home-glute-bridge, home-plank) through its library twin. */
+const equipmentOf = (exerciseId: string): string | undefined =>
+  LIBRARY_EQUIPMENT.get(exerciseId) ?? LIBRARY_EQUIPMENT.get(TEMPLATE_TO_LIBRARY_ID[exerciseId] ?? "");
 
 /** The ids of every exercise whose equipment is Bodyweight: the bundled library's and his own. */
 export async function getBodyweightExerciseIds(): Promise<Set<string>> {
   const ids = new Set(EXERCISE_LIBRARY.filter((ex) => ex.equipment === BODYWEIGHT).map((ex) => ex.id));
+  for (const [templateId, libraryId] of Object.entries(TEMPLATE_TO_LIBRARY_ID)) if (ids.has(libraryId)) ids.add(templateId);
+  // An open-set exercise he used is saved as his own, with its equipment, so it's covered here.
   for (const ex of await getCustomExercises()) if (ex.equipment === BODYWEIGHT) ids.add(ex.id);
   return ids;
 }
@@ -101,7 +107,7 @@ export async function getRoutineExerciseChoices(options: { open?: boolean } = {}
     for (const ex of originalBuiltInExercises(id) ?? []) {
       if (seen.has(ex.exerciseId) || named.has(ex.name.toLowerCase())) continue;
       seen.add(ex.exerciseId);
-      choices.push({ exerciseId: ex.exerciseId, name: ex.name, detail: `In Workout ${id}`, repRangeLow: ex.repRangeLow, repRangeHigh: ex.repRangeHigh, incrementLbs: ex.incrementLbs, mine: false, ...timedOf(ex), ...bodyweightOf(LIBRARY_EQUIPMENT.get(ex.exerciseId)) });
+      choices.push({ exerciseId: ex.exerciseId, name: ex.name, detail: `In Workout ${id}`, repRangeLow: ex.repRangeLow, repRangeHigh: ex.repRangeHigh, incrementLbs: ex.incrementLbs, mine: false, ...timedOf(ex), ...bodyweightOf(equipmentOf(ex.exerciseId)) });
     }
   }
   for (const c of choices) named.add(c.name.trim().toLowerCase());
