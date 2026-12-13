@@ -9,7 +9,6 @@ import {
   type NextWorkoutPreview,
   type WorkoutEditChoices,
 } from "../../../application/workoutFixCommands";
-import type { BeyondDay } from "../../../domain/common/types";
 import { HoldButton } from "../../components/HoldButton";
 import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";

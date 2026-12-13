@@ -323,7 +323,7 @@ export interface RemovedWorkout {
   startedAt: string;
   /** The WORKOUT_REMOVED event, which PUT IT BACK undoes. */
   removalEventId: string;
-  /** The lived day of its stored row, so the list labels it by his night; absent when the day can't be read. */
+  /** The lived day it would come back to (after any move), so the list labels it by his night; absent when the day can't be read. */
   livedDay?: LivedDay;
 }
 
@@ -335,12 +335,16 @@ export async function getRemovedWorkouts(): Promise<RemovedWorkout[]> {
   const fixes = await getSessionFixes();
   if (fixes.removedSessionIds.size === 0) return [];
   const rows = (await db.workoutSessions.bulkGet([...fixes.removedSessionIds])).filter((s): s is WorkoutSession => s !== undefined);
-  const livedDays = await getLivedDays(rows.map((s) => s.beyondDayId));
-  return rows.flatMap((s) => {
+  // A workout moved before it was removed comes back to the moved night and time, so the list names those.
+  // (The projection drops a move while a removal stands, so read the newest standing move from the session's history.)
+  const lastMove = (id: string) => (fixes.historyBySession.get(id) ?? []).filter((f) => f.kind === "RETIMED" && !f.undone && f.after).sort((a, b) => a.seq - b.seq).at(-1)?.after;
+  const placed = rows.map((s) => ({ s, at: lastMove(s.id) ?? { beyondDayId: s.beyondDayId, startedAt: s.startedAt } }));
+  const livedDays = await getLivedDays(placed.map(({ at }) => at.beyondDayId));
+  return placed.flatMap(({ s, at }) => {
     const fix = newestStandingSessionFix(fixes, s.id);
-    const livedDay = livedDays.get(s.beyondDayId);
+    const livedDay = livedDays.get(at.beyondDayId);
     return fix?.kind === "REMOVED"
-      ? [{ id: s.id, templateId: s.templateId as WorkoutTemplateId, sessionType: s.sessionType, startedAt: s.startedAt, removalEventId: fix.eventId, seq: fix.seq, ...(livedDay ? { livedDay } : {}) }]
+      ? [{ id: s.id, templateId: s.templateId as WorkoutTemplateId, sessionType: s.sessionType, startedAt: at.startedAt, removalEventId: fix.eventId, seq: fix.seq, ...(livedDay ? { livedDay } : {}) }]
       : [];
   }).sort((a, b) => b.seq - a.seq).map(({ seq: _seq, ...rest }) => rest);
 }

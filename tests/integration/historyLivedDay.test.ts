@@ -66,4 +66,16 @@ describe("History's lived-day label", () => {
     expect(removed!.id).toBe(session.id);
     expect(describeWorkoutWhen(removed!, at(14, 17))).toBe("Work night Sun, Dec 13 · 02:10");
   });
+
+  it("labels a workout moved and then removed by the night it would come back to", async () => {
+    const { session } = await afterMidnightWorkout();
+    go(at(14, 16, 30));
+    const mon = await startDay(iso(at(14, 16, 30)));
+    await setWorkContext(mon.id, "OFF", "MANUAL");
+    go(at(14, 22));
+    await retimeWorkout(session.id, { beyondDayId: mon.id, startedAt: iso(at(14, 19)), endedAt: iso(at(14, 19, 30)) });
+    await removeWorkout(session.id);
+    const [removed] = await getRemovedWorkouts();
+    expect(describeWorkoutWhen(removed!, at(14, 22))).toBe("Day off Mon, Dec 14 · 19:00");
+  });
 });

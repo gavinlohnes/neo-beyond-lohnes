@@ -176,7 +176,7 @@ export function TrainingHistory({
         <ul>
           {removed.map((w) => <li key={w.id} className="meta set-fix-removed">
             <span>{describeHistoryTitle({ templateId: w.templateId, sessionType: w.sessionType as TrainingHistoryEntry["sessionType"] }, customTemplates)} · {describeWorkoutWhen(w)}</span>
-            <button type="button" className="btn-secondary set-fix-history__back" aria-label={`Put back the workout of ${describeWorkoutWhen(w)}`}
+            <button type="button" className="btn-secondary set-fix-history__back" aria-label={`Put back the workout of ${describeWorkoutWhen(w).replace(/^(Work night|Day off)/, (lead) => lead.toLowerCase())}`}
               onClick={() => void putBack(w)}>PUT IT BACK</button>
           </li>)}
         </ul>

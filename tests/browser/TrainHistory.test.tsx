@@ -10,6 +10,7 @@ import { abandonWorkout, completeWorkout, logSet, skipSet, startRest, startWorko
 import { db } from "../../src/persistence/db";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { getLiftRecentSessions } from "../../src/application/trainHistoryQueries";
+import { describeWorkoutWhen } from "../../src/ui/screens/train/trainCopy";
 
 // Spied, not replaced: the real reads run, and the call count shows when lift history reads.
 vi.mock("../../src/application/trainHistoryQueries", { spy: true });
@@ -73,17 +74,21 @@ const writes = async () => [await db.events.count(), await db.performedSets.coun
 
 describe("TRAIN → HISTORY", () => {
   it("lists sessions with their values in each row's accessible name, opens a record, and returns focus", async () => {
-    await seedHistory();
+    const { day } = await seedHistory();
     const screen = await render(<TrainScreen />);
     await openTrainRow(screen, "History");
     const before = await writes();
 
+    // Each row reads its lived day with its start time (Gavin, 2026-12-13): B started 18:08, the partial A 18:03, the first A 18:00.
+    const livedDay = (await db.beyondDays.get(day.id))!;
+    const when = (minute: number) => describeWorkoutWhen({ startedAt: new Date(2026, 9, 12, 18, minute).toISOString(), livedDay }, new Date(2026, 9, 12, 18));
+    expect(when(8)).toMatch(/Mon, Oct 12 · 18:08$/);
     const rows = screen.getByRole("list").getByRole("button");
     await expect.element(rows.first()).toBeVisible();
     expect(rows.elements().map((row) => row.getAttribute("aria-label"))).toEqual([
-      "WORKOUT B · REDUCED, Mon, Oct 12, 2026. Abandoned · 2 min · 1 working set · 960 lb volume",
-      "WORKOUT A, Mon, Oct 12, 2026. Partial · 4 min · 2 working sets · 1,600 lb volume · 1 record",
-      "WORKOUT A, Mon, Oct 12, 2026. Completed · 2 min · 1 working set · 900 lb volume",
+      `WORKOUT B · REDUCED, ${when(8)}. Abandoned · 2 min · 1 working set · 960 lb volume`,
+      `WORKOUT A, ${when(3)}. Partial · 4 min · 2 working sets · 1,600 lb volume · 1 record`,
+      `WORKOUT A, ${when(0)}. Completed · 2 min · 1 working set · 900 lb volume`,
     ]);
     // What is read is what is shown: the name only adds separators between the visible title, date and facts.
     for (const row of rows.elements()) {
