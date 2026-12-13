@@ -4,15 +4,24 @@
 .fuel-meal-list { list-style: none; margin: 0; padding: 0; }
 .fuel-meal-row {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px;
-  padding: 8px 0; background: none; border: none; border-bottom: 1px solid var(--border-subtle);
+  padding: 6px 0; background: none; border: none; border-bottom: 1px solid var(--border-subtle);
   color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .fuel-meal-row__text { display: block; min-width: 0; }
 .fuel-meal-row strong, .fuel-meal-row .meta { display: block; overflow-wrap: anywhere; }
-.fuel-saved-row { align-items: stretch; }
-.fuel-saved-row > button:first-child { text-align: left; }
+/* A saved meal is a plain line like Today's meals: the name opens it, and only the small Log is a bordered button. */
+.fuel-meal-list .fuel-saved-row { align-items: center; margin: 0; border-bottom: 1px solid var(--border-subtle); }
+.fuel-saved-row__open {
+  display: block; min-width: 0; min-height: 44px; padding: 6px 0; background: none; border: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.fuel-saved-row__open strong { display: block; overflow-wrap: anywhere; }
 .fuel-saved-row .meta { display: block; }
 .fuel-saved-row__log { min-width: 44px; min-height: 44px; width: auto; padding-inline: 16px; }
 .fuel-meals__search { display: block; margin-bottom: 8px; }
 .fuel-meals__miss { margin-bottom: 8px; }
 .fuel-meals__more { margin-top: 4px; }
+.fuel-meal-list > li { margin: 0; }
+/* L18a: Food history now opens lower on a shorter FUEL; at least a screen tall, its title can always scroll up to
+   just under the header (GRAYSON-TAP-FIXES-001's landing), however little sits below it. */
+.body-meals .food-history { min-height: calc(100dvh - 100px); }

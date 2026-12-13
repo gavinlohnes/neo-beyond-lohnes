@@ -32,7 +32,7 @@ it("shows the five tabs, places food in FUEL and preserves the shared meal corre
   await expect.element(fuel).toBeVisible();
   await expect.element(screen.getByRole("region", { name: "Nutrition today" })).toHaveTextContent("640");
   if (shots) { await settleVisuals(fuel.element()); await page.screenshot({ path: `${shots}/360-fuel.png` }); }
-  await screen.getByText(/SHOW TODAY'S MEALS/).click();
+  // GRAYSON-SAVED-MEALS-001 L18a: FUEL's Today's meals is open under the totals, so the meal is one tap away.
   await screen.getByRole("button", { name: "Edit Chicken and rice", exact: true }).click();
   const meal = screen.getByRole("dialog", { name: "CHICKEN AND RICE" });
   await captureDesignSurface("FUEL · meal correction");

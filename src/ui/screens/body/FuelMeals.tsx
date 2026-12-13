@@ -100,12 +100,13 @@ export function FuelSavedMeals({ likely, all, entries, busy, onLog, onOpenMeal, 
           const at = logged.get(meal.id);
           return <li key={meal.id}>
             <div className="record-meal-row fuel-saved-row" role="group" aria-label={`Saved meal ${meal.name}`}>
-              <button type="button" className="btn-secondary" disabled={busy} aria-label={`Open ${meal.name}`} onClick={() => onOpenMeal(meal.id)}>
+              <button type="button" className="fuel-saved-row__open" disabled={busy} aria-label={`Open ${meal.name}`} onClick={() => onOpenMeal(meal.id)}>
                 <strong>{meal.name}</strong>
                 <span className="meta">{meal.calories} kcal · {meal.proteinG} g protein</span>
                 {at && <span className="meta">Logged {mealClock(at)}</span>}
               </button>
-              <button type="button" className="btn-secondary fuel-saved-row__log" disabled={busy} aria-label={`Log ${meal.name}`} onClick={() => onLog(meal.id)}>Log</button>
+              {/* Named "Log" inside the "Saved meal <name>" group, so it never doubles the LOG sheet's own "Log <name>". */}
+              <button type="button" className="btn-secondary fuel-saved-row__log" disabled={busy} onClick={() => onLog(meal.id)}>Log</button>
             </div>
             {confirmationFor === meal.id && confirmation}
           </li>;

@@ -19,10 +19,10 @@ import { settleVisuals } from "./helpers/settleVisuals";
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 type Screen = Awaited<ReturnType<typeof render>>;
 /**
- * FUEL's height from its top to the water section at 360 px with ten saved meals and three logged, measured with
+ * FUEL's height from its top to the top of the water section at 360 px with ten saved meals and three logged, measured with
  * the same seed and the same measure on `origin/master` cd2616f before this change (the PR shows both).
  */
-const BEFORE_HEIGHT_PX = Number(import.meta.env.VITE_L18A_BEFORE_PX ?? 0) || 3874;
+const BEFORE_HEIGHT_PX = 3871;
 const NAMES = ["Shift breakfast", "Turkey wrap", "Chicken rice bowl", "Greek yogurt cup", "Salmon plate", "Egg muffin",
   "Protein shake", "Tuna salad", "Beef chili", "Overnight oats"];
 let dayId = "";
@@ -75,9 +75,9 @@ function top(selector: string): number {
   if (!el) throw new Error(`missing ${selector}`);
   return el.getBoundingClientRect().top;
 }
-/** FUEL from its top to the water section. */
+/** FUEL from its top to the top of the water section (the section holding Add water). */
 function fuelHeight(): number {
-  return fuel().querySelector('[aria-label="Add water"]')!.getBoundingClientRect().top - fuel().getBoundingClientRect().top;
+  return fuel().querySelector('[aria-label="Add water"]')!.closest("section")!.getBoundingClientRect().top - fuel().getBoundingClientRect().top;
 }
 
 describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
@@ -87,9 +87,9 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     // Newest first, one line of numbers each with the clock.
     const rows = [...fuel().querySelectorAll(".fuel-meal-row")].map((row) => row.textContent);
     expect(rows).toEqual([
-      "Chicken rice bowl380 kcal · 26 g protein · 7:55 PM",
-      "Turkey wrap340 kcal · 23 g protein · 7:42 PM",
-      "Shift breakfast300 kcal · 20 g protein · 7:30 PM",
+      "Chicken rice bowl380 kcal · 26 g protein · 7:55 PM · from your saved meal",
+      "Turkey wrap340 kcal · 23 g protein · 7:42 PM · from your saved meal",
+      "Shift breakfast300 kcal · 20 g protein · 7:30 PM · from your saved meal",
     ]);
     expect(top('[aria-label="Nutrition recorded today"]')).toBeLessThan(top("#fuel-today-meals"));
     expect(top("#fuel-today-meals")).toBeLessThan(top("#fuel-saved-meals"));
@@ -105,7 +105,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     const screen = await openFuel();
     let taps = 0;
     await today(screen).getByRole("button", { name: "Edit Turkey wrap", exact: true }).click(); taps++;
-    const sheet = screen.getByRole("dialog", { name: "TURKEY WRAP" });
+    const sheet = screen.getByRole("dialog", { name: /^TURKEY WRAP/ }); // the title follows a rename
     await expect.element(sheet).toBeVisible();
     expect(taps).toBe(1);
     await stillFuel(screen);
@@ -152,7 +152,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
   it("logs a saved meal in 1 tap from its row; Today's meals and its Logged mark update at once, with no UNDO", async () => {
     const screen = await openFuel();
     const first = (await getLikelySavedMeals(new Date(), 5)).find((meal) => meal.name !== "Turkey wrap" && meal.name !== "Shift breakfast" && meal.name !== "Chicken rice bowl")!;
-    await saved(screen).getByRole("button", { name: `Log ${first.name}`, exact: true }).click();
+    await saved(screen).getByRole("group", { name: `Saved meal ${first.name}`, exact: true }).getByRole("button", { name: "Log", exact: true }).click();
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
     await expect.element(saved(screen).getByRole("group", { name: `Saved meal ${first.name}`, exact: true })).toHaveTextContent("Logged 8:00 PM");
     expect(saved(screen).getByRole("button", { name: /UNDO/ }).elements()).toHaveLength(0);
@@ -179,7 +179,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     await search.fill("oats");
     await expect.poll(() => [...fuel().querySelectorAll(".fuel-saved-row")].map((row) => row.getAttribute("aria-label"))).toEqual(["Saved meal Overnight oats"]);
     let taps = 1; // typing the words
-    await saved(screen).getByRole("button", { name: "Log Overnight oats", exact: true }).click(); taps++;
+    await saved(screen).getByRole("group", { name: "Saved meal Overnight oats", exact: true }).getByRole("button", { name: "Log", exact: true }).click(); taps++;
     expect(taps).toBe(2);
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
     await search.fill("pad thai");

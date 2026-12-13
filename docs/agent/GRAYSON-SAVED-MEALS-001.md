@@ -139,6 +139,38 @@ editing or putting away a saved meal never changes a past log.
 8. **Note for Design 1's FUEL slice:** this order is item 14's order minus the red "Tell Delta what you ate", which D1
    inserts between the totals and Today's meals. D1 restyles these rows; it doesn't rebuild them.
 
+**L18a build notes (2026-12-13, FEATURE, Builder merges).**
+
+- **Where.** `src/ui/screens/body/FuelMeals.tsx` (`FuelTodayMeals`, `FuelSavedMeals`) and `fuelMeals.css`, placed by
+  `BodyScreen`'s meal content only when `fuelOnly`. BODY's and the LOG sheet's meal views take the old branch
+  unchanged: no BODY or LOG-sheet test changed.
+- **Order on FUEL:** totals > FITS NOW and protein heads-up lines (and, from the eating window alert, "Log a saved
+  meal" with the full FITS NOW block) > Today's meals · n > Your saved meals > the button row > Food history (when
+  opened) > SAME AS YESTERDAY > SHOW ADD MEAL > meal plan > water > eating window.
+- **Today's meals** is not a disclosure: one row per meal, newest first, "380 kcal · 26 g protein · 7:55 PM" plus the
+  source label ("from your saved meal") where one exists; six show, then "Show all n". The row (`Edit <name>`) opens
+  `LogEntrySheet` as before. The FUEL-only branches of the old "SHOW TODAY'S MEALS" disclosure stay for BODY.
+- **Saved meals.** `getLikelySavedMeals(now, 5)`, the very call the MEAL sheet's LIKELY NOW makes
+  (`getRecentSavedMeals(limit, now)`), read with FUEL's other readings. Search filters every active saved meal by
+  name; a miss says "No saved meal matches." with Search all foods, which opens the MEAL sheet's SEARCH ALL FOODS with
+  the words (App's existing `mealRequest.query`). Each row is a plain line: the name (`Open <name>`) opens the MY
+  MEALS sheet on its servings page (App sets `mealRequest.id` and opens `myMeals`; `RecordSheets` now applies an id
+  request to MY MEALS too, and nothing else), and a small bordered **Log** (44 px, not filled), named "Log" inside the
+  "Saved meal <name>" group so it never doubles the LOG sheet's own "Log <name>" while FUEL stays mounted. "Logged
+  7:42 PM" is the latest log of that saved meal on this lived day. The log confirmation shows under its row (or above
+  the list when the meal isn't on screen); no UNDO after a plain log.
+- **Height.** With ten saved meals and three logged, FUEL from its top to the water section at 360 px: **3871 px
+  before** (`cd2616f`), **about 1900 px after**, under half; the test pins it. Screenshots:
+  `screenshots/GRAYSON-SAVED-MEALS-001/l18a-fuel-before-360.png` and `l18a-fuel-after-360.png`.
+- **Food history** opens lower on the shorter page, so the opened history is at least a screen tall and its title
+  still lands just under the header (TapFixes001 unchanged).
+- **One FUEL test relabelled:** `GraysonNavSliceA` no longer taps "SHOW TODAY'S MEALS" (the meals are open).
+- **Tests.** `tests/browser/SavedMeals001a.test.tsx`: order and no MY MEALS label or count; fix in 1 tap (3 with the
+  save) with RENAME, hold REMOVE and UNDO in FUEL; five rows in LIKELY NOW's order, small unfilled Log, Logged time,
+  no `btn-primary`; Log from a row updates Today's meals at once with no UNDO; name to SERVINGS; All saved meals;
+  search, Log from a match in 2, a miss to SEARCH ALL FOODS; edit a saved meal in 3; six then Show all; axe and no
+  overflow at 320, 360 and 412; the height.
+
 ### L18b — ask before a second log, and KEEP ONE (PROTECTED; his yes, 2026-12-12)
 
 1. **Before, not after.** When he taps Log (FUEL rows, the MY MEALS and MEAL sheets' rows, the servings page's LOG,
