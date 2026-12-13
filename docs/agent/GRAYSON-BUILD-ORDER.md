@@ -249,7 +249,7 @@ Feature work starts now instead of Jan 3, in this order:
 | 1 | **L2**, rest alert with the phone locked ([GRAYSON-REST-ALERT-001](GRAYSON-REST-ALERT-001.md)) | F1 | nothing | PROTECTED (Health Bridge) |
 | 2 | **L6b**, a real stall and one fix a week ([GRAYSON-PLATEAU-001](GRAYSON-PLATEAU-001.md) Part 2); aim to merge before block 2 starts Mon Jan 4 | F2 | nothing | PROTECTED |
 | 3 | **A wrong Garmin night**: set it aside or use his own times ([GRAYSON-SLEEP-WRONG-001](GRAYSON-SLEEP-WRONG-001.md)) | F2, after L6b | its sleep sheet change waits for the YOU lane's sleep sheet PRs | PROTECTED |
-| 4 | **Supersets**: the partner exercise comes up by itself, and an exercise can move mid-workout (needs a short brief, which F1 writes for his merge) | F1, after L2 and P-TRAIN-2 | its brief merged | FEATURE, or PROTECTED if moving an exercise needs a new command |
+| 4 | **Supersets**: the partner exercise comes up by itself, and an exercise can move mid-workout ([GRAYSON-SUPERSETS-001](GRAYSON-SUPERSETS-001.md), waiting for his merge) | F1, after L2 and P-TRAIN-2 | its brief merged | A (comes up by itself): FEATURE; B (DO NEXT, DO LAST): PROTECTED, a new MOVE change kind |
 | 5 | **Brisk minutes** from his Garmin steps ([GRAYSON-BRISK-001](GRAYSON-BRISK-001.md)), two PRs | F2, after SLEEP-WRONG | slice A: L2 merged and that Bridge build installed; slice B: his phone check of slice A, and P-YOU's last PR merged | PROTECTED (Health Bridge) |
 | 6 | **L13**, start the run plan at your level ([GRAYSON-RUN-LEVEL-001](GRAYSON-RUN-LEVEL-001.md)) | F1, after supersets | nothing | FEATURE |
 | 7 | **L14**, workout notes ([GRAYSON-WORKOUT-NOTES-001](GRAYSON-WORKOUT-NOTES-001.md)) | F1, after L13 | nothing | PROTECTED |

@@ -27,10 +27,13 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   feature lanes F1 and F2.
 - **L2**, [#861](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/861) (F1, PROTECTED, **Gavin merges**): rest's end buzzed and spoken with the phone locked;
   Health Bridge 0.17 for him to install and phone-check. Merged 2026-12-13; his phone check is still owed.
-- **P-TRAIN-2**, F1, FEATURE, Gavin merges each as it's ready: [#862](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/862)
-  (R1, R3's timer time, R4, R8, FP-T7), then the R7 PR (set row in lb, first barbell set at the bar, rest ring not red
-  and in view). R2 is the TRAIN tab's marker in the bottom bar, not a TRAIN line, so it's dropped. Next: FP-T2 to FP-T5,
-  FP-T6.
+- **P-TRAIN-2**, F1, Gavin merges each as it's ready: #862, #865 (R7) and #866 (EXIT says HIDE, his pick) merged
+  2026-12-13; [#868](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/868) (FP-T2 to FP-T5, the past-workout form)
+  and [#870](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/870) (FP-T6, UNDO on a logged past workout,
+  PROTECTED) wait for his merge. R2 is the TRAIN tab's marker in the bottom bar, not a TRAIN line, so it's dropped.
+- **Supersets brief**, [GRAYSON-SUPERSETS-001](GRAYSON-SUPERSETS-001.md) (F1, docs; **Gavin merges**, which approves
+  its defaults): the partner exercise comes up by itself (FEATURE), and DO NEXT and DO LAST move an exercise
+  (PROTECTED).
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
   merge. Not on Next up.
 
@@ -51,8 +54,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 2. The Duet lane: P-TODAY in his Layout A, PROTECTED.
 3. The YOU Duet lane: P-YOU in his Layout A with the weigh-in UNDO ([#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858)).
 4. P-LOG, +LOG in his Layout B: the first polish Duet lane to finish its tab, once L18d merges.
-5. F1: L2 (rest alert with the phone locked, a new Health Bridge build), then P-TRAIN-2 while L2 waits on his phone
-   check, then the supersets brief.
+5. F1: the supersets brief for his merge, then its two PRs, then L13 and L14. L2's phone check with Health Bridge 0.17
+   is still owed.
 6. F2: L6b (the real stall check), aiming to merge before block 2 starts Mon Jan 4.
 
 ## Phone checks waiting (Mon Dec 14)
