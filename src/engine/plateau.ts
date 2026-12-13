@@ -75,6 +75,8 @@ export interface PlateauWeekInput {
   workNights: number;
   /** The logging check passed for this week (logged days and short days, with his setting). */
   loggingOk: boolean;
+  /** A rough week (COMEBACK-001 Part B) covers a lived day in it: it never counts as a stalled week. */
+  rough?: boolean | undefined;
 }
 
 export interface WeekVerdict {
@@ -102,6 +104,8 @@ export type StallState =
   /** The newest finished week has no trend yet. */
   | { kind: "WAITING" }
   | { kind: "ON_PACE"; week: WeekVerdict }
+  /** The newest finished week was a rough week: it doesn't count toward a stall. */
+  | { kind: "ROUGH"; week: WeekVerdict }
   /** 1 week under. */
   | { kind: "WATER"; week: WeekVerdict }
   /** 2 or more under, short of a stall. */
@@ -110,17 +114,19 @@ export type StallState =
 
 /**
  * `weeks` newest first. Counts the run of weeks under, newest backward. An older week whose logging check failed ends
- * the run (its number can't be trusted), and so does a week with no trend. The newest week's own logging doesn't end
+ * the run (its number can't be trusted), and so does a week with no trend or a rough week (COMEBACK-001 section 8: L6b
+ * doesn't count a rough week as a stalled week). The newest week's own logging doesn't end
  * the run: a stall with this week's logging short opens the data fix, which asks him to fill in the short days first.
  */
 export function stallState(weeks: readonly PlateauWeekInput[], pacePercent: number | undefined, maintenanceKcal: number | undefined, settings: PlateauSettings): StallState {
   if (pacePercent === undefined) return { kind: "NO_PACE" };
   const newest = weeks[0] && weekVerdict(weeks[0], pacePercent, maintenanceKcal, settings);
   if (!newest) return { kind: "WAITING" };
+  if (weeks[0]?.rough) return { kind: "ROUGH", week: newest };
   let under = 0;
   for (const [i, week] of weeks.entries()) {
     const verdict = i === 0 ? newest : weekVerdict(week, pacePercent, maintenanceKcal, settings);
-    if (!verdict?.under || (i > 0 && !week.loggingOk)) break;
+    if (!verdict?.under || week.rough || (i > 0 && !week.loggingOk)) break;
     under++;
     if (under >= settings.stallWeeks) break;
   }
@@ -242,6 +248,7 @@ export function hoursAndMinutes(minutes: number): string {
 export function stallLine(state: StallState, settings: PlateauSettings): string | null {
   switch (state.kind) {
     case "ON_PACE": return "On pace. Nothing to change.";
+    case "ROUGH": return "A rough week, so it doesn't count toward a stall.";
     case "WATER": return "Likely water, holding steady.";
     case "WATCHING": return state.weeksLeft === 1 ? "Watching it. One more week tells." : `Watching it. ${capital(count(state.weeksLeft))} more weeks tell.`;
     case "STALL": return `${capital(count(state.weeksUnder))} weeks in a row under ${SHARE_WORDS[settings.underShare] ?? "half"} your pace.`;
@@ -272,7 +279,8 @@ export function plateauFact(state: StallState, fix: PlateauFix, settings: Platea
   const stateText = fix.kind === "GUARDRAIL" ? "The strength guardrail applies this week." : stallLine(state, settings)
     ?? (fix.kind === "SET_PACE" ? "No pace set." : state.kind === "NO_PACE" ? "No stall check: no pace in use, or the goal is to hold or gain." : "No trend yet for this week.");
   const fixText = fix.kind === "GUARDRAIL" ? "Slow the pace (the strength guardrail's offer); no calorie cut."
-    : fix.kind === "NONE" ? "None; the calorie proposal shows as usual." : fixLine(fix);
+    : fix.kind === "NONE" ? "None; the calorie proposal shows as usual."
+    : fix.kind === "CALORIES" ? "This week's calorie update, the number THIS WEEK shows (his logging is complete)." : fixLine(fix);
   return `PLATEAU CHECK (the Weekly check-in's THIS WEEK, same rule): state: ${stateText} Fix shown: ${fixText}`
     + " Explain it if useful; never suggest a different fix, a bigger cut, a fast or a maintenance week."
     + (fix.kind === "RECOVERY" ? " Name no cause for the resting heart rate and make no medical claim." : "");

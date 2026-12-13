@@ -7,7 +7,9 @@ import { getWeeklySummary } from "../../src/application/weeklyQueries";
 import { setWeighInExcluded } from "../../src/application/weighInExclusion";
 import { lastFinishedWeek, reviewContext } from "../../src/application/alfred/alfredReview";
 import { applyRestore, exportNativeBackup } from "../../src/persistence/backup";
-import { DEFAULT_PLATEAU } from "../../src/engine/plateau";
+import { DEFAULT_PLATEAU, plateauFact } from "../../src/engine/plateau";
+import { saveRoughWeek } from "../../src/application/roughWeekCommands";
+import { defaultRoughWeek } from "../../src/domain/workout/roughWeek";
 
 /**
  * GRAYSON-PLATEAU-001 L6b (Part 2) through the real queries: a month of full logging with the trend barely moving is a
@@ -39,6 +41,16 @@ describe("GRAYSON-PLATEAU-001 L6b", () => {
     expect(summary.plateau.state).toMatchObject({ kind: "STALL", weeksUnder: 3 });
     expect(summary.calorieProposal).toMatchObject({ kind: "PROPOSAL", currentKcal: 2100, stepCapKcal: 150 });
     expect(summary.plateau.fix).toEqual({ kind: "CALORIES" });
+  });
+
+  it("a rough week never counts as a stalled week (COMEBACK-001 section 8)", async () => {
+    await seedFlatMonth();
+    clock(12); await saveRoughWeek(defaultRoughWeek("sick", "SICK", "2026-12-12"));
+    expect((await getWeeklySummary(clock(31))).plateau.state).toMatchObject({ kind: "WATCHING", weeksUnder: 2, weeksLeft: 1 });
+    clock(27); await saveRoughWeek(defaultRoughWeek("slammed", "SLAMMED", "2026-12-27"));
+    const summary = await getWeeklySummary(clock(31));
+    expect(summary.plateau.state.kind).toBe("ROUGH");
+    expect(summary.plateau.fix).toEqual({ kind: "NONE" });
   });
 
   it("more than one weigh-in marked doesn't count this week opens the data fix first", async () => {
@@ -94,6 +106,11 @@ describe("GRAYSON-PLATEAU-001 L6b", () => {
     await seedFlatMonth();
     const now = clock(31);
     const context = await reviewContext(lastFinishedWeek(now));
+    // The same line THIS WEEK's check builds, as of Monday 16:30 after that week.
+    const sunday = new Date(`${lastFinishedWeek(now).end}T12:00:00`);
+    const monday = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + 1, 16, 30);
+    const asOf = await getWeeklySummary(monday);
+    expect(context).toContain(plateauFact(asOf.plateau.state, asOf.plateau.fix, asOf.plateau.settings));
     expect(context).toContain("PLATEAU CHECK (the Weekly check-in's THIS WEEK, same rule)");
     expect(context).toMatch(/never suggest a different fix, a bigger cut, a fast or a maintenance week/);
   });

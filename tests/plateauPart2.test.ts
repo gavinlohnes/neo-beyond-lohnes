@@ -59,6 +59,11 @@ describe("6. the stall rule", () => {
 
   it("a week before this one with failing logging ends the run; this week's own logging opens the data fix instead", () => {
     expect(stallState([week(0.1), week(0.1, { loggingOk: false }), week(0.1)], 0.75, undefined, settings).kind).toBe("WATER");
+    // COMEBACK-001 section 8: a rough week ends the run, and a rough newest week says so rather than counting.
+    expect(stallState([week(0.1), week(0.1), week(0.1, { rough: true })], 0.75, undefined, settings)).toMatchObject({ kind: "WATCHING", weeksUnder: 2 });
+    const rough = stallState([week(0.1, { rough: true }), week(0.1), week(0.1)], 0.75, undefined, settings);
+    expect(rough.kind).toBe("ROUGH");
+    expect(stallLine(rough, settings)).toBe("A rough week, so it doesn't count toward a stall.");
     expect(stallState([week(0.1, { loggingOk: false }), week(0.1), week(0.1)], 0.75, undefined, settings).kind).toBe("STALL");
     expect(stallState([week(0.1), { trend: null, workNights: 0, loggingOk: true }, week(0.1)], 0.75, undefined, settings).kind).toBe("WATER");
   });

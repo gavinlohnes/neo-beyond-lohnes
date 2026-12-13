@@ -5,10 +5,12 @@ import { recentPeriods, restingByPeriod, sleepByPeriod, stepsByPeriod, type Peri
 import { UNUSUAL_SPECS } from "../domain/health/unusual";
 import type { DaySummary } from "../engine/dayLedger";
 import type { ExpenditureReadout } from "../engine/expenditure";
-import { finishedLivedDays, groupLivedDays, inLivedDayWindow } from "../engine/livedDaySeries";
+import { finishedLivedDays, groupLivedDays, inLivedDayWindow, livedDayBoundary } from "../engine/livedDaySeries";
 import { firstFix, plateauSettings, stallState, type PlateauFix, type PlateauSettings, type PlateauWeekInput, type StallState } from "../engine/plateau";
+import { formatLocalDate } from "../engine/scheduledContext";
 import { MAIN_SLEEP_MIN_MINUTES } from "../engine/sleepRhythm";
 import { getBodyweightHistoryWithSources, type WeighIn } from "./bodyTrendQueries";
+import { roughWeekDates } from "./roughWeekQueries";
 import { HOLD_BAND_LBS, type CalorieProposal } from "./targetProposal";
 import { weeklyLogging } from "./weeklyLogging";
 import { sevenDayTrendRate } from "./weeklyPace";
@@ -54,6 +56,8 @@ export async function projectPlateau(input: PlateauInputs): Promise<PlateauCheck
   const pace = losing ? input.targets.weightChangeTargetPercentPerWeek : undefined;
   const alpha = TREND_ALPHA[readWeightTrendPreference().windowDays];
   const livedDays = [...groupLivedDays(input.daySummaries).values()];
+  // COMEBACK-001 section 8: a rough week covering any lived day of a week keeps that week out of the stall count.
+  const roughOn = await roughWeekDates();
 
   const weeks: PlateauWeekInput[] = [];
   for (let k = 0; k < settings.stallWeeks; k++) {
@@ -63,6 +67,7 @@ export async function projectPlateau(input: PlateauInputs): Promise<PlateauCheck
       trend: rate && { startLbs: rate.startLbs, endLbs: rate.endLbs },
       workNights: livedDays.filter((day) => day.kind === "WORK" && inLivedDayWindow(day.livedDayStart, window)).length,
       loggingOk: loggingPasses(weeklyLogging(input.daySummaries, input.partial, input.answered, window.to), settings.loggedDaysNeeded),
+      rough: Array.from({ length: 7 }, (_, d) => livedDayBoundary(window.from, -d)).some((start) => roughOn(formatLocalDate(start)) !== null),
     });
   }
   const maintenance = input.expenditure.kind === "ESTIMATE" ? (input.expenditure.lowKcal + input.expenditure.highKcal) / 2 : undefined;

@@ -30,7 +30,10 @@ export function ThisWeek({ summary, onChanged }: { summary: Pick<WeeklySummary, 
       <CalorieProposal proposal={summary.calorieProposal} />
     </div>;
   }
-  return <AskFix fix={fix} shortDays={summary.logging.short} onChanged={onChanged} />;
+  return <>
+    {line && <p className="recommendation-title" style={{ marginBottom: 6 }}>{line}</p>}
+    <AskFix fix={fix} shortDays={summary.logging.short} onChanged={onChanged} />
+  </>;
 }
 
 type Ask = Extract<PlateauFix, { kind: "DATA" | "PROTEIN" | "RECOVERY" | "STEPS" | "SLEEP" }>;
