@@ -88,5 +88,7 @@ it("W7: the Weigh-ins list shows each row's time, fixes an older weigh-in in pla
   await expect.poll(() => rows()[1]?.textContent ?? "").toContain("Undone.");
 
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+  // Rows fade in after UNDO; check contrast on the settled colors, not mid-fade.
+  for (const animation of document.getAnimations()) animation.finish();
   expect((await axe.run(document.querySelector(".weight-weigh-ins")!, { runOnly: ["wcag2a", "wcag2aa"] })).violations).toEqual([]);
 });
