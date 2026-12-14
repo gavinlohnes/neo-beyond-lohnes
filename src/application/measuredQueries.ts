@@ -1,4 +1,5 @@
 import { db } from "../persistence/db";
+import { recordFromRun } from "../domain/dailyChecks";
 import type { Period } from "../domain/health/activityImport";
 import { BASELINE_MIN_SAMPLES, median, personalBaselines, type Baseline } from "../domain/health/baselines";
 import {
@@ -10,6 +11,9 @@ import { getMealEntries } from "./nutritionQueries";
 import { effectiveSleeps, type ExternalSleep, type ExternalSleepRevision } from "../domain/health/sleepImport";
 import { readSleepMarks } from "./garminSleep";
 import { unusualStreak, UNUSUAL_SPECS, type UnusualReading } from "../domain/health/unusual";
+import {
+  briskByPeriod, briskGoalDays, DEFAULT_BRISK_SETTINGS, periodsBetween, type BriskGoalDays, type BriskPeriod, type BriskSettings,
+} from "../domain/health/briskMinutes";
 
 /** Enough lived days for a year of weekly bars (53 weeks). */
 export const MEASURED_PERIODS = 53 * 7;
@@ -114,4 +118,41 @@ export async function getMeasuredSnapshot(now = Date.now()): Promise<MeasuredSna
     eaten: eatenByPeriod(periods, kcalByDay, now),
     eatenToday: cumulativeEaten(measured.current, meals.map((m) => ({ recordedAt: m.at, calories: m.effectiveCalories })), now),
   };
+}
+
+export interface BriskSnapshot extends BriskSettings {
+  /** Any hour Health Bridge counted brisk minutes for (schema 3); without one, BODY asks for a Bridge update. */
+  any: boolean;
+  /** The last 7 lived days, oldest first, ending with the one in progress, each with its kind of day. */
+  days: (BriskPeriod & { dayKind: "WORK" | "OFF" | null; ran: boolean })[];
+}
+
+/**
+ * GRAYSON-BRISK-001 slice B: brisk minutes today and over the last 7 lived days, at his cadence. Display-only:
+ * no writes, no Engine input. Split by work day and day off as the steps baseline is.
+ */
+export async function getBriskMinutes(now = Date.now(), settings: BriskSettings = DEFAULT_BRISK_SETTINGS): Promise<BriskSnapshot> {
+  return db.transaction("r", [db.beyondDays, db.externalActivityHours, db.runningSessions], async () => {
+    const [days, hours, runs] = await Promise.all([db.beyondDays.toArray(), db.externalActivityHours.toArray(), db.runningSessions.toArray()]);
+    // A run is above 100 steps a minute, so its minutes count as brisk: say so on the lived day a TRAIN run finished.
+    const runStarts = runs.filter((r) => recordFromRun(r) !== null).map((r) => Date.parse(r.endedAt ?? r.startedAt));
+    const contextOf = new Map(days.map((d) => [d.id, d.workContext]));
+    const kindOf = (dayId: string | null) => { const kind = dayId ? contextOf.get(dayId) : undefined; return kind === "WORK" || kind === "OFF" ? kind : null; };
+    const recent = briskByPeriod(recentPeriods(days, now, 7), hours, now, settings.cadence);
+    return { ...settings, any: hours.some((h) => Array.isArray(h.briskMinutesAt)), days: recent.map((p) => ({ ...p, dayKind: kindOf(p.dayId), ran: runStarts.some((t) => t >= p.from && t < p.to) })) };
+  });
+}
+
+/**
+ * GRAYSON-BRISK-001 slice B: how many lived days in [from, to) reached his brisk goal, for the weekly review.
+ * Null when Health Bridge counted no hour in that span, so a week before the update says nothing.
+ */
+export async function getBriskWeek(from: number, to: number, settings: BriskSettings = DEFAULT_BRISK_SETTINGS, now = Date.now()):
+  Promise<(BriskGoalDays & BriskSettings) | null> {
+  return db.transaction("r", [db.beyondDays, db.externalActivityHours], async () => {
+    const [days, all] = await Promise.all([db.beyondDays.toArray(), db.externalActivityHours.toArray()]);
+    const hours = all.filter((h) => { const t = Date.parse(h.startTime); return t >= from && t < to; });
+    if (!hours.some((h) => Array.isArray(h.briskMinutesAt))) return null;
+    return { ...settings, ...briskGoalDays(briskByPeriod(periodsBetween(days, from, to), hours, now, settings.cadence), settings.goal) };
+  });
 }

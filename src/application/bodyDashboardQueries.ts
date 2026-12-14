@@ -1,7 +1,7 @@
 import type { HabitAnswer } from "../domain/habits";
 import type { BeyondDay, SchedulePattern } from "../domain/common/types";
 import { getHabitToday } from "./habitQueries";
-import { getMeasuredSnapshot, type MeasuredSnapshot } from "./measuredQueries";
+import { getBriskMinutes, getMeasuredSnapshot, type MeasuredSnapshot } from "./measuredQueries";
 import { getPaceHistories, type PaceHistories } from "./pace";
 import { getSchedulePattern } from "./queries";
 import { getQuitSummary, type QuitSummary } from "./quitQueries";
@@ -18,18 +18,21 @@ export interface BodyDashboardExtras {
   habits: { name: string; done: boolean; answer?: HabitAnswer; week?: { done: number; target: number } }[] | null;
   quit: QuitSummary | null;
   schedule: SchedulePattern | null;
+  /** GRAYSON-BRISK-001: brisk minutes so far this lived day, or null before Health Bridge counts any. */
+  brisk?: number | null;
 }
 
 export async function getBodyDashboardExtras(day: BeyondDay | null, now: Date = new Date()): Promise<BodyDashboardExtras> {
-  const [measured, pace, workspace, quit, schedule] = await Promise.all([
+  const [measured, pace, workspace, quit, schedule, brisk] = await Promise.all([
     getMeasuredSnapshot(now.getTime()).catch(() => null),
     day ? getPaceHistories(day, now).catch(() => null) : Promise.resolve(null),
     getHabitToday(now).catch(() => null),
     getQuitSummary(day?.id, now).catch(() => undefined),
     getSchedulePattern().catch(() => null),
+    getBriskMinutes(now.getTime()).catch(() => null),
   ]);
   return {
-    measured, pace, schedule, quit: quit ?? null,
+    measured, pace, schedule, quit: quit ?? null, brisk: brisk?.any ? brisk.days.at(-1)?.minutes ?? null : null,
     habits: workspace ? workspace.filter((h) => h.applies).map((h) => ({ name: h.habit.name, done: h.done, answer: h.answer, ...(h.week ? { week: h.week } : {}) })) : null,
   };
 }

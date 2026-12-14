@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { WeeklyDashboard } from "../../../application/weeklyDashboardQueries";
 import { getWeekInNumbers } from "../../../application/weeklyDebriefQueries";
 import { deriveWeekInNumbers, type DebriefMeasure } from "../../../application/weeklyDebrief";
+import { getBriskWeek } from "../../../application/measuredQueries";
 import { Readout, ReadoutGrid } from "../../components/ReadoutGrid";
 const display = (m: DebriefMeasure, unit: string, digits = 1) => m.average === null ? "Not recorded" : `${m.average.toFixed(digits)} ${unit}`;
 const dateLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -16,6 +17,13 @@ export function WeekInNumbers({ dashboard }: { dashboard: WeeklyDashboard }) {
     void getWeekInNumbers(dashboard).then((result) => { if (current) setData(result); }).catch(() => { if (current) setError(true); });
     return () => { current = false; };
   }, [dashboard, retry]);
+  // GRAYSON-BRISK-001: the brisk goal beside the other numbers, only once Health Bridge counts brisk minutes.
+  const [brisk, setBrisk] = useState<Awaited<ReturnType<typeof getBriskWeek>>>(null);
+  useEffect(() => {
+    let current = true; setBrisk(null);
+    void getBriskWeek(Date.parse(dashboard.week.start), Date.parse(dashboard.week.end)).then((result) => { if (current) setBrisk(result); }).catch(() => {});
+    return () => { current = false; };
+  }, [dashboard]);
   return <section aria-label="Week in numbers"><h3 className="tool-label">WEEK IN NUMBERS</h3>
     <p className="meta">Free facts from this finished Monday–Sunday lived week (16:30 boundaries). Missing logs are not zero. Targets below are your current settings.</p>
     <ReadoutGrid className="weekly-dashboard__metrics">
@@ -30,6 +38,7 @@ export function WeekInNumbers({ dashboard }: { dashboard: WeeklyDashboard }) {
     </ReadoutGrid>
     {data && data.muscles.length > 0 && <p className="meta weekly-muscles"><strong>Sets by muscle</strong>: {data.muscles.map(([group, count]) => `${group} ${count}`).join(" · ")}.</p>}
     {prior && <p className="meta weekly-compare"><strong>The week before</strong> ({dateLabel(prior.start)}): sleep {display(prior.sleep, "h")} · protein {display(prior.protein, "g", 0)} · {prior.sessions} {prior.sessions === 1 ? "session" : "sessions"} · water {display(prior.water, "oz")}. Side by side, not a grade.</p>}
+    {brisk && <p className="meta weekly-brisk"><strong>Brisk {brisk.goal}</strong> reached on {brisk.reached} of {brisk.days} days. From Garmin steps at {brisk.cadence} a minute or faster; {brisk.measured} of {brisk.days} days measured.</p>}
     {data?.proteinHeadsUp && <p className="meta weekly-protein-headsup">{data.proteinHeadsUp}</p>}
     <p className="meta">Averages cover logged days only. Food figures are logged amounts, not verified total intake.</p>
     {error ? <div><p role="alert">The remaining numbers couldn't be read. Your records have not changed.</p><button type="button" className="btn-secondary" onClick={() => setRetry((n) => n + 1)}>RETRY NUMBERS</button></div> : !data ? <p role="status">Reading recorded numbers…</p> : <p className="meta">{data.comparison}</p>}
