@@ -28,7 +28,12 @@ async function shot(name: string, element?: Element) {
   if (PRINT_SHOTS) {
     await settle(250);
     console.log(`WORKOUT-CARDS-SHOT ${name} ${await page.screenshot({ save: false })}`);
-    if (element) console.log(`WORKOUT-CARDS-SHOT ${name}-full ${await page.screenshot({ save: false, element })}`);
+    if (element) {
+      await page.viewport(360, 1500);
+      await settle(250);
+      console.log(`WORKOUT-CARDS-SHOT ${name}-tall ${await page.screenshot({ save: false })}`);
+      await page.viewport(360, 740);
+    }
   }
   if (!SHOTS) return;
   await settle(250);
@@ -158,7 +163,7 @@ describe("GRAYSON-WORKOUT-CARDS-001", { timeout: 90_000 }, () => {
 
     // While it runs (HIDE keeps it running), the cards still show and START is off.
     await screen.getByRole("button", { name: "HIDE", exact: true }).click();
-    await screen.getByRole("group", { name: "Training shortcuts" }).getByRole("button", { name: "Workouts", exact: true }).click();
+    await openTrainRow(screen, "Workouts");
     await expect.element(workouts(screen).getByText("A workout is running.")).toBeVisible();
     await expect.element(workouts(screen).getByText("Long day", { exact: true })).toBeVisible();
     const starts = workouts(screen).getByRole("button", { name: /^Start / }).elements() as HTMLButtonElement[];
