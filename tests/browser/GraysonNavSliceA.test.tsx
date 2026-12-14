@@ -60,6 +60,11 @@ it("shows the five tabs, places food in FUEL and preserves the shared meal corre
   await screen.getByRole("button", { name: "TARGETS", exact: true }).click();
   await expect.element(primary.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   await expect.poll(() => document.activeElement?.id).toBe("command-nutrition-targets");
+  // Y4 (polish audit): Targets is the first setting, above A place to start and Hidden features.
+  const targets = document.getElementById("command-nutrition-targets")!;
+  for (const id of ["command-guide", "command-hidden-features"]) {
+    expect(targets.compareDocumentPosition(document.getElementById(id)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 });
 
