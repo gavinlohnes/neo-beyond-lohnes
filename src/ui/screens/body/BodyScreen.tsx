@@ -2450,20 +2450,23 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
         )}
       </div>);
 
-  /** L18a: FUEL's button row and Food history, now under Today's meals and the saved meals (L18d trims the row). */
+  /**
+   * L18d (Design 1 item 14a, his yes of 2026-12-12): FUEL's row is four buttons, sentence case. Log a meal opens the
+   * MEAL sheet (search, SEARCH ALL FOODS, quick add, new meal, talk) until D1's Tell Delta goes above it. Targets moved
+   * to a quiet link under the totals, Water to the water section's own buttons, Protein only to a row under Today's
+   * meals, Meal tools and Food lookup to rows under this one, and the meal plan is its own section lower down.
+   */
   const fuelTools = <>
-    <div role="group" aria-label="Food and water tools">
-      <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("meal")}>MEAL</button>
-      <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("myMeals")}>MY MEALS</button>
-      <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("protein")}>PROTEIN ONLY</button>
-      <button type="button" className="btn-secondary" onClick={onOpenNutritionTargets}>TARGETS</button>
-      <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("water")}>Water</button>
-      <button type="button" className="btn-secondary" onClick={() => setFoodHistoryOpen((n) => n + 1)}>Food history</button>
+    <div role="group" aria-label="Food tools" className="fuel-actions">
+      <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("meal")}>Log a meal</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenMealPanel?.("scan")}>Scan barcode</button>
-      <button type="button" className="btn-secondary" onClick={() => onOpenMealPanel?.("mealTools")}>Meal tools</button>
-      <button type="button" className="btn-secondary" onClick={() => focusFuelPanel('[aria-label="Meal plan"]')}>Meal plan + grocery list</button>
-      {foodLookupEnabled && <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("foodLookup")}>FOOD LOOKUP</button>}
+      <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("myMeals")}>My meals</button>
+      <button type="button" className="btn-secondary" onClick={() => setFoodHistoryOpen((n) => n + 1)}>Food history</button>
     </div>
+    <ul className="fuel-rows" aria-label="More food tools">
+      <li><button type="button" className="fuel-row" onClick={() => onOpenMealPanel?.("mealTools")}>Meal tools<span className="meta"> Corrections, label and spoken entries</span></button></li>
+      {foodLookupEnabled && <li><button type="button" className="fuel-row" onClick={() => onOpenRecord?.("foodLookup")}>Food lookup<span className="meta"> Look up a food online</span></button></li>}
+    </ul>
     <FoodHistory openRequest={foodHistoryOpen} visible={visible} disabled={busy || foodSearchBusy} refreshKey={dataRevision} onAddMeal={onAddMealToDay} onRecordsChanged={refresh} />
   </>;
   const mealFieldPrefix = fuelOnly ? "fuel-" : "";
@@ -2476,6 +2479,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             <button type="button" className="chip" aria-expanded={dayTargetWhyOpen} onClick={() => setDayTargetWhyOpen((open) => !open)}>WHY THIS TARGET</button>
             {dayTargetWhyOpen && <p className="meta">Weekly target {dayCalorieTarget.base} · {dayCalorieTarget.parts.map((part) => `${part.label} ${part.kcal >= 0 ? "+" : ""}${part.kcal}`).join(" · ")}{dayCalorieTarget.floorHeld ? " · held at your floor" : ""}</p>}
           </> : null}
+          {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
+          {fuelOnly && onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
           {!fuelOnly && <p className="meta">{effectiveProteinTargetG !== undefined
             ? describeProteinProgress(dayProteinG, effectiveProteinTargetG)
             : dayProteinG === 0 ? "No protein logged yet" : `${dayProteinG} g protein today (meals + protein logs)`}</p>}
@@ -2506,6 +2511,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
           <FuelTodayMeals entries={mealEntries} disabled={busy || foodSearchBusy}
             above={<RepeatGroupLines beyondDayId={day?.id ?? null} refreshKey={mealEntries} busy={busy || foodSearchBusy} onChanged={refreshAfterFuelChange} />}
             onOpen={(entry) => { if (day) setFuelEdit({ beyondDayId: day.id, rootEventId: entry.rootEventId }); }} />
+          {/* L18d: Protein only stays one tap, as a row under the meals it adds to. */}
+          <ul className="fuel-rows" aria-label="Protein"><li><button type="button" className="fuel-row" onClick={() => onOpenRecord?.("protein")}>Protein only<span className="meta"> A shake or bar without a meal</span></button></li></ul>
           <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={`${refreshKey}:${fuelChanges}`}
             onLog={(mealId) => void fuelLog(`row:${mealId}`, mealId)}
             askMealId={repeatAsk.pending?.key.startsWith("row:") ? repeatAsk.pending.key.slice(4) : null}
@@ -2743,14 +2750,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       onOpen={(metric) => fuelOnly ? onOpenFoodMetric?.(metric === "protein" ? "protein" : metric === "water" ? "water" : "calories") : metric === "sleep" ? setSleepMetricOpen(true) : showProgress(metric === "nutrition" ? "calories" : metric)}
       onLog={onOpenRecord ?? (onLogWeight ? (target) => { if (target === "weight") onLogWeight(); } : undefined)}
       onOpenHabits={onOpenLife} {...(section === "health" ? { lastWeighInLabel, topRow: youTopRow } : {})} />;
-
-  function focusFuelPanel(selector: string) {
-    const panel = document.querySelector<HTMLElement>(`#workspace-FUEL ${selector}`);
-    if (!panel) return;
-    panel.tabIndex = -1;
-    panel.focus({ preventScroll: true });
-    panel.scrollIntoView({ block: "start" });
-  }
 
   if (fuelOnly) return <div className="screen body-field body-meals">
     <OperatorHeader destination="body" focusable>FUEL</OperatorHeader>

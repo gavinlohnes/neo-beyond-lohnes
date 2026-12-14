@@ -58,7 +58,7 @@ describe("TODAY logging", () => {
     const events = await db.events.count();
     let sheet = await openLog(screen);
     expect([...sheet.element().querySelectorAll(".today-sheet__option")].map((el) => el.textContent))
-      .toEqual(["SAY IT TO ALFRED", "WATER", "MEAL", "SLEEP", "BODYWEIGHT", "NOTE", "URGE", "CHECKS", "WORKOUT SET → TRAIN"]);
+      .toEqual(["SAY IT TO ALFRED", "WATER", "MEAL", "PROTEIN", "SLEEP", "BODYWEIGHT", "NOTE", "URGE", "CHECKS", "WORKOUT SET → TRAIN"]);
     // POLISH-002: the sheet rises in (0.22 s); measure it settled, as the other axe checks do.
     for (const animation of document.getAnimations()) animation.finish();
     expect((await axe.run(sheet.element())).violations).toEqual([]);
@@ -67,6 +67,7 @@ describe("TODAY logging", () => {
     const destinations = [
       ["WATER", () => expect.element(screen.getByRole("button", { name: "+8 oz", exact: true })).toBeVisible()],
       ["MEAL", () => expect.element(screen.getByRole("searchbox", { name: "Search your meals and foods", exact: true })).toBeVisible()],
+      ["PROTEIN", () => expect.element(screen.getByRole("dialog", { name: "PROTEIN ONLY", exact: true })).toBeVisible()],
       ["SLEEP", () => expect.element(screen.getByRole("spinbutton", { name: "Hours", exact: true })).toBeVisible()],
       ["BODYWEIGHT", () => expect.element(screen.getByRole("spinbutton", { name: "Weight (lbs)", exact: true })).toBeVisible()],
       ["URGE", () => expect.element(screen.getByRole("button", { name: "Log urge: Stress" })).toBeVisible()],

@@ -11,7 +11,7 @@ it("drafts, swaps and clears at 360px; saves a grocery note only on confirmation
   for (let i = 0; i < 5; i++) await createSavedMeal({ name: `Synthetic meal ${i}`, calories: 500, proteinG: 40 + i, carbsG: 30, fatG: 10 });
   const events = await db.events.count();
   const screen = await render(<MealPlanPanel now={new Date(2026, 10, 2, 17)} />);
-  await screen.getByRole("button", { name: "PLAN MY MEALS", exact: true }).click();
+  await screen.getByRole("button", { name: "Draft a plan", exact: true }).click();
   await expect.poll(() => screen.container.querySelectorAll("fieldset").length).toBe(3);
   const first = screen.getByRole("combobox", { name: "2026-11-02 Breakfast", exact: true });
   const option = first.element().querySelectorAll("option")[1]!.value;

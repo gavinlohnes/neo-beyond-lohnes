@@ -186,7 +186,7 @@ describe("FUEL food history", () => {
   it("fixes a meal from the last day with food in 2 taps (3 with the save), staying in FUEL", async () => {
     const screen = await openFuel();
     let taps = 0;
-    await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history", exact: true }).click(); taps++;
+    await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click(); taps++;
     await expect.element(screen.getByRole("heading", { name: "Food history", exact: true })).toHaveFocus();
     // Its title and day controls land below the sticky header, not under it.
     const title = document.getElementById("food-history-heading")!;
@@ -236,7 +236,7 @@ describe("FUEL food history", () => {
     extra.style.minHeight = "110px";
     extra.textContent = "Next: a long recommendation that wraps onto its own row";
     header.append(extra);
-    await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history", exact: true }).click();
+    await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click();
     const title = screen.getByRole("heading", { name: "Food history", exact: true });
     await expect.element(title).toHaveFocus();
     await expect.poll(() => {
@@ -249,7 +249,7 @@ describe("FUEL food history", () => {
 
   it("moves a water entry's time and fixes protein, with Undo, from FUEL", async () => {
     const screen = await openFuel();
-    await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history", exact: true }).click();
+    await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click();
     await history(screen).getByRole("button", { name: /^Fix Water · 20 oz/ }).click();
     const waterSheet = screen.getByRole("dialog", { name: "WATER", exact: true });
     const original = (await getDayLogEntry(last, water))!.at;
@@ -280,7 +280,7 @@ describe("FUEL food history", () => {
   it("fixes a meal from any of the last 7 days in 3 taps (4 with the save); ADD A MEAL attaches that day", async () => {
     const screen = await openFuel();
     let taps = 0;
-    await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history", exact: true }).click(); taps++;
+    await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click(); taps++;
     await expect.element(history(screen).getByText(/^Sunday, Dec 6/)).toBeVisible();
     await page.elementLocator(document.querySelector(".food-history")!).getByRole("button", { name: /Open Fri, Dec 4/ }).click(); taps++;
     await expect.element(history(screen).getByRole("button", { name: /^Fix Rice bowl/ })).toBeVisible();
