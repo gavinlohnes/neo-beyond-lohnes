@@ -58,7 +58,7 @@ it.each([320, 390])("the cave's LOG rebuilds what it said and keeps the recorder
   vi.setSystemTime(new Date(2026, 9, 16, 19, 30));
   const before = await db.events.toArray();
   const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
-  await screen.getByRole("button", { name: /^Comms: / }).click();
+  await screen.getByRole("button", { name: /^Messages: / }).click();
   await screen.getByRole("button", { name: "LOG", exact: true }).click();
   const cave = screen.getByRole("region", { name: "THE CAVE // LOG" });
   const comms = cave.getByRole("list", { name: "What the cave said today, newest first" });

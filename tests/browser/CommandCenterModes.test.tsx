@@ -58,7 +58,7 @@ describe("mode header", () => {
     for (const [when, name, phaseRows] of [
       [at(12, 16, 40), "PREP", ["QUICK_LOG", "TONIGHT"]],
       [at(12, 22, 0), "ON SHIFT", null],
-      [at(13, 7, 0), "RECOVER", ["WORKOUT_CALL", "NIGHT_CLOSED", "MAIN_SLEEP"]],
+      [at(13, 7, 0), "REST", ["WORKOUT_CALL", "NIGHT_CLOSED", "MAIN_SLEEP"]],
     ] as const) {
       vi.setSystemTime(when);
       const screen = await render(<TodayScreen />);
@@ -105,7 +105,7 @@ describe("mode pin — placement only", () => {
     vi.setSystemTime(at(13, 6, 20));
     await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 2, alcoholUrge: 1 });
     const screen = await render(<TodayScreen />);
-    await expect.poll(modeName).toBe("RECOVER");
+    await expect.poll(modeName).toBe("REST");
     await expect.poll(guidance).not.toBe("");
     await expect.poll(() => document.querySelector(".today-numbers")).not.toBeNull();
     const before = { guidance: guidance(), status: systemStatus(), attention: attention() };
@@ -114,7 +114,7 @@ describe("mode pin — placement only", () => {
 
     await pick(screen, "OFF DUTY");
     await expect.poll(modeName).toBe("OFF DUTY");
-    expect(modeSource()).toBe("Pinned · schedule says RECOVER · resets 16:30");
+    expect(modeSource()).toBe("Pinned · schedule says REST · resets 16:30");
     await expect.poll(rows).toEqual([]);
     expect(rows().length).toBeLessThanOrEqual(MAX_PHASE_ROWS);
     expect(getModePin(day.id)).toBe("OFF");
@@ -129,7 +129,7 @@ describe("mode pin — placement only", () => {
     const again = await render(<TodayScreen />);
     await expect.poll(modeName).toBe("OFF DUTY");
     await pick(again, "Follow schedule");
-    await expect.poll(modeName).toBe("RECOVER");
+    await expect.poll(modeName).toBe("REST");
     expect(getModePin(day.id)).toBeNull();
   });
 
@@ -150,16 +150,16 @@ describe("mode pin — placement only", () => {
     await screen.unmount();
     const again = await render(<TodayScreen />);
     await expect.poll(modeName).toBe("ON SHIFT");
-    expect(modeSource()).toContain("schedule says RECOVER");
+    expect(modeSource()).toContain("schedule says REST");
     await pick(again, "Follow schedule");
-    await expect.poll(modeName).toBe("RECOVER");
+    await expect.poll(modeName).toBe("REST");
   });
 
   it("a countdown appears only where real times support it", async () => {
     await startDayAt(at(12, 16, 30));
     vi.setSystemTime(at(13, 7, 0));
     const screen = await render(<TodayScreen />);
-    await expect.poll(modeName).toBe("RECOVER");
+    await expect.poll(modeName).toBe("REST");
     await pick(screen, "PREP");
     await expect.poll(rows).toEqual([]);
     // 07:00 is after the shift began: no "Shift in" countdown for a pinned PREP.

@@ -33,7 +33,7 @@ it("names NOW and NEXT, opens the week in place, and NEXT follows a change cance
   const screen = await render(<TodayScreen onOpenLife={() => {}} />);
 
   await expect.poll(next).toBe("NEXT Day off: Sat, Nov 21 · forecast · 1 confirmed change ahead");
-  await screen.getByText("WHY WORK RUN").click();
+  await screen.getByText("WHY SHIFTS").click();
   await expect.element(screen.getByText("Next: a day off on Sat, Nov 21, from your saved schedule (a forecast, not a record).")).toBeVisible();
 
   const toggle = screen.getByRole("button", { name: "WEEK AHEAD · 1 CONFIRMED" });

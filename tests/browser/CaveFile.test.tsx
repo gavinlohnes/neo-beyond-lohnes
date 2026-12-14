@@ -16,7 +16,7 @@ it.each([320, 390])("is honest on a fresh install and hands depth to Personal Un
   await startDay();
   const before = await db.events.toArray();
   const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
-  await screen.getByRole("button", { name: /^Comms: / }).click();
+  await screen.getByRole("button", { name: /^Messages: / }).click();
   await screen.getByRole("button", { name: "FILE", exact: true }).click();
 
   const cave = screen.getByRole("region", { name: "THE CAVE // FILE" });

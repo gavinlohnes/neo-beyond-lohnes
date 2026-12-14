@@ -19,7 +19,7 @@ for (const width of [360, 412]) it(`keeps the city between the timeline and the 
   const day = await startDay();
   await setWorkContext(day.id, "WORK", "MANUAL");
   const screen = await render(<App />);
-  await expect.element(screen.getByRole("button", { name: /^Comms:/ })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: /^Messages:/ })).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "STARTED WORK", exact: true })).toBeVisible();
   const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
   const timeline = box(".cc-timeline"), skyline = box(".cc-skyline"), perch = box(".cc-perch"), comms = box(".comms-line");

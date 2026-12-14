@@ -5,6 +5,7 @@ import type { AheadReading } from "../../../application/ahead";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { WeekAheadDay } from "../../../application/weekAheadQueries";
 import { WeekStrip } from "./WeekStrip";
+import { plainLifeLabel, plainLifeLine } from "./plainShiftWords";
 
 /**
  * LIFE-STATE-001: what state BEYOND believes today is in (WORK RUN, RECOVERY, FLIP, FREE), in one calm line, with
@@ -59,13 +60,13 @@ export function LifeStateBand({ reading, moment = null, ahead = null, weekAhead,
     <section className="today-life-state" data-life-state={reading.state} data-life-moment={moment?.moment} aria-label="Operating state">
       {since && since.items.length > 0 && <p className="today-life-state__since" data-life-since><strong>{since.label}</strong> <span>{since.items.join(" · ")}</span></p>}
       {moment && <p className="today-life-state__moment"><strong>{moment.label}</strong> <span>{moment.line}</span></p>}
-      <p className="today-life-state__line"><strong>{reading.label}</strong> <span>{reading.line}</span></p>
+      <p className="today-life-state__line"><strong>{plainLifeLabel(reading.label)}</strong> <span>{plainLifeLine(reading.line)}</span></p>
       {/* TODAY-CLARITY-001: under the NEXT label the line drops its own leading "Next" ("NEXT Day off: Wed, …"). */}
       {ahead && <p className="today-life-state__next" data-life-next><strong>NEXT</strong> <span>{underNext(ahead.line)}</span></p>}
       {days && now && weekAhead && <WeekStrip days={days} now={now} onOpenDay={(date) => { setFocusDay(date); setOpen(true); }} />}
       <div className="today-life-state__tools">
         <details className="today-life-state__why">
-          <summary>WHY {reading.label}</summary>
+          <summary>WHY {plainLifeLabel(reading.label)}</summary>
           <ul>{[...reading.why, ...(ahead ? [ahead.why] : [])].map((line) => <li key={line} className="meta">{line}</li>)}</ul>
         </details>
         {weekAhead && <button type="button" className="today-life-state__week" aria-expanded={open} aria-controls="today-week-ahead" onClick={() => setOpen((o) => !o)}>
