@@ -61,9 +61,10 @@ it("shows today's brisk minutes against the goal, 7 lived days split by kind of 
     await expect.element(bars).toBeVisible();
     const items = [...document.querySelectorAll<HTMLElement>("[data-md-brisk] .md-brisk__day")];
     expect(items).toHaveLength(7);
-    expect(items[1]!.textContent).toMatch(/: 0 brisk minutes$/);
-    expect(items[0]!.textContent).toMatch(/: 12 brisk minutes, goal reached$/);
-    expect(items[6]!.textContent).toMatch(/: 12 brisk minutes so far, goal reached, includes a run$/);
+    const said = (i: number) => items[i]!.querySelector(".visually-hidden")!.textContent;
+    expect(said(1)).toMatch(/: 0 brisk minutes$/);
+    expect(said(0)).toMatch(/: 12 brisk minutes, goal reached$/);
+    expect(said(6)).toMatch(/: 12 brisk minutes so far, goal reached, includes a run$/);
     // Work days filled, days off outlined: the same split as the steps baseline.
     const kinds = items.map((li) => li.dataset.kind);
     expect(kinds.every((k) => k === "WORK" || k === "OFF")).toBe(true);

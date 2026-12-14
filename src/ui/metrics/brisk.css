@@ -5,7 +5,7 @@
 .md-brisk__bars { list-style: none; margin: 0; padding: 0; height: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .md-brisk__day { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; min-width: 0; }
 .md-brisk__track { position: relative; display: block; border-bottom: 1px solid var(--bf-line); }
-.md-brisk__fill { position: absolute; left: 0; right: 0; bottom: 0; display: block; background: var(--bf-garmin); }
+.md-brisk__fill { position: absolute; left: 0; right: 0; bottom: -1px; display: block; background: var(--bf-garmin); }
 .md-brisk__day[data-kind="OFF"] .md-brisk__fill { background: transparent; border: 2px solid var(--bf-garmin); border-bottom: 0; }
 .md-brisk__day[data-kind="UNSET"] .md-brisk__fill { background: transparent; border: 2px dashed var(--bf-garmin); border-bottom: 0; }
 .md-brisk__letter { text-align: center; font-family: var(--font-mono, monospace); font-size: 12px; line-height: 16px; color: var(--bf-quiet); }

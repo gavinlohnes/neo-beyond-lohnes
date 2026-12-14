@@ -52,7 +52,8 @@ export function coarsePercent(period: Pick<BriskPeriod, "readSteps" | "tooCoarse
 /**
  * The lived days in [from, to) for the weekly review: one period per calendar day, each starting at `from`'s local
  * clock time (16:30), so a week is always 7 days, also across a daylight saving change or a day he started late.
- * Each period names the BEYOND day that started nearest its edge (within 12 hours), or none.
+ * Each period names the BEYOND day that started nearest its edge (less than 12 hours away), or none. `to` must be a
+ * local edge too (the review passes the week's end), or the last period is a short stub.
  */
 export function periodsBetween(days: readonly { id: string; startedAt: string }[], from: number, to: number): Period[] {
   const edges: number[] = [];
@@ -68,7 +69,7 @@ export function periodsBetween(days: readonly { id: string; startedAt: string }[
     let best: { id: string; gap: number } | null = null;
     for (const d of starts) {
       const gap = Math.abs(d.at - edge);
-      if (gap <= 12 * 3_600_000 && (best === null || gap < best.gap)) best = { id: d.id, gap };
+      if (gap < 12 * 3_600_000 && (best === null || gap < best.gap)) best = { id: d.id, gap };
     }
     return { dayId: best?.id ?? null, from: edge, to: Math.min(next, to) };
   });
