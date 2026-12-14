@@ -31,7 +31,8 @@ async function importBrisk() {
   const seen = new Set<number>();
   const hours = activity.hours.map((h) => {
     const t = Date.parse(h.startTime);
-    if (t < firstOfWeek) return h;
+    // Schema 3 carries both fields on every hour; before this week, the steps weren't read (an older helper's hours).
+    if (t < firstOfWeek) return { ...h, briskMinutesAt: null, stepsTooCoarse: null };
     const i = Math.floor((t - firstOfWeek) / DAY), first = !seen.has(i);
     seen.add(i);
     const m = first ? PER_DAY[i]! : 0;
