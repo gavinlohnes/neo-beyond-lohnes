@@ -21,7 +21,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { TickNumber } from "../../feel/TickNumber";
 import { ConfirmBanner } from "../../components/ConfirmBanner";
 import { HoldButton } from "../../components/HoldButton";
-import { useUndoOpen, useUndoWindow } from "../../hooks/useUndoWindow";
+import { FIX_UNDO_MS, useUndoOpen, useUndoWindow } from "../../hooks/useUndoWindow";
+import "../../components/savedMealChanges.css";
 import { useDayRolloverRefresh } from "../../hooks/useDayRolloverRefresh";
 import { FieldDisclosure } from "../../components/FieldDisclosure";
 import { Cave, type CaveRequest } from "../systems/CaveVitals";
@@ -65,6 +66,8 @@ import {
 } from "../../../application/queries";
 import {
   archiveSavedMeal,
+  bringBackSavedMeal,
+  undoSavedMealEdit,
   correctMealLog,
   createSavedMeal,
   logMeal,
@@ -636,6 +639,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   const [manualMealEntryOpen, setManualMealEntryOpen] = useState(false);
   const [newMealForm, setNewMealForm] = useState<MealFormState>(EMPTY_MEAL_FORM);
   const [editingMealId, setEditingMealId] = useState<string | null>(null);
+  // GRAYSON-SAVED-MEALS-001 L18c: a saved meal's edit or put-away shows UNDO for FIX_UNDO_MS, as in the MY MEALS sheet.
+  const [savedMealUndo, setSavedMealUndo] = useUndoWindow<{ message: string; undo: () => Promise<boolean>; done: string }>(FIX_UNDO_MS);
+  const [savedMealNote, setSavedMealNote] = useUndoWindow<string>(FIX_UNDO_MS);
   const [editMealForm, setEditMealForm] = useState<MealFormState>(EMPTY_MEAL_FORM);
   const [correctingMealEventId, setCorrectingMealEventId] = useState<string | null>(null);
   const [mealCorrectionForm, setMealCorrectionForm] = useState<MealMacroFormState>(EMPTY_MEAL_MACRO_FORM);
@@ -1381,11 +1387,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       setError("Enter calories/protein/carbs/fat as numbers 0 or more.");
       return;
     }
+    const before = savedMeals.find((meal) => meal.id === editingMealId);
     setBusy(true);
     setError(null);
+    setSavedMealNote(null);
     try {
-      await updateSavedMeal(editingMealId, { name, ...macros });
+      const after = await updateSavedMeal(editingMealId, { name, ...macros });
       acknowledge("LIGHT");
+      setSavedMealUndo(before ? { message: `Saved ${after.name}.`, undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` } : null);
       setEditingMealId(null);
       await refresh();
     } catch (e) {
@@ -1398,12 +1407,36 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   async function handleArchiveSavedMeal(id: string) {
     const acknowledge = captureCommitFeedback();
     if (busyRef.current) return;
+    const name = savedMeals.find((meal) => meal.id === id)?.name ?? "Meal";
+    setBusy(true);
+    setError(null);
+    setSavedMealNote(null);
+    try {
+      if (await archiveSavedMeal(id)) {
+        acknowledge("HEAVY");
+        setSavedMealUndo({ message: `${name} put away. Past logs stay.`, undo: () => bringBackSavedMeal(id), done: `${name} is back.` });
+      }
+      if (editingMealId === id) setEditingMealId(null);
+      await refresh();
+    } catch (e) {
+      setError(describeError(e, "Could not put it away."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUndoSavedMeal() {
+    const pending = savedMealUndo;
+    if (!pending || busyRef.current) return;
     setBusy(true);
     setError(null);
     try {
-      if (await archiveSavedMeal(id)) acknowledge("HEAVY");
-      if (editingMealId === id) setEditingMealId(null);
+      const undone = await pending.undo();
+      setSavedMealUndo(null);
+      setSavedMealNote(undone ? pending.done : "It changed again since, so nothing was undone.");
       await refresh();
+    } catch (e) {
+      setError(describeError(e, "That didn't undo. Try again."));
     } finally {
       setBusy(false);
     }
@@ -2512,6 +2545,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
         {!fuelOnly && mealFocused && savedMeals.length > 0 && <h2 className="section-label">Log a saved meal</h2>}
         {/* L16e: the eating window alert's tap (?go=meal) lands here with the meals that fit, best for protein first. */}
         {!fuelOnly && mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void handleLogMeal(mealId)} />}
+        {!fuelOnly && savedMealUndo && <div className="saved-meal-undo" data-saved-meal-undo><p role="status" className="meta">{savedMealUndo.message}</p><button type="button" className="btn-secondary" disabled={busy} aria-label={`UNDO ${savedMealUndo.message}`} onClick={() => void handleUndoSavedMeal()}>UNDO</button></div>}
+        {!fuelOnly && !savedMealUndo && savedMealNote && <p role="status" className="meta" data-saved-meal-note>{savedMealNote}</p>}
         {fuelOnly ? null : savedMeals.length === 0 ? (
           <p className="card-body" style={{ marginBottom: 12 }}>{SAVED_MEALS_EMPTY}</p>
         ) : (
@@ -2551,7 +2586,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                   {editingMealId === meal.id ? "CANCEL" : "EDIT"}
                 </button>
                 <button className="btn-secondary" style={{ flex: 1 }} disabled={busy} onClick={() => void handleArchiveSavedMeal(meal.id)}>
-                  ARCHIVE
+                  PUT AWAY
                 </button>
                 </div>
               {editingMealId === meal.id && (

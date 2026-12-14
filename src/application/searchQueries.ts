@@ -131,7 +131,7 @@ async function trainingAndLifeDocs(): Promise<IndexedDoc[]> {
       entityId: m.id,
       title: m.name,
       context: `${m.calories} kcal · ${m.proteinG} g protein`,
-      status: m.archivedAt ? "ARCHIVED" : "",
+      status: m.archivedAt ? "PUT AWAY" : "", // L18c: the word the meal lists use
     });
   }
   for (const j of journal) {

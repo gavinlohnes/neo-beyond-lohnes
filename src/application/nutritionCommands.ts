@@ -80,11 +80,35 @@ export async function updateSavedMeal(id: string, changes: SavedMealModifyInput)
 }
 
 /**
- * One-way "no longer offered" flag, not a delete — matching Mission's
- * archiveMission precedent. Every MEAL_LOGGED event referencing this
- * SavedMeal's id keeps working exactly as before (their own snapshot
- * values are all getMealEntries ever reads); this only removes the
- * preset from getSavedMeals' active list.
+ * GRAYSON-SAVED-MEALS-001 L18c: UNDO of SAVE CHANGES. Puts the saved meal back exactly as it was before the edit,
+ * its name, numbers and source (`source`/`sourceId`) included, but only while it still stands as that edit left it:
+ * if it changed again since (another edit, a put-away), nothing is undone and this returns false. Past logs never
+ * change either way (they keep their own snapshot).
+ */
+export async function undoSavedMealEdit(before: SavedMeal, after: SavedMeal): Promise<boolean> {
+  if (before.id !== after.id) throw new Error("SAVED_MEAL_UNDO_MISMATCH: before and after are different meals.");
+  const restored = parseSavedMeal(before);
+  if (!restored) throw new Error(`SAVED_MEAL_INVALID: saved meal ${before.id} failed validation and cannot be restored.`);
+  return writeAtomically(["savedMeals"], async () => {
+    const current = await db.savedMeals.get(before.id);
+    if (!current) throw notFound(before.id);
+    if (!sameSavedMeal(current, after)) return false;
+    await db.savedMeals.put(restored);
+    return true;
+  });
+}
+
+function sameSavedMeal(a: SavedMeal, b: SavedMeal): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof SavedMeal>;
+  return [...keys].every((key) => a[key] === b[key]);
+}
+
+/**
+ * A "no longer offered" flag, not a delete — matching Mission's archiveMission precedent. On screen it is "Put away"
+ * (GRAYSON-SAVED-MEALS-001 L18c, the word L16a's habits use), and it is reversible: bringBackSavedMeal clears it.
+ * Every MEAL_LOGGED event referencing this SavedMeal's id keeps working exactly as before (their own snapshot values
+ * are all getMealEntries ever reads); this only removes the preset from getSavedMeals' active list, so it can't be
+ * logged until it's back.
  */
 export async function archiveSavedMeal(id: string): Promise<boolean> {
   const existing = await db.savedMeals.get(id);
@@ -92,6 +116,21 @@ export async function archiveSavedMeal(id: string): Promise<boolean> {
   if (existing.archivedAt) return false; // idempotent, matching archiveMission's precedent
   await db.savedMeals.update(id, { archivedAt: new Date().toISOString() });
   return true;
+}
+
+/**
+ * GRAYSON-SAVED-MEALS-001 L18c: BRING BACK from "Put away (n)", and UNDO of Put away. Clears `archivedAt`; the meal,
+ * its numbers, its source and its past logs are exactly as they were. Idempotent.
+ */
+export async function bringBackSavedMeal(id: string): Promise<boolean> {
+  return writeAtomically(["savedMeals"], async () => {
+    const existing = await db.savedMeals.get(id);
+    if (!existing) throw notFound(id);
+    if (!existing.archivedAt) return false;
+    const { archivedAt: _archivedAt, ...rest } = existing;
+    await db.savedMeals.put(rest);
+    return true;
+  });
 }
 
 export interface MealLogResult {

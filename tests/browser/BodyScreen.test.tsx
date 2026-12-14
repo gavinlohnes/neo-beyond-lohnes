@@ -430,15 +430,15 @@ describe("BodyScreen (real browser) — MY MEALS", () => {
     await screen.getByRole("button", { name: "OPEN MEALS" }).click();
     await addSavedMeal(screen);
     await screen.getByRole("button", { name: "LOG", exact: true }).click();
-    await screen.getByRole("button", { name: "ARCHIVE" }).click();
+    await screen.getByRole("button", { name: "PUT AWAY" }).click();
 
-    // ARCHIVE/EDIT/LOG only ever render for an active SavedMeal list item —
+    // PUT AWAY/EDIT/LOG only ever render for an active SavedMeal list item —
     // their absence proves the preset left the active list (the meal's
     // own name text isn't a safe check here: it's also present, by
     // design, inside the still-DOM-resident closed TODAY'S MEALS entry).
     // Polled, not a synchronous check: archiveSavedMeal + refresh() settle
     // asynchronously after the click.
-    await expect.poll(() => screen.getByRole("button", { name: "ARCHIVE" }).elements().length).toBe(0);
+    await expect.poll(() => screen.getByRole("button", { name: "PUT AWAY" }).elements().length).toBe(0);
     await screen.getByRole("button", { name: /SHOW TODAY'S MEALS/ }).click();
     await expect.element(screen.getByText("1 meal logged today", { exact: true })).toBeVisible();
   });

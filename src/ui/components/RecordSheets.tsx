@@ -24,8 +24,10 @@ import type { ProposalContext } from "../../application/alfred/contextActions";
 import { getActiveDay, getHydrationEntries } from "../../application/queries";
 import { FitsNowBlock } from "./FitsNowBlock";
 import { RepeatAskLine, useRepeatAsk } from "./MealRepeat";
-import { getSavedMeals, getLikelySavedMeals } from "../../application/nutritionQueries";
-import { logMeal, logManualMeal, updateSavedMeal, archiveSavedMeal, voidMealLog, createSavedMeal, MAX_SERVINGS } from "../../application/nutritionCommands";
+import { getSavedMeals, getLikelySavedMeals, getPutAwaySavedMeals } from "../../application/nutritionQueries";
+import { logMeal, logManualMeal, updateSavedMeal, archiveSavedMeal, bringBackSavedMeal, undoSavedMealEdit, voidMealLog, createSavedMeal, MAX_SERVINGS } from "../../application/nutritionCommands";
+import { FIX_UNDO_MS, useUndoWindow } from "../hooks/useUndoWindow";
+import "./savedMealChanges.css";
 import { getFoodDiary, type FoodDiary } from "../../application/foodDiaryQueries";
 import { datesForClock, LogClockDate } from "./LogTimeEditor";
 import { LogEntrySheet, type LogEntryTarget } from "./LogEntrySheet";
@@ -35,7 +37,6 @@ import { entrySourceLabel, OFF_COMMUNITY_LINE } from "../../application/mealSour
 import { BarcodeScanner } from "./BarcodeScanner";
 import { useDayRolloverRefresh } from "../hooks/useDayRolloverRefresh";
 import { useSessionDraft } from "../sessionDrafts";
-import { HoldButton } from "./HoldButton";
 import { describeError } from "../errorMessage";
 import { CcIcon } from "../cc/ccIcons";
 import { ShotLogSheetBody, useShotLog } from "../screens/body/ShotLog";
@@ -157,6 +158,11 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   const [query, setQuery] = useState(""); const [meals, setMeals] = useState<SavedMeal[]>([]);
   const [likely, setLikely] = useState<SavedMeal[]>([]); const [readState, setReadState] = useState<"loading" | "ready" | "error">("loading");
   const [retry, setRetry] = useState(0);
+  // GRAYSON-SAVED-MEALS-001 L18c: a saved meal's edit, put-away and bring-back each show an UNDO for FIX_UNDO_MS; the
+  // meals he put away wait under "Put away (n)" at the end of MY MEALS, each with BRING BACK.
+  const [putAway, setPutAway] = useState<SavedMeal[]>([]); const [awayOpen, setAwayOpen] = useState(false);
+  const [mealUndo, setMealUndo] = useUndoWindow<{ message: string; undo: () => Promise<boolean>; done: string }>(FIX_UNDO_MS);
+  const [mealNote, setMealNote] = useUndoWindow<string>(FIX_UNDO_MS);
   useDayRolloverRefresh(() => setRetry((key) => key + 1)); const [lastWater, setLastWater] = useState<number | null>(null);
   const [page, setPage] = useState<"list" | "new" | "quick" | "portion" | "edit" | "waterDetails" | "mealTools" | "food" | "scan">("list");
   // FOOD-001: the day's diary, the online search's results, and the food chosen from them.
@@ -173,7 +179,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   // leaving the sheet, its page or the meal, or changing servings, WHEN, the day or the clock pick closes the ask.
   const dismissAsk = sheetAsk.dismiss;
   const whenKey = JSON.stringify(when);
-  useEffect(() => { dismissAsk(); }, [target, open, page, mealId, servings, whenKey, logDayId, pickLater, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Not `open`: App passes a new one on each render (its once-a-minute tick too), which would drop a tap mid-check.
+  useEffect(() => { dismissAsk(); }, [target, page, mealId, servings, whenKey, logDayId, pickLater, query]); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState<MealForm>(EMPTY); const [quick, setQuick] = useState<MealForm>({ ...EMPTY, name: "Quick add" });
   const [saveNext, setSaveNext] = useState(false); const [edit, setEdit] = useState<MealForm>(EMPTY);
   const [receipts, setReceipts] = useState<(Receipt & { id: number })[]>([]);
@@ -211,6 +218,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     return () => { live = false; };
   }, [target, queuedDay, retry]);
   useLayoutEffect(() => {
+    setMealUndo(null); setMealNote(null); setAwayOpen(false);
     if (!target) return;
     setError(null); setPage("list");
     if (target === "record" && correctionRequest) {
@@ -224,8 +232,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     // (a meal saved since the last open must be found, not reported unavailable).
     if (!target) { setReadState("loading"); return; }
     let current = true; setReadState("loading");
-    Promise.all([getSavedMeals(), getLikelySavedMeals(), getActiveDay().then(async (day) => day ? { water: (await getHydrationEntries(day.id)).at(-1)?.effectiveAmountOz ?? null, diary: await getFoodDiary(day.id), dayId: day.id } : { water: null, diary: null, dayId: null })])
-      .then(([all, ranked, { water, diary: today, dayId }]) => { if (current) { setMeals(all); setLikely(ranked); setLastWater(water); setDiary(today); setDiaryDayId(dayId); setReadState("ready"); } })
+    Promise.all([getSavedMeals(), getLikelySavedMeals(), getPutAwaySavedMeals(), getActiveDay().then(async (day) => day ? { water: (await getHydrationEntries(day.id)).at(-1)?.effectiveAmountOz ?? null, diary: await getFoodDiary(day.id), dayId: day.id } : { water: null, diary: null, dayId: null })])
+      .then(([all, ranked, away, { water, diary: today, dayId }]) => { if (current) { setMeals(all); setLikely(ranked); setPutAway(away); setLastWater(water); setDiary(today); setDiaryDayId(dayId); setReadState("ready"); } })
       .catch(() => { if (current) setReadState("error"); });
     return () => { current = false; };
   }, [target, retry]);
@@ -280,6 +288,26 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
       const saved = await action(); acknowledge("LIGHT"); addReceipt(saved); onSaved();
       setBusy(false); close();
     } catch (cause) { setError(`${target === "water" ? "Water" : target === "note" ? "Note" : "Meal"} didn't save. ${describeError(cause, "Nothing saved.")} Try again.`); }
+    finally { setBusy(false); }
+  }
+  /** L18c: a saved meal's edit, put-away or bring-back; what it returns is the UNDO shown for FIX_UNDO_MS. */
+  async function changeSavedMeal(change: () => Promise<{ message: string; undo: () => Promise<boolean>; done: string } | null>, failed: string, feel: "LIGHT" | "HEAVY") {
+    const acknowledge = captureCommitFeedback();
+    if (busyRef.current) return;
+    setBusy(true); setError(null); setMealNote(null);
+    // onSaved re-reads the screen under the sheet, so FUEL drops a put-away meal and shows an edit at once.
+    try { const next = await change(); acknowledge(feel); setMealUndo(next); setRetry((key) => key + 1); onSaved(); }
+    catch (cause) { setError(describeError(cause, failed)); }
+    finally { setBusy(false); }
+  }
+  async function undoSavedMealChange() {
+    const pending = mealUndo;
+    if (!pending || busyRef.current) return;
+    setBusy(true); setError(null);
+    try {
+      const undone = await pending.undo();
+      setMealUndo(null); setMealNote(undone ? pending.done : "It changed again since, so nothing was undone."); setRetry((key) => key + 1); onSaved();
+    } catch (cause) { setError(describeError(cause, "That didn't undo. Try again.")); }
     finally { setBusy(false); }
   }
   async function mealReceipt(dayId: string, eventId: string, name: string, on = "") {
@@ -353,6 +381,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           clockDatePicker={pastClock?.first && pastClock.later && when.kind === "AT" && logDayId ? <LogClockDate first={pastClock.first} later={pastClock.later} useLater={pickLater} disabled={busy}
             onChange={(later) => setClockDate({ dayId: logDayId, hhmm: when.hhmm, later })} /> : undefined} />}
         {page !== "list" && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPage("list")}>BACK TO MY MEALS</button>}
+        {mealUndo && <div className="saved-meal-undo" data-saved-meal-undo><p role="status" className="meta">{mealUndo.message}</p><button type="button" className="btn-secondary" disabled={busy} aria-label={`UNDO ${mealUndo.message}`} onClick={() => void undoSavedMealChange()}>UNDO</button></div>}
+        {!mealUndo && mealNote && <p role="status" className="meta" data-saved-meal-note>{mealNote}</p>}
         {page === "list" && <>
           {/* NAV-001: starting a new meal comes first, not after the whole list. */}
           <div className="record-meal-start">
@@ -384,6 +414,17 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
               {askLine(`row:${meal.id}`)}
             </div>)}
             {!displayed.length && <p>No matching meals.</p>}
+            {target === "myMeals" && !query.trim() && putAway.length > 0 && <div className="saved-meals-away">
+              <button type="button" className="btn-secondary" aria-expanded={awayOpen} onClick={() => setAwayOpen(!awayOpen)}>Put away ({putAway.length})</button>
+              {awayOpen && <ul aria-label="Put away meals" className="saved-meals-away__list">
+                {putAway.map((meal) => <li key={meal.id}><span><strong>{meal.name}</strong><span className="meta"> {meal.calories} kcal · {meal.proteinG} g protein</span></span>
+                  <button type="button" className="btn-secondary" disabled={busy} aria-label={`Bring back ${meal.name}`} onClick={() => void changeSavedMeal(async () => {
+                    await bringBackSavedMeal(meal.id);
+                    return { message: `${meal.name} is back.`, undo: () => archiveSavedMeal(meal.id), done: `${meal.name} put away again.` };
+                  }, "Could not bring it back.", "LIGHT")}>BRING BACK</button>
+                </li>)}
+              </ul>}
+            </div>}
             {/* FOOD-001: MyFitnessPal's "search all foods" — online only when asked, so nothing leaves the phone by typing. */}
             {query.trim() && target === "meal" && <>
               {online?.query !== query.trim() && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void searchAllFoods()}>SEARCH ALL FOODS FOR ‘{query.trim()}’</button>}
@@ -438,10 +479,15 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
         </>}
         {page === "edit" && selected && <>
           {formFields(edit, setEdit, "Saved meal")}
-          <button type="button" className="btn-primary" disabled={busy} onClick={async () => {
-    const acknowledge = captureCommitFeedback(); if (busyRef.current) return; setBusy(true); setError(null); try { await updateSavedMeal(selected.id, parse(edit)); acknowledge("LIGHT"); setRetry((key) => key + 1); setPage("portion"); } catch (cause) { setError(describeError(cause, "Meal not updated.")); } finally { setBusy(false); } }}>SAVE CHANGES</button>
-          <HoldButton className="btn-secondary" disabled={busy} hint="Hold to archive this preset. Existing logs stay." onConfirm={async () => {
-    const acknowledge = captureCommitFeedback(); if (busyRef.current) return; setBusy(true); try { if (await archiveSavedMeal(selected.id)) acknowledge("HEAVY"); setRetry((key) => key + 1); setPage("list"); } catch (cause) { setError(describeError(cause, "Could not archive meal.")); } finally { setBusy(false); } }}>ARCHIVE MEAL</HoldButton>
+          <button type="button" className="btn-primary" disabled={busy} onClick={() => { const before = selected; void changeSavedMeal(async () => {
+            const after = await updateSavedMeal(before.id, parse(edit)); setPage("portion");
+            return { message: `Saved ${after.name}.`, undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` };
+          }, "Meal not updated.", "LIGHT"); }}>SAVE CHANGES</button>
+          {/* L18c: Put away, the word L16a's habits use. Still a hold on the meal, not a delete; UNDO or BRING BACK returns it. */}
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => { const meal = selected; void changeSavedMeal(async () => {
+            const away = await archiveSavedMeal(meal.id); setPage("list");
+            return away ? { message: `${meal.name} put away. Past logs stay.`, undo: () => bringBackSavedMeal(meal.id), done: `${meal.name} is back.` } : null;
+          }, "Could not put it away.", "HEAVY"); }}>PUT AWAY</button>
         </>}
       </>}
       {target === "log" && <>{onAlfred && <button type="button" className="today-sheet__option" onClick={() => { close(); onAlfred(); }}>SAY IT TO ALFRED</button>}{(["water", "meal", "sleep", "weight", "note", "urge"] as const).map((kind) => <button type="button" className="today-sheet__option" key={kind} onClick={() => open(kind)}>{TITLE[kind]}</button>)}{shotLog.view?.plan.on && <button type="button" className="today-sheet__option" onClick={() => open("shot")}>SHOT</button>}{onChecks && <button type="button" className="today-sheet__option" onClick={onChecks}>CHECKS</button>}<button type="button" className="today-sheet__option" onClick={onWorkout}>WORKOUT SET → TRAIN</button></>}
