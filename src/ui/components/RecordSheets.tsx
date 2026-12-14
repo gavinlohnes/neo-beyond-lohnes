@@ -179,7 +179,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   // leaving the sheet, its page or the meal, or changing servings, WHEN, the day or the clock pick closes the ask.
   const dismissAsk = sheetAsk.dismiss;
   const whenKey = JSON.stringify(when);
-  useEffect(() => { dismissAsk(); }, [target, open, page, mealId, servings, whenKey, logDayId, pickLater, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Not `open`: App passes a new one on each render (its once-a-minute tick too), which would drop a tap mid-check.
+  useEffect(() => { dismissAsk(); }, [target, page, mealId, servings, whenKey, logDayId, pickLater, query]); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState<MealForm>(EMPTY); const [quick, setQuick] = useState<MealForm>({ ...EMPTY, name: "Quick add" });
   const [saveNext, setSaveNext] = useState(false); const [edit, setEdit] = useState<MealForm>(EMPTY);
   const [receipts, setReceipts] = useState<(Receipt & { id: number })[]>([]);
@@ -480,7 +481,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {formFields(edit, setEdit, "Saved meal")}
           <button type="button" className="btn-primary" disabled={busy} onClick={() => { const before = selected; void changeSavedMeal(async () => {
             const after = await updateSavedMeal(before.id, parse(edit)); setPage("portion");
-            return { message: "Saved.", undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` };
+            return { message: `Saved ${after.name}.`, undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` };
           }, "Meal not updated.", "LIGHT"); }}>SAVE CHANGES</button>
           {/* L18c: Put away, the word L16a's habits use. Still a hold on the meal, not a delete; UNDO or BRING BACK returns it. */}
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => { const meal = selected; void changeSavedMeal(async () => {

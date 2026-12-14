@@ -83,13 +83,13 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · saved meal edit UNDO", () => {
     await edit.getByRole("spinbutton", { name: /calories/i }).fill("520");
     await edit.getByRole("button", { name: "SAVE CHANGES" }).click(); taps++;
     expect(taps).toBe(3);
-    await expect.element(screen.getByRole("button", { name: "UNDO Saved.", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "UNDO Saved Yogurt, big tub.", exact: true })).toBeVisible();
     expect(await row(yogurt.id)).toMatchObject({ name: "Yogurt, big tub", calories: 520 });
     expect((await row(yogurt.id)).source).toBeUndefined();
     // FUEL under the sheet shows the edit at once.
     await expect.poll(fuelRows).toContain("Yogurt, big tub");
 
-    await screen.getByRole("button", { name: "UNDO Saved.", exact: true }).click();
+    await screen.getByRole("button", { name: "UNDO Saved Yogurt, big tub.", exact: true }).click();
     await expect.element(screen.getByText("Greek yogurt cup is back as it was.", { exact: true })).toBeVisible();
     expect(await row(yogurt.id)).toEqual(yogurt);
     await expect.poll(fuelRows).toContain("Greek yogurt cup");
@@ -101,7 +101,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · saved meal edit UNDO", () => {
     await screen.getByRole("button", { name: "EDIT SAVED MEAL" }).click();
     await screen.getByRole("spinbutton", { name: /calories/i }).fill("401");
     await screen.getByRole("button", { name: "SAVE CHANGES" }).click();
-    await expect.element(screen.getByRole("button", { name: "UNDO Saved.", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "UNDO Saved Turkey wrap.", exact: true })).toBeVisible();
     await expect.poll(() => document.querySelectorAll("[data-saved-meal-undo]").length, { timeout: 10_000 }).toBe(0);
     expect((await row(meals["Turkey wrap"]!.id)).calories).toBe(401);
   });
@@ -113,7 +113,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · saved meal edit UNDO", () => {
     await screen.getByRole("spinbutton", { name: /calories/i }).fill("401");
     await screen.getByRole("button", { name: "SAVE CHANGES" }).click();
     await db.savedMeals.update(meals["Turkey wrap"]!.id, { calories: 777 });
-    await screen.getByRole("button", { name: "UNDO Saved.", exact: true }).click();
+    await screen.getByRole("button", { name: "UNDO Saved Turkey wrap.", exact: true }).click();
     await expect.element(screen.getByText("It changed again since, so nothing was undone.", { exact: true })).toBeVisible();
     expect((await row(meals["Turkey wrap"]!.id)).calories).toBe(777);
   });
@@ -183,9 +183,9 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · Put away and BRING BACK", () => {
     await card.getByRole("button", { name: "EDIT", exact: true }).click();
     await card.getByRole("spinbutton", { name: "Edit meal calories" }).fill("610");
     await card.getByRole("button", { name: "SAVE MEAL" }).click();
-    await expect.element(screen.getByRole("button", { name: "UNDO Saved.", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "UNDO Saved Protein shake.", exact: true })).toBeVisible();
     expect((await row(shake.id)).calories).toBe(610);
-    await screen.getByRole("button", { name: "UNDO Saved.", exact: true }).click();
+    await screen.getByRole("button", { name: "UNDO Saved Protein shake.", exact: true }).click();
     await expect.element(screen.getByText("Protein shake is back as it was.", { exact: true })).toBeVisible();
     expect(await row(shake.id)).toEqual(shake);
 
@@ -239,5 +239,19 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · the L18b re-review's note 1: a check o
     expect(runs).toEqual(["shake"]);
     await ask!.guard("row:wrap", today, meals["Turkey wrap"]!.id, () => { runs.push("wrap"); });
     await expect.element(screen.getByText("asking")).toBeVisible();
+  });
+});
+
+describe("GRAYSON-SAVED-MEALS-001 L18c · the review's note: App's re-render never closes the ask", () => {
+  it("an open \"Log it again?\" stays when App passes a new open function (its once-a-minute tick)", async () => {
+    const props = { target: "meal" as const, close: () => {}, onSaved: () => {}, onBusy: () => {}, onHistory: () => {}, onWorkout: () => {}, onNotes: () => {} };
+    const screen = await render(<RecordSheets {...props} open={() => {}} />);
+    await screen.getByRole("button", { name: "Log Turkey wrap", exact: true }).click();
+    const asked = screen.getByRole("group", { name: "Turkey wrap logged already", exact: true });
+    await expect.element(asked).toBeVisible();
+    await screen.rerender(<RecordSheets {...props} open={() => {}} />);
+    await expect.element(asked).toBeVisible();
+    await asked.getByRole("button", { name: "LOG AGAIN" }).click();
+    await expect.poll(async () => (await getMealEntries(today)).filter((entry) => entry.name === "Turkey wrap").length).toBe(2);
   });
 });

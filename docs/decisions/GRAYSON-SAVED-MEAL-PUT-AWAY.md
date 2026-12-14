@@ -10,14 +10,15 @@ rule is that everything editable has an undo. Merging
 with his own merge of its PR.
 
 1. **SAVE CHANGES** on a saved meal (the MY MEALS sheet's EDIT SAVED MEAL, and BODY's saved meal list's SAVE MEAL)
-   shows "Saved." with **UNDO** for the fix-undo window (`FIX_UNDO_MS`, 8 seconds). UNDO puts the saved meal back
+   shows "Saved Turkey wrap." (the meal's name) with **UNDO** for the fix-undo window (`FIX_UNDO_MS`, 8 seconds). UNDO puts the saved meal back
    exactly as it was, its name, numbers and source (`source`, `sourceId`) included, through
    `undoSavedMealEdit(before, after)` beside `updateSavedMeal`. If the meal changed again since the edit, nothing is
    undone and it says so: "It changed again since, so nothing was undone."
 2. **ARCHIVE becomes Put away**, the word L16a's habits and TRAIN's routines use. It is still a hold on the meal
    (`archivedAt`), never a delete, and now one tap with **UNDO** instead of press and hold: "Turkey wrap put away. Past
    logs stay." The MY MEALS sheet's list ends with **"Put away (n)"**, most recently put away first; each has **BRING
-   BACK** (`bringBackSavedMeal`, which clears `archivedAt`), itself with UNDO. No delete is added.
+   BACK** (`bringBackSavedMeal`, which clears `archivedAt`), itself with UNDO. No delete is added. MORE's search
+   labels a put-away meal PUT AWAY.
 3. **Past logs never change** (each `MEAL_LOGGED` keeps its own snapshot). A put-away meal is offered nowhere (FUEL's
    rows and search, FITS NOW, LIKELY NOW, the MEAL and MY MEALS sheets) and can't be logged until it's back, as before.
    A change made in a sheet over FUEL re-reads FUEL at once.

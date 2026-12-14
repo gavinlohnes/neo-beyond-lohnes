@@ -253,7 +253,7 @@ editing or putting away a saved meal never changes a past log.
 
 - **Built as asked, with three choices.** (1) Put away is one tap with UNDO, not press and hold: UNDO and BRING BACK
   make it reversible, and L16a's habits and TRAIN's routines put away in one tap too. (2) BODY's saved meal list (the
-  meal-focused BODY view) gets the same words and UNDO (its ARCHIVE is PUT AWAY; SAVE MEAL shows "Saved." with
+  meal-focused BODY view) gets the same words and UNDO (its ARCHIVE is PUT AWAY; SAVE MEAL shows "Saved <name>." with
   UNDO), so the app says one thing; one BODY test's button name changes from ARCHIVE to PUT AWAY, nothing else in it.
   (3) An UNDO of an edit checks the meal still stands as the edit left it; if it changed since, nothing is undone and
   it says so. A change in a sheet over FUEL now re-reads FUEL (`onSaved`), so a put-away meal leaves FUEL's rows at
@@ -265,6 +265,10 @@ editing or putting away a saved meal never changes a past log.
 - **L18b re-review notes taken here.** Note 1: a repeat check that a dismiss overtakes while it reads now neither
   asks nor logs (a round counter in `useRepeatAsk`). Note 4: the held saved-row order is now tested through FUEL
   itself (a Log holds it, a fix on Today's meals lets go). Note 5: the checkpoint no longer lists #848 as open.
+- **After the review (PASS, non-blocking notes).** The sheet's ask no longer closes when App re-renders with a new
+  `open` (its once-a-minute tick), which could drop a Log tap mid-check with the round counter and, since L18b, could
+  close an open "Log it again?"; the UNDO line names the meal ("Saved Turkey wrap."), so it can't be taken for
+  another meal's; MORE's search labels a put-away meal PUT AWAY, not ARCHIVED.
 - **Tests:** `tests/integration/savedMealUndo.test.ts` (every field and the source back; rename-only; changed since;
   past logs; offered nowhere while away, FITS NOW included; idempotent; most recent first; backup round trip) and
   `tests/browser/SavedMealUndo001.test.tsx` (FUEL to SAVE CHANGES in 3 taps and UNDO; the window ends; changed since;

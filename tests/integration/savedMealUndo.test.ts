@@ -19,6 +19,7 @@ import {
 } from "../../src/application/nutritionQueries";
 import { updateNutritionTargets } from "../../src/application/nutritionTargetCommands";
 import { getFitsNow } from "../../src/application/fitsNowQueries";
+import { searchAll } from "../../src/application/searchQueries";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 
 /** GRAYSON-SAVED-MEALS-001 L18c: a saved meal's edit UNDO, Put away with UNDO, and BRING BACK. */
@@ -91,8 +92,11 @@ describe("Put away and BRING BACK", () => {
     await expect(logMeal(day.id, meal.id, 1)).rejects.toThrow();
     expect((await getPutAwaySavedMeals()).map((m) => m.id)).toEqual([meal.id]);
     expect(await getMealEntries(day.id)).toHaveLength(1);
+    // MORE's search still finds it, under the word the meal lists use.
+    expect(await searchAll("yogurt")).toContainEqual(expect.objectContaining({ domain: "MEAL", id: meal.id, status: "PUT AWAY" }));
 
     expect(await bringBackSavedMeal(meal.id)).toBe(true);
+    expect(await searchAll("yogurt")).toContainEqual(expect.objectContaining({ domain: "MEAL", id: meal.id, status: "" }));
     const back = (await db.savedMeals.get(meal.id))!;
     expect(back).toEqual(meal);
     expect("archivedAt" in back).toBe(false);

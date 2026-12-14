@@ -1394,7 +1394,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     try {
       const after = await updateSavedMeal(editingMealId, { name, ...macros });
       acknowledge("LIGHT");
-      setSavedMealUndo(before ? { message: "Saved.", undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` } : null);
+      setSavedMealUndo(before ? { message: `Saved ${after.name}.`, undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` } : null);
       setEditingMealId(null);
       await refresh();
     } catch (e) {
