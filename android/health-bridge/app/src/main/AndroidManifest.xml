@@ -23,6 +23,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- GRAYSON-REST-ALERT-001 (0.17.2): an alarm at a rest's end and the processor kept awake until then, so a phone that
+         pauses the Bridge mid-rest still buzzes and speaks when it ends. A private app: exact alarms are for that one
+         alert only (USE_EXACT_ALARM from Android 13, SCHEDULE_EXACT_ALARM before). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <queries>
         <package android:name="com.google.android.apps.healthdata" />
         <!-- BRIDGE-CHECK-001: OPEN GARMIN CONNECT, for a watch sync before reading. -->
@@ -58,6 +64,7 @@
         <receiver android:name=".TimerReceiver" android:exported="false" />
         <activity android:name=".OpenBeyondActivity" android:exported="false" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay" />
         <service android:name=".RunCueService" android:exported="false" android:foregroundServiceType="health" />
+        <receiver android:name=".RestAlarmReceiver" android:exported="false" />
         <receiver android:name=".MomentReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>

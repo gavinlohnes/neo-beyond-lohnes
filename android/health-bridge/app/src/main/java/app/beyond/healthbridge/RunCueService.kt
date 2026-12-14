@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -55,6 +56,16 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
                 })
         }
 
+        /** The running service, if any: the rest alarm hands it the rest it rang for (same process, main thread). */
+        private var live: RunCueService? = null
+        val running: Boolean get() = live != null
+
+        /** 0.17.2: the rest alarm rang for rest [id]; if this service still holds that rest, say and buzz it now. */
+        fun restDue(id: String) {
+            val service = live ?: return
+            if (service.payload?.id == id) service.fire()
+        }
+
         /** The run carries on in BEYOND with its on-screen cues; this says why the Bridge didn't start. */
         fun notifyNeedsPermission(context: Context) {
             channel(context)
@@ -81,27 +92,30 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
+    private var awake: PowerManager.WakeLock? = null
     private val tick = Runnable { fire() }
-    private val stopper = Runnable { stopCues() }
+    private val stopper = Runnable { RestLog.add(this, "stopped 10 s after the end, as planned"); stopCues() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        live = this
         tts = TextToSpeech(this, this)
     }
 
     override fun onInit(status: Int) {
         val engine = tts ?: return
-        if (status != TextToSpeech.SUCCESS) return
+        if (status != TextToSpeech.SUCCESS) { RestLog.add(this, "voice engine failed to start (status $status)"); return }
         engine.setAudioAttributes(speech)
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?) { handler.post { releaseFocusWhenQuiet() } }
             @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) { handler.post { releaseFocusWhenQuiet() } }
+            override fun onError(utteranceId: String?) { handler.post { RestLog.add(this@RunCueService, "voice error"); releaseFocusWhenQuiet() } }
         })
         ttsReady = true
+        RestLog.add(this, "voice ready (${engine.defaultEngine ?: "no engine"})")
         val lines = waiting.toList()
         waiting.clear()
         lines.forEach { speak(it) }
@@ -109,15 +123,19 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_MUTE -> { muted = true; tts?.stop(); refresh() }
-            ACTION_STOP -> stopCues()
+            ACTION_MUTE -> { RestLog.add(this, "MUTE tapped"); muted = true; tts?.stop(); RestAlarm.cancel(this); letSleep(); refresh() }
+            ACTION_STOP -> { RestLog.add(this, "END CUES tapped"); stopCues() }
             ACTION_OP -> {
                 val op = intent.getStringExtra(EXTRA_OP)
-                if (op == "end") { stopCues(); return START_NOT_STICKY }
+                if (op == "end") { RestLog.add(this, "BEYOND sent end: stopping"); stopCues(); return START_NOT_STICKY }
                 // Started with startForegroundService: go foreground before anything else.
-                if (!goForeground()) { notifyNeedsPermission(this); stopCues(); return START_NOT_STICKY }
+                if (!goForeground()) { RestLog.add(this, "couldn't start: physical activity permission missing"); notifyNeedsPermission(this); stopCues(); return START_NOT_STICKY }
                 val next = parseRunCues(intent.getStringExtra(EXTRA_PAYLOAD))
-                if (next == null) { if (payload == null) stopCues(); return START_NOT_STICKY }
+                if (next == null) { RestLog.add(this, "BEYOND's cues couldn't be read"); if (payload == null) stopCues(); return START_NOT_STICKY }
+                if (isRestCues(next)) {
+                    val endsIn = (restEndsAt(next) ?: 0L) - System.currentTimeMillis()
+                    RestLog.add(this, "${if (next.id.startsWith("test:")) "test rest" else "rest"} received${if (payload?.id == next.id) " again" else ""}: ends in ${endsIn / 1000} s${if (next.pausedAt != null) ", paused" else ""}")
+                } else RestLog.add(this, "run cues received")
                 // A new run starts fresh; the same run (pause, resume, a changed switch) keeps what's been said.
                 if (payload?.id != next.id) { done = -1; muted = false }
                 payload = next
@@ -144,10 +162,28 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
         val p = payload ?: return
         val now = System.currentTimeMillis()
         val stopAt = runCuesStopAt(p)
-        if (now >= stopAt) { stopCues(); return }
+        if (now >= stopAt) { RestLog.add(this, "stopped: already past the end"); stopCues(); return }
         handler.postDelayed(stopper, stopAt - now)
         nextRunCue(p, now, done)?.let { handler.postDelayed(tick, it.delayMs) }
+        // 0.17.2: a rest also gets an alarm at its end and keeps the phone's processor awake until then, so a phone
+        // that pauses the Bridge mid-rest still buzzes and speaks when it's over (RestAlarm).
+        val alarmAt = if (muted) null else restAlarmAt(p, now)
+        if (alarmAt != null) RestAlarm.arm(this, p, alarmAt) else RestAlarm.cancel(this)
+        // Awake through the rest's end and its 10 seconds after, so the voice line finishes with the screen off.
+        if (!muted && isRestCues(p) && p.pausedAt == null) stayAwake(stopAt - now) else letSleep()
         refresh()
+    }
+
+    private fun stayAwake(forMs: Long) {
+        val lock = awake ?: getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "BEYOND:rest")?.also { it.setReferenceCounted(false); awake = it }
+            ?: return
+        // A rest is short; never longer than 15 minutes whatever BEYOND sent.
+        lock.acquire(minOf(forMs + 5_000L, 15 * 60 * 1000L))
+    }
+
+    private fun letSleep() {
+        awake?.let { if (it.isHeld) it.release() }
     }
 
     private fun fire() {
@@ -156,23 +192,28 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
         if (next == null) { schedule(); return }
         if (next.delayMs > 0) { handler.postDelayed(tick, next.delayMs); return }
         done = next.index
+        if (isRestCues(p)) RestLog.add(this, "${next.cue.kind} cue fired ${-((p.startedAt + p.pausedMs + next.cue.at * 1000L) - System.currentTimeMillis())} ms after it was due${if (muted) ", muted" else ""}")
         if (!muted) {
             if (next.cue.speak) speak(next.cue.text)
-            // Screen on: BEYOND's own buzz already does it, so he never feels two.
-            if (next.cue.buzz && !screenInUse()) buzz(next.cue.kind)
+            // A run with the screen on: BEYOND's own buzz does it. A rest always buzzes here (bridgeBuzzes).
+            if (next.cue.buzz && bridgeBuzzes(p, screenInUse())) buzz(next.cue.kind)
+            // 0.17.2: "Rest's up" on its own channel buzzes the phone again if this one didn't, and reaches his watch.
+            if (next.cue.kind == "REST" && isRestCues(p)) RestAlarm.alert(this, p.id, restAlertTitle(p), restAlertText(p))
         }
         schedule()
     }
 
     private fun speak(text: String) {
         val engine = tts
-        if (engine == null || !ttsReady) { waiting.add(text); return }
+        if (engine == null || !ttsReady) { RestLog.add(this, "voice not ready yet: line waits"); waiting.add(text); return }
         val audio = getSystemService(AudioManager::class.java)
         if (audio != null && focus == null) {
             val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(speech).build()
             if (audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) focus = request
         }
-        engine.speak(text, TextToSpeech.QUEUE_ADD, Bundle(), "cue-${System.nanoTime()}")
+        val result = engine.speak(text, TextToSpeech.QUEUE_ADD, Bundle(), "cue-${System.nanoTime()}")
+        val volume = audio?.let { "${it.getStreamVolume(AudioManager.STREAM_MUSIC)} of ${it.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}" } ?: "unknown"
+        RestLog.add(this, if (result == TextToSpeech.SUCCESS) "voice line queued (media volume $volume)" else "voice line refused by the engine")
     }
 
     /** Music comes back once nothing is left to say. */
@@ -192,11 +233,23 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
     private fun buzz(kind: String) {
         val pattern = runCueBuzzPattern(kind) ?: return
         val effect = VibrationEffect.createWaveform(pattern, -1)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            getSystemService(VibratorManager::class.java)?.defaultVibrator?.vibrate(effect)
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
             @Suppress("DEPRECATION")
-            (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.vibrate(effect)
+            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: run { RestLog.add(this, "buzz skipped: no vibrator found"); return }
+        val ringer = when (getSystemService(AudioManager::class.java)?.ringerMode) {
+            AudioManager.RINGER_MODE_SILENT -> "silent"; AudioManager.RINGER_MODE_VIBRATE -> "vibrate"; AudioManager.RINGER_MODE_NORMAL -> "sound"; else -> "unknown"
+        }
+        RestLog.add(this, "buzz sent (${if (vibrator.hasVibrator()) "vibrator found" else "phone says no vibrator"}, ringer on $ringer)")
+        // 0.17.1: marked as an alarm, the alert he set, so a phone on silent still buzzes (Android drops an unmarked
+        // buzz on silent). Alarm vibration is its own switch in Android's Vibration settings.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
         }
     }
 
@@ -242,6 +295,8 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
 
     private fun stopCues() {
         handler.removeCallbacksAndMessages(null)
+        RestAlarm.cancel(this)
+        letSleep()
         payload = null
         done = -1
         waiting.clear()
@@ -252,7 +307,10 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        if (payload != null) RestLog.add(this, "cue service closed by the phone while a rest was held")
         handler.removeCallbacksAndMessages(null)
+        letSleep()
+        if (live === this) live = null
         tts?.shutdown()
         tts = null
         focus?.let { getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(it) }

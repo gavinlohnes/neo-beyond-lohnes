@@ -166,6 +166,39 @@ Bridge opens (the timer itself, any alert, the widget), where BEYOND saves it as
 A swipe hides that fast or window until the next one. Every BEYOND page the Bridge opens now goes through one
 no-screen, unexported activity that adds those taps. No new permission, no Internet permission, no health data read.
 
+### 0.17.2 — The rest's end wakes the Bridge (GRAYSON-REST-ALERT-001, L2 second phone check)
+
+His phone check of 0.17.1: still no buzz and no voice at a rest's end, though the rest notification reached his watch
+at the start. So the Bridge was running at the start but never woke at the end: his phone paused it mid-rest, and the
+timer inside the service never ran. Now each rest also gets:
+
+- an alarm at its end (an alarm-clock alarm, the kind phones with strict battery saving still ring on time; Android
+  shows its alarm icon until the rest ends). It hands the rest to the Bridge so it speaks and buzzes;
+- the processor kept awake until the rest ends (15 minutes at most);
+- a "Rest's up" notification on its own channel ("Rest's up", high priority, vibrates), posted by whichever of the two
+  gets there first, once per rest. It buzzes the phone even if the Bridge was stopped, and Garmin Connect passes it to
+  the watch, which buzzes too.
+
+A timed set's alert reads "Time's up". MUTE, END CUES, a paused rest or a rest ended early in TRAIN cancels the
+alarm.
+
+His third check (screen on, Battery set to Unrestricted): still nothing at the end. So the Bridge's main screen now
+has TEST REST ALERT, a 10-second rest made on the phone that checks the Bridge without BEYOND, and a REST LOG under
+it: the last 40 things the Bridge did with a rest (rest received and when it ends, alarm set, cue fired and how late,
+buzz sent with the ringer mode, voice ready and line queued with the media volume, notification posted or blocked,
+stopped and why). Times and events only, on the phone only; no set, weight or health data. New permissions: WAKE_LOCK and exact
+alarms (USE_EXACT_ALARM, SCHEDULE_EXACT_ALARM before Android 13), granted at install, nothing to tap. Some phones
+(Xiaomi, Samsung, OnePlus) also want the Bridge's Battery set to "Unrestricted" or "No restrictions".
+
+### 0.17.1 — The rest alert buzzes on the home screen and on silent (GRAYSON-REST-ALERT-001, L2 phone check)
+
+Gavin's phone check of 0.17.0: the rest showed on the home screen with no buzz. 0.17.0 buzzed only with the screen off
+or locked, on the idea that TRAIN's own buzz covers a screen that's on; but on the home screen or in another app
+BEYOND's page is hidden and can't buzz at all. Now a rest or timed-set timeline buzzes whenever it's due, screen on or
+off, and TRAIN skips its own rest buzz while the Bridge holds the rest (he still feels one). Runs keep the 0.17.0 rule.
+Every Bridge buzz is now marked as an alarm, so a phone on silent still buzzes; Android's own Alarm vibration switch
+still turns it off. The spoken line is unchanged and follows the media volume. No new permission.
+
 ### 0.17.0 — Rest alert with the phone locked (GRAYSON-REST-ALERT-001, L2)
 
 After DONE on a set, BEYOND's REST ALERT (on the rest ring in TRAIN) opens the same `beyond-bridge://run` link as the

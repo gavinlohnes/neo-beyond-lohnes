@@ -169,6 +169,16 @@ class MainActivity : ComponentActivity() {
             }
         }
         layout.addView(history, Look.spaced(dp, top = 8))
+        // GRAYSON-REST-ALERT-001 (0.17.2): a 10-second rest made here, and what the Bridge did with the last rests, so
+        // a phone check shows where a rest's end stops.
+        layout.addView(Look.button(this, "TEST REST ALERT", primary = false, dp).apply { setOnClickListener { testRestAlert() } }, Look.spaced(dp, top = 24))
+        text("Starts a 10-second rest. Go to the home screen; when it ends the phone and your watch should buzz and the voice should speak.", 14f, Look.TEXT_3)
+        restLog = text("", 12f, Look.TEXT_2).apply {
+            typeface = Typeface.MONOSPACE; background = Look.panel(dp); setPadding(padding, padding, padding, padding)
+            layoutParams = Look.spaced(dp, top = 8)
+        }
+        layout.addView(Look.button(this, "CLEAR REST LOG", primary = false, dp).apply { setOnClickListener { RestLog.clear(this@MainActivity); showRestLog() } }, Look.spaced(dp, top = 8))
+        showRestLog()
         // MORE: saving files and the full privacy note, folded away.
         val more = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         val moreToggle = Look.button(this, "MORE", primary = false, dp).apply {
@@ -198,8 +208,31 @@ class MainActivity : ComponentActivity() {
         setContentView(scroll)
         ViewCompat.requestApplyInsets(scroll)
     }
+    private lateinit var restLog: TextView
+    private val restLogTicker = android.os.Handler(android.os.Looper.getMainLooper())
+    private val restLogTick = object : Runnable { override fun run() { showRestLog(); restLogTicker.postDelayed(this, 1000) } }
+
+    private fun showRestLog() {
+        val lines = RestLog.read(this)
+        restLog.text = if (lines.isEmpty()) "REST LOG\nNothing yet. Start a rest in TRAIN or tap TEST REST ALERT." else "REST LOG (newest first)\n" + lines.joinToString("\n")
+    }
+
+    /** The same door BEYOND's link uses, so the physical activity question comes up here too if it's still needed. */
+    private fun testRestAlert() {
+        val link = android.net.Uri.Builder().scheme("beyond-bridge").authority("run")
+            .appendQueryParameter("op", "start").appendQueryParameter("p", testRestJson(System.currentTimeMillis())).build()
+        startActivity(Intent(this, RunCueActivity::class.java).setData(link))
+    }
+
+    override fun onPause() {
+        super.onPause()
+        restLogTicker.removeCallbacks(restLogTick)
+    }
+
     override fun onResume() {
         super.onResume()
+        restLogTicker.removeCallbacks(restLogTick)
+        restLogTicker.post(restLogTick)
         refreshAccess()
         if (prepared != null && HealthConnectClient.getSdkStatus(this) == HealthConnectClient.SDK_AVAILABLE) lifecycleScope.launch {
             try { if (!client.permissionController.getGrantedPermissions().containsAll(permissions)) clear("Sleep access was revoked. No export is ready.") }
