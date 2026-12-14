@@ -79,7 +79,7 @@ describe("Production Command Console", () => {
       if (destination === "YOU") await screen.getByRole("button", { name: "YOU", exact: true }).click();
       else {
         await searchCommand(screen, destination.toLowerCase());
-        await screen.getByRole("button", { name: new RegExp(`^${destination} `) }).click();
+        await screen.getByRole("button", { name: new RegExp(`^Go: ${destination} `) }).click();
       }
       await expect.element(screen.getByRole("button", { name: destination, exact: true })).toHaveAttribute("aria-current", "page");
       // COMMAND's tab returns to the search that was last used there; the others land on their heading.
@@ -237,7 +237,7 @@ describe("Production Command Console", () => {
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     }
     await searchCommand(screen, "history");
-    await screen.getByRole("button", { name: /^RECORD HISTORY Every record/ }).click();
+    await screen.getByRole("button", { name: /^Go: RECORD HISTORY Every record/ }).click();
     await expect.element(screen.getByRole("heading", { name: "YOU // RECORD HISTORY" })).toBeVisible();
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await screen.getByRole("button", { name: "RESUME WORKOUT" }).click();
@@ -253,7 +253,7 @@ describe("Production Command Console", () => {
       await startDay();
       const screen = await render(<App />);
       const search = await searchCommand(screen, "tools");
-      await expect.element(screen.getByRole("button", { name: /^TODAY TOOLS / })).toBeVisible();
+      await expect.element(screen.getByRole("button", { name: /^Go: TODAY TOOLS / })).toBeVisible();
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
       for (const control of document.querySelectorAll<HTMLButtonElement>(".console-controls button, .command-result, .command-search input")) {
         if (control.getClientRects().length) expect(control.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
@@ -267,9 +267,10 @@ describe("Production Command Console", () => {
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       await expect.poll(() => document.activeElement).toBe(screen.getByRole("button", { name: "BACK TO YOU", exact: true }).element());
       await expect.element(screen.getByRole("button", { name: "Close TOOLS" })).toBeVisible();
-      // The query is still there on return to COMMAND.
+      // The words are still there when the search opens again (YOU Layout A: the header's search is the one search).
       await screen.getByRole("button", { name: "YOU", exact: true }).click();
-      await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("tools");
+      await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+      await expect.element(screen.getByRole("textbox", { name: "Search everything" })).toHaveValue("tools");
     });
   }
 });

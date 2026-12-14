@@ -45,8 +45,9 @@ it("a vital opens DATA's cave on it (CAVE-DATA D1), and its full history is one 
   const day = await startDay(); await setWorkContext(day.id, "OFF", "MANUAL"); await logWater(day.id, 8);
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("systems");
-  await screen.getByRole("button", { name: /^SYSTEMS / }).click();
+  await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("systems");
+  await screen.getByRole("button", { name: /^Go: SYSTEMS / }).click();
   const water = screen.getByRole("button", { name: "Water: 8 oz. Open in the cave" });
   await water.click();
   await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");

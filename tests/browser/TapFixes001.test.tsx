@@ -145,10 +145,12 @@ describe("welcome", () => {
     expect(taps).toBe(2);
     await welcome(screen).getByRole("button", { name: "Got it", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "How this app works", exact: true })).toHaveFocus();
+    // YOU Layout A (spec item 12): the header's search is the one search on YOU.
+    await screen.getByRole("button", { name: "Search everything", exact: true }).click();
     for (const query of ["welcome", "help", "how it works", "tabs"]) {
-      const search = screen.getByRole("searchbox", { name: "Find a screen or action" });
+      const search = screen.getByRole("textbox", { name: "Search everything", exact: true });
       await search.fill(query);
-      await expect.element(screen.getByRole("button", { name: /HOW THIS APP WORKS/ }).first()).toBeVisible();
+      await expect.element(screen.getByRole("button", { name: /^Go: HOW THIS APP WORKS/ }).first()).toBeVisible();
     }
   });
 });

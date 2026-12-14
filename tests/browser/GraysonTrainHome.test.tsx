@@ -69,8 +69,9 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     await submitCheckIn(day.id, GREEN);
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
-    await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("program");
-    await screen.getByRole("button", { name: /^ROUTINES · WORKOUTS/ }).click();
+    await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+    await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("program");
+    await screen.getByRole("button", { name: /^Go: ROUTINES · WORKOUTS/ }).click();
     await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toHaveAttribute("aria-current", "page");
     await expect.element(screen.getByRole("heading", { name: "Routines" })).toHaveFocus();
     const list = screen.getByRole("list", { name: "Your routines" });
@@ -98,8 +99,9 @@ describe("GRAYSON-TRAIN-HOME-001 TRAIN as the one home for training", () => {
     await screen.getByRole("button", { name: "HIDE", exact: true }).click();
 
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
-    await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("program");
-    await screen.getByRole("button", { name: /^ROUTINES · WORKOUTS/ }).click();
+    await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+    await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("program");
+    await screen.getByRole("button", { name: /^Go: ROUTINES · WORKOUTS/ }).click();
     await expect.element(screen.getByRole("heading", { name: "Routines" })).toHaveFocus();
     await expect.element(screen.getByRole("button", { name: "Archive Leg Day" })).toBeVisible();
 

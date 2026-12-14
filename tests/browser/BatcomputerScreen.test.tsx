@@ -19,8 +19,9 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 async function openRotationCommand(screen: Awaited<ReturnType<typeof render>>) {
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("batcomputer");
-  await screen.getByRole("button", { name: "ROTATION COMMAND Whole-rotation desktop briefing", exact: true }).click();
+  await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("batcomputer");
+  await screen.getByRole("button", { name: "Go: ROTATION COMMAND Whole-rotation desktop briefing", exact: true }).click();
 }
 
 describe("BATCOMPUTER-001 Rotation Command", () => {
