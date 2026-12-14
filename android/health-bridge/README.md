@@ -166,6 +166,18 @@ Bridge opens (the timer itself, any alert, the widget), where BEYOND saves it as
 A swipe hides that fast or window until the next one. Every BEYOND page the Bridge opens now goes through one
 no-screen, unexported activity that adds those taps. No new permission, no Internet permission, no health data read.
 
+### 0.18.0 — Brisk minutes from Garmin's steps (GRAYSON-BRISK-001, slice A)
+
+With steps allowed, ALLOW ACCESS AND READ (and SYNC GARMIN) also reads Garmin's raw step records for the same
+window, in 30-day slices, and counts each hour's brisk minutes on the phone: a record's cadence is its steps per
+minute, and every minute of a record at 90, 100, 110, 120 or 130 steps a minute or faster counts at that cadence, in
+the hour it falls in. Records over 15 minutes are too coarse to judge: their steps are counted as `stepsTooCoarse`
+instead. Overlapping records count once (the newest one wins). The activity file is now schema 3: each hour adds
+`briskMinutesAt` (five whole minutes, 0 to 60, or null when no record that hour was short enough) and `stepsTooCoarse`
+(null when step records weren't read). BEYOND still takes schema 1 and 2 files. The screen shows one new line after a
+read, "Step detail: median record 1 min over the last 7 days; 0% too coarse to judge.", which shows what Garmin
+actually writes. If the raw records can't be read, only brisk minutes are left out. No new permission.
+
 ### 0.17.2 — The rest's end wakes the Bridge (GRAYSON-REST-ALERT-001, L2 second phone check)
 
 His phone check of 0.17.1: still no buzz and no voice at a rest's end, though the rest notification reached his watch
