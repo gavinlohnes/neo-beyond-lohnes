@@ -12,6 +12,8 @@
 .shot-log__name { font-size: 1rem; }
 /* Audit S3: 0-5 on one row, 6-10 on the next, each button about 52px wide at 360px. */
 .shot-log__scale { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; min-width: 0; }
+/* Below 360px six columns inside the page and card padding come out under 44px wide: use four (0-3, 4-7, 8-10). */
+@media (max-width: 359px) { .shot-log__scale { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .shot-log__step { min-height: 48px; min-width: 0; padding: 0; border: 1px solid var(--border-subtle); background: transparent; color: inherit; font: inherit; font-size: 1rem; border-radius: 4px; }
 .shot-log__step--on { background: var(--text-1); color: var(--bg); border-color: transparent; }
 .shot-log__ends { grid-column: 1 / -1; display: flex; justify-content: space-between; }

@@ -87,13 +87,14 @@ describe("S2: shot rows say FIX, and removing one is a hold", () => {
 });
 
 describe("S3: rating buttons", () => {
-  it.each([320, 360])("sit in two rows, each at least 44px wide, at %ipx", async (width) => {
+  it.each([320, 360])("wrap onto more than one row, each at least 44px wide, at %ipx", async (width) => {
     await page.viewport(width, 1600);
     await saveShotPlan({ ...defaultShotPlan(), on: true });
-    const screen = await render(<RatingsPanel view={await getShotLogView()} />);
+    // Inside about the real page and card padding (16px each side for both), not edge to edge.
+    const screen = await render(<div style={{ padding: "0 32px" }}><RatingsPanel view={await getShotLogView()} /></div>);
     await expect.element(screen.getByRole("button", { name: "headache 10" })).toBeVisible();
     const zero = screen.getByRole("button", { name: "headache 0" }).element().getBoundingClientRect();
-    const six = screen.getByRole("button", { name: "headache 6" }).element().getBoundingClientRect();
+    const six = screen.getByRole("button", { name: "headache 10" }).element().getBoundingClientRect();
     expect(six.top).toBeGreaterThan(zero.top);
     for (let n = 0; n <= 10; n++) {
       const box = screen.getByRole("button", { name: `headache ${n}` }).element().getBoundingClientRect();
