@@ -84,8 +84,9 @@ it("lands in the same render as TODAY's numbers, so nothing jumps after load (CI
   vi.setSystemTime(new Date(2026, 10, 18, 18));
   await startDay();
   const screen = await render(<TodayScreen onOpenLife={() => {}} />);
-  // The next card appears only once the day has loaded; the band must already be there with it.
-  await expect.element(screen.getByRole("heading", { name: "Log when you want." })).toBeVisible();
+  // LOG MEAL appears only once the day has loaded; the band must already be there with it. (T5: on shift, 18:00 here,
+  // the all-clear next card hides, so the test waits on LOG MEAL.)
+  await expect.poll(() => document.querySelector(".today-log-meal") !== null).toBe(true);
   expect(band()?.getAttribute("data-life-state")).toBe("WORK_RUN");
 });
 

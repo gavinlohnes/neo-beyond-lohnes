@@ -267,7 +267,8 @@ it("his day rule: at 02:10 TODAY still names the work night that started at 16:3
 it('keeps short-sleep System Status separate from all-clear Engine guidance overnight', async () => {
   const { submitCheckIn, logSleep, setWorkContext } = await import('../../src/application/commands');
   vi.setSystemTime(new Date(2026, 9, 13, 17)); const day = await startDay(); await setWorkContext(day.id, 'WORK', 'MANUAL');
-  vi.setSystemTime(new Date(2026, 9, 14, 3)); await logSleep(day.id, 180, 'PRIMARY');
+  // T5 (polish audit): off shift (13:00, after the 06:00 end and its tail), where the all-clear card still shows.
+  vi.setSystemTime(new Date(2026, 9, 14, 13)); await logSleep(day.id, 180, 'PRIMARY');
   await submitCheckIn(day.id, { energy: 4, stress: 1, mood: 4, soreness: 0, alcoholUrge: 0 });
   const screen = await render(<App />);
   await expect.element(screen.getByRole('button', { name: 'GOT IT', exact: true })).toBeVisible();

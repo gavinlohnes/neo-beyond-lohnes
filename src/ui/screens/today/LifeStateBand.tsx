@@ -58,7 +58,7 @@ export function LifeStateBand({ reading, moment = null, ahead = null, weekAhead,
   if (!reading) return null;
   return (
     <section className="today-life-state" data-life-state={reading.state} data-life-moment={moment?.moment} aria-label="Operating state">
-      {since && since.items.length > 0 && <p className="today-life-state__since" data-life-since><strong>{since.label}</strong> <span>{since.items.join(" · ")}</span></p>}
+      {since && since.items.length > 0 && <p className="today-life-state__since" data-life-since><strong>{since.label}</strong> <span>{since.items.map((item) => item.replace(/WORK RUN|RECOVERY/g, plainLifeLabel)).join(" · ")}</span></p>}
       {moment && <p className="today-life-state__moment"><strong>{moment.label}</strong> <span>{moment.line}</span></p>}
       <p className="today-life-state__line"><strong>{plainLifeLabel(reading.label)}</strong> <span>{plainLifeLine(reading.line)}</span></p>
       {/* TODAY-CLARITY-001: under the NEXT label the line drops its own leading "Next" ("NEXT Day off: Wed, …"). */}
