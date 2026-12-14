@@ -1170,7 +1170,8 @@ export function MoreScreen({
         <span className="command-group__hint">{COMMAND_GROUP_SUMMARY.Settings.hint}</span>
       </summary>
       {inYou && <section className="sys-hero-actions" aria-label="Back up my data">
-        <button id="command-back-up-now" type="button" className="sys-primary" disabled={busy} onClick={() => void handleTopBackup()}>
+        {/* Y2 (polish audit): the button had no style here (a plain white box); it takes the black outline secondary. */}
+        <button id="command-back-up-now" type="button" className="btn-secondary" disabled={busy} onClick={() => void handleTopBackup()}>
           {backup.drive.on ? "Back up to Drive" : "Back up my data"}
         </button>
         {archiveStatus && <p role="status" className="sys-caption">{archiveStatus}</p>}
@@ -1182,6 +1183,8 @@ export function MoreScreen({
       {visibleCapabilities.filter((entry) => entry.group === "Settings").map((entry) => renderCapability(entry, true))}
       <section className="operational-index-zone" aria-labelledby="settings-heading">
       <h2 id="settings-heading" className="section-label">Settings</h2>
+      {/* Y4 (polish audit): FUEL sends him to Targets, so it comes first, not below Hidden features. */}
+      <div id="command-nutrition-targets" tabIndex={-1}><NutritionTargetsSettings /></div>
       <details id="command-guide" className="more-inspection more-help">
         <summary>A place to start</summary>
         <GuidedOverview active={active && view === "MENU"} canOpenCapture={onOpenCapture !== undefined} onOpenMemory={() => setView("MEMORY")} onOpen={(destination) => {
@@ -1201,7 +1204,6 @@ export function MoreScreen({
         </label>)}
         {hiddenError && <p role="alert">Preference could not be saved. Try again.</p>}
       </details>
-      <div id="command-nutrition-targets" tabIndex={-1}><NutritionTargetsSettings /></div>
       <div id="command-quit-tracker" tabIndex={-1}><QuitHabitSettings /></div>
       {/* GRAYSON-SHOT-LOG-001 L15a: off until he turns it on. */}
       <div id="command-shot-log" tabIndex={-1}><ShotLogSettings openRequest={shotSettingsRequest} label={inYou ? "Shot log settings" : "SHOT LOG"} /></div>

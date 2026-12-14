@@ -76,6 +76,38 @@ describe("MORE → Shot log", () => {
     await screen.getByRole("button", { name: "RESET TO DEFAULT" }).click();
     await expect.element(screen.getByRole("textbox", { name: "Name on screen" })).toHaveValue("Shot");
   });
+
+  it("S4/S5 (polish audit): CLOSE asks before it drops unsaved changes, and the name field doesn't autofill", async () => {
+    const screen = await render(<ShotLogSettings />);
+    // Nothing changed: CLOSE just closes.
+    await screen.getByRole("button", { name: "Open SHOT LOG" }).click();
+    expect(screen.getByRole("textbox", { name: "Name on screen" }).element().getAttribute("autocomplete")).toBe("off");
+    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "Open SHOT LOG" })).toBeVisible();
+    // A change: CLOSE asks; KEEP EDITING keeps what he typed.
+    await screen.getByRole("button", { name: "Open SHOT LOG" }).click();
+    await screen.getByRole("checkbox", { name: "Shot log on" }).click();
+    await screen.getByRole("textbox", { name: "Name on screen" }).fill("Weekly");
+    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
+    const ask = screen.getByRole("group", { name: "Close without saving?" });
+    await expect.element(ask).toBeVisible();
+    await ask.getByRole("button", { name: "KEEP EDITING" }).click();
+    expect(document.querySelector("[aria-label='Close without saving?']")).toBeNull();
+    await expect.element(screen.getByRole("textbox", { name: "Name on screen" })).toHaveValue("Weekly");
+    await expect.element(screen.getByRole("checkbox", { name: "Shot log on" })).toBeChecked();
+    // CLOSE WITHOUT SAVING closes and saves nothing.
+    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await screen.getByRole("group", { name: "Close without saving?" }).getByRole("button", { name: "CLOSE WITHOUT SAVING" }).click();
+    await expect.element(screen.getByRole("button", { name: "Open SHOT LOG" })).toBeVisible();
+    const plan = await getShotPlan();
+    expect(plan.on).toBe(false);
+    expect(plan.name).toBe("Shot");
+    // A changed number box counts as a change too.
+    await screen.getByRole("button", { name: "Open SHOT LOG" }).click();
+    await screen.getByRole("spinbutton", { name: "Shortest gap between shots (hours)" }).fill("96");
+    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await expect.element(screen.getByRole("group", { name: "Close without saving?" })).toBeVisible();
+  });
 });
 
 describe("DATA → SHOT LOG", () => {
