@@ -95,6 +95,10 @@ function ShotForm({ view, editing, onSaved, onCancel, onFixEarlier }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ask, setAsk] = useState<ShotEntry | null>(null);
+  // The ask appears in place of a log, so move to it: a screen reader reads it, and he sees it before tapping again.
+  // Focus goes to the words, not LOG ANOTHER, so a second tap or Enter can't log a duplicate by accident.
+  const askLine = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (ask) askLine.current?.focus(); }, [ask]);
   const sites = visibleSites(plan);
   // A fixed shot keeps its site even if he hid it since.
   const offered = editing && !sites.some((s) => s.id === editing.siteId) ? [...sites, { id: editing.siteId, name: siteName(plan, editing.siteId), hidden: true }] : sites;
@@ -144,7 +148,7 @@ function ShotForm({ view, editing, onSaved, onCancel, onFixEarlier }: {
     </label>
     {error && <p className="meta" role="alert">{error}</p>}
     {ask && <div className="shot-log__ask" role="group" aria-label="Shot logged already">
-      <p className="meta" role="status">You logged a shot {shotWhen(ask.takenAt)} · {doseWords(ask.dose, ask.unit)} · {siteName(plan, ask.siteId)}. Log another?</p>
+      <p ref={askLine} tabIndex={-1} className="meta" role="status">You logged a shot {shotWhen(ask.takenAt)} · {doseWords(ask.dose, ask.unit)} · {siteName(plan, ask.siteId)}. Log another?</p>
       <div className="shot-log__actions">
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => void save(true)}>LOG ANOTHER</button>
         {onFixEarlier && <button type="button" className="btn-secondary" disabled={busy} onClick={() => onFixEarlier(ask)}>FIX THAT ONE</button>}
@@ -244,11 +248,19 @@ export function SideEffectsTable({ rows, shots }: { rows: TableRow[]; shots: num
 
 /** The LOG SHOT sheet's body: the form, then the receipt with UNDO and the offered rating step. */
 export function ShotLogSheetBody({ view, onClose }: { view: ShotLogView; onClose: () => void }) {
-  const [saved, setSaved] = useState<{ text: string; undo: () => Promise<boolean> } | null>(null);
+  const [saved, setSaved] = useState<{ text: string; undo: () => Promise<boolean>; fixed: boolean } | null>(null);
   const [rating, setRating] = useState(false);
   const [fixing, setFixing] = useState<ShotEntry | null>(null);
-  if (!saved && fixing) return <ShotForm key={fixing.rootEventId} view={view} editing={fixing} onCancel={() => setFixing(null)} onSaved={(r, text) => { setFixing(null); setSaved({ text, undo: r.undo }); }} />;
-  if (!saved) return <ShotForm view={view} onFixEarlier={setFixing} onSaved={(r, text) => setSaved({ text, undo: r.undo })} />;
+  // FIX THAT ONE: the new shot's form stays (hidden) under the fix, so CANCEL comes back to what he typed.
+  if (!saved) return <>
+    {fixing && <ShotForm key={fixing.rootEventId} view={view} editing={fixing} onCancel={() => setFixing(null)} onSaved={(r, text) => { setFixing(null); setSaved({ text, undo: r.undo, fixed: true }); }} />}
+    <div hidden={!!fixing}><ShotForm view={view} onFixEarlier={setFixing} onSaved={(r, text) => setSaved({ text, undo: r.undo, fixed: false })} /></div>
+  </>;
+  // A fix changes a shot he already rated around; only a new shot offers the rating step.
+  if (saved.fixed) return <div className="shot-log__after">
+    <Receipt text={saved.text} undo={saved.undo} onDone={() => {}} alert />
+    <button type="button" className="btn-secondary" onClick={onClose}>DONE</button>
+  </div>;
   return <div className="shot-log__after">
     <Receipt text={saved.text} undo={saved.undo} onDone={() => {}} alert />
     {rating ? <RatingsPanel view={view} /> : <>

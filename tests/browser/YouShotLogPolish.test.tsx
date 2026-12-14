@@ -51,6 +51,27 @@ describe("S1: a second shot inside the shortest gap asks first", () => {
     await sheet.getByRole("spinbutton", { name: "Dose in mg" }).fill("2.5");
     await sheet.getByRole("button", { name: "SAVE FIX" }).click();
     await expect.poll(async () => (await getShots()).map((s) => s.dose)).toEqual([2.5]);
+    // A fix is not a new shot: no rating ask, just the receipt and DONE.
+    await expect.element(sheet.getByRole("button", { name: "DONE", exact: true })).toBeVisible();
+    expect(sheet.getByText("How are you feeling? You can rate this later.").elements()).toHaveLength(0);
+  });
+
+  it("the ask takes focus, and CANCEL from FIX THAT ONE comes back to the dose he typed", async () => {
+    await saveShotPlan({ ...defaultShotPlan(), on: true });
+    await logShot({ takenAt: anHourAgo(), dose: 5, unit: "mg", siteId: "belly-left" });
+    const screen = await render(<ShotLogSection />);
+    await screen.getByRole("button", { name: "LOG SHOT" }).click();
+    const sheet = screen.getByRole("dialog", { name: "SHOT" });
+    await sheet.getByRole("spinbutton", { name: "Dose in mg" }).fill("7.5");
+    await sheet.getByRole("button", { name: "LOG SHOT" }).click();
+    const ask = sheet.getByText(/^You logged a shot .* Log another\?$/);
+    await expect.element(ask).toHaveFocus();
+    await sheet.getByRole("button", { name: "FIX THAT ONE" }).click();
+    await expect.element(sheet.getByRole("button", { name: "SAVE FIX" })).toBeVisible();
+    await sheet.getByRole("button", { name: "CANCEL" }).click();
+    await expect.element(sheet.getByRole("spinbutton", { name: "Dose in mg" })).toHaveValue(7.5);
+    await expect.element(sheet.getByRole("button", { name: "LOG ANOTHER" })).toBeVisible();
+    expect(await getShots()).toHaveLength(1);
   });
 
   it("a shot outside the gap logs on the first tap", async () => {
