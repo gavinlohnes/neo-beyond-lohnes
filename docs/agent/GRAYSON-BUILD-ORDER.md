@@ -20,13 +20,15 @@ refills it as rows merge, so it never runs dry.
 
 | # | Row | Builder | Waits on | Lane |
 |---|---|---|---|---|
-| 1 | **L18c, L18d**, one PR each, in order ([GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md)) | Claude Code ("Project GRAYSON TRAIN builder") | L18c is [#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857), waiting for Gavin's merge; L18d waits on it | PROTECTED |
-| 2 | **P-YOU**, the YOU polish pass in his Layout A, with the weigh-in UNDO (FP-W1) ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU) | The YOU Duet lane (in progress since 2026-12-13) | nothing; it follows the file rule in How builders work while Claude Code's FUEL rows are open; Gavin merges | FEATURE |
-| 3 | **P-TODAY**, the TODAY polish pass in his Layout A, with QUICK LOG's "log it again?" (FP-M11) ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY) | The Duet lane (in progress since 2026-12-13) | nothing (FLAKES-006 merged, [#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852)); the file rule in How builders work; Gavin merges | PROTECTED |
-| 4 | **Forms fixes**: an emptied meal box saves 0 (FP-M3), FITS NOW ignores its WHEN chip (FP-M5), Daily checks' fast doesn't reach the lock screen (G1); one small PR ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), Forms fixes) | Claude Code ("Project GRAYSON TRAIN builder") | L18d merged (L18c also changes `RecordSheets.tsx`) | FEATURE |
-| 5 | **P-FUEL**, the FUEL polish pass ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL list) | Claude Code ("Project GRAYSON TRAIN builder") | L18d merged | FEATURE |
-| 6 | **L2**, rest alert with the phone locked ([GRAYSON-REST-ALERT-001](GRAYSON-REST-ALERT-001.md)), then **P-TRAIN-2** while L2 waits on his phone check | F1, the TRAIN feature lane (a Claude Duet thread, from 2026-12-13) | L2 is [#861](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/861), waiting for review, Gavin's merge and his phone check with Health Bridge 0.17; it is the only Health Bridge PR open | PROTECTED (Health Bridge; a new Bridge build he installs) |
-| 7 | **L6b**, a real stall and one fix a week ([GRAYSON-PLATEAU-001](GRAYSON-PLATEAU-001.md) Part 2); aim to merge before block 2 starts Mon Jan 4 | F2, the second feature lane (a Claude Duet thread, from 2026-12-13) | nothing (its only tie to L5, the usual-day median, is already exported as `usualDayMedian` in `src/engine/monthlyReview.ts`); Gavin merges | PROTECTED |
+| 1 | **L18d**, FUEL's first row down to four ([GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md)); L18c merged ([#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857)) | Claude Code ("Project GRAYSON TRAIN builder") | L18d is [#879](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/879), waiting for review and Gavin's merge | PROTECTED |
+| 2 | **Forms fixes**: an emptied meal box saves 0 (FP-M3), FITS NOW ignores its WHEN chip (FP-M5), Daily checks' fast doesn't reach the lock screen (G1); one small PR ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), Forms fixes) | Claude Code | L18d merged | FEATURE |
+| 3 | **P-FUEL**, the FUEL polish pass, with A2's Fix label on FUEL's rows ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL list); then **P-TIME** under sprint rule S6 | Claude Code | L18d merged; Forms fixes first | FEATURE |
+| 4 | **YOU's second PR**: one search (Layout A item 12: the "Find a screen or action" box goes, the header magnifier stays), the weight screen's DOESN'T COUNT on each row (FP-W6) and the shot log rows (FP-S1 to FP-S5); then #858's known gaps (the night strip with no clock time when no shift is saved, the "· 16 days" change, the cave chips at 320 px) | The YOU Duet lane | nothing; sprint rules S2, S4 and S5. FP-W7 waits for P-FUEL, FP-W5 for P-TIME | FEATURE; PROTECTED while it carries FP-S1, so Gavin merges |
+| 5 | **TODAY's last fixes**: 9 done and 6 left by the lane's own count (2026-12-14). Plain words on shift and the empty next card in one PR, then MORE's Settings fixes with Y4 (Targets near the top) | The TODAY Duet lane | nothing for the first PR; the Settings PR opens after YOU's one-search PR merges (rule S4) | PROTECTED (what TODAY shows); the Settings PR FEATURE |
+| 6 | **Workout cards**: every workout he has as a card, with an "I have 25 minutes" filter ([GRAYSON-WORKOUT-CARDS-001](GRAYSON-WORKOUT-CARDS-001.md), Feature lanes rows 9 and 10). "Same weight for every set left" needed no build (row 8) | F1, the TRAIN feature lane | the brief is [#881](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/881), waiting for Gavin's merge; the build waits on it | brief: Gavin merges; build: FEATURE |
+| 7 | **TRAIN's day label and 24-hour times** from P-TIME's shared helpers (rule S6) | F1 | each P-TIME PR merged | FEATURE |
+| 8 | **Brisk minutes**, slice A: Health Bridge counts brisk minutes ([GRAYSON-BRISK-001](GRAYSON-BRISK-001.md); sprint rules S1 and S2) | F2, the second feature lane | nothing to start: L2 merged with its fixes ([#878](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/878), [#880](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/880), Bridge 0.17.2). It asks him to install 0.18.0 only after his recheck of 0.17.2 (rule S1). Slice B waits for his phone check of slice A and rule S2 | PROTECTED (Health Bridge; a new Bridge build he installs) |
+| 9 | **P-LOG**, +LOG in his Layout B ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG), and **P-SHARED**, the shared-file fixes (rule S7) | The first Duet polish lane to finish its tab takes P-LOG if L18d has merged, else P-SHARED; the second lane free takes the other | its lane's last tab PR merged; P-LOG also waits for L18d | P-LOG FEATURE; P-SHARED FEATURE |
 
 ## Standing builder line
 
@@ -37,24 +39,31 @@ Gavin's main chat sends this same line to Claude Code's "Project GRAYSON TRAIN b
 Standing line: fetch fresh origin/master and read Next up at the top of docs/agent/GRAYSON-BUILD-ORDER.md. Take the first row whose builder is Claude Code and that isn't waiting, and build it under docs/agent/DEV-FLOW-002.md in a slice you can finish this sitting. Merge it yourself when the rules allow; otherwise leave it ready for Gavin's merge. Update that row and docs/agent/CURRENT_CHECKPOINT.md, then take the next Claude Code row. Stop and say why when no Claude Code row is ready, a row needs Gavin's pick, or your usage is running low.
 ```
 
-### Feature lane lines (Gavin, 2026-12-13: "Yes, set it up")
+### Feature lane lines (Gavin, 2026-12-13: "Yes, set it up"; sprint rows, 2026-12-14)
 
 Gavin's main chat starts each feature lane as a Claude Duet thread with its line, and adds his work nights and nights
-off for the weeks ahead (they stay out of this public file).
+off for the weeks ahead (they stay out of this public file). F1's first rows (L2, P-TRAIN-2, supersets, L13, L14) and
+F2's first two (L6b, a wrong Garmin night) are merged, so these lines carry each lane's next rows. P-SHARED's line is
+for whichever Duet polish lane takes it (rule S7).
 
 ```
-F1 lane line: you are BEYOND's TRAIN feature builder (F1). Fetch fresh origin/master and read docs/agent/GRAYSON-BUILD-ORDER.md: Next up, How builders work (F1's files) and Feature lanes. Build F1's rows in order under docs/agent/DEV-FLOW-002.md: L2 (docs/agent/GRAYSON-REST-ALERT-001.md); P-TRAIN-2 (docs/agent/GRAYSON-POLISH-001.md, TRAIN leftovers) while L2 waits on his phone check; a short supersets brief as a docs PR for his merge; then supersets and moving an exercise mid-workout; L13; L14. Change only F1's files. Every PR gets an independent exact-head review, 360 px screenshots of every screen it changes and a phone check of three taps or fewer before it reaches Gavin. Line PRs up for his two merge sittings on work nights; on his nights off, open PRs only. Update your row and docs/agent/CURRENT_CHECKPOINT.md. Stop and say why when a row needs his pick, a file belongs to another lane, or your usage runs low.
+F1 lane line: you are BEYOND's TRAIN feature builder (F1). Fetch fresh origin/master and read docs/agent/GRAYSON-BUILD-ORDER.md: Next up, How builders work (F1's files), Sprint rules and Feature lanes rows 8 to 10. Same weight for every set left needed no build (row 8). Build F1's rows in order under docs/agent/DEV-FLOW-002.md: workout cards (docs/agent/GRAYSON-WORKOUT-CARDS-001.md) once Gavin merges its brief, PR #881, as one FEATURE PR in TRAIN's files only; then, after each P-TIME PR merges, switch TRAIN's times and day label to its shared helpers (rule S6). Change only F1's files: keep every trainQueries.ts export that TODAY imports as it is (rule S3), and open no Health Bridge PR while BRISK slice A is open (rule S1). Every PR gets an independent exact-head review, 360 px screenshots of every screen it changes and a phone check of three taps or fewer before it reaches Gavin. Line PRs up for his two merge sittings on work nights; on his nights off, open PRs only. Update your row and docs/agent/CURRENT_CHECKPOINT.md. Stop and say why when a row needs his pick, a file belongs to another lane, or your usage runs low.
 ```
 
 ```
-F2 lane line: you are BEYOND's second feature builder (F2). Fetch fresh origin/master and read docs/agent/GRAYSON-BUILD-ORDER.md: Next up, How builders work (F2's files) and Feature lanes. Build F2's rows in order under docs/agent/DEV-FLOW-002.md: L6b (docs/agent/GRAYSON-PLATEAU-001.md, Part 2), aiming to merge before block 2 starts Mon Jan 4; then a wrong Garmin night (docs/agent/GRAYSON-SLEEP-WRONG-001.md), its screens only after the YOU lane's sleep sheet PRs merge; then brisk minutes (docs/agent/GRAYSON-BRISK-001.md), slice A only after L2 has merged and Gavin has installed that Health Bridge build, slice B only after P-YOU's last PR merges. Change only F2's files. Every PR gets an independent exact-head review, 360 px screenshots of every screen it changes and a phone check of three taps or fewer before it reaches Gavin. Line PRs up for his two merge sittings on work nights; on his nights off, open PRs only. Update your row and docs/agent/CURRENT_CHECKPOINT.md. Stop and say why when a row needs his pick, a file belongs to another lane, or your usage runs low.
+F2 lane line: you are BEYOND's second feature builder (F2). Fetch fresh origin/master and read docs/agent/GRAYSON-BUILD-ORDER.md: Next up, How builders work (F2's files), Sprint rules and Feature lanes row 5. Build brisk minutes (docs/agent/GRAYSON-BRISK-001.md) under docs/agent/DEV-FLOW-002.md: slice A now, as the only Health Bridge PR open (rule S1, which also gives its version); slice B after Gavin's phone check of slice A and under rule S2 (the Steps tile and steps detail, and where the goal and cadence rows go). Change only F2's files. Every PR gets an independent exact-head review, 360 px screenshots of every screen it changes and a phone check of three taps or fewer before it reaches Gavin. Line PRs up for his two merge sittings on work nights; on his nights off, open PRs only. Update your row and docs/agent/CURRENT_CHECKPOINT.md. Stop and say why when a row needs his pick, a file belongs to another lane, or your usage runs low.
+```
+
+```
+P-SHARED lane line: you are the Duet polish lane taking P-SHARED, the fixes in files no tab owns. Fetch fresh origin/master and read docs/agent/GRAYSON-BUILD-ORDER.md: Next up and Sprint rules (rule S7 lists the fixes and the files) and docs/agent/GRAYSON-POLISH-001.md, Shared files. Start only after your own tab's last PR has merged. Build it under docs/agent/DEV-FLOW-002.md as one small FEATURE PR: Delta's sheet as dark option cards with spacing (D1) and one red button on first open (A7), and anything else rule S7 lists by then. Change only the files rule S7 names; open OperatorHeader.tsx only after the YOU lane's one-search PR has merged. The PR gets an independent exact-head review, 360 px screenshots of every screen it changes and a phone check of three taps or fewer before it reaches Gavin. Line it up for his merge sittings on work nights; on his nights off, open it only. Update the P-SHARED row and docs/agent/CURRENT_CHECKPOINT.md. Stop and say why when a fix needs his pick or a file belongs to another lane.
 ```
 
 ## How builders work (operating plan, 2026-12-12)
 
-- **One builder per tab (pick 15), five lanes from 2026-12-13.** Claude Code is the standing builder, on FUEL (L18c,
-  L18d, Forms fixes, P-FUEL), then P-TIME and P-LOG-2 (P-TRAIN-2 moved to F1 with the rest of TRAIN). P-LOG (+LOG, his
-  Layout B) goes to the first polish Duet lane to finish its tab. Four Claude Duet threads, started from Gavin's main
+- **One builder per tab (pick 15), five lanes from 2026-12-13, sprint mode from 2026-12-14.** Claude Code is the
+  standing builder, on FUEL (L18c merged, L18d, Forms fixes, P-FUEL), then P-TIME and P-LOG-2 (P-TRAIN-2 moved to F1
+  with the rest of TRAIN). P-LOG (+LOG, his Layout B) and P-SHARED (the shared-file fixes) go to the first polish Duet
+  lanes to finish their tabs, as [Sprint rules](#sprint-rules-where-lanes-meet-2026-12-14) S7 says. Four Claude Duet threads, started from Gavin's main
   chat, each build on their own branch, under DEV-FLOW-002 like any Builder: two polish lanes (TODAY and YOU) and two
   feature lanes (F1 and F2):
   - **The Duet lane: TODAY** (Gavin, 2026-12-13, in his main chat: **"Start TODAY build"**). Its TRAIN PRs all
@@ -69,34 +78,38 @@ F2 lane line: you are BEYOND's second feature builder (F2). Fetch fresh origin/m
     FP-T10 the existing `markEatingWindow(boundary, at)`) but never edits them (L18c, [#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857), is changing
     `MealRepeat.tsx`); a fix that needs one goes back on Next up for Claude Code. It never touches `src/app/App.tsx`,
     `src/ui/screens/body/**`, `src/ui/screens/train/**`, `src/engine/**`, `src/persistence/**` or Health Bridge.
-    D1 (Delta's sheet, `AlfredSheet.tsx`) is Claude Code's, with P-LOG-2. `src/ui/screens/today/SleepMetricSheet.tsx`
-    is YOU's sleep sheet: the YOU lane's [#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858) changes it,
-    so the TODAY lane leaves it alone until #858 merges. P-TODAY is PROTECTED: independent exact-head review and
-    Gavin's merge.
+    D1 (Delta's sheet, `AlfredSheet.tsx`) is P-SHARED's now (S7). `src/ui/screens/today/SleepMetricSheet.tsx` is YOU's
+    sleep sheet; [#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858) merged, so the TODAY lane asks before
+    changing it. P-TODAY is PROTECTED: independent exact-head review and Gavin's merge. **From 2026-12-14** (P-TODAY 1
+    to 3 and the flip line merged: #860, #864, #869, #874): its last TODAY fixes, then MORE's Settings fixes in the
+    Settings block of `src/ui/screens/more/MoreScreen.tsx` only, after the YOU lane's one-search PR merges (S4).
   - **The YOU Duet lane: YOU** (Gavin, 2026-12-13, in his main chat: **"852 is merged. Start the YOU builder now."**).
-    It builds P-YOU, for Gavin's merge, while Claude Code builds L18c, L18d, Forms fixes and P-FUEL.
+    It builds P-YOU, for Gavin's merge, while Claude Code builds L18c, L18d, Forms fixes and P-FUEL. Its first PR,
+    [#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858), merged 2026-12-13; next is its second PR (Next
+    up row 4), under S2, S4 and S5. `src/ui/screens/more/ShotLogSettings.tsx` is YOU's from 2026-12-14.
   - **F1, the TRAIN feature lane** (Gavin, 2026-12-13, in his main chat: **"We can actually start feature
     implementation now."**, then **"Yes, set it up"**). Rows: L2, P-TRAIN-2, the supersets brief, supersets and moving
-    an exercise mid-workout, L13, L14. It owns all of TRAIN: `src/ui/screens/train/**`, `src/domain/workout/**`, the
+    an exercise mid-workout, L13, L14, all merged by 2026-12-14; next, the workout cards (Feature lanes rows 9 and 10;
+    row 8 needed no build). It owns all of TRAIN: `src/ui/screens/train/**`, `src/domain/workout/**`, the
     workout, running, stretch and run-cue files in `src/application/` (`runCueBridge.ts`, `stretchSession.ts`,
     `trainQueries.ts`, `trainHistoryQueries.ts`, `workoutFixCommands.ts`, `runningQueries.ts` and new workout-note
     files), `src/ui/components/QuickTags.tsx` (R4), `src/persistence/settingsTransfer.ts` (L14's routine notes) and
-    `android/health-bridge/**` until L2 merges. It never touches `src/app/App.tsx`, TODAY, FUEL, YOU, `BodyScreen.tsx`
+    `android/health-bridge/**` until L2 merged (F2's from 2026-12-14, S1). It never touches `src/app/App.tsx`, TODAY, FUEL, YOU, `BodyScreen.tsx`
     or `src/engine/**`.
-  - **F2, the second feature lane** (same words). Rows: L6b, a wrong Garmin night (SLEEP-WRONG-001), brisk minutes
-    (BRISK-001). It owns `src/engine/plateau.ts` (new), `src/engine/strengthGuardrail.ts`, `src/application/plateauQueries.ts`
+  - **F2, the second feature lane** (same words). Rows: L6b ([#863](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/863), merged), a wrong Garmin night (SLEEP-WRONG-001,
+    [#867](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/867), merged), brisk minutes (BRISK-001, now). It owns `src/engine/plateau.ts` (new), `src/engine/strengthGuardrail.ts`, `src/application/plateauQueries.ts`
     (new), `strengthGuardrailQueries.ts`, `targetProposal.ts`, `weeklyQueries.ts`, `src/ui/screens/weekly/**`,
     `src/ui/screens/more/NutritionTargetsSettings.tsx`, the sleep import files (`domain/health/sleepImport.ts`,
     `externalSleepQueries.ts`, `externalSleepCommands.ts`, `garminSleep.ts`, `wholePictureQueries.ts`),
     `domain/health/activityImport.ts`, `measuredQueries.ts`, `src/ui/screens/health/ImportedSleepEvidence.tsx` and
     `src/ui/screens/review/WeekInNumbers.tsx`. Three of its pieces sit in other lanes' files, so they wait:
     SLEEP-WRONG's change to `src/ui/screens/today/SleepMetricSheet.tsx` (YOU's sleep sheet) waits for every YOU PR that
-    changes it to merge, and builds the application side first; BRISK's STEPS card in `BodyDashboard.tsx`'s health
-    block waits for P-YOU's last PR; BRISK's slice A is a Health Bridge change (below). It never touches `App.tsx`,
+    changes it to merge, and builds the application side first (done, #867); BRISK's Steps lines in
+    `BodyDashboard.tsx`'s health block follow S2; BRISK's slice A is a Health Bridge change (S1). It never touches `App.tsx`,
     TODAY's other files, TRAIN, FUEL or `BodyScreen.tsx`.
-  - **Health Bridge, one PR at a time.** L2 (F1) goes first. BRISK's slice A (F2) opens only after L2 has merged and
-    Gavin has installed that Bridge build and done L2's phone check, so two Bridge versions never wait on him at once.
-    From then `android/health-bridge/**` is F2's until BRISK's slice A merges.
+  - **Health Bridge, one PR at a time.** L2 (F1) went first and merged with its fixes (Bridge 0.17.2). BRISK's slice
+    A (F2) is next and the only Bridge PR, so two Bridge versions never wait on him at once; `android/health-bridge/**`
+    is F2's until it merges and his phone check passes (S1).
   - **Shared by the feature lanes and Claude Code:** `src/domain/common/types.ts` (event types), the persistence
     validation files, `src/ui/screens/history/historyCopy.ts` and Delta's context files in `src/application/alfred/`.
     Add new entries only (a new event type at the end of its list, a new case, a new line); change an existing one only
@@ -154,6 +167,85 @@ F2 lane line: you are BEYOND's second feature builder (F2). Fetch fresh origin/m
 - **Every new screen has a home** in TODAY, FUEL, +LOG, TRAIN or YOU. Its brief names the tab and the path of at most
   two taps, as recorded in [NAV-002](../decisions/NAV-002.md).
 
+## Sprint rules: where lanes meet (2026-12-14)
+
+Gavin, 2026-12-13, 23:37 CT, in his main chat: **"Well let's enter sprint mode and get after it"**. Six lanes run at
+once: Claude Code on FUEL, the TODAY and YOU Duet polish lanes, F1 and F2, and P-LOG or P-SHARED for whichever polish
+lane finishes first. Each rule below names a real file both sides would touch and which lane goes first. These add to
+How builders work; every rule there still holds (one Health Bridge PR open at a time, Codex and Claude Code never on
+the same files, Gavin merges every PROTECTED row, whoever merges second merges master in).
+
+- **S1. Health Bridge: F2's BRISK slice A goes now, alone.** L2 and its fixes merged (Bridge 0.17.2, versionCode 22,
+  [#880](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/880)), so `android/health-bridge/**` is F2's from now
+  until slice A merges and Gavin's phone check of it passes. Slice A is the only Bridge PR open. It builds on 0.17.2,
+  leaves the rest alert's code as it is, and bumps to **0.18.0, versionCode 23** (the brief's 0.14.0 is from before
+  L2). Slice A may open now, but it asks Gavin to install 0.18.0 only after his recheck of 0.17.2's rest alert (with
+  vibrate on) has passed, so one build waits on him at a time. If F1 needs a rest-alert fix while slice A is open, it waits for slice A's merge, unless Gavin calls the fix
+  urgent; then slice A waits, and merges master in after the fix lands, so he never has two Bridge builds to check.
+- **S2. BRISK slice B and the YOU lane: YOU first, then slice B holds the Steps lines.** The old gate, "P-YOU's last
+  PR merged", may never come while the YOU lane keeps going, so it's replaced. Slice B opens when no YOU PR that
+  changes `src/ui/screens/body/BodyDashboard.tsx` is open. While it's open, F2 owns the Steps lines of
+  `BodyDashboard.tsx`'s health block (`stepsSoFar`, the `<Tile id="steps"` block and the steps detail it opens), and
+  the YOU lane opens no PR that changes `BodyDashboard.tsx` until slice B merges. If both are ready at once, YOU's PR
+  goes first. Two words in the brief are older than the app: "BODY" reads YOU, and "MORE · Your numbers" doesn't
+  exist (YOUR-NUMBERS-001, row E9, is parked). Until Gavin picks otherwise, the goal and cadence rows, each with reset,
+  sit in the steps detail on YOU (YOU › Steps), one tap from the tile.
+- **S3. F1 and TODAY: TRAIN's queries stay as TODAY reads them.** TODAY imports from `src/application/trainQueries.ts`
+  (F1's) in `todayActions.ts`, `todayRead.ts` and `TodayScreen.tsx`. F1 adds new functions or new files (the library
+  cards go in a new TRAIN file and a new query file), and never changes the name, arguments or meaning of an export
+  TODAY imports while a TODAY PR is open; if it must, the TODAY PR merges first. TODAY's START into TRAIN's live
+  workout stays as it is. F1 doesn't edit `src/ui/screens/more/ExerciseLibraryScreen.tsx` (MORE shows it too). A TODAY
+  test that an F1 PR breaks, F1 fixes on its TRAIN step only. The TODAY lane's count of done and left is docs only and
+  touches no TRAIN file.
+- **S4. MORE's `MoreScreen.tsx` and `SystemsHome.tsx`: YOU's one-search PR first, then TODAY's Settings fixes.** YOU's
+  next PR removes the "Find a screen or action" box from both files and moves the command-search test helper and the
+  about 19 tests that type into it. The TODAY lane's Settings fixes change only the Settings block of `MoreScreen.tsx`
+  and open after that YOU PR merges. Y4 (Targets near the top of Settings) moves to the TODAY lane's Settings PR, so
+  the YOU lane drops it; it moves where `NutritionTargetsSettings` sits and doesn't edit that file. From the day YOU's
+  search PR opens, no lane adds a test that types into that box; new tests use the helper it leaves.
+- **S5. YOU's second PR and Claude Code's FUEL rows: each stays in its own parts.** L18d
+  ([#879](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/879)), Forms fixes and P-FUEL change FUEL's parts of
+  `BodyScreen.tsx`, `BodyDashboard.tsx`'s water card (#879), `RecordSheets.tsx`, `LogEntrySheet.tsx` and
+  `DailyChecksScreen.tsx`. YOU's second PR stays in YOU's files: the weight screen (`BodyProgress`, `WeightTrend.tsx`),
+  `ShotLog.tsx`, `ShotMover.tsx`, and `src/ui/screens/more/ShotLogSettings.tsx` (YOU's from today, for FP-S4 and
+  FP-S5). It opens nothing in `RecordSheets.tsx` or `LogEntrySheet.tsx`: FP-W7 (FIX on a weigh-in row uses the shared
+  fix sheet) waits for P-FUEL. FP-S1's "log another?" reuses L18b's `MealRepeat.tsx` by import only; if it needs a
+  change in `src/application/`, that piece goes to Claude Code after P-FUEL. If the YOU PR needs one of
+  `BodyScreen.tsx`'s shared parts (props, `dashboard`, `handleUndoLog`, `refresh`), it waits for #879 to merge.
+- **S6. P-TIME's shared helpers: Claude Code adds them, each lane switches its own tab.** The old gate, "no P-YOU or
+  P-TODAY PR open", may never come now that both lanes keep going, so P-TIME works like this. Its first PR adds new
+  files only for the shared pieces (the 24-hour formatter beside `src/ui/formatDate.ts`, the typed 24-hour time box
+  and a decimal number box in `src/ui/components/`) and switches Claude Code's own files and files no lane owns: FUEL,
+  +LOG's MEAL sheet, `RecordSheets.tsx`, `LogEntrySheet.tsx`, `EstimateFields.tsx`, and MORE's backup and other
+  screens (A5's 24-hour backup times). Its second PR adds the shared lived-day label (A3, lifted from TRAIN's
+  `describeLivedDay`) and FP-M6 the same way. After each merges, each lane switches its own tab in its next PR: the
+  TODAY lane TODAY, the YOU lane YOU (with FP-W5), F1 TRAIN, F2 its weekly screens. P-TIME still starts after P-FUEL
+  and changes no file another lane owns. If a record would have to move to another day, that's PROTECTED: stop and
+  ask Gavin.
+- **S7. P-SHARED, the fixes in files no tab owns.** Of the eight audit rows the TODAY lane found in shared files:
+  - **Folded into P-TIME (S6):** one day label (A3), 24-hour backup times (A5), and the time and number boxes (FP-T1,
+    with the decimal box that FP-M4, FP-W4 and FP-M13 then use on their own tabs).
+  - **Each tab on its own rows:** the Fix label on logged rows (A2), matching TRAIN's from
+    [#856](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/856) (the word Fix, small, at the row's right), with
+    any new style at the end of the shared stylesheet under its tab's comment: FUEL in P-FUEL, YOU with FP-S2 and
+    FP-W7, +LOG in P-LOG's Just logged, TODAY in the TODAY lane's next PR. TRAIN has it.
+  - **P-SHARED, one small PR:** Delta's sheet as dark option cards with spacing (D1, moved here from P-LOG-2 so it
+    lands before the Dec 28 dry run) and one red button on first open (A7: one red while the welcome sheet shows over TODAY;
+    the builder's default is the sheet's Got it in the outline style, so TODAY's START DAY stays the one red). Files: `src/ui/components/AlfredSheet.tsx`,
+    `src/ui/components/WelcomeSheet.tsx` and `welcomeSheet.css`, and their tests. P-LOG's Tell Delta opens Delta's
+    sheet but doesn't restyle it, so the two can run in different lanes at once.
+  - **Stay with Design 1:** the Delta mark on the ask button (A9) needs the mark itself, which Design 1 slice B makes
+    (there's no Delta mark in the code yet), and "Delta, never Alfred" everywhere (A1, D2) ships with slice E, as
+    [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md) records. If Gavin says to bring the two Alfred words in P-SHARED's
+    own files forward (the sheet's title, the welcome sheet's "Ask Alfred" line and the ask button's "Ask Alfred"
+    label in `OperatorHeader.tsx`), P-SHARED
+    takes them, and opens `OperatorHeader.tsx` only after the YOU lane's one-search PR merges.
+  - **When:** the first Duet polish lane to finish its tab takes P-LOG if L18d has merged, else P-SHARED, after its
+    own tab's last PR merges; the second lane free takes the other.
+- **S8. The shared docs.** Every lane edits only its own Next up row and its own lines in
+  `docs/agent/CURRENT_CHECKPOINT.md`, and leaves this file's rules to beyond-research. Whoever merges second keeps
+  both sets of lines.
+
 ## Polish block, Dec 14 to Jan 1 (picks 8 and 9)
 
 Gavin's last stretch of block 1 polishes what he touches every night. In this order: L18a to L18d (the breakfast
@@ -168,13 +260,14 @@ buttons, aiming at every common job in two taps or fewer; no new screens or data
 |---|---|---|---|---|---|
 | L18 | FUEL's meals in order, four PRs (the row below) | [GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md) | Claude Code ("Project GRAYSON TRAIN builder") | as its row | a FEATURE; b, c, d PROTECTED |
 | P-FUEL | FUEL polish pass in his Layout A, with his one-tap servings (FP-M1) | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), FUEL | Claude Code | L18d merged | FEATURE |
-| P-TRAIN-2 | The rest of TRAIN: the Duet lane's leftovers (R1, R2, R4, R8, R3's timer time), FP-T6, and the TRAIN rows it didn't reach (R7, FP-T2 to FP-T5, FP-T7); R6 waits on his call | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN leftovers | F1, the TRAIN feature lane (moved from Claude Code, 2026-12-13) | L2's PR open (F1 builds it while L2 waits on his phone check). First PR [#862](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/862) (R1, R3 without a domain change, R4, R8, FP-T7); R2 needs a 360 px screenshot; R7, FP-T2 to FP-T5 and FP-T6 next | FEATURE |
-| P-TIME | 24-hour times with a typed time box, and one day label on night shift (his picks, 2026-12-13), two PRs | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), Times and days | Claude Code | P-FUEL merged, and no P-YOU or P-TODAY PR open (it changes shared components and their text); it changes no TRAIN file | FEATURE (PROTECTED only if a record's day would move) |
+| P-TRAIN-2 | The rest of TRAIN: the Duet lane's leftovers (R1, R2, R4, R8, R3's timer time), FP-T6, and the TRAIN rows it didn't reach (R7, FP-T2 to FP-T5, FP-T7); R6 waits on his call | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN leftovers | F1, the TRAIN feature lane (moved from Claude Code, 2026-12-13) | done: [#862](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/862), [#865](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/865), [#866](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/866), [#868](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/868) and [#870](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/870), all merged 2026-12-13; R2 dropped (it's the tab's marker in the bottom bar) | FEATURE |
+| P-TIME | 24-hour times with a typed time box, and one day label on night shift (his picks, 2026-12-13), two PRs | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), Times and days | Claude Code | P-FUEL merged. It adds the shared helpers as new files and switches only Claude Code's files and files no lane owns; each lane switches its own tab after (Sprint rule S6). It changes no TRAIN file | FEATURE (PROTECTED only if a record's day would move) |
 | P-TRAIN | TRAIN polish pass | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TRAIN | The Duet lane | done: [#849](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/849), [#851](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/851), [#854](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/854), [#856](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/856), all merged; the rest moved to P-TRAIN-2 | FEATURE |
-| P-YOU | YOU polish pass in his Layout A (trim the scroll), with FP-W1 | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU | The YOU Duet lane (in progress) | nothing; the file rule in How builders work | FEATURE (his pick approves it if `check:risk` says PROTECTED); Gavin merges |
-| P-TODAY | TODAY polish pass in his Layout A, with FP-M11 | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY | The Duet lane (in progress) | nothing; the file rule in How builders work | PROTECTED (what TODAY shows); Gavin merges |
-| P-LOG | +LOG in his Layout B: the grid, Just logged and the hold row | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG | The first Duet lane to finish its tab (TODAY or YOU); Claude Code after Forms fixes if neither is free | L18d merged (L18c and L18d change `RecordSheets.tsx` beside the log block) | FEATURE |
-| P-LOG-2 | +LOG's MEAL sheet rows and Delta's sheet (D1) | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG's MEAL sheet | Claude Code | P-TIME merged | FEATURE |
+| P-YOU | YOU polish pass in his Layout A (trim the scroll), with FP-W1 | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU | The YOU Duet lane | first PR [#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858) merged 2026-12-13; the second PR is Next up row 4 (Sprint rules S2, S4, S5) | FEATURE (his pick approves it if `check:risk` says PROTECTED); Gavin merges |
+| P-TODAY | TODAY polish pass in his Layout A, with FP-M11 | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY | The TODAY Duet lane | [#860](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/860), [#864](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/864), [#869](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/869) and [#874](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/874) merged; 9 done, 6 left (the lane's count, 2026-12-14); the last fixes are Next up row 5 | PROTECTED (what TODAY shows); Gavin merges |
+| P-LOG | +LOG in his Layout B: the grid, Just logged and the hold row | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG | The first Duet lane to finish its tab (TODAY or YOU), if L18d has merged by then (Sprint rule S7); Claude Code after Forms fixes if neither is free | L18d merged (L18c and L18d change `RecordSheets.tsx` beside the log block) | FEATURE |
+| P-SHARED | The fixes in files no tab owns: Delta's sheet as dark cards (D1) and one red on first open (A7); the other six shared rows are placed in Sprint rule S7 | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), Shared files | The first Duet polish lane to finish its tab takes P-LOG or P-SHARED, the next one the other (S7) | its lane's last tab PR merged; `OperatorHeader.tsx` only after YOU's one-search PR merges | FEATURE |
+| P-LOG-2 | +LOG's MEAL sheet rows (D1, Delta's sheet, moved to P-SHARED on 2026-12-14) | [GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), +LOG's MEAL sheet | Claude Code | P-TIME merged | FEATURE |
 
 **Test files between builders.** FLAKES-006 merged ([#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852)),
 so the TODAY Duet lane now owns `tests/browser/helpers/todaySettled.ts`: Layout A and T5 change what it waits on, and
@@ -246,17 +339,20 @@ Feature work starts now instead of Jan 3, in this order:
 
 | # | Row | Lane | Waits on | Lane rule |
 |---|---|---|---|---|
-| 1 | **L2**, rest alert with the phone locked ([GRAYSON-REST-ALERT-001](GRAYSON-REST-ALERT-001.md)) | F1 | nothing | PROTECTED (Health Bridge) |
-| 2 | **L6b**, a real stall and one fix a week ([GRAYSON-PLATEAU-001](GRAYSON-PLATEAU-001.md) Part 2); aim to merge before block 2 starts Mon Jan 4 | F2 | nothing | PROTECTED |
-| 3 | **A wrong Garmin night**: set it aside or use his own times ([GRAYSON-SLEEP-WRONG-001](GRAYSON-SLEEP-WRONG-001.md)) | F2, after L6b | its sleep sheet change waits for the YOU lane's sleep sheet PRs | PROTECTED |
-| 4 | **Supersets**: the partner exercise comes up by itself, and an exercise can move mid-workout ([GRAYSON-SUPERSETS-001](GRAYSON-SUPERSETS-001.md), merged 2026-12-13 with a 30 second rest inside a round; K is [#875](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/875), A [#876](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/876), B next to them) | F1, after L2 and P-TRAIN-2 | its brief merged | K (KEEP keeps a superset whole): PROTECTED, first; A (comes up by itself): FEATURE; B (DO NEXT, DO LAST): PROTECTED, a new MOVE change kind |
-| 5 | **Brisk minutes** from his Garmin steps ([GRAYSON-BRISK-001](GRAYSON-BRISK-001.md)), two PRs | F2, after SLEEP-WRONG | slice A: L2 merged and that Bridge build installed; slice B: his phone check of slice A, and P-YOU's last PR merged | PROTECTED (Health Bridge) |
-| 6 | **L13**, start the run plan at your level ([GRAYSON-RUN-LEVEL-001](GRAYSON-RUN-LEVEL-001.md)) | F1, after supersets | nothing | FEATURE |
-| 7 | **L14**, workout notes ([GRAYSON-WORKOUT-NOTES-001](GRAYSON-WORKOUT-NOTES-001.md)) | F1, after L13 | nothing | PROTECTED |
+| 1 | **L2**, rest alert with the phone locked ([GRAYSON-REST-ALERT-001](GRAYSON-REST-ALERT-001.md)) | F1 | done: [#861](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/861), fixes [#878](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/878) and [#880](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/880) (Bridge 0.17.2) merged | PROTECTED (Health Bridge) |
+| 2 | **L6b**, a real stall and one fix a week ([GRAYSON-PLATEAU-001](GRAYSON-PLATEAU-001.md) Part 2); aim to merge before block 2 starts Mon Jan 4 | F2 | done: [#863](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/863) merged | PROTECTED |
+| 3 | **A wrong Garmin night**: set it aside or use his own times ([GRAYSON-SLEEP-WRONG-001](GRAYSON-SLEEP-WRONG-001.md)) | F2, after L6b | done: [#867](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/867) merged | PROTECTED |
+| 4 | **Supersets**: the partner exercise comes up by itself, and an exercise can move mid-workout ([GRAYSON-SUPERSETS-001](GRAYSON-SUPERSETS-001.md), merged 2026-12-13 with a 30 second rest inside a round; K is [#875](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/875), A [#876](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/876), B next to them) | F1, after L2 and P-TRAIN-2 | done: K, A and B ([#877](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/877)) merged 2026-12-14 | K (KEEP keeps a superset whole): PROTECTED, first; A (comes up by itself): FEATURE; B (DO NEXT, DO LAST): PROTECTED, a new MOVE change kind |
+| 5 | **Brisk minutes** from his Garmin steps ([GRAYSON-BRISK-001](GRAYSON-BRISK-001.md)), two PRs | F2, now | slice A: nothing to start (L2 merged; his install of 0.18.0 waits for his recheck of 0.17.2, Sprint rule S1); slice B: his phone check of slice A, and Sprint rule S2 (replaces "P-YOU's last PR merged") | PROTECTED (Health Bridge) |
+| 6 | **L13**, start the run plan at your level ([GRAYSON-RUN-LEVEL-001](GRAYSON-RUN-LEVEL-001.md)) | F1, after supersets | done: [#872](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/872) merged | FEATURE |
+| 7 | **L14**, workout notes ([GRAYSON-WORKOUT-NOTES-001](GRAYSON-WORKOUT-NOTES-001.md)) | F1, after L13 | done: [#873](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/873) merged | PROTECTED |
+| 8 | **Same weight for every set left** (the TRAIN one-app research's gap rank 6, from Round 1's "change all remaining sets in one tap") | F1 (sprint, 2026-12-14) | closed with no build, 2026-12-14: F1 checked master, and each next set already starts at the weight and reps just logged (`suggestedInputFor` in `src/ui/screens/train/TrainScreen.tsx`), so changing the weight once carries to the sets after it | none |
+| 9 | **Workout cards, the brief**: every workout he already has (A, B, C, the HOME forms, stretch routines, runs, saved customs) as a card with about how long it takes, what it works and when he last did it, START on the card, and time chips (Any, 15, 25, 40, 60 min) so a 25-minute workout is three taps away. From the TRAIN one-app research (gap rank 3, in its top 3 for the Jan 2-3 review); Garmin Connect's workout library is the benchmark. TRAIN files only (rule S3) | F1 | [#881](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/881) ([GRAYSON-WORKOUT-CARDS-001](GRAYSON-WORKOUT-CARDS-001.md)), waiting for Gavin's merge | docs; Gavin merges |
+| 10 | **Workout cards, the build** | F1 | row 9 merged | FEATURE (no event, table, Dexie, Engine or navigation change, as the brief says) |
 
 The fixes between features stay where they are: 24-hour times and one day label are P-TIME (Claude Code), and the tab
-with the most friction notes gets its row on Next up (pick 9). After row 7: workout library cards with a "25 minutes"
-filter (needs a brief), then **L3 > L4 > L5 > D1 > L10 > L7**. Their rows are below. Done rows (L6a, L8, L9, L11, L12, L15, L16, L17, D1a, D1b and Launch 1.0)
+with the most friction notes gets its row on Next up (pick 9). After row 10 (sprint rows 8 to 10 added
+2026-12-14, Gavin: "Well let's enter sprint mode and get after it"): **L3 > L4 > L5 > D1 > L10 > L7**. Their rows are below. Done rows (L6a, L8, L9, L11, L12, L15, L16, L17, D1a, D1b and Launch 1.0)
 are in [the done archive](archive/GRAYSON-BUILD-ORDER-DONE.md).
 
 ## FUEL's meals in order (Gavin, 2026-12-12: "it took me a long time to find where to even go")
