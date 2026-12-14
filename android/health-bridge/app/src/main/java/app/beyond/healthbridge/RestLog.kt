@@ -18,7 +18,7 @@ object RestLog {
     fun add(context: Context, line: String) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val lines = prefs.getString(KEY, null)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
-        prefs.edit().putString(KEY, restLogAdd(lines, "${LocalTime.now().format(CLOCK)} $line").joinToString("\n")).commit()
+        prefs.edit().putString(KEY, restLogAdd(lines, "${LocalTime.now().format(CLOCK)} $line").joinToString("\n")).apply()
     }
 
     /** Newest first, for the Bridge's screen. */

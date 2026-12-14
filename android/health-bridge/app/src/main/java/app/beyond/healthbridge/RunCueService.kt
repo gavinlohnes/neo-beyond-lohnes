@@ -168,7 +168,9 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
         // 0.17.2: a rest also gets an alarm at its end and keeps the phone's processor awake until then, so a phone
         // that pauses the Bridge mid-rest still buzzes and speaks when it's over (RestAlarm).
         val alarmAt = if (muted) null else restAlarmAt(p, now)
-        if (alarmAt != null) { RestAlarm.arm(this, p, alarmAt); stayAwake(stopAt - now) } else { RestAlarm.cancel(this); letSleep() }
+        if (alarmAt != null) RestAlarm.arm(this, p, alarmAt) else RestAlarm.cancel(this)
+        // Awake through the rest's end and its 10 seconds after, so the voice line finishes with the screen off.
+        if (!muted && isRestCues(p) && p.pausedAt == null) stayAwake(stopAt - now) else letSleep()
         refresh()
     }
 

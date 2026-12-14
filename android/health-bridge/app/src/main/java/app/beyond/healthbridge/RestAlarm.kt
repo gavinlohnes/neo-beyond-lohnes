@@ -118,8 +118,10 @@ class RestAlarmReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra(RestAlarm.EXTRA_ID) ?: return
         val at = intent.getLongExtra(RestAlarm.EXTRA_AT, 0L)
         val late = System.currentTimeMillis() - at
-        if (!restAlertStillDue(at, System.currentTimeMillis())) { RestLog.add(context, "alarm rang ${late / 1000} s off the rest's end: too late, skipped"); return }
-        RestLog.add(context, "alarm rang ${late} ms after the rest's end; cue service ${if (RunCueService.running) "running" else "not running"}")
+        if (!restAlertStillDue(at, System.currentTimeMillis())) {
+            RestLog.add(context, "alarm rang ${kotlin.math.abs(late) / 1000} s ${if (late < 0) "early" else "late"}: skipped"); return
+        }
+        RestLog.add(context, "alarm rang ${kotlin.math.abs(late)} ms ${if (late < 0) "early" else "late"}; cue service ${if (RunCueService.running) "running" else "not running"}")
         RunCueService.restDue(id)
         RestAlarm.alert(context, id, intent.getStringExtra(RestAlarm.EXTRA_TITLE) ?: "Rest's up", intent.getStringExtra(RestAlarm.EXTRA_TEXT) ?: "Next set")
     }
