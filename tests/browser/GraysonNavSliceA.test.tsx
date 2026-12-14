@@ -89,9 +89,9 @@ it("puts DATA and the directory in YOU and retains named destinations and histor
   await screen.getByRole("button", { name: /^Go: WEEKLY CHECK-IN Weekly interview/ }).click();
   await expect.element(screen.getByRole("heading", { name: /WEEKLY CHECK-IN/ })).toBeVisible();
   await expect.element(primary.getByRole("button", { name: "YOU" })).toHaveAttribute("aria-current", "page");
+  // The search opened WEEKLY CHECK-IN, so the phone's back lands on the search with the words kept.
   window.history.back();
-  await expect.element(you).toBeVisible();
-  await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  await expect.element(screen.getByRole("heading", { name: "YOU // SEARCH", exact: true })).toBeVisible();
   await expect.element(screen.getByRole("textbox", { name: "Search everything", exact: true })).toHaveValue("weekly check-in");
 });
 

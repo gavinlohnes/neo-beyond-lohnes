@@ -82,6 +82,14 @@ describe("COMMAND catalog", () => {
       const eventCount = await db.events.count();
       await launch(screen, entry.label);
       const destination = entry.destination;
+      if (destination.kind === "more" && destination.view === "SEARCH") {
+        // SEARCH RECORDS from the search: it is already open, so the cursor goes back to its box, words kept.
+        await expect.element(screen.getByRole("heading", { name: "YOU // SEARCH", exact: true })).toBeVisible();
+        await expect.element(searchbox(screen)).toHaveFocus();
+        await expect.element(searchbox(screen)).toHaveValue(entry.label.toLowerCase());
+        expect(await db.events.count()).toBe(eventCount);
+        return;
+      }
       const capture = (anchor?: Element) => captureDesignSurface(`Catalog · ${entry.label}`, anchor);
       let captured = false;
       const captureBeforeLeaving = async (anchor?: Element) => { await capture(anchor); captured = true; };
@@ -251,9 +259,15 @@ describe("COMMAND catalog", () => {
     await expect.poll(() => db.events.where("type").equals("MEAL_LOGGED").count()).toBe(1);
     const restoredRead = db.savedMeals.toArray.bind(db.savedMeals); let release!: () => void;
     const gate = new Promise<void>((resolve) => { release = resolve; });
-    vi.spyOn(db.savedMeals, "toArray").mockImplementation(() => Dexie.Promise.resolve(gate).then(restoredRead));
     await openCommand(screen);
-    await launch(screen, "MEAL");
+    // Hold the read only once the search has shown its rows (it reads saved meals too), so it is the MEAL sheet's read that waits.
+    const meal = SYSTEM_CAPABILITIES.find((capability) => capability.label === "MEAL")!;
+    if (!searchbox(screen).elements().length) await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+    await searchbox(screen).fill("meal");
+    const go = screen.getByRole("button", { name: `Go: ${meal.label} ${meal.description}`, exact: true });
+    await expect.element(go).toBeVisible();
+    vi.spyOn(db.savedMeals, "toArray").mockImplementation(() => Dexie.Promise.resolve(gate).then(restoredRead));
+    await go.click();
     const close = screen.getByRole("dialog").getByRole("button", { name: "CLOSE", exact: true });
     try { await expect.element(close).toBeVisible(); close.element().focus(); }
     finally { release(); }

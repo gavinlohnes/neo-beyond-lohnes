@@ -684,6 +684,12 @@ export function MoreScreen({
       setRecentLabels(nextRecent); writeMoreLabels(MORE_RECENTS_KEY, nextRecent);
     };
     const destination = entry.destination;
+    // SEARCH RECORDS picked from the search itself: it is already open, so put the cursor back in its box.
+    if (destination.kind === "more" && destination.view === "SEARCH" && view === "SEARCH") {
+      setSearchReturn(null); recordRecent();
+      document.querySelector<HTMLInputElement>('input[aria-label="Search everything"]')?.focus({ preventScroll: true });
+      return;
+    }
     const inside = destination.kind === "daily" || destination.kind === "tools" || destination.kind === "more";
     setSearchReturn(inside && inYou && view === "SEARCH" ? entry.label : null);
     if (destination.kind === "daily") { setDailyFocus(destination.tool); setView("DAILY_CONTROLS"); recordRecent(); }

@@ -85,7 +85,9 @@ export function SearchScreen({ onSelectResult, onRunCapability, hiddenCapability
     if (!focusLabel || focusedRef.current || !command) return;
     const row = [...(rootRef.current?.querySelectorAll<HTMLButtonElement>(".command-result") ?? [])]
       .find((button) => button.getAttribute("aria-label")?.startsWith(`Go: ${focusLabel} `));
-    if (row) { focusedRef.current = true; row.focus(); }
+    // One try, on the first results: a row that shows up later never takes focus from typing.
+    focusedRef.current = true;
+    row?.focus();
   }, [command, focusLabel]);
   // Back on the search, the words he searched last time are there with their results.
   // eslint-disable-next-line react-hooks/exhaustive-deps

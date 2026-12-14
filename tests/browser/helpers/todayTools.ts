@@ -35,8 +35,13 @@ export async function openCaptureFromLog(screen: { getByRole: (role: "button" | 
  */
 export async function searchCommand(screen: { getByRole: (role: "button" | "textbox", options?: { name: string; exact?: boolean }) => Locator }, query: string): Promise<Locator> {
   const search = screen.getByRole("textbox", { name: "Search everything", exact: true });
-  // Already on the search (BACK from a screen opened there lands on it): type there.
-  if (!search.elements().length) await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  // Already on the search (BACK from a screen opened there lands on it): type there. Otherwise open it from YOU,
+  // so BACK from what it opens reads BACK TO YOU, as it did from the old box.
+  if (!search.elements().length) {
+    const you = screen.getByRole("button", { name: "YOU", exact: true });
+    if (you.element().getAttribute("aria-current") !== "page") await you.click();
+    await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  }
   await expect.element(search).toBeVisible();
   await search.fill(query);
   return search;
