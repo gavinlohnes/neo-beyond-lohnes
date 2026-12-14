@@ -51,3 +51,8 @@ I'd like to keep "BEYOND" as the name. Update what you need."**
 - **Unchanged:** Project Grayson stays the name of the project and its destination, and the docs, briefs and file
   names (`GRAYSON-*`) keep it. "Delta" stays the assistant's name. Every other rename in Visible names above, and
   Targets option A, stand as picked on Dec 8.
+
+## The workout's EXIT says HIDE (owner pick, 2026-12-13)
+Gavin, 2026-12-13, 02:41 CT, in his main chat, asked whether the workout's EXIT button should be renamed HIDE, since it
+only hides the workout and doesn't end it: **"Rename to HIDE"**. GRAYSON-POLISH-001 R6; F1 ships it in TRAIN. Only the
+button's word changes: it still goes to TRAIN's list with the workout running, and RESUME WORKOUT brings it back.

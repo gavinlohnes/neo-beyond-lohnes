@@ -133,6 +133,27 @@ export async function removeWorkout(sessionId: string, options: { keepNext?: boo
 }
 
 /**
+ * GRAYSON-POLISH-001 FP-T6: the UNDO right after LOG A PAST WORKOUT. It takes the workout out as REMOVE WORKOUT does,
+ * with the removal caused by the log itself (causationId = its WORKOUT_BACKLOGGED event), so History doesn't list it
+ * under Removed workouts with PUT IT BACK: to him it was never logged. His next workout goes back to what it was before
+ * the log: a log that moved it loses its workout, so the sequence counts as before; a log that kept it (KEEP) already
+ * named that member, so nothing more changes and no programme revision is written here. Only while the log is the
+ * workout's newest fact: once it's been moved or changed, it's an ordinary workout and REMOVE WORKOUT applies.
+ */
+export async function undoLoggedPastWorkout(sessionId: string): Promise<void> {
+  await writeAtomically(TABLES, async () => {
+    const { raw } = await loadFinished(sessionId);
+    const logged = (await db.events.where("type").equals("WORKOUT_BACKLOGGED").toArray())
+      .find((e) => (e.payload as { sessionId?: unknown } | null)?.sessionId === sessionId);
+    if (!logged) throw fail("WORKOUT_NOT_LOGGED_LATER", "That workout wasn't logged after the fact. Use REMOVE WORKOUT.");
+    if (newestStandingSessionFix(await getSessionFixes(), sessionId)) throw fail("WORKOUT_FIX_STALE", "That workout has changed since. Undo the newest change first.");
+    const commandId = newId();
+    const payload: WorkoutRemovedPayload = { commandId, sessionId };
+    await logEvent(raw.beyondDayId, "WORKOUT_REMOVED", payload, "USER", commandId, logged.id);
+  });
+}
+
+/**
  * EDIT WORKOUT: a new start, end and lived day. The start must fall inside that lived day; the end after the start and
  * not in the future. Its sets move by the same offset as the start, keeping their order and spacing, so an end that
  * would cut off a set is refused.

@@ -160,3 +160,27 @@
 .today-field.redesign-today .today-eating__protein { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--tf-line); }
 .today-field.redesign-today .today-eating__meals { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .today-field.redesign-today .today-eating__meals li { overflow-wrap: anywhere; }
+/* GRAYSON-POLISH-001 P-TODAY, Layout A: the one action under Delta's line, full width, an easy thumb target. */
+.today-log-meal { margin-block: 8px 12px; }
+.today-field.redesign-today .today-log-meal .btn-primary, .today-field.redesign-today .today-log-meal .btn-secondary { width: 100%; min-height: 56px; font-size: 16px; letter-spacing: .08em; }
+/* When it leads, it wears the next-action red (console.css makes TODAY's other .btn-primary neutral). */
+.today-field.redesign-today .today-log-meal .btn-primary:not(:disabled) { background: var(--p-red, var(--action-primary-bg)); color: var(--p-cta-t, var(--action-primary-text)); border: 0; }
+/* Gavin, 2026-12-13 ("We can do red buttons"): START DAY and the lighter-night TAKE IT wear the next-action red when
+   they lead. TodayScreen gives each btn-primary only when it is the one red; otherwise btn-secondary. */
+.today-field.redesign-today .today-early-start .btn-primary:not(:disabled),
+.today-field.redesign-today .lighter-night .btn-primary:not(:disabled) { background: var(--p-red, var(--action-primary-bg)); color: var(--p-cta-t, var(--action-primary-text)); border: 0; }
+/* FP-T11: the fast button is the card's main button, a full line above MOVE TODAY and SKIP TODAY (neutral, not red). */
+.today-field.redesign-today .today-eating__acts .today-eating__main { flex: 1 0 100%; width: 100%; min-height: 52px; border-color: var(--p-t1, currentColor); }
+/* One red per screen: once a decision on the guidance is recorded and nothing hands off, its disabled RECORDED button is
+   a label, not an action, so it is drawn grey and the red moves to what's next (START DAY, TAKE IT or LOG MEAL). */
+.today-field .cc-cta.cc-cta--recorded,
+.today-field .next-action-card .cc-cta.cc-cta--recorded { background: var(--surface-2); background-image: none; color: var(--text-2, var(--text-1)); border: 1px solid var(--border-strong); padding-right: 16px; }
+/* T6 (polish audit): on shift, the rest of TODAY waits behind one quiet MORE TODAY row. The wrapper adds no box of its
+   own (display: contents), so off shift the page lays out exactly as before. */
+.today-field.redesign-today .today-more { display: contents; }
+.today-field.redesign-today .today-more[hidden] { display: none; }
+.today-field.redesign-today .today-more__toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0 12px; background: transparent; border: 1px solid var(--p-line-2, #3a3a3a); border-radius: 0; font-family: var(--font-mono, monospace); font-size: 13px; letter-spacing: .14em; color: var(--p-t1, #f2f2f2); cursor: pointer; }
+/* The sign is a span hidden from screen readers, so the button's name stays exactly MORE TODAY (aria-expanded says open or closed). */
+.today-field.redesign-today .today-more__sign { font-size: 18px; color: var(--p-t2, #a8a8a8); }
+.today-field.redesign-today .today-eating__since { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; }
+.today-field.redesign-today .today-eating__change { text-decoration: underline; text-transform: none; }

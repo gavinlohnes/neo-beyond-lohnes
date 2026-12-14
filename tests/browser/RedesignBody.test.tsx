@@ -14,14 +14,13 @@ afterEach(()=>{cleanup();vi.useRealTimers();});
 for(const width of [320,360,390,412])it(`puts numbers, progress and history first without entry forms at ${width}`,async()=>{
   await page.viewport(width,844);await logWater(dayId,12);
   const screen=await render(<App />);await screen.getByRole('button',{name:'YOU',exact:true}).click(); await openReadings();
-  await expect.element(screen.getByRole('button',{name:'WEIGHT HISTORY',exact:true})).toBeVisible();
+  await expect.element(screen.getByRole('article',{name:/^WEIGHT/}).getByRole('button',{name:'Trend',exact:true})).toBeVisible();
   const root=document.querySelector('.body-home')!;
-  // CAVE-DATA D1: DATA's page is the cave's first view, NUMBERS. NUMBERS-CLEANUP-001 folds its copy of today's numbers
-  // and weight into "Today's readings" (the dashboard above leads); the order inside is unchanged, then History.
-  const lead=root.querySelector('.cave__lead-view:not([hidden])')!;
-  // Top-level sections only: "Today's numbers" holds its own record section once readings load (CI timing, #515).
-  expect([...lead.querySelectorAll('.data-readings section')].filter(el=>!el.parentElement!.closest('.data-readings section')).map(el=>el.getAttribute('aria-label'))).toEqual(["Today's numbers",'Progress']);
-  expect([...lead.querySelectorAll(':scope > section')].map(el=>el.getAttribute('aria-label'))).toEqual(['History']);
+  // YOU Layout A (Gavin, 2026-12-13): YOU itself is the numbers, so the cave has no NUMBERS view. Tonight's records
+  // sit under "On record", with today's totals still one tap away in "Today's readings".
+  expect(root.querySelector('.cave__lead-view:not([hidden])')).toBeNull();
+  const history=root.querySelector('section.data-history')!;
+  expect([...history.querySelectorAll('.data-readings section')].filter(el=>!el.parentElement!.closest('.data-readings section')).map(el=>el.getAttribute('aria-label'))).toEqual(["Today's numbers"]);
   expect(root.querySelector('input[type="number"]')).toBeNull();
   await document.fonts.ready;
   for (const animation of document.getAnimations()) if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();

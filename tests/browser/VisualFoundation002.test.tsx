@@ -88,7 +88,7 @@ it("shows TRAIN's numbers from its own records, each opening its existing detail
   await openTrainRow(screen, "History");
   await screen.getByText("TRAINING SUMMARY", { exact: true }).click();
   await expect.element(screen.getByText(/3 working sets/).first()).toBeVisible();
-  await screen.getByRole("button", { name: "BACK TO WORKOUT", exact: true }).click();
+  await screen.getByRole("button", { name: "Back to TRAIN", exact: true }).click();
   await openTrainRow(screen, "Records");
   await expect.element(screen.getByText(/145 lb × 8/).first()).toBeVisible();
 });

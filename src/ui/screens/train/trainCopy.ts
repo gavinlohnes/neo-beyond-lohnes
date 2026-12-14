@@ -118,9 +118,9 @@ export function describeStopConfirm(loggedSetCount: number): string {
 export function describePartialAdvancement(sessionType: SessionType): string {
   const advances = doesSessionAdvanceRotation(sessionType, "PARTIAL" as WorkoutSessionStatus);
   if (advances) {
-    return "Saving as PARTIAL will still advance your rotation, same as COMPLETED.";
+    return "PARTIAL finishes early, and you still move on to the next workout, same as COMPLETE.";
   }
-  return "Saving as PARTIAL will NOT advance your rotation — only COMPLETED does for a STANDARD session.";
+  return "PARTIAL finishes early, and you stay on this workout next time.";
 }
 
 /**
@@ -132,9 +132,9 @@ export function describePartialAdvancement(sessionType: SessionType): string {
 export function describePartialAdvancementResult(sessionType: SessionType): string {
   const advances = doesSessionAdvanceRotation(sessionType, "PARTIAL" as WorkoutSessionStatus);
   if (advances) {
-    return "PARTIAL still advanced your rotation, same as COMPLETED.";
+    return "Saved as partial, and you still move on to the next workout.";
   }
-  return "PARTIAL did NOT advance your rotation — only COMPLETED does for a STANDARD session.";
+  return "Saved as partial, so this workout comes up again next time.";
 }
 
 /**
@@ -378,7 +378,7 @@ export function describeHistoryFacts(entry: TrainingHistoryEntry): string {
   const minutes = entry.displayDurationMinutes === undefined ? entry.durationMinutes : entry.displayDurationMinutes;
   parts.push(minutes !== null ? `${minutes} min` : "time not recorded");
   parts.push(`${entry.workingSetCount} working ${entry.workingSetCount === 1 ? "set" : "sets"}`);
-  if (entry.volumeLbs > 0) parts.push(`${entry.volumeLbs.toLocaleString("en-US")} lb volume`);
+  if (entry.volumeLbs > 0) parts.push(`total lifted ${entry.volumeLbs.toLocaleString("en-US")} lb`);
   if (entry.recordCount > 0) parts.push(`${entry.recordCount} ${entry.recordCount === 1 ? "record" : "records"}`);
   // GRAYSON-OLD-RECORDS-001 L9b: its time or day was changed.
   if (entry.moved) parts.push("moved");
@@ -476,7 +476,7 @@ export const SET_KIND_LABEL: Record<import("../../../domain/workout/types").SetK
 export const SET_KIND_EFFECT: Record<import("../../../domain/workout/types").SetKind, string> = {
   WORKING: "Counts toward your best and your next weight.",
   WARMUP: "Preparation only. Your next working set stays open.",
-  DROP: "Drop sets count in volume, not toward your best or your next weight.",
+  DROP: "Drop sets count in total lifted, not toward your best or your next weight.",
   FAILURE: "A working set to failure: 0 reps left. Counts like any working set.",
 };
 /** How a logged set's kind reads in history, export and Delta: "drop", "to failure", "warm-up"; nothing for working. */
@@ -505,3 +505,12 @@ export function describeWorkoutWhen(workout: { startedAt: string; livedDay?: Pic
   const withYear = Number.isNaN(year) || year === now.getFullYear() ? label : `${label}, ${year}`;
   return `${withYear.charAt(0).toUpperCase()}${withYear.slice(1)} · ${clock24(workout.startedAt)}`;
 }
+
+// GRAYSON-REST-ALERT-001: REST ALERT, under the rest ring.
+export const REST_ALERT_SWITCH = "Buzz and speak when rest ends, phone locked (Health Bridge)";
+export const REST_ALERT_INSTALL = "Install Health Bridge 0.17 to feel and hear rest's end with the phone locked.";
+export const REST_ALERT_BRIDGE_MISSING = "Health Bridge didn't answer, so rest ends on this screen only. Install Health Bridge 0.17 for the alert with the phone locked.";
+export const REST_ALERT_NOT_ANDROID = "Health Bridge runs on Android phones, so rest ends on this screen only.";
+export const REST_ALERT_LOCK_SCREEN_DONE = "Rests started from the lock screen show their end time but don't alert.";
+export const REST_ALERT_VOICE = { FULL: "Rest's up, and the next set", SHORT: "\"Rest's up\" only", NONE: "Buzz only" } as const;
+export const REST_ALERT_EXAMPLE = "\"Rest's up. Bench press, set 3 of 4, 185 for 8.\"";

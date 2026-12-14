@@ -245,6 +245,77 @@ export interface RunningHome {
   latestPositionEventId: string | null;
   list: RunningPlanListEntry[][];
   history: RunningHistoryEntry[];
+  /** GRAYSON-RUN-LEVEL-001: ask "How long can you run without stopping right now?" (before any run, at Week 1, Run 1). */
+  askLevel: boolean;
+  /** GRAYSON-RUN-LEVEL-001: START AT MY LEVEL shows while he is before Week 9 and no run is live. */
+  canStartAtLevel: boolean;
+  /** GRAYSON-RUN-LEVEL-001: the step-back offer after two stopped runs in the same week, if any. */
+  stepBack: RunningStepBack | null;
+}
+
+// ---- Start at his level and step back (GRAYSON-RUN-LEVEL-001) ------------------------------------------------
+
+/**
+ * Whether to ask his level: no run in the plan yet (his own or a counted Garmin run), nothing live, still at Week 1,
+ * Run 1, and no answer standing. An answer is any position change; an UNDO of a jump (a JUMP caused by a JUMP) takes
+ * the answer back, so the question returns.
+ */
+export function shouldAskRunningLevel(
+  events: readonly DomainEvent[],
+  finished: readonly RunningHistoryEntry[],
+  position: RunningPositionState,
+  garminCounted: number,
+  active: boolean,
+): boolean {
+  if (active || finished.length > 0 || garminCounted > 0 || position.done) return false;
+  if (position.position.week !== 1 || position.position.run !== 1) return false;
+  if (!position.latestEventId) return true;
+  const latest = events.find((e) => e.id === position.latestEventId);
+  if (latest?.type !== "RUNNING_PLAN_POSITION_SET" || (latest.payload as RunningPlanPositionSetPayload).reason !== "JUMP" || !latest.causationId) return false;
+  const cause = events.find((e) => e.id === latest.causationId);
+  return cause?.type === "RUNNING_PLAN_POSITION_SET" && (cause.payload as RunningPlanPositionSetPayload).reason === "JUMP";
+}
+
+export interface RunningStepBack {
+  /** The stopped run the offer follows: the newest finished run. */
+  runningSessionId: string;
+  to: RunningPosition;
+}
+
+/**
+ * The step-back offer: the two newest finished runs were both stopped early (PARTIAL) in the same week, past Week 1,
+ * the newer one wasn't stopped for pain, and his next run is still in that week. Corrections apply first.
+ */
+export function runningStepBackOffer(
+  finished: readonly RunningHistoryEntry[],
+  position: RunningPositionState,
+  plan: RunningPlanVersion,
+): RunningStepBack | null {
+  const [newest, before] = [...finished].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  if (!newest || !before || newest.status !== "PARTIAL" || before.status !== "PARTIAL") return null;
+  if (newest.week !== before.week || newest.week <= 1) return null;
+  if (newest.endReason === "PAIN") return null;
+  if (position.done || position.position.week !== newest.week) return null;
+  const to = { week: newest.week - 1, run: 1 };
+  return isRunningPositionInPlan(plan, to) ? { runningSessionId: newest.id, to } : null;
+}
+
+/** The Garmin hint under the level question: his longest Garmin run in the last 60 days, never used to pick a week. */
+export interface RunningGarminHint { seconds: number; startTime: string }
+export function runningGarminHint(
+  workouts: readonly { kind: string; startTime: string; endTime: string; edit?: { kind?: string; hidden?: boolean; removed?: boolean } }[],
+  now: Date = new Date(),
+): RunningGarminHint | null {
+  const since = now.getTime() - 60 * 86_400_000;
+  let best: RunningGarminHint | null = null;
+  for (const row of workouts) {
+    if (row.edit?.hidden || row.edit?.removed || (row.edit?.kind ?? row.kind) !== "RUN") continue;
+    const start = Date.parse(row.startTime);
+    const seconds = Math.round((Date.parse(row.endTime) - start) / 1000);
+    if (!Number.isFinite(start) || start < since || start > now.getTime() || !(seconds > 0)) continue;
+    if (!best || seconds > best.seconds) best = { seconds, startTime: row.startTime };
+  }
+  return best;
 }
 
 /** Everything TRAIN's running card, plan list and history show, from one read. */
@@ -265,8 +336,8 @@ export async function getRunningHome(now: Date = new Date()): Promise<RunningHom
     if (payload.reason === "UNDO_COUNT_GARMIN") garminCounted.delete(payload.workoutId);
   }
   for (const position of garminCounted.values()) completed.add(`${position.week}:${position.run}`);
-  const segments = pos.done ? null : runningSegmentsAt(plan.plan, pos.position);
   const active = rows.map(parseRunningSession).find((s): s is RunningSession => s?.status === "ACTIVE") ?? null;
+  const segments = pos.done ? null : runningSegmentsAt(plan.plan, pos.position);
   return {
     active,
     next: segments ? { position: pos.position, segments, totalSeconds: runningTotalSeconds(segments) } : null,
@@ -284,6 +355,9 @@ export async function getRunningHome(now: Date = new Date()): Promise<RunningHom
       added: r >= 3,
     }))),
     history: [...finished].reverse(),
+    askLevel: shouldAskRunningLevel(events, finished, pos, garminCounted.size, active !== null),
+    canStartAtLevel: active === null && !pos.done && pos.position.week < plan.plan.weeks.length,
+    stepBack: active === null ? runningStepBackOffer(finished, pos, plan.plan) : null,
   };
 }
 

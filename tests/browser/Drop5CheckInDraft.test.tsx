@@ -6,6 +6,7 @@ import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { TodayScreen } from "../../src/ui/screens/today/TodayScreen";
 import { db } from "../../src/persistence/db";
 import type { StateCheckIn } from "../../src/domain/common/types";
+import { todaySettled } from "./helpers/todaySettled";
 
 /**
  * Drop 5 — check-in draft. Tue Oct 13 2026 is a Week A work night, Wed Oct
@@ -48,6 +49,7 @@ afterEach(async () => {
 describe("REDESIGN-001 — previous check-in is reference only", () => {
   async function open() {
     const screen = await render(<TodayScreen />);
+    await todaySettled(); // flaky-test hunt Dec 2026 item 2 (FLAKES-003 rule 3): tap TODAY only once it stops moving
     await screen.getByRole("button", { name: "CHECK IN", exact: true }).click();
     return { screen, sheet: screen.getByRole("dialog", { name: "CHECK IN", exact: true }) };
   }
@@ -72,7 +74,9 @@ describe("REDESIGN-001 — previous check-in is reference only", () => {
   it("keeps a partial manual answer on dismissal and never fills the remaining answers from history", async () => {
     await seed(); const { screen, sheet } = await open();
     await sheet.getByRole("group", { name: "Energy", exact: true }).getByRole("button", { name: "5", exact: true }).click();
-    await sheet.getByRole("button", { name: "CLOSE", exact: true }).click(); await screen.getByRole("button", { name: "CHECK IN", exact: true }).click();
+    await sheet.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await todaySettled(); // flaky-test hunt Dec 2026 item 2 (FLAKES-003 rule 3): tap TODAY only once it stops moving
+    await screen.getByRole("button", { name: "CHECK IN", exact: true }).click();
     expect(sheet.element().querySelectorAll('[aria-pressed=true]')).toHaveLength(1);
     await expect.element(sheet.getByRole("button", { name: "SUBMIT CHECK-IN" })).toBeDisabled(); expect(await db.checkIns.count()).toBe(1);
   });

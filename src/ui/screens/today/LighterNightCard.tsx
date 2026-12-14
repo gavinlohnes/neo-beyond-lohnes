@@ -13,12 +13,16 @@ import "./lighterNight.css";
  * It reads for itself and reports presence, so TODAY can count it in the attention budget (attentionPolicy.ts);
  * `tucked` keeps it mounted but hidden when the budget is full.
  */
-export function LighterNightCard({ now, refreshKey, busy, tucked = false, onPresence, onChanged }: {
+export function LighterNightCard({ now, refreshKey, busy, tucked = false, leads = true, onPresence, onOffer, onChanged }: {
   now: number;
   refreshKey: unknown;
   busy: boolean;
   tucked?: boolean;
+  /** TAKE IT is the screen's one red (default). TODAY passes false while a red step is up above it. */
+  leads?: boolean;
   onPresence?: (present: boolean) => void;
+  /** Layout A: true while the offer (with its red TAKE IT) is up, not folded to TAKEN, so TODAY keeps one red. */
+  onOffer?: (showing: boolean) => void;
   onChanged?: () => void;
 }) {
   const [data, setData] = useState<LighterNight | null>(null);
@@ -39,6 +43,9 @@ export function LighterNightCard({ now, refreshKey, busy, tucked = false, onPres
   }, [refreshKey, tick, minute]);
   useEffect(() => { onPresence?.(!!data); }, [!!data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => onPresence?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const offering = !!data && data.view.kind !== "TAKEN";
+  useEffect(() => { onOffer?.(offering); }, [offering]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onOffer?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (focusFolded.current && data?.view.kind === "TAKEN") { focusFolded.current = false; foldedRef.current?.focus(); }
   }, [data]);
@@ -107,7 +114,7 @@ export function LighterNightCard({ now, refreshKey, busy, tucked = false, onPres
         {(["lift", "food", "home"] as const).map((part) => view.lines[part] && <li key={part}>{view.lines[part]}</li>)}
       </ul>
       <div className="lighter-night__actions">
-        <button type="button" className="btn-primary" disabled={disabled} onClick={() => void run(async () => { await takeLighterNight(plan, new Date()); }, true)}>TAKE IT</button>
+        <button type="button" className={leads ? "btn-primary" : "btn-secondary"} disabled={disabled} onClick={() => void run(async () => { await takeLighterNight(plan, new Date()); }, true)}>TAKE IT</button>
         <button type="button" className="btn-secondary" disabled={disabled} onClick={() => void run(async () => { dismissLighterNight(plan.dayId); return null; })}>NOT TONIGHT</button>
       </div>
       {error && <p className="meta meta--error" role="alert">{error}</p>}

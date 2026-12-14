@@ -8,6 +8,7 @@ import axe from "axe-core";
 import { createCustomExercise } from "../../src/application/exerciseLibraryCommands";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
+import { startRunningAtLevel } from "../../src/application/runningCommands";
 import { getActiveWorkoutSession, getPerformedSets } from "../../src/application/trainQueries";
 import { db } from "../../src/persistence/db";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
@@ -153,6 +154,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
 
   it("RUN starts the next planned run in one tap (RunningPanel's own start)", async () => {
     await seedHistory();
+    await startRunningAtLevel(null); // GRAYSON-RUN-LEVEL-001: his level is answered, so RUN starts in one tap
     const screen = await render(<TrainScreen />);
     await expect.element(screen.getByRole("button", { name: "Start the next run" })).toBeEnabled();
     await screen.getByRole("button", { name: "Start the next run" }).click();
@@ -181,8 +183,9 @@ describe("GRAYSON-TRAIN-LAYOUT-001 before a workout", { timeout: 90_000 }, () =>
       ["Routines", async () => { await expect.element(screen.getByRole("heading", { name: /Routines/i }).first()).toBeVisible(); }, () => back(/^(CLOSE|BACK|DONE)/)],
       ["This week", async () => { await expect.element(screen.getByText(/week/i).first()).toBeVisible(); }, () => back(/^(CLOSE|BACK|DONE)/)],
       ["Variant and why", async () => { await expect.element(screen.getByRole("group", { name: "Variant" })).toBeVisible(); }, () => back("Back to TRAIN")],
-      ["History", async () => { await expect.element(screen.getByText("TRAINING SUMMARY")).toBeVisible(); }, () => back(/^(CLOSE|BACK)/)],
-      ["Records", async () => { await settle(); }, () => back(/^(CLOSE|BACK)/)],
+      // GRAYSON-POLISH-001 R8: with no workout running, History and Records go back with ‹ TRAIN.
+      ["History", async () => { await expect.element(screen.getByText("TRAINING SUMMARY")).toBeVisible(); }, () => back("Back to TRAIN")],
+      ["Records", async () => { await settle(); }, () => back("Back to TRAIN")],
       ["Progress", async () => { await settle(); }, () => back("Back to TRAIN")],
       ["Library", async () => { await expect.element(screen.getByRole("searchbox", { name: "Search exercises" })).toBeVisible(); }, () => back("Back to TRAIN")],
     ];
@@ -205,7 +208,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     // Prefilled from the existing suggestion (last time, 135 × 10).
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toHaveValue(135);
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 repetitions" })).toHaveValue(10);
-    await expect.element(screen.getByText("Last time 135 × 10")).toBeVisible();
+    await expect.element(screen.getByText("Last time 135 lb × 10")).toBeVisible();
     expect(visibleRed(screen.getByRole("dialog", { name: "Workout" }).element())).toEqual(["DONE SET"]);
     await shot("step2-workout-opens");
     await checks("live", screen.getByRole("dialog", { name: "Workout" }).element(), "live");
@@ -230,15 +233,15 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await shot("step4-fix");
     await screen.getByRole("button", { name: /^SAVE/ }).first().click();
     await expect.poll(async () => (await getPerformedSets(session.id))[0]?.reps).toBe(12);
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 12");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 12");
   });
 
-  it("keeps keyboard navigation inside Gym until EXIT", async () => {
+  it("keeps keyboard navigation inside Gym until HIDE", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
     await startA(screen);
     const gym = screen.getByRole("dialog", { name: "Workout", exact: true });
-    const exit = gym.getByRole("button", { name: "EXIT", exact: true });
+    const exit = gym.getByRole("button", { name: "HIDE", exact: true });
     const peek = gym.getByRole("button", { name: /Exercises and finish$/ });
     (peek.element() as HTMLElement).focus();
     await userEvent.keyboard("{Tab}");
@@ -259,7 +262,7 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     peek.element().dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: x, clientY: box.top - 80, pointerId: 7 }));
     const list = screen.getByRole("dialog", { name: "EXERCISES" });
     await expect.element(list).toBeVisible();
-    const names = [...list.getByRole("list", { name: "Today's exercises" }).element().querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
+    const names = [...list.getByRole("list", { name: "Today's exercises" }).element().querySelectorAll(".live-list__row")].map((b) => b.getAttribute("aria-label")); // the rows, not DO NEXT / DO LAST
     expect(names.length).toBeGreaterThan(2);
     await shot("step5-list");
     await checks("exercise list", list.element(), "list");
@@ -331,11 +334,11 @@ describe("GRAYSON-TRAIN-LAYOUT-001 during a workout: Gym Mode is the workout", {
     await expect.element(screen.getByRole("group", { name: "What went up" })).toHaveTextContent("Same as last time. That counts.");
   });
 
-  it("PARTIAL and STOP save as before; EXIT keeps the workout running and RESUME WORKOUT comes back", async () => {
+  it("PARTIAL and STOP save as before; HIDE keeps the workout running and RESUME WORKOUT comes back", async () => {
     await seedHistory();
     const screen = await render(<TrainScreen />);
     await startA(screen);
-    await screen.getByRole("button", { name: "EXIT" }).click();
+    await screen.getByRole("button", { name: "HIDE" }).click();
     await expect.element(screen.getByRole("button", { name: "RESUME WORKOUT" })).toBeVisible();
     expect(visibleRed()).toEqual(["RESUME WORKOUT"]);
     await screen.getByRole("button", { name: "RESUME WORKOUT" }).click();

@@ -202,7 +202,7 @@ describe("TRAIN-OPERATOR-001", () => {
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" })).toHaveValue(105);
     await expect.element(screen.getByRole("spinbutton", { name: "Set 1 repetitions" })).toHaveValue(9);
     await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("105 × 9");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("105 lb × 9");
     expect(await getPerformedSets(session!.id)).toHaveLength(1);
   });
 
@@ -236,7 +236,7 @@ describe("TRAIN-OPERATOR-001", () => {
     await weight.fill("105");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("8");
     await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("105 × 8");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("105 lb × 8");
     expect((await getPerformedSets(session!.id)).map((set) => [set.weight, set.reps])).toEqual([[105, 8]]);
   });
 
@@ -264,7 +264,7 @@ describe("TRAIN-OPERATOR-001", () => {
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("100");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("10");
     await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 lb × 10");
     expect(await getPerformedSets(session!.id)).toHaveLength(1);
     expect((await db.events.toArray()).filter((event) => event.type === "SET_LOGGED")).toHaveLength(1);
   });
@@ -284,7 +284,7 @@ describe("TRAIN-OPERATOR-001", () => {
     await expect.element(screen.getByText(/Your set was recorded/)).toBeVisible();
     expect(await getPerformedSets(session!.id)).toHaveLength(1);
     await screen.getByRole("button", { name: "RETRY WORKOUT READ" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 lb × 10");
     expect(await getPerformedSets(session!.id)).toHaveLength(1);
     expect(vi.mocked(logSet)).toHaveBeenCalledTimes(1);
   });
@@ -331,7 +331,7 @@ describe("TRAIN-OPERATOR-001", () => {
     await holdToConfirm((await openExerciseList(screen)).getByRole("button", { name: "COMPLETE", exact: true }));
     await expect.element(screen.getByRole("alert")).toBeVisible();
     await screen.getByRole("button", { name: "RETRY WORKOUT READ" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("100 lb × 10");
     expect((await getActiveWorkoutSession())?.id).toBe(session!.id);
     expect(await getPerformedSets(session!.id)).toHaveLength(1);
     expect(vi.mocked(completeWorkout)).toHaveBeenCalledTimes(1);

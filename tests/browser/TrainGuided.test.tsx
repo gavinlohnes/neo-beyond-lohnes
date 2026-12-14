@@ -66,7 +66,7 @@ for (const width of [320, 360, 412]) {
   it(`${width} px: a normal set stays quiet; the panels fit; the end review sums up once`, async () => {
     const screen = await start(width);
     await log(screen, "135", "10");
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     expect(screen.getByRole("group", { name: "Delta's suggestion" }).elements()).toHaveLength(0);
     await log(screen, "135", "15");
     await expect.element(screen.getByRole("group", { name: "Delta's suggestion" })).toBeVisible();
@@ -92,7 +92,7 @@ it("Removing the set a proposal was based on removes the proposal (review on #62
   await log(screen, "135", "14");
   await expect.element(screen.getByRole("group", { name: "Delta's suggestion" })).toBeVisible();
   await screen.getByRole("button", { name: "Fix set 1" }).click();
-  await screen.getByRole("button", { name: "REMOVE SET" }).click();
+  await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET" }));
   const workout = await db.workoutSessions.toCollection().first();
   await expect.poll(async () => (await getPerformedSets(workout!.id)).length).toBe(0);
   expect(screen.getByRole("group", { name: "Delta's suggestion" }).elements()).toHaveLength(0);
@@ -123,7 +123,7 @@ it("keeps programme edits reachable during a workout and set details behind the 
   const gym = screen.getByRole("dialog", { name: "Workout" });
   expect(screen.getByRole("region", { name: "My programme" }).elements()).toHaveLength(0);
   await captureDesignSurface("TRAIN · gym workout");
-  await gym.getByRole("button", { name: "EXIT" }).click();
+  await gym.getByRole("button", { name: "HIDE" }).click();
   await openTrainRow(screen, "Routines");
   await expect.element(screen.getByRole("button", { name: "EDIT PROGRAMME", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "BACK", exact: true }).click();

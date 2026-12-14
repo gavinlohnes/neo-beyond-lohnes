@@ -18,6 +18,7 @@ import type { useResetSession } from "./useResetSession";
 import type { useShiftDownSession } from "./useShiftDownSession";
 import type { useCheckInForm } from "./useCheckInForm";
 import type { useConfirmFlows } from "./useConfirmFlows";
+import type { LogEntryTarget } from "../../components/LogEntrySheet";
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
@@ -78,6 +79,8 @@ export interface TodaySectionsInput {
     setHydrationConfirmation: Setter<LoggedEntry | null>;
     setHydrationOperationOpen: Setter<boolean>;
     setDetailOpen: Setter<DetailMetric | null>;
+    /** FP-M11: QUICK LOG's FIX THAT ONE opens the earlier meal log in TODAY's fix sheet. */
+    setEditTarget: Setter<LogEntryTarget | null>;
     setMeasuredOpen: Setter<MeasuredMetric | null>;
     setNudgeAnswered: Setter<number>;
     sleepDraftAdjust: number;

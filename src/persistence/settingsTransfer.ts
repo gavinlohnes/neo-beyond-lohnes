@@ -37,6 +37,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.runCues.v1": "Run cue words and voice",
   "beyond.lockScreenSets.v1": "Lock-screen sets",
   "beyond.exerciseNotes.v1": "Exercise notes",
+  // GRAYSON-WORKOUT-NOTES-001 (L14): his note on each routine. Today-only notes are events and travel in the backup itself.
+  "beyond.routineNotes.v1": "Routine notes",
   "beyond.standardTargets.v1": "Standards targets",
   "beyond:weightTrendPreference": "Weight trend",
   "beyond:whatMovesPreference": "What moves your numbers",
@@ -70,6 +72,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.habitLadder.v1": "Habit check-ins: habits Delta doesn't ask about",
   // GRAYSON-SAVED-MEALS-001 L18b: how long after a saved meal's log a second log of it asks first (THEY'RE RIGHT marks stay).
   "beyond.mealRepeat.v1": "Ask before logging a meal again",
+  // GRAYSON-REST-ALERT-001: REST ALERT (Health Bridge buzzes and speaks rest's end with the phone locked).
+  "beyond.restAlert.v1": "Rest alert with the phone locked",
 };
 
 const MAX_VALUE_LENGTH = 16_384;

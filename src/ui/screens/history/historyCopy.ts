@@ -206,6 +206,9 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return "Workout change undone.";
     case "WORKOUT_BACKLOGGED":
       return `Workout logged later.${p.keptNextRevisionId ? " Your next workout stayed the same." : ""}`;
+    // GRAYSON-WORKOUT-NOTES-001 (L14): his words stay in the workout's History; the ledger only says a note changed.
+    case "WORKOUT_NOTE_SET":
+      return p.undoesEventId ? "Note change undone." : `${p.exerciseId ? `Note for today on ${exercise(String(p.exerciseId))}` : "Workout note"} ${typeof p.text === "string" && p.text ? "saved" : "cleared"}.`;
     case "SET_LOGGED":
       return `Set logged: ${exercise(p.exerciseId)}${p.substitutedName ? ` (as ${p.substitutedName})` : ""} #${p.setNumber} — ${p.weight} lb x ${p.reps}.`;
     case "SET_SKIPPED":
@@ -243,12 +246,14 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
     }
     // GRAYSON-WORKOUT-CHANGES-001: today only; KEEP FOR NEXT TIME shows as a routine edit.
     case "WORKOUT_PLAN_CHANGED": {
-      const c = (p.change ?? {}) as { kind?: string; exercise?: { name?: string }; exerciseId?: string; fromExerciseId?: string; scope?: string; saved?: { name?: string }[] };
+      const c = (p.change ?? {}) as { kind?: string; exercise?: { name?: string }; exerciseId?: string; fromExerciseId?: string; afterExerciseId?: string | null; scope?: string; saved?: { name?: string }[] };
       // GRAYSON-SWAP-SCOPE-001: his choice at the swap, named.
       const saved = (c.saved ?? []).flatMap((s) => (typeof s.name === "string" ? [s.name] : []));
       const scope = c.scope === "TODAY" ? " (today only)" : c.scope === "ROUTINE" && saved.length ? ` (saved to ${saved.join(" and ")})` : "";
       return c.kind === "ADD" ? `Added to the workout: ${c.exercise?.name ?? "an exercise"}.`
         : c.kind === "SWAP" ? `Swapped ${exercise(String(c.fromExerciseId))} for ${c.exercise?.name ?? "another exercise"}${scope}.`
+          // GRAYSON-SUPERSETS-001 (PR B): DO NEXT and DO LAST, today's order only.
+          : c.kind === "MOVE" ? (c.afterExerciseId ? `Moved ${exercise(String(c.exerciseId))} after ${exercise(String(c.afterExerciseId))}.` : `Moved ${exercise(String(c.exerciseId))} to the start.`)
           : `Removed from today's workout: ${exercise(String(c.exerciseId))}.`;
     }
     // GRAYSON-BLOCK-CYCLE-001: plain words for his block's changes.
@@ -261,6 +266,11 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return ({ SAVE: "Rough week planned.", CHANGE: "Rough week changed.", REMOVE: "Rough week removed.", UNDO: "Rough week change undone." } as Record<string, string>)[String(p.action)] ?? "Rough week changed.";
     case "ROUGH_WEEK_ENDED":
       return "Rough week ended.";
+    // GRAYSON-SLEEP-WRONG-001: what he did to a Garmin night, and which night.
+    case "GARMIN_SLEEP_OVERRIDE_SET": {
+      const night = typeof p.nightStartTime === "string" ? ` of ${formatDate(p.nightStartTime, "en-US", { weekday: "short", month: "short", day: "numeric" }).replace(",", "")}` : "";
+      return p.mode === "SET_ASIDE" ? `Garmin night${night} set aside.` : p.mode === "OWN_TIMES" ? `Garmin night${night}: your times used.` : `Garmin night${night}: Garmin's times used again.`;
+    }
     // GRAYSON-HOME-STRETCH-001: the routines themselves are in TRAIN · STRETCH.
     case "STRETCH_ROUTINES_SET":
       return "Stretch routines saved.";

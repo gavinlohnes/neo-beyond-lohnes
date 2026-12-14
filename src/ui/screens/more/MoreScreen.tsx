@@ -726,7 +726,9 @@ export function MoreScreen({
   }
 
   /** MORE-HOME-001: the areas in the order MORE shows them, each opened by its row at the top. */
-  const menuAreas = [...(inYou ? [] : ["Backup & recovery"]), ...CAPABILITY_GROUPS.filter((group) => group !== "Backup & recovery" && group !== "Settings" && visibleCapabilities.some((entry) => entry.group === group)), "Settings", ...(inYou ? ["Backup & recovery"] : [])]
+  // YOU Layout A (2026-12-13, spec item 11): on YOU, Settings and Backup & recovery are the top row's two buttons and
+  // the two disclosures at the bottom, so the areas list holds the systems only.
+  const menuAreas = [...(inYou ? [] : ["Backup & recovery"]), ...CAPABILITY_GROUPS.filter((group) => group !== "Backup & recovery" && group !== "Settings" && visibleCapabilities.some((entry) => entry.group === group)), ...(inYou ? [] : ["Settings"])]
     .map((group) => ({ group, hint: COMMAND_GROUP_SUMMARY[group as (typeof CAPABILITY_GROUPS)[number]].hint }));
   function openArea(group: string) {
     const panel = menuRef.current?.querySelector<HTMLDetailsElement>(`details[data-area="${CSS.escape(group)}"]`);

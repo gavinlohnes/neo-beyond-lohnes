@@ -8,6 +8,7 @@ import { getActiveWorkoutSession } from "../../src/application/trainQueries";
 import { logShot, saveShotPlan } from "../../src/application/shotLogCommands";
 import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { settleVisuals } from "./helpers/settleVisuals";
+import { openTrainRow } from "./helpers/trainLayout";
 
 const shots = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const now = new Date(2026, 11, 5, 12);
@@ -152,19 +153,23 @@ it.each([
   await startDay();
   const screen = await render(<App />);
   await tab(screen, "TRAIN");
-  const shortcuts = screen.getByRole("group", { name: "Training shortcuts" });
-  await shortcuts.getByRole("button", { name: label, exact: true }).click();
+  // GRAYSON-POLISH-001 R1: Home workouts left the shortcuts (START's row starts it) and opens from OPTIONS' list.
+  if (label === "Home workouts") await openTrainRow(screen, label);
+  else await screen.getByRole("group", { name: "Training shortcuts" }).getByRole("button", { name: label, exact: true }).click();
   await expect.element(screen.getByRole(target.role, { name: target.name, exact: false })).toBeVisible();
   expect(await getActiveWorkoutSession()).toBeUndefined();
 });
 
-it("opens a named health metric in two taps", async () => {
+it("opens a named health metric from Health progress's own picker", async () => {
+  // YOU Layout A (Gavin, 2026-12-13, spec item 7): the Health metrics disclosure folds into Health progress, whose
+  // picker already lists every measure.
   await startDay();
   const screen = await render(<App />);
   await tab(screen, "YOU");
-  await screen.getByText("Health metrics", { exact: true }).click();
-  await screen.getByRole("group", { name: "Health metrics" }).getByRole("button", { name: "Hydration", exact: true }).click();
-  await expect.element(screen.getByRole("combobox", { name: /Explore a measure/i })).toHaveValue("water");
+  await shortcut(screen, "Health progress");
+  const measure = screen.getByRole("combobox", { name: /Explore a measure/i });
+  await measure.selectOptions("water");
+  await expect.element(measure).toHaveValue("water");
 });
 
 it("opens Life and its Habits tab without passing through Plan", async () => {
@@ -179,7 +184,7 @@ it("opens Life and its Habits tab without passing through Plan", async () => {
 it("opens alert settings in two taps", async () => {
   const screen = await render(<App />);
   await tab(screen, "YOU");
-  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
+  await screen.getByRole("group", { name: "Quick links" }).getByRole("button", { name: "Settings", exact: true }).click();
   await screen.getByRole("button", { name: "Alerts", exact: true }).click();
   await expect.element(screen.getByRole("region", { name: "Key-moment alerts" })).toBeVisible();
 });
@@ -274,7 +279,7 @@ it("groups the existing rest buzz and drop-set controls under Train settings", a
   await startDay();
   const screen = await render(<App />);
   await tab(screen, "YOU");
-  await screen.getByRole("navigation", { name: "YOU areas" }).getByRole("button", { name: "Settings", exact: true }).click();
+  await screen.getByRole("group", { name: "Quick links" }).getByRole("button", { name: "Settings", exact: true }).click();
   await screen.getByText("Train", { exact: true }).click();
   await expect.element(screen.getByRole("button", { name: /^Buzz when rest ends:/ })).toBeVisible();
   await expect.element(screen.getByRole("combobox", { name: "Drop set step" })).toBeVisible();

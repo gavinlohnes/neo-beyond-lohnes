@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { saveNutritionTargets } from "../../../application/nutritionTargetCommands";
-import { MAX_ABOVE_KCAL, MAX_BELOW_KCAL, MAX_WEEKLY_STEP_KCAL, WEIGHT_MAX_AGE_DAYS, type CalorieProposal as Proposal, type CurrentWeight } from "../../../application/targetProposal";
+import { MAX_ABOVE_KCAL, MAX_BELOW_KCAL, WEIGHT_MAX_AGE_DAYS, type CalorieProposal as Proposal, type CurrentWeight } from "../../../application/targetProposal";
 
 /**
  * TARGET-PROPOSAL-001 (Gavin, 2026-11-14: "Approved"): CALORIES FOR THIS WEEK in the weekly check-in. BEYOND offers a
@@ -40,12 +40,17 @@ export function describeProposal(p: Extract<Proposal, { kind: "PROPOSAL" }>): st
     p.limits.includes("ABOVE_CAP") && `Your rate would be about ${lb(p.rateLbs)} a week; BEYOND caps it at ${kcal(MAX_ABOVE_KCAL)} kcal a day over your burn.`,
     p.limits.includes("FLOOR") && `Your floor is ${kcal(p.floorKcal)} kcal a day (set in TARGETS), so it goes no lower.`,
     p.limits.includes("UNDER_FLOOR") && `Your target is under your floor of ${kcal(p.floorKcal)}, so this starts from the floor.`,
-    p.limits.includes("STEP") && `Your aim works out to about ${kcal(p.aimKcal)}; BEYOND moves a target at most ${MAX_WEEKLY_STEP_KCAL} kcal a week${p.limits.includes("UNDER_FLOOR") ? ", starting from your floor" : ""}.`,
+    p.limits.includes("STEP") && `Your aim works out to about ${kcal(p.aimKcal)}; BEYOND moves a target at most ${p.stepCapKcal} kcal a week${p.limits.includes("UNDER_FLOOR") ? ", starting from your floor" : ""}.`,
   ].filter(Boolean).join(" ");
   return `${from} ${aim}.${result} ${describeWeight(p.weight)}${notes ? ` ${notes}` : ""} ${p.currentKcal !== undefined ? `Your target now: ${kcal(p.currentKcal)}.` : "You have no calorie target yet."}`;
 }
 
 type Outcome = { kind: "SAVED"; kcal: number; undo: () => Promise<boolean> } | { kind: "UNDONE" } | { kind: "KEPT" } | { kind: "ERROR"; message: string };
+
+/** The one place the weekly check-in writes the plain calorie target (SAVE here, ACCEPT and SET MY OWN in THIS WEEK). */
+export function saveWeeklyCalorieTarget(kcal: number) {
+  return saveNutritionTargets({ calorieTargetKcal: kcal });
+}
 
 export function CalorieProposal({ proposal }: { proposal: Proposal }) {
   const [outcome, setOutcome] = useState<Outcome | null>(null);

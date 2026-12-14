@@ -1,5 +1,6 @@
 import { formatHold, type SetKind } from "../../../domain/workout/types";
 import { SetKindPicker } from "./SetDetails";
+import { HoldButton } from "../../components/HoldButton";
 import { useEffect, useId, useRef, useState } from "react";
 import { addSetToSession, correctSet, removeSet, undoSetFix, type SetFixResult } from "../../../application/trainFixCommands";
 import type { SetFixEntry } from "../../../domain/workout/setFixes";
@@ -97,7 +98,8 @@ export function SetFixSheet({ target, exerciseName, onDone, onCancel }: {
     {error && <p className="meta" role="alert">{error}</p>}
     <div className="set-fix__acts">
       <button type="button" className="btn-primary" disabled={busy} onClick={() => void save()}>SAVE</button>
-      {set && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void remove()}>REMOVE SET</button>}
+      {/* GRAYSON-POLISH-001 FP-T7: REMOVE SET is a press and hold, like REMOVE WORKOUT, with its UNDO after. */}
+      {set && <HoldButton className="btn-secondary" style={{ flex: "1 1 100px" }} disabled={busy} hint="Press and hold to remove this set. You can undo." onConfirm={() => void remove()}>REMOVE SET</HoldButton>}
       <button type="button" className="btn-secondary" disabled={busy} onClick={onCancel}>CANCEL</button>
     </div>
   </div>;

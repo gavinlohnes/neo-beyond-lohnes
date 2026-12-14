@@ -7,7 +7,8 @@ const clock = (d: Date) => d.toLocaleTimeString("en-US", { hour: "2-digit", minu
  * afternoon yesterday's day is still open and TODAY had no START DAY. In the window before 16:30 this one row
  * offers it. The tap opens the 16:30 day early; nothing is written by showing the row.
  */
-export function EarlyStartRow({ early, busy, onStart }: { early: EarlyDayStart; busy: boolean; onStart: () => void }) {
+/** `leads` (default true): it is the screen's one red. TODAY passes false while a red next step is up above it. */
+export function EarlyStartRow({ early, busy, leads = true, onStart }: { early: EarlyDayStart; busy: boolean; leads?: boolean; onStart: () => void }) {
   const line = early.shift
     ? `Opens the day that owns your ${clock(early.shift.start)} shift. A check-in now carries past ${clock(early.boundary)}.`
     : `Opens today's day now instead of at ${clock(early.boundary)}.`;
@@ -17,7 +18,7 @@ export function EarlyStartRow({ early, busy, onStart }: { early: EarlyDayStart; 
         <p className="today-early-start__label">READY TO START?</p>
         <p className="today-early-start__line">{line}</p>
       </div>
-      <button type="button" className="btn-primary today-early-start__go" disabled={busy} onClick={onStart}>START DAY</button>
+      <button type="button" className={`${leads ? "btn-primary" : "btn-secondary"} today-early-start__go`} disabled={busy} onClick={onStart}>START DAY</button>
     </section>
   );
 }

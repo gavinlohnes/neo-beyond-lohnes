@@ -1,9 +1,15 @@
+import { useEffect, useRef } from "react";
+
 /**
  * GRAYSON-TRAIN-LAYOUT-001: the rest after a set, as a ring that empties. The time is in the middle; −15, +15 and
  * SKIP sit under it. Presentation only: the remaining time comes from the session's own `activeRestEndsAt` (TRAIN
  * computes it), and the buttons call TRAIN's own rest handlers. REST COMPLETE reads as it always has.
+ * GRAYSON-POLISH-001 R7: when a rest starts, the ring scrolls just into view (it sits under the logged sets, so it
+ * used to start half under the Next bar), and it fills in the text colour, not red.
  */
-export function RestRing({ remainingMs, clock, totalSec, complete, justDone, onMinus, onPlus, onSkip, buzz }: {
+export function RestRing({ restKey, remainingMs, clock, totalSec, complete, justDone, onMinus, onPlus, onSkip, buzz }: {
+  /** The rest's end time: a new rest (or a ± on it) brings the ring into view. */
+  restKey: string;
   remainingMs: number;
   /** TRAIN's own rest clock text (formatRestRemaining). */
   clock: string;
@@ -18,11 +24,16 @@ export function RestRing({ remainingMs, clock, totalSec, complete, justDone, onM
   /** The buzz switch, as today (one tap to silence it mid-workout). */
   buzz: { enabled: boolean; onToggle: () => void };
 }) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ref.current?.scrollIntoView?.({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [restKey]);
   const r = 52;
   const circumference = 2 * Math.PI * r;
   const fraction = complete ? 0 : totalSec && totalSec > 0 ? Math.min(1, Math.max(0, remainingMs / (totalSec * 1000))) : 1;
   return (
-    <section className="rest-ring" aria-label="Rest">
+    <section ref={ref} className="rest-ring" aria-label="Rest">
       <p className="visually-hidden" role="status">{justDone ? "Rest complete." : ""}</p>
       <div className={`rest-ring__dial${justDone ? " train-rest-done" : ""}`} data-rest-complete={complete}>
         <svg className="rest-ring__svg" viewBox="0 0 120 120" aria-hidden="true">

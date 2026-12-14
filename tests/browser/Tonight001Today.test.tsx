@@ -7,6 +7,7 @@ import { cleanup, render } from "vitest-browser-react";
 import "../../src/ui/styles/fonts";
 import { logWater, setWorkContext, startDay, updateSchedulePattern } from "../../src/application/commands";
 import { createSavedMeal, logMeal } from "../../src/application/nutritionCommands";
+import { getMealEntries } from "../../src/application/nutritionQueries";
 import { completeWorkout, startWorkout } from "../../src/application/trainCommands";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { DailyControls as TodayScreen } from "../../src/ui/screens/today/TodayScreen";
@@ -161,9 +162,53 @@ describe("quick log", () => {
     await screen.getByRole("button", { name: "Log Turkey wrap", exact: true }).click();
     await expect.element(screen.getByText("Turkey wrap logged · 420 kcal · 38 g.", { exact: true })).toBeVisible();
     expect((await db.events.where("type").equals("MEAL_LOGGED").toArray())).toHaveLength(3);
-    // Focus stays on the logged item (it moves to the front), never dropped to the page.
+    // Focus stays on the logged item (it keeps its place: FP-M11), never dropped to the page.
     await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Log Turkey wrap");
     expect(screen.getByRole("button", { name: "UNDO", exact: true }).elements()).toHaveLength(0);
+  });
+
+  // GRAYSON-POLISH-001 FP-M11: a just-logged meal used to jump to the front, so a second tap landed on another meal,
+  // and nothing asked before logging the same meal twice. Now the rows hold still and L18b's ask comes first.
+  const order = () => [...document.querySelectorAll(".quick-log [data-quick-log]")].map((el) => el.getAttribute("aria-label"));
+  async function quickLogOfThree() {
+    const day = await startDayAt(at(12, 16, 30));
+    const { shake, bowl, wrap } = await savedMeals();
+    for (const [meal, minute] of [[bowl, 31], [wrap, 32], [shake, 33]] as const) { vi.setSystemTime(at(12, 16, minute)); await logMeal(day.id, meal.id); }
+    vi.setSystemTime(at(12, 22, 10));
+    const screen = await render(<TodayScreen />);
+    await expect.poll(order).toEqual(["Log Protein shake", "Log Turkey wrap", "Log Chicken rice bowl"]);
+    return { screen, day };
+  }
+  const logsOf = async (day: BeyondDay, name: string) => (await getMealEntries(day.id)).filter((entry) => entry.name === name).length;
+
+  it("keeps each meal in its place after a log, and asks before the same meal again within the hour (LOG AGAIN logs it)", async () => {
+    const { screen, day } = await quickLogOfThree();
+    const bowlLogs = () => logsOf(day, "Chicken rice bowl");
+    await screen.getByRole("button", { name: "Log Chicken rice bowl", exact: true }).click();
+    await expect.element(screen.getByText("Chicken rice bowl logged · 560 kcal · 45 g.", { exact: true })).toBeVisible();
+    await expect.poll(bowlLogs).toBe(2);
+    // The bowl stays last: a second tap in the same place is the same meal.
+    await expect.poll(order).toEqual(["Log Protein shake", "Log Turkey wrap", "Log Chicken rice bowl"]);
+    await screen.getByRole("button", { name: "Log Chicken rice bowl", exact: true }).click();
+    const ask = screen.getByRole("group", { name: "Chicken rice bowl logged already", exact: true });
+    await expect.element(ask).toBeVisible();
+    expect(ask.element().textContent).toContain("Log it again?");
+    expect(await bowlLogs()).toBe(2);
+    await ask.getByRole("button", { name: "LOG AGAIN", exact: true }).click();
+    await expect.poll(bowlLogs).toBe(3);
+    await expect.poll(order).toEqual(["Log Protein shake", "Log Turkey wrap", "Log Chicken rice bowl"]);
+  });
+
+  it("FIX THAT ONE opens the earlier log instead of logging again", async () => {
+    const { screen, day } = await quickLogOfThree();
+    await screen.getByRole("button", { name: "Log Protein shake", exact: true }).click();
+    await expect.poll(() => logsOf(day, "Protein shake")).toBe(2);
+    await screen.getByRole("button", { name: "Log Protein shake", exact: true }).click();
+    const ask = screen.getByRole("group", { name: "Protein shake logged already", exact: true });
+    await expect.element(ask).toBeVisible();
+    await ask.getByRole("button", { name: "FIX THAT ONE", exact: true }).click();
+    await expect.element(screen.getByRole("dialog", { name: "PROTEIN SHAKE", exact: true })).toBeVisible();
+    expect(await logsOf(day, "Protein shake")).toBe(2);
   });
 
   it("MEAL opens a searchable sheet on TODAY that logs through the same command", async () => {

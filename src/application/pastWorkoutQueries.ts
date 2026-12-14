@@ -3,10 +3,10 @@ import { getCustomTemplates, resolveTemplateExercises } from "./customTemplateQu
 import { getTrainingProgramme } from "./trainingProgramme";
 import { getSequenceNextTemplateId } from "./trainingProgrammeQueries";
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
-import { getUndoneSetIds } from "./trainQueries";
+import { getUndoneSetIds, suggestTemplateForNextWorkout } from "./trainQueries";
 import { getBodyweightExerciseIds } from "./routineEditQueries";
 import { isWorkingSet, WORKOUT_TEMPLATE_ORDER, type PerformedSet, type WorkoutTemplateId } from "../domain/workout/types";
-import type { BeyondDay } from "../domain/common/types";
+import type { BeyondDay, WorkoutSession } from "../domain/common/types";
 
 /**
  * GRAYSON-OLD-RECORDS-001 L9c: what LOG A PAST WORKOUT opens with. Reads only; logPastWorkout (trainCommands.ts) writes.
@@ -18,13 +18,55 @@ export interface PastWorkoutChoices {
   routines: { templateId: WorkoutTemplateId }[];
   /** Lived days on record from the last 30 days, newest first. */
   days: Pick<BeyondDay, "id" | "startedAt" | "createdAt" | "workContext">[];
+  /**
+   * GRAYSON-POLISH-001 FP-T2: where the form starts. His next routine as TRAIN offers it (a workout he didn't log is
+   * still his next), else A; and his usual start and end ("HH:MM"), else 18:00 to 19:00.
+   */
+  start: { templateId: WorkoutTemplateId; startHHMM: string; endHHMM: string };
+}
+
+/** How far back his usual training hour is read from, and how many of his newest workouts count. */
+const USUAL_DAYS_BACK = 60;
+const USUAL_NEWEST = 20;
+const pad = (n: number) => String(n).padStart(2, "0");
+const hhmm = (minutes: number) => { const m = ((Math.round(minutes) % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+
+/**
+ * FP-T2: his usual training hour, from his newest finished workouts in the last 60 days. The start is the half hour he
+ * starts at most often (the newest wins a tie); the end adds his middle length, rounded to 5 minutes, from 15 minutes to
+ * 3 hours. With none, 18:00 to 19:00, as the form always started.
+ */
+export function usualWorkoutTimes(sessions: readonly Pick<WorkoutSession, "status" | "startedAt" | "endedAt">[], now = new Date()): { startHHMM: string; endHHMM: string } {
+  const since = now.getTime() - USUAL_DAYS_BACK * 24 * 60 * 60 * 1000;
+  const done = sessions
+    .filter((x) => (x.status === "COMPLETED" || x.status === "PARTIAL") && x.endedAt && Date.parse(x.startedAt) >= since && Date.parse(x.startedAt) <= now.getTime())
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    .slice(0, USUAL_NEWEST);
+  if (done.length === 0) return { startHHMM: "18:00", endHHMM: "19:00" };
+  const counts = new Map<number, number>();
+  for (const x of done) {
+    const d = new Date(x.startedAt);
+    const slot = (Math.round((d.getHours() * 60 + d.getMinutes()) / 30) * 30) % 1440;
+    counts.set(slot, (counts.get(slot) ?? 0) + 1);
+  }
+  // Map keeps first-seen order, newest first, so the newest slot wins a tie.
+  const start = [...counts.entries()].reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0];
+  const lengths = done.map((x) => (Date.parse(x.endedAt!) - Date.parse(x.startedAt)) / 60000).sort((a, b) => a - b);
+  const middle = lengths[Math.floor((lengths.length - 1) / 2)]!;
+  const length = Math.min(180, Math.max(15, Math.round(middle / 5) * 5));
+  return { startHHMM: hhmm(start), endHHMM: hhmm(start + length) };
 }
 
 export async function getPastWorkoutChoices(now = new Date()): Promise<PastWorkoutChoices> {
   const since = now.getTime() - PAST_WORKOUT_DAYS_BACK * 24 * 60 * 60 * 1000;
-  const [custom, days] = await Promise.all([getCustomTemplates(), db.beyondDays.toArray()]);
+  const [custom, days, sessions, revision] = await Promise.all([getCustomTemplates(), db.beyondDays.toArray(), getEffectiveWorkoutSessions(), getTrainingProgramme()]);
+  const routines: { templateId: WorkoutTemplateId }[] = [...WORKOUT_TEMPLATE_ORDER.map((templateId) => ({ templateId })), ...custom.map((t) => ({ templateId: t.id }))];
+  // The same next TRAIN offers: his A, B, C sequence's, else the A, B, C turn.
+  const next = revision.programme?.mode === "SEQUENCE" ? await getSequenceNextTemplateId(revision) : await suggestTemplateForNextWorkout();
+  const templateId = next && routines.some((r) => r.templateId === next) ? next : "A";
   return {
-    routines: [...WORKOUT_TEMPLATE_ORDER.map((templateId) => ({ templateId })), ...custom.map((t) => ({ templateId: t.id }))],
+    routines,
+    start: { templateId, ...usualWorkoutTimes(sessions, now) },
     days: days
       .filter((d) => Date.parse(d.startedAt) >= since && Date.parse(d.startedAt) <= now.getTime())
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
@@ -36,6 +78,8 @@ export interface PastWorkoutDraftExercise {
   exerciseId: string;
   name: string;
   timed: boolean;
+  /** FP-T4: true when the numbers are last time's (the form shows them as grey hints, not typed values). */
+  lastTime: boolean;
   /** weight null: no last time to prefill from (a bodyweight exercise starts at 0, which is a bodyweight set). */
   sets: { weight: number | null; reps: number; durationSec?: number }[];
 }
@@ -54,7 +98,7 @@ export async function getPastWorkoutDraft(templateId: WorkoutTemplateId): Promis
     const set = prior
       ? { weight: prior.weight, reps: prior.reps, ...(timed && prior.durationSec !== undefined ? { durationSec: prior.durationSec } : {}) }
       : { weight: bodyweight.has(ex.exerciseId) ? 0 : null, reps: timed ? 0 : ex.repRangeLow, ...(timed ? { durationSec: ex.targetSec ?? 30 } : {}) };
-    return { exerciseId: ex.exerciseId, name: ex.name, timed, sets: Array.from({ length: Math.max(1, ex.sets) }, () => ({ ...set })) };
+    return { exerciseId: ex.exerciseId, name: ex.name, timed, lastTime: prior !== undefined, sets: Array.from({ length: Math.max(1, ex.sets) }, () => ({ ...set })) };
   });
 }
 

@@ -16,6 +16,18 @@ import { db } from "../../src/persistence/db";
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m);
 const row = () => document.querySelector("[aria-label='Start your day']");
 
+// GRAYSON-POLISH-001 P-TODAY, Layout A: one red per screen, so LOG MEAL is grey while another red is up.
+const reds = () => [...document.querySelectorAll<HTMLElement>(".redesign-today .btn-primary")].filter((el) => el.getClientRects().length).map((el) => el.textContent);
+const logMealClass = () => [...document.querySelectorAll<HTMLElement>(".today-log-meal button")].map((el) => el.className).join(" ");
+// Drawn red, not just by class: a probe inside TODAY resolves the theme's --p-red, and a visible button whose
+// background matches it is a red on screen (console.css draws TODAY's other .btn-primary neutral).
+const drawnReds = () => {
+  const root = document.querySelector<HTMLElement>(".redesign-today"); if (!root) return [];
+  const probe = document.createElement("i"); probe.style.background = "var(--p-red)"; root.appendChild(probe);
+  const red = getComputedStyle(probe).backgroundColor; probe.remove();
+  return [...root.querySelectorAll<HTMLElement>("button")].filter((el) => el.getClientRects().length && getComputedStyle(el).backgroundColor === red).map((el) => el.textContent);
+};
+
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(at(13, 16, 31));
@@ -48,6 +60,17 @@ for (const width of [320, 360, 412]) {
     await expect.poll(() => document.querySelector("[aria-label='Operating state'] .today-life-state__line")?.textContent ?? "").toMatch(/Shift 2 of 3\./);
   });
 }
+
+it("Layout A: with START DAY offered, LOG MEAL stays grey, so START DAY is the one red", async () => {
+  vi.setSystemTime(at(14, 15, 5));
+  const screen = await render(<TodayScreen onOpenLife={() => {}} onOpenRecord={() => {}} />);
+  await expect.element(screen.getByRole("region", { name: "Start your day" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "LOG MEAL", exact: true })).toBeVisible();
+  expect(logMealClass()).toContain("btn-secondary");
+  expect(reds()).toEqual(["START DAY"]);
+  // Gavin, 2026-12-13 ("We can do red buttons"): START DAY is red on screen, and it's the only one.
+  await expect.poll(drawnReds).toEqual(["START DAY"]);
+});
 
 it("is not offered before the window (11:00) or once the 16:30 day is running", async () => {
   vi.setSystemTime(at(14, 11, 0));

@@ -133,7 +133,7 @@ describe("GRAYSON-ONE-OFF-001 an empty workout", () => {
     await screen.getByRole("spinbutton", { name: /weight in pounds/ }).fill("30");
     await screen.getByRole("spinbutton", { name: /repetitions/ }).fill("12");
     await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("30 × 12");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("30 lb × 12");
     const exerciseList = await openExerciseList(screen);
     await exerciseList.getByRole("button", { name: "ADD EXERCISE" }).click();
     await screen.getByRole("searchbox", { name: "Search" }).fill("pressdown");
@@ -142,7 +142,7 @@ describe("GRAYSON-ONE-OFF-001 an empty workout", () => {
     await screen.getByRole("spinbutton", { name: /weight in pounds/ }).fill("50");
     await screen.getByRole("spinbutton", { name: /repetitions/ }).fill("12");
     await screen.getByRole("button", { name: "DONE SET", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("50 × 12");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("50 lb × 12");
 
     const finish = await openExerciseList(screen);
     await holdToConfirm(finish.getByRole("button", { name: "PARTIAL" }));

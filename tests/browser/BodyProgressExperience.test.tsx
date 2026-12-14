@@ -123,7 +123,7 @@ it("preserves workout set input and measurement draft through progress and the 1
   clock(); const day = await startDay(); const workout = await startWorkout(day.id, "A", "STANDARD");
   const screen = await render(<App />);
   const reps = screen.getByRole("spinbutton", { name: "Set 1 repetitions", exact: true }); await reps.fill("9");
-  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+  await screen.getByRole("button", { name: "HIDE", exact: true }).click();
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await screen.getByRole("button", { name: /^measurements$/i }).click(); await screen.getByRole("spinbutton", { name: "Inches", exact: true }).fill("37");
   const before = await db.events.toArray();
@@ -131,7 +131,7 @@ it("preserves workout set input and measurement draft through progress and the 1
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
   await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
   await expect.element(reps).toHaveValue(9);
-  await screen.getByRole("button", { name: "EXIT", exact: true }).click();
+  await screen.getByRole("button", { name: "HIDE", exact: true }).click();
   await screen.getByRole("button", { name: "YOU", exact: true }).click(); await screen.getByRole("button", { name: /^measurements$/i }).click(); await expect.element(screen.getByRole("spinbutton", { name: "Inches", exact: true })).toHaveValue(37);
   expect((await db.workoutSessions.get(workout.id))?.status).toBe("ACTIVE"); expect(await db.events.toArray()).toEqual(before);
 });

@@ -7,10 +7,13 @@ import {
   setRunningCuePreference,
   setRunningPosition,
   setRunningWeekSettings,
+  startRunningAtLevel,
+  undoRunningJump,
   undoRunningPlanEdit,
+  type RunningJumpResult,
   type RunningPlanEditResult,
 } from "../../../application/runningCommands";
-import { readRunningCuePreferences, type RunningCuePreference, type RunningHome } from "../../../application/runningQueries";
+import { readRunningCuePreferences, type RunningCuePreference, type RunningGarminHint, type RunningHome } from "../../../application/runningQueries";
 import {
   RUNNING_PLAN_SOURCE,
   RUNNING_RUNS_PER_WEEK_MAX,
@@ -22,6 +25,7 @@ import {
   type RunningSegmentKind,
 } from "../../../domain/workout/runningPlan";
 import { feedback } from "../../feel/feedback";
+import { RunningLevelQuestion, RunningLevelStarted } from "./RunningLevel";
 import { describeError } from "../../errorMessage";
 import {
   describeRunningLength,
@@ -45,8 +49,10 @@ const CUES: { key: RunningCuePreference; label: string }[] = [
   { key: "keepAwake", label: "Keep the screen awake" },
 ];
 
-export function RunningPlanEditor({ home, onChanged, onClose, onStart, startDisabled, startError }: {
+export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose, onStart, startDisabled, startError }: {
   home: RunningHome;
+  /** GRAYSON-RUN-LEVEL-001: his longest Garmin run in 60 days, shown under the level question as a hint only. */
+  garminHint?: RunningGarminHint | null;
   onChanged: () => Promise<void>;
   onClose: () => void;
   onStart: (position: RunningPosition) => Promise<boolean>;
@@ -60,10 +66,19 @@ export function RunningPlanEditor({ home, onChanged, onClose, onStart, startDisa
   const [confirmReset, setConfirmReset] = useState(false);
   const [cues, setCues] = useState(readRunningCuePreferences);
   const [openWeeks, setOpenWeeks] = useState<Set<number>>(() => new Set());
+  // GRAYSON-RUN-LEVEL-001: the level question (before his first run, or from START AT MY LEVEL) and its answer.
+  const [level, setLevel] = useState<"ASK" | RunningJumpResult | null>(home.askLevel ? "ASK" : null);
+  const [levelNote, setLevelNote] = useState<string | null>(null);
+  const levelNoteRef = useRef<HTMLParagraphElement>(null);
+  const atLevelRef = useRef<HTMLButtonElement>(null);
+  // Before his first run (and after an UNDO puts him back there) the question shows whenever no answer line is up.
+  const asking = level === "ASK" || (level === null && home.askLevel);
+  // The "Back to …" note after an UNDO takes focus once it has rendered (the button it replaced is gone).
+  useEffect(() => { if (levelNote) levelNoteRef.current?.focus(); }, [levelNote]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const returnFocus = useRef<string | null>(null);
   const id = useId();
-  useEffect(() => { if (!editing) { if (returnFocus.current) document.getElementById(returnFocus.current)?.focus(); else headingRef.current?.focus(); returnFocus.current = null; } }, [editing]);
+  useEffect(() => { if (!editing) { if (returnFocus.current) document.getElementById(returnFocus.current)?.focus(); else if (!asking) headingRef.current?.focus(); returnFocus.current = null; } }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const perform = async (fn: () => Promise<unknown>, done?: (result: unknown) => void): Promise<boolean> => {
     setBusy(true); setError(null);
@@ -88,6 +103,20 @@ export function RunningPlanEditor({ home, onChanged, onClose, onStart, startDisa
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Running plan{home.plan.edited ? " · your version" : ""}</h3>
     <p className="meta">{describeRunningWeek(home.week)}</p>
     {home.history.length === 0 && <p className="meta">{RUNNING_FIRST_TIME}</p>}
+    {asking
+      ? <RunningLevelQuestion hint={garminHint} busy={busy}
+          onAnswer={(minutes) => void perform(() => startRunningAtLevel(minutes), (result) => { setSaved(null); setLevelNote(null); setLevel(result as RunningJumpResult); })}
+          onCancel={home.askLevel ? undefined : () => { setLevel(null); requestAnimationFrame(() => atLevelRef.current?.focus()); }} />
+      : level
+        ? <RunningLevelStarted position={level.to} segments={home.plan.plan.weeks[level.to.week - 1]?.[level.to.run - 1] ?? null}
+            busy={busy} startDisabled={startDisabled} onStart={() => void onStart(level.to)}
+            onUndo={() => void perform(() => undoRunningJump(level.eventId), (back) => {
+              setLevel(null);
+              setLevelNote(`Back to ${describeRunningPosition(back as RunningPosition)}.`);
+            })} />
+        : home.canStartAtLevel && <button ref={atLevelRef} type="button" className="btn-secondary running-inline" disabled={busy}
+            onClick={() => { setSaved(null); setLevelNote(null); setLevel("ASK"); }}>START AT MY LEVEL</button>}
+    {levelNote && !home.askLevel && <p ref={levelNoteRef} tabIndex={-1} className="meta" role="status">{levelNote}</p>}
     <p className="meta"><a href={RUNNING_PLAN_SOURCE.url} target="_blank" rel="noreferrer">{RUNNING_PLAN_SOURCE.text}</a></p>
     {saved && <p className="running-saved" role="status">{saved.text}{" "}
       <button type="button" className="btn-secondary running-inline" disabled={busy}
@@ -113,7 +142,7 @@ export function RunningPlanEditor({ home, onChanged, onClose, onStart, startDisa
                   aria-label={`Start week ${entry.week}, run ${entry.run}`} onClick={() => void onStart(entry)}>START</button>
                 {!entry.next && <button type="button" className="btn-secondary running-inline" disabled={busy}
                   aria-label={`Make week ${entry.week}, run ${entry.run} my next run`}
-                  onClick={() => perform(() => setRunningPosition(entry), () => setSaved(null))}>MAKE NEXT</button>}
+                  onClick={() => perform(() => setRunningPosition(entry), () => { setSaved(null); setLevelNote(null); setLevel(null); })}>MAKE NEXT</button>}
                 <button type="button" className="btn-secondary running-inline" disabled={busy}
                   aria-label={`Edit week ${entry.week}, run ${entry.run}`} onClick={() => { returnFocus.current = rowId; setSaved(null); setEditing(entry); }}>EDIT</button>
               </div>

@@ -61,3 +61,15 @@ it("with no saved schedule the coming days say they aren't known, never a guess"
   expect(tiles().slice(1).every((t) => t.getAttribute("aria-label")!.endsWith(": work or off not known. Open in week ahead"))).toBe(true);
   expect(tiles()[1]!.textContent).toBe("TH?19");
 });
+
+it("T3 (polish audit): the strip waits until a day is known, instead of seven question marks", async () => {
+  const now = new Date(2026, 10, 18, 17);
+  const days = Array.from({ length: 7 }, (_, i) => ({ date: `2026-11-${String(18 + i).padStart(2, "0")}`, work: "OFF" as const, basis: "UNKNOWN" as const }));
+  const { WeekStrip } = await import("../../src/ui/screens/today/WeekStrip");
+  const asDays = (d: typeof days) => d as unknown as Parameters<typeof WeekStrip>[0]["days"];
+  await render(<WeekStrip days={asDays(days)} now={now} onOpenDay={() => {}} />);
+  expect(tiles()).toHaveLength(0);
+  await cleanup();
+  await render(<WeekStrip days={asDays([{ ...days[0]!, work: "WORK" as never, basis: "RECORDED" as never }, ...days.slice(1)])} now={now} onOpenDay={() => {}} />);
+  await expect.poll(() => tiles().length).toBe(7);
+});

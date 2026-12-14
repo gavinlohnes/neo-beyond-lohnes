@@ -1,9 +1,16 @@
 import { PresenceContext } from "../../presence";
 import { dayKey, daysBetween } from "../../../domain/workRecords";
-import { estimateWorkoutMinutes, plausibleWorkoutMinutes } from "../../../domain/workout/workoutTime";
+import { estimateWorkoutMinutes } from "../../../domain/workout/workoutTime";
 import { LockScreenSwitch, useLockScreenSets } from "./LockScreenSets";
+import { RestAlertSettings, useRestAlert } from "./RestAlert";
+import type { RestNextSet } from "../../../application/restAlert";
 import type { PlannedSet } from "../../../application/lockScreenSets";
 import { ExerciseNoteBlock } from "../../components/ExerciseNoteLine";
+import { WorkoutNoteLine } from "../../components/WorkoutNoteLine";
+import { RoutineNoteLine } from "./RoutineNoteLine";
+import { afterSupersetSet, nextSetDue, SUPERSET_ROUND_REST_SECONDS, supersetCue, todaySupersetGroups, type RoundNext } from "./supersetRound";
+import { readRoutineNote } from "./routineNotesStore";
+import { describeWorkoutNotesForAsk } from "../../../application/workoutNoteQueries";
 import { BodyMap } from "../../components/BodyMap";
 import { groupForExercise } from "../../../application/exerciseByMuscle";
 import type { CustomExercise } from "../../../domain/workout/customExercise";
@@ -27,6 +34,7 @@ import { useSessionDraft } from "../../sessionDrafts";
 import { MemoryPanel } from "../../components/MemoryPanel";
 import { askAlfred } from "../../components/AlfredSheet";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { BAR_LBS, getBarbellExerciseIds } from "../../../application/gymModeQueries";
 import { haptic } from "../../feel/haptics";
 import { describeError } from "../../errorMessage";
 import { ConfirmIcon } from "../../icons/Icon";
@@ -72,7 +80,9 @@ import { WeekPlan } from "./WeekPlan";
 import { dropWeight } from "../../../application/dropStep";
 import { applyLightWeek, blockStartWeight, getBlockView, setNormalThisWeek, type BlockView } from "../../../application/trainingBlock";
 import { AddExerciseSheet, KeepChangesLine, SaveAsRoutineLine, SwapReceiptLine, SwapSheet, type SwapReceipt } from "./WorkoutChanges";
-import { getLastNumbers, getWorkoutPlan } from "../../../application/workoutChanges";
+import { getLastNumbers, getWorkoutPlan, moveExerciseBack, moveExerciseInSession, type MovePlace } from "../../../application/workoutChanges";
+import { supersetGroups } from "../../../domain/workout/workoutChanges";
+import { FIX_UNDO_MS, useUndoWindow } from "../../hooks/useUndoWindow";
 import { getProgrammeView, type SequenceProgrammeView } from "../../../application/trainingProgrammeQueries";
 import { getCustomExercises } from "../../../application/exerciseLibraryQueries";
 import { deriveCapacity } from "../../../engine/capacity";
@@ -246,6 +256,12 @@ export type TrainDestination = "LIBRARY" | "HISTORY" | "RECORDS" | "RECOVERY" | 
   /** GRAYSON-TRAIN-HOME-001: MORE's ROUTINES · WORKOUTS opens TRAIN's one routines list. */
   | "ROUTINES";
 
+/** GRAYSON-POLISH-001 R3: a live workout's length on its end card, at least a minute. */
+function liveTimedMinutes(startedAt: string, endedAt: Date): number | null {
+  const minutes = (endedAt.getTime() - Date.parse(startedAt)) / 60_000;
+  return Number.isFinite(minutes) && minutes >= 0 ? Math.max(1, Math.round(minutes)) : null;
+}
+
 export function TrainScreen({
   active = true,
   destination,
@@ -313,6 +329,15 @@ export function TrainScreen({
   useSessionDraft("workout-set", Object.entries(inputs).some(([key, input]) => Boolean(input.weight || input.reps) && !sets.some((set) => set.setKind !== "WARMUP" && set.setKind !== "DROP" && `${set.exerciseId}#${set.setNumber}` === key)));
   const [progressionSuggestions, setProgressionSuggestions] = useState<Record<string, ProgressionSuggestion>>({});
   const [lastPerformedSets, setLastPerformedSets] = useState<Record<string, LastSetInfo>>({});
+  // GRAYSON-POLISH-001 R7: barbell lifts, so a first-ever set's weight box starts at the bar.
+  const [barbellIds, setBarbellIds] = useState<ReadonlySet<string>>(() => new Set());
+  // Exercises whose last time has been looked up: until then a lift with history mustn't show the bar for a moment.
+  const [lastLoadedIds, setLastLoadedIds] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    let live = true;
+    void getBarbellExerciseIds().then((ids) => { if (live) setBarbellIds(ids); }).catch(() => { /* The box stays empty, as before. */ });
+    return () => { live = false; };
+  }, []);
   const [recentSubstitutions, setRecentSubstitutions] = useState<Record<string, string[]>>({});
   const [showStopConfirm, setShowStopConfirm] = useState(false);
   // FIELD-001 (Review Correction): Performance Brief is real, truthful,
@@ -372,7 +397,7 @@ export function TrainScreen({
   const [runInfo, setRunInfo] = useState<RunningIdleInfo | null>(null);
   useEffect(() => { if (recordsFocus) openTrainView("RECORDS"); }, [recordsFocus]);
   // GYM-001: the full-screen gym view over the active workout.
-  // GRAYSON-TRAIN-LAYOUT-001: a running workout opens full screen; EXIT shows TRAIN's list until RESUME WORKOUT.
+  // GRAYSON-TRAIN-LAYOUT-001: a running workout opens full screen; HIDE shows TRAIN's list until RESUME WORKOUT.
   const [liveOpen, setLiveOpen] = useState(true);
   const [liveSheet, setLiveSheet] = useState<"LIST" | "EXERCISE" | null>(null);
   const resumeButtonRef = useRef<HTMLButtonElement>(null);
@@ -390,6 +415,8 @@ export function TrainScreen({
   const [focusedExerciseId, setFocusedExerciseId] = useState<string | null>(null);
   /** REST-MEMORY-001: which exercise the running rest follows, so ± taps teach that exercise. */
   const restExerciseRef = useRef<string | null>(null);
+  /** GRAYSON-SUPERSETS-001 (PR A): the exercise the running rest leads to, when a superset chose it (else the rest's own). */
+  const restNextExerciseRef = useRef<string | null>(null);
   // GRAYSON-ROUTINE-EDIT-001: the length the current rest started at, and the exercises whose rest he moved this workout.
   const restStartRef = useRef<number | null>(null);
   const restAdjustedRef = useRef<Set<string>>(new Set());
@@ -439,6 +466,12 @@ export function TrainScreen({
   // routine editor (null closed; a template id opens straight into that routine).
   const [builtInRoutines, setBuiltInRoutines] = useState<Record<string, ExercisePrescription[]>>({});
   const [sessionExercises, setSessionExercises] = useState<ExercisePrescription[] | null>(null);
+  // GRAYSON-SUPERSETS-001 (PR A): today's superset groups (exercise ids), only where the routine made the pair.
+  const [supersets, setSupersets] = useState<string[][]>([]);
+  // GRAYSON-SUPERSETS-001 (PR B): DO NEXT / DO LAST's line, with UNDO for FIX_UNDO_MS; or why a move didn't happen.
+  const [moveUndo, setMoveUndo] = useUndoWindow<{ exerciseId: string; back: string | null; line: string }>(FIX_UNDO_MS);
+  const [moveNote, setMoveNote] = useState<string | null>(null);
+  const moveUndoRef = useRef<HTMLButtonElement | null>(null);
   const [routinesOpen, setRoutinesOpen] = useState<{ templateId: string | null } | null>(null);
   // GRAYSON-WORKOUT-CHANGES-001: SWAP (on the current exercise) or ADD EXERCISE, open on the live workout.
   // GRAYSON-WEEK-PLAN-001: null without a week plan; else whether today is planned or Rest. And the week view.
@@ -492,6 +525,9 @@ export function TrainScreen({
     if (Date.parse(endsAt) + 3000 >= nowTick) setRestDoneEnd(endsAt);
     if (buzz) restEndBuzz(restBuzz.strength);
   }, [nowTick, session?.activeRestEndsAt, restBuzz]);
+  // GRAYSON-REST-ALERT-001 (L2): the rest's end through Health Bridge with the phone locked, sent from the taps below.
+  const restAlert = useRestAlert();
+  const restNextRef = useRef<RestNextSet | null>(null);
   const toggleRestBuzz = () => {
     const next = { ...restBuzz, enabled: !restBuzz.enabled };
     setRestBuzzPreference(next);
@@ -679,9 +715,11 @@ export function TrainScreen({
       await loadExerciseAdvisory(active);
     } else {
       setSessionExercises(null);
+      setSupersets([]);
       setSets([]);
       setProgressionSuggestions({});
       setLastPerformedSets({});
+      setLastLoadedIds(new Set());
       setRecentSubstitutions({});
       if (draftSessionRef.current) {
         try {
@@ -713,8 +751,10 @@ export function TrainScreen({
   async function loadExerciseAdvisory(activeSession: WorkoutSession) {
     if (activeSession.sessionType === "RECOVERY") {
       setSessionExercises([]);
+      setSupersets([]);
       setProgressionSuggestions({});
       setLastPerformedSets({});
+      setLastLoadedIds(new Set());
       setRecentSubstitutions({});
       return;
     }
@@ -722,8 +762,10 @@ export function TrainScreen({
     const sessionType = activeSession.sessionType as "STANDARD" | "REDUCED";
     // GRAYSON-ROUTINE-EDIT-001: the routine as it was when this workout started; an edit saved since applies next time.
     // GRAYSON-WORKOUT-CHANGES-001: with today's adds, swaps and removals.
-    const exercises = (await getWorkoutPlan(activeSession)).today;
+    const plan = await getWorkoutPlan(activeSession);
+    const exercises = plan.today;
     setSessionExercises(exercises);
+    setSupersets(todaySupersetGroups(plan.today, plan.routineBase, plan.slotOf));
     const progressionEntries = await Promise.all(
       exercises.map(async (ex) => [ex.exerciseId, await getProgressionSuggestion(templateId, sessionType, ex.exerciseId, new Date(), ex)] as const),
     );
@@ -750,6 +792,7 @@ export function TrainScreen({
     setLastPerformedSets(
       Object.fromEntries(lastSetEntries.filter((entry): entry is [string, LastSetInfo] => entry[1] !== undefined)),
     );
+    setLastLoadedIds(new Set(exercises.map((ex) => ex.exerciseId)));
     const best = await getBestRecords();
     setBestRecords(Object.fromEntries(best.map((record) => [record.exerciseId, record])));
     const substitutionEntries = await Promise.all(
@@ -873,6 +916,40 @@ export function TrainScreen({
     return `${exerciseId}#${setNumber}`;
   }
 
+  /**
+   * GRAYSON-SUPERSETS-001 (PR B): DO NEXT / DO LAST in the exercise list. Today's order only; the list stays open with
+   * "Moved Leg Press to the end." and UNDO. A move the app refuses says why on that line and changes nothing.
+   */
+  async function handleMove(exerciseId: string, place: MovePlace, currentId: string) {
+    if (!session || busy) return;
+    const name = activeExercises.find((e) => e.exerciseId === exerciseId)?.name ?? "That exercise";
+    setBusy(true); setMoveNote(null);
+    try {
+      const { back } = await moveExerciseInSession(session.id, exerciseId, place, currentId);
+      await loadExerciseAdvisory(session);
+      setMoveUndo({ exerciseId, back, line: place === "LAST" ? `Moved ${name} to the end.` : `Moved ${name} up next.` });
+      requestAnimationFrame(() => moveUndoRef.current?.focus());
+    } catch (error) {
+      setMoveNote(error instanceof Error ? error.message.replace(/^[A-Z_]+: /, "") : "That move couldn't be saved. Nothing changed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function undoMove() {
+    if (!session || !moveUndo || busy) return;
+    const { exerciseId, back } = moveUndo;
+    setBusy(true); setMoveUndo(null);
+    try {
+      await moveExerciseBack(session.id, exerciseId, back);
+      await loadExerciseAdvisory(session);
+      setMoveNote("Order put back.");
+    } catch (error) {
+      setMoveNote(error instanceof Error ? error.message.replace(/^[A-Z_]+: /, "") : "That couldn't be undone. Nothing changed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function reportOperationFailure(error: unknown) {
     // A command or a subsequent read may have failed. Never offer an
     // automatic write replay: reconcile canonical state first.
@@ -887,7 +964,9 @@ export function TrainScreen({
    * logged last time this exercise was trained in this exact context,
    * else nothing (a true first-ever set genuinely has no basis to
    * suggest, so it stays empty rather than showing a 0 that could be
-   * mistaken for an already-recorded value).
+   * mistaken for an already-recorded value). GRAYSON-POLISH-001 R7: a
+   * barbell lift's first-ever set starts at the bar (see suggestedDisplay);
+   * it's only where the weight box starts, not a progression step.
    */
   function suggestedInputFor(exerciseId: string, setNumber: number): LastSetInfo | undefined {
     const prevInSession = sets.find(
@@ -899,7 +978,8 @@ export function TrainScreen({
 
   function suggestedDisplay(exerciseId: string, setNumber: number): SetInputState {
     const suggestion = suggestedInputFor(exerciseId, setNumber);
-    return suggestion ? { weight: String(suggestion.weight), reps: String(suggestion.reps) } : { weight: "", reps: "" };
+    if (suggestion) return { weight: String(suggestion.weight), reps: String(suggestion.reps) };
+    return { weight: barbellIds.has(exerciseId) && lastLoadedIds.has(exerciseId) ? String(BAR_LBS) : "", reps: "" };
   }
 
   function getInputDisplay(exerciseId: string, setNumber: number): SetInputState {
@@ -952,12 +1032,15 @@ export function TrainScreen({
    * (handleSkipSet does not: skipping isn't "doing a set," nothing to
    * rest from).
    */
-  async function startRestAfterCommit(exerciseId: string) {
+  async function startRestAfterCommit(exerciseId: string, recorded: readonly PerformedSet[], round: RoundNext | null = null) {
     if (!session) return;
     // REST-MEMORY-001: the rest you settled on for this exercise last time, else the default.
     // GRAYSON-ROUTINE-EDIT-001: the routine's rest is where it starts, until a ± in this workout moves it.
-    const start = restStartSeconds(exerciseId, activeExercises.find((ex) => ex.exerciseId === exerciseId)?.restSeconds, restAdjustedRef.current.has(exerciseId));
-    restExerciseRef.current = exerciseId;
+    // GRAYSON-SUPERSETS-001 (PR A): inside a superset round, 30 seconds to the partner; a ± on it teaches no exercise.
+    const inRound = round?.kind === "PARTNER";
+    const start = inRound ? SUPERSET_ROUND_REST_SECONDS : restStartSeconds(exerciseId, activeExercises.find((ex) => ex.exerciseId === exerciseId)?.restSeconds, restAdjustedRef.current.has(exerciseId));
+    restExerciseRef.current = inRound ? null : exerciseId;
+    restNextExerciseRef.current = round?.exerciseId ?? null;
     restStartRef.current = start;
     await startRest(session.id, start);
     const now = Date.now();
@@ -967,7 +1050,79 @@ export function TrainScreen({
     // this rest started) for up to a second — set it fresh here too so
     // the initial countdown is correct immediately, not after a beat.
     setNowTick(now);
-    await refreshSession();
+    const current = (await getActiveWorkoutSession()) ?? null;
+    setSession(current);
+    // GRAYSON-REST-ALERT-001: hand the Bridge this rest's end and the set after it; after the last set there's no rest
+    // to alert, so it ends whatever the Bridge was holding.
+    restNextRef.current = restNextSet(round?.exerciseId ?? exerciseId, recorded);
+    if (current?.activeRestEndsAt && restNextRef.current) restAlert.rest(current.id, current.activeRestEndsAt, restNextRef.current);
+    else restAlert.end();
+  }
+
+  /** GRAYSON-SUPERSETS-001 (PR A): the superset group an exercise is in today, in today's order, or null. */
+  function supersetGroupOf(exerciseId: string) {
+    const ids = supersets.find((group) => group.includes(exerciseId));
+    if (!ids) return null;
+    return ids.flatMap((id) => activeExercises.filter((ex) => ex.exerciseId === id));
+  }
+  /** Working set numbers logged (skipped ones count as done), from a list of sets. */
+  function loggedIn(recorded: readonly PerformedSet[]) {
+    return (exerciseId: string) => new Set(recorded.filter((x) => x.exerciseId === exerciseId && x.setKind !== "WARMUP" && x.setKind !== "DROP").map((x) => x.setNumber));
+  }
+  /** GRAYSON-SUPERSETS-001 (PR A): what a superset brings up after this set, from the sets as they now stand. */
+  function supersetNext(exerciseId: string, setNumber: number, recorded: readonly PerformedSet[]): RoundNext | null {
+    const group = supersetGroupOf(exerciseId);
+    return group ? afterSupersetSet(group, loggedIn(recorded), exerciseId, setNumber) : null;
+  }
+  /**
+   * Brings the exercise a superset chose on screen, and its name into focus (as NEXT EXERCISE does). Once the group is
+   * done, plan order again: the first exercise with sets left, as after any exercise's last set.
+   */
+  function bringUp(round: RoundNext | null, exerciseId: string, recorded: readonly PerformedSet[]) {
+    if (round) {
+      setFocusedExerciseId(round.exerciseId);
+      requestAnimationFrame(() => exerciseHeadingRef.current?.focus());
+      return;
+    }
+    const group = supersetGroupOf(exerciseId);
+    if (group && group.every((ex) => nextSetDue(ex, loggedIn(recorded)(ex.exerciseId)) === null)) {
+      setFocusedExerciseId(null);
+      requestAnimationFrame(() => exerciseHeadingRef.current?.focus());
+    }
+  }
+
+  /**
+   * GRAYSON-REST-ALERT-001: the set after this rest, as TRAIN would log it: this exercise's next open set, else the
+   * first open set of the workout. `use` is a weight he's just accepted for one set (USE on a proposal). Null after
+   * the last set.
+   */
+  function restNextSet(exerciseId: string, recorded: readonly PerformedSet[], use?: { exerciseId: string; setNumber: number; weight: number }): RestNextSet | null {
+    const done = new Set(recorded.filter((x) => x.setKind !== "WARMUP" && x.setKind !== "DROP").map((x) => `${x.exerciseId}#${x.setNumber}`));
+    const order = [...activeExercises.filter((ex) => ex.exerciseId === exerciseId), ...activeExercises.filter((ex) => ex.exerciseId !== exerciseId)];
+    for (const ex of order) {
+      for (let n = 1; n <= ex.sets; n++) {
+        if (done.has(`${ex.exerciseId}#${n}`)) continue;
+        // The prefill from the fresh list of sets, not this render's (which doesn't hold the set just logged yet).
+        const prev = recorded.find((x) => x.exerciseId === ex.exerciseId && x.setNumber === n - 1 && isWorkingSet(x) && x.setKind !== "DROP");
+        const fallback = prev ? { weight: String(prev.weight), reps: String(prev.reps) } : suggestedDisplay(ex.exerciseId, n);
+        const display = inputs[inputKey(ex.exerciseId, n)] ?? fallback;
+        if (display.setKind === "WARMUP" || display.setKind === "DROP") continue;
+        const weight = use && use.exerciseId === ex.exerciseId && use.setNumber === n ? use.weight : Number(display.weight) || 0;
+        return { name: subs[ex.exerciseId] || ex.name, setNumber: n, total: ex.sets, weight,
+          reps: isTimed(ex) ? 0 : Number(display.reps) || 0, ...(isTimed(ex) ? { holdSec: targetSecOf(ex) } : {}) };
+      }
+    }
+    return null;
+  }
+
+  /** GRAYSON-REST-ALERT-001: a tap changed the set after a running rest (USE, SKIP): the Bridge gets the new line. */
+  function resendRestAlert(next: RestNextSet | null) {
+    if (!session?.activeRestEndsAt || !restAlert.live()) return;
+    const was = restNextRef.current;
+    restNextRef.current = next;
+    if (JSON.stringify(was) === JSON.stringify(next)) return;
+    if (next) restAlert.rest(session.id, session.activeRestEndsAt, next);
+    else restAlert.end();
   }
 
   async function handleLogSet(exerciseId: string, setNumber: number, heldSec?: number) {
@@ -997,7 +1152,7 @@ export function TrainScreen({
       const dropOf = parent?.id;
       if (display.setKind === "DROP" && !dropOf) throw new Error("SET_DROP_INVALID: A drop set follows a logged set of this exercise. Log that first.");
       // A drop shares its parent's number, so this slot stays open for the next working set. No rest before it.
-      if (parent && session.activeRestEndsAt) await skipRest(session.id);
+      if (parent && session.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); restNextExerciseRef.current = null; }
       await logSet(session.beyondDayId, session.id, exerciseId, parent?.setNumber ?? setNumber, weight, reps, subs[exerciseId] || undefined, { setKind: display.setKind ?? "WORKING", ...(dropOf ? { dropOf } : {}), ...(durationSec !== undefined ? { durationSec } : {}), ...(display.setKind !== "WARMUP" && display.setKind !== "FAILURE" && display.repsInReserve ? { repsInReserve: Number(display.repsInReserve) } : {}) });
       committed = true;
       haptic("SET_LOGGED");
@@ -1008,8 +1163,18 @@ export function TrainScreen({
       if (parent) {
         // The slot stays open for the next working set, so its picker goes back to Working.
         patchInput(exerciseId, setNumber, { setKind: "WORKING" });
-        await refreshSession();
-      } else if (display.setKind !== "WARMUP") await startRestAfterCommit(exerciseId);
+        // GRAYSON-SUPERSETS-001 (PR A): after a drop, the partner comes up again with the round's rest; a drop that
+        // ends a round skips the round's rest, so the next round starts straight away.
+        const round = supersetNext(exerciseId, parent.setNumber, fresh);
+        if (round?.kind === "PARTNER") await startRestAfterCommit(exerciseId, fresh, round);
+        else await refreshSession();
+        bringUp(round, exerciseId, fresh);
+      } else if (display.setKind !== "WARMUP") {
+        // GRAYSON-SUPERSETS-001 (PR A): in a superset, the next exercise of the round comes up by itself.
+        const round = supersetNext(exerciseId, setNumber, fresh);
+        await startRestAfterCommit(exerciseId, fresh, round);
+        bringUp(round, exerciseId, fresh);
+      }
     } catch (error) {
       if (committed) setReadError(`Your set was recorded. Refresh the workout before continuing. ${describeError(error, "Updated workout information is unavailable.")}`);
       else setReadError(`Could not confirm set recording. Read the saved workout before trying again. ${describeError(error, "Workout information is temporarily unavailable.")}`);
@@ -1047,12 +1212,18 @@ export function TrainScreen({
     if (busy || setWriteRef.current || !session) return;
     setWriteRef.current = true; setBusy(true);
     try {
-      if (session.activeRestEndsAt) await skipRest(session.id);
+      if (session.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); restNextExerciseRef.current = null; }
       await logSet(session.beyondDayId, session.id, parent.exerciseId, parent.setNumber, dropWeight(parent.weight, incrementLbs), parent.reps,
         parent.substitutedName, { setKind: "DROP", dropOf: parent.id });
       feedback("LIGHT");
-      setSets(await getPerformedSets(session.id));
-      await refreshSession();
+      const fresh = await getPerformedSets(session.id);
+      setSets(fresh);
+      // GRAYSON-SUPERSETS-001 (PR A): as a drop from the set picker: the partner comes up again with the round's rest;
+      // a drop that ends a round starts the next round straight away.
+      const round = supersetNext(parent.exerciseId, parent.setNumber, fresh);
+      if (round?.kind === "PARTNER") await startRestAfterCommit(parent.exerciseId, fresh, round);
+      else await refreshSession();
+      bringUp(round, parent.exerciseId, fresh);
     } catch (error) {
       reportOperationFailure(error);
     } finally {
@@ -1071,7 +1242,14 @@ export function TrainScreen({
         restAdjustedRef.current.add(restExerciseRef.current);
         try { localStorage.setItem(`beyond:rest-adjusted:${session.id}`, JSON.stringify([...restAdjustedRef.current])); } catch { /* Storage may be unavailable. */ }
       }
-      await refreshSession();
+      const current = (await getActiveWorkoutSession()) ?? null;
+      setSession(current);
+      // GRAYSON-REST-ALERT-001: a new end (or a rest taken past zero, which ends it), with the set after it read fresh:
+      // he may have changed that set's weight during the rest, the rest may have started from the lock screen, or this
+      // page may not have sent the rest yet after a reload.
+      restNextRef.current = current?.activeRestEndsAt ? restNextSet(restNextExerciseRef.current ?? restExerciseRef.current ?? focusedExerciseId ?? "", sets) : null;
+      if (current?.activeRestEndsAt && restNextRef.current) restAlert.rest(current.id, current.activeRestEndsAt, restNextRef.current);
+      else restAlert.end();
     } catch (error) {
       reportOperationFailure(error);
     }
@@ -1081,6 +1259,9 @@ export function TrainScreen({
     if (!session) return;
     try {
       await skipRest(session.id);
+      restAlert.end();
+      restNextRef.current = null;
+      restNextExerciseRef.current = null;
       await refreshSession();
     } catch (error) {
       reportOperationFailure(error);
@@ -1103,7 +1284,10 @@ export function TrainScreen({
   }
   function answerProposal(use: boolean) {
     if (!proposal) return;
-    if (use) patchInput(proposal.exerciseId, proposal.nextSetNumber, { weight: String(proposal.to) });
+    if (use) {
+      patchInput(proposal.exerciseId, proposal.nextSetNumber, { weight: String(proposal.to) });
+      resendRestAlert(restNextSet(restNextExerciseRef.current ?? restExerciseRef.current ?? proposal.exerciseId, sets, { exerciseId: proposal.exerciseId, setNumber: proposal.nextSetNumber, weight: proposal.to }));
+    }
     setGuidanceNotes((notes) => [...notes, { kind: "PROPOSAL", exerciseName: proposal.exerciseName, line: proposal.line, choice: use ? "USED" : "KEPT" }]);
     setProposal(null);
   }
@@ -1129,7 +1313,9 @@ export function TrainScreen({
     setProposal((p) => p?.exerciseId === exerciseId && p.nextSetNumber === setNumber ? null : p);
     try {
       await skipSet(session.beyondDayId, session.id, exerciseId, setNumber);
-      setSets(await getPerformedSets(session.id));
+      const fresh = await getPerformedSets(session.id);
+      setSets(fresh);
+      resendRestAlert(restNextSet(restNextExerciseRef.current ?? restExerciseRef.current ?? exerciseId, fresh));
       return true;
     } catch (error) {
       reportOperationFailure(error);
@@ -1181,6 +1367,7 @@ export function TrainScreen({
         });
 
       await completeWorkout(session.beyondDayId, session.id, sessionType, status, durationMinutes ?? undefined);
+      restAlert.end();
 
       acknowledge("HEAVY");
 
@@ -1213,7 +1400,9 @@ export function TrainScreen({
         totalExercises: activeExercises.length,
         setsLogged,
         setsSkipped,
-        durationMinutes: plausibleWorkoutMinutes(session.startedAt, endedAt.toISOString(), setsLogged),
+        // GRAYSON-POLISH-001 R3: this workout was timed live, so the end card shows the time the timer ran. The
+        // display rule (`plausibleWorkoutMinutes`, for fast entries) still holds in History.
+        durationMinutes: liveTimedMinutes(session.startedAt, endedAt),
         nextLabel: await (async () => {
           const programme = await getProgrammeView();
           return programme.sequence?.status === "READY" && programme.sequence.nextMember
@@ -1267,6 +1456,7 @@ export function TrainScreen({
     setBusy(true);
     try {
       await abandonWorkout(session.beyondDayId, session.id, session.sessionType as SessionType);
+      restAlert.end();
       acknowledge("HEAVY");
       // DAY-ROLLOVER-001: see the same comment on completeWorkout's own
       // call site above — abandoning also legitimately ends the workout.
@@ -1359,7 +1549,7 @@ export function TrainScreen({
   // undoLastSet would undo), with its PR wording when it was a record.
 
 
-  // GRAYSON-TRAIN-LAYOUT-001: EXIT goes to TRAIN's list with the workout still running; RESUME WORKOUT comes back.
+  // GRAYSON-TRAIN-LAYOUT-001: HIDE goes to TRAIN's list with the workout still running; RESUME WORKOUT comes back.
   const exitLive = useCallback(() => {
     setLiveOpen(false);
     setLiveSheet(null);
@@ -1378,7 +1568,7 @@ export function TrainScreen({
     const fresh = await getPerformedSets(session.id);
     const slotFilled = fresh.some((x) => x.exerciseId === fixed.exerciseId && x.setNumber === fixed.setNumber && (x.setKind ?? "WORKING") === (fixed.setKind ?? "WORKING"));
     const current = await getActiveWorkoutSession();
-    if (!slotFilled && current?.activeRestEndsAt) { await skipRest(session.id); await refreshSession(); }
+    if (!slotFilled && current?.activeRestEndsAt) { await skipRest(session.id); restAlert.end(); await refreshSession(); }
   }
 
   /**
@@ -1390,8 +1580,9 @@ export function TrainScreen({
     const warmUps = sets.filter((s) => s.exerciseId === ex.exerciseId && s.setKind === "WARMUP").sort(compareSetOrder);
     const logged = Array.from({ length: ex.sets }, (_, i) => i + 1).map((setNumber) => ({ setNumber,
       set: sets.find((s) => s.exerciseId === ex.exerciseId && s.setNumber === setNumber && s.setKind !== "WARMUP" && s.setKind !== "DROP") }));
+    // GRAYSON-POLISH-001 R7: the row says lb, as the weight box does.
     const describe = (s: PerformedSet) => s.skipped ? "skipped" : s.durationSec !== undefined
-      ? `${s.weight > 0 ? `${s.weight} × ` : ""}held ${formatHold(s.durationSec)}` : `${s.weight} × ${s.reps}`;
+      ? `${s.weight > 0 ? `${s.weight} lb × ` : ""}held ${formatHold(s.durationSec)}` : `${s.weight} lb × ${s.reps}`;
     const fix = (s: PerformedSet) => <SetFixSheet key={`fix-${s.id}`} target={{ set: s }} exerciseName={ex.name}
       onDone={(done) => { setFixingSetId(null); liveFixUndo.show(done); void afterLiveFix(s); }} onCancel={() => setFixingSetId(null)} />;
     if (!warmUps.length && !logged.some((l) => l.set || dropsAt(ex.exerciseId, l.setNumber).length)) return liveFixUndo.node;
@@ -1399,7 +1590,7 @@ export function TrainScreen({
       <div className="live-sets" role="group" aria-label={`${ex.name} sets logged`}>
         {warmUps.map((w) => fixingSetId === w.id ? fix(w) : (
           <button key={w.id} type="button" className="set-fix-row live-sets__row" aria-label={`Fix warm-up ${w.weight} lb × ${w.reps}`} disabled={busy}
-            onClick={() => setFixingSetId(w.id)}>Warm-up · {w.weight} × {w.reps}</button>
+            onClick={() => setFixingSetId(w.id)}>Warm-up · {w.weight} lb × {w.reps}</button>
         ))}
         {logged.map(({ setNumber, set }) => {
           if (!set) return dropsAt(ex.exerciseId, setNumber).length ? <div key={setNumber}>{dropRows(ex, setNumber)}</div> : null;
@@ -1633,10 +1824,15 @@ export function TrainScreen({
       {/* GRAYSON-TRAIN-LAYOUT-001: History, Records and Progress open from TRAIN's list (two taps from anywhere). */}
       {visitedHistory && <div hidden={trainView !== "HISTORY"}>
         {/* The TRAINING SUMMARY panel folds into History. */}
+        {/* GRAYSON-POLISH-001 R8: with no workout running, ‹ TRAIN is the way back (as on Progress), not BACK TO WORKOUT. */}
+        {!session && <TrainBack onBack={() => openTrainView("WORKOUT")} />}
         {trainView === "HISTORY" && !session && trainingSummary}
-        <TrainingHistory focusGarmin={garminHistory} active={active && trainView === "HISTORY"} customTemplates={customTemplates} onClose={() => openTrainView("WORKOUT")} />
+        <TrainingHistory focusGarmin={garminHistory} active={active && trainView === "HISTORY"} customTemplates={customTemplates} onClose={() => openTrainView("WORKOUT")} workoutRunning={!!session} />
       </div>}
-      {visitedRecords && <div hidden={trainView !== "RECORDS"}><RecordsList active={active && trainView === "RECORDS"} focusExerciseId={recordsFocus} onClose={() => openTrainView("WORKOUT")} /></div>}
+      {visitedRecords && <div hidden={trainView !== "RECORDS"}>
+        {!session && <TrainBack onBack={() => openTrainView("WORKOUT")} />}
+        <RecordsList active={active && trainView === "RECORDS"} focusExerciseId={recordsFocus} onClose={() => openTrainView("WORKOUT")} workoutRunning={!!session} />
+      </div>}
       {/* GRAYSON-TRAIN-PROGRESS-001: read only; blocks, standards and Garmin runs live inside. */}
       {trainView === "PROGRESS" && <><TrainBack onBack={() => openTrainView("WORKOUT")} /><TrainProgress active={active} /></>}
       <div hidden={trainView !== "WORKOUT" || runningActive}>
@@ -1702,11 +1898,14 @@ export function TrainScreen({
             {c.oneOff && <SaveAsRoutineLine sessionId={c.sessionId} />}
             {/* DELTA-NEXT 4: how the workout felt, as a tag on today's note. */}
             <QuickTags label="How did it feel" tags={["felt-strong", "felt-flat", "short-on-time", "sore"]} />
+            {/* GRAYSON-WORKOUT-NOTES-001 (L14): one line for a note on this workout. Never asks; saved with the workout. */}
+            <WorkoutNoteLine sessionId={c.sessionId} exerciseId={null} name="this workout" lead="Note" placeholder="Shoulder tight, kept it light" />
             <div className="train-end__acts">
               <button className="btn-secondary" onClick={() => { setCompletionSummary(null); headingRef.current?.focus(); }}>DONE</button>
               {/* ALFRED-007: ask Alfred about the workout just finished. */}
-              <button className="btn-secondary" onClick={() => askAlfred(
-                `I just finished a ${sentenceCase(c.bodyAreas) || "workout"}: ${c.setsLogged} sets${c.volumeLbs > 0 ? `, ${c.volumeLbs.toLocaleString("en-US")} lb volume` : ""}${c.records.length ? `, ${c.records.length} new PR${c.records.length === 1 ? "" : "s"}` : ""}. How does it compare with my last ones, and what should I do next time?`)}>
+              {/* GRAYSON-WORKOUT-NOTES-001 (L14): Delta reads his notes from this workout when he asks about it. */}
+              <button className="btn-secondary" onClick={() => void describeWorkoutNotesForAsk(c.sessionId).catch(() => "").then((notes) => askAlfred(
+                `I just finished a ${sentenceCase(c.bodyAreas) || "workout"}: ${c.setsLogged} sets${c.volumeLbs > 0 ? `, ${c.volumeLbs.toLocaleString("en-US")} lb lifted in total` : ""}${c.records.length ? `, ${c.records.length} new PR${c.records.length === 1 ? "" : "s"}` : ""}.${notes ? ` ${notes}` : ""} How does it compare with my last ones, and what should I do next time?`))}>
                 ASK ALFRED
               </button>
             </div>
@@ -1718,7 +1917,7 @@ export function TrainScreen({
                 <Readout label="SETS LOGGED" value={c.setsLogged} detail={c.setsSkipped > 0 ? `${c.setsSkipped} skipped` : undefined} />
                 {c.durationMinutes !== null && <Readout label="MINUTES" value={c.durationMinutes} />}
               </ReadoutGrid>
-              {c.volumeLbs > 0 && <p className="meta">Volume: {c.volumeLbs.toLocaleString("en-US")} lb</p>}
+              {c.volumeLbs > 0 && <p className="meta">Total lifted: {c.volumeLbs.toLocaleString("en-US")} lb</p>}
               {c.advisoryChanges.some((change) => !change.up) && <div>
                 <p className="meta">Next time:</p>
                 {c.advisoryChanges.filter((change) => !change.up).map((change) => <p key={change.name} className="card-body">{change.name}: {change.after} (was: {change.before})</p>)}
@@ -1855,9 +2054,15 @@ export function TrainScreen({
             <button type="button" className="btn-secondary routine-inline" disabled={busy}
               onClick={() => void setNormalThisWeek().then(() => refresh(true)).catch((e) => setReadError(describeError(e, "That didn't save.")))}>NORMAL THIS WEEK</button>
           </p>}
-          <h2 className="command-title train-start-title">
-            {chosenVariant === "RECOVERY" ? "Recovery session" : selectedRoutineName ? `Workout ${selectedRoutineName}${onShift ? ", after shift" : ""}` : "Workout"}
-          </h2>
+          {/* GRAYSON-WORKOUT-NOTES-001 (L14): his note on this routine, muted under its name, and NOTE beside the name. */}
+          {(() => {
+            const title = <h2 className="command-title train-start-title">
+              {chosenVariant === "RECOVERY" ? "Recovery session" : selectedRoutineName ? `Workout ${selectedRoutineName}${onShift ? ", after shift" : ""}` : "Workout"}
+            </h2>;
+            return chosenVariant !== "RECOVERY" && chosenTemplate
+              ? <RoutineNoteLine routineId={chosenTemplate} name={selectedRoutineName ? `Workout ${selectedRoutineName}` : "this routine"} busy={busy} title={title} />
+              : title;
+          })()}
           {chosenVariant !== "RECOVERY" && suggestedExercises.length > 0 && (
             <p className="meta train-routine-line">{suggestedExercises.map((exercise) => exercise.name).join(", ")}</p>
           )}
@@ -1924,11 +2129,10 @@ export function TrainScreen({
             <button type="button" className="btn-secondary" onClick={() => openTrainView("RECORDS")}>Records</button>
             <button type="button" className="btn-secondary" onClick={() => openTrainView("PROGRESS")}>Progress</button>
             {!session && <>
-              <button type="button" className="btn-secondary" onClick={() => setTrainPanel("HOME")}>Home workouts</button>
+              {/* GRAYSON-POLISH-001 R1: Home workouts, Stretch routines and Running plan left the shortcuts, since START's
+                  row already starts them; each still opens from OPTIONS' list. */}
               <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setWeekOpen(true); }}>This week</button>
               <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setRoughSaved(null); setRoughOpen({ existing: roughPlan?.today?.roughWeek ?? null }); }}>Rough week</button>
-              <button type="button" className="btn-secondary" onClick={() => setTrainPanel("STRETCH")}>Stretch routines</button>
-              {runInfo && <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); runningControl.current?.openPlan(); }}>Running plan</button>}
             </>}
           </div>}
           <div id="train-options-list" hidden={!optionsOpen}>
@@ -1943,6 +2147,7 @@ export function TrainScreen({
                   ...(!workoutFinishedToday ? [{ label: "Planned work", detail: plannedWorkDeclaration === undefined ? null : plannedWorkDeclaration ? "Yes" : "No", onOpen: () => setTrainPanel("PLANNED") }] : []),
                   { label: "Draft my 3-day plan", onOpen: () => { rememberListRow(); setPlanDraftOpen(true); } },
                   ...(chosenVariant !== "RECOVERY" ? [{ label: "Walk through the first exercise", onOpen: () => { rememberListRow(); void openCalibrationPreview(); } }] : []),
+                  { label: "Home workouts", onOpen: () => setTrainPanel("HOME") },
                   ...(runInfo ? [{ label: "Running plan", detail: runInfo.detail, onOpen: () => { rememberListRow(); runningControl.current?.openPlan(); } }] : []),
                   { label: "Stretch routines", onOpen: () => setTrainPanel("STRETCH") },
                 ] : []),
@@ -2010,7 +2215,7 @@ export function TrainScreen({
       <div hidden={Boolean(completionSummary) || (session ? session.sessionType !== "RECOVERY" : chosenVariant !== "RECOVERY")}>
         <MemoryPanel scope="RECOVERY" contextual active={active && !completionSummary && (session ? session.sessionType === "RECOVERY" : chosenVariant === "RECOVERY")} blocked={busy} />
       </div>
-      {/* GRAYSON-TRAIN-LAYOUT-001: the workout IS Gym Mode, full screen: one exercise, one red DONE SET. EXIT goes to
+      {/* GRAYSON-TRAIN-LAYOUT-001: the workout IS Gym Mode, full screen: one exercise, one red DONE SET. HIDE goes to
           TRAIN's list with the workout still running (RESUME WORKOUT there comes back); nothing is lost. Everything the
           long live page had is here or one tap away: the exercise sheet (⋯) and the exercise list (the Next peek). */}
       {session && !routinesOpen && session.sessionType !== "RECOVERY" && !completionSummary && liveOpen && !currentExercise && (
@@ -2037,7 +2242,13 @@ export function TrainScreen({
         const prescribed = activeExercises.reduce((total, e) => total + e.sets, 0);
         const next = activeExercises[currentExerciseIndex + 1];
         const routine = `WORKOUT ${trainTemplateLabel(session.templateId, customTemplates)}${session.programmeContext?.form ? (trainTemplateLabel(session.templateId, customTemplates).toUpperCase().includes(session.programmeContext.form) ? "" : ` · ${session.programmeContext.form}`) : session.sessionType === "STANDARD" ? "" : ` · ${session.sessionType}`}`;
-        const prev = activeExercises[currentExerciseIndex - 1];
+        // GRAYSON-SUPERSETS-001 (PR A): in a superset, the cue and the Next peek name what really comes next.
+        const group = supersetGroupOf(ex.exerciseId);
+        const nameOf = (id: string) => activeExercises.find((e) => e.exerciseId === id)?.name ?? "";
+        const cue = group ? supersetCue(group, loggedSetNumbers, ex.exerciseId) : null;
+        const roundNext = group && n !== null
+          ? afterSupersetSet(group, (id) => id === ex.exerciseId ? new Set([...loggedSetNumbers(id), n]) : loggedSetNumbers(id), ex.exerciseId, n)
+          : null;
         const dropParents = sets.filter((s) => s.exerciseId === ex.exerciseId && isWorkingSet(s) && s.setKind !== "DROP" && s.durationSec === undefined).sort(compareSetOrder);
         const finish = (
           <div className="live-finish" role="group" aria-label="Finish">
@@ -2065,6 +2276,7 @@ export function TrainScreen({
         return (
           <GymMode
             routineTitle={routine}
+            routineNote={readRoutineNote(session.templateId)}
             headingRef={exerciseHeadingRef}
             exercise={ex}
             exerciseIndex={currentExerciseIndex}
@@ -2089,6 +2301,7 @@ export function TrainScreen({
               <TimedSet setNumber={n} targetSec={targetSecOf(ex)} disabled={busy}
                 value={getInputDisplay(ex.exerciseId, n).durationSec ?? ""}
                 onChange={(v) => patchInput(ex.exerciseId, n, { durationSec: v })}
+                onStart={(startedAt) => restAlert.hold(session.id, subs[ex.exerciseId] || ex.name, n, targetSecOf(ex), startedAt)}
                 onDone={(held) => void handleLogSet(ex.exerciseId, n, held)} />
             ) : undefined}
             onExit={exitLive}
@@ -2099,9 +2312,8 @@ export function TrainScreen({
               acknowledge("LIGHT");
             }}
             context={<>
-              {/* SUPERSET-001: a plain cue; it changes no order, rest or logging. */}
-              {ex.supersetWithNext && next ? <p className="meta train-plates">Superset: then {next.name}, back to back</p>
-                : prev?.supersetWithNext ? <p className="meta train-plates">Superset with {prev.name}</p> : null}
+              {/* GRAYSON-SUPERSETS-001 (PR A): the cue names the next in the group, or the first back on the group's last. */}
+              {cue && <p className="meta train-plates" data-superset-cue>Superset · {cue.kind === "THEN" ? "then" : "back to"} {nameOf(cue.exerciseId)}</p>}
               {displayedSubstitution && <p className="meta">{recordedSubstitution ? "Recorded as" : "Recording as"}: {displayedSubstitution}</p>}
               {swapReceipt && swapReceipt.sessionId === session.id && swapReceipt.exerciseId === ex.exerciseId
                 && <SwapReceiptLine key={swapReceipt.saved.map((s) => s.eventId).join() || swapReceipt.note} receipt={swapReceipt} onDone={() => setSwapReceipt(null)} />}
@@ -2109,31 +2321,48 @@ export function TrainScreen({
             delta={<DeltaProposal proposal={proposal && proposal.exerciseId === ex.exerciseId ? proposal : null} why={proposalWhy} busy={busy} onAnswer={answerProposal} onToggleWhy={() => setProposalWhy((v) => !v)} />}
             loggedRows={liveSetRows(ex)}
             rest={isResting && restRemainingMs !== null ? <>
-              <RestRing remainingMs={restRemainingMs} clock={formatRestRemaining(restRemainingMs)} totalSec={restStartRef.current ?? null} complete={restComplete} justDone={restJustDone}
+              <RestRing restKey={session.activeRestEndsAt ?? ""} remainingMs={restRemainingMs} clock={formatRestRemaining(restRemainingMs)} totalSec={restStartRef.current ?? null} complete={restComplete} justDone={restJustDone}
                 onMinus={() => void handleAdjustRest(-15)} onPlus={() => void handleAdjustRest(15)} onSkip={() => void handleSkipRest()}
                 buzz={{ enabled: restBuzz.enabled, onToggle: toggleRestBuzz }} />
               {/* GRAYSON-TRAIN-LOCKSCREEN-001: the lock-screen switch sits under the ring. */}
               <LockScreenSwitch state={lockScreen} />
+              <RestAlertSettings alert={restAlert} />
             </> : null}
-            nextLabel={next ? `Next: ${next.name} · ${next.sets} × ${next.repRangeLow}–${next.repRangeHigh}` : null}
+            nextLabel={roundNext ? `Next: ${nameOf(roundNext.exerciseId)} · set ${roundNext.setNumber}`
+              : next ? `Next: ${next.name} · ${next.sets} × ${next.repRangeLow}–${next.repRangeHigh}` : null}
             onOpenList={() => setLiveSheet("LIST")}
             onOpenSheet={() => setLiveSheet("EXERCISE")}
             complete={finish}
             pain={<DeltaPain exerciseName={ex.name} open={painFor === ex.exerciseId} busy={busy} onOpen={() => setPainFor(ex.exerciseId)} onStop={(skip) => void stopForPain(ex.exerciseId, skip)} onCancel={() => setPainFor(null)} />}
             overlays={<>
               {/* The exercise list: every exercise with its sets done, tap to jump, ADD EXERCISE and FINISH. */}
-              <LogSheet open={liveSheet === "LIST"} title="EXERCISES" onClose={() => { setLiveSheet(null); setChangeSheet(null); }}
+              <LogSheet open={liveSheet === "LIST"} title="EXERCISES" onClose={() => { setLiveSheet(null); setChangeSheet(null); setMoveNote(null); }}
                 returnFocusTo={() => {
                   if (!returnToExercise.current) return null;
                   returnToExercise.current = false;
                   return exerciseHeadingRef.current;
                 }}>
                 {liveSheet === "LIST" && <>
+                {/* GRAYSON-SUPERSETS-001 (PR B): what DO NEXT / DO LAST did, with UNDO. */}
+                <p className={`set-fix-undo${moveUndo || moveNote ? "" : " set-fix-undo--empty"}`} role="status">
+                  {moveUndo ? <><span>{moveUndo.line}</span>
+                    <button ref={moveUndoRef} type="button" className="btn-secondary set-fix-undo__btn" disabled={busy} onClick={() => void undoMove()}>UNDO</button></>
+                    : moveNote && <span>{moveNote}</span>}
+                </p>
                 <ol className="live-list" aria-label="Today's exercises">
-                  {activeExercises.map((e, i) => {
+                  {(() => {
+                    // Groups move whole; nothing moves that has sets done, or the group he's on.
+                    const groups = supersetGroups(activeExercises);
+                    const groupAt = (id: string) => groups.findIndex((g) => g.some((m) => m.exerciseId === id));
+                    const on = groupAt(ex.exerciseId);
+                    return activeExercises.map((e, i) => {
                     const done = isExerciseComplete(e);
                     const isCurrent = e.exerciseId === ex.exerciseId;
                     const loggedCount = loggedSetNumbers(e.exerciseId).size;
+                    const at = groupAt(e.exerciseId);
+                    const movable = at >= 0 && at !== on && groups[at]!.every((m) => !sets.some((x) => x.exerciseId === m.exerciseId));
+                    const canNext = movable && at !== on + 1;
+                    const canLast = movable && at !== groups.length - 1;
                     return <li key={e.exerciseId}>
                       <button type="button" className="live-list__row" aria-current={isCurrent ? "step" : undefined} disabled={busy}
                         aria-label={`${e.name} — ${loggedCount} of ${e.sets} sets${done ? ", complete" : ""}`}
@@ -2142,16 +2371,28 @@ export function TrainScreen({
                         <span className="live-list__name" aria-hidden="true">{e.name}</span>
                         <span className="live-list__sets" aria-hidden="true">{done && <span className="diamond" />}{loggedCount}/{e.sets}</span>
                       </button>
+                      {(canNext || canLast) && <div className="live-list__moves">
+                        {canNext && <button type="button" className="btn-secondary" disabled={busy} aria-label={`Do ${e.name} next`}
+                          onClick={() => void handleMove(e.exerciseId, "NEXT", ex.exerciseId)}>DO NEXT</button>}
+                        {canLast && <button type="button" className="btn-secondary" disabled={busy} aria-label={`Do ${e.name} last`}
+                          onClick={() => void handleMove(e.exerciseId, "LAST", ex.exerciseId)}>DO LAST</button>}
+                      </div>}
                     </li>;
-                  })}
+                    });
+                  })()}
                 </ol>
                 {/* GRAYSON-WORKOUT-CHANGES-001: ADD EXERCISE, today only until KEEP at the end. */}
                 {changeSheet?.kind === "ADD"
                   ? <AddExerciseSheet sessionId={session.id} today={activeExercises} onChanged={async (id) => { setLiveSheet(null); await afterWorkoutChange(id); }} onClose={() => setChangeSheet(null)} />
                   : <div className="train-change-acts"><button type="button" className="btn-secondary" disabled={busy} onClick={() => setChangeSheet({ kind: "ADD" })}>ADD EXERCISE</button></div>}
+                {/* GRAYSON-TRAIN-LOCKSCREEN-001: the switch sits under the rest ring while resting, so this sheet shows it
+                    only between rests, one switch on screen at a time. It comes before Finish, so the Finish heading
+                    sits right on the finish buttons (GRAYSON-POLISH-001 R5). */}
+                {/* GRAYSON-REST-ALERT-001: likewise REST ALERT, so he can set it before the first rest. It sits above the
+                    lock-screen switch, which stays right on the Finish heading (R5). */}
+                {!isResting && <RestAlertSettings alert={restAlert} />}
+                {!isResting && <LockScreenSwitch state={lockScreen} />}
                 <p className="section-label">Finish</p>
-                {/* GRAYSON-TRAIN-LOCKSCREEN-001: also under the rest ring while resting. */}
-                <LockScreenSwitch state={lockScreen} />
                 {!allExercisesComplete && finish}
                 {allExercisesComplete && <p className="meta">Every set is logged. COMPLETE is on the workout screen.</p>}
                 </>}
@@ -2160,7 +2401,7 @@ export function TrainScreen({
               <LogSheet open={liveSheet === "EXERCISE"} title={ex.name.toUpperCase()} onClose={() => { setLiveSheet(null); setChangeSheet(null); setFindByMuscle(false); }}>
                 {liveSheet === "EXERCISE" && <div className="live-sheet">
                   {/* GRAYSON-TRAIN-NOTES-001 / HOWTO-001: his note, and how to do it. */}
-                  <ExerciseNoteBlock exerciseId={ex.exerciseId} name={ex.name}
+                  <ExerciseNoteBlock exerciseId={ex.exerciseId} name={ex.name} sessionId={session.id}
                     beside={howToFor(ex.exerciseId) && <button type="button" className="btn-secondary howto-open" aria-label={`How to do ${ex.name}`}
                       onClick={() => setHowToOpen({ id: ex.exerciseId, name: ex.name })}>HOW TO</button>} />
                   <p className="meta train-live-ref">

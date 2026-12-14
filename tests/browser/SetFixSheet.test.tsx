@@ -7,6 +7,7 @@ import axe from "axe-core";
 import { endDay, startDay, submitCheckIn } from "../../src/application/commands";
 import { completeWorkout, logSet, skipSet, startWorkout } from "../../src/application/trainCommands";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
+import { holdToConfirm } from "./helpers/hold";
 
 /**
  * GRAYSON-TRAIN-EDIT-001: fix any logged set from a past session's record or the live workout.
@@ -84,6 +85,12 @@ describe("GRAYSON-TRAIN-EDIT-001 fix any logged set", () => {
     const screen = await openRecord();
     await shot("360-past-session-record", record());
     const row = screen.getByRole("button", { name: /^Set 1 · 1350 lb × 10\. Fix this set$/ });
+    // GRAYSON-POLISH-001 A2: each past set shows a Fix label, on the same row, without changing what's read aloud.
+    const fix = row.element().querySelector(".set-fix-row__fix") as HTMLElement;
+    expect(fix.textContent).toBe("Fix");
+    expect(fix.getAttribute("aria-hidden")).toBe("true");
+    expect(fix.getBoundingClientRect().width).toBeGreaterThan(0);
+    expect(Math.abs(fix.getBoundingClientRect().top - (row.element().querySelector(".set-fix-row__text") as HTMLElement).getBoundingClientRect().top)).toBeLessThan(12);
     (row.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
     await expect.element(screen.getByRole("heading", { name: "Fix Machine Chest Press, set 1" })).toBeVisible();
@@ -120,7 +127,7 @@ describe("GRAYSON-TRAIN-EDIT-001 fix any logged set", () => {
     await pastWorkout();
     const screen = await openRecord();
     await screen.getByRole("button", { name: /^Set 2 · 135 lb × 10/ }).click();
-    await screen.getByRole("button", { name: "REMOVE SET" }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET" }));
     await expect.element(screen.getByText("Removed: set 2.")).toBeVisible();
     await expect.element(screen.getByText("Set 2 · removed")).toBeVisible();
     await shot("360-removed-set", record());
@@ -167,6 +174,6 @@ describe("GRAYSON-TRAIN-EDIT-001 fix any logged set", () => {
     await screen.getByRole("spinbutton", { name: "Weight (lb)" }).fill("175");
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByText("Fixed: set 1, 175 lb × 10.")).toBeVisible();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("175 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("175 lb × 10");
   });
 });

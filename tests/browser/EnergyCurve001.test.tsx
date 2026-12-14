@@ -26,6 +26,14 @@ describe("ENERGY-CURVE-001", () => {
     await render(<App />);
     await expect.poll(() => panel()?.textContent ?? "").toContain("TONIGHT'S ENERGY");
     const el = panel()!;
+    // T6: at 22:10 he's on shift, so tonight's energy waits behind MORE TODAY; open it to read the card.
+    document.querySelector<HTMLButtonElement>(".redesign-today .today-more__toggle")?.click();
+    await expect.poll(() => el.getClientRects().length).toBeGreaterThan(0);
+    // Layout A ("1 A and A"): tonight sits after the next action and the numbers.
+    const order = [...document.querySelectorAll(".redesign-today section[aria-label]")].map((n) => n.getAttribute("aria-label"));
+    expect(order.indexOf("Next action")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("Next action")).toBeLessThan(order.indexOf("Today's numbers"));
+    expect(order.indexOf("Today's numbers")).toBeLessThan(order.indexOf("Tonight's energy"));
     expect(el.textContent).toContain("ESTIMATE");
     expect(el.querySelector("h2#today-energy-title")).not.toBeNull();
     expect(el.querySelector(".today-energy__line")).not.toBeNull();
@@ -47,11 +55,13 @@ describe("ENERGY-CURVE-001", () => {
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
 
-  it("without three Garmin main sleeps it says how many it has, and draws nothing", async () => {
+  it("without three Garmin main sleeps TODAY shows no energy card (T5: an empty card hides)", async () => {
     await startDay();
     await page.viewport(360, 800);
-    await render(<App />);
-    await expect.poll(() => panel()?.textContent ?? "").toContain("appears after 3 main sleeps from Garmin in the last week (0 so far)");
-    expect(panel()!.querySelector(".today-energy__chart")).toBeNull();
+    const screen = await render(<App />);
+    await expect.element(screen.getByRole("region", { name: "Next action" })).toBeVisible();
+    // The estimate's read has landed: it leaves only a hidden mark, no card.
+    await expect.poll(() => document.querySelector('.redesign-today [data-today-energy="none"]')).not.toBeNull();
+    expect(panel()).toBeNull();
   });
 });

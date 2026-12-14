@@ -61,6 +61,9 @@
 /* GRAYSON-TRAIN-EDIT-001: fix any logged set. Rows stay as they read today; editing appears only on tap. */
 .set-fix-row { display: block; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; background: transparent; border: 0; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
 .set-fix-row:focus-visible { outline: 2px solid var(--focus, var(--text-1)); outline-offset: 2px; }
+/* GRAYSON-POLISH-001 A2: History's past sets carry a quiet Fix label at the row's end, so a row reads as changeable. */
+.set-fix-row--labelled { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.set-fix-row__fix { flex: none; font-size: 16px; letter-spacing: 0.04em; color: var(--text-2, #8c8c8c); text-decoration: underline; text-underline-offset: 3px; }
 .set-fix-add { min-height: 44px; padding: 8px 0; background: transparent; border: 0; color: var(--text-2); font: inherit; font-size: 16px; text-decoration: underline; cursor: pointer; }
 .set-fix { display: grid; gap: 10px; margin: 6px 0 12px; padding: 12px; border: 1px solid var(--p-line-2, #3a3a3a); }
 .set-fix__fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
@@ -97,6 +100,7 @@
 .gym-mode__top { margin-bottom: 8px; }
 .gym-mode__where { display: grid; gap: 2px; min-width: 0; }
 .gym-mode__routine { margin: 0; font-family: var(--font-mono, monospace); font-size: 16px; letter-spacing: .08em; color: var(--bf-quiet); overflow-wrap: anywhere; }
+.gym-mode__routine-note { margin: 2px 0 0; font-size: 16px; line-height: 1.35; color: var(--bf-quiet); overflow-wrap: anywhere; }
 .gym-mode__progress { height: 3px; margin: 0 0 16px; background: var(--bf-line); }
 .gym-mode__progress > span { display: block; height: 100%; background: var(--bf-red); transition: width 200ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .gym-mode__progress > span { transition: none; } }
@@ -126,7 +130,7 @@
 .rest-ring__dial { position: relative; width: 168px; height: 168px; border-radius: 50%; }
 .rest-ring__svg { width: 100%; height: 100%; display: block; }
 .rest-ring__track { fill: none; stroke: var(--bf-line); stroke-width: 6; }
-.rest-ring__fill { fill: none; stroke: var(--bf-red); stroke-width: 6; stroke-linecap: butt; transition: stroke-dashoffset 1s linear; }
+.rest-ring__fill { fill: none; stroke: var(--text-2); stroke-width: 6; stroke-linecap: butt; transition: stroke-dashoffset 1s linear; }
 .rest-ring__dial[data-rest-complete="true"] .rest-ring__fill { stroke: var(--text-1); }
 @media (prefers-reduced-motion: reduce) { .rest-ring__fill { transition: none; } }
 .rest-ring__center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; }
@@ -157,6 +161,10 @@
 .live-list__n, .live-list__sets { font-family: var(--font-mono, monospace); color: var(--bf-quiet); }
 .live-list__sets { display: inline-flex; align-items: center; gap: 6px; }
 .live-list__name { overflow-wrap: anywhere; }
+/* GRAYSON-SUPERSETS-001 (PR B): DO NEXT and DO LAST under an exercise that can move. */
+.live-list__moves { display: flex; gap: 8px; padding: 0 4px 8px calc(3ch + 14px); border-bottom: 1px solid var(--bf-line); }
+.live-list__moves > button { width: auto; min-height: 44px; padding: 4px 12px; font-size: 14px; flex: none; }
+.live-list li:has(> .live-list__moves) > .live-list__row { border-bottom: 0; }
 .live-finish { display: grid; gap: 8px; margin: 8px 0 0; }
 .live-finish__row { display: flex; gap: 8px; }
 .live-finish__confirm { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border-strong); }
@@ -197,3 +205,17 @@
 .past-workout__kind .set-kind > legend, .past-workout__kind .set-kind > p {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .past-workout__exercise .set-fix__acts button { min-height: 44px; font-size: 16px; }
+
+/* GRAYSON-REST-ALERT-001: REST ALERT under the rest ring, the LOCK SCREEN switch's look. */
+.rest-alert { margin: 0 0 12px; padding: 10px 0 0; border: 0; border-top: 1px solid var(--p-line, #2a2a2a); display: grid; gap: 2px; min-width: 0; }
+.rest-alert > legend { padding: 0; }
+.rest-alert__option { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; color: var(--text-1); }
+.rest-alert__option input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--text-1); }
+.rest-alert__field { display: grid; gap: 4px; margin: 6px 0; font-size: 16px; color: var(--text-1); }
+.rest-alert__field select { font-size: 16px; min-height: 44px; }
+.rest-alert__acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.rest-alert > .meta, .rest-alert__options > .meta { margin: 0; font-size: 16px; }
+/* GRAYSON-POLISH-001 FP-T4: the past-workout form's SAVE stays above the tab bar while he scrolls; hints read grey. */
+.past-workout__foot { position: sticky; bottom: calc(var(--p-nav-h, 0px) + env(safe-area-inset-bottom, 0px)); z-index: 2; display: grid; gap: 8px; padding: 10px 0; background: var(--p-bg, var(--bg)); border-top: 1px solid var(--bf-line, var(--border-subtle)); }
+.past-workout__foot .set-fix__acts { margin: 0; }
+.past-workout input::placeholder { color: var(--text-3); opacity: 1; }

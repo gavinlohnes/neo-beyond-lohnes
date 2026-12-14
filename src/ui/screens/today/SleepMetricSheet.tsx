@@ -24,10 +24,15 @@ type Data = { snapshot: MeasuredSnapshot; records: ExternalSleepRevision[]; unfi
   contexts: Map<string, "WORK" | "OFF" | "UNKNOWN"> };
 
 /** NAV-001: navigation over existing measured evidence, never a new sleep ledger or guidance. */
-export function SleepMetricSheet({ open, onClose, onAllRecords }: {
+export function SleepMetricSheet({ open, onClose, onAllRecords, onLog }: {
   open: boolean; onClose: () => void; onAllRecords?: (() => void) | undefined;
+  /** YOU Layout A (2026-12-13): YOU's sleep tile opens this page, so logging sleep lives here, on its own page. */
+  onLog?: (() => void) | undefined;
 }) {
-  return <LogSheet open={open} title="SLEEP" onClose={onClose}>{open && <SleepPeriods active onAllRecords={onAllRecords} />}</LogSheet>;
+  return <LogSheet open={open} title="SLEEP" onClose={onClose}>{open && <>
+    {onLog && <button type="button" className="btn-secondary sleep-sheet__log" onClick={onLog}>LOG SLEEP</button>}
+    <SleepPeriods active onAllRecords={onAllRecords} />
+  </>}</LogSheet>;
 }
 
 /**

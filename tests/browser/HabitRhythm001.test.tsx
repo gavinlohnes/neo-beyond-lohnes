@@ -141,7 +141,7 @@ it("DATA shows explicit No honestly and opens the existing habits workspace with
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
   await expect.poll(() => document.querySelector('[data-dash="lifestyle"]')?.textContent).toContain("Stretch, didn't do it today×");
   const before = await db.events.toArray();
-  await screen.getByRole("button", { name: "HABITS", exact: true }).click();
+  await screen.getByRole("button", { name: "Habits", exact: true }).click();
   await screen.getByRole("navigation", { name: "Life shortcuts", exact: true }).getByRole("button", { name: "Habits", exact: true }).click();
   const habits = screen.getByRole("region", { name: "Habits", exact: true });
   await expect.element(habits).toBeVisible();

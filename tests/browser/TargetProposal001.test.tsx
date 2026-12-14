@@ -12,7 +12,7 @@ import { getWeeklySummary } from "../../src/application/weeklyQueries";
 import { db } from "../../src/persistence/db";
 
 /**
- * TARGET-PROPOSAL-001 (Gavin, 2026-11-14: "Approved"): CALORIES FOR THIS WEEK in the weekly check-in. BEYOND offers a
+ * TARGET-PROPOSAL-001 (Gavin, 2026-11-14: "Approved"): THIS WEEK (CALORIES FOR THIS WEEK until GRAYSON-PLATEAU-001 L6b) in the weekly check-in. BEYOND offers a
  * calorie target from the burn estimate and your own goal weight and weekly rate. SAVE writes exactly that target (with
  * UNDO); KEEP writes nothing. Synthetic data only.
  */
@@ -37,7 +37,7 @@ async function seedMonth() {
   }
   vi.setSystemTime(now);
 }
-const section = () => page.getByRole("region", { name: "CALORIES FOR THIS WEEK" });
+const section = () => page.getByRole("region", { name: "THIS WEEK", exact: true });
 const text = () => section().element().textContent ?? "";
 
 describe("TARGET-PROPOSAL-001", () => {
@@ -102,7 +102,8 @@ describe("TARGET-PROPOSAL-001", () => {
     await updateNutritionTargets({ calorieTargetKcal: p.kind === "PROPOSAL" ? p.aimKcal : 2000 });
     render(<WeeklyCheckInScreen />);
     await expect.poll(() => document.querySelector("[data-calorie-proposal]")?.getAttribute("data-calorie-proposal")).toBe("fits");
-    expect(text()).toMatch(/^CALORIES FOR THIS WEEKYour target of [\d,]+ kcal a day already fits your aim toward 180 lb\. Nothing to change this week\.$/);
+    // L6b: the stall check's one line (on pace, likely water or watching) may sit above the proposal.
+    expect(text()).toMatch(/^THIS WEEK(?:On pace\. Nothing to change\.|Likely water, holding steady\.|Watching it\. One more week tells\.)?Your target of [\d,]+ kcal a day already fits your aim toward 180 lb\. Nothing to change this week\.$/);
     expect(section().getByRole("button").elements()).toHaveLength(0);
   });
 
@@ -117,8 +118,9 @@ describe("TARGET-PROPOSAL-001", () => {
     await cleanup();
     await updateNutritionTargets({ goalWeightLbs: 180 });
     render(<WeeklyCheckInScreen />);
-    await expect.element(section().getByText(/^Set how fast you want your weight to change/)).toBeVisible();
-    expect(section().getByRole("button").elements()).toHaveLength(0);
+    // GRAYSON-PLATEAU-001 L6b section 9: with no pace, Delta suggests one in place of the wait.
+    await expect.element(section().getByText("Set your pace. Delta suggests 0.75% of your body weight a week.", { exact: true })).toBeVisible();
+    expect(section().getByRole("button").elements().map((b) => b.textContent)).toEqual(["ACCEPT", "SET MY OWN"]);
   });
 
   it("TARGET-PROPOSAL-002: says where the current weight came from, and won't use a weigh-in over 14 days old", async () => {
@@ -137,8 +139,9 @@ describe("TARGET-PROPOSAL-001", () => {
 
   it("TARGET-PROPOSAL-002: the floor is set in TARGETS, holds the proposal up, and blank goes back to 1,500", async () => {
     await seedMonth();
-    // A steep rate that would aim far lower than 2,200.
-    await updateNutritionTargets({ calorieTargetKcal: 2250, goalWeightLbs: 150, weightChangeTargetPercentPerWeek: 2 });
+    // A steep rate that would aim far lower than 2,200. GRAYSON-PLATEAU-001 L6b: at 2% the seed's loss is a stall, so the
+    // protein target is set where the seed's 120 g meets it and the calorie update stays THIS WEEK's fix.
+    await updateNutritionTargets({ calorieTargetKcal: 2250, goalWeightLbs: 150, weightChangeTargetPercentPerWeek: 2, proteinMultiplierGPerLb: 0.6 });
     const screen = await render(<NutritionTargetsSettings />);
     await screen.getByRole("button", { name: "Open TARGETS", exact: true }).click();
     const floor = screen.getByRole("spinbutton", { name: "Lowest calorie target BEYOND may propose (kcal/day)", exact: true });

@@ -24,6 +24,7 @@ import {
   type SwapScope,
   rankSwapSuggestions,
   sessionPlanChanges,
+  supersetGroups,
   type SwapCandidate,
   type SwapSuggestion,
   type WorkoutPlanChange,
@@ -44,11 +45,24 @@ async function planEvents() {
   return db.events.where("type").equals("WORKOUT_PLAN_CHANGED").toArray();
 }
 
-/** Today's plan for a strength workout, and the routine KEEP would save. RECOVERY has none. */
-export async function getWorkoutPlan(session: Pick<WorkoutSession, "id" | "startedAt" | "templateId" | "sessionType">): Promise<WorkoutPlanState & { routineBase: ExercisePrescription[] }> {
-  if (session.sessionType === "RECOVERY") return { today: [], routine: [], changes: 0, routineBase: [] };
+/**
+ * GRAYSON-SUPERSETS-001 (PR A): each of today's exercises that stands in a routine slot through today's swaps, by its
+ * id: the routine exercise whose slot it took (a chain of swaps unwinds to the first). Read-only.
+ */
+export function swapSlots(changes: readonly WorkoutPlanChange[]): Record<string, string> {
+  const slotOf: Record<string, string> = {};
+  for (const c of changes) if (c.kind === "SWAP") slotOf[c.exercise.exerciseId] = slotOf[c.fromExerciseId] ?? c.fromExerciseId;
+  return slotOf;
+}
+
+/**
+ * Today's plan for a strength workout, and the routine KEEP would save. RECOVERY has none. `slotOf` (PR A): today's
+ * swapped-in exercises by the routine slot they took, so a superset counts only where the routine made it.
+ */
+export async function getWorkoutPlan(session: Pick<WorkoutSession, "id" | "startedAt" | "templateId" | "sessionType">): Promise<WorkoutPlanState & { routineBase: ExercisePrescription[]; slotOf: Record<string, string> }> {
+  if (session.sessionType === "RECOVERY") return { today: [], routine: [], changes: 0, routineBase: [], slotOf: {} };
   // GRAYSON-ONE-OFF-001: an empty workout has no routine; today's plan is what he added.
-  if (!session.templateId) return { ...projectWorkoutPlan([], [], sessionPlanChanges(await planEvents(), session.id, parseWorkoutPlanChangedPayload)), routineBase: [] };
+  if (!session.templateId) return { ...projectWorkoutPlan([], [], sessionPlanChanges(await planEvents(), session.id, parseWorkoutPlanChangedPayload)), routineBase: [], slotOf: {} };
   const point = await getSessionRoutinePoint(session);
   const templateId = session.templateId as WorkoutTemplateId;
   const [routineBase, todayBase, events] = await Promise.all([
@@ -59,7 +73,8 @@ export async function getWorkoutPlan(session: Pick<WorkoutSession, "id" | "start
   // GRAYSON-BLOCK-CYCLE-001: a light week's workout has fewer sets of the same exercises; the routine doesn't change.
   const light = await isLightSession(session);
   const today = light ? todayBase.map((ex) => ({ ...ex, sets: lightSets(ex.sets, light.lightFraction) })) : todayBase;
-  return { ...projectWorkoutPlan(today, routineBase, sessionPlanChanges(events, session.id, parseWorkoutPlanChangedPayload)), routineBase };
+  const changes = sessionPlanChanges(events, session.id, parseWorkoutPlanChangedPayload);
+  return { ...projectWorkoutPlan(today, routineBase, changes), routineBase, slotOf: swapSlots(changes) };
 }
 
 async function liveSets(sessionId: string): Promise<PerformedSet[]> {
@@ -189,6 +204,39 @@ export function removeExerciseFromSession(sessionId: string, exerciseId: string)
     if (!plan.today.some((ex) => ex.exerciseId === exerciseId)) throw fail("WORKOUT_CHANGE_GONE", "That exercise isn't in this workout any more. Nothing changed.");
     if (plan.today.length === 1 && doneSets(sets, exerciseId) === 0) throw fail("WORKOUT_CHANGE_LAST", "That's the only exercise left. Add another first, or end the workout.");
     return { kind: "REMOVE", exerciseId, keptSets: doneSets(sets, exerciseId) };
+  });
+}
+
+/**
+ * GRAYSON-SUPERSETS-001 (PR B): DO NEXT (right after the exercise he's on, after its superset group) and DO LAST (the
+ * end). The whole superset group moves. Only an exercise (a group) with no sets done that he isn't on can move.
+ * Returns the event and where it was, for UNDO (`back`: the exercise it came after, or null when it was first).
+ */
+export type MovePlace = "NEXT" | "LAST";
+export async function moveExerciseInSession(sessionId: string, exerciseId: string, place: MovePlace, currentExerciseId: string): Promise<{ eventId: string; back: string | null }> {
+  let back: string | null = null;
+  const eventId = await change(sessionId, (plan, sets) => {
+    const groups = supersetGroups(plan.today);
+    const groupOf = (id: string) => groups.findIndex((g) => g.some((ex) => ex.exerciseId === id));
+    const at = groupOf(exerciseId), on = groupOf(currentExerciseId);
+    if (at < 0) throw fail("WORKOUT_CHANGE_GONE", "That exercise isn't in this workout any more. Nothing changed.");
+    const group = groups[at]!;
+    if (at === on) throw fail("WORKOUT_MOVE_CURRENT", "That's the exercise you're on. Nothing changed.");
+    if (group.some((ex) => doneSets(sets, ex.exerciseId) > 0)) throw fail("WORKOUT_MOVE_DONE", "Sets are done there already, so it stays where it is.");
+    const target = place === "NEXT" ? on : groups.length - 1;
+    if (target < 0) throw fail("WORKOUT_CHANGE_GONE", "That exercise isn't in this workout any more. Nothing changed.");
+    if (place === "NEXT" ? at === on + 1 : at === groups.length - 1) throw fail("WORKOUT_MOVE_NOTHING", place === "NEXT" ? "It's already next. Nothing changed." : "It's already last. Nothing changed.");
+    back = at === 0 ? null : groups[at - 1]!.at(-1)!.exerciseId;
+    return { kind: "MOVE", exerciseId, afterExerciseId: groups[target]!.at(-1)!.exerciseId };
+  });
+  return { eventId, back };
+}
+
+/** UNDO of DO NEXT or DO LAST: the opposite move, back after the exercise it came after (or first). */
+export function moveExerciseBack(sessionId: string, exerciseId: string, back: string | null): Promise<string> {
+  return change(sessionId, (plan) => {
+    if (!plan.today.some((ex) => ex.exerciseId === exerciseId)) throw fail("WORKOUT_CHANGE_GONE", "That exercise isn't in this workout any more. Nothing changed.");
+    return { kind: "MOVE", exerciseId, afterExerciseId: back !== null && plan.today.some((ex) => ex.exerciseId === back) ? back : null };
   });
 }
 

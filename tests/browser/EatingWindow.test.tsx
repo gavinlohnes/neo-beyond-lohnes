@@ -57,6 +57,9 @@ describe("TODAY card", () => {
       await expect.element(card.getByText("Today's plan: eat 14:00–00:00.")).toBeVisible();
       await card.getByRole("button", { name: "START FAST" }).click();
       await expect.element(card.getByText(/FAST IN PROGRESS/)).toBeVisible();
+      // FP-T9: a length, never a clock time; FP-T11: END FAST is the main button, on its own line.
+      expect(card.element().querySelector(".today-eating__state")!.textContent).toMatch(/^FAST IN PROGRESS \d+ h \d\d m$/);
+      expect(card.getByRole("button", { name: "END FAST" }).element().className).toContain("today-eating__main");
       await expect.element(card.getByText("Typical, not measured in you.")).toBeVisible();
       expect([...card.element().querySelectorAll("button")].some((b) => getComputedStyle(b).backgroundColor === "rgb(208, 20, 27)")).toBe(false);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
@@ -69,6 +72,65 @@ describe("TODAY card", () => {
       await expect.element(card.getByText(/^OPEN/)).toBeVisible();
     });
   }
+
+  it("FP-T10: the fast shows when it started; CHANGE moves that time with UNDO; EARLIER starts or ends it before now", async () => {
+    await saveEatingWindowSettings({ enabled: true, eatingHours: 10, opensAt: { WORK: "14:00", RECOVERY: "14:00", OFF: "10:00" }, safetyCheckedAt: at(14, 16).toISOString() });
+    await page.viewport(360, 900);
+    vi.setSystemTime(at(15, 0, 5));
+    localStorage.setItem("beyond.orientation.v1", "seen");
+    const screen = await render(<TodayScreen onOpenLife={() => {}} />);
+    const card = screen.getByRole("region", { name: "Eating window" });
+    const since = () => card.element().querySelector(".today-eating__since")?.textContent ?? null;
+    // EARLIER beside START FAST: the fast started before he got to the phone.
+    await card.getByRole("button", { name: "Start fast earlier" }).click();
+    const early = card.getByRole("group", { name: "Start fast earlier" });
+    await early.getByLabelText("Fast started at").fill("23:30");
+    await early.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.element(card.getByText(/FAST IN PROGRESS/)).toBeVisible();
+    await expect.poll(since).toBe("Started 23:30 · change");
+    // CHANGE moves that start, in one write, and UNDO puts it back.
+    await card.getByRole("button", { name: "Change when the fast started" }).click();
+    const change = card.getByRole("group", { name: "Change when the fast started" });
+    expect((change.getByLabelText("Fast started at").element() as HTMLInputElement).value).toBe("23:30");
+    await change.getByLabelText("Fast started at").fill("22:00");
+    await change.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.poll(since).toBe("Started 22:00 · change");
+    await card.getByRole("button", { name: "UNDO" }).click();
+    await expect.poll(since).toBe("Started 23:30 · change");
+    // A time ahead of now saves nothing and says why.
+    await card.getByRole("button", { name: "Change when the fast started" }).click();
+    await card.getByRole("group", { name: "Change when the fast started" }).getByLabelText("Fast started at").fill("01:00");
+    await card.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.poll(() => card.element().querySelector("[role=alert]")?.textContent ?? "").toMatch(/later than now/);
+    expect(since()).toContain("Started 23:30");
+    await card.getByRole("button", { name: "CANCEL" }).click();
+    // An end before the fast's start would leave the card saying FAST IN PROGRESS: it saves nothing and says why.
+    await card.getByRole("button", { name: "End fast earlier" }).click();
+    await card.getByRole("group", { name: "End fast earlier" }).getByLabelText("Fast ended at").fill("23:00");
+    await card.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.poll(() => card.element().querySelector("[role=alert]")?.textContent ?? "").toMatch(/before the fast's last mark/);
+    expect(since()).toContain("Started 23:30");
+    await card.getByRole("button", { name: "CANCEL" }).click();
+    await expect.poll(since).toBe("Started 23:30 · change");
+    // EARLIER beside END FAST: the fast ended before he got to the phone.
+    await card.getByRole("button", { name: "End fast earlier" }).click();
+    await card.getByRole("group", { name: "End fast earlier" }).getByLabelText("Fast ended at").fill("00:00");
+    await card.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.element(card.getByText(/^OPEN/)).toBeVisible();
+    await expect.poll(since).toBe("Fast ended 00:00 · change");
+    // Changing that end to before the start is refused with nothing written, and a retry right after saves.
+    await card.getByRole("button", { name: "Change when the fast ended" }).click();
+    await card.getByRole("group", { name: "Change when the fast ended" }).getByLabelText("Fast ended at").fill("23:00");
+    await card.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.poll(() => card.element().querySelector("[role=alert]")?.textContent ?? "").toMatch(/before the fast's last mark/);
+    expect(since()).toContain("Fast ended 00:00");
+    await card.getByRole("group", { name: "Change when the fast ended" }).getByLabelText("Fast ended at").fill("23:45");
+    await card.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.poll(since).toBe("Fast ended 23:45 · change");
+    for (const b of card.element().querySelectorAll("button")) if (b.getClientRects().length) expect(Math.round(b.getBoundingClientRect().height), b.textContent ?? "").toBeGreaterThanOrEqual(44);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+    expect((await axe.run(card.element(), { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
+  });
 
   it("is absent until he turns it on", async () => {
     vi.setSystemTime(at(15, 0, 5));

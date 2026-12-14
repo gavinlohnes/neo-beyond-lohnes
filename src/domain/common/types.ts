@@ -323,6 +323,10 @@ export type DomainEventType =
   | "WORKOUT_RETIMED"
   | "WORKOUT_FIX_UNDONE"
   | "WORKOUT_BACKLOGGED"
+  // GRAYSON-WORKOUT-NOTES-001 (L14): a note for today only, on one exercise or the whole workout, under the workout's
+  // own lived day. USER. Newest per target wins, empty clears, UNDO writes the text from before. Payload in
+  // domain/workout/workoutNotes.ts.
+  | "WORKOUT_NOTE_SET"
   // GRAYSON-TRAIN-RUN-001 (Gavin, 2026-11-24): running sessions and his editable run/walk plan. "RUNNING", never
   // "RUN": a run is a work run in this codebase. Session events are day-scoped to the session's lived day; plan
   // edits and position jumps are global configuration (like TRAIN_PROGRAM_SET). Payloads in the block at the end.
@@ -378,7 +382,10 @@ export type DomainEventType =
   | "SHOT_LOG_RESTORED"
   | "SHOT_SYMPTOMS_SET"
   | "FOOD_NOISE_SET"
-  | "SHOT_PLAN_SET";
+  | "SHOT_PLAN_SET"
+  // GRAYSON-SLEEP-WRONG-001 (Gavin, 2026-11-24): a Garmin night he sets aside, uses his own times for, or gives back to
+  // Garmin. Global (no beyondDayId), USER, append-only; the latest per record key wins. Payload in domain/health/sleepImport.ts.
+  | "GARMIN_SLEEP_OVERRIDE_SET";
 
 /**
  * DERIVED, not stored. Computed by walking a WATER_LOGGED event and any
@@ -692,7 +699,18 @@ export interface NutritionTargets {
    * GRAYSON-PROTEIN-HEADSUP-001 (Gavin, 2026-11-26): the protein heads-up's switch and his numbers (under `underPercent`
    * on `days` of the last `windowDays` logged days), and when he last tapped THAT'S FINE. Optional and additive.
    */
-  plateau?: { strengthGuardrailOn: boolean; fallingSessions: number; slowByPoints: number; minimumPacePercent: number };
+  plateau?: {
+    strengthGuardrailOn: boolean; fallingSessions: number; slowByPoints: number; minimumPacePercent: number;
+    /**
+     * GRAYSON-PLATEAU-001 L6b (Part 2): the stall check's settings, each optional so a row or backup written before L6b
+     * stays valid and reads as the defaults (`engine/plateau.ts` DEFAULT_PLATEAU).
+     */
+    stallWeeks?: number | undefined; underShare?: number | undefined; loggedDaysNeeded?: number | undefined;
+    stepCapKcal?: number | undefined; proteinFirstPercent?: number | undefined; stepDropPercent?: number | undefined;
+    sleepFloorHours?: number | undefined; restingHoldOn?: boolean | undefined; restingMinDays?: number | undefined;
+    shiftAllowancePercent?: number | undefined; startPacePercent?: number | undefined; maximumPacePercent?: number | undefined;
+    fixOrder?: "CALORIES_FIRST" | "SLEEP_STEPS_FIRST" | undefined;
+  };
   proteinHeadsUp?: { on: boolean; underPercent: number; days: number; windowDays: number; dismissedAt?: string | undefined };
   createdAt: string;
   updatedAt: string;

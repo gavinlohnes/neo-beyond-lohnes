@@ -10,7 +10,8 @@ import { getExerciseNames } from "../../../application/exerciseLibraryQueries";
  *
  * VIEWS-001: tapping a card opens that lift's strength curve in place.
  */
-export function RecordsList({ onClose, focusExerciseId = null, active = true }: { onClose: () => void; focusExerciseId?: string | null; active?: boolean }) {
+/** GRAYSON-POLISH-001 R8: BACK TO WORKOUT shows only while a workout runs (`workoutRunning`). */
+export function RecordsList({ onClose, focusExerciseId = null, active = true, workoutRunning = true }: { onClose: () => void; focusExerciseId?: string | null; active?: boolean; workoutRunning?: boolean }) {
   const [allRecords, setAllRecords] = useState<RecordCard[]>([]);
   const [readError, setReadError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -79,9 +80,9 @@ export function RecordsList({ onClose, focusExerciseId = null, active = true }: 
           {r.exerciseName} · {describeRecordCard(r.record)} · {formatRecordDate(r.recordedAt)}
         </button></li>)}</ul>
       </details>}
-      <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={onClose}>
+      {workoutRunning && <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={onClose}>
         BACK TO WORKOUT
-      </button>
+      </button>}
     </section>
   );
 }

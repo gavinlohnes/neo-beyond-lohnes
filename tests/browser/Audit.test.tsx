@@ -8,6 +8,7 @@ import { saveShotPlan } from "../../src/application/shotLogCommands";
 import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { db } from "../../src/persistence/db";
 import { auditPath, captureDesignSurface } from "./helpers/designAudit";
+import { openTrainRow } from "./helpers/trainLayout";
 
 type Screen = Awaited<ReturnType<typeof render>>;
 type Control = ReturnType<typeof page.getByRole>;
@@ -79,7 +80,9 @@ snapshot.each([
   await startDay();
   const screen = await render(<App />);
   await primary(screen, "TRAIN").click();
-  await screen.getByRole("group", { name: "Training shortcuts" }).getByRole("button", { name: label, exact: true }).click();
+  // GRAYSON-POLISH-001 R1: Home workouts left the shortcuts (START's row starts it) and opens from OPTIONS' list.
+  if (label === "Home workouts") await openTrainRow(screen, label);
+  else await screen.getByRole("group", { name: "Training shortcuts" }).getByRole("button", { name: label, exact: true }).click();
   const destination = screen.getByRole(role, { name: target, exact: true });
   await expect.element(destination).toBeVisible();
   if (label === "Progress") await expect.element(destination).not.toHaveAttribute("aria-busy", "true");
@@ -148,7 +151,7 @@ it("opens Ask Delta in one tap through the current Ask Alfred control", async ()
   expect(taps).toEqual(["Ask Alfred"]);
 });
 
-snapshot.each(["NUMBERS", "TONIGHT", "ROUTE", "BRIEF", "VITALS", "FILE", "LOG", "MONTH"])("captures the Cave's %s view", async (name) => {
+snapshot.each(["TONIGHT", "ROUTE", "BRIEF", "VITALS", "FILE", "LOG", "MONTH"])("captures the Cave's %s view", async (name) => {
   await startDay();
   const screen = await render(<App />);
   await primary(screen, "YOU").click();

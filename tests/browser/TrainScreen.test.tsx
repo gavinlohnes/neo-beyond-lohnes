@@ -269,6 +269,28 @@ describe("TrainScreen (real browser) — Performance Brief", () => {
     expect(tricepsLines.length).toBe(2);
   });
 
+  it("GRAYSON-POLISH-001 R1 and R8: no shortcut repeats START; History and Records go back with ‹ TRAIN between workouts", async () => {
+    const day = await startDay();
+    await submitCheckIn(day.id, GREEN);
+    const screen = await render(<TrainScreen />);
+    const shortcuts = screen.getByRole("group", { name: "Training shortcuts" });
+    await expect.element(shortcuts).toBeVisible();
+    for (const gone of ["Home workouts", "Stretch routines", "Running plan"]) {
+      expect(shortcuts.getByRole("button", { name: gone, exact: true }).elements(), gone).toHaveLength(0);
+    }
+    // Home workouts still opens, from OPTIONS' list.
+    await openTrainRow(screen, "Home workouts");
+    await expect.element(screen.getByRole("region", { name: "Home workouts" })).toBeVisible();
+    await screen.getByRole("button", { name: "Back to TRAIN" }).click();
+    for (const view of ["History", "Records"] as const) {
+      await openTrainRow(screen, view);
+      await expect.element(screen.getByRole("heading", { name: view, exact: true })).toBeVisible();
+      expect(screen.getByRole("button", { name: "BACK TO WORKOUT" }).elements(), view).toHaveLength(0);
+      await screen.getByRole("button", { name: "Back to TRAIN", exact: true }).click();
+      await expect.element(screen.getByRole("button", { name: "OPTIONS", exact: true })).toBeVisible();
+    }
+  });
+
   it("the Performance Brief is not shown once a workout is active", async () => {
     const day = await startDay();
     await submitCheckIn(day.id, GREEN);
@@ -330,22 +352,34 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     const screen = await startStandardWorkout();
     await logSetWith(screen, 1, "135", "10");
 
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     await expect.element(screen.getByText(/Set 2 of 3/)).toBeVisible();
   });
 
   it("FRICTION-001: the PARTIAL rotation note appears once a set is logged, not before", async () => {
     const screen = await startStandardWorkout();
     let list = await openExerciseList(screen);
-    expect(list.getByText(/will NOT advance your rotation/).elements()).toHaveLength(0);
+    expect(list.getByText(/stay on this workout next time/).elements()).toHaveLength(0);
+    // GRAYSON-POLISH-001 R5: between rests the sheet holds the one lock-screen switch, above the Finish heading.
+    expect(document.querySelectorAll("[data-lockscreen-switch]")).toHaveLength(1);
+    const sheetSwitch = list.element().querySelector("[data-lockscreen-switch]");
+    expect(sheetSwitch).not.toBeNull();
+    expect(sheetSwitch!.nextElementSibling?.textContent).toBe("Finish");
     await list.getByRole("button", { name: "CLOSE" }).click();
     await skipSet(screen, "Machine Chest Press", 1); // a skip alone doesn't make PARTIAL a real choice
     list = await openExerciseList(screen);
-    expect(list.getByText(/will NOT advance your rotation/).elements()).toHaveLength(0);
+    expect(list.getByText(/stay on this workout next time/).elements()).toHaveLength(0);
     await list.getByRole("button", { name: "CLOSE" }).click();
     await logSetWith(screen, 2, "135", "10");
     list = await openExerciseList(screen);
-    await expect.element(list.getByText(/^Saving as PARTIAL will NOT advance your rotation/)).toBeVisible();
+    await expect.element(list.getByText("PARTIAL finishes early, and you stay on this workout next time.", { exact: true })).toBeVisible();
+    // Resting now: the switch is under the rest ring, so the sheet doesn't show a second one,
+    // and the Finish heading sits right on the finish buttons.
+    await expect.poll(() => document.querySelector(".rest-ring")).not.toBeNull();
+    expect(list.element().querySelectorAll("[data-lockscreen-switch]")).toHaveLength(0);
+    expect(document.querySelectorAll("[data-lockscreen-switch]")).toHaveLength(1);
+    const finishHeading = [...document.querySelectorAll(".section-label")].find((e) => e.textContent === "Finish");
+    expect(finishHeading?.nextElementSibling?.classList.contains("live-finish")).toBe(true);
   });
 
   it("skipping a set records it as SKIPPED, not as a logged weight", async () => {
@@ -401,6 +435,12 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     await holdToConfirm(list.getByRole("button", { name: "PARTIAL" }));
     await expect.element(screen.getByText("WORKOUT SAVED — PARTIAL", { exact: true })).toBeInTheDocument();
     await expect.element(screen.getByRole("heading", { name: /^Workout A saved, partial/ })).toBeVisible();
+    // GRAYSON-POLISH-001 R3: a live workout's end card shows the time the timer ran, at least a minute, never
+    // "time not recorded". R4: the feel chips read in plain words, no hashtags.
+    await expect.element(screen.getByRole("heading", { name: /^Workout A saved, partial · 1 min$/ })).toBeVisible();
+    const feel = screen.getByRole("group", { name: "How did it feel" });
+    await expect.element(feel.getByRole("button", { name: "Felt strong", exact: true })).toBeVisible();
+    expect(feel.element().textContent).not.toContain("#");
 
     await screen.getByRole("button", { name: "DONE", exact: true }).click();
     expect(screen.getByText("WORKOUT SAVED — PARTIAL", { exact: true }).elements()).toHaveLength(0);
@@ -462,7 +502,7 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     await userEvent.type(repsInput, "8");
     await screen.getByRole("button", { name: "DONE SET" }).click();
 
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("185 × 8");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("185 lb × 8");
     expect(screen.getByRole("button", { name: "Fix set 1" }).elements()).toHaveLength(1);
     const session = await db.workoutSessions.filter((x) => x.status === "ACTIVE").first();
     expect((await db.performedSets.where("sessionId").equals(session!.id).toArray()).map((x) => [x.weight, x.reps])).toEqual([[185, 8]]);
@@ -490,7 +530,7 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     await expect.element(screen.getByRole("spinbutton", { name: "Set 2 repetitions" })).toHaveValue(10);
     await screen.getByRole("button", { name: "DONE SET" }).click();
 
-    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 lb × 10");
     await expect.element(screen.getByText(/Set 3 of 3/)).toBeVisible();
   });
 
@@ -521,7 +561,7 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
 
     // Logging set 2 moves the earned flash — set 1 is no longer "just logged."
     await screen.getByRole("button", { name: "DONE SET" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 lb × 10");
 
     expect(screen.getByRole("button", { name: "Fix set 1" }).element().className).not.toContain("set-earned");
     expect(screen.getByRole("button", { name: "Fix set 2" }).element().className).toContain("set-earned");
@@ -545,7 +585,7 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     list = await openExerciseList(screen);
     await list.getByRole("button", { name: /Machine Chest Press — 1 of 3 sets/ }).click();
     await expect.element(screen.getByRole("heading", { name: "Machine Chest Press", exact: true })).toBeVisible();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     expect(screen.getByRole("button", { name: "Fix set 1" }).element().className).not.toContain("set-earned");
   });
 
@@ -574,8 +614,8 @@ describe("TrainScreen (real browser) — active STANDARD session", () => {
     expect(doneBg).not.toBe("rgb(242, 242, 242)"); // was the VISUAL-001 neutral fill
     expect(doneBg).toBe("rgb(208, 20, 27)"); // var(--accent) = HUD-001's one red
 
-    // EXIT and the steppers stay dark and quiet beside it.
-    expect(getComputedStyle(screen.getByRole("button", { name: "EXIT" }).element()).backgroundColor).not.toBe(doneBg);
+    // HIDE and the steppers stay dark and quiet beside it.
+    expect(getComputedStyle(screen.getByRole("button", { name: "HIDE" }).element()).backgroundColor).not.toBe(doneBg);
     expect(getComputedStyle(screen.getByRole("button", { name: "Increase set 1 weight" }).element()).backgroundColor).not.toBe(doneBg);
   });
 });
@@ -681,7 +721,7 @@ describe("TrainScreen (real browser) — TRAIN-WAVE-A: Persistent Rest + Set Com
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("135");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("10");
     await screen.getByRole("button", { name: "DONE SET" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
   }
   /** GRAYSON-TRAIN-LAYOUT-001: SKIP SET is in the exercise sheet. */
   async function skipFirstSet(screen: Awaited<ReturnType<typeof startStandardWorkout>>) {
@@ -752,7 +792,7 @@ describe("TrainScreen (real browser) — TRAIN-WAVE-A: Persistent Rest + Set Com
 
     // GRAYSON-TRAIN-LAYOUT-001: routine logs are quiet; the row opens the fix sheet, where REMOVE SET and its Undo live.
     await screen.getByRole("button", { name: "Fix set 1" }).click();
-    await screen.getByRole("button", { name: "REMOVE SET" }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET" }));
     await expect.element(screen.getByRole("button", { name: "Fix set 1" })).not.toBeInTheDocument();
     await expect.element(screen.getByText("RESTING", { exact: true })).not.toBeInTheDocument();
     await expect.element(screen.getByText(/Set 1 of 3/)).toBeVisible();
@@ -761,7 +801,7 @@ describe("TrainScreen (real browser) — TRAIN-WAVE-A: Persistent Rest + Set Com
     await screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).fill("140");
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("8");
     await screen.getByRole("button", { name: "DONE SET" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("140 × 8");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("140 lb × 8");
   });
 
   it("routine logs stay quiet: no UNDO after a set; every logged set, not only the last, is one tap to fix", async () => {
@@ -770,7 +810,7 @@ describe("TrainScreen (real browser) — TRAIN-WAVE-A: Persistent Rest + Set Com
     expect(screen.getByRole("button", { name: "UNDO" }).elements()).toHaveLength(0);
 
     await screen.getByRole("button", { name: "DONE SET" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 2" })).toHaveTextContent("135 lb × 10");
 
     expect(screen.getByRole("button", { name: "UNDO" }).elements()).toHaveLength(0);
     // The earlier set still opens its fix sheet in one tap.
@@ -874,7 +914,7 @@ describe("TrainScreen (real browser) — DECLUTTER-001 one set at a time", () =>
     await screen.getByRole("spinbutton", { name: "Set 1 repetitions" }).fill("10");
     await screen.getByRole("button", { name: "DONE SET" }).click();
 
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     await expect.element(screen.getByText(/^Set 2 of 3/)).toBeVisible();
     expect(screen.getByRole("spinbutton", { name: "Set 1 weight in pounds" }).elements()).toHaveLength(0);
     expect(screen.getByRole("spinbutton", { name: "Set 3 weight in pounds" }).elements()).toHaveLength(0);
@@ -1016,7 +1056,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
       expect(vibrate).toHaveBeenCalledExactlyOnceWith(20);
       vibrate.mockClear();
       await logSetViaInputs(screen, "145", "6");
-      await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("145 × 6");
+      await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("145 lb × 6");
       await expect.element(screen.getByText("heaviest yet (145 lb)", { exact: true })).toBeVisible();
       // PR-CARDS-001: a 1px red outline, no fill.
       const tag = document.querySelector(".pr-line .pr-tag")!;
@@ -1039,7 +1079,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
   it("matching the best so far is not a PR, and says nothing about it", async () => {
     const screen = await seedHistoryAndStart();
     await logSetViaInputs(screen, "135", "10");
-    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 × 10");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1" })).toHaveTextContent("135 lb × 10");
     expect(document.querySelector(".pr-line")).toBeNull();
   });
 
@@ -1048,7 +1088,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
     await logSetViaInputs(screen, "135", "12");
     await expect.element(screen.getByText("most reps at 135 lb (12)", { exact: true })).toBeVisible();
     await screen.getByRole("button", { name: "Fix set 1" }).click();
-    await screen.getByRole("button", { name: "REMOVE SET" }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET" }));
     await expect.poll(() => document.querySelector(".pr-line")).toBeNull();
   });
 
@@ -1062,7 +1102,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
     // GRAYSON-TRAIN-LAYOUT-001: the record leads under WHAT WENT UP; volume is behind Details.
     await expect.element(screen.getByRole("group", { name: "What went up" }).getByText("Record: Machine Chest Press: heaviest yet (145 lb)")).toBeVisible();
     await screen.getByText("Details ›", { exact: true }).click();
-    await expect.element(screen.getByText("Volume: 870 lb", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Total lifted: 870 lb", { exact: true })).toBeVisible();
   });
 
   it("REDESIGN-001: TRAIN → RECORDS leads with each exercise best and retains every PR in history", async () => {
@@ -1086,7 +1126,7 @@ describe("TrainScreen (real browser) — Drop 4 live PRs, summary, hold-to-finis
       await page.viewport(width, 800);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     }
-    await screen.getByRole("button", { name: "BACK TO WORKOUT" }).click();
+    await screen.getByRole("button", { name: "Back to TRAIN", exact: true }).click();
     await openTrainOptions(screen);
     await expect.element(screen.getByRole("navigation", { name: "Training" }).getByRole("button", { name: /^Records/ })).toBeVisible();
   });

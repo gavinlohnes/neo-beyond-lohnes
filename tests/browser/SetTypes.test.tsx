@@ -12,6 +12,7 @@ import { applyRoutineEdit } from "../../src/domain/workout/routineEdit";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { RoutineEditor } from "../../src/ui/screens/train/RoutineEditor";
 import { WORKOUT_TEMPLATES } from "../../src/domain/workout/types";
+import { holdToConfirm } from "./helpers/hold";
 
 /**
  * GRAYSON-SET-TYPES-001: the brief's phone check in a real browser. Pick Failure on a set: it shows "to failure". Log
@@ -76,12 +77,12 @@ describe("GRAYSON-SET-TYPES-001 set kinds on TRAIN", () => {
     await screen.getByRole("button", { name: "Fix set 1" }).click();
     await userEvent.fill(screen.getByRole("spinbutton", { name: "Weight (lb)" }), "105");
     await screen.getByRole("button", { name: "SAVE" }).click();
-    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("105 × 8");
+    await expect.element(screen.getByRole("button", { name: "Fix set 1", exact: true })).toHaveTextContent("105 lb × 8");
     await expect.element(screen.getByText("drop — 80 lb x 8")).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Fix the drop set after set 1" })).toBeVisible();
     // And removing it keeps the drop too, still fixable.
     await screen.getByRole("button", { name: "Fix set 1" }).click();
-    await screen.getByRole("button", { name: "REMOVE SET" }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "REMOVE SET" }));
     await expect.element(screen.getByText("drop — 80 lb x 8")).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Fix the drop set after set 1" })).toBeVisible();
     await axeClean("logged with drop", document.querySelector(".train-drop-row")!.parentElement!);

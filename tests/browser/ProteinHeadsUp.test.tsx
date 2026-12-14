@@ -63,7 +63,7 @@ describe("GRAYSON-PROTEIN-HEADSUP-001", () => {
     await open.click();
     const box = screen.getByRole("checkbox", { name: /^Tell me when protein runs well under target/ });
     await expect.element(box).toBeChecked();
-    await screen.getByRole("combobox", { name: /^Under/ }).selectOptions("80");
+    await screen.getByRole("combobox", { name: /^Under(?! means)/ }).selectOptions("80");
     await expect.element(screen.getByText("Protein heads-up: under 80% on 3 of the last 4 logged days.")).toBeVisible();
     expect((await getNutritionTargets()).proteinHeadsUp).toMatchObject({ on: true, underPercent: 80, days: 3, windowDays: 4 });
     await page.viewport(320, 900);

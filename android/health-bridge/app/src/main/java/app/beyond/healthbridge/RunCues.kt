@@ -11,8 +11,11 @@ import org.json.JSONObject
  * agree. Nothing here is written to disk.
  */
 
-/** The six cue kinds of RUN-001's timeline. */
-val RUN_CUE_KINDS = setOf("WARMUP", "RUN", "WALK", "HALFWAY", "COOLDOWN", "FINISH")
+/** The six cue kinds of RUN-001's timeline, and GRAYSON-REST-ALERT-001's two: REST (rest or a timed set is over) and SOON (its heads-up). */
+val RUN_CUE_KINDS = setOf("WARMUP", "RUN", "WALK", "HALFWAY", "COOLDOWN", "FINISH", "REST", "SOON")
+
+/** GRAYSON-REST-ALERT-001: the kinds a rest (or timed set) timeline is made of. */
+val REST_CUE_KINDS = setOf("REST", "SOON")
 
 /** The segment kinds: each one starts an interval (HALFWAY and FINISH don't). */
 val RUN_SEGMENT_KINDS = setOf("WARMUP", "RUN", "WALK", "COOLDOWN")
@@ -119,11 +122,28 @@ fun runCuesStopAt(p: RunCuePayload): Long {
     return minOf(cap, runCueDueAt(p, last) + RUN_CUES_FINISH_GRACE_MS)
 }
 
-/** Vibration patterns (off, on, off, on… in ms): a long double before RUN, one short before WALK. */
+/**
+ * Vibration patterns (off, on, off, on… in ms): a long double before RUN, one short before WALK; at rest's end a
+ * firm triple, so it never feels like a run change, and a single short tap for the heads-up before it.
+ */
 fun runCueBuzzPattern(kind: String): LongArray? = when (kind) {
     "RUN" -> longArrayOf(0, 450, 200, 450)
     "WALK" -> longArrayOf(0, 180)
+    "REST" -> longArrayOf(0, 300, 150, 300, 150, 300)
+    "SOON" -> longArrayOf(0, 120)
     else -> null
+}
+
+/** GRAYSON-REST-ALERT-001: a rest or timed-set timeline (BEYOND sends one per rest), not a run or a stretch. */
+fun isRestCues(p: RunCuePayload): Boolean = p.cues.all { it.kind in REST_CUE_KINDS }
+
+/** When the rest ends (its REST cue comes due), for the lock-screen countdown; null if it has none. */
+fun restEndsAt(p: RunCuePayload): Long? = p.cues.lastOrNull { it.kind == "REST" }?.let { runCueDueAt(p, it) }
+
+/** The lock-screen line under the rest's title: "Ends in" beside Android's countdown until it ends, then "Rest's up". */
+fun restLine(p: RunCuePayload, nowMs: Long): String {
+    val end = restEndsAt(p) ?: return "Rest"
+    return if (nowMs < end) "Ends in" else "Rest's up"
 }
 
 /** "0:42", "12:05": the countdown the lock-screen line shows. */

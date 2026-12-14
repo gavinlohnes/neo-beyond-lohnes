@@ -19,7 +19,7 @@ it.each([0, 14])("keeps populated Garmin readings and freshness when full habit 
   await page.viewport(360, 900);
   const screen = await render(<App />);
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
-  await expect.poll(() => document.querySelector('[data-dash="steps"]')?.textContent).toMatch(/STEPSGARMIN(?: · OLD)?[\d,]+/);
-  await expect.poll(() => document.querySelector('[data-dash="resting"]')?.textContent).toMatch(/GARMIN(?: · OLD)?\d+ bpm/);
+  await expect.poll(() => document.querySelector('[data-dash="steps"]')?.textContent).toMatch(/STEPS[\d,]+.*GARMIN/);
+  await expect.poll(() => document.querySelector('[data-dash="resting"]')?.textContent).toMatch(/\d+ bpm.*GARMIN/);
   if (hours) await expect.poll(() => [...document.querySelectorAll(".bf-src--garmin")].map((e) => e.textContent)).toContain("GARMIN · OLD");
 });
