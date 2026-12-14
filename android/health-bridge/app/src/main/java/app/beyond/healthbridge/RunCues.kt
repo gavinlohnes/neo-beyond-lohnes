@@ -137,6 +137,13 @@ fun runCueBuzzPattern(kind: String): LongArray? = when (kind) {
 /** GRAYSON-REST-ALERT-001: a rest or timed-set timeline (BEYOND sends one per rest), not a run or a stretch. */
 fun isRestCues(p: RunCuePayload): Boolean = p.cues.all { it.kind in REST_CUE_KINDS }
 
+/**
+ * Whether the Bridge buzzes a cue itself. A run buzzes only with the screen off or locked, because BEYOND's run screen
+ * buzzes when it's open. A rest (0.17.1) buzzes whenever it's due: on the home screen or in another app BEYOND can't
+ * buzz at all, and TRAIN skips its own rest buzz while the Bridge holds the rest, so he still feels one.
+ */
+fun bridgeBuzzes(p: RunCuePayload, screenInUse: Boolean): Boolean = isRestCues(p) || !screenInUse
+
 /** When the rest ends (its REST cue comes due), for the lock-screen countdown; null if it has none. */
 fun restEndsAt(p: RunCuePayload): Long? = p.cues.lastOrNull { it.kind == "REST" }?.let { runCueDueAt(p, it) }
 

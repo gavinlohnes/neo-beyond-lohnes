@@ -103,6 +103,17 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+/** Android shows the Bridge for a moment after DONE SET: BEYOND's page goes hidden, then comes back. */
+function bridgeShownForAMoment() {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+  document.dispatchEvent(new Event("visibilitychange"));
+  delete (document as unknown as { visibilityState?: unknown }).visibilityState;
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+const realWait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const restEndBuzzes = (spy: { mock: { calls: unknown[][] } }) =>
+  spy.mock.calls.filter((c) => ["[200,100,200]", "[400,150,400]"].includes(JSON.stringify(c[0]))).length;
+
 describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 90_000 }, () => {
   it("with no Health Bridge data, DONE SET opens nothing and the card says what to install", async () => {
     const open = vi.spyOn(runCueOpener, "open").mockReturnValue(true);
@@ -223,5 +234,34 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     await screen.getByRole("button", { name: "RESET" }).click();
 
     expect(JSON.parse(localStorage.getItem(REST_ALERT_KEY)!)).toMatchObject({ voice: "FULL", headsUp: 0, timed: true });
+  });
+
+  it("while the Bridge holds the rest, TRAIN doesn't buzz its end as well (Bridge 0.17.1 buzzes it, screen on or off)", async () => {
+    const open = vi.spyOn(runCueOpener, "open").mockReturnValue(true);
+    const vibrate = vi.spyOn(navigator, "vibrate").mockImplementation(() => true);
+    await bridgeHasSentData();
+    const session = await workoutStarted();
+    const screen = await render(<TrainScreen />);
+    await settle();
+    await doneSet(screen);
+    expect(ops(open)).toEqual(["start"]);
+    bridgeShownForAMoment();
+    await realWait(2700); // past the Bridge-opened check: it opened
+    vi.setSystemTime(clock = Date.parse((await activeRestEndsAt(session.id))!) + 500);
+    await realWait(1500); // TRAIN's 1 s tick sees the end
+    expect(restEndBuzzes(vibrate)).toBe(0);
+  });
+
+  it("when the Bridge link didn't open, TRAIN still buzzes the rest's end itself", async () => {
+    vi.spyOn(runCueOpener, "open").mockReturnValue(true);
+    const vibrate = vi.spyOn(navigator, "vibrate").mockImplementation(() => true);
+    await bridgeHasSentData();
+    const session = await workoutStarted();
+    const screen = await render(<TrainScreen />);
+    await settle();
+    await doneSet(screen);
+    await realWait(2700); // the page never left: the Bridge is missing
+    vi.setSystemTime(clock = Date.parse((await activeRestEndsAt(session.id))!) + 500);
+    await expect.poll(() => restEndBuzzes(vibrate), { timeout: 3000 }).toBe(1);
   });
 });

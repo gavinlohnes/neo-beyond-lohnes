@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -158,8 +159,8 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
         done = next.index
         if (!muted) {
             if (next.cue.speak) speak(next.cue.text)
-            // Screen on: BEYOND's own buzz already does it, so he never feels two.
-            if (next.cue.buzz && !screenInUse()) buzz(next.cue.kind)
+            // A run with the screen on: BEYOND's own buzz does it. A rest always buzzes here (bridgeBuzzes).
+            if (next.cue.buzz && bridgeBuzzes(p, screenInUse())) buzz(next.cue.kind)
         }
         schedule()
     }
@@ -192,11 +193,19 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
     private fun buzz(kind: String) {
         val pattern = runCueBuzzPattern(kind) ?: return
         val effect = VibrationEffect.createWaveform(pattern, -1)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            getSystemService(VibratorManager::class.java)?.defaultVibrator?.vibrate(effect)
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
             @Suppress("DEPRECATION")
-            (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator)?.vibrate(effect)
+            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+        // 0.17.1: marked as an alarm, the alert he set, so a phone on silent still buzzes (Android drops an unmarked
+        // buzz on silent). Alarm vibration is its own switch in Android's Vibration settings.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
         }
     }
 

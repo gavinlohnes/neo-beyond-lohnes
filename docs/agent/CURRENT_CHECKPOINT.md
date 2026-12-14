@@ -29,7 +29,9 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   asks how long he can run without stopping and starts him at the week that fits, with UNDO; START AT MY LEVEL in the
   plan; STEP BACK a week after two stopped runs in one week. Built while the supersets brief waits for his merge.
 - **L2**, [#861](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/861) (F1, PROTECTED, **Gavin merges**): rest's end buzzed and spoken with the phone locked;
-  Health Bridge 0.17 for him to install and phone-check. Merged 2026-12-13; his phone check is still owed.
+  Health Bridge 0.17 for him to install and phone-check. Merged 2026-12-13. His phone check (2026-12-13): shown on the
+  home screen with no buzz and no voice. Fix: Bridge 0.17.1 (rest buzzes with the screen on too, as an alarm so silent
+  doesn't drop it; TRAIN skips its own buzz while the Bridge holds the rest), F1 PR for his merge, then install and recheck.
 - **P-TRAIN-2**, F1: #862, #865 (R7), #866 (EXIT says HIDE, his pick), #868 (FP-T2 to FP-T5, the past-workout form)
   and #870 (FP-T6, UNDO on a logged past workout) merged 2026-12-13. R2 is the TRAIN tab's marker in the bottom bar,
   not a TRAIN line, so it's dropped.
@@ -66,8 +68,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 2. The Duet lane: P-TODAY in his Layout A, PROTECTED.
 3. The YOU Duet lane: P-YOU in his Layout A with the weigh-in UNDO ([#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858)).
 4. P-LOG, +LOG in his Layout B: the first polish Duet lane to finish its tab, once L18d merges.
-5. F1: the supersets brief for his merge, then its three PRs (K, A, B), then L13 and L14. L2's phone check with Health Bridge 0.17
-   is still owed.
+5. F1: done (supersets 875 to 877, L13, L14 merged). L2 fix: Bridge 0.17.1 PR for his merge, then his recheck.
 6. F2: L6b (the real stall check), aiming to merge before block 2 starts Mon Jan 4.
 
 ## Phone checks waiting (Mon Dec 14)

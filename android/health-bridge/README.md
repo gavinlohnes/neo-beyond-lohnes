@@ -166,6 +166,15 @@ Bridge opens (the timer itself, any alert, the widget), where BEYOND saves it as
 A swipe hides that fast or window until the next one. Every BEYOND page the Bridge opens now goes through one
 no-screen, unexported activity that adds those taps. No new permission, no Internet permission, no health data read.
 
+### 0.17.1 — The rest alert buzzes on the home screen and on silent (GRAYSON-REST-ALERT-001, L2 phone check)
+
+Gavin's phone check of 0.17.0: the rest showed on the home screen with no buzz. 0.17.0 buzzed only with the screen off
+or locked, on the idea that TRAIN's own buzz covers a screen that's on; but on the home screen or in another app
+BEYOND's page is hidden and can't buzz at all. Now a rest or timed-set timeline buzzes whenever it's due, screen on or
+off, and TRAIN skips its own rest buzz while the Bridge holds the rest (he still feels one). Runs keep the 0.17.0 rule.
+Every Bridge buzz is now marked as an alarm, so a phone on silent still buzzes; Android's own Alarm vibration switch
+still turns it off. The spoken line is unchanged and follows the media volume. No new permission.
+
 ### 0.17.0 — Rest alert with the phone locked (GRAYSON-REST-ALERT-001, L2)
 
 After DONE on a set, BEYOND's REST ALERT (on the rest ring in TRAIN) opens the same `beyond-bridge://run` link as the

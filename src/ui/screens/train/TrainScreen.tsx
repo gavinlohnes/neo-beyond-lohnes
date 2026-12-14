@@ -510,6 +510,11 @@ export function TrainScreen({
     return () => clearInterval(interval);
   }, [session?.activeRestEndsAt]);
 
+  // GRAYSON-REST-ALERT-001 (L2): the rest's end through Health Bridge with the phone locked, sent from the taps below.
+  const restAlert = useRestAlert();
+  const { live: restAlertLive, missing: restAlertMissing, prefs: restAlertPrefs } = restAlert;
+  const bridgeHoldsRest = useCallback(() => restAlertLive() && restAlertMissing === null, [restAlertLive, restAlertMissing]);
+  const bridgeHoldsHold = useCallback(() => restAlertPrefs.timed && bridgeHoldsRest(), [restAlertPrefs.timed, bridgeHoldsRest]);
   // GRAYSON-TRAIN-REST-001 (Gavin, 2026-11-24): one buzz when rest reaches zero, read off the same 1 s tick. Once per
   // `activeRestEndsAt` (the ref holds the last end buzzed), only seen live (TRAIN visible, within ~3 s of the end).
   const [restBuzz, setRestBuzz] = useState<RestBuzzPreference>(getRestBuzzPreference);
@@ -523,10 +528,9 @@ export function TrainScreen({
     // Seen once, buzzed or not: a late or silenced end never buzzes on a later tick.
     lastBuzzedRestEndRef.current = endsAt;
     if (Date.parse(endsAt) + 3000 >= nowTick) setRestDoneEnd(endsAt);
-    if (buzz) restEndBuzz(restBuzz.strength);
-  }, [nowTick, session?.activeRestEndsAt, restBuzz]);
-  // GRAYSON-REST-ALERT-001 (L2): the rest's end through Health Bridge with the phone locked, sent from the taps below.
-  const restAlert = useRestAlert();
+    // Health Bridge 0.17.1 buzzes a rest it holds, screen on or off, so TRAIN doesn't buzz a second time.
+    if (buzz && !bridgeHoldsRest()) restEndBuzz(restBuzz.strength);
+  }, [nowTick, session?.activeRestEndsAt, restBuzz, bridgeHoldsRest]);
   const restNextRef = useRef<RestNextSet | null>(null);
   const toggleRestBuzz = () => {
     const next = { ...restBuzz, enabled: !restBuzz.enabled };
@@ -2301,7 +2305,7 @@ export function TrainScreen({
               <TimedSet setNumber={n} targetSec={targetSecOf(ex)} disabled={busy}
                 value={getInputDisplay(ex.exerciseId, n).durationSec ?? ""}
                 onChange={(v) => patchInput(ex.exerciseId, n, { durationSec: v })}
-                onStart={(startedAt) => restAlert.hold(session.id, subs[ex.exerciseId] || ex.name, n, targetSecOf(ex), startedAt)}
+                onStart={(startedAt) => restAlert.hold(session.id, subs[ex.exerciseId] || ex.name, n, targetSecOf(ex), startedAt)} bridgeBuzzes={bridgeHoldsHold}
                 onDone={(held) => void handleLogSet(ex.exerciseId, n, held)} />
             ) : undefined}
             onExit={exitLive}

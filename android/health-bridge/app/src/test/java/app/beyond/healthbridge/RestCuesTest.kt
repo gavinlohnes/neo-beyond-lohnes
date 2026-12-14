@@ -67,4 +67,12 @@ class RestCuesTest {
         // A rest kind mixed into a run is parsed (a kind it knows) but isn't a rest timeline.
         assertFalse(isRestCues(parseRunCues(json(cue(0, "RUN", "Run") + "," + cue(90, "REST", "Rest's up.")))!!))
     }
+
+    @Test fun aRestBuzzesWithTheScreenOnButARunDoesNot() {
+        assertTrue(bridgeBuzzes(plain, screenInUse = true))
+        assertTrue(bridgeBuzzes(headsUp, screenInUse = false))
+        val run = parseRunCues("""{"v":1,"id":"r-1","title":"Run","startedAt":$start,"pausedMs":0,"cues":[${cue(0, "RUN", "Run", speak = true)}]}""")!!
+        assertFalse(bridgeBuzzes(run, screenInUse = true))
+        assertTrue(bridgeBuzzes(run, screenInUse = false))
+    }
 }

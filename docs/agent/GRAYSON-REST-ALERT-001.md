@@ -40,8 +40,10 @@ runs.
    next set as TRAIN would log it.
 3. **A heads-up.** Off. When on, a short buzz 10 seconds before the end.
 4. **Changes keep up.** A rest ± or SKIP REST resends the timeline. Ending the workout, or the last set, sends `end`.
-5. **No double buzz.** With the screen on and unlocked, the Bridge stays quiet and TRAIN's own buzz does it, as the
-   run cues already do (`screenInUse`).
+5. **No double buzz.** ~~With the screen on and unlocked, the Bridge stays quiet and TRAIN's own buzz does it.~~
+   Changed in Bridge 0.17.1 after his phone check (2026-12-13: shown on the home screen, no buzz): the Bridge buzzes a
+   rest whenever it's due, as an alarm so silent mode doesn't drop it, and TRAIN skips its own rest buzz while the
+   Bridge holds the rest. Runs keep the screen rule.
 6. **Timed sets too.** A timed set (plank, carry) with the phone locked ends with "Time. Plank done." through the same
    path.
 7. **Lock-screen DONE.** A DONE tapped on the lock-screen notification can't open the Bridge link today (no page is
