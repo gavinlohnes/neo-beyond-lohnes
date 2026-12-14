@@ -38,6 +38,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.coroutines.cancellation.CancellationException
 
 class MainActivity : ComponentActivity() {
     private val permissions = setOf(HealthPermission.getReadPermission(SleepSessionRecord::class))
@@ -503,7 +504,7 @@ class MainActivity : ComponentActivity() {
         val brisk = if (stepsPermission !in granted) null else try {
             val records = readStepRecords(start, end, garmin)
             briskByHour(records, start, end) to stepDetailLine(records, end)
-        } catch (_: Exception) { null }
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }
         val stepDetail = brisk?.second ?: if (stepsPermission !in granted) "Step detail: steps were not allowed."
             else "Step detail: step records could not be read, so brisk minutes were left out."
         val withBrisk = brisk?.first?.let { byHour ->
@@ -522,7 +523,7 @@ class MainActivity : ComponentActivity() {
      */
     private suspend fun readStepRecords(start: Instant, end: Instant, garmin: Set<DataOrigin>): List<StepSpan> {
         val records = mutableListOf<StepSpan>()
-        val seenIds = mutableSetOf<String>()
+        val edgeIds = mutableSetOf<String>()
         var sliceStart = start
         while (sliceStart < end) {
             val sliceEnd = minOf(sliceStart.plus(30, ChronoUnit.DAYS), end)
@@ -531,8 +532,10 @@ class MainActivity : ComponentActivity() {
             do {
                 val response = client.readRecords(ReadRecordsRequest(StepsRecord::class,
                     timeRangeFilter = TimeRangeFilter.between(sliceStart, sliceEnd), dataOriginFilter = garmin, pageSize = 5000, pageToken = token))
-                // A record that crosses a slice edge comes back in both slices; keep it once.
-                response.records.filter { it.metadata.dataOrigin.packageName == GARMIN_PACKAGE && seenIds.add(it.metadata.id) }.forEach { r ->
+                // A record that crosses a slice edge comes back in both slices; keep it once. Only those few ids are
+                // remembered, so a full-history read doesn't hold a second copy of every id.
+                response.records.filter { r -> r.metadata.dataOrigin.packageName == GARMIN_PACKAGE &&
+                    (r.startTime >= sliceStart && r.endTime <= sliceEnd || edgeIds.add(r.metadata.id)) }.forEach { r ->
                     records.add(StepSpan(r.metadata.id, r.startTime, r.endTime, r.count, r.metadata.lastModifiedTime))
                 }
                 require(records.size <= MAX_STEP_RECORDS)

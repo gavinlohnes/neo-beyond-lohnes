@@ -18,8 +18,12 @@ val BRISK_CADENCES = listOf(90L, 100L, 110L, 120L, 130L)
 const val MAX_JUDGED_RECORD_SECONDS = 15L * 60
 /** Faster than any person walks or runs: such a record is a bad reading and is left out entirely. */
 const val MAX_CADENCE = 400L
-/** A year of one-minute records with room to spare; past this the read stops rather than run the phone out of memory. */
-const val MAX_STEP_RECORDS = 600_000
+/**
+ * Past this many records the raw read stops and only brisk minutes are left out, so a full-history read stays well
+ * inside the phone's memory (a few tens of megabytes of records). A year of Garmin's one-minute records for every waking minute
+ * would pass it; a normal 7-day sync is a few thousand.
+ */
+const val MAX_STEP_RECORDS = 250_000
 
 /**
  * One hour's result. [briskMinutesAt] holds the minutes at each of [BRISK_CADENCES], or null when no record
