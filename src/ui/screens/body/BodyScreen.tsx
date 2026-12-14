@@ -709,6 +709,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // GRAYSON-SHOT-LOG-001 L15b: dose ticks and the dose line on the weight chart, only while Shot log is on.
   const doseOnTrend = useDoseOnTrend();
   const weightMarkWorking = useRef(false);
+  // PR 885 CI: an UNDO tapped while the mark is still saving was silently ignored; it now shows as not ready yet.
+  const [weightMarkSaving, setWeightMarkSaving] = useState(false);
   useEffect(() => {
     if (!visible || !readingsReady) return;
     let live = true;
@@ -722,23 +724,25 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   async function markWeight(rootId: string, excluded: boolean) {
     if (weightMarkWorking.current) return;
     weightMarkWorking.current = true;
+    setWeightMarkSaving(true);
     try {
       const { undo } = await setWeighInExcluded(rootId, excluded);
       setWeightMark({ text: excluded ? "This weigh-in doesn't count." : "This weigh-in counts again.", undo, rootId });
       await refresh();
     } catch { setWeightMark({ text: "Could not update this weigh-in. Check your records and try again.", rootId }); }
-    finally { weightMarkWorking.current = false; }
+    finally { weightMarkWorking.current = false; setWeightMarkSaving(false); }
   }
 
   async function undoWeightMark() {
     if (!weightMark?.undo || weightMarkWorking.current) return;
     weightMarkWorking.current = true;
+    setWeightMarkSaving(true);
     try {
       const undone = await weightMark.undo();
       setWeightMark({ text: undone ? "Undone." : "This weigh-in was changed again.", ...(weightMark.rootId ? { rootId: weightMark.rootId } : {}) });
       await refresh();
     } catch { setWeightMark({ text: "Could not undo this change." }); }
-    finally { weightMarkWorking.current = false; }
+    finally { weightMarkWorking.current = false; setWeightMarkSaving(false); }
   }
 
   const tagsFor = (row: NonNullable<typeof weighInEvidence>["rows"][number]) =>
@@ -746,7 +750,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       row.excluded && "Doesn't count"].filter(Boolean).join(" · ");
   const weighInNotice = weightMark && <div className="weight-weigh-in__notice">
     <p className="meta" role="status">{weightMark.text}</p>
-    {weightMark.undo && <button type="button" className="btn-secondary" onClick={() => void undoWeightMark()}>UNDO</button>}
+    {weightMark.undo && <button type="button" className="btn-secondary" disabled={weightMarkSaving} onClick={() => void undoWeightMark()}>UNDO</button>}
   </div>;
   // Audit W7: the notice and its UNDO sit by the row that changed; the top copy shows only when no list shows that row.
   const noticeFor = (rootId: string) => weightMark?.rootId === rootId ? weighInNotice : null;

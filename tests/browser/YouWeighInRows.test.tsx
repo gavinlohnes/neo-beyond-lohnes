@@ -38,6 +38,7 @@ it("W6: tonight's weigh-in row has DOESN'T COUNT without opening FIX, and UNDO s
   const undo = screen.getByRole("button", { name: "UNDO", exact: true }).last();
   expect(row.contains(undo.element())).toBe(true);
   await expect.element(screen.getByRole("button", { name: "COUNT IT", exact: true }).last()).toBeVisible();
+  await expect.element(undo).toBeEnabled();
   await undo.click();
   await expect.element(screen.getByText("Undone.", { exact: true }).last()).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "DOESN'T COUNT", exact: true }).last()).toBeVisible();
@@ -76,7 +77,10 @@ it("W7: the Weigh-ins list shows each row's time, fixes an older weigh-in in pla
   // DOESN'T COUNT on a row puts UNDO inside that row.
   (rows()[1]!.querySelector("button") as HTMLButtonElement).click();
   await expect.poll(() => rows()[1]?.textContent ?? "").toContain("This weigh-in doesn't count.");
-  const undo = rows()[1]!.querySelector<HTMLButtonElement>(".weight-weigh-in__notice button")!;
+  const undoButton = () => rows()[1]?.querySelector<HTMLButtonElement>(".weight-weigh-in__notice button") ?? null;
+  // UNDO is ready once the mark has saved.
+  await expect.poll(() => undoButton()?.disabled).toBe(false);
+  const undo = undoButton()!;
   expect(undo.textContent).toBe("UNDO");
   expect(undo.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   expect(document.querySelectorAll(".weight-weigh-in__notice")).toHaveLength(1);
