@@ -11,7 +11,7 @@
   `7fc47a8`, with no screenshots, so each one gets a phone check. Its IDs carry **FP-** here (FP-M3 is its M3), since
   its W, T and S numbers repeat the audit's first IDs. With them, three gaps from the demo script "One night in BEYOND"
   (G1 to G3; G3 is settled). Checked against master `f075767` on 2026-12-13.
-- **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TODAY, P-LOG, P-TRAIN-2, P-TIME and P-LOG-2 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
+- **Order:** rows P-FUEL, P-TRAIN, P-YOU, P-TODAY, P-LOG, P-SHARED, P-TRAIN-2, P-TIME and P-LOG-2 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), one PR
   each. **Builder:** P-TRAIN (done) and P-TODAY are the Duet lane's (Gavin, 2026-12-13: "Start TODAY build"); P-YOU
   is the YOU Duet lane's (Gavin, 2026-12-13: "852 is merged. Start the YOU builder now."); P-LOG goes to the first free Duet lane; P-TRAIN-2 is F1's, the TRAIN feature
   lane (Gavin, 2026-12-13: "Yes, set it up"); P-FUEL, P-TIME and P-LOG-2 are Claude Code's ("Project GRAYSON TRAIN builder").
@@ -203,7 +203,7 @@ pass PROTECTED (YOU's layout), his pick is the approval and he merges it.
 | FP-W3 | The weight field stays open after the first weigh-in of the day, not behind SHOW MANUAL ENTRY | item 4 | S |
 | FP-W4 | Weight boxes open the decimal pad with 0.1 steps, so 182.4 is taken | item 4 | S |
 | FP-W6 | DOESN'T COUNT on each weigh-in row, not behind SHOW TODAY'S ENTRIES and CORRECT | (weight screen) | M |
-| FP-W7 | Each weigh-in row shows its time and has FIX, with its UNDO by the row (uses the shared fix sheet, so after P-FUEL) | (weight screen) | M |
+| FP-W7 | Each weigh-in row shows its time and has FIX, with its UNDO by the row (built in #885 with the weigh-in sheet's own fix) | (weight screen) | M |
 | FP-W5 | Back-date a weigh-in and show its day, with P-TIME's day label (so after P-TIME) | item 4 | M |
 | FP-S1 | The shot log asks "you logged one at 19:10, log another?" as L18b asks for meals | (shot log) | M |
 | FP-S2 | Shot rows show a Fix label (with A2); REMOVE SHOT is a hold, like weight | (shot log) | S |
@@ -217,7 +217,8 @@ after it.
 FP-S1 copies L18b's ask, which was PROTECTED, so the PR that carries it waits for Gavin's merge. FP-T6 is in
 TRAIN leftovers, Claude Code's.
 
-Not in Layout A, so later: Y4 (Targets near the top of Settings) waits for a later pass, and Y5 (eleven overlapping
+Not in Layout A, so later: Y4 (Targets near the top of Settings) goes to the TODAY lane's MORE Settings PR
+(sprint rule S4 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), 2026-12-14), and Y5 (eleven overlapping
 views into three or four) moves screens, so it stays with Design 1 item 15. Layout A keeps all 11 views.
 
 ## TODAY (P-TODAY, the Duet lane, in progress; PROTECTED)
@@ -227,7 +228,7 @@ gets an independent exact-head review and Gavin merges it. The Duet lane builds 
 build"), in `src/ui/screens/today/**` and TODAY's tests, under the file rule in
 [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), How builders work. FLAKES-006 merged (#852), so this pass owns
 `tests/browser/helpers/todaySettled.ts` and updates it for the new order. D1 changes the shared `AlfredSheet.tsx`, so
-it moves to Claude Code's P-LOG-2.
+it moves to P-SHARED (sprint rule S7 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md)).
 
 1. With a saved schedule, the day is already set and TODAY shows no "What kind of day?" question, as the app does
    today (source label "Saved schedule"). When nothing sets the day, the question stays: a prediction is not fact
@@ -318,9 +319,10 @@ takes it after Forms fixes. That lane may touch `App.tsx`'s nav block for the ho
 Not in Layout B: the shared WHEN strip, dated day chips (FP-M6) and the 24-hour time box (FP-T1) on +LOG are P-TIME's;
 Layout C wasn't picked.
 
-## +LOG's MEAL sheet and Delta's sheet (P-LOG-2, Claude Code, after P-TIME)
+## +LOG's MEAL sheet (P-LOG-2, Claude Code, after P-TIME)
 
-The MEAL sheet is Claude Code's (#857, L18d, Forms fixes), so its rows stay off P-LOG:
+The MEAL sheet is Claude Code's (#857, L18d, Forms fixes), so its rows stay off P-LOG. D1, Delta's sheet, moved to
+P-SHARED on 2026-12-14 (Shared files, below), so it lands before the Dec 28 dry run.
 
 | ID | Fix | Size |
 |---|---|---|
@@ -331,7 +333,6 @@ The MEAL sheet is Claude Code's (#857, L18d, Forms fixes), so its rows stay off 
 | FP-M8 | On a past day, saved-meal LOG stays grey until a time is picked; the error shows by the button | M |
 | FP-M9 | The MEAL sheet: one NOW chip with EARLIER behind it, so LIKELY NOW sits higher (with L2) | M |
 | FP-M13 | NEW MEAL, QUICK ADD and EDIT SAVED MEAL number boxes open the decimal pad and select on tap (FP-M4) | S |
-| D1 | Delta's sheet: dark option cards with spacing (from TODAY; `AlfredSheet.tsx` is shared). P-LOG's Tell Delta opens this sheet but doesn't restyle it | S |
 
 ## Forms fixes before the dry run (Claude Code, after L18d)
 
@@ -355,13 +356,28 @@ day:
 |---|---|---|
 | A5 | 24-hour times everywhere (18:00, not 6:00 PM): one shared formatter beside `src/ui/formatDate.ts`, then every 12-hour string outside TRAIN switches to it (FUEL's meal rows included) | M |
 | FP-T1 | One shared 24-hour time box in `src/ui/components/` where he types four digits (0130), in place of the phone's AM/PM wheel, used by every time field outside TRAIN | M |
-| A3 | One day label everywhere on night shift (TODAY says Sun 13, FUEL says Sat 12 today): a shared lived-day label, lifted from TRAIN's `describeLivedDay` in `trainCopy.ts` into a shared file (TRAIN's copy stays until F1 switches), used on TODAY, FUEL, +LOG and YOU | M |
+| A3 | One day label everywhere on night shift (TODAY says Sun 13, FUEL says Sat 12 today): a shared lived-day label, copied from TRAIN's `describeLivedDay` in `trainCopy.ts` into a shared file (F1 then points `trainCopy.ts` at it; YOU and TODAY switch their imports, rule S6), used on TODAY, FUEL, +LOG and YOU | M |
 | FP-M6 | The TODAY and YESTERDAY chips in the log sheets show the date under the word, with A3's label | S |
 
 A3 changes only which label a day shows. If a record would have to move to another day to match, that's the lived-day
-model itself (PROTECTED): stop and ask him. P-TIME edits shared components and other tabs' text, so it opens after
-P-FUEL and while no P-YOU or P-TODAY PR is open. It changes no TRAIN file: F1 switches TRAIN's text to the new helpers
-in its next PR after P-TIME merges.
+model itself (PROTECTED): stop and ask him. **How it runs (sprint rule S6, 2026-12-14):** P-TIME opens after P-FUEL.
+Its first PR adds A5's formatter, FP-T1's time box and a decimal number box as new shared files and switches only
+Claude Code's files and files no lane owns (MORE's backup screens' 24-hour times included); its second PR adds A3's
+day label and FP-M6 the same way. After each merges, the TODAY lane, the YOU lane, F1 (TRAIN) and F2 each switch their
+own tab in their next PR. It changes no file another lane owns.
+
+## Shared files (P-SHARED, the first Duet polish lane free, from 2026-12-14)
+
+The TODAY lane's count of 2026-12-14 found eight audit rows in files no tab owns. Where each went (sprint rule S7 in
+[GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md)): A3, A5's backup times and the time and number boxes are P-TIME's; the
+Fix label (A2) goes on each tab's own rows in that tab's lane, matching TRAIN's from #856; the Delta mark on the ask
+button (A9) and "Delta, never Alfred" (A1, D2) stay with Design 1's slices B and E, unless Gavin brings the Alfred
+words in P-SHARED's own files forward. P-SHARED is one small FEATURE PR:
+
+| ID | Fix | Files | Size |
+|---|---|---|---|
+| D1 | Delta's sheet: dark option cards with spacing (moved from P-LOG-2). P-LOG's Tell Delta opens this sheet but doesn't restyle it | `src/ui/components/AlfredSheet.tsx` | S |
+| A7 | One red button on first open: the welcome sheet's Got it in the outline style, so TODAY's START DAY is the one red (the builder's default) | `src/ui/components/WelcomeSheet.tsx`, `welcomeSheet.css` | S |
 
 ## Not in any pass
 
@@ -369,7 +385,7 @@ in its next PR after P-TIME merges.
   block that started Mon Dec 7. His Dec 13 pick moved the demo night to Wed Dec 30 and keeps the review on Jan 3, when
   the button opens, so there's no gap and no row.
 - **A4, one header pattern.** Design 1. (A1, the app's name, is decided: BEYOND stays, his call of 2026-12-12.)
-- **A9, the Delta mark on the ask button.** Design 1 slice B.
+- **A9, the Delta mark on the ask button.** Design 1 slice B (no Delta mark in the code yet).
 - **FP-M2, swap a logged meal for another keeping its time:** a new capability, a row after Jan 3.
 
 ## Acceptance
