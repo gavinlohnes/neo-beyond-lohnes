@@ -80,7 +80,9 @@ import { WeekPlan } from "./WeekPlan";
 import { dropWeight } from "../../../application/dropStep";
 import { applyLightWeek, blockStartWeight, getBlockView, setNormalThisWeek, type BlockView } from "../../../application/trainingBlock";
 import { AddExerciseSheet, KeepChangesLine, SaveAsRoutineLine, SwapReceiptLine, SwapSheet, type SwapReceipt } from "./WorkoutChanges";
-import { getLastNumbers, getWorkoutPlan } from "../../../application/workoutChanges";
+import { getLastNumbers, getWorkoutPlan, moveExerciseBack, moveExerciseInSession, type MovePlace } from "../../../application/workoutChanges";
+import { supersetGroups } from "../../../domain/workout/workoutChanges";
+import { FIX_UNDO_MS, useUndoWindow } from "../../hooks/useUndoWindow";
 import { getProgrammeView, type SequenceProgrammeView } from "../../../application/trainingProgrammeQueries";
 import { getCustomExercises } from "../../../application/exerciseLibraryQueries";
 import { deriveCapacity } from "../../../engine/capacity";
@@ -466,6 +468,10 @@ export function TrainScreen({
   const [sessionExercises, setSessionExercises] = useState<ExercisePrescription[] | null>(null);
   // GRAYSON-SUPERSETS-001 (PR A): today's superset groups (exercise ids), only where the routine made the pair.
   const [supersets, setSupersets] = useState<string[][]>([]);
+  // GRAYSON-SUPERSETS-001 (PR B): DO NEXT / DO LAST's line, with UNDO for FIX_UNDO_MS; or why a move didn't happen.
+  const [moveUndo, setMoveUndo] = useUndoWindow<{ exerciseId: string; back: string | null; line: string }>(FIX_UNDO_MS);
+  const [moveNote, setMoveNote] = useState<string | null>(null);
+  const moveUndoRef = useRef<HTMLButtonElement | null>(null);
   const [routinesOpen, setRoutinesOpen] = useState<{ templateId: string | null } | null>(null);
   // GRAYSON-WORKOUT-CHANGES-001: SWAP (on the current exercise) or ADD EXERCISE, open on the live workout.
   // GRAYSON-WEEK-PLAN-001: null without a week plan; else whether today is planned or Rest. And the week view.
@@ -908,6 +914,40 @@ export function TrainScreen({
 
   function inputKey(exerciseId: string, setNumber: number): string {
     return `${exerciseId}#${setNumber}`;
+  }
+
+  /**
+   * GRAYSON-SUPERSETS-001 (PR B): DO NEXT / DO LAST in the exercise list. Today's order only; the list stays open with
+   * "Moved Leg Press to the end." and UNDO. A move the app refuses says why on that line and changes nothing.
+   */
+  async function handleMove(exerciseId: string, place: MovePlace, currentId: string) {
+    if (!session || busy) return;
+    const name = activeExercises.find((e) => e.exerciseId === exerciseId)?.name ?? "That exercise";
+    setBusy(true); setMoveNote(null);
+    try {
+      const { back } = await moveExerciseInSession(session.id, exerciseId, place, currentId);
+      await loadExerciseAdvisory(session);
+      setMoveUndo({ exerciseId, back, line: place === "LAST" ? `Moved ${name} to the end.` : `Moved ${name} up next.` });
+      requestAnimationFrame(() => moveUndoRef.current?.focus());
+    } catch (error) {
+      setMoveNote(error instanceof Error ? error.message.replace(/^[A-Z_]+: /, "") : "That move couldn't be saved. Nothing changed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function undoMove() {
+    if (!session || !moveUndo || busy) return;
+    const { exerciseId, back } = moveUndo;
+    setBusy(true); setMoveUndo(null);
+    try {
+      await moveExerciseBack(session.id, exerciseId, back);
+      await loadExerciseAdvisory(session);
+      setMoveNote("Order put back.");
+    } catch (error) {
+      setMoveNote(error instanceof Error ? error.message.replace(/^[A-Z_]+: /, "") : "That couldn't be undone. Nothing changed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function reportOperationFailure(error: unknown) {
@@ -2296,18 +2336,33 @@ export function TrainScreen({
             pain={<DeltaPain exerciseName={ex.name} open={painFor === ex.exerciseId} busy={busy} onOpen={() => setPainFor(ex.exerciseId)} onStop={(skip) => void stopForPain(ex.exerciseId, skip)} onCancel={() => setPainFor(null)} />}
             overlays={<>
               {/* The exercise list: every exercise with its sets done, tap to jump, ADD EXERCISE and FINISH. */}
-              <LogSheet open={liveSheet === "LIST"} title="EXERCISES" onClose={() => { setLiveSheet(null); setChangeSheet(null); }}
+              <LogSheet open={liveSheet === "LIST"} title="EXERCISES" onClose={() => { setLiveSheet(null); setChangeSheet(null); setMoveNote(null); }}
                 returnFocusTo={() => {
                   if (!returnToExercise.current) return null;
                   returnToExercise.current = false;
                   return exerciseHeadingRef.current;
                 }}>
                 {liveSheet === "LIST" && <>
+                {/* GRAYSON-SUPERSETS-001 (PR B): what DO NEXT / DO LAST did, with UNDO. */}
+                <p className={`set-fix-undo${moveUndo || moveNote ? "" : " set-fix-undo--empty"}`} role="status">
+                  {moveUndo ? <><span>{moveUndo.line}</span>
+                    <button ref={moveUndoRef} type="button" className="btn-secondary set-fix-undo__btn" disabled={busy} onClick={() => void undoMove()}>UNDO</button></>
+                    : moveNote && <span>{moveNote}</span>}
+                </p>
                 <ol className="live-list" aria-label="Today's exercises">
-                  {activeExercises.map((e, i) => {
+                  {(() => {
+                    // Groups move whole; nothing moves that has sets done, or the group he's on.
+                    const groups = supersetGroups(activeExercises);
+                    const groupAt = (id: string) => groups.findIndex((g) => g.some((m) => m.exerciseId === id));
+                    const on = groupAt(ex.exerciseId);
+                    return activeExercises.map((e, i) => {
                     const done = isExerciseComplete(e);
                     const isCurrent = e.exerciseId === ex.exerciseId;
                     const loggedCount = loggedSetNumbers(e.exerciseId).size;
+                    const at = groupAt(e.exerciseId);
+                    const movable = at >= 0 && at !== on && groups[at]!.every((m) => !sets.some((x) => x.exerciseId === m.exerciseId));
+                    const canNext = movable && at !== on + 1;
+                    const canLast = movable && at !== groups.length - 1;
                     return <li key={e.exerciseId}>
                       <button type="button" className="live-list__row" aria-current={isCurrent ? "step" : undefined} disabled={busy}
                         aria-label={`${e.name} — ${loggedCount} of ${e.sets} sets${done ? ", complete" : ""}`}
@@ -2316,8 +2371,15 @@ export function TrainScreen({
                         <span className="live-list__name" aria-hidden="true">{e.name}</span>
                         <span className="live-list__sets" aria-hidden="true">{done && <span className="diamond" />}{loggedCount}/{e.sets}</span>
                       </button>
+                      {(canNext || canLast) && <div className="live-list__moves">
+                        {canNext && <button type="button" className="btn-secondary" disabled={busy} aria-label={`Do ${e.name} next`}
+                          onClick={() => void handleMove(e.exerciseId, "NEXT", ex.exerciseId)}>DO NEXT</button>}
+                        {canLast && <button type="button" className="btn-secondary" disabled={busy} aria-label={`Do ${e.name} last`}
+                          onClick={() => void handleMove(e.exerciseId, "LAST", ex.exerciseId)}>DO LAST</button>}
+                      </div>}
                     </li>;
-                  })}
+                    });
+                  })()}
                 </ol>
                 {/* GRAYSON-WORKOUT-CHANGES-001: ADD EXERCISE, today only until KEEP at the end. */}
                 {changeSheet?.kind === "ADD"
