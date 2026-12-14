@@ -314,6 +314,9 @@ export function MoreScreen({
     }
     if (next !== "WORK_SCHEDULE") setFocusAlerts(false);
     if (next !== "SEARCH") setSearchFocus(null);
+    // A screen opened from the search that moves on to the YOU page itself (Shot log settings, a section link) ends
+    // the trip from the search: BACK from whatever opens next goes to the YOU page.
+    if (next === "MENU") setSearchReturn(null);
     setViewState(next);
     if (next !== view) onViewChange?.(next);
     setVisited((current) => new Set([...current, next]));

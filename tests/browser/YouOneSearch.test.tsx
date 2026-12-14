@@ -35,3 +35,20 @@ it("YOU has one search: no box on the page, the header search finds screens and 
   await expect.poll(() => document.activeElement?.getAttribute("aria-label") ?? "").toMatch(/^Go: WORK SCHEDULE /);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 });
+
+it("a screen from the search that moves on to the YOU page ends the trip: BACK from the next screen goes to YOU", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await screen.getByRole("button", { name: "YOU", exact: true }).click();
+  await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("shot");
+  await screen.getByRole("button", { name: /^Go: SHOT LOG (?!SETTINGS)/ }).click();
+  // Shot log is off on a new phone, so it offers its settings, which sit on the YOU page.
+  await screen.getByRole("button", { name: "Shot log settings", exact: true }).first().click();
+  await expect.element(screen.getByRole("heading", { name: "YOU // SYSTEMS", exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: /Open schedule/ }).first().click();
+  await expect.element(screen.getByRole("heading", { name: "YOU // WORK SCHEDULE" })).toBeVisible();
+  await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
+  await expect.element(screen.getByRole("heading", { name: "YOU // SYSTEMS", exact: true })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "YOU // SEARCH", exact: true }).elements()).toHaveLength(0);
+});
