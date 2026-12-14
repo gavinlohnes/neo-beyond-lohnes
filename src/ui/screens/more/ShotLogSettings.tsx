@@ -109,7 +109,7 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
       <p className="tool-label">SHOT LOG</p>
       <button type="button" className="chip" disabled={busy} onClick={() => { if (unsaved) setClosing(true); else setForm(null); }}>CLOSE</button>
     </div>
-    {closing && <div className="shot-settings__confirm" role="group" aria-label="Changes not saved">
+    {closing && unsaved && <div className="shot-settings__confirm" role="group" aria-label="Changes not saved">
       <p className="meta" role="status">You have changes that aren't saved.</p>
       <div className="shot-log__actions">
         <button type="button" className="btn-secondary" onClick={() => setClosing(false)}>KEEP EDITING</button>
