@@ -22,7 +22,12 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   PROTEIN on +LOG.
 - **Workout cards brief**, [#881](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/881) (F1, docs, **Gavin merges**): GRAYSON-WORKOUT-CARDS-001. "Same weight for every
   set left" needed no build: each next set already starts at what he just logged.
-- **Sprint lanes** (beyond-research, docs, **Gavin merges**): Next up for six lanes, the Sprint rules S1 to S8, P-SHARED
+- **Brisk minutes slice A**, [#882](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/882) (F2, PROTECTED, **Gavin merges**): Health Bridge 0.18.0 counts brisk
+  minutes. He installs it only after his recheck of 0.17.2 (sprint rule S1).
+- **TODAY plain words on shift and no empty next card**, [#884](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/884) (TODAY lane, PROTECTED, **Gavin merges**).
+- **YOU weight screen**, [#885](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/885) (YOU lane, FEATURE): the form stays open, FIX and DOESN'T COUNT on every
+  weigh-in row (FP-W6, FP-W7).
+- **Sprint lanes**, [#883](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/883) (beyond-research, docs, **Gavin merges**): Next up for six lanes, the Sprint rules S1 to S8, P-SHARED
   and the new F1, F2 and P-SHARED lane lines.
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
   merge. Not on Next up.

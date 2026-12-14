@@ -203,7 +203,7 @@ pass PROTECTED (YOU's layout), his pick is the approval and he merges it.
 | FP-W3 | The weight field stays open after the first weigh-in of the day, not behind SHOW MANUAL ENTRY | item 4 | S |
 | FP-W4 | Weight boxes open the decimal pad with 0.1 steps, so 182.4 is taken | item 4 | S |
 | FP-W6 | DOESN'T COUNT on each weigh-in row, not behind SHOW TODAY'S ENTRIES and CORRECT | (weight screen) | M |
-| FP-W7 | Each weigh-in row shows its time and has FIX, with its UNDO by the row (uses the shared fix sheet, so after P-FUEL) | (weight screen) | M |
+| FP-W7 | Each weigh-in row shows its time and has FIX, with its UNDO by the row (built in #885 with the weigh-in sheet's own fix) | (weight screen) | M |
 | FP-W5 | Back-date a weigh-in and show its day, with P-TIME's day label (so after P-TIME) | item 4 | M |
 | FP-S1 | The shot log asks "you logged one at 19:10, log another?" as L18b asks for meals | (shot log) | M |
 | FP-S2 | Shot rows show a Fix label (with A2); REMOVE SHOT is a hold, like weight | (shot log) | S |
@@ -228,7 +228,7 @@ gets an independent exact-head review and Gavin merges it. The Duet lane builds 
 build"), in `src/ui/screens/today/**` and TODAY's tests, under the file rule in
 [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md), How builders work. FLAKES-006 merged (#852), so this pass owns
 `tests/browser/helpers/todaySettled.ts` and updates it for the new order. D1 changes the shared `AlfredSheet.tsx`, so
-it moves to Claude Code's P-LOG-2.
+it moves to P-SHARED (sprint rule S7 in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md)).
 
 1. With a saved schedule, the day is already set and TODAY shows no "What kind of day?" question, as the app does
    today (source label "Saved schedule"). When nothing sets the day, the question stays: a prediction is not fact
@@ -356,7 +356,7 @@ day:
 |---|---|---|
 | A5 | 24-hour times everywhere (18:00, not 6:00 PM): one shared formatter beside `src/ui/formatDate.ts`, then every 12-hour string outside TRAIN switches to it (FUEL's meal rows included) | M |
 | FP-T1 | One shared 24-hour time box in `src/ui/components/` where he types four digits (0130), in place of the phone's AM/PM wheel, used by every time field outside TRAIN | M |
-| A3 | One day label everywhere on night shift (TODAY says Sun 13, FUEL says Sat 12 today): a shared lived-day label, lifted from TRAIN's `describeLivedDay` in `trainCopy.ts` into a shared file (TRAIN's copy stays until F1 switches), used on TODAY, FUEL, +LOG and YOU | M |
+| A3 | One day label everywhere on night shift (TODAY says Sun 13, FUEL says Sat 12 today): a shared lived-day label, copied from TRAIN's `describeLivedDay` in `trainCopy.ts` into a shared file (F1 then points `trainCopy.ts` at it; YOU and TODAY switch their imports, rule S6), used on TODAY, FUEL, +LOG and YOU | M |
 | FP-M6 | The TODAY and YESTERDAY chips in the log sheets show the date under the word, with A3's label | S |
 
 A3 changes only which label a day shows. If a record would have to move to another day to match, that's the lived-day
