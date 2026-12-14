@@ -56,6 +56,15 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
                 })
         }
 
+        /** The running service, if any: the rest alarm hands it the rest it rang for (same process, main thread). */
+        private var live: RunCueService? = null
+
+        /** 0.17.2: the rest alarm rang for rest [id]; if this service still holds that rest, say and buzz it now. */
+        fun restDue(id: String) {
+            val service = live ?: return
+            if (service.payload?.id == id) service.fire()
+        }
+
         /** The run carries on in BEYOND with its on-screen cues; this says why the Bridge didn't start. */
         fun notifyNeedsPermission(context: Context) {
             channel(context)
@@ -82,6 +91,7 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
         .build()
+    private var awake: PowerManager.WakeLock? = null
     private val tick = Runnable { fire() }
     private val stopper = Runnable { stopCues() }
 
@@ -89,6 +99,7 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
 
     override fun onCreate() {
         super.onCreate()
+        live = this
         tts = TextToSpeech(this, this)
     }
 
@@ -110,7 +121,7 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_MUTE -> { muted = true; tts?.stop(); refresh() }
+            ACTION_MUTE -> { muted = true; tts?.stop(); RestAlarm.cancel(this); refresh() }
             ACTION_STOP -> stopCues()
             ACTION_OP -> {
                 val op = intent.getStringExtra(EXTRA_OP)
@@ -148,7 +159,23 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
         if (now >= stopAt) { stopCues(); return }
         handler.postDelayed(stopper, stopAt - now)
         nextRunCue(p, now, done)?.let { handler.postDelayed(tick, it.delayMs) }
+        // 0.17.2: a rest also gets an alarm at its end and keeps the phone's processor awake until then, so a phone
+        // that pauses the Bridge mid-rest still buzzes and speaks when it's over (RestAlarm).
+        val alarmAt = if (muted) null else restAlarmAt(p, now)
+        if (alarmAt != null) { RestAlarm.arm(this, p, alarmAt); stayAwake(stopAt - now) } else { RestAlarm.cancel(this); letSleep() }
         refresh()
+    }
+
+    private fun stayAwake(forMs: Long) {
+        val lock = awake ?: getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "BEYOND:rest")?.also { it.setReferenceCounted(false); awake = it }
+            ?: return
+        // A rest is short; never longer than 15 minutes whatever BEYOND sent.
+        lock.acquire(minOf(forMs + 5_000L, 15 * 60 * 1000L))
+    }
+
+    private fun letSleep() {
+        awake?.let { if (it.isHeld) it.release() }
     }
 
     private fun fire() {
@@ -161,6 +188,8 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
             if (next.cue.speak) speak(next.cue.text)
             // A run with the screen on: BEYOND's own buzz does it. A rest always buzzes here (bridgeBuzzes).
             if (next.cue.buzz && bridgeBuzzes(p, screenInUse())) buzz(next.cue.kind)
+            // 0.17.2: "Rest's up" on its own channel buzzes the phone again if this one didn't, and reaches his watch.
+            if (next.cue.kind == "REST" && isRestCues(p)) RestAlarm.alert(this, p.id, restAlertText(p))
         }
         schedule()
     }
@@ -251,6 +280,8 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
 
     private fun stopCues() {
         handler.removeCallbacksAndMessages(null)
+        RestAlarm.cancel(this)
+        letSleep()
         payload = null
         done = -1
         waiting.clear()
@@ -262,6 +293,8 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        letSleep()
+        if (live === this) live = null
         tts?.shutdown()
         tts = null
         focus?.let { getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(it) }

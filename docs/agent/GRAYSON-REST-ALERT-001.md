@@ -44,6 +44,10 @@ runs.
    Changed in Bridge 0.17.1 after his phone check (2026-12-13: shown on the home screen, no buzz): the Bridge buzzes a
    rest whenever it's due, as an alarm so silent mode doesn't drop it, and TRAIN skips its own rest buzz while the
    Bridge holds the rest. Runs keep the screen rule.
+   Bridge 0.17.2 after his second check (2026-12-13: 0.17.1 still no buzz or voice; the notification reached his
+   watch at the start): the phone paused the Bridge mid-rest. Each rest now has an alarm at its end that wakes the
+   Bridge, the processor stays awake until then, and a "Rest's up" notification on its own vibrating channel shows once
+   per rest, on the phone and on his watch.
 6. **Timed sets too.** A timed set (plank, carry) with the phone locked ends with "Time. Plank done." through the same
    path.
 7. **Lock-screen DONE.** A DONE tapped on the lock-screen notification can't open the Bridge link today (no page is

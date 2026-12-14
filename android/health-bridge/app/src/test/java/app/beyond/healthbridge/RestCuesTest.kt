@@ -75,4 +75,28 @@ class RestCuesTest {
         assertFalse(bridgeBuzzes(run, screenInUse = true))
         assertTrue(bridgeBuzzes(run, screenInUse = false))
     }
+
+    @Test fun aRestGetsAnAlarmAtItsEndButARunOrAPausedRestDoesNot() {
+        assertEquals(start + 90_000, restAlarmAt(plain, start + 1_000))
+        assertEquals(start + 90_000, restAlarmAt(headsUp, start + 95_000))
+        assertNull(restAlarmAt(plain, start + 90_000 + RUN_CUES_FINISH_GRACE_MS))
+        val paused = parseRunCues(json(cue(90, "REST", "Rest's up.")).replace("\"pausedMs\":0", "\"pausedMs\":0,\"pausedAt\":${start + 30_000}"))!!
+        assertNull(restAlarmAt(paused, start + 31_000))
+        val run = parseRunCues(json(cue(0, "WARMUP", "Warm-up walk") + "," + cue(300, "FINISH", "Finished")))!!
+        assertNull(restAlarmAt(run, start))
+    }
+
+    @Test fun aLateAlarmStillSaysRestsUpButAStaleOneDoesNot() {
+        val end = start + 90_000
+        assertTrue(restAlertStillDue(end, end))
+        assertTrue(restAlertStillDue(end, end - 1_000))
+        assertTrue(restAlertStillDue(end, end + REST_ALERT_LATE_MS))
+        assertFalse(restAlertStillDue(end, end - 10_000))
+        assertFalse(restAlertStillDue(end, end + REST_ALERT_LATE_MS + 1))
+    }
+
+    @Test fun restsUpSaysWhatsNext() {
+        assertEquals("Bench press, set 3 of 4, 185 for 8.", restAlertText(plain))
+        assertEquals("Rest · next Bench press set 3", restAlertText(headsUp))
+    }
 }

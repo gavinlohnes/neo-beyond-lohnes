@@ -147,6 +147,28 @@ fun bridgeBuzzes(p: RunCuePayload, screenInUse: Boolean): Boolean = isRestCues(p
 /** When the rest ends (its REST cue comes due), for the lock-screen countdown; null if it has none. */
 fun restEndsAt(p: RunCuePayload): Long? = p.cues.lastOrNull { it.kind == "REST" }?.let { runCueDueAt(p, it) }
 
+/** 0.17.2: how late a "Rest's up" alert may still show; later than this it would only confuse. */
+const val REST_ALERT_LATE_MS = 2 * 60 * 1000L
+
+/**
+ * 0.17.2: when the backstop alarm rings for a rest: at its end, so a phone that froze the Bridge mid-rest still wakes it.
+ * null (no alarm) for a run, a paused rest, or a rest already past its end and grace.
+ */
+fun restAlarmAt(p: RunCuePayload, nowMs: Long): Long? {
+    if (!isRestCues(p) || p.pausedAt != null) return null
+    val end = restEndsAt(p) ?: return null
+    return if (nowMs < end + RUN_CUES_FINISH_GRACE_MS) end else null
+}
+
+/** 0.17.2: an alarm for a rest ending at [endAt], ringing at [nowMs], still shows "Rest's up" (not early, not stale). */
+fun restAlertStillDue(endAt: Long, nowMs: Long): Boolean = nowMs >= endAt - 2_000 && nowMs - endAt <= REST_ALERT_LATE_MS
+
+/** 0.17.2: the line under "Rest's up": what's next ("Bench press, set 3 of 4, 185 for 8."), or the rest's own title. */
+fun restAlertText(p: RunCuePayload): String {
+    val said = p.cues.lastOrNull { it.kind == "REST" }?.text?.removePrefix("Rest's up.")?.trim().orEmpty()
+    return said.ifEmpty { p.title }
+}
+
 /** The lock-screen line under the rest's title: "Ends in" beside Android's countdown until it ends, then "Rest's up". */
 fun restLine(p: RunCuePayload, nowMs: Long): String {
     val end = restEndsAt(p) ?: return "Rest"
