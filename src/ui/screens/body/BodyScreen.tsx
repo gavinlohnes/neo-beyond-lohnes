@@ -2203,6 +2203,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
               DONE
             </button>
           </div>
+          {lastBodyweightEntry && <p className="meta" style={{ marginBottom: 12 }}>Logged {clock24(lastBodyweightEntry.recordedAt)}</p>}
           {/* The sheet's own .equipment-row frame would draw a second divider under this header. */}
           {cloneElement(weighInSheet, { className: "weigh-in weigh-in--inline" })}
         </div>);
