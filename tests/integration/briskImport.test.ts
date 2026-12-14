@@ -67,4 +67,28 @@ describe("GRAYSON-BRISK-001 slice A: brisk minutes in the activity file (schema 
       broken(() => {}, 4),
     ]) expect(() => parse(file)).toThrow();
   });
+  it("keeps stored brisk minutes when a newer file could not read step records, and only then", async () => {
+    await importActivitySnapshot(v3());
+    const later = v3("2026-10-20T00:00:00Z");
+    // Newer file: hour 0 unread (both null), hour 1 counted fresh, everything else as before.
+    later.hours[0] = { ...later.hours[0]!, briskMinutesAt: null, stepsTooCoarse: null, totalCaloriesKcal: null as unknown as number };
+    later.hours[1] = { ...later.hours[1]!, briskMinutesAt: [3, 2, 0, 0, 0], stepsTooCoarse: 0 };
+    await importActivitySnapshot(later);
+    expect(await db.externalActivityHours.get("2026-10-17T22:00:00Z")).toMatchObject({
+      briskMinutesAt: [14, 12, 6, 0, 0], stepsTooCoarse: 150, totalCaloriesKcal: 100, exportedAt: "2026-10-20T00:00:00Z" });
+    expect(await db.externalActivityHours.get("2026-10-18T03:00:00Z")).toMatchObject({ briskMinutesAt: [3, 2, 0, 0, 0], stepsTooCoarse: 0 });
+    // A newest file that read the steps but found them too coarse replaces the earlier count.
+    const coarse = v3("2026-10-21T00:00:00Z");
+    coarse.hours[1] = { ...coarse.hours[1]!, briskMinutesAt: null, stepsTooCoarse: 900 };
+    await importActivitySnapshot(coarse);
+    expect(await db.externalActivityHours.get("2026-10-18T03:00:00Z")).toMatchObject({ briskMinutesAt: null, stepsTooCoarse: 900 });
+  });
+  it("keeps stored brisk minutes when an older helper's schema 2 file arrives later", async () => {
+    await importActivitySnapshot(v3());
+    const s = syntheticActivity("2026-10-20T00:00:00Z");
+    await importActivitySnapshot({ ...s, schemaVersion: 2 as const,
+      hours: s.hours.map((h) => ({ ...h, totalCaloriesKcal: 50, activeCaloriesKcal: 10 })) });
+    expect(await db.externalActivityHours.get("2026-10-17T22:00:00Z")).toMatchObject({
+      briskMinutesAt: [14, 12, 6, 0, 0], stepsTooCoarse: 150, totalCaloriesKcal: 50 });
+  });
 });
