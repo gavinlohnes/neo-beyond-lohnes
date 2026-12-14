@@ -81,7 +81,8 @@ describe("MORE → Shot log", () => {
     const screen = await render(<ShotLogSettings />);
     // Nothing changed: CLOSE just closes.
     await screen.getByRole("button", { name: "Open SHOT LOG" }).click();
-    expect(screen.getByRole("textbox", { name: "Name on screen" }).element().getAttribute("autocomplete")).toBe("off");
+    const name = screen.getByRole("textbox", { name: "Name on screen" }).element();
+    expect([name.getAttribute("autocomplete"), name.getAttribute("autocorrect"), name.getAttribute("spellcheck")]).toEqual(["off", "off", "false"]);
     await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
     await expect.element(screen.getByRole("button", { name: "Open SHOT LOG" })).toBeVisible();
     // A change: CLOSE asks; KEEP EDITING keeps what he typed.

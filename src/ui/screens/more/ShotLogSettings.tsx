@@ -130,9 +130,9 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
     <ListEditor label="Sites, in rotation order" items={form.sites} onChange={(v) => set("sites", v)} />
     <ListEditor label="Symptoms (hiding keeps every past rating)" items={form.symptoms} onChange={(v) => set("symptoms", v)} />
     <label className="hidden-feature-choice"><input type="checkbox" checked={form.foodNoiseOn} onChange={(e) => set("foodNoiseOn", e.target.checked)} />Food noise scale (0 quiet, 10 loud; information only)</label>
-    <label className="field">Shortest gap between shots (hours)<input className="input" type="number" inputMode="numeric" min={1} max={336} step={1} value={nums.gap} onChange={(e) => { setNums({ ...nums, gap: e.target.value }); setError(null); }} /></label>
+    <label className="field">Shortest gap between shots (hours)<input className="input" type="number" inputMode="numeric" min={1} max={336} step={1} value={nums.gap} onChange={(e) => { setNums({ ...nums, gap: e.target.value }); setError(null); setAskClose(false); }} /></label>
     <p className="meta">72 hours by default; set what your prescriber or your medication's label says.</p>
-    <label className="field">Side-effects table: average over the last … shots<input className="input" type="number" inputMode="numeric" min={2} max={12} step={1} value={nums.table} onChange={(e) => { setNums({ ...nums, table: e.target.value }); setError(null); }} /></label>
+    <label className="field">Side-effects table: average over the last … shots<input className="input" type="number" inputMode="numeric" min={2} max={12} step={1} value={nums.table} onChange={(e) => { setNums({ ...nums, table: e.target.value }); setError(null); setAskClose(false); }} /></label>
     <fieldset className="shot-settings__list">
       <legend className="meta">Let Delta read your shot log?</legend>
       <div className="shot-log__chips" role="radiogroup" aria-label="Let Delta read your shot log?">
@@ -148,7 +148,7 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
         if (table === null) { setError("Not saved: enter how many shots the table averages over, 2 to 12."); return; }
         void save({ ...form, shortestGapHours: gap, tableShots: table }, "Saved.");
       }}>SAVE</button>
-      <button type="button" className="btn-secondary" disabled={busy} onClick={() => { const d = defaultShotPlan(); setForm({ ...d, on: form.on, deltaReads: form.deltaReads }); setNums({ gap: String(d.shortestGapHours), table: String(d.tableShots) }); setError(null); }}>RESET TO DEFAULT</button>
+      <button type="button" className="btn-secondary" disabled={busy} onClick={() => { const d = defaultShotPlan(); setForm({ ...d, on: form.on, deltaReads: form.deltaReads }); setNums({ gap: String(d.shortestGapHours), table: String(d.tableShots) }); setError(null); setAskClose(false); }}>RESET TO DEFAULT</button>
     </div>
     <p className="meta">RESET TO DEFAULT fills in the defaults; SAVE keeps them.</p>
     {undoLine}

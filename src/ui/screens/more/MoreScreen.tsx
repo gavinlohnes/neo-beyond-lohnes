@@ -1170,7 +1170,7 @@ export function MoreScreen({
         <span className="command-group__hint">{COMMAND_GROUP_SUMMARY.Settings.hint}</span>
       </summary>
       {inYou && <section className="sys-hero-actions" aria-label="Back up my data">
-        {/* Y2 (polish audit): the button had no style here (a plain white box); it takes the black outline secondary. */}
+        {/* Y2 (polish audit): the button had no style here (a plain white box); it takes the app's secondary style. */}
         <button id="command-back-up-now" type="button" className="btn-secondary" disabled={busy} onClick={() => void handleTopBackup()}>
           {backup.drive.on ? "Back up to Drive" : "Back up my data"}
         </button>
