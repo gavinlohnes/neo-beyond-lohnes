@@ -186,14 +186,15 @@ export const MODE_ORDER: readonly ShiftClockPhase[] = ["PRE_WORK", "SCHEDULED_SH
 export const MODE_NAMES: Record<ShiftClockPhase, string> = {
   PRE_WORK: "PREP",
   SCHEDULED_SHIFT: "ON SHIFT",
-  EXPECTED_POST_WORK: "RECOVER",
+  // T1 (polish audit): plain words, "REST", not "RECOVER".
+  EXPECTED_POST_WORK: "REST",
   OFF: "OFF DUTY",
 };
 
 /** One line per mode, in the brief's voice: terse, plain, no orders. */
 export const MODE_DESCRIPTIONS: Record<ShiftClockPhase, string> = {
   PRE_WORK: "Shift’s coming. Fuel up. Check tonight.",
-  SCHEDULED_SHIFT: "On the clock. Screen goes dark. Log fast.",
+  SCHEDULED_SHIFT: "On shift. Log in one tap.",
   EXPECTED_POST_WORK: "Shift’s done. Power down. Sleep.",
   OFF: "Your time. Train, plan, rest.",
 };

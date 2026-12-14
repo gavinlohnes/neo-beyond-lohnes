@@ -18,7 +18,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 const cases = [
   ["before shift", new Date(2026, 10, 2, 17), new Date(2026, 10, 2, 16, 30), "WORK", "PREP"],
   ["during shift", new Date(2026, 10, 2, 23), new Date(2026, 10, 2, 16, 30), "WORK", "ON SHIFT"],
-  ["after shift", new Date(2026, 10, 3, 7), new Date(2026, 10, 2, 16, 30), "WORK", "RECOVER"],
+  ["after shift", new Date(2026, 10, 3, 7), new Date(2026, 10, 2, 16, 30), "WORK", "REST"],
   ["day off", new Date(2026, 10, 3, 17), new Date(2026, 10, 3, 16, 30), "OFF", "OFF DUTY"],
 ] as const;
 it.each(cases)("keeps optional prose below action/logging %s; actual phase owns review invitations", async (_name, now, started, work, mode) => {
@@ -48,9 +48,9 @@ it.each(cases)("keeps optional prose below action/logging %s; actual phase owns 
     await expect.element(screen.getByText("Saved weekly reflection", { exact: true })).toBeVisible();
   } else await expect.element(screen.getByLabelText("Review when you want", { exact: true })).not.toBeVisible();
   await expect.poll(() => workspace.querySelector(".alfred-brief__text")?.textContent).toBe("Optional supporting brief");
-  if (mode === "RECOVER") {
+  if (mode === "REST") {
     const count = await db.events.count();
-    await screen.getByRole("button", { name: /^Mode RECOVER/ }).click();
+    await screen.getByRole("button", { name: /^Mode REST/ }).click();
     await screen.getByRole("dialog", { name: "MODE" }).getByRole("button", { name: /^OFF DUTY/ }).click();
     await expect.element(screen.getByRole("button", { name: /^Mode OFF DUTY, pinned/ })).toBeVisible();
     await expect.element(screen.getByLabelText("Review when you want", { exact: true })).not.toBeVisible();

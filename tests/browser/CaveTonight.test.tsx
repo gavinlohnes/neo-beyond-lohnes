@@ -22,7 +22,7 @@ for (const width of [320, 390]) it(`comms opens Tonight with the call, writing n
   const screen = await render(<App />);
 
   // A fresh install has no history: the comms line says so instead of inventing a normal. It never repeats the call.
-  const comms = screen.getByRole("button", { name: /^Comms: Still learning your normal: 0 of 10 days so far\. Open tonight in the cave$/ });
+  const comms = screen.getByRole("button", { name: /^Messages: Still learning your normal: 0 of 10 days so far\. Open tonight in the cave$/ });
   await expect.element(comms).toBeVisible();
   expect(document.querySelectorAll(".mode-header .comms-line")).toHaveLength(1);
   await comms.click();

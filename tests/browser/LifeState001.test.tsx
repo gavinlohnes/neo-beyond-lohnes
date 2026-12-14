@@ -28,8 +28,8 @@ const lifeFirst = () => {
 };
 
 for (const [date, state, line, first] of [
-  [new Date(2026, 10, 18, 18), "WORK RUN", /^WORK RUN Shift 1 of 2\. Fuel, water and sleep between shifts carry the run\.$/, false],
-  [new Date(2026, 10, 20, 18), "RECOVERY", /^RECOVERY The first day off after the run\. Sleep usually comes first\. Back on Mon\.$/, true],
+  [new Date(2026, 10, 18, 18), "WORK RUN", /^SHIFTS Shift 1 of 2\. Fuel, water and sleep between shifts keep you going\.$/, false],
+  [new Date(2026, 10, 20, 18), "RECOVERY", /^REST DAY The first day off after the run\. Sleep usually comes first\. Back on Mon\.$/, true],
   [new Date(2026, 10, 21, 18), "FREE", /^FREE A day off with no shift on either side\. Your time for plans, people and training\. Back on Mon\.$/, true],
   [new Date(2026, 10, 22, 18), "FLIP", /^FLIP The last day off before the run\. Today is the switch back to shift hours\. Back on tomorrow\.$/, false],
 ] as const) {
@@ -40,11 +40,14 @@ for (const [date, state, line, first] of [
     const screen = await render(<TodayScreen onOpenLife={() => {}} />);
     await expect.poll(() => band()?.querySelector(".today-life-state__line")?.textContent).toMatch(line);
     expect(band()?.getAttribute("data-life-state")).toBe(state.replace(" ", "_"));
-    await screen.getByText(`WHY ${state}`).click();
+    // T1 (polish audit): the band says SHIFTS and REST DAY, not WORK RUN and RECOVERY; the data keeps its own names.
+    await screen.getByText(`WHY ${state === "WORK RUN" ? "SHIFTS" : state === "RECOVERY" ? "REST DAY" : state}`).click();
     await expect.element(screen.getByText("This describes the day. BEYOND's advice still comes from your check-in.")).toBeVisible();
     expect(lifeFirst()).toBe(first);
-    // FIELD-AUTHORITY-001: the calm line still leads the next card.
-    await expect.element(screen.getByRole("heading", { name: "Log when you want." })).toBeVisible();
+    // FIELD-AUTHORITY-001: the calm line still leads the next card. T5 (polish audit): on shift (WORK RUN at 18:00)
+    // a next card with nothing to do hides.
+    if (state === "WORK RUN") expect(document.body.textContent).not.toContain("Log when you want.");
+    else await expect.element(screen.getByRole("heading", { name: "Log when you want." })).toBeVisible();
     expect(await db.events.count()).toBe(events); // reading the state writes nothing
     expect((await axe.run(screen.container, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   });
@@ -81,8 +84,9 @@ it("lands in the same render as TODAY's numbers, so nothing jumps after load (CI
   vi.setSystemTime(new Date(2026, 10, 18, 18));
   await startDay();
   const screen = await render(<TodayScreen onOpenLife={() => {}} />);
-  // The next card appears only once the day has loaded; the band must already be there with it.
-  await expect.element(screen.getByRole("heading", { name: "Log when you want." })).toBeVisible();
+  // ORIENTATION appears only once the day has loaded; the band must already be there with it. (T5: on shift, 18:00 here,
+  // the all-clear next card hides, so the test waits on ORIENTATION.)
+  await expect.poll(() => document.querySelector(".today-briefing-entry") !== null).toBe(true);
   expect(band()?.getAttribute("data-life-state")).toBe("WORK_RUN");
 });
 

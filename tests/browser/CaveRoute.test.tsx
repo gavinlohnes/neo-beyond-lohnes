@@ -25,7 +25,7 @@ for (const width of [320, 390]) it(`shows the next points and opens the full rou
 
   // OWNER-GO-001: on shift TODAY's header already counts down to the end, so the route line steps back;
   // the full route is in the cave.
-  await expect.element(screen.getByRole("button", { name: /^Comms:/ })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: /^Messages:/ })).toBeVisible();
   expect(screen.getByRole("button", { name: /^Route, next:/ }).elements()).toHaveLength(0);
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await expect.poll(() => document.querySelector<HTMLButtonElement>('[data-cave-tab="route"]')).not.toBeNull();
@@ -50,6 +50,6 @@ for (const width of [320, 390]) it(`shows the next points and opens the full rou
 it("calls out the shift on comms for half an hour after it starts", async () => {
   await workDayAt(18, 10);
   const screen = await render(<App />);
-  await expect.element(screen.getByRole("button", { name: "Comms: On shift. Food and bottle not confirmed. Open tonight in the cave" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Messages: On shift. Food and bottle not confirmed. Open tonight in the cave" })).toBeVisible();
   expect(screen.getByRole("button", { name: /^Route, next:/ }).elements()).toHaveLength(0);
 });
