@@ -36,6 +36,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 - **Supersets brief**, [GRAYSON-SUPERSETS-001](GRAYSON-SUPERSETS-001.md) (F1, docs), #871 merged 2026-12-13 with his
   pick of a 30 second rest inside a round: KEEP keeps a superset whole (PROTECTED, first), the partner exercise comes
   up by itself (FEATURE), and DO NEXT and DO LAST move an exercise (PROTECTED).
+- **Supersets K**, [#875](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/875) (F1, PROTECTED): KEEP FOR NEXT TIME saves each superset group whole,
+  where its first done exercise fell, and removing an exercise unpairs the one paired with it. Next: A, then B.
 - **L14**, [#873](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/873) (F1, PROTECTED): a note on a whole routine, and notes for today only
   on an exercise or the workout (`WORKOUT_NOTE_SET`, with UNDO), in History, the block review's fold and ASK ALFRED.
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
