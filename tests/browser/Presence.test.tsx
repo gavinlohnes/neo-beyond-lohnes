@@ -14,7 +14,7 @@ it("says plainly when no day is started, and never invents a mode", async () => 
   expect(await readPresence()).toEqual({ mode: "NO DAY STARTED", when: null, next: null });
   await startDay();
   const p = await readPresence();
-  expect(p?.mode).toMatch(/^(PREP|ON SHIFT|RECOVER|OFF DUTY|MODE NOT SET)$/);
+  expect(p?.mode).toMatch(/^(PREP|ON SHIFT|REST|OFF DUTY|MODE NOT SET)$/);
 });
 
 it("shows on TRAIN and YOU, not on TODAY, at 360px with no overflow", async () => {
@@ -23,7 +23,7 @@ it("shows on TRAIN and YOU, not on TODAY, at 360px with no overflow", async () =
   await expect.element(screen.getByRole("button", { name: "TRAIN", exact: true })).toBeVisible();
   expect(document.querySelector("#workspace-TODAY .cc-presence")).toBeNull();
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
-  await expect.poll(() => document.querySelector("#workspace-TRAIN .cc-presence")?.textContent ?? "").toMatch(/PREP|ON SHIFT|RECOVER|OFF DUTY|MODE NOT SET/);
+  await expect.poll(() => document.querySelector("#workspace-TRAIN .cc-presence")?.textContent ?? "").toMatch(/PREP|ON SHIFT|REST|OFF DUTY|MODE NOT SET/);
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
   await expect.poll(() => document.querySelector("#workspace-BODY .cc-presence")).not.toBeNull();
   expect((await axe.run(document.querySelector("#workspace-BODY .cc-presence")!)).violations).toEqual([]);

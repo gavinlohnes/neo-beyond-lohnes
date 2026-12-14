@@ -9,7 +9,7 @@ beforeEach(async () => { vi.useFakeTimers({ toFake: ["Date"] }); localStorage.cl
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it.each([
-  ["after shift", new Date(2026, 10, 3, 7), "RECOVER", true],
+  ["after shift", new Date(2026, 10, 3, 7), "REST", true],
   ["during shift", new Date(2026, 10, 2, 23), "ON SHIFT", false],
 ] as const)("%s", async (_name, now, mode, shown) => {
   vi.setSystemTime(now);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { plainLifeLine } from "./plainShiftWords";
 import { BedDouble, Crosshair, ListChecks, MessageSquareText, Moon, Route, Target } from "lucide-react";
 import { getOrientation, hm, type Orientation as OrientationModel } from "../../../application/orientation";
 import { OperatorHeader } from "../../components/OperatorHeader";
@@ -79,23 +80,23 @@ export function Orientation({ active, busy, refreshKey, routes }: { active: bool
         {o.situation.kind === "ASK" ? (
           <Panel headingLevel={2} headingId="orient-situation" icon={<Crosshair size={18} />} label="WHAT KIND OF DAY?" wide primary
             source={o.situation.predicted ? <SourceTag>SCHEDULE SAYS {o.situation.predicted}</SourceTag> : <SourceTag>NO SCHEDULE</SourceTag>}>
-            <p className="bf-meta">{o.situation.line}</p>
+            <p className="bf-meta">{plainLifeLine(o.situation.line)}</p>
             <div className="orientation__choices">
               <button type="button" className="btn-primary" disabled={busy || answering} onClick={() => void answer("WORK")}>WORK</button>
               <button type="button" className="btn-secondary" disabled={busy || answering} onClick={() => void answer("OFF")}>OFF</button>
             </div>
           </Panel>
         ) : (
-          <Panel headingLevel={2} headingId="orient-situation" icon={<Crosshair size={18} />} label="SITUATION" wide
+          <Panel headingLevel={2} headingId="orient-situation" icon={<Crosshair size={18} />} label="RIGHT NOW" wide
             source={o.situation.kind === "ERROR" ? <SourceTag>READ FAILED</SourceTag> : <SourceTag>{o.situation.source}</SourceTag>}>
             {o.situation.kind === "SHIFT" ? <>
               <p className="bf-value bf-value--xl">{o.situation.time}<small> {o.situation.sub}</small></p>
-              <p className="bf-meta">{o.situation.line}</p>
+              <p className="bf-meta">{plainLifeLine(o.situation.line)}</p>
             </> : o.situation.kind === "OFF" ? <>
               <p className="bf-value">{o.situation.headline}</p>
               <p className="orientation__sub">{o.situation.sub}</p>
-              <p className="bf-meta">{o.situation.line}</p>
-            </> : o.situation.kind === "PLAIN" ? <p className="bf-meta">{o.situation.line}</p>
+              <p className="bf-meta">{plainLifeLine(o.situation.line)}</p>
+            </> : o.situation.kind === "PLAIN" ? <p className="bf-meta">{plainLifeLine(o.situation.line)}</p>
               : <p className="bf-meta" role="alert">Today's state couldn't be read. Your records are unchanged.</p>}
           </Panel>
         )}

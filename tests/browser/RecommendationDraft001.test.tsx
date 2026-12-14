@@ -64,6 +64,9 @@ it("normal or sparse sleep leaves the existing guidance intact", async () => {
   const id = await seedShortSleepDraft([420, 290]);
   expect(await getRecommendationDraft(id)).toBeNull();
   const screen = await render(<TodayScreen />);
-  await expect.element(screen.getByRole("heading", { name: "Log when you want.", exact: true })).toBeVisible();
+  // T5 (polish audit): the seed views TODAY at 18:00 on a work day, on shift, where the calm "Log when you want."
+  // card hides; ORIENTATION shows the day has loaded.
+  await expect.poll(() => document.querySelector(".today-briefing-entry") !== null).toBe(true);
+  expect(document.body.textContent).not.toContain("Log when you want.");
   expect(document.querySelector('[aria-label="Draft recommendation"]')).toBeNull();
 });

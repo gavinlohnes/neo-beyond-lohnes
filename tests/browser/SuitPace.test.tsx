@@ -44,7 +44,7 @@ it.each([320, 390])("lights what's behind your usual pace and dims what's on it,
 
   // Comms names it: today's water against your usual by now.
   // Ahead of pace (protein) is steady, not off-normal.
-  await expect.element(screen.getByRole("button", { name: "Comms: Water 0 oz, under your usual 20 oz by now. Open tonight in the cave" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Messages: Water 0 oz, under your usual 20 oz by now. Open tonight in the cave" })).toBeVisible();
 
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   for (const animation of document.getAnimations()) animation.finish();
@@ -57,7 +57,7 @@ it("the cave judges water by pace, not a full day", async () => {
   await logWater(today.id, 8);
   vi.setSystemTime(new Date(2026, 9, 13, 17, 45));
   const screen = await render(<App />); await todaySettled(); // FLAKES-005: tap TODAY once it has settled (FLAKES-003 rule 3)
-  await screen.getByRole("button", { name: /^Comms: / }).click();
+  await screen.getByRole("button", { name: /^Messages: / }).click();
   await screen.getByRole("button", { name: "VITALS", exact: true }).click();
   await screen.getByRole("button", { name: "WATER", exact: true }).click();
   const cave = screen.getByRole("region", { name: "THE CAVE // VITALS" });
