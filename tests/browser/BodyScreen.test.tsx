@@ -99,7 +99,7 @@ describe("BodyScreen (real browser) — empty state", () => {
       await expect.element(sleep).toHaveTextContent("Last main sleep");
       // Slice 2: the tile opens all sleep, not this (still empty) day with a "not in this range" note.
       await sleep.click();
-      await expect.element(screen.getByText(/One main-sleep entry per recorded day segment/)).toBeVisible();
+      await expect.element(screen.getByText(/One main sleep per day; naps left out/)).toBeVisible();
       expect(screen.getByText(/The selected day's reading is not in this rolling range/).elements()).toHaveLength(0);
     } finally { vi.useRealTimers(); }
   });
@@ -273,15 +273,20 @@ describe("BodyScreen (real browser) — BODYWEIGHT", () => {
     await expect.element(screen.getByText("180 lbs logged.", { exact: true })).toBeVisible();
   });
 
-  it("SAME AS LAST reuses the prior value once one exists", async () => {
+  it("audit W2-W4: the form stays open, starts at the last weigh-in and nudges by 0.1 lb; no one-tap SAME AS LAST", async () => {
     const screen = await render(<BodyScreen />);
     await screen.getByRole("button", { name: "Open BODYWEIGHT" }).click();
     await screen.getByRole("spinbutton", { name: "Weight (lbs)" }).fill("180");
     await screen.getByRole("button", { name: "LOG BODYWEIGHT" }).click();
     await expect.element(screen.getByText("180 lbs logged.", { exact: true })).toBeVisible();
 
-    await screen.getByRole("button", { name: "SAME AS LAST (180 lbs)" }).click();
-    await expect.element(screen.getByText("180 lbs", { exact: true }).first()).toBeVisible();
+    expect(screen.getByRole("button", { name: /SAME AS LAST/ }).elements()).toHaveLength(0);
+    expect(screen.getByRole("button", { name: /MANUAL ENTRY/ }).elements().filter((b) => b.closest(".weigh-in"))).toHaveLength(0);
+    const field = screen.getByRole("spinbutton", { name: "Weight (lbs)" });
+    await expect.element(field).toHaveValue(180);
+    await expect.element(field).toHaveAttribute("inputmode", "decimal");
+    await screen.getByRole("button", { name: "Add 0.1 lb", exact: true }).click();
+    await expect.element(field).toHaveValue(180.1);
   });
 });
 
