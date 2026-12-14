@@ -12,8 +12,11 @@ import { askAlfred, doInBeyond } from "../../components/AlfredSheet";
 
 /** COMMAND-BAR-001: what the one box can do with these words, before any record search. */
 interface Command { q: string; go: SystemCapability[]; doIt: string[]; answer: string | null }
-async function readCommand(q: string): Promise<Command> {
-  const go = findCapabilities(q).slice(0, 4);
+/** The header search's own "go" rows when the caller gives none: the four best screen matches. */
+const firstFour = (q: string) => findCapabilities(q).slice(0, 4);
+
+async function readCommand(q: string, findGo: (q: string) => SystemCapability[] = firstFour): Promise<Command> {
+  const go = findGo(q);
   if (isQuestion(q)) return { q, go, doIt: [], answer: (await deltaAnswer(q).catch(() => null)) ?? await answerQuestion(q).catch(() => null) };
   const result = interpret(q, await readHelperContext());
   return { q, go, doIt: result.unknown.length ? [] : result.cards.map(describeProposal), answer: null };
@@ -46,7 +49,17 @@ function Marked({ text, query }: { text: string; query: string }) {
   return <>{text.split(pattern).map((part, i) => i % 2 ? <mark key={i} className="search-mark">{part}</mark> : part)}</>;
 }
 
-export function SearchScreen({ onSelectResult, onRunCapability, hiddenCapability }: { onSelectResult?: (result: SearchResult) => void; onRunCapability?: (entry: SystemCapability) => void; hiddenCapability?: (entry: SystemCapability) => boolean } = {}) {
+/**
+ * YOU Layout A (Gavin, 2026-12-13, spec item 12): on YOU this is the one search. YOU passes `findGo` so every screen,
+ * saved meal and exercise the old "Find a screen or action" box found shows here, and `initialQuery` with
+ * `onQueryChange` so the words he searched are still there when he comes back.
+ */
+export function SearchScreen({ onSelectResult, onRunCapability, hiddenCapability, findGo, initialQuery = "", onQueryChange, focusLabel = null }: {
+  onSelectResult?: (result: SearchResult) => void; onRunCapability?: (entry: SystemCapability) => void; hiddenCapability?: (entry: SystemCapability) => boolean;
+  findGo?: (q: string) => SystemCapability[]; initialQuery?: string; onQueryChange?: (q: string) => void;
+  /** Back from a screen he opened here: once the rows are read, focus the row for this label. */
+  focusLabel?: string | null;
+} = {}) {
   const [command, setCommand] = useState<Command | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -66,9 +79,21 @@ export function SearchScreen({ onSelectResult, onRunCapability, hiddenCapability
       mountedRef.current = false;
     };
   }, []);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const focusedRef = useRef(false);
+  useEffect(() => {
+    if (!focusLabel || focusedRef.current || !command) return;
+    const row = [...(rootRef.current?.querySelectorAll<HTMLButtonElement>(".command-result") ?? [])]
+      .find((button) => button.getAttribute("aria-label")?.startsWith(`Go: ${focusLabel} `));
+    if (row) { focusedRef.current = true; row.focus(); }
+  }, [command, focusLabel]);
+  // Back on the search, the words he searched last time are there with their results.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (initialQuery.trim()) void handleChange(initialQuery); }, []);
 
   async function handleChange(value: string) {
     setQuery(value);
+    onQueryChange?.(value);
     const requestId = ++requestIdRef.current;
 
     if (value.trim().length === 0) {
@@ -87,7 +112,7 @@ export function SearchScreen({ onSelectResult, onRunCapability, hiddenCapability
     setError(false);
 
     try {
-      const [found, next] = await Promise.all([searchAll(value), readCommand(value.trim()).catch(() => null)]);
+      const [found, next] = await Promise.all([searchAll(value), readCommand(value.trim(), findGo).catch(() => null)]);
       if (!mountedRef.current || requestId !== requestIdRef.current) return;
       setCommand(next ? { ...next, go: next.go.filter((entry) => !hiddenCapability?.(entry)) } : null);
       setResults(found);
@@ -101,7 +126,7 @@ export function SearchScreen({ onSelectResult, onRunCapability, hiddenCapability
   }
 
   return (
-    <div className="screen">
+    <div className="screen" ref={rootRef}>
       <h1 className="eyebrow">YOU // SEARCH</h1>
       <p className="card-body" style={{ marginBottom: 16 }}>
         One box: go anywhere, log it, ask your records, or find anything you've saved. Nothing is saved until you SAVE.

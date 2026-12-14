@@ -77,7 +77,9 @@ it("opens from COMMAND by keyboard, traps focus, exits on Escape and persists ac
   await readyDay();
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("stealth");
+  await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("stealth");
+  await expect.element(screen.getByRole("button", { name: /^Go: STEALTH / })).toBeVisible();
   await userEvent.keyboard("{Enter}");
   await expect.element(screen.getByRole("dialog", { name: "Stealth" })).toBeVisible();
   expect(document.querySelector("main")!.closest("[inert]")).not.toBeNull();
@@ -232,8 +234,9 @@ it("BODY and an open SYSTEMS readout behind stealth show its logs and undos on e
   await expect.poll(body).toBe("20 oz");
 
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("systems");
-  await screen.getByRole("button", { name: /^SYSTEMS / }).click();
+  await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("systems");
+  await screen.getByRole("button", { name: /^Go: SYSTEMS / }).click();
   await expect.element(screen.getByRole("button", { name: "Water: 20 oz. Open in the cave" })).toBeVisible();
   await stealthLog(false);
   await expect.element(screen.getByRole("button", { name: "Water: 32 oz. Open in the cave" })).toBeVisible();

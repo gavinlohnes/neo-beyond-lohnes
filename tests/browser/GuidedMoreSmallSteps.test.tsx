@@ -341,7 +341,7 @@ describe("Guided MORE + Low-Energy TODAY", () => {
     const screen = await render(<App />);
     // TONIGHT-001: Small Steps is reached through MORE → Today tools.
     await searchCommand(screen, "today tools");
-    await screen.getByRole("button", { name: /^TODAY TOOLS / }).click();
+    await screen.getByRole("button", { name: /^Go: TODAY TOOLS / }).click();
     await screen.getByRole("button", { name: "USE SMALL STEPS", exact: true }).click();
     await screen.getByRole("button", { name: "Put a thought down", exact: false }).click();
     await screen.getByRole("textbox", { name: "Capture a thought" }).fill("Keep my unfinished thought");

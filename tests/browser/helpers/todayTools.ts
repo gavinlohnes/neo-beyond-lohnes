@@ -30,14 +30,13 @@ export async function openCaptureFromLog(screen: { getByRole: (role: "button" | 
 }
 
 /**
- * COMMAND-CENTER-001: TODAY's SYSTEM dialog is retired; its catalog is the
- * COMMAND tab's search. Opens COMMAND's index and types the query.
+ * COMMAND-CENTER-001: TODAY's SYSTEM dialog is retired; its catalog is search. YOU Layout A (spec item 12): that is
+ * the header's search now. Opens it and types the query; screens show as "Go: LABEL description" rows.
  */
-export async function searchCommand(screen: { getByRole: (role: "button" | "searchbox", options?: { name: string; exact?: boolean }) => Locator }, query: string): Promise<Locator> {
-  const tab = screen.getByRole("button", { name: "YOU", exact: true });
-  await tab.click();
-  if (tab.element().getAttribute("aria-current") === "page" && screen.getByRole("searchbox", { name: "Find a screen or action" }).elements().length === 0) await tab.click();
-  const search = screen.getByRole("searchbox", { name: "Find a screen or action" });
+export async function searchCommand(screen: { getByRole: (role: "button" | "textbox", options?: { name: string; exact?: boolean }) => Locator }, query: string): Promise<Locator> {
+  const search = screen.getByRole("textbox", { name: "Search everything", exact: true });
+  // Already on the search (BACK from a screen opened there lands on it): type there.
+  if (!search.elements().length) await screen.getByRole("button", { name: "Search everything", exact: true }).click();
   await expect.element(search).toBeVisible();
   await search.fill(query);
   return search;

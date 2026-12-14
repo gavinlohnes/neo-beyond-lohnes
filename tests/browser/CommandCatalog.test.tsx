@@ -34,17 +34,20 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); window.scrollTo(0, 0); });
 
-const searchbox = (screen: Screen) => screen.getByRole("searchbox", { name: "Find a screen or action" });
+// YOU Layout A (spec item 12): the header's search is the one search on YOU; screens show as "Go: LABEL description".
+const searchbox = (screen: Screen) => screen.getByRole("textbox", { name: "Search everything", exact: true });
+const youHome = (screen: Screen) => screen.getByRole("heading", { name: "YOU // SYSTEMS", exact: true });
 async function openCommand(screen: Screen) {
   const tab = screen.getByRole("button", { name: "YOU", exact: true });
   await tab.click();
-  if (searchbox(screen).elements().length === 0) await tab.click();
-  await expect.element(searchbox(screen)).toBeVisible();
+  if (youHome(screen).elements().length === 0) await tab.click();
+  await expect.element(youHome(screen)).toBeVisible();
 }
 async function launch(screen: Screen, label: string) {
   const entry = SYSTEM_CAPABILITIES.find((capability) => capability.label === label)!;
+  if (!searchbox(screen).elements().length) await screen.getByRole("button", { name: "Search everything", exact: true }).click();
   await searchbox(screen).fill(label.toLowerCase());
-  await screen.getByRole("button", { name: `${entry.label} ${entry.description}`, exact: true }).click();
+  await screen.getByRole("button", { name: `Go: ${entry.label} ${entry.description}`, exact: true }).click();
 }
 const commandHeadings = {
   YEAR_REVIEW: "Year review",
@@ -75,7 +78,7 @@ describe("COMMAND catalog", () => {
       const screen = await render(<App />);
       // Baseline from TODAY: one tap on YOU and one on the result. Typing the query is separate.
       await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
-      await expect.element(searchbox(screen)).toBeVisible();
+      await expect.element(youHome(screen)).toBeVisible();
       const eventCount = await db.events.count();
       await launch(screen, entry.label);
       const destination = entry.destination;
@@ -120,8 +123,8 @@ describe("COMMAND catalog", () => {
         } else if (entry.label !== "PROJECTS") await expect.poll(() => document.activeElement?.textContent).toBe("BACK TO YOU");
         if (!captured) await captureBeforeLeaving();
         await screen.getByRole("button", { name: "BACK TO YOU", exact: true }).click();
-        await expect.element(screen.getByRole("heading", { name: "YOU", exact: true })).toBeVisible();
-        // Back returns to the result that was used, with the query kept.
+        // Back returns to the search and the result that was used, with the query kept.
+        await expect.element(screen.getByRole("heading", { name: "YOU // SEARCH", exact: true })).toBeVisible();
         await expect.element(searchbox(screen)).toHaveValue(entry.label.toLowerCase());
         await expect.poll(() => document.activeElement?.textContent ?? "").toContain(entry.label);
       } else if (destination.kind === "section") {
@@ -203,18 +206,13 @@ describe("COMMAND catalog", () => {
     await createSavedMeal({ name: "Synthetic lunch", calories: 500, proteinG: 30, carbsG: 50, fatG: 15 });
     const screen = await render(<App />);
     await openCommand(screen);
+    // YOU Layout A (spec item 12): one search finds the saved meal as a place to go and as a record.
+    await screen.getByRole("button", { name: "Search everything", exact: true }).click();
     await searchbox(screen).fill("Synthetic lunch");
-    await expect.element(screen.getByRole("button", { name: "Synthetic lunch Saved meal · choose servings", exact: true })).toBeVisible();
-    await screen.getByRole("button", { name: "Clear search" }).click();
-    await expect.element(searchbox(screen)).toHaveValue("");
-    await expect.poll(() => document.activeElement).toBe(searchbox(screen).element());
-    expect([...document.querySelectorAll<HTMLElement>(".command-group > summary")].find((el) => el.querySelector(".command-group__name")?.textContent === "Review")!.getClientRects().length).toBeGreaterThan(0);
-    await searchbox(screen).fill("HYDRATION");
-    await expect.element(screen.getByText("1 result", { exact: true })).toBeInTheDocument();
-    await screen.getByRole("button", { name: "Clear search" }).click();
-    await launch(screen, "SEARCH RECORDS");
-    await screen.getByRole("textbox", { name: "Search everything" }).fill("Synthetic lunch");
+    await expect.element(screen.getByRole("button", { name: "Go: Synthetic lunch Saved meal · choose servings", exact: true })).toBeVisible();
     await expect.element(screen.getByRole("button", { name: /^Open .*Synthetic lunch/ })).toBeVisible();
+    await searchbox(screen).fill("HYDRATION");
+    await expect.poll(() => [...document.querySelectorAll(".command-bar .command-result")].filter((row) => row.getAttribute("aria-label")?.startsWith("Go: ")).length).toBe(1);
     await screen.getByRole("button", { name: "TODAY", exact: true }).click();
     await screen.getByRole("button", { name: "Search everything", exact: true }).click();
     await expect.element(screen.getByRole("heading", { name: "YOU // SEARCH", exact: true })).toBeVisible();
@@ -223,8 +221,9 @@ describe("COMMAND catalog", () => {
   it("keeps the Weekly Review reachable from COMMAND", async () => {
     const screen = await render(<App />);
     await openCommand(screen);
+    await screen.getByRole("button", { name: "Search everything", exact: true }).click();
     await searchbox(screen).fill("weekly review");
-    await screen.getByRole("button", { name: /^REVIEW Weekly review/ }).click();
+    await screen.getByRole("button", { name: /^Go: REVIEW Weekly review/ }).click();
     await expect.element(screen.getByRole("heading", { name: "YOU // REVIEW", exact: true })).toBeVisible();
   });
 
@@ -285,8 +284,10 @@ describe("COMMAND catalog", () => {
       const screen = await render(<App />);
       await openCommand(screen);
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+      await screen.getByRole("button", { name: "Search everything", exact: true }).click();
       await searchbox(screen).fill("history");
-      for (const control of document.querySelectorAll<HTMLElement>("#workspace-COMMAND .command-results .command-result, #workspace-COMMAND .command-search input, #workspace-COMMAND .command-search button")) {
+      await expect.element(screen.getByRole("button", { name: /^Go: RECORD HISTORY / })).toBeVisible();
+      for (const control of document.querySelectorAll<HTMLElement>("#workspace-COMMAND .command-bar .command-result")) {
         expect(Math.round(control.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
         expect(parseFloat(getComputedStyle(control).fontSize)).toBeGreaterThanOrEqual(16);
       }
@@ -294,7 +295,6 @@ describe("COMMAND catalog", () => {
       expect((await axe.run(document.body)).violations).toEqual([]);
       // Keyboard: Tab from the search reaches the result; Enter in the search opens the first match.
       (searchbox(screen).element() as HTMLInputElement).focus();
-      await userEvent.tab();
       await userEvent.tab();
       await expect.poll(() => document.activeElement?.textContent).toContain("HISTORY");
       (searchbox(screen).element() as HTMLInputElement).focus();
