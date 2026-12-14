@@ -16,6 +16,7 @@ import {
 import type { HabitAnswer } from "../../../domain/habits";
 import { EMPTY_FORM, HabitFields, inputOf, type Form } from "../../components/HabitsPanel";
 import { describeError } from "../../errorMessage";
+import { handPlanToPhone } from "../../bridgeHandoff";
 import "./dailyChecks.css";
 
 /**
@@ -103,11 +104,13 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
   useEffect(() => { if (active) void load(); }, [active, load]);
   useEffect(() => { setFastForm(null); }, [offset]);
 
-  async function run(write: () => Promise<Undo | null | void>, text: string | ((u: Undo | null) => string)) {
+  async function run(write: () => Promise<Undo | null | void>, text: string | ((u: Undo | null) => string), handOff = false) {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError("");
     try {
       const undo = (await write()) ?? null;
+      // G1: a fast started, ended, marked on a past day or undone here reaches the phone's timer, as TODAY's card does.
+      if (handOff || undo?.kind === "EATING_MARK" || undo?.kind === "EATING_DAY") void handPlanToPhone(undefined, { onlyIfSentBefore: true });
       if (mounted.current) setStatus({ text: typeof text === "string" ? text : text(undo), undo });
       await load();
     } catch (e) {
@@ -132,7 +135,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
       if (undo.kind === "EATING_DAY") await undoDayMark(undo.undo);
       if (undo.kind === "PAUSE") done = await undoChecksPause(undo.undo);
       if (!done) throw new Error("It changed again since, so nothing was undone.");
-    }, "Undone.");
+    }, "Undone.", undo.kind === "EATING_MARK" || undo.kind === "EATING_DAY");
   }
 
   if (failed) return <section className="daily-checks" aria-label="Daily checks"><p role="alert">Daily checks couldn't be read.</p><button type="button" className="btn-secondary" onClick={() => void load()}>RETRY</button></section>;

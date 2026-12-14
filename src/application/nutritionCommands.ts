@@ -176,7 +176,7 @@ export async function logMeal(beyondDayId: string, savedMealId: string, servings
       throw new Error(`SAVED_MEAL_INVALID: saved meal ${savedMealId} failed validation and cannot be logged.`);
     }
     if (meal.archivedAt) {
-      throw new Error(`SAVED_MEAL_ARCHIVED: saved meal ${savedMealId} has been archived and can no longer be logged.`);
+      throw new Error(`SAVED_MEAL_ARCHIVED: ${meal.name} is put away. Bring it back under MY MEALS › Put away to log it.`);
     }
 
     const correlationId = newId();

@@ -68,7 +68,12 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
   };
   const saveAmount = async () => {
     if (!e || busy || timeBusy) return;
-    const parsed = Object.fromEntries(FIELDS[e.kind].map(([k]) => [k, Number(values[k as Field])]));
+    // FP-M3: `Number("")` is 0, so an emptied box would save 0. A blank box is missing, not zero.
+    const raw = FIELDS[e.kind].map(([k]) => [k, (values[k as Field] ?? "").trim()] as const);
+    if (raw.some(([, text]) => text === "")) {
+      setError(e.kind === "MEAL" ? "Fill in every box. Use 0 for none." : "Enter an amount above 0. To take it out, use REMOVE."); return;
+    }
+    const parsed = Object.fromEntries(raw.map(([k, text]) => [k, Number(text)]));
     if (Object.values(parsed).some((n) => !Number.isFinite(n) || n < 0) || (e.kind !== "MEAL" && Object.values(parsed).some((n) => n <= 0))) {
       setError(e.kind === "MEAL" ? "Enter numbers of 0 or more." : "Enter an amount above 0. To take it out, use REMOVE."); return;
     }

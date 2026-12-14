@@ -89,6 +89,12 @@ a time, a to e, by one builder. No slice touches TODAY or Health Bridge.
 
 *L17e merged as [#845](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/845) (2026-12-13), so L17 is complete.*
 
+## L18, saved meals ([GRAYSON-SAVED-MEALS-001](../GRAYSON-SAVED-MEALS-001.md))
+
+*Built one PR at a time by Claude Code: L18a (FUEL's today's meals first, saved meals as short rows), L18b (ask before a
+second log, KEEP ONE, [#853](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/853)), L18c (UNDO on a saved meal's edit, Put away and BRING BACK,
+[#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857)) and L18d (FUEL's first row down to four, [#879](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/879)). L18d merged 2026-12-14, so L18 is complete.*
+
 ## Launch 1.0 first (Gavin, 2026-11-26)
 
 Gavin, 05:39 CT: **"I like the idea of the smaller launch. I think we shift into that mode."** 05:51 CT, **"Yes"** to

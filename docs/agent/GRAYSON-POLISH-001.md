@@ -346,6 +346,19 @@ a path the app already has. FP-W1 (UNDO on a weigh-in) moved to P-YOU on 2026-12
 
 They wait for L18d because L18c also changes `RecordSheets.tsx` and L18d changes FUEL's part of `BodyScreen.tsx`.
 
+**Build notes (2026-12-14).**
+- **FP-M3:** a blank or spaces-only box in EDIT AMOUNT says "Fill in every box. Use 0 for none." and saves nothing. A
+  typed 0 still saves.
+- **FP-M5:** FITS NOW's LOG goes through the same placing and repeat-ask guard as the saved-meal rows, so it logs at the
+  WHEN chip (1 H AGO, a picked time) and WHEN goes back to NOW after.
+- **G1:** START FAST, END FAST, a past day's fast time, and their UNDO in Daily checks hand the plan to the phone the way
+  TODAY's card does (`handPlanToPhone`, only once the phone has had a plan).
+- **L18c review leftovers:**
+  - logging a put-away meal names it and says where to bring it back, instead of showing its id;
+  - "Saved Mom's soup." keeps one period;
+  - PUT AWAY on a meal that's already away says so.
+- **Tests:** `tests/browser/FormsFixes001.test.tsx`. Without the fixes, the four bug tests fail.
+
 ## Times and days (P-TIME, Claude Code, after P-FUEL)
 
 His pick of 2026-12-13 ("Yes to all 3 of those things"). Two PRs, one tool each, so every tab shows one clock and one
