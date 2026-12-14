@@ -100,8 +100,8 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     }
     expect(top('[aria-label="Nutrition recorded today"]')).toBeLessThan(top("#fuel-today-meals"));
     expect(top("#fuel-today-meals")).toBeLessThan(top("#fuel-saved-meals"));
-    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Food and water tools"]'));
-    expect(top('[aria-label="Food and water tools"]')).toBeLessThan(top('[aria-label="Add water"]'));
+    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
+    expect(top('[aria-label="Food tools"]')).toBeLessThan(top('[aria-label="Add water"]'));
     // Not a disclosure, and the old label and count are gone from FUEL.
     expect(fuel().textContent).not.toMatch(/TODAY'S MEALS \(/);
     expect(fuel().textContent).not.toMatch(/meals? logged today/);

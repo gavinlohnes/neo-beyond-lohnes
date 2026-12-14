@@ -17,8 +17,9 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 ## Open PRs
 
-- **L18c**, [#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857) (Claude Code, PROTECTED, **Gavin merges**): UNDO on a saved meal's edit; Put away with
-  UNDO and BRING BACK.
+- **L18d**, [#879](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/879) (Claude Code, PROTECTED, **Gavin merges**): FUEL's first row is four buttons (Log a
+  meal, Scan barcode, My meals, Food history); Change targets in YOU link; PROTEIN on +LOG. L18c (#857) merged
+  2026-12-14. Next for Claude Code: Forms fixes, then P-FUEL, after L18d merges.
 - **P-YOU**, [#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858) (the YOU Duet lane; Gavin merges): YOU in his Layout A with the weigh-in UNDO.
 - **P-TODAY** (the Duet lane, being built; PROTECTED, Gavin merges): TODAY in his Layout A with QUICK LOG's "log it
   again?".

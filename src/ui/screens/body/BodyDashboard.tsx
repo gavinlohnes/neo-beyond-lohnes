@@ -183,7 +183,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
       </div>}
 
       {p.section !== "health" && <div className={p.section === "nutrition" ? "bd-grid bd-grid--single" : "bd-grid"}>
-        {water && <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide source={<Source>LOGGED</Source>} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
+        {water && <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide source={<Source>LOGGED</Source>} action={log("water", "Log water")} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
           <div className="bd-split">
             <div className="bd-split__num">
               <p className="bf-value bf-value--xl">{p.water.totalOz > 0 ? <>{fmt(p.water.totalOz)}<small> oz</small></> : <span className="bf-none">Not logged</span>}</p>

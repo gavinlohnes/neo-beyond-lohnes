@@ -232,13 +232,13 @@ describe("GRAYSON-SAVED-MEALS-001 L18b · KEEP ONE", () => {
     await expect.poll(() => todays(screen).getByRole("group", { name: /logged 4 times/ }).elements().length).toBe(0);
     expect(await count("Turkey wrap")).toBe(4);
     // Yesterday's line for another meal still shows in Food history.
-    await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history", exact: true }).click();
+    await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click();
     await expect.element(screen.getByRole("region", { name: "Selected food day" }).getByRole("group", { name: "Shift breakfast logged 2 times" })).toBeVisible();
   });
 
   it("a past day in FUEL's Food history shows the same line and clears the same way", async () => {
     const screen = await openFuel();
-    await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history", exact: true }).click();
+    await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click();
     const history = screen.getByRole("region", { name: "Selected food day" });
     await expect.element(history.getByText(/^Friday, Dec 11/)).toBeVisible();
     const line = history.getByRole("group", { name: "Shift breakfast logged 2 times" });
