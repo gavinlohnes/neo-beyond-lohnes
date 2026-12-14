@@ -23,13 +23,13 @@ function ListEditor({ label, items, onChange }: { label: string; items: ShotSite
   return <fieldset className="shot-settings__list">
     <legend className="meta">{label}</legend>
     {items.map((it, i) => <div key={it.id} className="shot-settings__item">
-      <input className="input" type="text" maxLength={40} autoComplete="off" aria-label={`${label}: rename ${it.name}`} value={it.name} onChange={(e) => onChange(items.map((x) => (x.id === it.id ? { ...x, name: e.target.value } : x)))} />
+      <input className="input" type="text" maxLength={40} aria-label={`${label}: rename ${it.name}`} value={it.name} onChange={(e) => onChange(items.map((x) => (x.id === it.id ? { ...x, name: e.target.value } : x)))} />
       <button type="button" className="chip" aria-label={`Move ${it.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
       <button type="button" className="chip" aria-label={`Move ${it.name} down`} disabled={i === items.length - 1} onClick={() => move(i, 1)}>↓</button>
       <button type="button" className={`chip${it.hidden ? " chip--selected" : ""}`} aria-pressed={it.hidden} aria-label={`Hide ${it.name}`} onClick={() => onChange(items.map((x) => (x.id === it.id ? { ...x, hidden: !x.hidden } : x)))}>{it.hidden ? "HIDDEN" : "HIDE"}</button>
     </div>)}
     <div className="shot-settings__item">
-      <input className="input" type="text" maxLength={40} autoComplete="off" aria-label={`${label}: add`} placeholder="Add one" value={adding} onChange={(e) => setAdding(e.target.value)} />
+      <input className="input" type="text" maxLength={40} aria-label={`${label}: add`} placeholder="Add one" value={adding} onChange={(e) => setAdding(e.target.value)} />
       <button type="button" className="chip" disabled={!adding.trim() || items.length >= 24} onClick={() => { onChange([...items, { id: newId(), name: adding.trim(), hidden: false }]); setAdding(""); }}>ADD</button>
     </div>
   </fieldset>;
@@ -50,15 +50,12 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
   // #800 review: the two number fields are kept as typed, so an emptied field reads as empty (not 0) and SAVE names it.
   const [nums, setNums] = useState({ gap: "", table: "" });
   const [receipt, setReceipt] = useState<{ text: string; undo: (() => Promise<boolean>) | null } | null>(null);
-  // Audit S4 (YOU sprint): CLOSE with changes not saved asks first instead of dropping them.
-  const [closing, setClosing] = useState(false);
   const live = useRef(true);
   const read = () => { void getShotPlan().then((p) => { if (live.current) setSaved(p); }, () => {}); };
   useEffect(() => { live.current = true; read(); return () => { live.current = false; }; }, []);
 
   const handledOpen = useRef(0);
   function openSettings(plan: ShotPlan) {
-    setClosing(false);
     setForm(plan);
     setNums({ gap: String(plan.shortestGapHours), table: String(plan.tableShots) });
     setReceipt(null);
@@ -102,24 +99,16 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
     </div>;
   }
 
-  const set = <K extends keyof ShotPlan>(k: K, v: ShotPlan[K]) => { setClosing(false); setForm({ ...form, [k]: v }); };
-  const unsaved = JSON.stringify(form) !== JSON.stringify(saved) || nums.gap !== String(saved.shortestGapHours) || nums.table !== String(saved.tableShots);
+  const set = <K extends keyof ShotPlan>(k: K, v: ShotPlan[K]) => setForm({ ...form, [k]: v });
   return <div className="equipment-row shot-settings">
     <div className="shot-settings__head">
       <p className="tool-label">SHOT LOG</p>
-      <button type="button" className="chip" disabled={busy} onClick={() => { if (unsaved) setClosing(true); else setForm(null); }}>CLOSE</button>
+      <button type="button" className="chip" onClick={() => setForm(null)}>CLOSE</button>
     </div>
-    {closing && unsaved && <div className="shot-settings__confirm" role="group" aria-label="Changes not saved">
-      <p className="meta" role="status">You have changes that aren't saved.</p>
-      <div className="shot-log__actions">
-        <button type="button" className="btn-secondary" onClick={() => setClosing(false)}>KEEP EDITING</button>
-        <button type="button" className="btn-secondary" onClick={() => { setClosing(false); setForm(null); }}>CLOSE WITHOUT SAVING</button>
-      </div>
-    </div>}
     <p className="meta">Records your shots, how you feel after them and, if you like, food noise. It never suggests or judges a dose, a day or a symptom. Everything stays on your phone and your backup.</p>
     <label className="hidden-feature-choice"><input type="checkbox" checked={form.on} onChange={(e) => set("on", e.target.checked)} />Shot log on</label>
     {!form.on && <p className="meta">Off hides it everywhere and stops the reminder. Nothing is deleted.</p>}
-    <label className="field">Name on screen<input className="input" type="text" maxLength={40} autoComplete="off" autoCorrect="off" spellCheck={false} value={form.name} onChange={(e) => set("name", e.target.value)} /></label>
+    <label className="field">Name on screen<input className="input" type="text" maxLength={40} value={form.name} onChange={(e) => set("name", e.target.value)} /></label>
     <p className="meta">You can type your medication's name; it stays on your phone.</p>
     <label className="field">Dose unit<select className="input" value={form.unit} onChange={(e) => set("unit", e.target.value as ShotUnit)}>{SHOT_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}</select></label>
     <label className="field">Usual day<select className="input" value={form.usualWeekday} onChange={(e) => set("usualWeekday", Number(e.target.value))}>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>

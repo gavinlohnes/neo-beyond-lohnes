@@ -1,6 +1,6 @@
 /**
- * Polish audit S1-S5 (YOU sprint, 2026-12-14): the "logged already" ask on shots, a FIX label and hold-to-remove on
- * shot rows, two rows of bigger rating buttons, CLOSE asks before dropping unsaved settings, no autofill on the name.
+ * Polish audit S1-S3 (YOU sprint, 2026-12-14): the "logged already" ask on shots, a FIX label and hold-to-remove on
+ * shot rows, two rows of bigger rating buttons. Shot settings (S4, S5) are in PR 888.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
@@ -10,7 +10,6 @@ import { db } from "../../src/persistence/db";
 import { logShot, saveShotPlan } from "../../src/application/shotLogCommands";
 import { getShotLogView, getShots } from "../../src/application/shotLogQueries";
 import { defaultShotPlan } from "../../src/domain/body/shotLog";
-import { ShotLogSettings } from "../../src/ui/screens/more/ShotLogSettings";
 import { RatingsPanel, ShotLogSection } from "../../src/ui/screens/body/ShotLog";
 import { holdToConfirm } from "./helpers/hold";
 
@@ -102,29 +101,5 @@ describe("S3: rating buttons", () => {
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
-  });
-});
-
-describe("S4/S5: shot settings", () => {
-  it("CLOSE asks before dropping changes, closes at once with none, and the name field has autofill off", async () => {
-    const screen = await render(<ShotLogSettings />);
-    await screen.getByRole("button", { name: "Open SHOT LOG" }).click();
-    const name = screen.getByRole("textbox", { name: "Name on screen" });
-    await expect.element(name).toHaveAttribute("autocomplete", "off");
-
-    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
-    await expect.element(screen.getByRole("button", { name: "Open SHOT LOG" })).toBeVisible();
-
-    await screen.getByRole("button", { name: "Open SHOT LOG" }).click();
-    await screen.getByRole("textbox", { name: "Name on screen" }).fill("Weekly");
-    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
-    await expect.element(screen.getByText("You have changes that aren't saved.", { exact: true })).toBeVisible();
-    await screen.getByRole("button", { name: "KEEP EDITING" }).click();
-    await expect.element(screen.getByRole("textbox", { name: "Name on screen" })).toHaveValue("Weekly");
-    await screen.getByRole("button", { name: "CLOSE", exact: true }).click();
-    await screen.getByRole("button", { name: "CLOSE WITHOUT SAVING" }).click();
-    await expect.element(screen.getByRole("button", { name: "Open SHOT LOG" })).toBeVisible();
-    await screen.getByRole("button", { name: "Open SHOT LOG" }).click();
-    await expect.element(screen.getByRole("textbox", { name: "Name on screen" })).toHaveValue("Shot");
   });
 });

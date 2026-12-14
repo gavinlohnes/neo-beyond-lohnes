@@ -56,4 +56,3 @@
 .shot-log__ask { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 6px; }
 .shot-log__ask .btn-secondary, .shot-log__fix .btn-secondary { width: auto; min-height: 44px; }
 .shot-log__entry-fix { flex: none; font-family: var(--font-mono, "JetBrains Mono", monospace); font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--text-2); }
-.shot-settings__confirm { display: flex; flex-direction: column; gap: 8px; }
