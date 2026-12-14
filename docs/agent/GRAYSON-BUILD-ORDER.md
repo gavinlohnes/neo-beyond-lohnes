@@ -20,7 +20,7 @@ refills it as rows merge, so it never runs dry.
 
 | # | Row | Builder | Waits on | Lane |
 |---|---|---|---|---|
-| 1 | **L18c, L18d**, one PR each, in order ([GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md)) | Claude Code ("Project GRAYSON TRAIN builder") | L18c is [#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857), waiting for Gavin's merge; L18d waits on it | PROTECTED |
+| 1 | **L18d**, FUEL's first row down to four ([GRAYSON-SAVED-MEALS-001](GRAYSON-SAVED-MEALS-001.md)); L18c merged ([#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857)) | Claude Code ("Project GRAYSON TRAIN builder") | L18d is [#879](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/879), waiting for review and Gavin's merge | PROTECTED |
 | 2 | **P-YOU**, the YOU polish pass in his Layout A, with the weigh-in UNDO (FP-W1) ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), YOU) | The YOU Duet lane (in progress since 2026-12-13) | nothing; it follows the file rule in How builders work while Claude Code's FUEL rows are open; Gavin merges | FEATURE |
 | 3 | **P-TODAY**, the TODAY polish pass in his Layout A, with QUICK LOG's "log it again?" (FP-M11) ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), TODAY) | The Duet lane (in progress since 2026-12-13) | nothing (FLAKES-006 merged, [#852](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/852)); the file rule in How builders work; Gavin merges | PROTECTED |
 | 4 | **Forms fixes**: an emptied meal box saves 0 (FP-M3), FITS NOW ignores its WHEN chip (FP-M5), Daily checks' fast doesn't reach the lock screen (G1); one small PR ([GRAYSON-POLISH-001](GRAYSON-POLISH-001.md), Forms fixes) | Claude Code ("Project GRAYSON TRAIN builder") | L18d merged (L18c also changes `RecordSheets.tsx`) | FEATURE |
