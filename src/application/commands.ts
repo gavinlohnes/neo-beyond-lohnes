@@ -721,14 +721,19 @@ export async function cancelShiftDown(
  * Bodyweight logging (BODY & Backup / Context & Safety Decisions,
  * 2026-08-19): a fact only — no goal/target in this checkpoint.
  */
-export async function logBodyweight(beyondDayId: string, weightLbs: number): Promise<string> {
+export async function logBodyweight(beyondDayId: string, weightLbs: number, at?: string): Promise<string> {
   const correlationId = newId();
+  // Audit W5 (YOU sprint, 2026-12-14): when he weighed, inside this lived day, never ahead of now; omitted means now.
+  const occurredAt = at === undefined ? undefined : await placeInDay(beyondDayId, at);
+  if (occurredAt !== undefined && Date.parse(occurredAt) > Date.now()) throw new Error("WEIGH_IN_AHEAD: that time hasn't come yet.");
   return logEvent(
     beyondDayId,
     "BODYWEIGHT_LOGGED",
     { commandId: correlationId, weightLbs },
     "USER",
     correlationId,
+    undefined,
+    occurredAt,
   );
 }
 
