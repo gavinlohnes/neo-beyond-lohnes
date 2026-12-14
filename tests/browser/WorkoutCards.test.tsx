@@ -21,20 +21,7 @@ const GREEN: CheckInValues = { energy: 4, stress: 2, mood: 4, soreness: 1, alcoh
 const settle = (ms = 150) => new Promise<void>((r) => setTimeout(r, ms));
 type Screen = Awaited<ReturnType<typeof render>>;
 
-// TEMPORARY (one CI run): print the PR's 360 px shots into the CI log, since the builder's machine has no Chromium.
-const PRINT_SHOTS = true;
-
-async function shot(name: string, element?: Element) {
-  if (PRINT_SHOTS) {
-    await settle(250);
-    console.log(`WORKOUT-CARDS-SHOT ${name} ${await page.screenshot({ save: false })}`);
-    if (element) {
-      await page.viewport(360, 1500);
-      await settle(250);
-      console.log(`WORKOUT-CARDS-SHOT ${name}-tall ${await page.screenshot({ save: false })}`);
-      await page.viewport(360, 740);
-    }
-  }
+async function shot(name: string) {
   if (!SHOTS) return;
   await settle(250);
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
@@ -101,7 +88,7 @@ describe("GRAYSON-WORKOUT-CARDS-001", { timeout: 90_000 }, () => {
     // His starter stretches are cards too, each with its own minutes.
     expect(document.querySelectorAll('[data-workout-card^="stretch:"]').length).toBeGreaterThan(0);
     await checks("workouts any", region.element());
-    await shot("360-workouts-any", region.element());
+    await shot("360-workouts-any");
 
     // ‹ TRAIN goes back to the list.
     await screen.getByRole("button", { name: "Back to TRAIN", exact: true }).click();
@@ -116,7 +103,7 @@ describe("GRAYSON-WORKOUT-CARDS-001", { timeout: 90_000 }, () => {
     await expect.element(shortcuts).toBeVisible();
     // Workouts leads the shortcut row.
     expect(shortcuts.element().querySelector("button")?.textContent).toBe("Workouts");
-    await shot("360-train-shortcuts", shortcuts.element());
+    await shot("360-train-shortcuts");
     await shortcuts.getByRole("button", { name: "Workouts", exact: true }).click();
     const region = workouts(screen);
     await expect.element(region.getByText("Long day", { exact: true })).toBeVisible();
@@ -127,7 +114,7 @@ describe("GRAYSON-WORKOUT-CARDS-001", { timeout: 90_000 }, () => {
     expect(shownCards()).not.toContain("Long day");
     expect(shownCards()).toEqual(expect.arrayContaining(["Workout A", "Workout B", "Workout C"]));
     await checks("workouts 25", region.element());
-    await shot("360-workouts-25", region.element());
+    await shot("360-workouts-25");
 
     await region.getByRole("button", { name: "60 minutes" }).click();
     expect(shownCards()).toContain("Long day");

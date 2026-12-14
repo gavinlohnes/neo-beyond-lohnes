@@ -474,6 +474,13 @@ export function TrainScreen({
   const [moveUndo, setMoveUndo] = useUndoWindow<{ exerciseId: string; back: string | null; line: string }>(FIX_UNDO_MS);
   const [moveNote, setMoveNote] = useState<string | null>(null);
   const moveUndoRef = useRef<HTMLButtonElement | null>(null);
+  // UNDO is off while the move saves, so focus moves to it once the save is done (a focus while off is lost).
+  const moveUndoFocus = useRef(false);
+  useEffect(() => {
+    if (!moveUndoFocus.current || busy || !moveUndo) return;
+    moveUndoFocus.current = false;
+    requestAnimationFrame(() => moveUndoRef.current?.focus());
+  }, [busy, moveUndo]);
   const [routinesOpen, setRoutinesOpen] = useState<{ templateId: string | null } | null>(null);
   // GRAYSON-WORKOUT-CHANGES-001: SWAP (on the current exercise) or ADD EXERCISE, open on the live workout.
   // GRAYSON-WEEK-PLAN-001: null without a week plan; else whether today is planned or Rest. And the week view.
@@ -937,7 +944,7 @@ export function TrainScreen({
       const { back } = await moveExerciseInSession(session.id, exerciseId, place, currentId);
       await loadExerciseAdvisory(session);
       setMoveUndo({ exerciseId, back, line: place === "LAST" ? `Moved ${name} to the end.` : `Moved ${name} up next.` });
-      requestAnimationFrame(() => moveUndoRef.current?.focus());
+      moveUndoFocus.current = true;
     } catch (error) {
       setMoveNote(error instanceof Error ? error.message.replace(/^[A-Z_]+: /, "") : "That move couldn't be saved. Nothing changed.");
     } finally {
