@@ -1,0 +1,17 @@
+.muscle-history {
+  margin-block: 1rem;
+  padding: 1rem;
+  background: #090909;
+  color: #fafafa;
+  border: 1px solid #303030;
+  border-radius: 1rem;
+}
+.muscle-history h3, .muscle-history p { margin: 0; }
+.muscle-history dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .75rem 1rem;
+}
+.muscle-history dl div { border-top: 1px solid #303030; padding-top: .5rem; }
+.muscle-history dt { color: #bbb; font-size: .875rem; }
+.muscle-history dd { margin: .2rem 0 0; font-weight: 600; }
