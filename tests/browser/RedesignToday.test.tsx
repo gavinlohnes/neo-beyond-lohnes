@@ -272,6 +272,8 @@ it('T5 (polish audit): on shift overnight the all-clear card hides, and short-sl
   const screen = await render(<App />);
   await expect.element(screen.getByRole('button', { name: /STATUS · RED · 3h sleep/ })).toBeVisible();
   await expect.poll(() => document.querySelector('.today-briefing-entry') !== null).toBe(true);
+  // The card is hidden for being an all-clear on shift, not for a missing or different recommendation.
+  expect((await db.recommendations.toArray()).at(-1)?.kind).toBe('NO_ACTION_REQUIRED');
   expect(document.querySelector('.next-action-card.all-clear')).toBeNull();
   expect(document.body.textContent).not.toContain('GOT IT');
 });

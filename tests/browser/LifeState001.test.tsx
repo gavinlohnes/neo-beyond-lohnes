@@ -40,7 +40,7 @@ for (const [date, state, line, first] of [
     const screen = await render(<TodayScreen onOpenLife={() => {}} />);
     await expect.poll(() => band()?.querySelector(".today-life-state__line")?.textContent).toMatch(line);
     expect(band()?.getAttribute("data-life-state")).toBe(state.replace(" ", "_"));
-    // T1 (polish audit): the band says SHIFTS and REST, not WORK RUN and RECOVERY; the data keeps its own names.
+    // T1 (polish audit): the band says SHIFTS and REST DAY, not WORK RUN and RECOVERY; the data keeps its own names.
     await screen.getByText(`WHY ${state === "WORK RUN" ? "SHIFTS" : state === "RECOVERY" ? "REST DAY" : state}`).click();
     await expect.element(screen.getByText("This describes the day. BEYOND's advice still comes from your check-in.")).toBeVisible();
     expect(lifeFirst()).toBe(first);
