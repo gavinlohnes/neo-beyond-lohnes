@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/persistence/db";
 import { importActivitySnapshot } from "../../src/application/externalActivityCommands";
 import { getBriskMinutes, getBriskWeek } from "../../src/application/measuredQueries";
+import { getBodyDashboardExtras } from "../../src/application/bodyDashboardQueries";
 import { ACTIVITY_IMPORT_FORMAT } from "../../src/domain/health/activityImport";
 import { GARMIN_ORIGIN } from "../../src/domain/health/sleepImport";
 
@@ -49,6 +50,12 @@ describe("GRAYSON-BRISK-001 slice B: brisk minute queries", () => {
     await db.runningSessions.bulkAdd([run("r1", 1, "COMPLETED", 1500), run("r2", 4, "ACTIVE", 600), run("r3", 5, "PARTIAL", 0), r4] as never);
     const brisk = await getBriskMinutes(start + 6 * 24 * H + 2 * H);
     expect(brisk.days.map((d) => d.ran)).toEqual([false, true, false, true, false, false, false]);
+  });
+  it("gives YOU's STEPS card this lived day's brisk minutes, and nothing before the update", async () => {
+    const now = new Date(start + 6 * 24 * H + 2 * H);
+    expect((await getBodyDashboardExtras(null, now)).brisk).toBeNull();
+    await importActivitySnapshot(file([12, 3, null, 10, 0, 15, 11]));
+    expect((await getBodyDashboardExtras(null, now)).brisk).toBe(11);
   });
   it("says nothing counted yet before Health Bridge sends brisk minutes", async () => {
     await importActivitySnapshot(file([12, 3, 4, 10, 0, 15, 11], 2));

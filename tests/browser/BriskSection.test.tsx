@@ -4,6 +4,8 @@ import { page } from "vitest/browser";
 import axe from "axe-core";
 import "../../src/ui/styles/fonts";
 import { MetricDetailSheet } from "../../src/ui/metrics/MetricDetailSheet";
+import { App } from "../../src/app/App";
+import { todaySettled } from "./helpers/todaySettled";
 import { importActivitySnapshot } from "../../src/application/externalActivityCommands";
 import { db } from "../../src/persistence/db";
 import { syntheticGarminMonth } from "../helpers/syntheticGarminMonth";
@@ -90,4 +92,31 @@ it("shows no brisk section on any other metric page", async () => {
   await expect.element(screen.getByRole("dialog", { name: "RESTING HEART RATE" })).toBeVisible();
   await expect.element(screen.getByText(/bpm/).first()).toBeVisible();
   expect(document.querySelector("[data-md-brisk]")).toBeNull();
+});
+
+it("adds one Brisk line to YOU's STEPS card once Health Bridge counts brisk minutes, and keeps the tiles even, at 320 and 360 px", async () => {
+  await importBrisk();
+  for (const width of [320, 360]) {
+    await page.viewport(width, 900);
+    const screen = await render(<App />); await todaySettled();
+    await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
+    const card = screen.getByRole("button", { name: "Open steps history" });
+    await expect.element(card).toBeVisible();
+    await expect.poll(() => document.querySelector('[data-dash="steps"] [data-dash-extra]')?.textContent).toBe("Brisk 12 min");
+    expect(card.element().getAttribute("aria-describedby")).toBe("bd-steps-value bd-steps-extra");
+    const tiles = [...document.querySelectorAll<HTMLElement>(".you-tile")].map((t) => t.getBoundingClientRect());
+    expect(new Set(tiles.map((r) => Math.round(r.height))).size).toBe(1);
+    expect((await axe.run(document.querySelector(".you-tiles")!)).violations).toEqual([]);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    if (width === 360) await captureDesignSurface("YOU · STEPS card with brisk minutes");
+    await cleanup();
+  }
+});
+
+it("shows no Brisk line on the STEPS card before Health Bridge sends brisk minutes", async () => {
+  await page.viewport(360, 900);
+  const screen = await render(<App />); await todaySettled();
+  await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
+  await expect.element(screen.getByRole("button", { name: "Open steps history" })).toBeVisible();
+  expect(document.querySelector('[data-dash="steps"] [data-dash-extra]')).toBeNull();
 });
