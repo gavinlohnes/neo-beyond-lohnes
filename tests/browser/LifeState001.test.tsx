@@ -84,9 +84,9 @@ it("lands in the same render as TODAY's numbers, so nothing jumps after load (CI
   vi.setSystemTime(new Date(2026, 10, 18, 18));
   await startDay();
   const screen = await render(<TodayScreen onOpenLife={() => {}} />);
-  // LOG MEAL appears only once the day has loaded; the band must already be there with it. (T5: on shift, 18:00 here,
-  // the all-clear next card hides, so the test waits on LOG MEAL.)
-  await expect.poll(() => document.querySelector(".today-log-meal") !== null).toBe(true);
+  // ORIENTATION appears only once the day has loaded; the band must already be there with it. (T5: on shift, 18:00 here,
+  // the all-clear next card hides, so the test waits on ORIENTATION.)
+  await expect.poll(() => document.querySelector(".today-briefing-entry") !== null).toBe(true);
   expect(band()?.getAttribute("data-life-state")).toBe("WORK_RUN");
 });
 

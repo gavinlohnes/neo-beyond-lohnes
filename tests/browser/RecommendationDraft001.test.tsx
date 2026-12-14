@@ -65,8 +65,8 @@ it("normal or sparse sleep leaves the existing guidance intact", async () => {
   expect(await getRecommendationDraft(id)).toBeNull();
   const screen = await render(<TodayScreen />);
   // T5 (polish audit): the seed views TODAY at 18:00 on a work day, on shift, where the calm "Log when you want."
-  // card hides; LOG MEAL shows the day has loaded.
-  await expect.poll(() => document.querySelector(".today-log-meal") !== null).toBe(true);
+  // card hides; ORIENTATION shows the day has loaded.
+  await expect.poll(() => document.querySelector(".today-briefing-entry") !== null).toBe(true);
   expect(document.body.textContent).not.toContain("Log when you want.");
   expect(document.querySelector('[aria-label="Draft recommendation"]')).toBeNull();
 });
