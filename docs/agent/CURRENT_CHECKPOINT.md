@@ -17,9 +17,9 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 ## Open PRs
 
-- **Forms fixes** (Claude Code, FEATURE; the Builder merges after an exact-head PASS and green CI): an emptied amount
-  box is an error, not 0 (FP-M3); FITS NOW logs at its WHEN chip (FP-M5); Daily checks' START/END FAST reach the
-  phone's timer (G1); and three L18c review leftovers. L18c (#857) and L18d (#879) merged 2026-12-14.
+- **L18d**, [#879](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/879) (Claude Code, PROTECTED, **Gavin merges**): FUEL's first row is four buttons (Log a
+  meal, Scan barcode, My meals, Food history); Change targets in YOU link; PROTEIN on +LOG. L18c (#857) merged
+  2026-12-14. Next for Claude Code: Forms fixes, then P-FUEL, after L18d merges.
 - **P-YOU**, [#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858) (the YOU Duet lane; Gavin merges): YOU in his Layout A with the weigh-in UNDO.
 - **P-TODAY** (the Duet lane, being built; PROTECTED, Gavin merges): TODAY in his Layout A with QUICK LOG's "log it
   again?".
@@ -65,7 +65,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 ## Next action
 
-1. Claude Code: Forms fixes (open), then P-FUEL with his one-tap
+1. Claude Code: L18c ([#857](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/857)) for Gavin's merge, then L18d, then Forms fixes, then P-FUEL with his one-tap
    servings, then P-TIME (24-hour times, a typed time box, one day label), then P-LOG-2 (+LOG's MEAL sheet and Delta's
    sheet).
 2. The Duet lane: P-TODAY in his Layout A, PROTECTED.
