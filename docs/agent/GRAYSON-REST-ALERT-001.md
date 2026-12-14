@@ -47,7 +47,8 @@ runs.
    Bridge 0.17.2 after his second check (2026-12-13: 0.17.1 still no buzz or voice; the notification reached his
    watch at the start): the phone paused the Bridge mid-rest. Each rest now has an alarm at its end that wakes the
    Bridge, the processor stays awake until then, and a "Rest's up" notification on its own vibrating channel shows once
-   per rest, on the phone and on his watch.
+   per rest, on the phone and on his watch. His third check (screen on, Unrestricted): still nothing, so 0.17.2 also adds
+   TEST REST ALERT and a REST LOG on the Bridge's main screen to show where a rest's end stops.
 6. **Timed sets too.** A timed set (plank, carry) with the phone locked ends with "Time. Plank done." through the same
    path.
 7. **Lock-screen DONE.** A DONE tapped on the lock-screen notification can't open the Bridge link today (no page is

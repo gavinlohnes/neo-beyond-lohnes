@@ -152,20 +152,24 @@ const val REST_ALERT_LATE_MS = 2 * 60 * 1000L
 
 /**
  * 0.17.2: when the backstop alarm rings for a rest: at its end, so a phone that froze the Bridge mid-rest still wakes it.
- * null (no alarm) for a run, a paused rest, or a rest already past its end and grace.
+ * null (no alarm) for a run, a paused rest, or a rest already past its end (its REST cue has fired by then).
  */
 fun restAlarmAt(p: RunCuePayload, nowMs: Long): Long? {
     if (!isRestCues(p) || p.pausedAt != null) return null
     val end = restEndsAt(p) ?: return null
-    return if (nowMs < end + RUN_CUES_FINISH_GRACE_MS) end else null
+    return if (nowMs < end) end else null
 }
 
 /** 0.17.2: an alarm for a rest ending at [endAt], ringing at [nowMs], still shows "Rest's up" (not early, not stale). */
 fun restAlertStillDue(endAt: Long, nowMs: Long): Boolean = nowMs >= endAt - 2_000 && nowMs - endAt <= REST_ALERT_LATE_MS
 
-/** 0.17.2: the line under "Rest's up": what's next ("Bench press, set 3 of 4, 185 for 8."), or the rest's own title. */
+/** 0.17.2: the alert's title: "Time's up" at the end of a timed set ("Time. Plank done."), else "Rest's up". */
+fun restAlertTitle(p: RunCuePayload): String =
+    if (p.cues.lastOrNull { it.kind == "REST" }?.text?.startsWith("Time.") == true) "Time's up" else "Rest's up"
+
+/** 0.17.2: the line under the title: what's next ("Bench press, set 3 of 4, 185 for 8."), or the rest's own title. */
 fun restAlertText(p: RunCuePayload): String {
-    val said = p.cues.lastOrNull { it.kind == "REST" }?.text?.removePrefix("Rest's up.")?.trim().orEmpty()
+    val said = p.cues.lastOrNull { it.kind == "REST" }?.text?.removePrefix("Rest's up.")?.removePrefix("Time.")?.trim().orEmpty()
     return said.ifEmpty { p.title }
 }
 

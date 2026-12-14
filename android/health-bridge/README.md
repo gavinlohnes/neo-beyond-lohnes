@@ -179,7 +179,14 @@ timer inside the service never ran. Now each rest also gets:
   gets there first, once per rest. It buzzes the phone even if the Bridge was stopped, and Garmin Connect passes it to
   the watch, which buzzes too.
 
-MUTE, END CUES, a paused rest or a rest ended early in TRAIN cancels the alarm. New permissions: WAKE_LOCK and exact
+A timed set's alert reads "Time's up". MUTE, END CUES, a paused rest or a rest ended early in TRAIN cancels the
+alarm.
+
+His third check (screen on, Battery set to Unrestricted): still nothing at the end. So the Bridge's main screen now
+has TEST REST ALERT, a 10-second rest made on the phone that checks the Bridge without BEYOND, and a REST LOG under
+it: the last 40 things the Bridge did with a rest (rest received and when it ends, alarm set, cue fired and how late,
+buzz sent with the ringer mode, voice ready and line queued with the media volume, notification posted or blocked,
+stopped and why). Times and events only, on the phone only; no set, weight or health data. New permissions: WAKE_LOCK and exact
 alarms (USE_EXACT_ALARM, SCHEDULE_EXACT_ALARM before Android 13), granted at install, nothing to tap. Some phones
 (Xiaomi, Samsung, OnePlus) also want the Bridge's Battery set to "Unrestricted" or "No restrictions".
 

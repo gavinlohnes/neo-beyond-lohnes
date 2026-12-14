@@ -78,8 +78,9 @@ class RestCuesTest {
 
     @Test fun aRestGetsAnAlarmAtItsEndButARunOrAPausedRestDoesNot() {
         assertEquals(start + 90_000, restAlarmAt(plain, start + 1_000))
-        assertEquals(start + 90_000, restAlarmAt(headsUp, start + 95_000))
-        assertNull(restAlarmAt(plain, start + 90_000 + RUN_CUES_FINISH_GRACE_MS))
+        assertEquals(start + 90_000, restAlarmAt(headsUp, start + 85_000))
+        // Once the rest has ended its REST cue has fired: no alarm set again for a time already past.
+        assertNull(restAlarmAt(plain, start + 90_000))
         val paused = parseRunCues(json(cue(90, "REST", "Rest's up.")).replace("\"pausedMs\":0", "\"pausedMs\":0,\"pausedAt\":${start + 30_000}"))!!
         assertNull(restAlarmAt(paused, start + 31_000))
         val run = parseRunCues(json(cue(0, "WARMUP", "Warm-up walk") + "," + cue(300, "FINISH", "Finished")))!!
@@ -98,5 +99,23 @@ class RestCuesTest {
     @Test fun restsUpSaysWhatsNext() {
         assertEquals("Bench press, set 3 of 4, 185 for 8.", restAlertText(plain))
         assertEquals("Rest · next Bench press set 3", restAlertText(headsUp))
+        assertEquals("Rest's up", restAlertTitle(plain))
+        val timed = parseRunCues(json(cue(45, "REST", "Time. Plank done.")))!!
+        assertEquals("Time's up", restAlertTitle(timed))
+        assertEquals("Plank done.", restAlertText(timed))
+    }
+
+    @Test fun theTestRestIsARestTheBridgeTakes() {
+        val test = parseRunCues(testRestJson(start))!!
+        assertTrue(isRestCues(test))
+        assertEquals(start + 10_000, restEndsAt(test))
+        assertEquals(start + 10_000, restAlarmAt(test, start))
+    }
+
+    @Test fun theLogKeepsItsLastLines() {
+        val lines = (1..45).fold(emptyList<String>()) { acc, i -> restLogAdd(acc, "line $i") }
+        assertEquals(40, lines.size)
+        assertEquals("line 45", lines.last())
+        assertEquals("a b", restLogAdd(emptyList(), "a\nb").single())
     }
 }

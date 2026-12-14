@@ -36,6 +36,7 @@ object RestAlarm {
     const val EXTRA_ID = "id"
     const val EXTRA_AT = "at"
     const val EXTRA_TEXT = "text"
+    const val EXTRA_TITLE = "title"
     private const val PREFS = "rest_alarm"
     private const val ALERTED = "alerted"
 
@@ -55,7 +56,7 @@ object RestAlarm {
 
     private fun pending(context: Context, p: RunCuePayload?, at: Long): PendingIntent {
         val intent = Intent(context, RestAlarmReceiver::class.java).setAction(ACTION)
-        if (p != null) intent.putExtra(EXTRA_ID, p.id).putExtra(EXTRA_AT, at).putExtra(EXTRA_TEXT, restAlertText(p))
+        if (p != null) intent.putExtra(EXTRA_ID, p.id).putExtra(EXTRA_AT, at).putExtra(EXTRA_TEXT, restAlertText(p)).putExtra(EXTRA_TITLE, restAlertTitle(p))
         return PendingIntent.getBroadcast(context, CODE, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -71,11 +72,14 @@ object RestAlarm {
                 val show = MomentAlerts.plan(context)?.let { MomentAlerts.openBeyond(context, it.home, CODE) }
                     ?: PendingIntent.getActivity(context, CODE, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
                 alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), ring)
+                RestLog.add(context, "alarm set for the rest's end (exact)")
             } else {
                 alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
+                RestLog.add(context, "alarm set for the rest's end (not exact: Android allows no exact alarms)")
             }
         } catch (e: SecurityException) {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
+            RestLog.add(context, "alarm set for the rest's end (not exact: refused)")
         }
     }
 
@@ -85,20 +89,24 @@ object RestAlarm {
     }
 
     /** Posts "Rest's up" once per rest. Returns false if this rest already had it. */
-    fun alert(context: Context, id: String, text: String): Boolean {
+    fun alert(context: Context, id: String, title: String, text: String): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getString(ALERTED, null) == id) return false
         prefs.edit().putString(ALERTED, id).commit()
         channel(context)
         val builder = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Rest's up")
+            .setContentTitle(title)
             .setContentText(text)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setTimeoutAfter(REST_ALERT_LATE_MS)
         MomentAlerts.plan(context)?.let { builder.setContentIntent(MomentAlerts.openBeyond(context, it.home, ID)) }
-        try { context.getSystemService(NotificationManager::class.java)?.notify(ID, builder.build()) } catch (e: SecurityException) { /* notifications are off */ }
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val shown = manager?.areNotificationsEnabled() == true &&
+            manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+        try { manager?.notify(ID, builder.build()) } catch (e: SecurityException) { /* notifications are off */ }
+        RestLog.add(context, if (shown) "\"$title\" notification posted" else "\"$title\" notification blocked: notifications or its channel are off")
         return true
     }
 }
@@ -109,8 +117,10 @@ class RestAlarmReceiver : BroadcastReceiver() {
         if (intent.action != RestAlarm.ACTION) return
         val id = intent.getStringExtra(RestAlarm.EXTRA_ID) ?: return
         val at = intent.getLongExtra(RestAlarm.EXTRA_AT, 0L)
-        if (!restAlertStillDue(at, System.currentTimeMillis())) return
+        val late = System.currentTimeMillis() - at
+        if (!restAlertStillDue(at, System.currentTimeMillis())) { RestLog.add(context, "alarm rang ${late / 1000} s off the rest's end: too late, skipped"); return }
+        RestLog.add(context, "alarm rang ${late} ms after the rest's end; cue service ${if (RunCueService.running) "running" else "not running"}")
         RunCueService.restDue(id)
-        RestAlarm.alert(context, id, intent.getStringExtra(RestAlarm.EXTRA_TEXT) ?: "Next set")
+        RestAlarm.alert(context, id, intent.getStringExtra(RestAlarm.EXTRA_TITLE) ?: "Rest's up", intent.getStringExtra(RestAlarm.EXTRA_TEXT) ?: "Next set")
     }
 }
