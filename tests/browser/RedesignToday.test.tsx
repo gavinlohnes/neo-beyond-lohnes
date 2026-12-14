@@ -264,7 +264,19 @@ it("his day rule: at 02:10 TODAY still names the work night that started at 16:3
   await expect.poll(() => document.querySelector("[data-today-date]")?.textContent).toBe("/// WORK NIGHT MON, OCT 12");
 });
 
-it('keeps short-sleep System Status separate from all-clear Engine guidance overnight', async () => {
+it('T5 (polish audit): on shift overnight the all-clear card hides, and short-sleep System Status still shows', async () => {
+  const { submitCheckIn, logSleep, setWorkContext } = await import('../../src/application/commands');
+  vi.setSystemTime(new Date(2026, 9, 13, 17)); const day = await startDay(); await setWorkContext(day.id, 'WORK', 'MANUAL');
+  vi.setSystemTime(new Date(2026, 9, 14, 3)); await logSleep(day.id, 180, 'PRIMARY');
+  await submitCheckIn(day.id, { energy: 4, stress: 1, mood: 4, soreness: 0, alcoholUrge: 0 });
+  const screen = await render(<App />);
+  await expect.element(screen.getByRole('button', { name: /STATUS · RED · 3h sleep/ })).toBeVisible();
+  await expect.poll(() => document.querySelector('.today-briefing-entry') !== null).toBe(true);
+  expect(document.querySelector('.next-action-card.all-clear')).toBeNull();
+  expect(document.body.textContent).not.toContain('GOT IT');
+});
+
+it('keeps short-sleep System Status separate from all-clear Engine guidance off shift', async () => {
   const { submitCheckIn, logSleep, setWorkContext } = await import('../../src/application/commands');
   vi.setSystemTime(new Date(2026, 9, 13, 17)); const day = await startDay(); await setWorkContext(day.id, 'WORK', 'MANUAL');
   // T5 (polish audit): off shift (13:00, after the 06:00 end and its tail), where the all-clear card still shows.

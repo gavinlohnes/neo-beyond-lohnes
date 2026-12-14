@@ -29,7 +29,7 @@ const lifeFirst = () => {
 
 for (const [date, state, line, first] of [
   [new Date(2026, 10, 18, 18), "WORK RUN", /^SHIFTS Shift 1 of 2\. Fuel, water and sleep between shifts keep you going\.$/, false],
-  [new Date(2026, 10, 20, 18), "RECOVERY", /^REST The first day off after the run\. Sleep usually comes first\. Back on Mon\.$/, true],
+  [new Date(2026, 10, 20, 18), "RECOVERY", /^REST DAY The first day off after the run\. Sleep usually comes first\. Back on Mon\.$/, true],
   [new Date(2026, 10, 21, 18), "FREE", /^FREE A day off with no shift on either side\. Your time for plans, people and training\. Back on Mon\.$/, true],
   [new Date(2026, 10, 22, 18), "FLIP", /^FLIP The last day off before the run\. Today is the switch back to shift hours\. Back on tomorrow\.$/, false],
 ] as const) {
@@ -41,7 +41,7 @@ for (const [date, state, line, first] of [
     await expect.poll(() => band()?.querySelector(".today-life-state__line")?.textContent).toMatch(line);
     expect(band()?.getAttribute("data-life-state")).toBe(state.replace(" ", "_"));
     // T1 (polish audit): the band says SHIFTS and REST, not WORK RUN and RECOVERY; the data keeps its own names.
-    await screen.getByText(`WHY ${state === "WORK RUN" ? "SHIFTS" : state === "RECOVERY" ? "REST" : state}`).click();
+    await screen.getByText(`WHY ${state === "WORK RUN" ? "SHIFTS" : state === "RECOVERY" ? "REST DAY" : state}`).click();
     await expect.element(screen.getByText("This describes the day. BEYOND's advice still comes from your check-in.")).toBeVisible();
     expect(lifeFirst()).toBe(first);
     // FIELD-AUTHORITY-001: the calm line still leads the next card. T5 (polish audit): on shift (WORK RUN at 18:00)
