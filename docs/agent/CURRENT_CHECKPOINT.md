@@ -71,7 +71,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 3. The YOU Duet lane: P-YOU in his Layout A with the weigh-in UNDO ([#858](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/858)).
 4. P-LOG, +LOG in his Layout B: the first polish Duet lane to finish its tab, once L18d merges.
 5. F1: L2 fix merged (#878, #880; Bridge 0.17.2, voice works on his phone). Workout cards brief merged (#881);
-   the build, TRAIN › Workouts with "I have" chips, is #889 for his merge.
+   the build, TRAIN › Workouts with "I have" chips, merged in #889 by its builder on Dec 14 under the owner merge delegation (his words "Builders merge", 02:10 CT).
 6. F2: L6b (the real stall check), aiming to merge before block 2 starts Mon Jan 4.
 
 ## Phone checks waiting (Mon Dec 14)

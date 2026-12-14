@@ -256,7 +256,7 @@ Feature work starts now instead of Jan 3, in this order:
 
 The fixes between features stay where they are: 24-hour times and one day label are P-TIME (Claude Code), and the tab
 with the most friction notes gets its row on Next up (pick 9). After row 7: workout library cards with a "25 minutes"
-filter ([GRAYSON-WORKOUT-CARDS-001](GRAYSON-WORKOUT-CARDS-001.md), F1, brief merged in #881; the build is [#889](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/889) for his merge; "same weight
+filter ([GRAYSON-WORKOUT-CARDS-001](GRAYSON-WORKOUT-CARDS-001.md), F1, brief merged in #881; the build merged in [#889](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/889) on Dec 14; "same weight
 for every set left" needs no build: each next set already starts at the weight and reps just logged), then **L3 > L4 > L5 > D1 > L10 > L7**. Their rows are below. Done rows (L6a, L8, L9, L11, L12, L15, L16, L17, D1a, D1b and Launch 1.0)
 are in [the done archive](archive/GRAYSON-BUILD-ORDER-DONE.md).
 
