@@ -153,6 +153,7 @@ import {
   SAVED_MEALS_EMPTY,
 } from "./nutritionCopy";
 import { describeError, NO_CHANGES_MESSAGE } from "../../errorMessage";
+import { endSentence } from "../../sentence";
 import { entrySourceLabel } from "../../../application/mealSourceCopy";
 
 /** A just-logged entry: UNDO for the first UNDO_WINDOW_MS (voids it), then CORRECT. */
@@ -1438,7 +1439,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     try {
       const after = await updateSavedMeal(editingMealId, { name, ...macros });
       acknowledge("LIGHT");
-      setSavedMealUndo(before ? { message: `Saved ${after.name}.`, undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` } : null);
+      setSavedMealUndo(before ? { message: endSentence(`Saved ${after.name}`), undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` } : null);
       setEditingMealId(null);
       await refresh();
     } catch (e) {
@@ -1459,7 +1460,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       if (await archiveSavedMeal(id)) {
         acknowledge("HEAVY");
         setSavedMealUndo({ message: `${name} put away. Past logs stay.`, undo: () => bringBackSavedMeal(id), done: `${name} is back.` });
-      }
+      } else setSavedMealNote(`${name} was already put away.`);
       if (editingMealId === id) setEditingMealId(null);
       await refresh();
     } catch (e) {
