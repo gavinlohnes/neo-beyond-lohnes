@@ -1,4 +1,5 @@
 import { db } from "../persistence/db";
+import { recordFromRun } from "../domain/dailyChecks";
 import type { Period } from "../domain/health/activityImport";
 import { BASELINE_MIN_SAMPLES, median, personalBaselines, type Baseline } from "../domain/health/baselines";
 import {
@@ -123,7 +124,7 @@ export interface BriskSnapshot extends BriskSettings {
   /** Any hour Health Bridge counted brisk minutes for (schema 3); without one, BODY asks for a Bridge update. */
   any: boolean;
   /** The last 7 lived days, oldest first, ending with the one in progress, each with its kind of day. */
-  days: (BriskPeriod & { dayKind: "WORK" | "OFF" | null })[];
+  days: (BriskPeriod & { dayKind: "WORK" | "OFF" | null; ran: boolean })[];
 }
 
 /**
@@ -131,12 +132,14 @@ export interface BriskSnapshot extends BriskSettings {
  * no writes, no Engine input. Split by work day and day off as the steps baseline is.
  */
 export async function getBriskMinutes(now = Date.now(), settings: BriskSettings = DEFAULT_BRISK_SETTINGS): Promise<BriskSnapshot> {
-  return db.transaction("r", [db.beyondDays, db.externalActivityHours], async () => {
-    const [days, hours] = await Promise.all([db.beyondDays.toArray(), db.externalActivityHours.toArray()]);
+  return db.transaction("r", [db.beyondDays, db.externalActivityHours, db.runningSessions], async () => {
+    const [days, hours, runs] = await Promise.all([db.beyondDays.toArray(), db.externalActivityHours.toArray(), db.runningSessions.toArray()]);
+    // A run is above 100 steps a minute, so its minutes count as brisk: say so on a lived day with a finished TRAIN run.
+    const runStarts = runs.filter((r) => recordFromRun(r) !== null).map((r) => Date.parse(r.startedAt));
     const contextOf = new Map(days.map((d) => [d.id, d.workContext]));
     const kindOf = (dayId: string | null) => { const kind = dayId ? contextOf.get(dayId) : undefined; return kind === "WORK" || kind === "OFF" ? kind : null; };
     const recent = briskByPeriod(recentPeriods(days, now, 7), hours, now, settings.cadence);
-    return { ...settings, any: hours.some((h) => Array.isArray(h.briskMinutesAt)), days: recent.map((p) => ({ ...p, dayKind: kindOf(p.dayId) })) };
+    return { ...settings, any: hours.some((h) => Array.isArray(h.briskMinutesAt)), days: recent.map((p) => ({ ...p, dayKind: kindOf(p.dayId), ran: runStarts.some((t) => t >= p.from && t < p.to) })) };
   });
 }
 

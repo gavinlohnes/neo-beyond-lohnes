@@ -39,6 +39,14 @@ describe("GRAYSON-BRISK-001 slice B: brisk minute queries", () => {
     const faster = await getBriskMinutes(start + 6 * 24 * H + 2 * H, { cadence: 110, goal: 10 });
     expect(faster.days.map((d) => d.minutes)).toEqual([7, 0, null, 5, 0, 10, 6]);
   });
+  it("marks a lived day with a finished TRAIN run, and not one with an unfinished run", async () => {
+    await importActivitySnapshot(file([12, 3, null, 10, 0, 15, 11]));
+    const run = (id: string, day: number, status: string, completedSeconds: number) => ({ id, beyondDayId: `day-${day}`, status,
+      startedAt: iso(start + day * 24 * H + 3 * H), completedSeconds });
+    await db.runningSessions.bulkAdd([run("r1", 1, "COMPLETED", 1500), run("r2", 4, "ACTIVE", 600), run("r3", 5, "PARTIAL", 0)] as never);
+    const brisk = await getBriskMinutes(start + 6 * 24 * H + 2 * H);
+    expect(brisk.days.map((d) => d.ran)).toEqual([false, true, false, false, false, false, false]);
+  });
   it("says nothing counted yet before Health Bridge sends brisk minutes", async () => {
     await importActivitySnapshot(file([12, 3, 4, 10, 0, 15, 11], 2));
     const brisk = await getBriskMinutes(start + 6 * 24 * H + 2 * H);

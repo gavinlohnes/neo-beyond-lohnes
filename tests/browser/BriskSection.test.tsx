@@ -1,0 +1,90 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import axe from "axe-core";
+import "../../src/ui/styles/fonts";
+import { MetricDetailSheet } from "../../src/ui/metrics/MetricDetailSheet";
+import { importActivitySnapshot } from "../../src/application/externalActivityCommands";
+import { db } from "../../src/persistence/db";
+import { syntheticGarminMonth } from "../helpers/syntheticGarminMonth";
+import { seedLivedMonth, MONTH_FIRST_DAY, MONTH_NOW } from "./helpers/livedMonth";
+import { captureDesignSurface } from "./helpers/designAudit";
+
+/**
+ * GRAYSON-BRISK-001 slice B: BODY · Steps shows brisk minutes from Health Bridge 0.18.0's schema 3 file. Synthetic
+ * only: the shared lived month, then a later schema 3 file for the same hours with brisk minutes in its last 7 days.
+ */
+const H = 3_600_000, DAY = 24 * H, LATER = MONTH_NOW + 60_000;
+const iso = (t: number) => new Date(t).toISOString().replace(".000Z", "Z");
+const PER_DAY = [12, 0, 10, 4, 15, 9, 12]; // oldest first; the last is today so far
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(MONTH_NOW);
+  await db.open(); await db.transaction("rw", db.tables, async () => { for (const t of db.tables) await t.clear(); });
+  await seedLivedMonth();
+});
+afterEach(async () => { await cleanup(); vi.useRealTimers(); });
+
+async function importBrisk() {
+  const { activity } = syntheticGarminMonth(MONTH_FIRST_DAY, 30, MONTH_NOW, { calories: true });
+  const firstOfWeek = MONTH_FIRST_DAY + 23 * DAY;
+  const seen = new Set<number>();
+  const hours = activity.hours.map((h) => {
+    const t = Date.parse(h.startTime);
+    if (t < firstOfWeek) return h;
+    const i = Math.floor((t - firstOfWeek) / DAY), first = !seen.has(i);
+    seen.add(i);
+    const m = first ? PER_DAY[i]! : 0;
+    // Today: 30 of its steps came in records too long to judge.
+    return { ...h, briskMinutesAt: [m, m, 0, 0, 0], stepsTooCoarse: i === 6 && first ? 30 : 0 };
+  });
+  vi.setSystemTime(LATER);
+  await importActivitySnapshot({ ...activity, schemaVersion: 3, producer: { name: "BEYOND Health Bridge", version: "0.18.0" }, exportedAt: iso(LATER), hours });
+}
+
+it("shows today's brisk minutes against the goal, 7 lived days split by kind of day, and what they're from, at 320 and 360 px", async () => {
+  await importBrisk();
+  const today = (await db.beyondDays.toArray()).find((d) => d.status === "ACTIVE")!;
+  await db.runningSessions.add({ id: "run-brisk", beyondDayId: today.id, status: "COMPLETED", startedAt: iso(MONTH_NOW - 2 * H),
+    endedAt: iso(MONTH_NOW - H), completedSeconds: 1500 } as never);
+  const before = await db.events.count();
+  for (const width of [320, 360]) {
+    await page.viewport(width, 900);
+    const screen = await render(<MetricDetailSheet open metric="steps" onClose={() => {}} />);
+    const section = screen.getByRole("region", { name: "BRISK MINUTES" });
+    await expect.element(section.getByText(/of 10 brisk minutes/)).toBeVisible();
+    const text = document.querySelector("[data-md-brisk]")!.textContent!;
+    expect(text).toContain("12 of 10 brisk minutes · this lived day so far");
+    expect(text).toMatch(/From Garmin steps at 100 a minute or faster\. \d+% of today's steps couldn't be judged\. Includes your run\./);
+    const bars = section.getByRole("list", { name: "Brisk minutes, the last 7 lived days" });
+    await expect.element(bars).toBeVisible();
+    const items = [...document.querySelectorAll<HTMLElement>("[data-md-brisk] .md-brisk__day")];
+    expect(items).toHaveLength(7);
+    expect(items[1]!.getAttribute("aria-label")).toMatch(/: 0 brisk minutes$/);
+    expect(items[6]!.getAttribute("aria-label")).toMatch(/: 12 brisk minutes so far, includes a run$/);
+    // Work days filled, days off outlined: the same split as the steps baseline.
+    const kinds = items.map((li) => li.dataset.kind);
+    expect(kinds.every((k) => k === "WORK" || k === "OFF")).toBe(true);
+    expect(new Set(kinds).size).toBe(2);
+    expect((await axe.run(document.querySelector("dialog[open]")!)).violations).toEqual([]);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    if (width === 360) await captureDesignSurface("YOU · steps metric with brisk minutes");
+    await cleanup();
+  }
+  expect(await db.events.count()).toBe(before);
+});
+
+it("asks for a Health Bridge update before any brisk minutes arrive", async () => {
+  await page.viewport(360, 900);
+  const screen = await render(<MetricDetailSheet open metric="steps" onClose={() => {}} />);
+  await expect.element(screen.getByRole("region", { name: "BRISK MINUTES" }).getByText("Update Health Bridge to see brisk minutes.")).toBeVisible();
+});
+
+it("shows no brisk section on any other metric page", async () => {
+  await importBrisk();
+  await page.viewport(360, 900);
+  const screen = await render(<MetricDetailSheet open metric="resting" onClose={() => {}} />);
+  await expect.element(screen.getByRole("dialog", { name: "RESTING HEART RATE" })).toBeVisible();
+  await expect.element(screen.getByText(/bpm/).first()).toBeVisible();
+  expect(document.querySelector("[data-md-brisk]")).toBeNull();
+});

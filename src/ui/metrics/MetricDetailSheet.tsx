@@ -6,6 +6,7 @@ import type { PeriodValue } from "../../domain/health/measuredSeries";
 import { LogSheet } from "../components/LogSheet";
 import { SourceTag } from "../foundation/primitives";
 import { FoodSources } from "./FoodSources";
+import { BriskSection } from "./BriskSection";
 import { describeGarminAsOf, SyncGarminLink, UnusualNote } from "../screens/today/MeasuredSheet";
 import { askAlfred } from "../components/AlfredSheet";
 import { garminFreshness } from "../../application/bodyDashboard";
@@ -450,6 +451,9 @@ export function MetricDetailSheet({ open, metric, onClose, onRecords, onLog, ref
 
       {directionLine(d) !== null && <p className="md-meta" data-md-direction>{directionLine(d)}</p>}
       {weekLine(d) !== null && <p className="md-meta" data-md-week>{weekLine(d)}</p>}
+
+      {/* GRAYSON-BRISK-001 slice B: brisk minutes from the same Garmin steps, on every range. */}
+      {metric === "steps" && <BriskSection refreshKey={refreshKey} />}
 
       <div className="md-actions">
         {OWN_ROUTES[metric] && onLog && <button type="button" className="md-act" onClick={go(onLog)}>{OWN_ROUTES[metric]!.log}</button>}
