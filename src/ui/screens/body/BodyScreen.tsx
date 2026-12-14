@@ -1107,9 +1107,12 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     try { at = resolveWhen(weighInWhen, activeDay.startedAt, new Date(), activeDay.createdAt, null); }
     catch { setWeighInWhenError("Pick a time."); return null; }
     if (at === undefined) return undefined;
-    if (Date.parse(at) > Date.now()) { setWeighInWhenError("That time hasn't come yet. Pick now or earlier."); return null; }
     const { start } = logWindow(activeDay.startedAt, activeDay.createdAt);
-    if (Date.parse(at) < start.getTime()) { setWeighInWhenError(`That's before this night started at ${clock24(start.toISOString())}. Pick a later time.`); return null; }
+    const beforeNight = `That's before this night started at ${clock24(start.toISOString())}. Pick a later time.`;
+    // A typed clock time earlier than the night's start rolls to the next day (that's how 01:00 lands after midnight),
+    // so a far-off result means he meant earlier that afternoon: say that, not "hasn't come yet" (review note on #893).
+    if (Date.parse(at) > Date.now()) { setWeighInWhenError(Date.parse(at) - Date.now() > 12 * 60 * 60 * 1000 ? beforeNight : "That time hasn't come yet. Pick now or earlier."); return null; }
+    if (Date.parse(at) < start.getTime()) { setWeighInWhenError(beforeNight); return null; }
     return at;
   }
 

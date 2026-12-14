@@ -48,3 +48,16 @@ it("a time that hasn't come yet is refused with a reason, and nothing is logged"
   await expect.element(screen.getByRole("alert").filter({ hasText: "That time hasn't come yet. Pick now or earlier." })).toBeVisible();
   expect(await db.events.where("type").equals("BODYWEIGHT_LOGGED").count()).toBe(0);
 });
+
+it("a typed time from before the night began says so, and nothing is logged", async () => {
+  vi.setSystemTime(new Date(2026, 11, 14, 18, 0));
+  await startDay();
+  vi.setSystemTime(new Date(2026, 11, 14, 19, 10));
+  const screen = await render(<BodyScreen />);
+  await screen.getByRole("button", { name: "Open BODYWEIGHT", exact: true }).click();
+  await screen.getByRole("group", { name: "When", exact: true }).last().getByLabelText("Pick a time").fill("16:00");
+  await screen.getByRole("spinbutton", { name: "Weight (lbs)" }).last().fill("182.4");
+  await screen.getByRole("button", { name: "LOG BODYWEIGHT", exact: true }).last().click();
+  await expect.element(screen.getByRole("alert").filter({ hasText: "That's before this night started at 16:30. Pick a later time." })).toBeVisible();
+  expect(await db.events.where("type").equals("BODYWEIGHT_LOGGED").count()).toBe(0);
+});
