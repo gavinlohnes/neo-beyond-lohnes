@@ -498,11 +498,49 @@ class MainActivity : ComponentActivity() {
                 if (token != null) require(seenTokens.add(token))
             } while (token != null)
         }
+        // GRAYSON-BRISK-001: brisk minutes from the raw step records. A failure here costs only brisk minutes.
+        // Without them every hour says "not read" (both fields null) rather than "no brisk minutes".
+        val brisk = if (stepsPermission !in granted) null else try {
+            val records = readStepRecords(start, end, garmin)
+            briskByHour(records, start, end) to stepDetailLine(records, end)
+        } catch (_: Exception) { null }
+        val stepDetail = brisk?.second ?: if (stepsPermission !in granted) "Step detail: steps were not allowed."
+            else "Step detail: step records could not be read, so brisk minutes were left out."
+        val withBrisk = brisk?.first?.let { byHour ->
+            hours.map { h -> h.copy(briskMinutesAt = byHour[h.start]?.briskMinutesAt, stepsTooCoarse = byHour[h.start]?.stepsTooCoarse ?: 0L) }
+        } ?: hours
         newestStepsHour = hours.filter { it.steps != null }.maxOfOrNull { it.start }
         newestResting = resting.maxOfOrNull { it.time }
-        preparedActivity = activityExport(hours, resting, start, end, Instant.now(), BuildConfig.VERSION_NAME)
+        preparedActivity = activityExport(withBrisk, resting, start, end, Instant.now(), BuildConfig.VERSION_NAME)
         activityGranted = granted.intersect(activityPermissions)
         val calorieHours = hours.count { it.totalCalories != null || it.activeCalories != null }
-        return "${hours.size} hours of steps/heart rate, $calorieHours with calories, and ${resting.size} resting heart rate readings ready."
+        return "${hours.size} hours of steps/heart rate, $calorieHours with calories, and ${resting.size} resting heart rate readings ready.\n$stepDetail"
+    }
+    /**
+     * GRAYSON-BRISK-001: Garmin's raw step records, in 30-day slices with page tokens, as the hourly aggregate
+     * and resting heart rate are read, so a full-history read stays within Health Connect's query limits.
+     */
+    private suspend fun readStepRecords(start: Instant, end: Instant, garmin: Set<DataOrigin>): List<StepSpan> {
+        val records = mutableListOf<StepSpan>()
+        val seenIds = mutableSetOf<String>()
+        var sliceStart = start
+        while (sliceStart < end) {
+            val sliceEnd = minOf(sliceStart.plus(30, ChronoUnit.DAYS), end)
+            var token: String? = null
+            val seenTokens = mutableSetOf<String>()
+            do {
+                val response = client.readRecords(ReadRecordsRequest(StepsRecord::class,
+                    timeRangeFilter = TimeRangeFilter.between(sliceStart, sliceEnd), dataOriginFilter = garmin, pageSize = 5000, pageToken = token))
+                // A record that crosses a slice edge comes back in both slices; keep it once.
+                response.records.filter { it.metadata.dataOrigin.packageName == GARMIN_PACKAGE && seenIds.add(it.metadata.id) }.forEach { r ->
+                    records.add(StepSpan(r.metadata.id, r.startTime, r.endTime, r.count, r.metadata.lastModifiedTime))
+                }
+                require(records.size <= MAX_STEP_RECORDS)
+                token = response.pageToken
+                if (token != null) require(seenTokens.add(token))
+            } while (token != null)
+            sliceStart = sliceEnd
+        }
+        return records
     }
 }
