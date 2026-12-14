@@ -130,7 +130,7 @@ function ObservationChart({ points, metric, readAt, days, pointId, focusDayId, o
       : <p className="meta">One observation is a record, not a trend.</p>}
     {onSources && <button type="button" id="insight-view-records" className="btn-secondary" disabled={!selected.source} onClick={() => onSources(selected, metric)}>VIEW RECORDS</button>}
     {onSources && !selected.source && <p className="meta">Source ownership is unavailable for this observation. The full event trail is in YOU → Review → Record history.</p>}
-    {focusDayId && !points.some((point) => point.source?.beyondDayId === focusDayId) && <p className="meta">The selected day's reading is not in this rolling range. These are the available observations; open the selected day in YOU → Health history.</p>}
+    {focusDayId && !points.some((point) => point.source?.beyondDayId === focusDayId) && <p className="meta">The selected day's reading is not in this range. These are the available observations; open the selected day in YOU → Health history.</p>}
     <div className="insights-scale"><span>{formatShortDate(new Date(start))}</span><span>{formatShortDate(readAt)}</span></div>
   </div>;
 }

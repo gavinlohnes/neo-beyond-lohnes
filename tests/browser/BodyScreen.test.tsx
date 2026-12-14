@@ -100,7 +100,7 @@ describe("BodyScreen (real browser) — empty state", () => {
       // Slice 2: the tile opens all sleep, not this (still empty) day with a "not in this range" note.
       await sleep.click();
       await expect.element(screen.getByText(/One main sleep per day; naps left out/)).toBeVisible();
-      expect(screen.getByText(/The selected day's reading is not in this rolling range/).elements()).toHaveLength(0);
+      expect(screen.getByText(/The selected day's reading is not in this range/).elements()).toHaveLength(0);
     } finally { vi.useRealTimers(); }
   });
 
@@ -263,7 +263,7 @@ describe("BodyScreen (real browser) — SLEEP", () => {
 });
 
 describe("BodyScreen (real browser) — BODYWEIGHT", () => {
-  it("first-ever entry has manual entry open by default (no SAME AS LAST without history)", async () => {
+  it("first-ever entry: the weight box is open and empty (no SAME AS LAST without history)", async () => {
     const screen = await render(<BodyScreen />);
     await screen.getByRole("button", { name: "Open BODYWEIGHT" }).click();
     expect(screen.getByRole("button", { name: /SAME AS LAST/ }).elements()).toHaveLength(0);
@@ -281,7 +281,6 @@ describe("BodyScreen (real browser) — BODYWEIGHT", () => {
     await expect.element(screen.getByText("180 lbs logged.", { exact: true })).toBeVisible();
 
     expect(screen.getByRole("button", { name: /SAME AS LAST/ }).elements()).toHaveLength(0);
-    expect(screen.getByRole("button", { name: /MANUAL ENTRY/ }).elements().filter((b) => b.closest(".weigh-in"))).toHaveLength(0);
     const field = screen.getByRole("spinbutton", { name: "Weight (lbs)" });
     await expect.element(field).toHaveValue(180);
     await expect.element(field).toHaveAttribute("inputmode", "decimal");

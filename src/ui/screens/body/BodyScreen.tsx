@@ -17,7 +17,7 @@ import type { RecordCorrectionRequest } from "../../recordSheets";
 import "../health/healthImport.css";
 import "./youHome.css";
 import { useSessionDraft } from "../../sessionDrafts";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { TickNumber } from "../../feel/TickNumber";
 import { ConfirmBanner } from "../../components/ConfirmBanner";
 import { HoldButton } from "../../components/HoldButton";
@@ -751,13 +751,17 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // Audit W7: the notice and its UNDO sit by the row that changed; the top copy shows only when no list shows that row.
   const noticeFor = (rootId: string) => weightMark?.rootId === rootId ? weighInNotice : null;
   async function saveWeighInFix() {
+    const acknowledge = captureCommitFeedback();
     if (!weighInFix || busyRef.current) return;
     const weight = Number(weighInFix.value);
     if (!Number.isFinite(weight) || weight <= 0) { setWeighInFix({ ...weighInFix, notice: "Enter a positive weight in lbs." }); return; }
     setBusy(true);
     try {
       await correctBodyweight(weighInFix.dayId, weighInFix.headEventId, weight);
+      acknowledge("LIGHT");
       setWeighInFix(null);
+      // Tonight's "… logged." banner would still show the old weight, and its UNDO would remove the fixed weigh-in.
+      if (bodyweightConfirmation?.headEventId === weighInFix.headEventId) setBodyweightConfirmation(null);
       await refresh();
     } catch (e) { setWeighInFix({ ...weighInFix, notice: describeError(e, "Correction failed.") }); }
     finally { setBusy(false); }
@@ -2121,7 +2125,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <div>
-                          <p className="card-title" style={{ marginBottom: 2, fontSize: 16 }}>{entry.effectiveWeightLbs} lbs</p>
+                          <p className="card-title" id={`weigh-in-tonight-${entry.rootEventId}`} style={{ marginBottom: 2, fontSize: 16 }}>{entry.effectiveWeightLbs} lbs</p>
                           <p className="meta">
                             {new Date(entry.recordedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
                             {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
@@ -2129,10 +2133,11 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                           {source && <p className="meta">{tagsFor(source)}</p>}
                         </div>
                         <div className="weight-weigh-in__actions">
-                          {source && <button type="button" className="btn-secondary" disabled={busy}
+                          {source && <button type="button" className="btn-secondary" disabled={busy} aria-describedby={`weigh-in-tonight-${entry.rootEventId}`}
                             onClick={() => void markWeight(source.rootEventId, !source.excluded)}>
                             {source.excluded ? "COUNT IT" : "DOESN'T COUNT"}</button>}
-                          <button className="btn-secondary" onClick={() => beginCorrectBodyweight(entry)}>FIX</button>
+                          <button className="btn-secondary" disabled={busy} aria-expanded={bodyweightCorrectingId === entry.headEventId}
+                            aria-describedby={`weigh-in-tonight-${entry.rootEventId}`} onClick={() => beginCorrectBodyweight(entry)}>FIX</button>
                         </div>
                       </div>
                       {noticeFor(entry.rootEventId)}
@@ -2198,7 +2203,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
               DONE
             </button>
           </div>
-          {weighInSheet}
+          {/* The sheet's own .equipment-row frame would draw a second divider under this header. */}
+          {cloneElement(weighInSheet, { className: "weigh-in weigh-in--inline" })}
         </div>);
   const sleepSheetContent = (<div id={SHORTCUT_ANCHOR_IDS.sleep}>
       {sleepOpen ? (
@@ -2691,15 +2697,15 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refreshAfterFuelChange} />
   </div>;
 
-  const weighIns = (!!weighInEvidence?.rows.length && <FieldDisclosure summary="Weigh-ins" open={weighInsOpen} onToggle={setWeighInsOpen}>
+  const weighIns = (!!weighInEvidence?.rows.length && <FieldDisclosure summary="Weigh-ins" open={weighInsOpen} onToggle={(open) => { setWeighInsOpen(open); if (!open) setWeighInFix(null); }}>
             {weighInsOpen && <ul className="weight-weigh-ins">
               {[...weighInEvidence.rows].reverse().map((row) => <li key={row.rootEventId} className={row.excluded ? "weight-weigh-in--excluded" : undefined}>
-                <span>{row.weightLbs} lb · {weighInDate(row.recordedAt)} · {clock24(row.recordedAt)}</span>
+                <span id={`weigh-in-row-${row.rootEventId}`}>{row.weightLbs} lb · {weighInDate(row.recordedAt)} · {clock24(row.recordedAt)}</span>
                 {tagsFor(row) && <p className="meta">{tagsFor(row)}</p>}
                 <div className="weight-weigh-in__actions">
-                  <button type="button" className="btn-secondary" onClick={() => void markWeight(row.rootEventId, !row.excluded)}>
+                  <button type="button" className="btn-secondary" aria-describedby={`weigh-in-row-${row.rootEventId}`} onClick={() => void markWeight(row.rootEventId, !row.excluded)}>
                     {row.excluded ? "COUNT IT" : "DOESN'T COUNT"}</button>
-                  {row.beyondDayId && <button type="button" className="btn-secondary" disabled={busy} aria-expanded={weighInFix?.rootId === row.rootEventId}
+                  {row.beyondDayId && <button type="button" className="btn-secondary" disabled={busy} aria-expanded={weighInFix?.rootId === row.rootEventId} aria-describedby={`weigh-in-row-${row.rootEventId}`}
                     onClick={() => setWeighInFix(weighInFix?.rootId === row.rootEventId ? null : { rootId: row.rootEventId, headEventId: row.headEventId, dayId: row.beyondDayId!, value: String(row.weightLbs) })}>FIX</button>}
                 </div>
                 {weighInFix?.rootId === row.rootEventId && <div className="weight-weigh-in__fix">
