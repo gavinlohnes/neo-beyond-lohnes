@@ -10,6 +10,7 @@ import { byTimeThenSeq, voidedLogIds, walkCorrectionChain } from "./queries";
  * trend moving away from the goal simply gets no projection and no warning.
  */
 export interface WeighIn {
+  /** When he weighed: the log's occurredAt (audit W5). The name predates W5, when that was always the write time. */
   recordedAt: string;
   weightLbs: number;
 }
@@ -41,11 +42,13 @@ export async function getBodyweightHistoryWithSources(): Promise<SourceWeighIn[]
   const undone = voidedLogIds(voids, "BODYWEIGHT_LOG_VOIDED");
   return logged
     .filter((root) => !undone.has(root.id))
-    .sort((a, b) => byTimeThenSeq(a.recordedAt, a.seq, b.recordedAt, b.seq))
+    // Audit W5: a weigh-in counts at when he weighed (occurredAt). It equals the write time unless he picked an
+    // earlier time that night, so every weigh-in logged before W5 keeps its place.
+    .sort((a, b) => byTimeThenSeq(a.occurredAt, a.seq, b.occurredAt, b.seq))
     .map((root) => {
       const payload = root.payload as { weightLbs: number };
       const chain = walkCorrectionChain(corrections, root.id, payload.weightLbs, "weightLbs");
-      return { recordedAt: root.recordedAt, weightLbs: chain.effectiveValue, beyondDayId: root.beyondDayId, rootEventId: root.id, headEventId: chain.headEventId, excluded: exclusions.get(root.id)?.dayId === root.beyondDayId && exclusions.get(root.id)?.excluded === true };
+      return { recordedAt: root.occurredAt, weightLbs: chain.effectiveValue, beyondDayId: root.beyondDayId, rootEventId: root.id, headEventId: chain.headEventId, excluded: exclusions.get(root.id)?.dayId === root.beyondDayId && exclusions.get(root.id)?.excluded === true };
     });
 }
 

@@ -32,6 +32,8 @@ import { FoodHistory } from "./FoodHistory";
 import { DataHome } from "./DataHome";
 import { BodyDashboard, type DashLog } from "./BodyDashboard";
 import { clock24, describeNightOf, describeNightOfDay, livedDayStartFor } from "./youCopy";
+import { logWindow, resolveWhen, type WhenChoice } from "../../../application/logTimes";
+import "../../components/logSheet.css";
 import { Icon } from "../../icons/Icon";
 import type { BeyondDay, HydrationEntry, NutritionTargets, SavedMeal } from "../../../domain/common/types";
 import {
@@ -581,6 +583,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   const [bodyweightEntries, setBodyweightEntries] = useState<BodyweightEntry[]>([]);
   const [bodyweightInput, setBodyweightInput] = useState("");
   const [bodyweightPendingConfirm, setBodyweightPendingConfirm] = useState(false);
+  // Audit W5: when he weighed on this night, like the water and meal sheets' WHEN row. Back to NOW after each log.
+  const [weighInWhen, setWeighInWhen] = useState<WhenChoice>({ kind: "NOW" });
+  const [weighInWhenError, setWeighInWhenError] = useState<string | null>(null);
   const [bodyweightCorrectingId, setBodyweightCorrectingId] = useState<string | null>(null);
   const [bodyweightCorrectionInput, setBodyweightCorrectionInput] = useState("");
   const [bodyweightConfirmation, setBodyweightConfirmation] = useState<Confirmation>(null);
@@ -1077,19 +1082,38 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       try {
         const activeDay = await ensureActiveDay();
         dayId = activeDay.id;
-        eventId = await logBodyweight(activeDay.id, weight);
+        const at = weighInAt(activeDay);
+        if (at === null) return;
+        eventId = await logBodyweight(activeDay.id, weight, at);
         acknowledge("LIGHT");
       } catch {
         setBodyweightConfirmation(null);
         setWriteFailure("BODYWEIGHT");
         return;
       }
+      setWeighInWhen({ kind: "NOW" });
       setBodyweightInput("");
       await refresh();
       setBodyweightConfirmation({ message: describeBodyweightLogged(weight), headEventId: eventId, dayId });
     } finally {
       setBusy(false);
     }
+  }
+
+  /** Audit W5: the weigh-in's time on this night (undefined = now), or null after saying why that time can't be used. */
+  function weighInAt(activeDay: BeyondDay): string | undefined | null {
+    setWeighInWhenError(null);
+    let at: string | undefined;
+    try { at = resolveWhen(weighInWhen, activeDay.startedAt, new Date(), activeDay.createdAt, null); }
+    catch { setWeighInWhenError("Pick a time."); return null; }
+    if (at === undefined) return undefined;
+    const { start } = logWindow(activeDay.startedAt, activeDay.createdAt);
+    const beforeNight = `That's before this night started at ${clock24(start.toISOString())}. Pick a later time.`;
+    // A typed clock time earlier than the night's start rolls to the next day (that's how 01:00 lands after midnight),
+    // so a far-off result means he meant earlier that afternoon: say that, not "hasn't come yet" (review note on #893).
+    if (Date.parse(at) > Date.now()) { setWeighInWhenError(Date.parse(at) - Date.now() > 12 * 60 * 60 * 1000 ? beforeNight : "That time hasn't come yet. Pick now or earlier."); return null; }
+    if (Date.parse(at) < start.getTime()) { setWeighInWhenError(beforeNight); return null; }
+    return at;
   }
 
   async function handleLogBodyweight(skipConfirm = false) {
@@ -2166,13 +2190,26 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // FP-W1..W4 (YOU polish, 2026-12-13): the weigh-in sheet says its title once (the sheet's own) with one ×, starts at
   // the last weigh-in, nudges it by 1 or 0.1 lb, logs with one white button and offers UNDO on what it just logged.
   const weighInValue = Number(bodyweightInput);
+  const pickWeighInWhen = (choice: WhenChoice) => { setWeighInWhen(choice); setWeighInWhenError(null); };
+  // The sheet's top line says when this weigh-in will count: the picked time, else now.
+  let weighInPreviewAt: string | undefined;
+  try { weighInPreviewAt = day ? resolveWhen(weighInWhen, day.startedAt, new Date(), day.createdAt, null) : undefined; } catch { weighInPreviewAt = undefined; }
   const nudgeWeight = (by: number) => {
     const from = Number.isFinite(weighInValue) && weighInValue > 0 ? weighInValue : lastWeighInLbs ?? 0;
     setBodyweightInput(String(Math.max(0, Math.round((from + by) * 10) / 10)));
     setBodyweightPendingConfirm(false);
   };
   const weighInSheet = (<div className="equipment-row weigh-in" id={SHORTCUT_ANCHOR_IDS.weight}>
-          <p className="meta weigh-in__when">{day ? describeNightOfDay(day) : "Tonight"} · {clock24(new Date().toISOString())}</p>
+          <p className="meta weigh-in__when">{day ? describeNightOfDay(day) : "Tonight"} · {clock24(weighInPreviewAt ?? new Date().toISOString())}</p>
+          <div className="log-when" role="group" aria-label="When">
+            <span className="log-when__key">WHEN</span>
+            <button type="button" className="chip" aria-pressed={weighInWhen.kind === "NOW"} disabled={busy} onClick={() => pickWeighInWhen({ kind: "NOW" })}>NOW</button>
+            {[30, 60, 120].map((m) => <button type="button" key={m} className="chip" aria-pressed={weighInWhen.kind === "AGO" && weighInWhen.minutes === m} disabled={busy}
+              onClick={() => pickWeighInWhen({ kind: "AGO", minutes: m })}>{m < 60 ? `${m} MIN` : `${m / 60} H`} AGO</button>)}
+            <input type="time" className="input log-when__at" aria-label="Pick a time" disabled={busy} value={weighInWhen.kind === "AT" ? weighInWhen.hhmm : ""}
+              onChange={(e) => pickWeighInWhen(e.target.value ? { kind: "AT", hhmm: e.target.value } : { kind: "NOW" })} />
+          </div>
+          {weighInWhenError && <p className="meta" role="alert" style={{ color: "var(--warning)" }}>{weighInWhenError}</p>}
           <div className="field weigh-in__field">
             <label htmlFor="bodyweight-lbs"><span>Weight (lbs)</span></label>
             <input id="bodyweight-lbs" type="number" inputMode="decimal" step={0.1} min={0} value={bodyweightInput} className="input weigh-in__value"
