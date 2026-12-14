@@ -19,6 +19,8 @@ import { SetDetails } from "./SetDetails";
 import { isWorkingSet, compareSetOrder, formatHold, isTimed, targetSecOf } from "../../../domain/workout/types";
 import { TimedSet } from "./TimedSet";
 import { TrainLibrary } from "./TrainLibrary";
+import { WorkoutCards } from "./WorkoutCards";
+import { getWorkoutCardsData } from "../../../application/workoutCardsQueries";
 import type { MuscleGroup } from "../../../domain/workout/exerciseLibrary";
 import { TrainingProgrammePanel } from "./TrainingProgrammePanel";
 import { HomeStartChoice } from "./HomeStartChoice";
@@ -479,6 +481,9 @@ export function TrainScreen({
   const [weekOpen, setWeekOpen] = useState(false);
   // GRAYSON-TRAIN-HOME-001: the exercise library, in the workout card's place.
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // GRAYSON-WORKOUT-CARDS-001: every workout as a card, with "I have" chips.
+  const [workoutsOpen, setWorkoutsOpen] = useState(false);
+  const [workoutCount, setWorkoutCount] = useState<number | null>(null);
   // GRAYSON-BLOCK-CYCLE-001: the block in force (its line, and whether today is a light week).
   const [blockView, setBlockView] = useState<BlockView | null>(null);
   // GRAYSON-COMEBACK-001 Part B (L12): the rough week TRAIN plans around, the sheet, and the sheet's UNDO.
@@ -594,8 +599,8 @@ export function TrainScreen({
     }
     // GRAYSON-ONE-OFF-001: START from TODAY, from a fresh read (review of #734).
     if (destination === "START_PLANNED" || destination === "START_PLANNED_REDUCED" || destination === "START_EMPTY") void startFromToday(destination);
-    if (destination === "LIBRARY") { setWeekOpen(false); setRoutinesOpen(null); setLibraryOpen(true); }
-    if (destination === "ROUTINES") { setWeekOpen(false); setLibraryOpen(false); setRoutinesOpen({ templateId: null }); }
+    if (destination === "LIBRARY") { setWeekOpen(false); setRoutinesOpen(null); setWorkoutsOpen(false); setLibraryOpen(true); }
+    if (destination === "ROUTINES") { setWeekOpen(false); setLibraryOpen(false); setWorkoutsOpen(false); setRoutinesOpen({ templateId: null }); }
     requestAnimationFrame(() => {
       if (session && session.sessionType !== "RECOVERY" && destination === "WORKOUT" && exerciseHeadingRef.current) {
         exerciseHeadingRef.current.focus({ preventScroll: true });
@@ -1741,7 +1746,14 @@ export function TrainScreen({
     .sort((a, b) => b.weight - a.weight || b.reps - a.reps || (b.durationSec ?? 0) - (a.durationSec ?? 0))[0];
 
   const currentWeek = trainHome?.weeks?.at(-1);
-  const trainPanelOpen = Boolean(routinesOpen || libraryOpen || weekOpen || trainPanel || runPlanOpen);
+  const trainPanelOpen = Boolean(routinesOpen || libraryOpen || workoutsOpen || weekOpen || trainPanel || runPlanOpen);
+  // GRAYSON-WORKOUT-CARDS-001: the Workouts row's live detail ("9 workouts").
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
+    void getWorkoutCardsData().then((data) => { if (current) setWorkoutCount(data.cards.length); }, () => { if (current) setWorkoutCount(null); });
+    return () => { current = false; };
+  }, [active, programmeRefreshKey, trainHome, session?.id]);
   // TRAIN-003 (Performance Brief), folded into History: read only, derived from what TRAIN already records.
   const trainingSummary = (
     <details className="train-summary bx-more" open={performanceBriefOpen} onToggle={(e) => setPerformanceBriefOpen(e.currentTarget.open)}>
@@ -1945,6 +1957,20 @@ export function TrainScreen({
         setProgrammeRefreshKey((value) => value + 1);
         void refresh(true);
       }} />}
+      {/* GRAYSON-WORKOUT-CARDS-001: each card starts through the start that workout already uses. */}
+      {!completionSummary && !routinesOpen && !libraryOpen && workoutsOpen && <WorkoutCards refreshKey={programmeRefreshKey}
+        busy={busy} workoutRunning={!!session} restSecondsFor={restSecondsFor}
+        lightWeek={(exercises) => blockView?.lightToday ? applyLightWeek(exercises, blockView.settings) : [...exercises]}
+        suggested={!session && !!chosenTemplate && chosenVariant !== "RECOVERY" && !sequenceNeedsReview && weekPlanToday !== "REST"
+          ? { templateId: chosenTemplate, minutes: estimatedMinutes, onStart: () => { setWorkoutsOpen(false); void handleStart(); } } : null}
+        run={runInfo ? { canStart: runInfo.canStart, onStart: () => { setWorkoutsOpen(false); runningControl.current?.start(); } } : null}
+        onClose={() => { setWorkoutsOpen(false); returnToList(); }}
+        onStartTemplate={(templateId, programmeContext) => {
+          setWorkoutsOpen(false); templateChosenRef.current = true; variantChosenRef.current = true;
+          void handleStart(templateId, "STANDARD", programmeContext);
+        }}
+        onOpenHome={() => { setWorkoutsOpen(false); setTrainPanel("HOME"); }}
+        onStretchStarted={async () => { setWorkoutsOpen(false); await refresh(); }} />}
       {/* GRAYSON-WEEK-PLAN-001. */}
       {!session && !completionSummary && !routinesOpen && !libraryOpen && weekOpen && (
         <WeekPlan onChanged={async () => { setProgrammeRefreshKey((value) => value + 1); await refresh(false); }} onClose={() => { setWeekOpen(false); returnToList(); }} />
@@ -2126,6 +2152,7 @@ export function TrainScreen({
           <button type="button" className="btn-secondary train-options__toggle" aria-expanded={optionsOpen} aria-controls="train-options-list"
             onClick={() => setOptionsOpen((open) => !open)}>OPTIONS <span aria-hidden="true">›</span></button>
           {!optionsOpen && <div className="train-options__shortcuts" role="group" aria-label="Training shortcuts">
+            <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setWorkoutsOpen(true); }}>Workouts</button>
             <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setRoutinesOpen({ templateId: null }); }}>Routines</button>
             <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setLibraryOpen(true); }}>Library</button>
             <button type="button" className="btn-secondary" onClick={() => openTrainView("HISTORY")}>History</button>
@@ -2142,6 +2169,7 @@ export function TrainScreen({
           <div id="train-options-list" hidden={!optionsOpen}>
             <TrainList groups={[
               { label: "PLAN", rows: [
+                { label: "Workouts", detail: workoutCount === null ? null : `${workoutCount} ${workoutCount === 1 ? "workout" : "workouts"}`, onOpen: () => { rememberListRow(); setWorkoutsOpen(true); } },
                 { label: "Routines", detail: sequenceProgramme?.status === "READY" ? sequenceProgramme.members.map((m) => m.key).join(" → ") : null, onOpen: () => { rememberListRow(); setRoutinesOpen({ templateId: null }); } },
                 ...(!session ? [
                   { label: "This week", detail: weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
