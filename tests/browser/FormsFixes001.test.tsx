@@ -22,6 +22,7 @@ import { db } from "../../src/persistence/db";
  * FP-M5: FITS NOW's LOG uses the WHEN chip above it. G1: START FAST and END FAST in Daily checks hand the timer to the
  * phone, as TODAY's Eating Window card does (Android, after the phone has had a plan once). Synthetic data only.
  */
+const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel) Chrome/141 Mobile";
 
 afterEach(async () => { await cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear(); });
@@ -45,6 +46,7 @@ describe("FP-M3 · an emptied amount box", () => {
     const events = await db.events.count();
     await screen.getByRole("button", { name: "SAVE AMOUNT", exact: true }).click();
     await expect.element(screen.getByText("Fill in every box. Use 0 for none.")).toBeVisible();
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/forms-fp-m3-blank-box-360.png` });
     expect(await db.events.count()).toBe(events);
     expect((await getDayLogEntry(dayId, rootEventId))?.fatG).toBe(12);
 
