@@ -58,8 +58,21 @@ describe("GRAYSON-BRISK-001 slice B: brisk minutes per lived day", () => {
     const bare = periodsBetween([], day0, day0 + 7 * 24 * H);
     expect(bare).toHaveLength(7);
     expect(bare.every((p, i) => p.dayId === null && p.from === day0 + i * 24 * H)).toBe(true);
-    // A day that starts mid-week (an early shift) keeps its own edge.
+    // A day started two hours early still names its own day, and the week stays 7 days.
     const early = periodsBetween([{ id: "early", startedAt: new Date(day0 + 3 * 24 * H - 2 * H).toISOString() }], day0, day0 + 7 * 24 * H);
-    expect(early.find((p) => p.dayId === "early")).toEqual({ dayId: "early", from: day0 + 3 * 24 * H - 2 * H, to: day0 + 4 * 24 * H - 2 * H });
+    expect(early).toHaveLength(7);
+    expect(early.findIndex((p) => p.dayId === "early")).toBe(3);
+    // A day started late (19:00, not 16:30) leaves no stub day either.
+    const late = periodsBetween([{ id: "late", startedAt: new Date(day0 + 2.5 * H).toISOString() }], day0, day0 + 7 * 24 * H);
+    expect(late).toHaveLength(7);
+    expect(late[0]!.dayId).toBe("late");
+  });
+  it("keeps a week to 7 days across the fall daylight saving change, from 16:30 local to 16:30 local", () => {
+    // Monday Oct 26 2026 16:30 to Monday Nov 2 16:30, local; in Chicago Nov 1 has 25 hours.
+    const from = new Date(2026, 9, 26, 16, 30).getTime(), to = new Date(2026, 10, 2, 16, 30).getTime();
+    const week = periodsBetween([], from, to);
+    expect(week).toHaveLength(7);
+    expect(week.every((p) => new Date(p.from).getHours() === 16 && new Date(p.from).getMinutes() === 30)).toBe(true);
+    expect(week.at(-1)!.to).toBe(to);
   });
 });

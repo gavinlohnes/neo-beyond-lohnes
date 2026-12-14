@@ -44,16 +44,17 @@ function BriskBody({ snap }: { snap: BriskSnapshot }) {
     <div className="md-brisk__chart">
       <span className="md-brisk__plot" aria-hidden="true"><span className="md-brisk__goal" style={{ bottom: height(snap.goal) }}><span>{snap.goal}</span></span></span>
       <ol className="md-brisk__bars" aria-label={`Brisk minutes, the last ${snap.days.length} lived days`}>
-        {snap.days.map((d) => <li key={d.from} className="md-brisk__day" data-kind={d.dayKind ?? "UNSET"}
-          aria-label={`${day(d.from)}, ${kindWord(d.dayKind)}: ${d.minutes === null ? "not counted" : minutes(d.minutes)}${d.partial ? " so far" : ""}${d.ran ? ", includes a run" : ""}`}>
+        {snap.days.map((d) => <li key={d.from} className="md-brisk__day" data-kind={d.dayKind ?? "UNSET"}>
+          <span className="visually-hidden">{`${day(d.from)}, ${kindWord(d.dayKind)}: ${d.minutes === null ? "not counted" : minutes(d.minutes)}${d.partial ? " so far" : ""}${d.minutes !== null && d.minutes >= snap.goal ? ", goal reached" : ""}${d.ran ? ", includes a run" : ""}`}</span>
           <span className="md-brisk__track" aria-hidden="true">
-            {d.minutes !== null && <span className={`md-brisk__fill${d.minutes >= snap.goal ? " md-brisk__fill--met" : ""}`} style={{ height: height(d.minutes) }} />}
+            {d.minutes !== null && <span className="md-brisk__fill" style={{ height: height(d.minutes) }} />}
           </span>
           <span className="md-brisk__letter" aria-hidden="true">{letter(d.from)}</span>
         </li>)}
       </ol>
     </div>
-    <p className="md-brisk__key md-meta" aria-hidden="true"><i className="md-brisk__swatch" data-kind="WORK" />Work day <i className="md-brisk__swatch" data-kind="OFF" />Day off · dashed line is your goal</p>
+    <p className="md-brisk__key md-meta" aria-hidden="true"><i className="md-brisk__swatch" data-kind="WORK" />Work day <i className="md-brisk__swatch" data-kind="OFF" />Day off
+      {snap.days.some((d) => d.dayKind === null) && <><i className="md-brisk__swatch" data-kind="UNSET" />Not set</>} · dashed line is your goal</p>
     <p className="md-meta" data-md-brisk-source>From Garmin steps at {snap.cadence} a minute or faster.{coarse !== null ? ` ${coarse}% of today's steps couldn't be judged.` : ""}{today.ran ? " Includes your run." : ""}</p>
   </>;
 }

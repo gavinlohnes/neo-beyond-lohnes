@@ -82,6 +82,11 @@ describe("GRAYSON-BRISK-001 slice A: brisk minutes in the activity file (schema 
     coarse.hours[1] = { ...coarse.hours[1]!, briskMinutesAt: null, stepsTooCoarse: 900 };
     await importActivitySnapshot(coarse);
     expect(await db.externalActivityHours.get("2026-10-18T03:00:00Z")).toMatchObject({ briskMinutesAt: null, stepsTooCoarse: 900 });
+    // And a still newer file that couldn't read the steps keeps that "too coarse" reading rather than forgetting it.
+    const unread = v3("2026-10-22T00:00:00Z");
+    unread.hours[1] = { ...unread.hours[1]!, briskMinutesAt: null, stepsTooCoarse: null };
+    await importActivitySnapshot(unread);
+    expect(await db.externalActivityHours.get("2026-10-18T03:00:00Z")).toMatchObject({ briskMinutesAt: null, stepsTooCoarse: 900 });
   });
   it("keeps stored brisk minutes when an older helper's schema 2 file arrives later", async () => {
     await importActivitySnapshot(v3());

@@ -1,4 +1,4 @@
-import { BRISK_CADENCES, periodLocator, type ActivityHour, type Period } from "./activityImport";
+import { BRISK_CADENCES, type ActivityHour, type Period } from "./activityImport";
 
 /**
  * GRAYSON-BRISK-001 slice B: brisk minutes per lived day, from the minutes Health Bridge counted on the phone
@@ -50,19 +50,28 @@ export function coarsePercent(period: Pick<BriskPeriod, "readSteps" | "tooCoarse
 }
 
 /**
- * The lived days in [from, to), as BODY and the weekly review split them. `from` is a lived-day edge (the review
- * week starts at one), so stretches with no BEYOND day step 24 hours from it rather than from midnight.
+ * The lived days in [from, to) for the weekly review: one period per calendar day, each starting at `from`'s local
+ * clock time (16:30), so a week is always 7 days, also across a daylight saving change or a day he started late.
+ * Each period names the BEYOND day that started nearest its edge (within 12 hours), or none.
  */
 export function periodsBetween(days: readonly { id: string; startedAt: string }[], from: number, to: number): Period[] {
-  const anchored = days.some((d) => Date.parse(d.startedAt) === from) ? days : [...days, { id: "", startedAt: new Date(from).toISOString() }];
-  const locate = periodLocator(anchored);
-  const periods: Period[] = [];
-  for (let t = from; t < to && periods.length < 400;) {
-    const p = locate(t);
-    periods.push({ dayId: p.dayId || null, from: Math.max(p.from, from), to: Math.min(p.to, to) });
-    t = p.to;
+  const edges: number[] = [];
+  const start = new Date(from);
+  for (let i = 0; edges.length < 400; i++) {
+    const edge = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i, start.getHours(), start.getMinutes(), start.getSeconds()).getTime();
+    if (edge >= to) break;
+    edges.push(edge);
   }
-  return periods;
+  const starts = days.map((d) => ({ id: d.id, at: Date.parse(d.startedAt) })).filter((d) => Number.isFinite(d.at));
+  return edges.map((edge, i) => {
+    const next = edges[i + 1] ?? to;
+    let best: { id: string; gap: number } | null = null;
+    for (const d of starts) {
+      const gap = Math.abs(d.at - edge);
+      if (gap <= 12 * 3_600_000 && (best === null || gap < best.gap)) best = { id: d.id, gap };
+    }
+    return { dayId: best?.id ?? null, from: edge, to: Math.min(next, to) };
+  });
 }
 
 export interface BriskGoalDays {

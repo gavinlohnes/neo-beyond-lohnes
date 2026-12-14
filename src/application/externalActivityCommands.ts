@@ -43,8 +43,8 @@ export async function importActivitySnapshot(input: unknown): Promise<{ inserted
       // GRAYSON-BRISK-001: the same rule for brisk minutes. A newer file that could not read step
       // records at all (or an older helper's file) keeps the brisk minutes an earlier file counted;
       // a newer file that read them but found them too coarse to judge replaces them.
-      const brisk = hour.briskMinutesAt == null && hour.stepsTooCoarse == null && existing?.briskMinutesAt != null
-        ? { briskMinutesAt: existing.briskMinutesAt, stepsTooCoarse: existing.stepsTooCoarse ?? null }
+      const brisk = hour.briskMinutesAt == null && hour.stepsTooCoarse == null && (existing?.briskMinutesAt != null || existing?.stepsTooCoarse != null)
+        ? { briskMinutesAt: existing.briskMinutesAt ?? null, stepsTooCoarse: existing.stepsTooCoarse ?? null }
         : {};
       rows.push({ ...hour, ...total, ...active, ...brisk, id: hour.startTime, exportedAt: snapshot.exportedAt, receiptId });
       if (existing) result.revised++; else result.inserted++;
