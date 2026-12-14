@@ -10,6 +10,7 @@ import { describeError } from "../errorMessage";
 import { captureCommitFeedback } from "../feel/feedback";
 import { putBackLogEntry } from "../../application/logVoidCommands";
 import { FIX_UNDO_MS, useUndoWindow } from "../hooks/useUndoWindow";
+import "./logEntrySheet.css";
 
 /**
  * TIMELINE-EDIT-001 (Gavin, 2026-11-15: "Approved."): one logged meal, water or protein entry, opened from TODAY's
@@ -26,6 +27,12 @@ function describeAmount(e: DayLogEntry): string {
   if (e.kind === "WATER") return `${r(e.oz)} oz`;
   if (e.kind === "PROTEIN") return `${r(e.grams)} g protein`;
   return `${Math.round(e.calories ?? 0).toLocaleString("en-US")} kcal · ${r(e.proteinG)} g protein · ${r(e.carbsG)} g carbs · ${r(e.fatG)} g fat`;
+}
+/** P-FUEL FP-M1 (his pick): one tap scales the whole meal, as first logged. ½ is "Ate half", 2 is "Double". */
+const SERVINGS = [[0.5, "Ate half", "Ate half, ½ serving"], [1, "1", "1 serving"], [1.5, "1½", "1½ servings"], [2, "Double", "Double, 2 servings"]] as const;
+const MACROS = ["calories", "proteinG", "carbsG", "fatG"] as const;
+function scaled(original: NonNullable<DayLogEntry["original"]>, factor: number): Record<(typeof MACROS)[number], number> {
+  return { calories: Math.round(original.calories * factor), proteinG: r(original.proteinG * factor), carbsG: r(original.carbsG * factor), fatG: r(original.fatG * factor) };
 }
 const FIELDS = { MEAL: [["calories", "Calories (kcal)"], ["proteinG", "Protein (g)"], ["carbsG", "Carbs (g)"], ["fatG", "Fat (g)"]], WATER: [["oz", "Water (oz)"]], PROTEIN: [["grams", "Protein (g)"]] } as const;
 type Field = (typeof FIELDS)[keyof typeof FIELDS][number][0];
@@ -87,6 +94,24 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
       const afterHead = pastDay ? (await getDayLogEntry(e.beyondDayId, e.rootEventId))?.headEventId : undefined;
       setUndo({ kind: "FIXED", before, afterHead });
       await changed("Amount corrected. The original stays in HISTORY.");
+    }
+    catch (err) { setError(describeError(err, "The amount was not changed.")); }
+    finally { setBusy(false); }
+  };
+  const saveServings = async (factor: number, word: string) => {
+    if (!e || e.kind !== "MEAL" || !e.original || busy || timeBusy) return;
+    const next = scaled(e.original, factor);
+    if (MACROS.every((k) => r(e[k]) === r(next[k]))) return;
+    const acknowledge = captureCommitFeedback();
+    setBusy(true); setError(null); setSaved(null);
+    const before = Object.fromEntries(MACROS.map((k) => [k, e[k] as number]));
+    try {
+      const current = pastDay ? await getDayLogEntry(e.beyondDayId, e.rootEventId) : e;
+      if (!current || current.headEventId !== e.headEventId) throw new Error("This amount changed. Reopen the entry to see the latest value.");
+      await correctLogEntry(current, next); acknowledge("LIGHT");
+      const afterHead = pastDay ? (await getDayLogEntry(e.beyondDayId, e.rootEventId))?.headEventId : undefined;
+      setUndo({ kind: "FIXED", before, afterHead });
+      await changed(`${word}: ${next.calories.toLocaleString("en-US")} kcal, ${next.proteinG} g protein. The original stays in HISTORY.`);
     }
     catch (err) { setError(describeError(err, "The amount was not changed.")); }
     finally { setBusy(false); }
@@ -190,7 +215,13 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
           {...(pastDay ? { retime: retimePast, dayCreatedAt: target.dayCreatedAt, primarySave: true } : {})}
           disabled={(pastDay || !!onBusyChange) && (busy || mode === "AMOUNT" || mode === "NAME")}
           onBusyChange={onBusyChange ? (next) => { onBusyChange(next); setTimeBusy(next); } : undefined}
-          onSaved={() => !pastDay ? changed("Time changed. The original stays in HISTORY.") : undefined} />}
+          onSaved={() => !pastDay ? void (async () => {
+            // FP-T8: a time fix today gets UNDO too, like every other fix.
+            const before = entry.at;
+            const after = (await getDayLogEntry(entry.beyondDayId, entry.rootEventId))?.at;
+            if (after && Date.parse(after) !== Date.parse(before)) setUndo({ kind: "TIME", before, after });
+            await changed("Time changed. The original stays in HISTORY.");
+          })() : undefined} />}
           {timeUnavailable && <span> · This time is outside its recorded day, so it can't be changed with Undo.</span>}</p>
         {mode === "NAME" ? <div className="log-entry__amounts" role="group" aria-label="Rename the meal">
           <label className="meta">Meal name<input className="input" aria-label="Meal name" value={name} maxLength={80} disabled={busy} onChange={(ev) => setName(ev.target.value)} /></label>
@@ -201,18 +232,26 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
         </div> : mode === "AMOUNT" ? <div className="log-entry__amounts" role="group" aria-label="Correct the amount">
           {FIELDS[entry.kind].map(([k, label]) => <label key={k} className="meta">{label}
             <input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label={label} value={values[k as Field] ?? ""} disabled={busy}
-              onChange={(ev) => setValues((v) => ({ ...v, [k]: ev.target.value }))} /></label>)}
+              onFocus={(ev) => ev.currentTarget.select()} onChange={(ev) => setValues((v) => ({ ...v, [k]: ev.target.value }))} /></label>)}
           <div className="log-entry__actions">
-            <button type="button" className={pastDay ? "btn-primary" : "btn-secondary"} disabled={busy} onClick={() => void saveAmount()}>SAVE AMOUNT</button>
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => void saveAmount()}>SAVE AMOUNT</button>
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setMode("VIEW"); setError(null); }}>CANCEL</button>
           </div>
-        </div> : <div className="log-entry__actions">
+        </div> : <>
+          {entry.kind === "MEAL" && entry.original && <div className="log-entry__servings" role="group" aria-label="Servings, as first logged">
+            {SERVINGS.map(([factor, word, label]) => {
+              const now = MACROS.every((k) => r(entry[k]) === r(scaled(entry.original!, factor)[k]));
+              return <button key={factor} type="button" className="btn-secondary" aria-label={label} aria-pressed={now} disabled={busy || timeBusy}
+                onClick={() => void saveServings(factor, factor === 1 ? "Back to 1 serving" : factor === 1.5 ? "1½ servings" : word)}>{word}</button>;
+            })}
+          </div>}
+          <div className="log-entry__actions">
           <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startAmount}>EDIT AMOUNT</button>
           {entry.kind === "MEAL" && <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startName}>RENAME</button>}
           {holdRemove ? <HoldButton className="btn-secondary" disabled={busy || timeBusy} hint="Hold to remove this entry."
             onConfirm={() => { setSaved(null); void remove(); }}>REMOVE</HoldButton>
             : <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setSaved(null); void remove(); }}>REMOVE</button>}
-        </div>}
+        </div></>}
         {error && <p role="alert" className="meta meta--error">{error}</p>}
         {saved && <div className="log-entry__actions"><p role="status" className="meta">{saved}</p>{undo && undo.kind !== "REMOVED" && undoButton}</div>}
         <p className="meta">Every change is kept in HISTORY; nothing is erased.</p>
