@@ -5,9 +5,9 @@
 - **Lane: PROTECTED** (privacy, Delta's context). Same PR as slice A, or a follow-up PR on top of it. Independent
   exact-head review, green CI; the owner merges.
 - **Starting commit:** `origin/master` `710d57c` or later. Re-fetch before starting.
-- **Builder:** slice A's builder, as named in GRAYSON-DELTA-READS-001 (a Duet builder from 2026-01-04, owner pick
+- **Builder:** slice A's builder, as named in GRAYSON-DELTA-READS-001 (a Duet builder from 2027-01-04, owner pick
   2026-12-22). Same branch, `claude/grayson-delta-reads-001-a`. One builder for both.
-- **Not before:** 2026-01-04. No builder work before then.
+- **Not before:** 2027-01-04. No builder work before then.
 
 ## Objective and benefit
 Slice A gives every kind of record Delta reads a row and a state. Later record kinds will hold more private
@@ -48,7 +48,7 @@ record-reading tools (type filter), the automatic brief writer (`buildAlfredCont
 - A test-only sensitive row: defaults to Never; cannot be set to Always; never appears in an automatic run even when
   set to When I include personal; never appears in `search_records` results unless personal is on and its state
   allows it, nor in `get_days`; never reaches the saved TODAY brief, tested through the automatic context that
-  writes it (`buildAlfredContext` with `purpose: "automatic"`), since `buildBridgePlan` only trims the brief it is
+  writes it (through `buildAlfredContext`, which sets the automatic purpose itself), since `buildBridgePlan` only trims the brief it is
   handed.
 - A test fails if a sensitive row is added without a default of Never.
 - Fixtures are invented placeholders only. No real backup or real values.
