@@ -273,6 +273,15 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return "Inside entry taken out.";
     case "INSIDE_VOID_UNDONE":
       return "Inside entry put back.";
+    // INSIDE-002: never the card's words.
+    case "TOOL_CARD_SAVED":
+      return "Tool card saved.";
+    case "TOOL_CARD_ARCHIVED":
+      return "Tool card put away.";
+    case "TOOL_CARD_RESTORED":
+      return "Tool card brought back.";
+    case "TOOL_USED":
+      return "Tool card used.";
     // GRAYSON-SLEEP-WRONG-001: what he did to a Garmin night, and which night.
     case "GARMIN_SLEEP_OVERRIDE_SET": {
       const night = typeof p.nightStartTime === "string" ? ` of ${formatDate(p.nightStartTime, "en-US", { weekday: "short", month: "short", day: "numeric" }).replace(",", "")}` : "";

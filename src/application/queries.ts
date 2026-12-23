@@ -1105,7 +1105,7 @@ export async function getSleepDraftEvidence(
       anchor = { occurredAt: e.occurredAt, type: "SHIFT_DOWN_COMPLETED" };
     }
     // INSIDE-001: an Inside answer never moves anything else, the sleep draft's timing included.
-    if (e.source === "USER" && !e.type.startsWith("INSIDE_") && (lastOperatorActionAt === null || e.occurredAt > lastOperatorActionAt)) {
+    if (e.source === "USER" && !e.type.startsWith("INSIDE_") && !e.type.startsWith("TOOL_") && (lastOperatorActionAt === null || e.occurredAt > lastOperatorActionAt)) {
       lastOperatorActionAt = e.occurredAt;
     }
   }
