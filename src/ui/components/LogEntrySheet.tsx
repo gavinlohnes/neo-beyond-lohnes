@@ -10,8 +10,8 @@ import { describeError } from "../errorMessage";
 import { captureCommitFeedback } from "../feel/feedback";
 import { putBackLogEntry } from "../../application/logVoidCommands";
 import { FIX_UNDO_MS, useUndoWindow } from "../hooks/useUndoWindow";
-import { archiveSavedMeal, createSavedMeal } from "../../application/nutritionCommands";
-import { getSavedMeals } from "../../application/nutritionQueries";
+import { archiveSavedMeal, bringBackSavedMeal, createSavedMeal } from "../../application/nutritionCommands";
+import { getPutAwaySavedMeals, getSavedMeals } from "../../application/nutritionQueries";
 import "./logEntrySheet.css";
 
 /**
@@ -84,7 +84,15 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
     const acknowledge = captureCommitFeedback();
     setBusy(true); setError(null); setSaved(null);
     try {
-      const meal = await createSavedMeal({ name: e.name, calories: r(e.calories), proteinG: r(e.proteinG), carbsG: r(e.carbsG), fatG: r(e.fatG), ...(e.source ? { source: e.source } : {}) });
+      const amounts = { calories: r(e.calories), proteinG: r(e.proteinG), carbsG: r(e.carbsG), fatG: r(e.fatG) };
+      // #910 review note 2: save → UNDO → save brings the put-away copy back rather than making a second of one name.
+      const away = (await getPutAwaySavedMeals()).find((m) => m.name.trim().toLowerCase() === e.name.trim().toLowerCase()
+        && m.calories === amounts.calories && m.proteinG === amounts.proteinG && m.carbsG === amounts.carbsG && m.fatG === amounts.fatG);
+      // #910 review note 1 (MEAL-LOOKUP-001 item 7): unchanged numbers keep their source and record id; numbers he
+      // changed are his own, so the saved meal has no source.
+      const edited = !!e.original && (["calories", "proteinG", "carbsG", "fatG"] as const).some((k) => r(e.original![k]) !== amounts[k]);
+      const meal = away && await bringBackSavedMeal(away.id) ? away
+        : await createSavedMeal({ name: e.name, ...amounts, ...(e.source && !edited ? { source: e.source, ...(e.sourceId ? { sourceId: e.sourceId } : {}) } : {}) });
       acknowledge("LIGHT"); setInSavedMeals(true);
       setUndo({ kind: "SAVED_MEAL", savedMealId: meal.id });
       await changed(`Saved for next time as ${meal.name}, with these amounts. It's in My meals.`);

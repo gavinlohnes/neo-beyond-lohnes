@@ -14,6 +14,7 @@ import { isFinishedWorkout } from "./bodyInsightsQueries";
 import { getCustomTemplates } from "./customTemplateQueries";
 import { WORKOUT_TEMPLATES } from "../domain/workout/types";
 import { dailySeries, trainedSplit, usualOf, weeklyUsual, workOffSplit, type DetailMetric, type DetailUsual, type SplitSide, type TrainedSide } from "./metricDetail";
+import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 
 /**
  * METRIC-PAGE-001 (pilot): everything one metric-detail page shows, read from BEYOND's existing queries. Read only:
@@ -162,7 +163,9 @@ export async function getMetricDetail(metric: DetailMetric, now = Date.now()): P
 
   const series = dailySeries(periods, now, (dayId) => byDay.get(dayId)?.waterOz);
   const entries = current.dayId ? (await getHydrationEntries(current.dayId)) : [];
-  const from = current.from;
+  // P-FUEL slice 5: the hours run from the lived day's boundary (16:30), as FUEL's water card does (#512's review), not
+  // from when the day was started.
+  const from = current.dayId ? Math.min(current.from, mostRecentBoundaryAtOrBefore(new Date(current.from)).getTime()) : current.from;
   return {
     metric, source: "LOGGED", series,
     today: { kind: "hours", from, slots: waterByHour(entries, new Date(from).toISOString()), nowSlot: Math.floor((now - from) / 3_600_000), entries: entries.length },
