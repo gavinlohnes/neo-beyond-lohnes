@@ -5,7 +5,6 @@ import { getHistoryWithSets } from "./trainHistoryQueries";
 import { trainingWeeks, type TrainWeek } from "./trainHome";
 import { groupForExercise } from "./exerciseByMuscle";
 import { getCustomExercises } from "./exerciseLibraryQueries";
-import { getOpenMuscleGroups } from "./openLibrary";
 import { isWorkingSet } from "../domain/workout/types";
 import type { MuscleGroup } from "../domain/workout/exerciseLibrary";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
@@ -67,7 +66,7 @@ export async function lastTrained({ history, setsBySession }: Awaited<ReturnType
   }
   const result = new Map<MuscleGroup, number>();
   if (!latest.size) return result;
-  const [customs, open] = await Promise.all([getCustomExercises({ includeArchived: true }), getOpenMuscleGroups(latest.keys())]);
+  const [customs, open] = await Promise.all([getCustomExercises({ includeArchived: true }), import("./openLibrary").then(({ getOpenMuscleGroups }) => getOpenMuscleGroups(latest.keys()))]);
   for (const [id, days] of latest) {
     const group = groupForExercise(id, customs, undefined, open);
     if (group) result.set(group, Math.min(days, result.get(group) ?? Infinity));
