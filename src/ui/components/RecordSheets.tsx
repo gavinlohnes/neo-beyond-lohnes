@@ -1,5 +1,6 @@
 import { FastCapture } from "./FastCapture";
 import { MealPlanPanel } from "../screens/body/MealPlanPanel";
+import { HoldButton } from "./HoldButton";
 import { captureCommitFeedback } from "../feel/feedback";
 import { useHiddenFeatures } from "../hiddenFeatures";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -485,12 +486,13 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
             return { message: endSentence(`Saved ${after.name}`), undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` };
           }, "Meal not updated.", "LIGHT"); }}>SAVE CHANGES</button>
           {/* L18c: Put away, the word L16a's habits use. Still a hold on the meal, not a delete; UNDO or BRING BACK returns it. */}
-          <button type="button" className="btn-secondary" disabled={busy} onClick={() => { const meal = selected; void changeSavedMeal(async () => {
+          {/* P-FUEL FP-M12: one way to put a saved meal away, here and in Meal tools: a hold, then UNDO or BRING BACK. */}
+          <HoldButton className="btn-secondary" disabled={busy} hint="Hold to put it away." onConfirm={() => { const meal = selected; void changeSavedMeal(async () => {
             const away = await archiveSavedMeal(meal.id); setPage("list");
             // L18c review: a second PUT AWAY (another tab got there first) says so instead of nothing.
             if (!away) { setMealNote(`${meal.name} was already put away.`); return null; }
             return { message: `${meal.name} put away. Past logs stay.`, undo: () => bringBackSavedMeal(meal.id), done: `${meal.name} is back.` };
-          }, "Could not put it away.", "HEAVY"); }}>PUT AWAY</button>
+          }, "Could not put it away.", "HEAVY"); }}>PUT AWAY</HoldButton>
         </>}
       </>}
       {target === "log" && <>{onAlfred && <button type="button" className="today-sheet__option" onClick={() => { close(); onAlfred(); }}>SAY IT TO ALFRED</button>}{(["water", "meal", "protein", "sleep", "weight", "note", "urge"] as const).map((kind) => <button type="button" className="today-sheet__option" key={kind} onClick={() => open(kind)}>{kind === "protein" ? "PROTEIN" : TITLE[kind]}</button>)}{shotLog.view?.plan.on && <button type="button" className="today-sheet__option" onClick={() => open("shot")}>SHOT</button>}{onChecks && <button type="button" className="today-sheet__option" onClick={onChecks}>CHECKS</button>}<button type="button" className="today-sheet__option" onClick={onWorkout}>WORKOUT SET → TRAIN</button></>}

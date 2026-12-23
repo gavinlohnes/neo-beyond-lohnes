@@ -144,7 +144,7 @@ export function EatingWindowSetup({ active }: { active: boolean }) {
   return (
     <div className="eating-head">
     <details className="eating-setup" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className="disclosure-row">EATING WINDOW {saved?.enabled ? `· ON · ${pausedToday ? "PAUSED" : length !== null ? presetLabel(length) : "YOUR PLAN"}` : "· OFF"}
+      <summary className="disclosure-row"><span className="eating-head__name">EATING WINDOW</span><span className="eating-head__sep"> · </span><span className="eating-head__state">{saved?.enabled ? `ON · ${pausedToday ? "PAUSED" : length !== null ? presetLabel(length) : "YOUR PLAN"}` : "OFF"}</span>
         {status && <span className="eating-head__status" data-eating-status>{status}</span>}</summary>
       {open && <>
       <p className="meta">A time to eat and a time not to, set around your shifts. It's a tool, not a test: ending a fast early is fine, and there are no levels.</p>

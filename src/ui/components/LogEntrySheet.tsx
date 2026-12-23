@@ -10,6 +10,8 @@ import { describeError } from "../errorMessage";
 import { captureCommitFeedback } from "../feel/feedback";
 import { putBackLogEntry } from "../../application/logVoidCommands";
 import { FIX_UNDO_MS, useUndoWindow } from "../hooks/useUndoWindow";
+import { archiveSavedMeal, createSavedMeal } from "../../application/nutritionCommands";
+import { getSavedMeals } from "../../application/nutritionQueries";
 import "./logEntrySheet.css";
 
 /**
@@ -43,7 +45,9 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
 }) {
   const [entry, setEntry] = useState<DayLogEntry | null | "MISSING" | "ERROR">(null);
   const [mode, setMode] = useState<"VIEW" | "AMOUNT" | "NAME" | "REMOVED">("VIEW");
-  const [undo, setUndo] = useUndoWindow<{ kind: "REMOVED" } | { kind: "FIXED"; before: Record<string, number>; afterHead?: string | undefined } | { kind: "TIME"; before: string; after: string } | { kind: "RENAMED"; before: string; afterHead?: string | undefined }>(FIX_UNDO_MS);
+  const [undo, setUndo] = useUndoWindow<{ kind: "REMOVED" } | { kind: "FIXED"; before: Record<string, number>; afterHead?: string | undefined } | { kind: "TIME"; before: string; after: string } | { kind: "RENAMED"; before: string; afterHead?: string | undefined } | { kind: "SAVED_MEAL"; savedMealId: string }>(FIX_UNDO_MS);
+  // P-FUEL FP-M10: a one-off meal (quick add, search, voice) can be kept for next time from here. null while unknown.
+  const [inSavedMeals, setInSavedMeals] = useState<boolean | null>(null);
   // GRAYSON-MEAL-LOOKUP-001 default 12: a logged meal's name can be changed after the fact.
   const [name, setName] = useState("");
   const [values, setValues] = useState<Partial<Record<Field, string>>>({});
@@ -67,6 +71,27 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
   }, [target?.beyondDayId, target?.rootEventId]);
 
   const e = entry && entry !== "MISSING" && entry !== "ERROR" ? entry : null;
+  const oneOffName = e?.kind === "MEAL" && !e.savedMealId ? e.name : null;
+  useEffect(() => {
+    if (!oneOffName) { setInSavedMeals(null); return; }
+    let live = true;
+    void getSavedMeals().then((meals) => { if (live) setInSavedMeals(meals.some((m) => m.name.trim().toLowerCase() === oneOffName.trim().toLowerCase())); },
+      () => { if (live) setInSavedMeals(null); });
+    return () => { live = false; };
+  }, [oneOffName]);
+  const saveForNextTime = async () => {
+    if (!e || e.kind !== "MEAL" || e.savedMealId || busy || timeBusy) return;
+    const acknowledge = captureCommitFeedback();
+    setBusy(true); setError(null); setSaved(null);
+    try {
+      const meal = await createSavedMeal({ name: e.name, calories: r(e.calories), proteinG: r(e.proteinG), carbsG: r(e.carbsG), fatG: r(e.fatG), ...(e.source ? { source: e.source } : {}) });
+      acknowledge("LIGHT"); setInSavedMeals(true);
+      setUndo({ kind: "SAVED_MEAL", savedMealId: meal.id });
+      await changed(`Saved for next time as ${meal.name}, with these amounts. It's in My meals.`);
+    }
+    catch (err) { setError(describeError(err, "It wasn't saved. Nothing changed.")); }
+    finally { setBusy(false); }
+  };
   const changed = async (message: string) => { setSaved(message); if (target) await load(target); await onChanged(); };
   const startAmount = () => {
     if (!e) return;
@@ -173,7 +198,12 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
     const acknowledge = captureCommitFeedback();
     setBusy(true); setError(null);
     try {
-      if (undo.kind === "REMOVED") {
+      if (undo.kind === "SAVED_MEAL") {
+        // L18c's one way to take a saved meal off the list: put away (BRING BACK is in My meals).
+        await archiveSavedMeal(undo.savedMealId);
+        setUndo(null); setInSavedMeals(false); acknowledge("LIGHT");
+        await changed("Not saved. It's put away; BRING BACK is in My meals.");
+      } else if (undo.kind === "REMOVED") {
         await putBackLogEntry(target.rootEventId);
         setMode("VIEW"); setUndo(null); acknowledge("LIGHT");
         await changed("Put back. HISTORY shows the removal and the put-back.");
@@ -198,7 +228,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
   };
   useEffect(() => { if (mode === "REMOVED" && !busy) undoRef.current?.focus(); }, [mode, busy]);
   const undoButton = undo ? <button ref={undoRef} type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={() => void undoLast()}
-    aria-label={undo.kind === "REMOVED" ? "Undo the removal" : undo.kind === "TIME" ? "Undo the time change" : undo.kind === "RENAMED" ? "Undo the rename" : "Undo the amount fix"}>UNDO</button> : null;
+    aria-label={undo.kind === "REMOVED" ? "Undo the removal" : undo.kind === "TIME" ? "Undo the time change" : undo.kind === "RENAMED" ? "Undo the rename" : undo.kind === "SAVED_MEAL" ? "Undo saving it for next time" : "Undo the amount fix"}>UNDO</button> : null;
 
   return <LogSheet open={target !== null} title={e ? e.name.toUpperCase() : "ENTRY"} onClose={onClose} {...(pastDay || onBusyChange ? { canClose: () => !busy && !timeBusy } : {})} {...(returnFocusTo ? { returnFocusTo } : {})}>
     {target === null ? null : entry === null ? <p role="status" className="meta">Reading…</p>
@@ -248,6 +278,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
           <div className="log-entry__actions">
           <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startAmount}>EDIT AMOUNT</button>
           {entry.kind === "MEAL" && <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startName}>RENAME</button>}
+          {entry.kind === "MEAL" && !entry.savedMealId && inSavedMeals === false && <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={() => void saveForNextTime()}>SAVE FOR NEXT TIME</button>}
           {holdRemove ? <HoldButton className="btn-secondary" disabled={busy || timeBusy} hint="Hold to remove this entry."
             onConfirm={() => { setSaved(null); void remove(); }}>REMOVE</HoldButton>
             : <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setSaved(null); void remove(); }}>REMOVE</button>}

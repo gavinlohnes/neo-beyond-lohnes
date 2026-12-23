@@ -22,9 +22,9 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 - **Sprint lanes**, [#883](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/883) (beyond-research, docs, **Gavin merges**): Next up for tonight's lanes, the Sprint
   rules S1 to S8, and the F1, F2 and P-SHARED lane lines. Refreshed on 2026-12-23 from master `710d57c`.
-- **P-FUEL slice 3**, [#905](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/905) (Claude Code, FEATURE): the eating window off as one line with "Turn on"
-  (F8), Food history as its own view with Back (F7), Plan my meals as a row; also a fix for lost rest ± taps in TRAIN
-  (two quick taps both counted once, found by its CI). Waits for its exact-head review and green CI; its builder merges.
+- **P-FUEL slice 4**, [#910](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/910) (Claude Code, FEATURE): water and the eating window side by side on FUEL, with a
+  compact water card; SAVE FOR NEXT TIME in a one-off meal's fix sheet (FP-M10, with UNDO); PUT AWAY on a saved meal
+  is a hold everywhere (FP-M12). Waits for its exact-head review and green CI; its builder merges.
 - **Last trained, by muscle**, [#894](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/894) (Codex, FEATURE): TRAIN's home shows when he last trained each of the
   eight muscle groups. Waits for its independent exact-head review and green CI.
 - **Watch-test brief**, [#898](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/898) (F1, docs, PROTECTED, **Gavin merges**): GRAYSON-WATCH-TEST-001, the one-night
@@ -40,7 +40,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 ## Merged since the last checkpoint
 
 - **FUEL:** L18d [#879](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/879) (four buttons on FUEL's first row); Forms fixes [#895](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/895) (FP-M3, FP-M5, G1);
-  P-FUEL slice 1 [#896](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/896) (the fix sheet's servings) and slice 2 [#903](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/903) (Layout A's order, Fix labels).
+  P-FUEL slice 1 [#896](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/896) (the fix sheet's servings), slice 2 [#903](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/903) (Layout A's order, Fix labels)
+  and slice 3 [#905](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/905) (the window's one line, Food history's own view, Plan my meals row).
 - **TRAIN (F1):** workout cards, brief [#881](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/881) and build [#889](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/889) with "I have 25 minutes".
 - **F2:** brisk minutes, slice A [#882](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/882) (Health Bridge 0.18.0; his phone check passed) and slice B [#886](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/886).
 - **TODAY lane:** plain words on shift [#884](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/884); MORE's Settings with Targets first [#888](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/888) (Y2, Y4, S4, S5).
@@ -51,8 +52,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 ## Next action
 
-1. Claude Code (FUEL): #905 (P-FUEL slice 3) to merge, then slice 4 (water and the window side by side, FP-M10,
-   FP-M12, carried notes), P-TIME (rule S6) and P-LOG-2.
+1. Claude Code (FUEL): [#910](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/910) (P-FUEL slice 4) to merge, then slice 5 (the carried review notes and the water
+   sheet's 16:30 start), P-TIME (rule S6) and P-LOG-2.
 2. Codex ("GRAYSON TRAIN Codex"): #894 to merge, then its TRAIN list from item 2 (Feature lanes row 11).
 3. F1: the watch-app test, its brief #898 first for Gavin's merge (Feature lanes row 12), off TRAIN's screen files.
 4. The TODAY and YOU Duet lanes: any fixes left on their own tabs, then P-LOG and P-SHARED (rule S7).

@@ -56,7 +56,10 @@ describe("P-FUEL slice 2 · Layout A", () => {
     const screen = await openFuel();
     expect(top('[data-dash="nutrition"]')).toBeLessThan(top(".fuel-targets-link"));
     expect(top(".fuel-targets-link")).toBeLessThan(top('[aria-label="Add water"]'));
-    expect(top('[aria-label="Add water"]')).toBeLessThan(top(".eating-setup"));
+    // P-FUEL slice 4 (Layout A item 2): water and the eating window share a row, side by side.
+    const water = fuel().querySelector('[data-dash="water"]')!.getBoundingClientRect(), window = fuel().querySelector(".eating-head")!.getBoundingClientRect();
+    expect(Math.abs(water.top - window.top)).toBeLessThan(2);
+    expect(water.right).toBeLessThanOrEqual(window.left);
     expect(top(".eating-setup")).toBeLessThan(top("#fuel-today-meals"));
     expect(top("#fuel-today-meals")).toBeLessThan(top("#fuel-saved-meals"));
     expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
@@ -68,12 +71,15 @@ describe("P-FUEL slice 2 · Layout A", () => {
     await expect.element(screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   });
 
-  it("F9: the hydration chart labels the start and end of his day, with no NOW in the middle", async () => {
+  it("F9: the hydration chart labels the start and end of his day, with no NOW in the middle, beside the eating window", async () => {
     await openFuel();
     await expect.poll(() => fuel().querySelector('[data-dash="water"] .bd-axis')).not.toBeNull();
     const axis = fuel().querySelector('[data-dash="water"] .bd-axis')!;
     expect([...axis.querySelectorAll("span")].map((s) => s.textContent)).toEqual(["Start16:30", "End16:30"]);
     expect(axis.textContent).not.toContain("NOW");
+    // P-FUEL slice 4: at half width the labels stay inside the card.
+    const c = fuel().querySelector('[data-dash="water"]')!.getBoundingClientRect();
+    for (const sp of axis.querySelectorAll("span")) { const r = sp.getBoundingClientRect(); expect(r.left).toBeGreaterThanOrEqual(c.left); expect(r.right).toBeLessThanOrEqual(c.right); }
     if (SHOTS) { await settleVisuals(fuel()); await page.screenshot({ path: `${SHOTS}/fuel/layout-a-top-360.png`, element: fuel() }); }
   });
 });
