@@ -3,7 +3,7 @@ import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import axe from "axe-core";
 import { TodayScreen } from "../../src/ui/screens/today/TodayScreen";
-import { markWorkStarted, startDay, updateSchedulePattern } from "../../src/application/commands";
+import { markWorkStarted, setWorkContext, startDay, updateSchedulePattern } from "../../src/application/commands";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { db } from "../../src/persistence/db";
 import { todaySettled } from "./helpers/todaySettled";
@@ -16,14 +16,21 @@ import { todaySettled } from "./helpers/todaySettled";
 const fixed = vi.hoisted(() => ({ plan: true }));
 vi.mock("../../src/application/shiftSleepPlan", async (original) => ({
   ...(await original<typeof import("../../src/application/shiftSleepPlan")>()),
-  getShiftSleepPlan: async () => fixed.plan ? ({
-    shift: { date: "2026-11-18", start: new Date(2026, 10, 18, 18).toISOString(), end: new Date(2026, 10, 19, 6).toISOString(), overnight: true, firstOfRun: true, lastOfRun: false },
-    cards: [],
-    windows: [{ kind: "SLEEP", start: new Date(2026, 10, 19, 7, 30).toISOString(), end: new Date(2026, 10, 19, 14, 15).toISOString(), basis: "RHYTHM" }],
-    caffeine: { hours: 6, setBy: "DEFAULT" },
-    caffeineAt: new Date(2026, 10, 19, 1, 30).toISOString(),
-    trainWindow: null,
-  }) : null,
+  // As in the app: read before tonight's shift ends, the plan is tonight's; read after, it has moved on to the next
+  // shift (Nov 19 18:00), whose sleep is the next morning's.
+  getShiftSleepPlan: async (now: Date = new Date()) => {
+    if (!fixed.plan) return null;
+    const next = now.getTime() >= new Date(2026, 10, 19, 6).getTime();
+    const d = next ? 19 : 18;
+    return {
+      shift: { date: `2026-11-${d}`, start: new Date(2026, 10, d, 18).toISOString(), end: new Date(2026, 10, d + 1, 6).toISOString(), overnight: true, firstOfRun: !next, lastOfRun: false },
+      cards: [],
+      windows: [{ kind: "SLEEP", start: new Date(2026, 10, d + 1, 7, 30).toISOString(), end: new Date(2026, 10, d + 1, 14, 15).toISOString(), basis: "RHYTHM" }],
+      caffeine: { hours: 6, setBy: "DEFAULT" },
+      caffeineAt: new Date(2026, 10, d + 1, 1, 30).toISOString(),
+      trainWindow: null,
+    };
+  },
 }));
 beforeEach(async () => {
   try { localStorage.clear(); } catch { /* ignore */ }
@@ -80,6 +87,26 @@ it("on shift: the started shift leaves, and the list stays out front, not behind
 it("with nothing planned ahead the card hides and leaves only its hidden mark", async () => {
   fixed.plan = false;
   vi.setSystemTime(new Date(2026, 10, 18, 16, 40)); await startDay();
+  vi.setSystemTime(new Date(2026, 10, 18, 16, 45));
+  await render(<TodayScreen />);
+  await expect.poll(() => document.querySelector('[data-today-next="none"]')).not.toBeNull();
+  await todaySettled();
+  expect(document.querySelector(".today-next")).toBeNull();
+});
+
+it("after the shift ends, tonight's sleep keeps its row: the plan is read for the lived day, not for now", async () => {
+  vi.setSystemTime(new Date(2026, 10, 18, 16, 40)); const day = await startDay();
+  vi.setSystemTime(new Date(2026, 10, 18, 18, 2)); await markWorkStarted(day.id);
+  vi.setSystemTime(new Date(2026, 10, 19, 9));
+  const screen = await render(<TodayScreen />);
+  await expect.element(screen.getByRole("region", { name: "What's next tonight" })).toBeVisible();
+  await todaySettled();
+  expect(rowText()).toEqual(["NOW–14:15SleepLOCKED"]);
+});
+
+it("on a day changed to OFF, the standing schedule's shift, sleep and caffeine rows don't show", async () => {
+  vi.setSystemTime(new Date(2026, 10, 18, 16, 40)); const day = await startDay();
+  await setWorkContext(day.id, "OFF", "MANUAL");
   vi.setSystemTime(new Date(2026, 10, 18, 16, 45));
   await render(<TodayScreen />);
   await expect.poll(() => document.querySelector('[data-today-next="none"]')).not.toBeNull();

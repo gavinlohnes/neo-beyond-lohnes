@@ -596,6 +596,8 @@ export function TodayScreen({
   // T6 (polish audit): MORE TODAY is open only for the lived day he opened it on, and only until he leaves TODAY, so it
   // starts closed each time TODAY opens and on each new shift (#869 review B1: TODAY stays mounted between tabs).
   const [moreOpenDay, setMoreOpenDay] = useState<string | null>(null);
+  // P-TODAY Layout A item 6: the Eating Window card's own saves (skip, move, a fast's marks) re-read WHAT'S NEXT TONIGHT.
+  const [windowChanges, setWindowChanges] = useState(0);
   useEffect(() => { if (!active) { lookPrevRef.current = undefined; lookBaseRef.current = null; setSince(null); setFreshMarks(new Set()); setMoreOpenDay(null); } }, [active]);
 
   useEffect(() => {
@@ -1529,10 +1531,10 @@ export function TodayScreen({
         weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
     {/* P-TODAY, Layout A item 6: what's next tonight, read only, right under the band. Like the band, it steps aside
         while an operation or the late sleep prompt owns the screen. Out front on shift and off: it is the night itself. */}
-    {dayRead && day && !bandHidden && <TonightNext active={active} refreshKey={refreshVersion} now={now} plan={recordedNow?.sleepPlan ?? null} />}
+    {dayRead && day && !bandHidden && <TonightNext active={active} refreshKey={refreshVersion + windowChanges} now={now} work={day.workContext === "WORK"} />}
     {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. T6: START FAST and END FAST are logs he makes at
         work, so the card sits with the quick logs, before MORE TODAY, on shift and off. */}
-    {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} />}
+    {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} onChanged={() => setWindowChanges((n) => n + 1)} />}
     {/* T6 (polish audit): on shift TODAY is the hero (with NOW and NEXT above), LOG MEAL, the numbers and the eating
         window, and the next action. Everything below waits behind one MORE TODAY row, closed. It stays mounted (the wrapper is display:
         contents), so lines that report their presence still count and nothing remounts when the shift starts or ends.

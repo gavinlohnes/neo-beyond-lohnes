@@ -38,9 +38,11 @@ function markError(e: unknown): string {
   return describeError(e, "That didn't save. Nothing changed; try again.");
 }
 
-export function EatingWindowCard({ active, refreshKey, busy }: { active: boolean; refreshKey: number; busy: boolean }) {
+export function EatingWindowCard({ active, refreshKey, busy, onChanged }: { active: boolean; refreshKey: number; busy: boolean; onChanged?: (() => void) | undefined }) {
   const [view, setView] = useState<EatingWindowView | null>(null);
   const [reload, setReload] = useState(0);
+  // Each of the card's own saves bumps reload; TODAY's WHAT'S NEXT TONIGHT re-reads the window's times on it.
+  useEffect(() => { if (reload > 0) onChanged?.(); }, [reload]);
   const [undo, setUndo] = useState<{ id: string; label: string } | { pause: PauseUndo; label: string } | { plan: PlanUndo; label: string } | { mark: PastMarkUndo; label: string } | null>(null);
   // FP-T10: setting a fast's start or end by time. EARLIER (no mark replaced) or CHANGE (the shown mark replaced).
   const [timing, setTiming] = useState<{ boundary: "CLOSED" | "OPENED"; time: string; replaces: string | null } | null>(null);
