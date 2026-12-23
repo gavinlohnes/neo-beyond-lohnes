@@ -276,13 +276,15 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setMode("VIEW"); setError(null); }}>CANCEL</button>
           </div>
         </div> : <>
-          {entry.kind === "MEAL" && entry.original && <div className="log-entry__servings" role="group" aria-label="Servings, as first logged">
+          {/* #896 review: a caption says what "1" means; a meal logged with all-zero numbers has nothing to scale, so no row. */}
+          {entry.kind === "MEAL" && entry.original && MACROS.some((k) => r(entry.original![k]) > 0) && <><p className="meta log-entry__servings-caption" aria-hidden="true">Servings · 1 is the meal as first logged</p>
+          <div className="log-entry__servings" role="group" aria-label="Servings, as first logged">
             {SERVINGS.map(([factor, word, label]) => {
               const now = MACROS.every((k) => r(entry[k]) === r(scaled(entry.original!, factor)[k]));
               return <button key={factor} type="button" className="btn-secondary" aria-label={label} aria-pressed={now} disabled={busy || timeBusy}
                 onClick={() => void saveServings(factor, factor === 1 ? "Back to 1 serving" : factor === 1.5 ? "1½ servings" : word)}>{word}</button>;
             })}
-          </div>}
+          </div></>}
           <div className="log-entry__actions">
           <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startAmount}>EDIT AMOUNT</button>
           {entry.kind === "MEAL" && <button type="button" className="btn-secondary" disabled={busy || timeBusy} onClick={startName}>RENAME</button>}

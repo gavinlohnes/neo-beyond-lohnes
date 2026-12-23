@@ -99,12 +99,12 @@ describe("GRAYSON-SAVED-MEALS-001 L18d · FUEL's first row", () => {
     const why = screen.getByRole("button", { name: "WHY THIS TARGET", exact: true });
     await expect.element(why).toBeVisible();
     const top = (el: Element) => el.getBoundingClientRect().top;
-    const fuel = document.querySelector("#workspace-FUEL")!;
-    expect(top(fuel.querySelector('[data-dash="nutrition"]')!)).toBeLessThan(top(why.element()));
-    expect(top(why.element())).toBeLessThan(top(fuel.querySelector('[data-dash="water"]')!));
+    expect(top(fuel().querySelector('[data-dash="nutrition"]')!)).toBeLessThan(top(why.element()));
+    expect(top(why.element())).toBeLessThan(top(fuel().querySelector('[data-dash="water"]')!));
     expect(screen.getByRole("button", { name: "WHY THIS TARGET", exact: true }).elements()).toHaveLength(1);
     await why.click();
     await expect.element(screen.getByText(/^Weekly target 2000 · /)).toBeVisible();
+    if (SHOTS) { await settleVisuals(fuel()); await page.screenshot({ path: `${SHOTS}/fuel/why-this-target-under-totals-360.png`, element: fuel() }); }
   });
 
   it("Protein only, Meal tools and Food lookup are rows, each one tap to its sheet", async () => {

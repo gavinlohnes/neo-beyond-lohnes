@@ -131,6 +131,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · Put away and BRING BACK", () => {
     // P-FUEL FP-M12: a tap alone puts nothing away; it's a hold.
     await screen.getByRole("button", { name: "PUT AWAY", exact: true }).click();
     await new Promise((resolve) => setTimeout(resolve, 300));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/fuel/put-away-hold-hint-360.png`, element: document.querySelector<HTMLElement>("dialog[open]")! });
     expect((await row(wrap.id)).archivedAt).toBeUndefined();
     await holdToConfirm(screen.getByRole("button", { name: "PUT AWAY", exact: true }));
     const undo = screen.getByRole("button", { name: "UNDO Turkey wrap put away. Past logs stay.", exact: true });
