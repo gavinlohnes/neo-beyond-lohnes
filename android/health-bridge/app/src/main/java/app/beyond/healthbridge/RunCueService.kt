@@ -124,10 +124,19 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_MUTE -> { RestLog.add(this, "MUTE tapped"); muted = true; tts?.stop(); RestAlarm.cancel(this); letSleep(); refresh() }
-            ACTION_STOP -> { RestLog.add(this, "END CUES tapped"); stopCues() }
+            ACTION_STOP -> {
+                RestLog.add(this, "END CUES tapped")
+                if (payload?.let { isRestCues(it) } == true) WatchLink.send(this, watchEndMessage())
+                stopCues()
+            }
             ACTION_OP -> {
                 val op = intent.getStringExtra(EXTRA_OP)
-                if (op == "end") { RestLog.add(this, "BEYOND sent end: stopping"); stopCues(); return START_NOT_STICKY }
+                if (op == "end") {
+                    RestLog.add(this, "BEYOND sent end: stopping")
+                    // GRAYSON-WATCH-TEST-001: clear BEYOND Set on the watch too (only if a rest was showing).
+                    if (payload?.let { isRestCues(it) } == true) WatchLink.send(this, watchEndMessage())
+                    stopCues(); return START_NOT_STICKY
+                }
                 // Started with startForegroundService: go foreground before anything else.
                 if (!goForeground()) { RestLog.add(this, "couldn't start: physical activity permission missing"); notifyNeedsPermission(this); stopCues(); return START_NOT_STICKY }
                 val next = parseRunCues(intent.getStringExtra(EXTRA_PAYLOAD))
@@ -139,6 +148,8 @@ class RunCueService : Service(), TextToSpeech.OnInitListener {
                 // A new run starts fresh; the same run (pause, resume, a changed switch) keeps what's been said.
                 if (payload?.id != next.id) { done = -1; muted = false }
                 payload = next
+                // GRAYSON-WATCH-TEST-001: a rest also goes to BEYOND Set on his watch, if it's there. Runs don't.
+                WatchLink.send(this, watchRestMessage(next))
                 schedule()
             }
             else -> if (payload == null) stopCues()
