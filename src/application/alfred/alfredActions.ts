@@ -146,7 +146,7 @@ export async function runReadTool(name: string, input: unknown, includePersonal 
   if (name === "search_records") return typeof i.query === "string" ? searchRecords(i.query, 30, includePersonal) : "Give a word to search for.";
   if (name === "day_entries") return describeRecentEntries();
   if (name === "food_lookup") return typeof i.query === "string" ? describeFoodLookup(i.query, typeof i.amount === "string" ? i.amount : undefined) : "Give the food to look up.";
-  if (name === "get_days") { const from = date(i.from), to = date(i.to); return from && to ? getDays(from, to) : "Give from and to as YYYY-MM-DD."; }
+  if (name === "get_days") { const from = date(i.from), to = date(i.to); return from && to ? getDays(from, to, includePersonal) : "Give from and to as YYYY-MM-DD."; }
   return null;
 }
 

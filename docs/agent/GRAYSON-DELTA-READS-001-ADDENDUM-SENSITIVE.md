@@ -7,7 +7,8 @@
 - **Starting commit:** `origin/master` `710d57c` or later. Re-fetch before starting.
 - **Builder:** slice A's builder, as named in GRAYSON-DELTA-READS-001 (a Duet builder from 2027-01-04, owner pick
   2026-12-22). Same branch, `claude/grayson-delta-reads-001-a`. One builder for both.
-- **Not before:** 2027-01-04. No builder work before then.
+- **Not before:** 2027-01-04, superseded by owner approval on 2026-12-23: build slice A now, one Duet builder, merge on
+  the owner's call. The Dec 28 dry run and Dec 30 demo keep today's defaults, since nothing changes until a row is changed.
 
 ## Objective and benefit
 Slice A gives every kind of record Delta reads a row and a state. Later record kinds will hold more private

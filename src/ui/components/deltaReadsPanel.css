@@ -1,0 +1,8 @@
+/* GRAYSON-DELTA-READS-001: the What Delta reads switches. Neutral chips; nothing red. */
+.delta-reads__group { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.delta-reads__row { min-width: 0; overflow-wrap: anywhere; }
+.delta-reads__label { margin: 0; font-weight: 600; }
+.delta-reads__row .meta { margin: 2px 0 6px; }
+.delta-reads__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.delta-reads__chips .chip { min-height: 44px; }
+.delta-reads__undo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

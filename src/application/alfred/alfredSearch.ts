@@ -11,6 +11,8 @@ import { formatLocalDate } from "../../engine/scheduledContext";
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "../effectiveSessions";
 import { isShotLogEvent } from "../shotLogQueries";
 import { isDrinkEvent } from "../drinkQueries";
+import { EVENT_ROWS, findRow, mayToolRead } from "../../domain/deltaReads";
+import { getDeltaReads } from "../deltaReadsSettings";
 
 /**
  * ALFRED-004 (#4 "When did I last…?", #5 "Did this work for me?"): Alfred's two read tools over the
@@ -24,6 +26,9 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
   limit = Math.max(1, Math.min(30, Math.floor(limit) || 30));
   const terms = query.toLowerCase().split(/\s+/).filter((t) => t.length > 1);
   if (!terms.length) return "Give a word to search for.";
+  // GRAYSON-DELTA-READS-001 rule 5 (+ addendum rule 4): search reads a row's records only as a conversation would.
+  const stored = getDeltaReads();
+  const may = (id: string) => { const r = findRow(id); if (!r) throw new Error(`DELTA_READ_UNREGISTERED: ${id}`); return mayToolRead(r, includePersonal, stored); };
   const hits: { at: string; line: string }[] = [];
   const consider = (at: string | undefined, label: string, record: unknown) => {
     if (!at) return;
@@ -43,6 +48,8 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
     if (isDrinkEvent(e)) continue;
     // ROUTINES-001: routine ticks are for the day they're on, not a record to tally.
     if (e.type === "ROUTINE_STEP_SET") continue;
+    const owner = EVENT_ROWS[e.type];
+    if (owner && !may(owner)) continue;
     consider(e.occurredAt, `Historical ${e.type} (not current state)`, e.payload);
   }
   // Current sources share the same classification/privacy boundary as the initial request.
@@ -50,8 +57,8 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
   for (const s of context.records.filter((r) => ["MEMORY", "MISSION", "ROUTINE"].includes(r.kind))) {
     consider(s.at, s.kind, { source: s.key, text: s.text, classification: s.classification });
   }
-  for (const n of notes) consider(n.capturedAt, `NOTE ${n.status}`, n.text);
-  for (const t of tasks) consider(t.resolvedAt ?? t.dueAt ?? t.createdAt, `TASK ${t.status}`, { title: t.title, description: t.description, due: t.dueAt, resolved: t.resolvedAt, project: t.projectId });
+  for (const n of may("open_notes") ? notes : []) consider(n.capturedAt, `NOTE ${n.status}`, n.text);
+  for (const t of may("tasks") ? tasks : []) consider(t.resolvedAt ?? t.dueAt ?? t.createdAt, `TASK ${t.status}`, { title: t.title, description: t.description, due: t.dueAt, resolved: t.resolvedAt, project: t.projectId });
   for (const w of sessions) consider(w.startedAt, `WORKOUT ${w.status}`, { template: w.templateId, type: w.sessionType, ended: w.endedAt });
   // GRAYSON-TRAIN-EDIT-001: search reads the sets as they stand (undone, replaced and removed sets left out);
   // the history of a fix stays findable through its events above.
@@ -65,14 +72,18 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
     const words = { kind: kindWords[String(s.setKind ?? "")] ?? "working", ...(typeof s.durationSec === "number" ? { held: formatHold(s.durationSec) } : {}) };
     consider(typeof s.recordedAt === "string" ? s.recordedAt : undefined, "SET", { ...words, ...s });
   }
-  for (const m of memories) consider(m.savedAt, `MEMORY ${m.topic}`, m.text);
-  for (const p of projects.map(parseProject).filter((x): x is NonNullable<typeof x> => x !== null)) consider(p.updatedAt, `PROJECT ${p.status}`, { id: p.id, title: p.title, finish: p.finish });
+  for (const m of may("memories") ? memories : []) consider(m.savedAt, `MEMORY ${m.topic}`, m.text);
+  for (const p of (may("projects") ? projects : []).map(parseProject).filter((x): x is NonNullable<typeof x> => x !== null)) consider(p.updatedAt, `PROJECT ${p.status}`, { id: p.id, title: p.title, finish: p.finish });
   hits.sort((a, b) => b.at.localeCompare(a.at));
   return hits.length ? `${hits.length} match${hits.length === 1 ? "" : "es"} for "${query}" (newest first${hits.length > limit ? `, first ${limit}` : ""}):\n${hits.slice(0, limit).map((h) => h.line).join("\n")}` : `No records match "${query}".`;
 }
 
-export async function getDays(from: string, to: string): Promise<string> {
+export async function getDays(from: string, to: string, includePersonal = false): Promise<string> {
   const summaries = await getDaySummaries();
+  const stored = getDeltaReads();
+  const may = (id: string) => mayToolRead(findRow(id)!, includePersonal, stored);
+  const parts = { checkIn: may("check_in"), quit: may("quit") };
+  if (!may("recent_days")) return "He keeps his lived days out of Delta (What Delta reads). Say so; don't guess.";
   // A lived day is dated by the local calendar day it starts on.
   const local = (iso: string) => formatLocalDate(new Date(iso));
   const days = summaries.filter((s) => local(s.livedDayStart) >= from && local(s.livedDayStart) <= to)
@@ -80,7 +91,7 @@ export async function getDays(from: string, to: string): Promise<string> {
   if (!days.length) return `No BEYOND days between ${from} and ${to}.`;
   const lines: string[] = []; let size = 0;
   for (const day of days) {
-    const source = contextSource("DAY", day.beyondDayId, JSON.stringify(day), "Recorded day", dayLine(day));
+    const source = contextSource("DAY", day.beyondDayId, JSON.stringify(day), "Recorded day", dayLine(day, parts));
     const line = `[[${source.key}]] Derived from records: ${source.text}`;
     if (lines.length >= 60 || size + line.length > 16_000) break;
     lines.push(line); size += line.length;
