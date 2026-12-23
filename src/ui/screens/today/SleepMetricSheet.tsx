@@ -119,7 +119,7 @@ export function SleepPeriods({ active, onAllRecords }: { active: boolean; onAllR
         <p className="measured-hero"><b>{mean === null ? "—" : hoursMinutes(mean)}</b> <span>{zoom === "D" ? (loggedCount ? "logged sleep" : "measured sleep") : "average a night"}</span></p>
         <p className="meta">{count} measured {count === 1 ? "night" : "nights"} · Garmin{loggedCount ? ` · ${loggedCount} logged by you` : ""}</p>
         {mean === null ? <p className="meta">Not enough data. No sleep measured or logged in this period. Missing nights are not zero.</p>
-          : zoom === "D" && night ? <>{hypnogram(night).length ? <Hypnogram sleep={night} /> : <p className="meta">Garmin sent no sleep stages for this night.</p>}
+          : zoom === "D" && night ? <>{hypnogram(night).length ? <Hypnogram sleep={night} /> : <p className="meta">{nights[0]?.ownerTimes ? "Your times carry no sleep stages." : "Garmin sent no sleep stages for this night."}</p>}
             <dl className="measured-stages">{STAGE_ORDER.map((stage) => <div key={stage}><dt><i style={{ background: STAGE_COLORS[stage] }} aria-hidden="true" />{stage === "REM" ? stage : stage[0] + stage.slice(1).toLowerCase()}</dt><dd>{stages![stage] === null ? "Not recorded" : hoursMinutes(stages![stage]!)}</dd></div>)}</dl></>
           : bars.length > 0 && <BarChart metric="sleep" values={bars} selected={-1} onSelect={(i) => select(bars[i]!)} label={label} usual={null} interactive />}
       </div>
