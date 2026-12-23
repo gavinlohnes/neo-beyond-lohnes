@@ -1470,7 +1470,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       if (await archiveSavedMeal(id)) {
         acknowledge("HEAVY");
         setSavedMealUndo({ message: `${name} put away. Past logs stay.`, undo: () => bringBackSavedMeal(id), done: `${name} is back.` });
-      } else setSavedMealNote(`${name} was already put away.`);
+      } else { setSavedMealUndo(null); setSavedMealNote(`${name} was already put away.`); } // #895 review note 4: an older UNDO would hide the note.
       if (editingMealId === id) setEditingMealId(null);
       await refresh();
     } catch (e) {
