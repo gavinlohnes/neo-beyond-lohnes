@@ -2733,7 +2733,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     <button type="button" className="btn-secondary" onClick={() => openYouArea("Backup & recovery")}>Backup</button>
     {onOpenDailyChecks && <button type="button" className="btn-secondary" onClick={onOpenDailyChecks}>Daily checks</button>}
   </div>;
-  const dashboard = (section: "health" | "nutrition" | "water") => <BodyDashboard section={section} day={day} now={new Date()} busy={busy || foodSearchBusy} refreshKey={dataRevision}
+  const dashboard = (section: "health" | "nutrition" | "water") => <BodyDashboard section={section} day={day} now={new Date()} busy={busy || foodSearchBusy} refreshKey={dataRevision} waterCompact={fuelOnly && section === "water"}
       water={{ totalOz: total, entries }} sleep={lastMainSleep}
       weight={{ history: weightHistory, goalLbs: nutritionTargets?.goalWeightLbs }}
       nutrition={{ calories: totalMealCalories, mealsLogged: mealEntries.length, proteinG: dayProteinG, proteinTargetG: effectiveProteinTargetG, dayCalorieTargetKcal: dayCalorieTarget?.kcal }}
@@ -2757,8 +2757,11 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {dashboard("nutrition")}
     {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
     {onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
-    {dashboard("water")}
-    <EatingWindowSetup active={visible} />
+    {/* P-FUEL Layout A item 2: water and the eating window side by side; the window takes the row while its form is open. */}
+    <div className="fuel-pair">
+      {dashboard("water")}
+      <EatingWindowSetup active={visible} />
+    </div>
     {mealSheetContent}
     </div>
     <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refreshAfterFuelChange} />
