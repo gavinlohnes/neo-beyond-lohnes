@@ -113,3 +113,13 @@ it("on a day changed to OFF, the standing schedule's shift, sleep and caffeine r
   await todaySettled();
   expect(document.querySelector(".today-next")).toBeNull();
 });
+
+it("a day opened early (13:00, EARLY-DAY-START-001) shows tonight, not last night", async () => {
+  vi.setSystemTime(new Date(2026, 10, 17, 16, 31)); await startDay();
+  vi.setSystemTime(new Date(2026, 10, 18, 13)); await startDay(new Date(2026, 10, 18, 16, 30).toISOString());
+  const screen = await render(<TodayScreen />);
+  await expect.element(screen.getByRole("region", { name: "What's next tonight" })).toBeVisible();
+  await todaySettled();
+  expect(rowText()).toEqual(["18:00Shift starts", "01:30Last caffeine", "06:00Shift ends", "07:30–14:15SleepLOCKED"]);
+});
+

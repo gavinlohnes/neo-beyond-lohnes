@@ -84,4 +84,22 @@ describe("WHAT'S NEXT TONIGHT (pure)", () => {
   it("a planned workout keeps its own name, apostrophes included", () => {
     expect(rows(buildTonightNext([point("WORKOUT", iso(19, 6, 30), "MAX'S LEGS")], null, at(18, 16, 45), END))).toEqual(["Max's Legs@6:30"]);
   });
+
+  it("with tonight's plan, its own caffeine cut-off is the row, not the day line's read for now", () => {
+    // Read for now, the day line can carry a different cut-off (the rhythm moved overnight); the plan's wins.
+    const points = [point("CAFFEINE", iso(19, 0), "CAFFEINE CUT-OFF")];
+    expect(rows(buildTonightNext(points, plan(), at(18, 16, 45), END, { date: "2026-11-18", work: true }))).toEqual([
+      "Shift starts@18:00", "Last caffeine@1:30", "Shift ends@6:00", "Sleep@7:30 locked",
+    ]);
+  });
+
+  it("his own work marks win: a started shift has no starts row, an ended one no ends row", () => {
+    expect(rows(buildTonightNext([], plan(), at(18, 17, 50), END, { date: "2026-11-18", work: true, workStarted: true }))).toEqual([
+      "Last caffeine@1:30", "Shift ends@6:00", "Sleep@7:30 locked",
+    ]);
+    expect(rows(buildTonightNext([], plan(), at(19, 5), END, { date: "2026-11-18", work: true, workStarted: true, workEnded: true }))).toEqual([
+      "Sleep@7:30 locked",
+    ]);
+  });
 });
+

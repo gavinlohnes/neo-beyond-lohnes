@@ -1531,7 +1531,8 @@ export function TodayScreen({
         weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
     {/* P-TODAY, Layout A item 6: what's next tonight, read only, right under the band. Like the band, it steps aside
         while an operation or the late sleep prompt owns the screen. Out front on shift and off: it is the night itself. */}
-    {dayRead && day && !bandHidden && <TonightNext active={active} refreshKey={refreshVersion + windowChanges} now={now} work={day.workContext === "WORK"} />}
+    {dayRead && day && !bandHidden && <TonightNext active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
+      work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} />}
     {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. T6: START FAST and END FAST are logs he makes at
         work, so the card sits with the quick logs, before MORE TODAY, on shift and off. */}
     {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} onChanged={() => setWindowChanges((n) => n + 1)} />}
