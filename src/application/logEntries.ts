@@ -26,6 +26,8 @@ export interface DayLogEntry {
   original?: { calories: number; proteinG: number; carbsG: number; fatG: number };
   /** GRAYSON-MEAL-LOOKUP-001: a meal's source (absent when not recorded). */
   source?: MealSource;
+  /** P-FUEL FP-M10: the saved meal it was logged from; absent for a one-off (quick add, search, voice). */
+  savedMealId?: string;
   oz?: number;
   grams?: number;
 }
@@ -38,7 +40,7 @@ export async function getDayLogEntries(beyondDayId: string): Promise<DayLogEntry
   const base = { beyondDayId, dayStartedAt: day.startedAt };
   return [
     ...meals.map((m): DayLogEntry => ({ ...base, kind: "MEAL", rootEventId: m.rootEventId, headEventId: m.headEventId, at: m.at, name: m.name,
-      calories: m.effectiveCalories, proteinG: m.effectiveProteinG, carbsG: m.effectiveCarbsG, fatG: m.effectiveFatG, ...(m.source ? { source: m.source } : {}),
+      calories: m.effectiveCalories, proteinG: m.effectiveProteinG, carbsG: m.effectiveCarbsG, fatG: m.effectiveFatG, ...(m.source ? { source: m.source } : {}), ...(m.savedMealId ? { savedMealId: m.savedMealId } : {}),
       original: { calories: m.originalCalories, proteinG: m.originalProteinG, carbsG: m.originalCarbsG, fatG: m.originalFatG } })),
     ...water.map((w): DayLogEntry => ({ ...base, kind: "WATER", rootEventId: w.rootEventId, headEventId: w.headEventId, at: w.at, name: "Water", oz: w.effectiveAmountOz })),
     ...protein.map((p): DayLogEntry => ({ ...base, kind: "PROTEIN", rootEventId: p.rootEventId, headEventId: p.headEventId, at: p.at, name: "Protein", grams: p.effectiveGrams })),
