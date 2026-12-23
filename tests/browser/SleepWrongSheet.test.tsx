@@ -65,6 +65,9 @@ it("uses his own times for last night from the sleep page", async () => {
   await form.getByRole("button", { name: "SAVE" }).click();
   await expect.element(sheet.getByText(/^Your times: \d\d:\d\d → \d\d:\d\d, 5h 0m asleep\.$/)).toBeVisible();
   expect((await getImportedSleep()).some((r) => r.ownerTimes)).toBe(true);
+  // His times have no stages, and the page says so as his, not as something Garmin left out.
+  await expect.element(sheet.getByText("Your times carry no sleep stages.")).toBeVisible();
+  expect(sheet.getByText("Garmin sent no sleep stages for this night.").elements()).toHaveLength(0);
 });
 
 it("fits 320 and 360 px on the sleep page with the times form open, with no axe violations", async () => {
