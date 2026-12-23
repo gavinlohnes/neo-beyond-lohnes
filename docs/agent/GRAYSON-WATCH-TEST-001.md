@@ -22,9 +22,9 @@
 - When a rest starts in TRAIN, BEYOND already hands Health Bridge a `REST` cue (`src/application/runCueBridge.ts`:
   its end time and a line: "Rest's up. Bench press, set 3 of 4, 185 for 8." when his rest voice reads the next set,
   "Rest's up." otherwise; `src/application/restAlert.ts`). Since Bridge 0.17.2 (`RestAlarm.kt`) an alarm at the rest's end posts
-  "Rest's up" on a channel that vibrates, and **Garmin Connect passes that notification to his watch, which buzzes**
-  (his phone check, 2026-12-14: "Voice works!").
-- So the buzz at rest end already reaches his wrist, as a notification. What his watch can't do is show the set he's
+  "Rest's up" on a channel that vibrates, and Garmin Connect can pass phone notifications to his watch (on 2026-12-14
+  he saw the rest notification on his watch; a buzz on the watch at rest end hasn't been checked).
+- So a notification at rest end may already reach his wrist. What his watch can't do is show the set he's
   on, or count the rest down, on a screen of its own.
 
 ## 2. The question this one night answers
@@ -42,28 +42,32 @@ shows the next set (the same line the rest voice reads) and the rest counting do
 1. **A watch app, not a watch face or data field:** "BEYOND Set", opened from the watch's apps list. Black screen,
    white text (the screen has two colours), no logo change: his BEYOND logo stays his.
 2. **Screen:** the next set as BEYOND already words it ("Bench press, set 3 of 4, 185 for 8."), wrapped to fit the
-   watch screen, and the rest as a large "1:30" counting down. With his rest voice set to read no set, only the countdown
-   shows. When nothing has arrived yet: "Log a set in TRAIN". When the rest hits zero: one buzz and "Go".
+   watch screen, and the rest as a large "1:30" counting down. The watch drops the "Rest's up." opening and shows only
+   what follows it, never the payload's title. With his rest voice set to read no set, only the countdown shows. When nothing has arrived yet: "Log a set in TRAIN". When the rest hits zero: one buzz and "Go".
 3. **The phone side reuses the rest cue:** Health Bridge sends the watch the same rest id, end time and next-set line it
    already receives. **No change to BEYOND's app, TRAIN screens, events, tables or Dexie version.** If the test finds
    it needs any of those, it stops and asks.
 4. **Nothing leaves the phone:** the Connect IQ Mobile SDK talks to the Garmin Connect app on the same phone. Health
    Bridge still asks for no Internet permission, and CI's permission check stays as it is. If the library needs any
-   new permission, the build stops and asks.
-5. **Throwaway on purpose:** one small Monkey C app and one small Bridge change, enough to answer section 2. No
+   new permission, or a manifest entry beyond a `<queries>` entry that lets the Bridge see the Garmin Connect app, the
+   build stops and asks. The watch app's own manifest asks only for Garmin's `Communications` permission.
+5. **Rest changes:** SKIP REST or the workout ending clears the watch, and a rest moved with ± replaces the countdown.
+   A timed set's "Time." cue counts down the same way.
+6. **Throwaway on purpose:** one small Monkey C app and one small Bridge change, enough to answer section 2. No
    settings, no history, no store listing.
 
 ## 4. Steps (one night)
 
 1. Monkey C app in `watch/connect-iq/beyond-set/` (manifest for the Instinct 3 Solar device ids, one view, a timer,
-   `Attention.vibrate` at zero, `Communications.registerForPhoneAppMessages` for the set).
+   `Attention.vibrate` at zero, `Communications.registerForPhoneAppMessages` for the set). Text stays clear of the
+   small round window in the screen's top-right corner.
 2. Health Bridge 0.19.0: add the Connect IQ Mobile SDK; when a `REST` cue arrives, send its line and end time to
    "BEYOND Set" if the watch app is installed; otherwise do nothing. The rest alert works exactly as today either way.
 3. Tests: Bridge unit tests for the message (what's sent, nothing sent when no watch app). Monkey C builds clean for
    the Instinct 3 Solar device id.
 4. PR with the phone and watch check below, an independent exact-head review, then his merge.
 
-**Phone check (three taps):** open BEYOND Set on the watch › in TRAIN, log a set › watch shows the next set and the
+**Phone check (three taps, with REST ALERT on in TRAIN):** open BEYOND Set on the watch › in TRAIN, log a set › watch shows the next set and the
 rest, and buzzes at zero.
 
 ## 5. His picks before the build
