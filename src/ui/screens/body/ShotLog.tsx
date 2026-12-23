@@ -99,6 +99,9 @@ function ShotForm({ view, editing, onSaved, onCancel, onFixEarlier }: {
   // Focus goes to the words, not LOG ANOTHER, so a second tap or Enter can't log a duplicate by accident.
   const askLine = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (ask) askLine.current?.focus(); }, [ask]);
+  // A fix opens on its dose, so focus follows the FIX tap instead of dropping to the page.
+  const doseInput = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (editing) doseInput.current?.focus(); }, [editing?.rootEventId]);
   const sites = visibleSites(plan);
   // A fixed shot keeps its site even if he hid it since.
   const offered = editing && !sites.some((s) => s.id === editing.siteId) ? [...sites, { id: editing.siteId, name: siteName(plan, editing.siteId), hidden: true }] : sites;
@@ -113,7 +116,8 @@ function ShotForm({ view, editing, onSaved, onCancel, onFixEarlier }: {
     if (!siteId) { setError("Pick a site."); return; }
     if (!Number.isFinite(takenAt.getTime())) { setError("Enter when you took it."); return; }
     if (takenAt.getTime() > Date.now()) { setError("That time hasn't come yet. Pick now or earlier."); return; }
-    setBusy(true); setError(null); setAsk(null);
+    // LOG ANOTHER keeps its ask if the save fails, so he can try it again without the check asking twice.
+    setBusy(true); setError(null); if (!confirmed) setAsk(null);
     try {
       if (!editing && !confirmed) {
         const shots = await getShotLogView().then((v) => v.shots, () => view.shots);
@@ -132,7 +136,7 @@ function ShotForm({ view, editing, onSaved, onCancel, onFixEarlier }: {
 
   return <div className="shot-log__form">
     <label className="field">Dose ({unit})
-      <input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label={`Dose in ${unit}`} value={dose} onChange={(e) => { setDose(e.target.value); setAsk(null); }} />
+      <input ref={doseInput} className="input" type="number" inputMode="decimal" min="0" step="any" aria-label={`Dose in ${unit}`} value={dose} onChange={(e) => { setDose(e.target.value); setAsk(null); }} />
     </label>
     <fieldset className="shot-log__sites">
       <legend className="meta">Site{!editing && view.lastSiteId ? ` · Last: ${siteName(plan, view.lastSiteId)}` : ""}</legend>
@@ -151,7 +155,7 @@ function ShotForm({ view, editing, onSaved, onCancel, onFixEarlier }: {
       <p ref={askLine} tabIndex={-1} className="meta" role="status">You logged a shot {shotWhen(ask.takenAt)} · {doseWords(ask.dose, ask.unit)} · {siteName(plan, ask.siteId)}. Log another?</p>
       <div className="shot-log__actions">
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => void save(true)}>LOG ANOTHER</button>
-        {onFixEarlier && <button type="button" className="btn-secondary" disabled={busy} onClick={() => onFixEarlier(ask)}>FIX THAT ONE</button>}
+        {onFixEarlier && <button type="button" className="btn-secondary" data-fix-earlier disabled={busy} onClick={() => onFixEarlier(ask)}>FIX THAT ONE</button>}
       </div>
     </div>}
     <div className="shot-log__actions">
@@ -251,10 +255,13 @@ export function ShotLogSheetBody({ view, onClose }: { view: ShotLogView; onClose
   const [saved, setSaved] = useState<{ text: string; undo: () => Promise<boolean>; fixed: boolean } | null>(null);
   const [rating, setRating] = useState(false);
   const [fixing, setFixing] = useState<ShotEntry | null>(null);
+  const newShot = useRef<HTMLDivElement>(null);
+  // CANCEL goes back to FIX THAT ONE, where he was, rather than to the top of the page.
+  const cancelFix = () => { setFixing(null); requestAnimationFrame(() => newShot.current?.querySelector<HTMLElement>("[data-fix-earlier]")?.focus()); };
   // FIX THAT ONE: the new shot's form stays (hidden) under the fix, so CANCEL comes back to what he typed.
   if (!saved) return <>
-    {fixing && <ShotForm key={fixing.rootEventId} view={view} editing={fixing} onCancel={() => setFixing(null)} onSaved={(r, text) => { setFixing(null); setSaved({ text, undo: r.undo, fixed: true }); }} />}
-    <div hidden={!!fixing}><ShotForm view={view} onFixEarlier={setFixing} onSaved={(r, text) => setSaved({ text, undo: r.undo, fixed: false })} /></div>
+    {fixing && <ShotForm key={fixing.rootEventId} view={view} editing={fixing} onCancel={cancelFix} onSaved={(r, text) => { setFixing(null); setSaved({ text, undo: r.undo, fixed: true }); }} />}
+    <div ref={newShot} hidden={!!fixing}><ShotForm view={view} onFixEarlier={setFixing} onSaved={(r, text) => setSaved({ text, undo: r.undo, fixed: false })} /></div>
   </>;
   // A fix changes a shot he already rated around; only a new shot offers the rating step.
   if (saved.fixed) return <div className="shot-log__after">
@@ -305,6 +312,20 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
   const [receipt, setReceipt] = useState<{ key: number; text: string; undo: () => Promise<boolean> } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(0);
+  const list = useRef<HTMLUListElement>(null);
+  // Closing a row's fix (CANCEL or SAVE FIX) puts focus back on that row, so he keeps his place in the list. The focus
+  // moves after the render that shows the row again (SAVE FIX renders after an await), and goes to the heading if the
+  // row isn't in the list at that render.
+  const pendingFocus = useRef<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const closeFix = (rootId: string) => { pendingFocus.current = rootId; setFixing(null); };
+  useEffect(() => {
+    const rootId = pendingFocus.current;
+    if (!rootId || fixing) return;
+    pendingFocus.current = null;
+    const row = [...(list.current?.querySelectorAll<HTMLElement>("[data-shot-root]") ?? [])].find((el) => el.dataset.shotRoot === rootId);
+    (row ?? heading.current)?.focus();
+  });
   if (!view?.plan.on) {
     if (!onOpenSettings) return null;
     if (failed) return <><p role="alert">Could not read Shot log.</p><button type="button" className="btn-secondary" onClick={refresh}>RETRY SHOT LOG</button></>;
@@ -327,7 +348,7 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
 
   return <section className="shot-log" aria-labelledby="shot-log-title">
     <div className="shot-log__row">
-      <h3 id="shot-log-title" className="tool-label">SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h3>
+      <h3 ref={heading} id="shot-log-title" className="tool-label" tabIndex={-1}>SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h3>
       <button type="button" className="btn-secondary" onClick={() => setSheet(true)}>LOG SHOT</button>
     </div>
     <p className="card-body" data-shot-last>{lastShotLine(view)}</p>
@@ -335,14 +356,14 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
     <SideEffectsTable rows={view.table} shots={view.plan.tableShots} />
     {recent.length > 0 && <div className="shot-log__list">
       <p className="tool-label">LAST {recent.length === 1 ? "SHOT" : `${recent.length} SHOTS`}</p>
-      <ul>{recent.map((s) => <li key={s.rootEventId}>
+      <ul ref={list}>{recent.map((s) => <li key={s.rootEventId}>
         {fixing?.rootEventId === s.rootEventId
           ? <div className="shot-log__fix">
-            <ShotForm view={view} editing={s} onCancel={() => setFixing(null)} onSaved={(r, text) => { setFixing(null); setReceipt({ key: ++key.current, text, undo: r.undo }); }} />
+            <ShotForm view={view} editing={s} onCancel={() => closeFix(s.rootEventId)} onSaved={(r, text) => { closeFix(s.rootEventId); setReceipt({ key: ++key.current, text, undo: r.undo }); }} />
             {/* Audit S2: removing a shot is a hold, like a weigh-in's DELETE; UNDO still follows. */}
             <HoldButton className="btn-secondary" hint="Hold to remove." onConfirm={() => void remove(s)}>REMOVE SHOT</HoldButton>
           </div>
-          : <button type="button" className="shot-log__entry" aria-label={`Fix shot ${shotWhen(s.takenAt)}`} onClick={() => { setFixing(s); setReceipt(null); }}>
+          : <button type="button" className="shot-log__entry" data-shot-root={s.rootEventId} aria-label={`Fix shot ${shotWhen(s.takenAt)}`} onClick={() => { setFixing(s); setReceipt(null); }}>
             <span>{shotWhen(s.takenAt)} · {doseWords(s.dose, s.unit)} · {siteName(view.plan, s.siteId)}{s.corrected ? " · fixed" : ""}{s.note ? ` · ${s.note}` : ""}</span>
             <span className="shot-log__entry-fix" aria-hidden="true">FIX</span>
           </button>}

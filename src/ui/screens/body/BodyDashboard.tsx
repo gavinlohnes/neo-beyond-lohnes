@@ -12,6 +12,7 @@ import { describeDayContext } from "../../../application/dayContext";
 import { formatShortDate, projectGoalDate } from "../../../application/bodyTrendQueries";
 import { clock24, describeNightOf, describeNightStrip, livedDayStartFor } from "./youCopy";
 import { WATER_QUICK_ADD_OZ } from "./bodyScreenCopy";
+import { FIX_UNDO_MS } from "../../hooks/useUndoWindow";
 import { Meter, Panel, SourceTag as Source, Sparkline as Spark, SPARK_H, SPARK_W } from "../../foundation/primitives";
 import "./bodyDashboard.css";
 import "./youHome.css";
@@ -42,6 +43,8 @@ export interface BodyDashboardProps {
   refreshKey: number;
   /** The water quick-add's own confirmation (BODY's existing command and undo). */
   waterConfirmation?: string | null;
+  /** P-FUEL A8: the add the confirmation belongs to (its head event), so the undo time restarts only on a new add. */
+  waterConfirmationKey?: string | null;
   onAddWater: (oz: number) => void;
   onUndoWater?: (() => void) | undefined;
   onOpen: (metric: DashMetric) => void;
@@ -76,6 +79,18 @@ function WaterBars({ slots, nowSlot }: { slots: readonly number[]; nowSlot: numb
   );
 }
 
+/** A8: true for FIX_UNDO_MS after each water confirmation; only a new add (a new key) starts the time again. */
+function useWaterUndoOpen(message: string | null, key: string | null): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (message === null) { setOpen(false); return; }
+    setOpen(true);
+    const timer = setTimeout(() => setOpen(false), FIX_UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [message, key]);
+  return open;
+}
+
 export function BodyDashboard(p: BodyDashboardProps) {
   const [extras, setExtras] = useState<BodyDashboardExtras | null>(null);
   // METRIC-PAGE-001: hydration, steps and resting heart rate open their metric page; water history stays one tap further.
@@ -83,7 +98,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const dayId = p.day?.id ?? null;
   useEffect(() => {
     let live = true;
-    void getBodyDashboardExtras(p.day, new Date()).then((e) => { if (live) setExtras(e); }, () => { if (live) setExtras({ measured: null, pace: null, habits: null, quit: null, schedule: null, brisk: null }); });
+    void getBodyDashboardExtras(p.day, new Date(), { brisk: !p.section || p.section === "health" }).then((e) => { if (live) setExtras(e); }, () => { if (live) setExtras({ measured: null, pace: null, habits: null, quit: null, schedule: null, brisk: null }); });
     return () => { live = false; };
     // Re-read when the day, the data or BODY's refresh changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -103,6 +118,8 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const nowSlot = livedStart ? Math.floor((nowMs - Date.parse(livedStart)) / 3_600_000) : -1;
   const pace = p.day && extras?.pace ? paceReading("water", p.water.totalOz, extras.pace.water, minuteOfDay(p.day.startedAt, now)) : null;
   const lastWater = [...p.water.entries].filter((e) => e.effectiveAmountOz > 0).sort((a, b) => b.at.localeCompare(a.at))[0];
+  // P-FUEL A8: the "added" line and its UNDO leave after FIX_UNDO_MS, FUEL's one undo time; then the Last line shows.
+  const waterUndoOpen = useWaterUndoOpen(p.waterConfirmation ?? null, p.waterConfirmationKey ?? null);
 
   // Sleep: Garmin's night when it is the main sleep; otherwise your logged main sleep.
   const night = m?.lastNight ?? null;
@@ -189,12 +206,12 @@ export function BodyDashboard(p: BodyDashboardProps) {
               <p className="bf-value bf-value--xl">{p.water.totalOz > 0 ? <>{fmt(p.water.totalOz)}<small> oz</small></> : <span className="bf-none">Not logged</span>}</p>
               <p className="bf-meta" data-dash-water-pace>{pace?.usual.kind === "RANGE" ? <>Usual by now <b>{fmt(pace.usual.low)}–{fmt(pace.usual.high)} oz</b></> : pace ? `Learning your usual · ${pace.usual.days}/${pace.usual.need} days` : "Usual after 10 logged days"}</p>
             </div>
-            <div className="bd-viz">{p.day && <><WaterBars slots={slots} nowSlot={nowSlot} /><div className="bd-axis" aria-hidden="true"><span>{clockOf(livedStart!)}</span><span>NOW</span><span>{clockOf(Date.parse(livedStart!) + 86_400_000)}</span></div></>}</div>
+            <div className="bd-viz">{p.day && <><WaterBars slots={slots} nowSlot={nowSlot} /><div className="bd-axis" aria-hidden="true"><span>Start<br />{clockOf(livedStart!)}</span><span className="bd-axis__end">End<br />{clockOf(Date.parse(livedStart!) + 86_400_000)}</span></div></>}</div>
           </div>
           <div className="bd-quick" role="group" aria-label="Add water">
             {WATER_QUICK_ADD_OZ.map((oz) => <button key={oz} type="button" disabled={p.busy} onClick={() => p.onAddWater(oz)}>+{oz} oz</button>)}
           </div>
-          {p.waterConfirmation ? <p className="bd-confirm" role="status">{p.waterConfirmation}{p.onUndoWater && <button type="button" disabled={p.busy} onClick={p.onUndoWater}>UNDO</button>}</p>
+          {waterUndoOpen && p.waterConfirmation ? <p className="bd-confirm" role="status">{p.waterConfirmation}{p.onUndoWater && <button type="button" disabled={p.busy} onClick={p.onUndoWater}>UNDO</button>}</p>
             : lastWater && <p className="bf-meta">Last {clockOf(lastWater.at)} · +{fmt(lastWater.effectiveAmountOz)} oz</p>}
         </Card>}
 

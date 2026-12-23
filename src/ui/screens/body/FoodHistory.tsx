@@ -81,6 +81,7 @@ export function FoodHistory({ openRequest, visible, disabled, refreshKey, onAddM
                 <span className="food-history__time">{time(r.entry.at)}</span>
                 <span className="food-history__name">{label}</span>
                 {detail && <span className="meta">{detail}</span>}
+                <span className="fuel-fix-label" aria-hidden="true">Fix ›</span>
               </button>
             </li>;
           })}</ul>}
@@ -89,7 +90,7 @@ export function FoodHistory({ openRequest, visible, disabled, refreshKey, onAddM
             <NotFullyLoggedRow dayId={day.id} disabled={disabled} />
           </div>)}
           {onAddMeal && record.days.length > 0 && <div className="health-past-actions">
-            {record.days.map((day, index) => <button key={day.id} type="button" className={record.days.length === 1 ? "btn-primary" : "btn-secondary"} disabled={disabled}
+            {record.days.map((day, index) => <button key={day.id} type="button" className="btn-secondary" disabled={disabled}
               onClick={() => onAddMeal(day.id)}>
               ADD A MEAL TO THIS DAY{record.days.length > 1 ? ` · SEGMENT ${index + 1}` : ""}
             </button>)}

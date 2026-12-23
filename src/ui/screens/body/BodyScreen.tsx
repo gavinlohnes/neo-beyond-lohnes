@@ -408,12 +408,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   function closeTool() {
     if (busyRef.current || foodSearchBusyRef.current) return;
     setSleepOpen(false); setBodyweightOpen(false); setProteinOpen(false);
+    setWeighInWhen({ kind: "NOW" }); setWeighInWhenError(null);
     restoreOrigin();
   }
   function openTool(tool: "SLEEP" | "WEIGHT" | "PROTEIN") {
     if (busyRef.current || foodSearchBusyRef.current) return;
     rememberOrigin();
     setSleepOpen(tool === "SLEEP"); setBodyweightOpen(tool === "WEIGHT"); setProteinOpen(tool === "PROTEIN");
+    if (tool === "WEIGHT") { setWeighInWhen({ kind: "NOW" }); setWeighInWhenError(null); }
     requestAnimationFrame(() => {
       const panel = document.getElementById(tool === "SLEEP" ? SHORTCUT_ANCHOR_IDS.sleep : tool === "WEIGHT" ? SHORTCUT_ANCHOR_IDS.weight : "body-protein");
       const available = [...(panel?.querySelectorAll<HTMLElement>("input, button") ?? [])].filter((element) => element.getClientRects().length && !element.matches(":disabled"));
@@ -587,6 +589,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // Audit W5: when he weighed on this night, like the water and meal sheets' WHEN row. Back to NOW after each log.
   const [weighInWhen, setWeighInWhen] = useState<WhenChoice>({ kind: "NOW" });
   const [weighInWhenError, setWeighInWhenError] = useState<string | null>(null);
+  // Each opening of the weigh-in sheet starts at NOW, so a pick from an earlier visit can't log at the wrong time.
+  useEffect(() => { setWeighInWhen({ kind: "NOW" }); setWeighInWhenError(null); }, [focusRequest]);
   const [bodyweightCorrectingId, setBodyweightCorrectingId] = useState<string | null>(null);
   const [bodyweightCorrectionInput, setBodyweightCorrectionInput] = useState("");
   const [bodyweightConfirmation, setBodyweightConfirmation] = useState<Confirmation>(null);
@@ -2458,8 +2462,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             <button type="button" className="chip" aria-expanded={dayTargetWhyOpen} onClick={() => setDayTargetWhyOpen((open) => !open)}>WHY THIS TARGET</button>
             {dayTargetWhyOpen && <p className="meta">Weekly target {dayCalorieTarget.base} · {dayCalorieTarget.parts.map((part) => `${part.label} ${part.kcal >= 0 ? "+" : ""}${part.kcal}`).join(" · ")}{dayCalorieTarget.floorHeld ? " · held at your floor" : ""}</p>}
           </> : null}
-          {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
-          {fuelOnly && onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
           {!fuelOnly && <p className="meta">{effectiveProteinTargetG !== undefined
             ? describeProteinProgress(dayProteinG, effectiveProteinTargetG)
             : dayProteinG === 0 ? "No protein logged yet" : `${dayProteinG} g protein today (meals + protein logs)`}</p>}
@@ -2725,17 +2727,21 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       water={{ totalOz: total, entries }} sleep={lastMainSleep}
       weight={{ history: weightHistory, goalLbs: nutritionTargets?.goalWeightLbs }}
       nutrition={{ calories: totalMealCalories, mealsLogged: mealEntries.length, proteinG: dayProteinG, proteinTargetG: effectiveProteinTargetG, dayCalorieTargetKcal: dayCalorieTarget?.kcal }}
-      waterConfirmation={waterConfirmation?.message ?? null} onAddWater={(oz) => void handleLogWaterAmount(oz)} onUndoWater={() => void handleUndoLog("WATER")}
+      waterConfirmation={waterConfirmation?.message ?? null} waterConfirmationKey={waterConfirmation?.headEventId ?? null} onAddWater={(oz) => void handleLogWaterAmount(oz)} onUndoWater={() => void handleUndoLog("WATER")}
       onOpen={(metric) => fuelOnly ? onOpenFoodMetric?.(metric === "protein" ? "protein" : metric === "water" ? "water" : "calories") : metric === "sleep" ? setSleepMetricOpen(true) : showProgress(metric === "nutrition" ? "calories" : metric)}
       onLog={onOpenRecord ?? (onLogWeight ? (target) => { if (target === "weight") onLogWeight(); } : undefined)}
       onOpenHabits={onOpenLife} {...(section === "health" ? { lastWeighInLabel, topRow: youTopRow } : {})} />;
 
+  // P-FUEL (Layout A, his pick): the totals with "Change targets in YOU", then water and the eating window right under
+  // them, then the meals. Plan my meals and Meal tools stay last.
   if (fuelOnly) return <div className="screen body-field body-meals">
     <OperatorHeader destination="body" focusable>FUEL</OperatorHeader>
     {dashboard("nutrition")}
-    {mealSheetContent}
+    {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
+    {onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
     {dashboard("water")}
     <EatingWindowSetup active={visible} onOpenDailyChecks={onOpenDailyChecks} />
+    {mealSheetContent}
     <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refreshAfterFuelChange} />
   </div>;
 

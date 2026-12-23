@@ -49,14 +49,13 @@ export function FuelTodayMeals({ entries, disabled, onOpen, above }: {
         // Most of his meals are saved meals, so FUEL says it shortly and each row keeps to two lines at 360 px.
         const source = entry.source === "saved" ? "saved meal" : entrySourceLabel(entry.source);
         return <li key={entry.rootEventId}>
-          <button type="button" className="fuel-meal-row" aria-label={`Edit ${entry.name}`} aria-haspopup="dialog" disabled={disabled} onClick={() => onOpen(entry)}>
+          <button type="button" className="fuel-meal-row" aria-label={`Fix ${entry.name}`} aria-haspopup="dialog" disabled={disabled} onClick={() => onOpen(entry)}>
             <span className="fuel-meal-row__text">
               <span className="fuel-meal-row__name"><strong>{entry.name}</strong><span className="meta">{mealClock(entry.at)}</span></span>
               <span className="meta">{entry.effectiveCalories} kcal · {entry.effectiveProteinG} g protein{source ? ` · ${source}` : ""}</span>
             </span>
-            <svg aria-hidden="true" width={16} height={16} viewBox="0 0 24 24" className="disclosure-chevron">
-              <path d="M9 5 L16 12 L9 19" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="square" strokeLinejoin="miter" />
-            </svg>
+            {/* P-FUEL A2: a visible Fix label, so the row reads as the way to fix it. */}
+            <span className="fuel-fix-label" aria-hidden="true">Fix ›</span>
           </button>
         </li>;
       })}
@@ -134,9 +133,9 @@ export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElse
           return <li key={meal.id}>
             <div className="record-meal-row fuel-saved-row" role="group" aria-label={`Saved meal ${meal.name}`}>
               <button type="button" className="fuel-saved-row__open" disabled={busy} aria-label={`Open ${meal.name}`} onClick={() => onOpenMeal(meal.id)}>
+                {/* P-FUEL F10: "Logged" joins the numbers line, so a row stays two lines at 360 px. */}
                 <strong>{meal.name}</strong>
-                <span className="meta">{meal.calories} kcal · {meal.proteinG} g protein</span>
-                {at && <span className="meta">Logged {mealClock(at)}</span>}
+                <span className="meta">{meal.calories} kcal · {meal.proteinG} g{at ? ` · Logged ${mealClock(at)}` : " protein"}</span>
               </button>
               {/* Named "Log" inside the "Saved meal <name>" group, so it never doubles the LOG sheet's own "Log <name>". */}
               <button type="button" className="btn-secondary fuel-saved-row__log" disabled={busy} onClick={() => log(meal.id)}>Log</button>
