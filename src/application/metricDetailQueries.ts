@@ -165,7 +165,7 @@ export async function getMetricDetail(metric: DetailMetric, now = Date.now()): P
   const entries = current.dayId ? (await getHydrationEntries(current.dayId)) : [];
   // P-FUEL slice 5: the hours run from the lived day's boundary (16:30), as FUEL's water card does (#512's review), not
   // from when the day was started.
-  const from = current.dayId ? Math.min(current.from, mostRecentBoundaryAtOrBefore(new Date(current.from)).getTime()) : current.from;
+  const from = current.dayId ? mostRecentBoundaryAtOrBefore(new Date(current.from)).getTime() : current.from;
   return {
     metric, source: "LOGGED", series,
     today: { kind: "hours", from, slots: waterByHour(entries, new Date(from).toISOString()), nowSlot: Math.floor((now - from) / 3_600_000), entries: entries.length },

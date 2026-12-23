@@ -232,6 +232,7 @@ describe("BODY-DASH-001", () => {
     // P-FUEL slice 5: the water history sheet's hours start at 16:30 too, not when the day was started (18:02).
     await screen.getByRole("button", { name: "Open water history", exact: true }).click();
     await expect.poll(() => document.querySelector('dialog[open] svg[aria-label^="Water by hour since 16:30: 12 oz in 1 logs"]')).not.toBeNull();
+    expect(document.querySelector("dialog[open] [data-md-hero]")?.textContent).toBe("12 oz so far · since 16:30");
   });
 
   it("stays readable with long values and names at 320 px (a zoomed phone), with no collisions or spill", async () => {
