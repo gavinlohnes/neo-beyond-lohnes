@@ -298,6 +298,10 @@ your merges about in half, and anything that changes the app would still come to
    his merge.
 5. **Batched merges.** PRs that do wait for Gavin go to him in one ordered list at 4:00 AM and 5:30 AM CT, not one
    at a time. A fix for a red master or a broken install can go to him straight away.
+6. **Non-Protected app PRs are unchanged.** Asked at 05:48 CT the same day whether builders keep merging
+   non-Protected app PRs, Gavin said: "Keep merging." The "anything that changes the app" in the question above means
+   Protected app work. Non-Protected FEATURE and ROUTINE PRs still merge by their Builder under the owner merge
+   delegation above.
 
 ## Product identity and engineering safeguards
 
