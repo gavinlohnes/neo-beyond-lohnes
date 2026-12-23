@@ -199,7 +199,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     await form.getByRole("textbox", { name: "New meal name" }).fill("Pad thai");
     await form.getByRole("spinbutton", { name: "New meal Calories", exact: true }).fill("620");
     await form.getByRole("spinbutton", { name: "New meal Protein (g)", exact: true }).fill("24");
-    await form.getByRole("checkbox", { name: "Save for next time" }).click();
+    await expect.element(form.getByRole("checkbox", { name: "Save for next time" })).toBeChecked(); // P-LOG-2 L3: ticked by default
     await form.getByRole("button", { name: "LOG", exact: true }).click();
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
     await expect.poll(() => screen.getByRole("dialog").elements().length).toBe(0); // LOG closes the sheet
@@ -233,7 +233,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     await form.getByRole("textbox", { name: "New meal name" }).fill("Pad thai");
     await form.getByRole("spinbutton", { name: "New meal Calories", exact: true }).fill("620");
     await form.getByRole("spinbutton", { name: "New meal Protein (g)", exact: true }).fill("24");
-    await form.getByRole("checkbox", { name: "Save for next time" }).click();
+    await expect.element(form.getByRole("checkbox", { name: "Save for next time" })).toBeChecked(); // P-LOG-2 L3: ticked by default
     await form.getByRole("button", { name: "LOG", exact: true }).click();
     await expect.poll(() => screen.getByRole("dialog").elements().length).toBe(0);
     const likelyNow = (await getLikelySavedMeals(new Date(), 5)).map((m) => `Saved meal ${m.name}`);
