@@ -356,7 +356,7 @@ day:
 |---|---|---|
 | A5 | 24-hour times everywhere (18:00, not 6:00 PM): one shared formatter beside `src/ui/formatDate.ts`, then every 12-hour string outside TRAIN switches to it (FUEL's meal rows included) | M |
 | FP-T1 | One shared 24-hour time box in `src/ui/components/` where he types four digits (0130), in place of the phone's AM/PM wheel, used by every time field outside TRAIN | M |
-| A3 | One day label everywhere on night shift (TODAY says Sun 13, FUEL says Sat 12 today): a shared lived-day label, copied from TRAIN's `describeLivedDay` in `trainCopy.ts` into a shared file (F1 then points `trainCopy.ts` at it; YOU and TODAY switch their imports, rule S6), used on TODAY, FUEL, +LOG and YOU | M |
+| A3 | One day label everywhere on night shift (TODAY says Sun 13, FUEL says Sat 12 today): a shared lived-day label, copied from TRAIN's `describeLivedDay` in `trainCopy.ts` into a shared file (TRAIN's builder then points `trainCopy.ts` at it; YOU and TODAY switch their imports, rule S6), used on TODAY, FUEL, +LOG and YOU | M |
 | FP-M6 | The TODAY and YESTERDAY chips in the log sheets show the date under the word, with A3's label | S |
 
 A3 changes only which label a day shows. If a record would have to move to another day to match, that's the lived-day

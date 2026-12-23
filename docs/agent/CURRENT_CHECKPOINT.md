@@ -12,7 +12,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   ("Project GRAYSON TRAIN builder") has FUEL: P-FUEL, then P-TIME and P-LOG-2. Codex ("GRAYSON TRAIN Codex") has TRAIN
   (Gavin, 2026-12-14: "Let's focus strictly on improving, expanding and deepening the Train // work out capabilities.
   I'll start a new Codex tab and just let it lose."). F1 has the watch-app test, off TRAIN's screen files; F2 has
-  brisk minutes' follow-ups. The TODAY and YOU Duet lanes finish their tabs, then take P-LOG and P-SHARED. Where lanes
+  the sleep page's NOT RIGHT? and brisk minutes' follow-ups. The TODAY and YOU Duet lanes finish their tabs, then take P-LOG and P-SHARED. Where lanes
   meet is in the build order's **Sprint rules** (S1 to S8).
 - **Merging:** non-Protected PRs merge under DEV-FLOW-002's delegation (independent exact-head PASS, green CI); Gavin,
   2026-12-12: "You may merge everything you can from now on." Docs PRs that only record his pick merge after green CI.
@@ -27,6 +27,11 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   green CI; its builder then merges it.
 - **Last trained, by muscle**, [#894](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/894) (Codex, FEATURE): TRAIN's home shows when he last trained each of the
   eight muscle groups. Waits for its independent exact-head review and green CI.
+- **Watch-test brief**, [#898](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/898) (F1, docs, PROTECTED, **Gavin merges**): GRAYSON-WATCH-TEST-001, the one-night
+  watch test.
+- **NOT RIGHT? on the sleep page**, [#899](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/899) (F2, PROTECTED, **Gavin merges**): SLEEP-WRONG-001's sleep-sheet piece.
+- **YOU follow-ups**, [#900](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/900) (the YOU lane): WHEN starts at NOW each time, shot fixes keep focus, LOG ANOTHER keeps
+  its ask.
 - **DELTA-READS-001 addendum**, [#897](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/897) (docs, PROTECTED, **Gavin merges**): a sensitive flag for record kinds,
   built with slice A from Jan 4.
 - **[#694](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/694)**, ASKS-COUNT-001: stale; needs a move to the next Dexie version and a fresh review before it can
@@ -47,9 +52,10 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 1. Claude Code (FUEL): #896 to merge, then P-FUEL slice 2, then slice 3, P-TIME (rule S6) and P-LOG-2.
 2. Codex ("GRAYSON TRAIN Codex"): #894 to merge, then its TRAIN list from item 2 (Feature lanes row 11).
-3. F1: the watch-app test, its brief first for Gavin's merge (Feature lanes row 12), off TRAIN's screen files.
+3. F1: the watch-app test, its brief #898 first for Gavin's merge (Feature lanes row 12), off TRAIN's screen files.
 4. The TODAY and YOU Duet lanes: any fixes left on their own tabs, then P-LOG and P-SHARED (rule S7).
-5. F2: #886's two review follow-ups; its next feature row is Gavin's pick.
+5. F2: NOT RIGHT? on the sleep page (#899) for Gavin's merge, then #886's two review follow-ups; its next feature
+   row is Gavin's pick.
 
 ## Phone checks waiting (Mon Dec 14)
 
