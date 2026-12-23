@@ -123,14 +123,19 @@ function toEntry(session: WorkoutSession & { sessionType: StrengthSessionType; s
 
 /** Every strength session that is no longer in progress, newest first. */
 export async function getTrainingHistory(): Promise<TrainingHistoryEntry[]> {
+  return (await getHistoryWithSets()).history;
+}
+
+export async function getHistoryWithSets() {
   const [sessions, setsBySession, records, fixes, backlogged] = await Promise.all([getEffectiveWorkoutSessions(), countedSetsBySession(), getAllRecords(), getSessionFixes(), getBackloggedSessionIds()]);
   const recordCounts = new Map<string, number>();
   for (const r of records) recordCounts.set(r.sessionId, (recordCounts.get(r.sessionId) ?? 0) + 1);
   const history = sessions.filter(isHistorySession);
   const livedDays = await getLivedDays(history.map((s) => s.beyondDayId));
-  return history
+  const entries = history
     .sort((a, b) => (b.endedAt ?? b.startedAt).localeCompare(a.endedAt ?? a.startedAt))
     .map((s) => toEntry(s, setsBySession.get(s.id) ?? [], recordCounts.get(s.id) ?? 0, fixes, backlogged, livedDays));
+  return { history: entries, setsBySession };
 }
 
 /** The latest saved strength workout for exactly this routine. */
