@@ -144,6 +144,22 @@ export async function getBriskMinutes(now = Date.now(), settings: BriskSettings 
 }
 
 /**
+ * GRAYSON-BRISK-001: brisk minutes so far this lived day, for YOU's STEPS card, or null when Health Bridge counted no
+ * hour of it. Reads only the hours from a day before this lived day started (indexed), not the whole history.
+ */
+export async function getBriskToday(now = Date.now(), settings: BriskSettings = DEFAULT_BRISK_SETTINGS): Promise<number | null> {
+  return db.transaction("r", [db.beyondDays, db.externalActivityHours], async () => {
+    const days = await db.beyondDays.toArray();
+    const today = recentPeriods(days, now, 1)[0];
+    if (!today) return null;
+    // ISO dates sort as text, so a bound on the day before keeps every hour of this lived day whatever its exact format.
+    const since = new Date(today.from - 24 * 3_600_000).toISOString().slice(0, 10);
+    const hours = await db.externalActivityHours.where("startTime").aboveOrEqual(since).toArray();
+    return briskByPeriod([today], hours, now, settings.cadence)[0]?.minutes ?? null;
+  });
+}
+
+/**
  * GRAYSON-BRISK-001 slice B: how many lived days in [from, to) reached his brisk goal, for the weekly review.
  * Null when Health Bridge counted no hour in that span, so a week before the update says nothing.
  */

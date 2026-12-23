@@ -83,7 +83,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const dayId = p.day?.id ?? null;
   useEffect(() => {
     let live = true;
-    void getBodyDashboardExtras(p.day, new Date()).then((e) => { if (live) setExtras(e); }, () => { if (live) setExtras({ measured: null, pace: null, habits: null, quit: null, schedule: null, brisk: null }); });
+    void getBodyDashboardExtras(p.day, new Date(), { brisk: !p.section || p.section === "health" }).then((e) => { if (live) setExtras(e); }, () => { if (live) setExtras({ measured: null, pace: null, habits: null, quit: null, schedule: null, brisk: null }); });
     return () => { live = false; };
     // Re-read when the day, the data or BODY's refresh changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
