@@ -53,6 +53,6 @@ it("the last shift is named, and mid-run there is no moment, only the state", as
   await cleanup();
   await startDay();
   await render(<TodayScreen onOpenLife={() => {}} />);
-  await expect.poll(() => document.querySelector("[aria-label='Operating state'] .today-life-state__line")?.textContent ?? "").toMatch(/^WORK RUN Shift 2 of 3\./);
+  await expect.poll(() => document.querySelector("[aria-label='Operating state'] .today-life-state__line")?.textContent ?? "").toMatch(/^SHIFTS Shift 2 of 3\./);
   expect(momentLine()).toBeNull();
 });

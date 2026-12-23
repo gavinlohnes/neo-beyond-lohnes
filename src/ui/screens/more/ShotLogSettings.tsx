@@ -50,6 +50,8 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
   // #800 review: the two number fields are kept as typed, so an emptied field reads as empty (not 0) and SAVE names it.
   const [nums, setNums] = useState({ gap: "", table: "" });
   const [receipt, setReceipt] = useState<{ text: string; undo: (() => Promise<boolean>) | null } | null>(null);
+  // S4 (polish audit, forms pass): CLOSE with unsaved changes asks first instead of dropping them.
+  const [askClose, setAskClose] = useState(false);
   const live = useRef(true);
   const read = () => { void getShotPlan().then((p) => { if (live.current) setSaved(p); }, () => {}); };
   useEffect(() => { live.current = true; read(); return () => { live.current = false; }; }, []);
@@ -60,6 +62,7 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
     setNums({ gap: String(plan.shortestGapHours), table: String(plan.tableShots) });
     setReceipt(null);
     setError(null);
+    setAskClose(false);
   }
   useEffect(() => {
     if (!saved || !openRequest || handledOpen.current === openRequest) return;
@@ -76,7 +79,7 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
       const clean = { ...next, name: next.name.trim(), sites: next.sites.map((s) => ({ ...s, name: s.name.trim() })), symptoms: next.symptoms.map((s) => ({ ...s, name: s.name.trim() })) };
       const result = await saveShotPlan(clean);
       acknowledge("LIGHT");
-      setSaved(clean); setForm(null);
+      setSaved(clean); setForm(null); setAskClose(false);
       setReceipt({ text: done, undo: result.undo });
       shotAlertChanged();
     } catch (cause) {
@@ -99,16 +102,26 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
     </div>;
   }
 
-  const set = <K extends keyof ShotPlan>(k: K, v: ShotPlan[K]) => setForm({ ...form, [k]: v });
+  const set = <K extends keyof ShotPlan>(k: K, v: ShotPlan[K]) => { setForm({ ...form, [k]: v }); setAskClose(false); };
+  const changed = JSON.stringify(form) !== JSON.stringify(saved)
+    || nums.gap !== String(saved.shortestGapHours) || nums.table !== String(saved.tableShots);
+  const close = () => { setForm(null); setAskClose(false); setError(null); };
   return <div className="equipment-row shot-settings">
     <div className="shot-settings__head">
       <p className="tool-label">SHOT LOG</p>
-      <button type="button" className="chip" onClick={() => setForm(null)}>CLOSE</button>
+      <button type="button" className="chip" aria-expanded={askClose} onClick={() => { if (changed) setAskClose(true); else close(); }}>CLOSE</button>
     </div>
+    {askClose && <div className="shot-settings__ask" role="group" aria-label="Close without saving?">
+      <p className="meta">Your changes aren't saved yet. Close without saving them?</p>
+      <div className="shot-log__actions">
+        <button type="button" className="btn-secondary" onClick={() => setAskClose(false)}>KEEP EDITING</button>
+        <button type="button" className="btn-secondary" onClick={close}>CLOSE WITHOUT SAVING</button>
+      </div>
+    </div>}
     <p className="meta">Records your shots, how you feel after them and, if you like, food noise. It never suggests or judges a dose, a day or a symptom. Everything stays on your phone and your backup.</p>
     <label className="hidden-feature-choice"><input type="checkbox" checked={form.on} onChange={(e) => set("on", e.target.checked)} />Shot log on</label>
     {!form.on && <p className="meta">Off hides it everywhere and stops the reminder. Nothing is deleted.</p>}
-    <label className="field">Name on screen<input className="input" type="text" maxLength={40} value={form.name} onChange={(e) => set("name", e.target.value)} /></label>
+    <label className="field">Name on screen<input className="input" type="text" maxLength={40} autoComplete="off" autoCorrect="off" spellCheck={false} value={form.name} onChange={(e) => set("name", e.target.value)} /></label>
     <p className="meta">You can type your medication's name; it stays on your phone.</p>
     <label className="field">Dose unit<select className="input" value={form.unit} onChange={(e) => set("unit", e.target.value as ShotUnit)}>{SHOT_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}</select></label>
     <label className="field">Usual day<select className="input" value={form.usualWeekday} onChange={(e) => set("usualWeekday", Number(e.target.value))}>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>
@@ -117,9 +130,9 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
     <ListEditor label="Sites, in rotation order" items={form.sites} onChange={(v) => set("sites", v)} />
     <ListEditor label="Symptoms (hiding keeps every past rating)" items={form.symptoms} onChange={(v) => set("symptoms", v)} />
     <label className="hidden-feature-choice"><input type="checkbox" checked={form.foodNoiseOn} onChange={(e) => set("foodNoiseOn", e.target.checked)} />Food noise scale (0 quiet, 10 loud; information only)</label>
-    <label className="field">Shortest gap between shots (hours)<input className="input" type="number" inputMode="numeric" min={1} max={336} step={1} value={nums.gap} onChange={(e) => { setNums({ ...nums, gap: e.target.value }); setError(null); }} /></label>
+    <label className="field">Shortest gap between shots (hours)<input className="input" type="number" inputMode="numeric" min={1} max={336} step={1} value={nums.gap} onChange={(e) => { setNums({ ...nums, gap: e.target.value }); setError(null); setAskClose(false); }} /></label>
     <p className="meta">72 hours by default; set what your prescriber or your medication's label says.</p>
-    <label className="field">Side-effects table: average over the last … shots<input className="input" type="number" inputMode="numeric" min={2} max={12} step={1} value={nums.table} onChange={(e) => { setNums({ ...nums, table: e.target.value }); setError(null); }} /></label>
+    <label className="field">Side-effects table: average over the last … shots<input className="input" type="number" inputMode="numeric" min={2} max={12} step={1} value={nums.table} onChange={(e) => { setNums({ ...nums, table: e.target.value }); setError(null); setAskClose(false); }} /></label>
     <fieldset className="shot-settings__list">
       <legend className="meta">Let Delta read your shot log?</legend>
       <div className="shot-log__chips" role="radiogroup" aria-label="Let Delta read your shot log?">
@@ -135,7 +148,7 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
         if (table === null) { setError("Not saved: enter how many shots the table averages over, 2 to 12."); return; }
         void save({ ...form, shortestGapHours: gap, tableShots: table }, "Saved.");
       }}>SAVE</button>
-      <button type="button" className="btn-secondary" disabled={busy} onClick={() => { const d = defaultShotPlan(); setForm({ ...d, on: form.on, deltaReads: form.deltaReads }); setNums({ gap: String(d.shortestGapHours), table: String(d.tableShots) }); setError(null); }}>RESET TO DEFAULT</button>
+      <button type="button" className="btn-secondary" disabled={busy} onClick={() => { const d = defaultShotPlan(); setForm({ ...d, on: form.on, deltaReads: form.deltaReads }); setNums({ gap: String(d.shortestGapHours), table: String(d.tableShots) }); setError(null); setAskClose(false); }}>RESET TO DEFAULT</button>
     </div>
     <p className="meta">RESET TO DEFAULT fills in the defaults; SAVE keeps them.</p>
     {undoLine}

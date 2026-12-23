@@ -57,9 +57,14 @@ it("shows the five tabs, places food in FUEL and preserves the shared meal corre
   await primary.getByRole("button", { name: "TODAY", exact: true }).click();
   await primary.getByRole("button", { name: "FUEL", exact: true }).click();
   await expect.element(safety.getByRole("button", { name: "NO", exact: true }).first()).toHaveAttribute("aria-pressed", "true");
-  await screen.getByRole("button", { name: "TARGETS", exact: true }).click();
+  await screen.getByRole("button", { name: "Change targets in YOU", exact: true }).click();
   await expect.element(primary.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   await expect.poll(() => document.activeElement?.id).toBe("command-nutrition-targets");
+  // Y4 (polish audit): Targets is the first setting, above A place to start and Hidden features.
+  const targets = document.getElementById("command-nutrition-targets")!;
+  for (const id of ["command-guide", "command-hidden-features"]) {
+    expect(targets.compareDocumentPosition(document.getElementById(id)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 });
 
@@ -71,7 +76,8 @@ it("puts DATA and the directory in YOU and retains named destinations and histor
   const you = screen.getByRole("heading", { name: "YOU", exact: true });
   await expect.element(you).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "Training records", exact: true })).toBeVisible();
-  await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toBeVisible();
+  // YOU Layout A (spec item 12): the header's search is the one search on YOU.
+  await expect.element(screen.getByRole("button", { name: "Search everything", exact: true })).toBeVisible();
   if (shots) { await settleVisuals(you.element()); await page.screenshot({ path: `${shots}/360-you.png` }); }
   const settings = document.querySelector<HTMLDetailsElement>("#command-settings-panel")!;
   const backup = document.querySelector<HTMLDetailsElement>("#command-backup-panel")!;
@@ -79,16 +85,19 @@ it("puts DATA and the directory in YOU and retains named destinations and histor
   await screen.getByRole("group", { name: "Quick links" }).getByRole("button", { name: "Settings", exact: true }).click();
   expect(settings.open).toBe(true);
   expect(settings.querySelector("button")?.textContent?.trim()).toBe("Back up my data");
-  await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("targets");
-  await screen.getByRole("button", { name: /^TARGETS Nutrition and personal/ }).click();
+  await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("targets");
+  await screen.getByRole("button", { name: /^Go: TARGETS Nutrition and personal/ }).click();
   await expect.poll(() => document.activeElement?.id).toBe("command-nutrition-targets");
-  await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("weekly check-in");
-  await screen.getByRole("button", { name: /^WEEKLY CHECK-IN Weekly interview/ }).click();
+  await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+  await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("weekly check-in");
+  await screen.getByRole("button", { name: /^Go: WEEKLY CHECK-IN Weekly interview/ }).click();
   await expect.element(screen.getByRole("heading", { name: /WEEKLY CHECK-IN/ })).toBeVisible();
   await expect.element(primary.getByRole("button", { name: "YOU" })).toHaveAttribute("aria-current", "page");
+  // The search opened WEEKLY CHECK-IN, so the phone's back lands on the search with the words kept.
   window.history.back();
-  await expect.element(you).toBeVisible();
-  await expect.element(screen.getByRole("searchbox", { name: "Find a screen or action" })).toHaveValue("weekly check-in");
+  await expect.element(screen.getByRole("heading", { name: "YOU // SEARCH", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("textbox", { name: "Search everything", exact: true })).toHaveValue("weekly check-in");
 });
 
 it.each([

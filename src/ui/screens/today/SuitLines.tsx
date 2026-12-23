@@ -89,8 +89,8 @@ export function SuitLines({ refreshKey, now, onOpen, onShift = false }: { refres
         </span>
       ))}</span>
     </button>}
-    {text && <button type="button" className={`comms-line${accent === "comms" ? " comms-line--off" : ""}`} aria-label={`Comms: ${text} Open tonight in the cave`} onClick={() => onOpen("tonight")}>
-      <span className="comms-line__head" aria-hidden="true"><span className="comms-line__key">COMMS</span><span className="comms-line__go">TONIGHT ›</span></span>
+    {text && <button type="button" className={`comms-line${accent === "comms" ? " comms-line--off" : ""}`} aria-label={`Messages: ${text} Open tonight in the cave`} onClick={() => onOpen("tonight")}>
+      <span className="comms-line__head" aria-hidden="true"><span className="comms-line__key">MESSAGES</span><span className="comms-line__go">TONIGHT ›</span></span>
       <span className="comms-line__text" aria-hidden="true">{text}</span>
     </button>}
   </>;

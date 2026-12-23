@@ -26,10 +26,10 @@ export function MealPlanPanel({ now }: { now?: Date | undefined }) {
     finally { saving.current = false; setBusy(false); }
   }
   return <section className="suit-panel" aria-label="Meal plan" aria-busy={busy}>
-    <h2 className="suit-panel__title">PLAN MY MEALS</h2>
+    <h2 className="suit-panel__title">Plan my meals</h2>
     <p className="meta">A free draft from your saved meals. Nothing here is logged as eaten.</p>
     <div className="suit-panel__controls"><label>Plan ahead<select aria-label="Meal plan days" value={count} disabled={busy} onChange={(e) => { setCount(Number(e.target.value) as 3 | 7); setPlan(null); setConfirm(false); setReceipt(false); }}><option value={3}>3 days</option><option value={7}>7 days</option></select></label>
-    <button type="button" className="btn-secondary" disabled={busy} onClick={() => void draft()}>PLAN MY MEALS</button></div>
+    <button type="button" className="btn-secondary" disabled={busy} onClick={() => void draft()}>Draft a plan</button></div>
     {error && <p role="alert">{error}</p>}
     {plan?.message && <p className="meta">{plan.message}</p>}
     {plan && inputs && <>

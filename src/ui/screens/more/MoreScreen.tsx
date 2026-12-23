@@ -254,6 +254,10 @@ export function MoreScreen({
   const [view, setViewState] = useState<MoreView>(initialView);
   // COMMAND-CENTER-001: kept while COMMAND is hidden or a destination is open, like every draft here.
   const [query, setQuery] = useState("");
+  // YOU Layout A (spec item 12): a screen opened from YOU's one search goes BACK to that search, with his words and
+  // the row he used in focus, as the old box did.
+  const [searchReturn, setSearchReturn] = useState<string | null>(null);
+  const [searchFocus, setSearchFocus] = useState<string | null>(null);
   const [favoriteLabels, setFavoriteLabels] = useState(() => readMoreLabels(MORE_FAVORITES_KEY));
   const [recentLabels, setRecentLabels] = useState(() => readMoreLabels(MORE_RECENTS_KEY, MAX_RECENTS));
   const hiddenFeatures = useHiddenFeatures();
@@ -263,7 +267,8 @@ export function MoreScreen({
     && (!inYou || !["WORKOUT", "EXERCISE LIBRARY", "ROUTINES · WORKOUTS", "MY MEALS", "FUEL"].includes(entry.label)));
   const favoriteCapabilities = resolveMoreLabels(favoriteLabels);
   const recentCapabilities = resolveMoreLabels(recentLabels).filter((entry) => !favoriteLabels.includes(entry.label));
-  const matches = query.trim() ? findCapabilities(query).filter((entry) => !("hiddenFeature" in entry) || hiddenFeatures[entry.hiddenFeature]) : [];
+  const capabilityMatchesFor = (q: string) => q.trim() ? findCapabilities(q).filter((entry) => !("hiddenFeature" in entry) || hiddenFeatures[entry.hiddenFeature]) : [];
+  const matches = capabilityMatchesFor(query);
   const [dailyFocus, setDailyFocus] = useState<ToolsItem | "SHIFT_HANDOFF" | "SMALL_STEPS" | "SHIFT_CATCH_UP" | "SHIFT_CHANGE" | null>(captureRequest ? "CAPTURE" : null);
   const [namedMeals, setNamedMeals] = useState<SavedMeal[]>([]);
   const [namedExercises, setNamedExercises] = useState<Record<string, string>>({});
@@ -272,7 +277,8 @@ export function MoreScreen({
   const [reportNew, setReportNew] = useState(false);
   useEffect(() => { if (captureRequest) setDailyFocus("CAPTURE"); }, [captureRequest]);
   useEffect(() => {
-    if (!active || view !== "MENU") return;
+    // YOU Layout A (spec item 12): saved meals and exercise names feed YOU's one search too.
+    if (!active || (view !== "MENU" && view !== "SEARCH")) return;
     let current = true; setNamedReadError(false);
     void Promise.all([getSavedMeals(), getExerciseNames()]).then(([meals, exercises]) => {
       if (current) { setNamedMeals(meals); setNamedExercises(exercises); }
@@ -281,10 +287,11 @@ export function MoreScreen({
     readReport(); const timer = setInterval(readReport, 60_000);
     return () => { current = false; clearInterval(timer); };
   }, [active, view, systemsRefreshKey, namedRetry]);
-  const namedMatches = query.trim() ? [
-    ...namedMeals.filter((meal) => meal.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).map((meal): SystemCapability => ({ label: meal.name, description: "Saved meal · choose servings", aliases: [], group: "Log", destination: { kind: "record", target: "meal", mealId: meal.id } })),
-    ...Object.entries(namedExercises).filter(([, name]) => name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).map(([exerciseId, name]): SystemCapability => ({ label: name, description: "Exercise · history and sets", aliases: [], group: "Plan", destination: { kind: "exercise", exerciseId } })),
+  const namedMatchesFor = (q: string): SystemCapability[] => q.trim() ? [
+    ...namedMeals.filter((meal) => meal.name.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase())).map((meal): SystemCapability => ({ label: meal.name, description: "Saved meal · choose servings", aliases: [], group: "Log", destination: { kind: "record", target: "meal", mealId: meal.id } })),
+    ...Object.entries(namedExercises).filter(([, name]) => name.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase())).map(([exerciseId, name]): SystemCapability => ({ label: name, description: "Exercise · history and sets", aliases: [], group: "Plan", destination: { kind: "exercise", exerciseId } })),
   ] : [];
+  const namedMatches = namedMatchesFor(query);
   const [visited, setVisited] = useState(() => new Set<MoreView>([initialView]));
   function openGuidedCapture() {
     if (!onOpenCapture) return;
@@ -306,6 +313,10 @@ export function MoreScreen({
       originRef.current = { trigger: document.activeElement instanceof HTMLElement ? document.activeElement : null, scrollY: window.scrollY };
     }
     if (next !== "WORK_SCHEDULE") setFocusAlerts(false);
+    if (next !== "SEARCH") setSearchFocus(null);
+    // A screen opened from the search that moves on to the YOU page itself (Shot log settings, a section link) ends
+    // the trip from the search: BACK from whatever opens next goes to the YOU page.
+    if (next === "MENU") setSearchReturn(null);
     setViewState(next);
     if (next !== view) onViewChange?.(next);
     setVisited((current) => new Set([...current, next]));
@@ -369,6 +380,7 @@ export function MoreScreen({
     setIntentFocus(recordFocus);
     setHistoryFocusDayId(historyDestination?.dayId ?? null);
     setHistoryFocusEventId(historyDestination?.eventId ?? null);
+    setSearchReturn(null); setSearchFocus(null);
     setView(initialView);
     if (sectionRequest) revealSection(sectionRequest);
   }, [navigationRequest]);
@@ -675,6 +687,14 @@ export function MoreScreen({
       setRecentLabels(nextRecent); writeMoreLabels(MORE_RECENTS_KEY, nextRecent);
     };
     const destination = entry.destination;
+    // SEARCH RECORDS picked from the search itself: it is already open, so put the cursor back in its box.
+    if (destination.kind === "more" && destination.view === "SEARCH" && view === "SEARCH") {
+      setSearchReturn(null); recordRecent();
+      document.querySelector<HTMLInputElement>('input[aria-label="Search everything"]')?.focus({ preventScroll: true });
+      return;
+    }
+    const inside = destination.kind === "daily" || destination.kind === "tools" || destination.kind === "more";
+    setSearchReturn(inside && inYou && view === "SEARCH" ? entry.label : null);
     if (destination.kind === "daily") { setDailyFocus(destination.tool); setView("DAILY_CONTROLS"); recordRecent(); }
     else if (destination.kind === "tools") { setDailyFocus(null); setView("DAILY_CONTROLS"); recordRecent(); }
     else if (destination.kind === "more") {
@@ -937,6 +957,7 @@ export function MoreScreen({
     reviewOrigin.current = null;
     setHistoryFocusDayId(null);
     setHistoryFocusEventId(null);
+    if (searchReturn) { setSearchFocus(searchReturn); setSearchReturn(null); setView("SEARCH"); return; }
     setView("MENU");
   }
 
@@ -1003,7 +1024,8 @@ export function MoreScreen({
           {view === "REPORT" && <><OperatorHeader destination="command">AFTER ACTION REPORT</OperatorHeader><ReportView /></>}
           {view === "MIRROR" && <><OperatorHeader destination="command">MIRROR</OperatorHeader><MirrorView /></>}
           <div hidden={view !== "REVIEW"}>{visited.has("REVIEW") && <ReviewScreen monthlyRequest={monthlyRequest} active={active && view === "REVIEW"} onOpenDailyNote={reviewHandlers.openDailyNote} onOpenWeeklyInterview={reviewHandlers.openWeeklyInterview} understandingFocus={understandingFocus} destination={reviewDestination} {...(onReviewDestinationConsumed ? { onDestinationConsumed: reviewHandlers.destinationConsumed } : {})} onOpenUnderstandingSource={reviewHandlers.openSource} onOpenHistory={reviewHandlers.openHistory} />}</div>
-          {view === "SEARCH" && <SearchScreen onSelectResult={handleSelectSearchResult} onRunCapability={runCapability} hiddenCapability={(entry) => "hiddenFeature" in entry && !hiddenFeatures[entry.hiddenFeature]} />}
+          {view === "SEARCH" && <SearchScreen onSelectResult={handleSelectSearchResult} onRunCapability={runCapability} hiddenCapability={(entry) => "hiddenFeature" in entry && !hiddenFeatures[entry.hiddenFeature]}
+            {...(inYou ? { findGo: (q: string) => [...capabilityMatchesFor(q), ...namedMatchesFor(q)], initialQuery: query, onQueryChange: setQuery, focusLabel: searchFocus } : {})} />}
           <div hidden={view !== "LIFE"}>{visited.has("LIFE") && <><OperatorHeader destination="command">YOU // LIFE</OperatorHeader><LifeScreen active={active && view === "LIFE"} startAtOverview tabRequest={localLifeTab ?? lifeTabRequest} onTask={(id) => { setIntentFocus({ kind: "OBLIGATION", obligationId: id }); setView("INTENT"); }} onNavigate={(destination) => {
             if (destination.kind === "more") setView(destination.view);
             else if (destination.kind === "section") { setView("MENU"); revealSection(destination.section); }
@@ -1059,6 +1081,9 @@ export function MoreScreen({
         onWorkRecord={() => setView("WORK_RECORD")}
         onDriveSettings={() => { openArea("Backup & recovery"); const auto = menuRef.current?.querySelector<HTMLDetailsElement>('details[data-panel="automatic-backups"]'); if (auto) { auto.open = true; auto.scrollIntoView({ block: "start" }); } }}
       />
+      {/* YOU Layout A (Gavin, 2026-12-13, spec item 12): on YOU the header's search is the one search, so the
+          "Find a screen or action" box and its results are gone there; what they found, the header search finds. */}
+      {!inYou && <>
       <div className="command-search" role="search">
         <label htmlFor="command-query" className="visually-hidden">Find a screen or action</label>
         <Icon name="search" size={20} />
@@ -1084,7 +1109,8 @@ export function MoreScreen({
           <button type="button" className="btn-secondary" onClick={() => setView("SEARCH")}>Search all records</button>
         </div>
       )}
-      <div hidden={!!query.trim()}>
+      </>}
+      <div hidden={!inYou && !!query.trim()}>
       {(favoriteCapabilities.length > 0 || recentCapabilities.length > 0) && <section className="more-library" aria-label="Favorites and recent">
         {favoriteCapabilities.length > 0 && <section aria-labelledby="more-favorites-heading">
           <h2 id="more-favorites-heading" className="tool-label">FAVORITES</h2>
@@ -1170,7 +1196,8 @@ export function MoreScreen({
         <span className="command-group__hint">{COMMAND_GROUP_SUMMARY.Settings.hint}</span>
       </summary>
       {inYou && <section className="sys-hero-actions" aria-label="Back up my data">
-        <button id="command-back-up-now" type="button" className="sys-primary" disabled={busy} onClick={() => void handleTopBackup()}>
+        {/* Y2 (polish audit): the button had no style here (a plain white box); it takes the app's secondary style. */}
+        <button id="command-back-up-now" type="button" className="btn-secondary" disabled={busy} onClick={() => void handleTopBackup()}>
           {backup.drive.on ? "Back up to Drive" : "Back up my data"}
         </button>
         {archiveStatus && <p role="status" className="sys-caption">{archiveStatus}</p>}
@@ -1182,6 +1209,8 @@ export function MoreScreen({
       {visibleCapabilities.filter((entry) => entry.group === "Settings").map((entry) => renderCapability(entry, true))}
       <section className="operational-index-zone" aria-labelledby="settings-heading">
       <h2 id="settings-heading" className="section-label">Settings</h2>
+      {/* Y4 (polish audit): FUEL sends him to Targets, so it comes first, not below Hidden features. */}
+      <div id="command-nutrition-targets" tabIndex={-1}><NutritionTargetsSettings /></div>
       <details id="command-guide" className="more-inspection more-help">
         <summary>A place to start</summary>
         <GuidedOverview active={active && view === "MENU"} canOpenCapture={onOpenCapture !== undefined} onOpenMemory={() => setView("MEMORY")} onOpen={(destination) => {
@@ -1201,7 +1230,6 @@ export function MoreScreen({
         </label>)}
         {hiddenError && <p role="alert">Preference could not be saved. Try again.</p>}
       </details>
-      <div id="command-nutrition-targets" tabIndex={-1}><NutritionTargetsSettings /></div>
       <div id="command-quit-tracker" tabIndex={-1}><QuitHabitSettings /></div>
       {/* GRAYSON-SHOT-LOG-001 L15a: off until he turns it on. */}
       <div id="command-shot-log" tabIndex={-1}><ShotLogSettings openRequest={shotSettingsRequest} label={inYou ? "Shot log settings" : "SHOT LOG"} /></div>

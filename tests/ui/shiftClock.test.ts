@@ -196,7 +196,7 @@ describe("Soak fix 2026-10-04: a completed SHIFT DOWN steps aside", () => {
 
 describe("COMMAND-CENTER-001 — mode pin is placement only", () => {
   it("names the four modes after the existing phases", () => {
-    expect(MODE_ORDER.map((phase) => MODE_NAMES[phase])).toEqual(["PREP", "ON SHIFT", "RECOVER", "OFF DUTY"]);
+    expect(MODE_ORDER.map((phase) => MODE_NAMES[phase])).toEqual(["PREP", "ON SHIFT", "REST", "OFF DUTY"]);
   });
 
   it("shows the pinned phase's rows but keeps the schedule's phase", () => {

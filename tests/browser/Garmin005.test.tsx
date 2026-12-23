@@ -100,8 +100,9 @@ describe("GARMIN-005 — eaten vs burned", () => {
     await seed();
     const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
-    await screen.getByRole("searchbox", { name: "Find a screen or action" }).fill("weekly");
-    await screen.getByRole("button", { name: /^WEEKLY CHECK-IN / }).click();
+    await screen.getByRole("button", { name: "Search everything", exact: true }).click();
+    await screen.getByRole("textbox", { name: "Search everything", exact: true }).fill("weekly");
+    await screen.getByRole("button", { name: /^Go: WEEKLY CHECK-IN / }).click();
     await expect.poll(() => document.querySelector("[data-garmin-burned]")?.textContent).toMatch(/^Garmin says about [\d,]+ kcal a day \(28 measured days\)\. Watch estimates can be off by 10–20%\.$/);
     if (SHOTS) { (document.querySelector("[data-garmin-burned]") as HTMLElement).scrollIntoView({ block: "center" }); await shot("390-weekly"); }
   });

@@ -18,7 +18,7 @@ it("on a Week B Wednesday night the band carries the run once; the hero's line r
   const day = await startDay(new Date(2026, 10, 4, 16, 30).toISOString()); await setWorkContext(day.id, "WORK", "MANUAL");
   let screen = await render(<App />);
   await expect.poll(() => document.querySelector("[data-life-next]")?.textContent).toBe("NEXT Day off: Fri, Nov 6 · forecast");
-  expect(document.querySelector(".today-life-state__line")?.textContent).toMatch(/^WORK RUN Shift 1 of 2\. /);
+  expect(document.querySelector(".today-life-state__line")?.textContent).toMatch(/^SHIFTS Shift 1 of 2\. /);
   expect(document.querySelector(".mode-header__run")).toBeNull();
   await cleanup();
   await startWorkout(day.id, "A", "STANDARD", { overrideConfirmed: true });

@@ -292,6 +292,17 @@ Design 1 item 14a, built now, with one difference until D1 adds "Tell Delta what
 4. Amend [GRAYSON-NAV-MAP-001](GRAYSON-NAV-MAP-001.md)'s FUEL rows for every path that changes, with the new tap count.
    Stop if any FUEL path would pass two taps.
 
+**L18d build notes (2026-12-14).** FUEL's row is the four buttons, one line at 320 to 412 px (group "Food tools").
+Under it, two quiet rows: Meal tools and Food lookup (only when Food lookup is on). Protein only is a row under Today's
+meals. "Change targets in YOU" is an underlined link under the totals, next to WHY THIS TARGET, and opens YOU's targets
+editor. The meal plan section is "Plan my meals" once, its button "Draft a plan". +LOG's list gains PROTEIN after MEAL.
+One addition the brief didn't name: without the Water button, the WATER sheet's custom amount and entries would have been
+three taps (+LOG, WATER, Custom), past the two-tap stop, so FUEL's water card gained the + (Log water) its nutrition card
+already had: WATER is one tap, custom amount two. The old test for a Water button in the row now checks the water
+section's add buttons instead; every other existing test changed labels only. Tests:
+`tests/browser/SavedMeals001d.test.tsx` (every FUEL path one or two taps, axe at 320/360/412, logs nothing). Screenshot:
+[l18d-fuel-four-buttons-360.png](screenshots/GRAYSON-SAVED-MEALS-001/l18d-fuel-four-buttons-360.png).
+
 ## Tap counts (from FUEL, 360 × 640, ten saved meals, three logged)
 
 | Path | Today | After |

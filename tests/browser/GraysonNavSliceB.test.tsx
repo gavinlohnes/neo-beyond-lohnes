@@ -135,14 +135,23 @@ it.each([
 it.each([
   ["Scan barcode", "SCAN BARCODE"],
   ["Meal tools", "MEAL TOOLS"],
-  ["Water", "WATER"],
 ] as const)("opens the existing FUEL %s panel in one tap", async (label, dialog) => {
   await startDay();
   const screen = await render(<App />);
   await tab(screen, "FUEL");
-  await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: label, exact: true }).click();
+  // L18d: Scan barcode is in FUEL's four-button row; Meal tools is a row under it. Both stay one tap.
+  await screen.getByRole("button", { name: new RegExp(`^${label}`) }).click();
   await expect.element(screen.getByRole("dialog", { name: dialog, exact: true })).toBeVisible();
   await captureDesignSurface(`FUEL · ${label}`);
+});
+
+it("adds water from FUEL's own water section in one tap (L18d: no Water button in the row)", async () => {
+  await startDay();
+  const screen = await render(<App />);
+  await tab(screen, "FUEL");
+  await expect.element(screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Water", exact: true })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("group", { name: "Add water" }).getByRole("button", { name: "+8 oz", exact: true })).toBeVisible();
+  await captureDesignSurface("FUEL · Water");
 });
 
 it.each([
@@ -255,7 +264,7 @@ it("opens food history inside FUEL after browsing Garmin in YOU", async () => {
   await expect.element(views.getByRole("button", { name: "GARMIN" })).toHaveAttribute("aria-pressed", "true");
   await captureDesignSurface("Health history · Garmin", views.element().closest(".health-history")!);
   await tab(screen, "FUEL");
-  await screen.getByRole("group", { name: "Food and water tools" }).getByRole("button", { name: "Food history" }).click();
+  await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history" }).click();
   const history = screen.getByRole("heading", { name: "Food history", exact: true });
   await expect.element(history).toHaveFocus();
   await expect.element(screen.getByRole("button", { name: "FUEL", exact: true })).toHaveAttribute("aria-current", "page");

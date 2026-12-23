@@ -16,7 +16,7 @@ class ActivityExportTest {
     @Test fun writesHourlyMeasurementsAndRestingHeartRateWithProvenance() {
         val json = export()
         assertEquals("BEYOND_HEALTH_CONNECT_ACTIVITY", json.getString("format"))
-        assertEquals(2, json.getInt("schemaVersion"))
+        assertEquals(3, json.getInt("schemaVersion"))
         assertEquals(GARMIN_PACKAGE, json.getString("source"))
         val h = json.getJSONArray("hours").getJSONObject(0)
         assertEquals("2026-10-12T00:00:00Z", h.getString("startTime"))
@@ -49,6 +49,32 @@ class ActivityExportTest {
         assertTrue(h.isNull("steps"))
     }
     @Test(expected = IllegalArgumentException::class) fun refusesImplausibleCalories() { export(listOf(hour().copy(totalCalories = 9000))) }
+    @Test fun writesBriskMinutesAndTooCoarseSteps() {
+        val h = export(listOf(hour().copy(briskMinutesAt = listOf(12, 10, 4, 0, 0), stepsTooCoarse = 300))).getJSONArray("hours").getJSONObject(0)
+        val at = h.getJSONArray("briskMinutesAt")
+        assertEquals(listOf(12, 10, 4, 0, 0), (0 until at.length()).map { at.getInt(it) })
+        assertEquals(300, h.getInt("stepsTooCoarse"))
+    }
+    @Test fun keepsBriskNullWhenNotJudgedOrNotRead() {
+        val judgedNone = export(listOf(hour().copy(stepsTooCoarse = 812))).getJSONArray("hours").getJSONObject(0)
+        assertTrue(judgedNone.isNull("briskMinutesAt"))
+        assertEquals(812, judgedNone.getInt("stepsTooCoarse"))
+        val notRead = export(listOf(hour())).getJSONArray("hours").getJSONObject(0)
+        assertTrue(notRead.isNull("briskMinutesAt"))
+        assertTrue(notRead.isNull("stepsTooCoarse"))
+    }
+    @Test(expected = IllegalArgumentException::class) fun refusesBriskMinutesOverAnHour() {
+        export(listOf(hour().copy(briskMinutesAt = listOf(61, 0, 0, 0, 0), stepsTooCoarse = 0)))
+    }
+    @Test(expected = IllegalArgumentException::class) fun refusesMoreMinutesAtAFasterCadence() {
+        export(listOf(hour().copy(briskMinutesAt = listOf(5, 6, 0, 0, 0), stepsTooCoarse = 0)))
+    }
+    @Test(expected = IllegalArgumentException::class) fun refusesTheWrongNumberOfCadences() {
+        export(listOf(hour().copy(briskMinutesAt = listOf(5, 5, 5, 5), stepsTooCoarse = 0)))
+    }
+    @Test(expected = IllegalArgumentException::class) fun refusesBriskMinutesWithoutTooCoarseSteps() {
+        export(listOf(hour().copy(briskMinutesAt = listOf(5, 5, 5, 5, 5))))
+    }
     @Test fun allowsEmptyExports() { assertEquals(0, export(emptyList(), emptyList()).getJSONArray("hours").length()) }
     @Test fun sortsHours() {
         val hours = export(listOf(hour(5), hour(2))).getJSONArray("hours")

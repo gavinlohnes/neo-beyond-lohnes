@@ -531,6 +531,7 @@ export interface BodyweightEntry {
   originalWeightLbs: number;
   effectiveWeightLbs: number;
   correctionCount: number;
+  /** When he weighed: the log's occurredAt (audit W5). The name predates W5, when that was always the write time. */
   recordedAt: string;
 }
 
@@ -540,8 +541,9 @@ export async function getBodyweightEntries(beyondDayId: string): Promise<Bodywei
   const undone = voidedLogIds(events, "BODYWEIGHT_LOG_VOIDED");
   const logged = events.filter((e) => e.type === "BODYWEIGHT_LOGGED" && !undone.has(e.id));
   const corrections = events.filter((e) => e.type === "BODYWEIGHT_LOG_CORRECTED");
+  // Audit W5: in the order he weighed (occurredAt, the write time unless he picked an earlier time that night).
   return logged
-    .sort((a, b) => byTimeThenSeq(a.recordedAt, a.seq, b.recordedAt, b.seq))
+    .sort((a, b) => byTimeThenSeq(a.occurredAt, a.seq, b.occurredAt, b.seq))
     .map((root): BodyweightEntry => {
       const payload = root.payload as { weightLbs: number };
       const chain = walkCorrectionChain(corrections, root.id, payload.weightLbs, "weightLbs");
@@ -551,7 +553,7 @@ export async function getBodyweightEntries(beyondDayId: string): Promise<Bodywei
         originalWeightLbs: payload.weightLbs,
         effectiveWeightLbs: chain.effectiveValue,
         correctionCount: chain.correctionCount,
-        recordedAt: root.recordedAt,
+        recordedAt: root.occurredAt,
       };
     });
 }
@@ -576,7 +578,7 @@ export async function getMostRecentBodyweight(): Promise<number | undefined> {
   const undone = voidedLogIds(await db.events.where("type").anyOf(["BODYWEIGHT_LOG_VOIDED", "LOG_VOID_UNDONE"]).toArray(), "BODYWEIGHT_LOG_VOIDED");
   const logged = (await db.events.where("type").equals("BODYWEIGHT_LOGGED").toArray()).filter((e) => !undone.has(e.id));
   if (logged.length === 0) return undefined;
-  const mostRecentRoot = logged.sort((a, b) => byTimeThenSeq(a.recordedAt, a.seq, b.recordedAt, b.seq)).at(-1)!;
+  const mostRecentRoot = logged.sort((a, b) => byTimeThenSeq(a.occurredAt, a.seq, b.occurredAt, b.seq)).at(-1)!;
   const corrections = await db.events.where("type").equals("BODYWEIGHT_LOG_CORRECTED").toArray();
   const payload = mostRecentRoot.payload as { weightLbs: number };
   const chain = walkCorrectionChain(corrections, mostRecentRoot.id, payload.weightLbs, "weightLbs");

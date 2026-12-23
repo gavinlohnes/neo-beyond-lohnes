@@ -83,3 +83,9 @@
 .lean-mass { margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
 .lean-mass__readout { margin: 0 0 6px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .lean-mass__waiting { margin: 0; }
+/* Audit W6/W7 (YOU sprint): each weigh-in row carries DOESN'T COUNT and FIX side by side, with UNDO under the row. */
+.weight-weigh-in__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.weight-weigh-in__actions .btn-secondary, .weight-weigh-in__fix .btn-secondary, .weight-weigh-in__notice .btn-secondary { width: auto; min-height: 44px; padding: 8px 14px; }
+.weight-weigh-ins .weight-weigh-in__actions { justify-content: flex-start; margin-top: 6px; }
+.weight-weigh-in__fix { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.weight-weigh-in__fix .input { flex: 1; min-width: 120px; }

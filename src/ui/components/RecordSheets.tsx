@@ -23,6 +23,7 @@ import { describeProposal, type AlfredProposal } from "../../application/alfred/
 import type { ProposalContext } from "../../application/alfred/contextActions";
 import { getActiveDay, getHydrationEntries } from "../../application/queries";
 import { FitsNowBlock } from "./FitsNowBlock";
+import { endSentence } from "../sentence";
 import { RepeatAskLine, useRepeatAsk } from "./MealRepeat";
 import { getSavedMeals, getLikelySavedMeals, getPutAwaySavedMeals } from "../../application/nutritionQueries";
 import { logMeal, logManualMeal, updateSavedMeal, archiveSavedMeal, bringBackSavedMeal, undoSavedMealEdit, voidMealLog, createSavedMeal, MAX_SERVINGS } from "../../application/nutritionCommands";
@@ -395,18 +396,18 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
             {target === "meal" && !queuedDay && !chosenDay && <TalkButton disabled={busy} label="TALK to log meals" onHeard={(words) => void heardMeal(words)} />}
           </div>
           {target === "meal" && mealHeard && <HeardPreview key={mealHeard.words} cards={mealHeard.cards} context={mealHeard.context} busy={busy} onBusy={setBusy} prepare={placeHeard}
-            onSaved={(n) => { setMealHeard(null); resetWhen(); setMealTalkSaved(`Saved ${n}.`); onSaved(); }}
+            onSaved={(n) => { setMealHeard(null); resetWhen(); setMealTalkSaved(endSentence(`Saved ${n}`)); onSaved(); }}
             onChangeWords={() => { setQuery(mealHeard.words); setOnline(null); setMealHeard(null); }} />}
           {target === "meal" && mealTalkSaved && <p role="status" className="meta">{mealTalkSaved}</p>}
           {target === "meal" && mealMissed.length > 0 && <p className="meta" data-didnt-catch>Didn't catch: {mealMissed.join("; ")}</p>}
           {readState === "loading" ? <p role="status">Reading meals…</p> : readState === "error" ? <p role="alert">Could not read your meals.<button type="button" className="btn-secondary" onClick={() => setRetry((key) => key + 1)}>RETRY MEALS</button></p> : <>
             {/* GRAYSON-FITS-NOW-001: his own meals that fit what's left of today, above LIKELY NOW; LOG logs one serving now. */}
-            {target === "meal" && !queuedDay && !query.trim() && !chosenDay && <FitsNowBlock busy={busy} refreshKey={retry} rowExtra={(mealId) => askLine(`fits:${mealId}`)} onLog={(mealId) => void (async () => { if (busyRef.current) return; const today = await getActiveDay().catch(() => undefined); await sheetAsk.guard(`fits:${mealId}`, today?.id ?? null, mealId, () => commit(async () => {
-              const day = await getActiveDay();
-              if (!day) throw new Error("Start your day first.");
-              const result = await logMeal(day.id, mealId, 1); resetWhen();
-              return mealReceipt(day.id, result.eventId, result.name);
-            })); })()} />}
+            {target === "meal" && !queuedDay && !query.trim() && !chosenDay && <FitsNowBlock busy={busy} refreshKey={retry} rowExtra={(mealId) => askLine(`fits:${mealId}`)} onLog={(mealId) => void guardMealLog(`fits:${mealId}`, mealId, () => commit(async () => {
+              // FP-M5: FITS NOW logs at the WHEN chip above it, as the saved-meal rows do, not always at now.
+              const day = await place();
+              const result = await logMeal(day.id, mealId, 1, day.at); resetWhen();
+              return mealReceipt(day.id, result.eventId, result.name, day.on);
+            }))} />}
             <h3>{target === "myMeals" ? "MY MEALS" : query.trim() ? "MATCHES" : "LIKELY NOW"}</h3>
             {(target === "myMeals" && !query.trim() ? meals : displayed).map((meal) => <div className="record-meal-row" key={meal.id}>
               <button type="button" className="btn-secondary" disabled={busy} aria-label={`Servings for ${meal.name}`} onClick={() => chooseMeal(meal)}><strong>{meal.name}</strong><span className="meta">{meal.calories} kcal · {meal.proteinG} g protein · 1 serving</span></button>
@@ -481,16 +482,18 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {formFields(edit, setEdit, "Saved meal")}
           <button type="button" className="btn-primary" disabled={busy} onClick={() => { const before = selected; void changeSavedMeal(async () => {
             const after = await updateSavedMeal(before.id, parse(edit)); setPage("portion");
-            return { message: `Saved ${after.name}.`, undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` };
+            return { message: endSentence(`Saved ${after.name}`), undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` };
           }, "Meal not updated.", "LIGHT"); }}>SAVE CHANGES</button>
           {/* L18c: Put away, the word L16a's habits use. Still a hold on the meal, not a delete; UNDO or BRING BACK returns it. */}
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => { const meal = selected; void changeSavedMeal(async () => {
             const away = await archiveSavedMeal(meal.id); setPage("list");
-            return away ? { message: `${meal.name} put away. Past logs stay.`, undo: () => bringBackSavedMeal(meal.id), done: `${meal.name} is back.` } : null;
+            // L18c review: a second PUT AWAY (another tab got there first) says so instead of nothing.
+            if (!away) { setMealNote(`${meal.name} was already put away.`); return null; }
+            return { message: `${meal.name} put away. Past logs stay.`, undo: () => bringBackSavedMeal(meal.id), done: `${meal.name} is back.` };
           }, "Could not put it away.", "HEAVY"); }}>PUT AWAY</button>
         </>}
       </>}
-      {target === "log" && <>{onAlfred && <button type="button" className="today-sheet__option" onClick={() => { close(); onAlfred(); }}>SAY IT TO ALFRED</button>}{(["water", "meal", "sleep", "weight", "note", "urge"] as const).map((kind) => <button type="button" className="today-sheet__option" key={kind} onClick={() => open(kind)}>{TITLE[kind]}</button>)}{shotLog.view?.plan.on && <button type="button" className="today-sheet__option" onClick={() => open("shot")}>SHOT</button>}{onChecks && <button type="button" className="today-sheet__option" onClick={onChecks}>CHECKS</button>}<button type="button" className="today-sheet__option" onClick={onWorkout}>WORKOUT SET → TRAIN</button></>}
+      {target === "log" && <>{onAlfred && <button type="button" className="today-sheet__option" onClick={() => { close(); onAlfred(); }}>SAY IT TO ALFRED</button>}{(["water", "meal", "protein", "sleep", "weight", "note", "urge"] as const).map((kind) => <button type="button" className="today-sheet__option" key={kind} onClick={() => open(kind)}>{kind === "protein" ? "PROTEIN" : TITLE[kind]}</button>)}{shotLog.view?.plan.on && <button type="button" className="today-sheet__option" onClick={() => open("shot")}>SHOT</button>}{onChecks && <button type="button" className="today-sheet__option" onClick={onChecks}>CHECKS</button>}<button type="button" className="today-sheet__option" onClick={onWorkout}>WORKOUT SET → TRAIN</button></>}
       {/* GRAYSON-SHOT-LOG-001 L15a: SHOT, only while Shot log is on. */}
       {target === "shot" && shotLog.view && <ShotLogSheetBody key={shotRound} view={shotLog.view} onClose={close} />}
       <div hidden={target !== "note"}><FastCapture busy={busy} onBusy={setBusy} onSaved={onSaved} onOpenCapture={onNotes} active={target === "note"} /></div>

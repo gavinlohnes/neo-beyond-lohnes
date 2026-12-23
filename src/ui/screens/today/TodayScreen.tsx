@@ -1201,6 +1201,11 @@ export function TodayScreen({
   const lifeLink = onOpenLife && <button type="button" className="today-life-link" aria-label="Open your life" onClick={onOpenLife} disabled={busy}>
       <div><strong>YOUR LIFE</strong><span>Plans, projects, routines and people.</span></div><span aria-hidden="true">↗</span>
     </button>;
+  // T6 (polish audit): on shift by the clock (or a day started early), not by a pinned look.
+  const onShiftNow = !!day && (startedEarly || scheduledClock.phase === "SCHEDULED_SHIFT");
+  // T5 (polish audit): on shift a next card with nothing to do ("Nothing needs you.", "Log when you want.") hides;
+  // the hero, the quick logs and LOG MEAL already say what there is to do.
+  const quietAllClear = onShiftNow && recommendation?.kind === "NO_ACTION_REQUIRED";
   const nextSection = <>
       <section className="console-guidance" aria-label="Next action">
         {checkInOutcome && <p className="meta check-in-outcome" role="status">{checkInOutcome}</p>}
@@ -1298,6 +1303,7 @@ export function TodayScreen({
           : lateRecoverWithoutSleep ? renderRecoverSleepPrompt()
           // GRAYSON C1.3: once SHIFT DOWN is done it steps aside (it was offered again, in red, until sleep or 16:30).
           : shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone ? renderPhaseRow("SHIFT_DOWN")
+          : quietAllClear ? null
           : recommendation ? <>          <RecommendationCard
             nextAction
             // FIELD-AUTHORITY-001: this TODAY renders no question below the card, so never claim one.
@@ -1330,7 +1336,7 @@ export function TodayScreen({
           /></>
           // FIELD-AUTHORITY-001 (states C/D): no Engine guidance yet is not an emergency. A calm
           // line, no red; logging leads and the one check-in path sits below.
-          : <TodayRecommendationDraft dayId={day.id} now={now.getTime()} refreshKey={refreshVersion} busy={busy} onPresenceChange={setRecommendationDraftPresent} openCheckIn={() => setCheckInFormOpen(true)} fallback={<h2>{checkIn ? describeAllClearHeadline() : "Log when you want."}</h2>} />}
+          : <TodayRecommendationDraft dayId={day.id} now={now.getTime()} refreshKey={refreshVersion} busy={busy} onPresenceChange={setRecommendationDraftPresent} openCheckIn={() => setCheckInFormOpen(true)} fallback={onShiftNow ? null : <h2>{checkIn ? describeAllClearHeadline() : "Log when you want."}</h2>} />}
         {(activeWorkout || activeResetId || activeShiftDownId || shiftClock.phase === "EXPECTED_POST_WORK") && recommendation && <details><summary>WHY</summary><p>{recommendation.rationale}</p><p className="meta">Recorded Engine guidance. Your call.</p></details>}
       {(activeResetId || activeShiftDownId || shiftClock.phase === "EXPECTED_POST_WORK") && <ConfirmPanel />}
       {day && recommendation && onOpenCoach && <CoachCard active={active && !busy && !activeWorkout && !activeResetId && !activeShiftDownId} refreshKey={refreshVersion} variant={suggestedVariant} onOpen={onOpenCoach} />}
@@ -1367,9 +1373,7 @@ export function TodayScreen({
     || (shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
     || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED" && (!decision || guidanceHandsOff))
     || (!recommendation && recommendationDraftPresent);
-  // T6 (polish audit): on shift by the clock (or a day started early), not by a pinned look. The lighter-night card
-  // then waits behind MORE TODAY, so its TAKE IT can't hold the red there.
-  const onShiftNow = !!day && (startedEarly || scheduledClock.phase === "SCHEDULED_SHIFT");
+  // T6: the lighter-night card waits behind MORE TODAY on shift, so its TAKE IT can't hold the red there.
   const moreOpen = onShiftNow && !!day && moreOpenDay === day.id;
   // The flip-back quiet line, built once: among the quiet lines off shift, out front on shift.
   const flipLineNode = flipDue && quietVisible("FLIP_PLAN") && flipPlan

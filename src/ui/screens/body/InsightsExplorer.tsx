@@ -47,7 +47,7 @@ export function InsightsExplorer({ data, weights, goalWeightLbs, hideChart = fal
     <div role="group" aria-label="Progress time range" className="insights-ranges">
       {[7, 28, 90].map((days) => <button key={days} type="button" className="btn-secondary" aria-pressed={range === days} onClick={() => change({ ...state, range: days, pointId: null })}>{days} DAYS</button>)}
     </div>
-    <p className="meta insights-window">{formatShortDate(new Date(Date.parse(data.readAt) - range * INSIGHT_DAY_MS))} – {formatShortDate(data.readAt)} · rolling {range} × 24 hours</p>
+    <p className="meta insights-window">{formatShortDate(new Date(Date.parse(data.readAt) - range * INSIGHT_DAY_MS))} – {formatShortDate(data.readAt)} · last {range === 28 ? "4 weeks" : `${range} days`}</p>
     {!lockedMetric && <><label className="tool-label insights-label" htmlFor="insight-measure">EXPLORE A MEASURE</label>
     <select id="insight-measure" className="input" value={metric} onChange={(event) => change({ ...state, metric: event.target.value as InsightMetric, pointId: null })}>
       {Object.entries(METRICS).map(([id, spec]) => <option key={id} value={id}>{spec.label}</option>)}
@@ -55,7 +55,7 @@ export function InsightsExplorer({ data, weights, goalWeightLbs, hideChart = fal
     <div className="insights-measure" aria-live="polite">
       <h3 className="tool-label">{METRICS[metric].label}</h3>
       <p className="insights-value">{insightValue(window.average, metric)}</p>
-      <p className="meta">{metric === "weight" ? "Average per weigh-in" : "Average per recorded day segment"} · {window.current.length} {metric === "weight" ? "weigh-ins" : "observations"}</p>
+      <p className="meta">{metric === "weight" ? "Average per weigh-in" : "Average per day recorded"} · {window.current.length} {metric === "weight" ? "weigh-ins" : "observations"}</p>
       {(metric === "calories" || metric === "protein") && <p className="meta">Recorded intake only; active days may be partial.</p>}
     </div>
     {/* FOOD-SOURCES-001: where it came from over the same range, each day opening its records. */}
@@ -72,19 +72,19 @@ export function InsightsExplorer({ data, weights, goalWeightLbs, hideChart = fal
       {window.change !== undefined ? <p className="meta">{window.change >= 0 ? "+" : "−"}{insightValue(Math.abs(window.change), metric)} average change vs preceding {range} days ({window.previous.length} observations).</p>
         : <p className="meta">Comparison needs records in both this range and the preceding {range} days.</p>}
       {metric === "weight" && goalWeightLbs !== undefined && <p className="meta">Existing goal: {goalWeightLbs} lb. {last ? last.value === goalWeightLbs ? "Latest in range matches it." : `Latest in range is ${Math.abs(last.value - goalWeightLbs).toFixed(1)} lb ${last.value > goalWeightLbs ? "above" : "below"} it.` : "No weigh-in in this range to compare."}</p>}
-      {metric === "sleep" && <p className="meta">One main-sleep entry per recorded day segment; naps excluded. {ambiguous} {ambiguous === 1 ? "day" : "days"} with multiple main-sleep entries excluded, not combined into a night.</p>}
-      {metric === "workouts" && <p className="meta">{window.current.reduce((sum, point) => sum + point.value, 0)} finished workouts in {window.current.length} recorded day segments. COMPLETED and PARTIAL only; absent days are not assumed rest days.</p>}
+      {metric === "sleep" && <p className="meta">One main sleep per day; naps left out. {ambiguous} {ambiguous === 1 ? "day" : "days"} with multiple main-sleep entries excluded, not combined into a night.</p>}
+      {metric === "workouts" && <p className="meta">{window.current.reduce((sum, point) => sum + point.value, 0)} finished workouts across {window.current.length} days recorded. COMPLETED and PARTIAL only; absent days are not assumed rest days.</p>}
     </div>
     <ReadoutGrid className="insights-nutrition">
-      <Readout label="MEAL CALORIES" value={insightValue(meals.average, "calories")} detail={`Average across ${meals.current.length} meal-logged day segments`} />
-      <Readout label="PROTEIN" value={insightValue(protein.average, "protein")} detail={`Average across ${protein.current.length} protein-logged day segments`} />
+      <Readout label="MEAL CALORIES" value={insightValue(meals.average, "calories")} detail={`Average across ${meals.current.length} ${meals.current.length === 1 ? "day" : "days"} with meals logged`} />
+      <Readout label="PROTEIN" value={insightValue(protein.average, "protein")} detail={`Average across ${protein.current.length} ${protein.current.length === 1 ? "day" : "days"} with protein logged`} />
     </ReadoutGrid>
     <p className="meta">Logged totals, not measured total intake. A day with no entry is missing, not zero; active days may be partial.</p>
     <details className="insights-inspect"><summary>Nutrition detail & coverage</summary>
-      <p className="meta">Meal carbohydrates: {macroMean("carbs") === undefined ? "Not recorded" : `${macroMean("carbs")!.toFixed(0)} g average`}. Meal fat: {macroMean("fat") === undefined ? "Not recorded" : `${macroMean("fat")!.toFixed(0)} g average`}. Across {macros.length} meal-logged day segments, not all days.</p>
+      <p className="meta">Meal carbohydrates: {macroMean("carbs") === undefined ? "Not recorded" : `${macroMean("carbs")!.toFixed(0)} g average`}. Meal fat: {macroMean("fat") === undefined ? "Not recorded" : `${macroMean("fat")!.toFixed(0)} g average`}. Across {macros.length} days with meals logged, not all days.</p>
       <p className="meta">Fiber is not recorded in the current meal schema. It is not estimated.</p>
       <p className="meta">Comparisons may cover different recorded days in each period; they do not measure unlogged intake or adherence.</p>
-      <p className="meta">{paired} recorded day segments have both protein and unambiguous main sleep recorded. Co-recording is an observation, not evidence that one caused the other. Your existing YOUR USUAL comparison remains available below.</p>
+      <p className="meta">{paired} days have both protein and unambiguous main sleep recorded. Co-recording is an observation, not evidence that one caused the other. Your existing YOUR USUAL comparison remains available below.</p>
     </details>
     <details className="insights-inspect"><summary>Recorded observations & calculation</summary>
       <p className="meta">Read {new Date(data.readAt).toLocaleString("en-GB", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}. Effective corrected entries; undone/deleted entries excluded. Nutrition, sleep and workouts retain their recorded lived-day ownership, including overnight work. Weight uses each weigh-in's recording time. No goals or recommendations are changed.</p>
@@ -130,7 +130,7 @@ function ObservationChart({ points, metric, readAt, days, pointId, focusDayId, o
       : <p className="meta">One observation is a record, not a trend.</p>}
     {onSources && <button type="button" id="insight-view-records" className="btn-secondary" disabled={!selected.source} onClick={() => onSources(selected, metric)}>VIEW RECORDS</button>}
     {onSources && !selected.source && <p className="meta">Source ownership is unavailable for this observation. The full event trail is in YOU → Review → Record history.</p>}
-    {focusDayId && !points.some((point) => point.source?.beyondDayId === focusDayId) && <p className="meta">The selected day's reading is not in this rolling range. These are the available observations; open the selected day in YOU → Health history.</p>}
+    {focusDayId && !points.some((point) => point.source?.beyondDayId === focusDayId) && <p className="meta">The selected day's reading is not in this range. These are the available observations; open the selected day in YOU → Health history.</p>}
     <div className="insights-scale"><span>{formatShortDate(new Date(start))}</span><span>{formatShortDate(readAt)}</span></div>
   </div>;
 }

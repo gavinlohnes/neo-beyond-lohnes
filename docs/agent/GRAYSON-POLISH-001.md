@@ -363,8 +363,8 @@ A3 changes only which label a day shows. If a record would have to move to anoth
 model itself (PROTECTED): stop and ask him. **How it runs (sprint rule S6, 2026-12-14):** P-TIME opens after P-FUEL.
 Its first PR adds A5's formatter, FP-T1's time box and a decimal number box as new shared files and switches only
 Claude Code's files and files no lane owns (MORE's backup screens' 24-hour times included); its second PR adds A3's
-day label and FP-M6 the same way. After each merges, the TODAY lane, the YOU lane, F1 (TRAIN) and F2 each switch their
-own tab in their next PR. It changes no file another lane owns.
+day label and FP-M6 the same way. After each merges, the TODAY lane, the YOU lane, TRAIN's builder and F2 each switch
+their own tab in their next PR. It changes no file another lane owns.
 
 ## Shared files (P-SHARED, the first Duet polish lane free, from 2026-12-14)
 

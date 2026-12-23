@@ -19,12 +19,20 @@ export interface ActivityHour {
    * only; rows from schema 1 files and earlier imports have no such fields and read as not measured.
    */
   totalCaloriesKcal?: number | null; activeCaloriesKcal?: number | null;
+  /**
+   * GRAYSON-BRISK-001: Health Bridge's brisk minutes at each of {@link BRISK_CADENCES} (null when no step record that
+   * hour was short enough to judge) and the steps in records too long to judge (null when raw step records weren't
+   * read). Schema 3 files only; older rows have neither. Stored as measured; slice B shows them.
+   */
+  briskMinutesAt?: number[] | null; stepsTooCoarse?: number | null;
 }
+/** GRAYSON-BRISK-001: the cadences, steps a minute, that `briskMinutesAt` counts at, in its order. */
+export const BRISK_CADENCES = [90, 100, 110, 120, 130] as const;
 export interface RestingHeartRate {
   id: string; dataOriginPackage: string; lastModifiedTime: string; time: string; zoneOffsetSeconds: number | null; bpm: number;
 }
 export interface ActivitySnapshot {
-  format: typeof ACTIVITY_IMPORT_FORMAT; schemaVersion: 1 | 2;
+  format: typeof ACTIVITY_IMPORT_FORMAT; schemaVersion: 1 | 2 | 3;
   producer: { name: "BEYOND Health Bridge"; version: string }; source: typeof GARMIN_ORIGIN;
   exportedAt: string; window: { startTime: string; endTime: string };
   hours: ActivityHour[]; restingHeartRate: RestingHeartRate[];
@@ -65,12 +73,28 @@ function count(value: unknown, min: number, max: number): number | null {
   return value;
 }
 
+/**
+ * GRAYSON-BRISK-001: five whole minutes, 0 to 60, never more at a faster cadence; too-coarse steps whenever brisk
+ * minutes were judged, since the Bridge read the hour's step records to judge them.
+ */
+function briskFields(atInput: unknown, coarseInput: unknown): { briskMinutesAt: number[] | null; stepsTooCoarse: number | null } {
+  const stepsTooCoarse = count(coarseInput, 0, 100_000);
+  if (atInput === null) return { briskMinutesAt: null, stepsTooCoarse };
+  if (!Array.isArray(atInput) || atInput.length !== BRISK_CADENCES.length || stepsTooCoarse === null) return fail();
+  const briskMinutesAt = atInput.map((minutes) => { const value = count(minutes, 0, 60); return value === null ? fail() : value; });
+  if (briskMinutesAt.some((minutes, i) => i > 0 && minutes > briskMinutesAt[i - 1]!)) return fail();
+  return { briskMinutesAt, stepsTooCoarse };
+}
+
 /** Full validation/copy at both preview and command boundary. Unknown fields are refused. */
 export function validateActivitySnapshot(value: unknown): ActivitySnapshot {
   const root = object(value, ["format", "schemaVersion", "producer", "source", "exportedAt", "window", "hours", "restingHeartRate"]);
-  // GARMIN-005: schema 2 adds hourly calories; schema 1 files from older helpers still import.
-  if (root.format !== ACTIVITY_IMPORT_FORMAT || (root.schemaVersion !== 1 && root.schemaVersion !== 2) || root.source !== GARMIN_ORIGIN) return fail();
-  const schemaVersion = root.schemaVersion as 1 | 2;
+  // GARMIN-005: schema 2 adds hourly calories; GRAYSON-BRISK-001: schema 3 adds brisk minutes. Schema 1 and 2
+  // files from older helpers still import.
+  if (root.format !== ACTIVITY_IMPORT_FORMAT || (root.schemaVersion !== 1 && root.schemaVersion !== 2 && root.schemaVersion !== 3)
+    || root.source !== GARMIN_ORIGIN) return fail();
+  const schemaVersion = root.schemaVersion as 1 | 2 | 3;
+  const hasCalories = schemaVersion >= 2, hasBrisk = schemaVersion === 3;
   const producer = object(root.producer, ["name", "version"]);
   if (producer.name !== "BEYOND Health Bridge") return fail();
   const version = text(producer.version, 40);
@@ -83,18 +107,19 @@ export function validateActivitySnapshot(value: unknown): ActivitySnapshot {
   const seenHours = new Set<string>();
   const hours = root.hours.map((input): ActivityHour => {
     const h = object(input, ["startTime", "endTime", "zoneOffsetSeconds", "steps", "heartRateMinBpm", "heartRateAvgBpm", "heartRateMaxBpm",
-      ...(schemaVersion === 2 ? ["totalCaloriesKcal", "activeCaloriesKcal"] : [])]);
+      ...(hasCalories ? ["totalCaloriesKcal", "activeCaloriesKcal"] : []), ...(hasBrisk ? ["briskMinutesAt", "stepsTooCoarse"] : [])]);
     const start = instant(h.startTime), end = instant(h.endTime);
     const begin = Date.parse(start);
     if (begin % HOUR_MS !== 0 || Date.parse(end) !== begin + HOUR_MS || begin < from || begin + HOUR_MS > to || seenHours.has(start)) return fail();
     seenHours.add(start);
     const steps = count(h.steps, 0, 100_000);
     const min = count(h.heartRateMinBpm, 20, 300), avg = count(h.heartRateAvgBpm, 20, 300), max = count(h.heartRateMaxBpm, 20, 300);
-    const total = schemaVersion === 2 ? count(h.totalCaloriesKcal, 0, MAX_HOUR_KCAL) : null;
-    const active = schemaVersion === 2 ? count(h.activeCaloriesKcal, 0, MAX_HOUR_KCAL) : null;
+    const total = hasCalories ? count(h.totalCaloriesKcal, 0, MAX_HOUR_KCAL) : null;
+    const active = hasCalories ? count(h.activeCaloriesKcal, 0, MAX_HOUR_KCAL) : null;
     if (steps === null && avg === null && total === null && active === null) return fail();
     return { startTime: start, endTime: end, zoneOffsetSeconds: offset(h.zoneOffsetSeconds), steps, heartRateMinBpm: min, heartRateAvgBpm: avg, heartRateMaxBpm: max,
-      ...(schemaVersion === 2 ? { totalCaloriesKcal: total, activeCaloriesKcal: active } : {}) };
+      ...(hasCalories ? { totalCaloriesKcal: total, activeCaloriesKcal: active } : {}),
+      ...(hasBrisk ? briskFields(h.briskMinutesAt, h.stepsTooCoarse) : {}) };
   });
   if (!Array.isArray(root.restingHeartRate) || root.restingHeartRate.length > 1000) return fail();
   const seenIds = new Set<string>();

@@ -83,7 +83,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const dayId = p.day?.id ?? null;
   useEffect(() => {
     let live = true;
-    void getBodyDashboardExtras(p.day, new Date()).then((e) => { if (live) setExtras(e); }, () => { if (live) setExtras({ measured: null, pace: null, habits: null, quit: null, schedule: null }); });
+    void getBodyDashboardExtras(p.day, new Date()).then((e) => { if (live) setExtras(e); }, () => { if (live) setExtras({ measured: null, pace: null, habits: null, quit: null, schedule: null, brisk: null }); });
     return () => { live = false; };
     // Re-read when the day, the data or BODY's refresh changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,7 +159,8 @@ export function BodyDashboard(p: BodyDashboardProps) {
           <Tile id="steps" label="STEPS" icon={<Footprints size={16} />} openLabel="Open steps history" onOpen={m?.any ? () => setDetailOpen("steps") : undefined}
             value={steps !== null ? fmt(steps) : null} empty="Not measured"
             meta={usualSteps !== null ? `Usual ${m!.usual.steps.dayKind === "WORK" ? "work day" : "day off"} ${fmt(usualSteps)}` : steps !== null ? "So far tonight" : "From your watch"}
-            source={steps !== null ? garminSource : null} />
+            source={steps !== null ? garminSource : null}
+            extra={extras?.brisk != null ? `Brisk ${extras.brisk} min` : null} />
           <Tile id="resting" label="RESTING HR" icon={<HeartPulse size={16} />} openLabel="Open resting heart rate history" onOpen={m?.any ? () => setDetailOpen("resting") : undefined}
             value={restingLatest ? `${Math.round(restingLatest.value!)}` : null} unit="bpm" empty="Not measured"
             meta={usualResting !== null ? `Usual ${Math.round(usualResting)}` : restingLatest ? "Usual after 14 days" : "From your watch"}
@@ -182,7 +183,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
       </div>}
 
       {p.section !== "health" && <div className={p.section === "nutrition" ? "bd-grid bd-grid--single" : "bd-grid"}>
-        {water && <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide source={<Source>LOGGED</Source>} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
+        {water && <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide source={<Source>LOGGED</Source>} action={log("water", "Log water")} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
           <div className="bd-split">
             <div className="bd-split__num">
               <p className="bf-value bf-value--xl">{p.water.totalOz > 0 ? <>{fmt(p.water.totalOz)}<small> oz</small></> : <span className="bf-none">Not logged</span>}</p>
@@ -216,17 +217,20 @@ export function BodyDashboard(p: BodyDashboardProps) {
 }
 
 /** YOU Layout A: one of three matching tiles. The whole tile opens its screen; › sits in the same corner on each. */
-function Tile({ id, label, icon, value, unit, empty = "Not logged", meta, source, onOpen, openLabel }: {
+function Tile({ id, label, icon, value, unit, empty = "Not logged", meta, extra, source, onOpen, openLabel }: {
   id: string; label: string; icon: ReactNode; value: string | null; unit?: string; empty?: string; meta: string; source: ReactNode;
+  /** GRAYSON-BRISK-001: one more measured line under the meta (STEPS: "Brisk 12 min"). */
+  extra?: string | null;
   onOpen?: (() => void) | undefined; openLabel: string;
 }) {
   const body = <>
     <span className="you-tile__head"><span className="you-tile__icon" aria-hidden="true">{icon}</span><span className="you-tile__label" id={`bd-${id}`}>{label}</span>{onOpen && <ChevronRight className="you-tile__open" size={16} aria-hidden="true" />}</span>
     <span className="you-tile__value" id={`bd-${id}-value`}>{value !== null ? <>{value}{unit && <small> {unit}</small>}</> : <span className="bf-none">{empty}</span>}</span>
     <span className="you-tile__meta">{meta}</span>
+    {extra && <span className="you-tile__meta" id={`bd-${id}-extra`} data-dash-extra>{extra}</span>}
     {source && <span className="you-tile__src">{source}</span>}
   </>;
   return onOpen
-    ? <button type="button" className="you-tile" data-dash={id} aria-label={openLabel} aria-describedby={`bd-${id}-value`} onClick={onOpen}>{body}</button>
+    ? <button type="button" className="you-tile" data-dash={id} aria-label={openLabel} aria-describedby={extra ? `bd-${id}-value bd-${id}-extra` : `bd-${id}-value`} onClick={onOpen}>{body}</button>
     : <div className="you-tile" data-dash={id}>{body}</div>;
 }

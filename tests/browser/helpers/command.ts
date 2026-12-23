@@ -4,20 +4,36 @@ import { SYSTEM_CAPABILITIES } from '../../../src/ui/systemCatalog';
 
 type Screen = Pick<Awaited<ReturnType<typeof render>>, 'getByRole' | 'getByText'>;
 
+/**
+ * YOU Layout A (2026-12-13, spec item 12): on YOU the header's search is the one search; the "Find a screen or
+ * action" box is only on a standalone MORE. Opens it and types the words; returns the header search box.
+ */
+export async function headerSearch(screen: Pick<Screen, 'getByRole'>, words: string) {
+  const box = screen.getByRole('textbox', { name: 'Search everything', exact: true });
+  // Already on the search (BACK from a screen opened there lands on it): type there.
+  if (!box.elements().length) await screen.getByRole('button', { name: 'Search everything', exact: true }).click();
+  await expect.element(box).toBeVisible();
+  await box.fill(words);
+  return box;
+}
+
 /** Browse the production COMMAND groups. No state injection or hidden-control clicks. */
 export async function commandResult(screen: Screen, label: string) {
   const search = screen.getByRole('searchbox', { name: 'Find a screen or action' });
-  await expect.poll(() => search.elements().length || screen.getByRole('button', { name: 'YOU', exact: true }).elements().length || screen.getByRole('button', { name: /BACK TO (YOU|MORE)/, exact: true }).elements().length).toBeGreaterThan(0);
-  if (!search.elements().length) {
+  const youHome = screen.getByRole('heading', { name: 'YOU // SYSTEMS', exact: true });
+  const ready = () => search.elements().length || youHome.elements().length;
+  await expect.poll(() => ready() || screen.getByRole('button', { name: 'YOU', exact: true }).elements().length || screen.getByRole('button', { name: /BACK TO (YOU|MORE)/, exact: true }).elements().length).toBeGreaterThan(0);
+  if (!ready()) {
     const tab = screen.getByRole('button', { name: 'YOU', exact: true });
     if (tab.elements().length) {
       await tab.click();
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      if (!search.elements().length) await tab.click();
+      if (!ready()) await tab.click();
     } else await screen.getByRole('button', { name: /BACK TO (YOU|MORE)/, exact: true }).click();
   }
-  await expect.element(search).toBeVisible();
-  if ((search.element() as HTMLInputElement).value) await search.fill('');
+  await expect.poll(ready).toBeGreaterThan(0);
+  const box = search.elements().length > 0;
+  if (box && (search.element() as HTMLInputElement).value) await search.fill('');
   const sectionForm = label === 'TARGETS' || label === 'QUIT TRACKER';
   if (sectionForm) {
     await openCommandPanel(screen, 'settings');
@@ -27,9 +43,9 @@ export async function commandResult(screen: Screen, label: string) {
   const entry = SYSTEM_CAPABILITIES.find((item) => item.label === canonical);
   if (!entry) throw new Error(`Unknown COMMAND destination: ${label}`);
   if ('browse' in entry || ['WORKOUT', 'EXERCISE LIBRARY', 'ROUTINES · WORKOUTS', 'MY MEALS', 'FUEL'].includes(label)) {
-    // MORE-TRIM-001: a search-only row is reached the way the owner reaches it, by search.
-    await search.fill(entry.label);
-    const found = screen.getByRole('button', { name: `${entry.label} ${entry.description}`, exact: true });
+    // MORE-TRIM-001: a search-only row is reached the way the owner reaches it, by search (on YOU, the header's).
+    if (box) await search.fill(entry.label); else await headerSearch(screen, entry.label);
+    const found = screen.getByRole('button', { name: `${box ? '' : 'Go: '}${entry.label} ${entry.description}`, exact: true });
     await expect.element(found).toBeVisible();
     return found;
   }

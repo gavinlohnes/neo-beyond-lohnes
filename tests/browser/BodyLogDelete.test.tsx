@@ -88,7 +88,7 @@ describe("bodyweight", () => {
     const screen = await render(<BodyScreen />);
     await screen.getByRole("button", { name: "Open BODYWEIGHT", exact: true }).click();
     await screen.getByRole("button", { name: /SHOW TODAY'S ENTRIES \(1\)/ }).last().click();
-    await screen.getByRole("button", { name: "CORRECT", exact: true }).last().click();
+    await screen.getByRole("button", { name: "FIX", exact: true }).last().click();
     await screen.getByRole("spinbutton", { name: "Corrected weight (lbs)" }).fill("0");
     await screen.getByRole("button", { name: "SAVE", exact: true }).click();
     await expect.element(screen.getByText("0 lbs can't be saved as a correction. To remove this entry, hold DELETE.", { exact: true })).toBeVisible();
