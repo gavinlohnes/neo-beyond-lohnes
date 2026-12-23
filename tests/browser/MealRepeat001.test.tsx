@@ -240,7 +240,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18b · KEEP ONE", () => {
     const screen = await openFuel();
     await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click();
     const history = screen.getByRole("region", { name: "Selected food day" });
-    await expect.element(history.getByText(/^Friday, Dec 11/)).toBeVisible();
+    await expect.element(history.getByText(/^Fri, Dec 11 /)).toBeVisible();
     const line = history.getByRole("group", { name: "Shift breakfast logged 2 times" });
     await expect.element(line).toHaveTextContent("Shift breakfast is logged 2 times between 19:00 and 19:05.");
     await axeClean(history.element());
