@@ -43,6 +43,8 @@ export interface BodyDashboardProps {
   refreshKey: number;
   /** The water quick-add's own confirmation (BODY's existing command and undo). */
   waterConfirmation?: string | null;
+  /** P-FUEL A8: the add the confirmation belongs to (its head event), so the undo time restarts only on a new add. */
+  waterConfirmationKey?: string | null;
   onAddWater: (oz: number) => void;
   onUndoWater?: (() => void) | undefined;
   onOpen: (metric: DashMetric) => void;
@@ -77,15 +79,15 @@ function WaterBars({ slots, nowSlot }: { slots: readonly number[]; nowSlot: numb
   );
 }
 
-/** A8: true for FIX_UNDO_MS after each water confirmation; a new add (the total changes) starts the time again. */
-function useWaterUndoOpen(message: string | null, totalOz: number): boolean {
+/** A8: true for FIX_UNDO_MS after each water confirmation; only a new add (a new key) starts the time again. */
+function useWaterUndoOpen(message: string | null, key: string | null): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (message === null) { setOpen(false); return; }
     setOpen(true);
     const timer = setTimeout(() => setOpen(false), FIX_UNDO_MS);
     return () => clearTimeout(timer);
-  }, [message, totalOz]);
+  }, [message, key]);
   return open;
 }
 
@@ -117,7 +119,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const pace = p.day && extras?.pace ? paceReading("water", p.water.totalOz, extras.pace.water, minuteOfDay(p.day.startedAt, now)) : null;
   const lastWater = [...p.water.entries].filter((e) => e.effectiveAmountOz > 0).sort((a, b) => b.at.localeCompare(a.at))[0];
   // P-FUEL A8: the "added" line and its UNDO leave after FIX_UNDO_MS, FUEL's one undo time; then the Last line shows.
-  const waterUndoOpen = useWaterUndoOpen(p.waterConfirmation ?? null, p.water.totalOz);
+  const waterUndoOpen = useWaterUndoOpen(p.waterConfirmation ?? null, p.waterConfirmationKey ?? null);
 
   // Sleep: Garmin's night when it is the main sleep; otherwise your logged main sleep.
   const night = m?.lastNight ?? null;

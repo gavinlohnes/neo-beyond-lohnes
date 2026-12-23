@@ -2727,7 +2727,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       water={{ totalOz: total, entries }} sleep={lastMainSleep}
       weight={{ history: weightHistory, goalLbs: nutritionTargets?.goalWeightLbs }}
       nutrition={{ calories: totalMealCalories, mealsLogged: mealEntries.length, proteinG: dayProteinG, proteinTargetG: effectiveProteinTargetG, dayCalorieTargetKcal: dayCalorieTarget?.kcal }}
-      waterConfirmation={waterConfirmation?.message ?? null} onAddWater={(oz) => void handleLogWaterAmount(oz)} onUndoWater={() => void handleUndoLog("WATER")}
+      waterConfirmation={waterConfirmation?.message ?? null} waterConfirmationKey={waterConfirmation?.headEventId ?? null} onAddWater={(oz) => void handleLogWaterAmount(oz)} onUndoWater={() => void handleUndoLog("WATER")}
       onOpen={(metric) => fuelOnly ? onOpenFoodMetric?.(metric === "protein" ? "protein" : metric === "water" ? "water" : "calories") : metric === "sleep" ? setSleepMetricOpen(true) : showProgress(metric === "nutrition" ? "calories" : metric)}
       onLog={onOpenRecord ?? (onLogWeight ? (target) => { if (target === "weight") onLogWeight(); } : undefined)}
       onOpenHabits={onOpenLife} {...(section === "health" ? { lastWeighInLabel, topRow: youTopRow } : {})} />;

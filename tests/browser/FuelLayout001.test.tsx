@@ -19,6 +19,7 @@ import { settleVisuals } from "./helpers/settleVisuals";
  */
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 type Screen = Awaited<ReturnType<typeof render>>;
+
 const fuel = () => document.querySelector<HTMLElement>("#workspace-FUEL")!;
 const top = (selector: string) => fuel().querySelector(selector)!.getBoundingClientRect().top;
 /** One line: shorter than two font sizes (two lines of any line height would pass it), as SavedMeals001a checks. */
@@ -128,5 +129,15 @@ describe("P-FUEL slice 2 · A8 water's undo line", () => {
     await expect.poll(() => card().querySelector(".bd-confirm"), { timeout: FIX_UNDO_MS + 3000 }).toBeNull();
     expect(performance.now() - shown).toBeGreaterThanOrEqual(FIX_UNDO_MS - 500);
     await expect.poll(() => card().textContent).toContain("Last 20:00 · +8 oz");
-  }, FIX_UNDO_MS + 10_000);
+    // The #903 review's note 1: fixing an older water entry moves the total, but the old add's UNDO doesn't come back.
+    await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click();
+    await screen.getByRole("region", { name: "Selected food day" }).getByRole("button", { name: /^Fix Water.*19:45$/ }).click();
+    const sheet = screen.getByRole("dialog");
+    await sheet.getByRole("button", { name: "EDIT AMOUNT" }).click();
+    await sheet.getByRole("spinbutton", { name: "Water (oz)", exact: true }).fill("20");
+    await sheet.getByRole("button", { name: "SAVE AMOUNT" }).click();
+    await expect.poll(() => card().textContent).toContain("28");
+    await new Promise((r) => setTimeout(r, 300));
+    expect(card().querySelector(".bd-confirm")).toBeNull();
+  }, FIX_UNDO_MS + 15_000);
 });
