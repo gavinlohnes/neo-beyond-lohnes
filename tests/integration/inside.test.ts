@@ -9,6 +9,7 @@ import { getDays, searchRecords } from "../../src/application/alfred/alfredSearc
 import { cleanRatings, answerWords } from "../../src/domain/inside";
 import { TRAVELLING_SETTINGS } from "../../src/persistence/settingsTransfer";
 import { exportNativeBackup, applyRestore } from "../../src/persistence/backup";
+import { applyAnyRestore } from "../../src/persistence/restore";
 
 /** INSIDE-001: rows kept apart from the check-in. Invented placeholder data only. */
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 10, 1, 17)); });
@@ -71,4 +72,13 @@ it("round-trips through the phone's own backup", async () => {
   await db.insideEntries.clear();
   await applyRestore(new File([await blob.text()], "backup.json", { type: "application/json" }));
   expect((await getInsideEntries()).map((e) => e.ratings)).toEqual([{ anxiety: 1 }]);
+});
+
+it("a legacy restore stays replace-only: Inside entries don't survive it", async () => {
+  await startDay();
+  await recordInside("START", { anxiety: 1 });
+  const legacy = { format: "BEYOND_BACKUP", formatVersion: 1, exportedAt: "2026-10-19T00:00:00Z", appVersion: "synthetic", dataSchemaVersion: 3,
+    payload: { meta: [], beyondDays: [], events: [], recommendations: [], outcomes: [], workoutSessions: [], performedSets: [] } };
+  await applyAnyRestore(new File([JSON.stringify(legacy)], "synthetic-legacy.json"));
+  expect(await db.insideEntries.count()).toBe(0);
 });

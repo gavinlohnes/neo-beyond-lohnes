@@ -2,7 +2,6 @@
 .inside-rows { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
 .inside-row { min-width: 0; }
 .inside-row__q { margin: 0 0 6px; font-size: 1rem; overflow-wrap: anywhere; }
-.inside-row__optional { font-weight: 400; font-size: 0.8rem; opacity: 0.7; }
 .inside-row__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .inside-row__chips .chip { min-height: 44px; }
 .inside-screen__entry { margin: 8px 0; overflow-wrap: anywhere; }

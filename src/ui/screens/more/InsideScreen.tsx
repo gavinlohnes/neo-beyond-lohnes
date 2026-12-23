@@ -19,16 +19,18 @@ export function InsideScreen({ active }: { active: boolean }) {
   const load = () => { setFailed(false); void getInsideEntries().then(setEntries, () => setFailed(true)); };
   useEffect(() => { if (active) { load(); setRowsOn(getInsideRowsOn()); } }, [active]);
   const toggle = (id: InsideRowId) => { setInsideRowOn(id, !rowsOn.has(id)); setRowsOn(getInsideRowsOn()); };
-  const takeOut = async (id: string) => { await voidInside(id); setUndo(id); load(); };
-  const putBack = async () => { if (!undo) return; await undoVoidInside(undo); setUndo(null); load(); };
+  const [actionError, setActionError] = useState<string | null>(null);
+  const takeOut = async (id: string) => { try { await voidInside(id); setUndo(id); setActionError(null); load(); } catch { setActionError("That didn't change. Try again."); } };
+  const putBack = async () => { if (!undo) return; try { await undoVoidInside(undo); setUndo(null); setActionError(null); load(); } catch { setActionError("That didn't change. Try again."); } };
   return <section className="inside-screen" aria-label="Inside">
     <p className="meta">Optional rows for how it is inside, kept apart from your check-in. Skip any of them, any day. Nothing here is scored, added up or compared.</p>
-    <p className="meta">Kept on this phone and in your encrypted Drive backup. Delta never reads these. BEYOND doesn't watch them or act on them.</p>
+    <p className="meta">Kept on this phone and in your encrypted Drive backup. A backup you export or share from the phone is not encrypted and includes them. Delta never reads these. BEYOND doesn't watch them or act on them.</p>
     <details>
       <summary>WHAT YOU RECORDED</summary>
       {failed && <p role="alert">Inside entries couldn't be read. <button type="button" className="btn-secondary" onClick={load}>RETRY</button></p>}
       {!failed && entries === null && <p className="meta">Reading…</p>}
       {entries?.length === 0 && <p className="meta">Nothing yet. The rows show up in your check-in and when you close the day.</p>}
+      {actionError && <p role="alert">{actionError}</p>}
       <div role="status">{undo ? <>Taken out. <button type="button" className="btn-secondary" onClick={() => void putBack()}>UNDO</button></> : ""}</div>
       {entries?.map((e) => <div key={e.id} className="inside-screen__entry">
         <p className="section-label">{when(e.recordedAt)} · {MOMENT_WORDS[e.moment]}</p>

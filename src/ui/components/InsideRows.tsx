@@ -15,8 +15,8 @@ export function InsideRows({ rows, value, onChange, disabled = false }: {
     onChange(next);
   };
   return <div className="inside-rows">
-    {rows.map((row) => <section key={row.id} className="inside-row" aria-label={row.question}>
-      <h3 className="inside-row__q">{row.question} <span className="inside-row__optional">optional</span></h3>
+    {rows.map((row) => <section key={row.id} className="inside-row">
+      <h3 className="inside-row__q">{row.question}</h3>
       <div className="inside-row__chips" role="radiogroup" aria-label={row.question}>
         {row.anchors.map((word, n) => <button key={word} type="button" role="radio" aria-checked={value[row.id] === n} disabled={disabled}
           className={`chip inside-chip${value[row.id] === n ? " chip--selected" : ""}`} onClick={() => pick(row.id, n as InsideAnswer)}>{word}</button>)}
