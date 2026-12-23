@@ -76,6 +76,21 @@ describe("FP-M1 · one-tap servings", () => {
     expect((await getDayLogEntry(dayId, rootEventId))!.headEventId).toBe(head);
   });
 
+  it("a meal first logged at 1½ servings of an odd-calorie meal shows 1 as pressed, and tapping it saves nothing", async () => {
+    const soup = await createSavedMeal({ name: "Lentil soup", calories: 347, proteinG: 21, carbsG: 49, fatG: 7 });
+    rootEventId = (await logMeal(dayId, soup.id, 1.5)).eventId;
+    const [calories] = await amounts();
+    expect(calories).toBe(520.5);
+    const screen = await sheetOf();
+    await expect.element(servings(screen).getByRole("button", { name: "1 serving" })).toHaveAttribute("aria-pressed", "true");
+    const head = (await getDayLogEntry(dayId, rootEventId))!.headEventId;
+    await servings(screen).getByRole("button", { name: "1 serving" }).click();
+    await new Promise((r) => setTimeout(r, 100));
+    expect((await getDayLogEntry(dayId, rootEventId))!.headEventId).toBe(head);
+    await servings(screen).getByRole("button", { name: "Double, 2 servings" }).click();
+    await expect.poll(amounts).toEqual([1041, 63, 147, 21]);
+  });
+
   it("from FUEL it's 2 taps: the meal, then Ate half; one line at 320 to 412 px; axe clean", async () => {
     const screen = await render(<App />);
     await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "FUEL", exact: true }).click();

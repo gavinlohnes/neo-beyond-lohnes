@@ -32,7 +32,7 @@ function describeAmount(e: DayLogEntry): string {
 const SERVINGS = [[0.5, "Ate half", "Ate half, ½ serving"], [1, "1", "1 serving"], [1.5, "1½", "1½ servings"], [2, "Double", "Double, 2 servings"]] as const;
 const MACROS = ["calories", "proteinG", "carbsG", "fatG"] as const;
 function scaled(original: NonNullable<DayLogEntry["original"]>, factor: number): Record<(typeof MACROS)[number], number> {
-  return { calories: Math.round(original.calories * factor), proteinG: r(original.proteinG * factor), carbsG: r(original.carbsG * factor), fatG: r(original.fatG * factor) };
+  return { calories: r(original.calories * factor), proteinG: r(original.proteinG * factor), carbsG: r(original.carbsG * factor), fatG: r(original.fatG * factor) };
 }
 const FIELDS = { MEAL: [["calories", "Calories (kcal)"], ["proteinG", "Protein (g)"], ["carbsG", "Carbs (g)"], ["fatG", "Fat (g)"]], WATER: [["oz", "Water (oz)"]], PROTEIN: [["grams", "Protein (g)"]] } as const;
 type Field = (typeof FIELDS)[keyof typeof FIELDS][number][0];
@@ -111,7 +111,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
       await correctLogEntry(current, next); acknowledge("LIGHT");
       const afterHead = pastDay ? (await getDayLogEntry(e.beyondDayId, e.rootEventId))?.headEventId : undefined;
       setUndo({ kind: "FIXED", before, afterHead });
-      await changed(`${word}: ${next.calories.toLocaleString("en-US")} kcal, ${next.proteinG} g protein. The original stays in HISTORY.`);
+      await changed(`${word}: ${Math.round(next.calories).toLocaleString("en-US")} kcal, ${next.proteinG} g protein. The original stays in HISTORY.`);
     }
     catch (err) { setError(describeError(err, "The amount was not changed.")); }
     finally { setBusy(false); }
