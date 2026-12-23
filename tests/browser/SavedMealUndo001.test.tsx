@@ -209,7 +209,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · the L18b re-review's note 4, through F
     expect(latest).not.toEqual(before); // the Log changed LIKELY NOW, so the hold is doing something
     expect(fuelRows()).toEqual(before);
 
-    await todays(screen).getByRole("button", { name: "Edit Turkey wrap", exact: true }).click();
+    await todays(screen).getByRole("button", { name: "Fix Turkey wrap", exact: true }).click();
     const fix = screen.getByRole("dialog", { name: /^TURKEY WRAP/ });
     await fix.getByRole("button", { name: "EDIT AMOUNT" }).click();
     await fix.getByRole("spinbutton", { name: "Calories (kcal)", exact: true }).fill("410");

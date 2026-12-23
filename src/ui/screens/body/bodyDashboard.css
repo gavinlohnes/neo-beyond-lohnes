@@ -47,3 +47,7 @@
 }
 
 .bd-grid.bd-grid--single { grid-template-columns: minmax(0, 1fr); }
+
+/* FUEL (P-FUEL F9): the hydration chart names the start and end of his day, each over its clock. */
+.bd-axis { line-height: 1.25; }
+.bd-axis .bd-axis__end { text-align: right; }

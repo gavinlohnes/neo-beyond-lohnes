@@ -228,7 +228,7 @@ describe("BODY-DASH-001", () => {
     await expect.poll(() => text("nutrition")).toContain("Protein30");
     expect(text("nutrition")).toContain("No meals logged");
     expect(text("nutrition")).not.toMatch(/Eaten|0 kcal/);
-    expect([...card("water")!.querySelectorAll(".bd-axis span")].map((s) => s.textContent)).toEqual(["16:30", "NOW", "16:30"]);
+    expect([...card("water")!.querySelectorAll(".bd-axis span")].map((s) => s.textContent)).toEqual(["Start16:30", "End16:30"]);
   });
 
   it("stays readable with long values and names at 320 px (a zoomed phone), with no collisions or spill", async () => {

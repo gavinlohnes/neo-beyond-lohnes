@@ -95,7 +95,7 @@ describe("FP-M1 · one-tap servings", () => {
     const screen = await render(<App />);
     await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "FUEL", exact: true }).click();
     let taps = 0;
-    await screen.getByRole("region", { name: /^Today's meals/ }).getByRole("button", { name: "Edit Chicken rice bowl", exact: true }).click(); taps++;
+    await screen.getByRole("region", { name: /^Today's meals/ }).getByRole("button", { name: "Fix Chicken rice bowl", exact: true }).click(); taps++;
     await servings(screen).getByRole("button", { name: "Ate half, ½ serving" }).click(); taps++;
     await expect.poll(amounts).toEqual([260, 22.5, 25.5, 6.5]);
     expect(taps).toBe(2);

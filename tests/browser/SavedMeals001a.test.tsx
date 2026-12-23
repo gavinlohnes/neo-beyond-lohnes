@@ -87,9 +87,9 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     // Newest first: the name and clock, then the numbers and a short source.
     const rows = [...fuel().querySelectorAll(".fuel-meal-row")].map((row) => row.textContent);
     expect(rows).toEqual([
-      "Chicken rice bowl7:55 PM380 kcal · 26 g protein · saved meal",
-      "Turkey wrap7:42 PM340 kcal · 23 g protein · saved meal",
-      "Shift breakfast7:30 PM300 kcal · 20 g protein · saved meal",
+      "Chicken rice bowl7:55 PM380 kcal · 26 g protein · saved mealFix ›",
+      "Turkey wrap7:42 PM340 kcal · 23 g protein · saved mealFix ›",
+      "Shift breakfast7:30 PM300 kcal · 20 g protein · saved mealFix ›",
     ]);
     // Two lines each at 360 px: the name and time, then the numbers and source.
     for (const row of fuel().querySelectorAll<HTMLElement>(".fuel-meal-row__text")) {
@@ -98,10 +98,11 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
         expect(part.getBoundingClientRect().height).toBeLessThan(2 * parseFloat(getComputedStyle(part).fontSize));
       }
     }
-    expect(top('[aria-label="Nutrition recorded today"]')).toBeLessThan(top("#fuel-today-meals"));
+    // P-FUEL Layout A: the totals, then water (its one-tap add) and the eating window, then the meals, then the buttons.
+    expect(top('[data-dash="nutrition"]')).toBeLessThan(top('[aria-label="Add water"]'));
+    expect(top('[aria-label="Add water"]')).toBeLessThan(top("#fuel-today-meals"));
     expect(top("#fuel-today-meals")).toBeLessThan(top("#fuel-saved-meals"));
     expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
-    expect(top('[aria-label="Food tools"]')).toBeLessThan(top('[aria-label="Add water"]'));
     // Not a disclosure, and the old label and count are gone from FUEL.
     expect(fuel().textContent).not.toMatch(/TODAY'S MEALS \(/);
     expect(fuel().textContent).not.toMatch(/meals? logged today/);
@@ -111,7 +112,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
   it("fixes a meal eaten today in 1 tap to the sheet (3 with the save), with RENAME, hold REMOVE and UNDO, staying in FUEL", async () => {
     const screen = await openFuel();
     let taps = 0;
-    await today(screen).getByRole("button", { name: "Edit Turkey wrap", exact: true }).click(); taps++;
+    await today(screen).getByRole("button", { name: "Fix Turkey wrap", exact: true }).click(); taps++;
     const sheet = screen.getByRole("dialog", { name: /^TURKEY WRAP/ }); // the title follows a rename
     await expect.element(sheet).toBeVisible();
     expect(taps).toBe(1);
