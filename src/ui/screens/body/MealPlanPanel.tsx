@@ -4,7 +4,8 @@ import { getMealPlanInputs } from "../../../application/mealPlanQueries";
 import { captureItem } from "../../../application/commands";
 
 type Inputs = Awaited<ReturnType<typeof getMealPlanInputs>>;
-export function MealPlanPanel({ now }: { now?: Date | undefined }) {
+/** `titled={false}`: FUEL's "Plan my meals" row already names it (P-FUEL, Layout A), so the panel doesn't repeat it. */
+export function MealPlanPanel({ now, titled = true }: { now?: Date | undefined; titled?: boolean }) {
   const [count, setCount] = useState<3 | 7>(3), [inputs, setInputs] = useState<Inputs | null>(null), [plan, setPlan] = useState<MealPlan | null>(null);
   const [error, setError] = useState<string | null>(null), [busy, setBusy] = useState(false), [confirm, setConfirm] = useState(false), [receipt, setReceipt] = useState(false);
   const saving = useRef(false);
@@ -26,7 +27,7 @@ export function MealPlanPanel({ now }: { now?: Date | undefined }) {
     finally { saving.current = false; setBusy(false); }
   }
   return <section className="suit-panel" aria-label="Meal plan" aria-busy={busy}>
-    <h2 className="suit-panel__title">Plan my meals</h2>
+    {titled && <h2 className="suit-panel__title">Plan my meals</h2>}
     <p className="meta">A free draft from your saved meals. Nothing here is logged as eaten.</p>
     <div className="suit-panel__controls"><label>Plan ahead<select aria-label="Meal plan days" value={count} disabled={busy} onChange={(e) => { setCount(Number(e.target.value) as 3 | 7); setPlan(null); setConfirm(false); setReceipt(false); }}><option value={3}>3 days</option><option value={7}>7 days</option></select></label>
     <button type="button" className="btn-secondary" disabled={busy} onClick={() => void draft()}>Draft a plan</button></div>

@@ -127,7 +127,7 @@ describe("GRAYSON-DAILY-CHECKS-001 L16b", () => {
     await expect.element(later.getByText("You haven't used Vigorous exercise in two weeks. Keep it on your checks?")).toBeVisible();
   });
 
-  it("YOU › Daily checks is one tap from the YOU landing; FUEL › Eating window links to it", async () => {
+  it("YOU › Daily checks is one tap from the YOU landing; FUEL's Daily checks row links to it", async () => {
     (globalThis as { __beyondWelcome?: boolean }).__beyondWelcome = false;
     vi.setSystemTime(new Date(2026, 11, 9, 20));
     await page.viewport(360, 800);
@@ -138,13 +138,9 @@ describe("GRAYSON-DAILY-CHECKS-001 L16b", () => {
     await expect.element(screen.getByRole("button", { name: "SET UP DAILY CHECKS" })).toBeVisible();
 
     await nav.getByRole("button", { name: "FUEL", exact: true }).click();
-    // L17b: FUEL renders after the tab switch; read the section once it's there (it was read too early on a full run).
-    const visibleSetup = () => [...document.querySelectorAll<HTMLDetailsElement>("#workspace-FUEL details.eating-setup")].find((e) => e.getClientRects().length);
-    await expect.poll(visibleSetup).toBeTruthy();
-    const setup = visibleSetup()!;
-    setup.querySelector<HTMLElement>("summary")!.click();
-    await expect.poll(() => setup.open).toBe(true);
-    await screen.getByRole("button", { name: "DAILY CHECKS", exact: true }).click();
+    // P-FUEL F8: Daily checks moved out of the eating window's form to its own row under Meal tools.
+    const fuelTools = screen.getByRole("list", { name: "More food tools" });
+    await fuelTools.getByRole("button", { name: /^Daily checks/ }).click();
     await expect.element(screen.getByRole("button", { name: "SET UP DAILY CHECKS" })).toBeVisible();
   });
 });
