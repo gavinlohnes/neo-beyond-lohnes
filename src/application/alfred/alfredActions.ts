@@ -148,7 +148,7 @@ export async function runReadTool(name: string, input: unknown, includePersonal 
   if (name === "search_records") return typeof i.query === "string" ? searchRecords(i.query, 30, includePersonal) : "Give a word to search for.";
   // GRAYSON-DELTA-READS-001 rule 5: a row he keeps out can't be read through a tool either.
   const stored = getDeltaReads();
-  if (name === "day_entries") return toolMay("food", includePersonal, stored) ? describeRecentEntries() : "He keeps food out of Delta (What Delta reads). Say so; don't guess.";
+  if (name === "day_entries") return toolMay("food", includePersonal, stored) ? describeRecentEntries() : stored.food === "PERSONAL" ? "He shares food with Delta only when he turns personal on in this sheet. Say so; don't guess." : "He keeps food out of Delta (What Delta reads). Say so; don't guess.";
   if (name === "food_lookup") return typeof i.query === "string" ? describeFoodLookup(i.query, typeof i.amount === "string" ? i.amount : undefined, toolMay("saved_meals", includePersonal, stored)) : "Give the food to look up.";
   if (name === "get_days") { const from = date(i.from), to = date(i.to); return from && to ? getDays(from, to, includePersonal) : "Give from and to as YYYY-MM-DD."; }
   return null;
