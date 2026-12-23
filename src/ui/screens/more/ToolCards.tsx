@@ -22,6 +22,11 @@ export function ToolCards({ active }: { active: boolean }) {
   const [said, setSaid] = useState("");
   const [undoAway, setUndoAway] = useState<string | null>(null);
   const busy = useRef(false);
+  const nameRef = useRef<HTMLHeadingElement>(null);
+  const newRef = useRef<HTMLButtonElement>(null);
+  const [focusList, setFocusList] = useState(false);
+  useEffect(() => { if (open && !draft) nameRef.current?.focus(); }, [open, draft]);
+  useEffect(() => { if (focusList && !open && !draft) { newRef.current?.focus(); setFocusList(false); } }, [focusList, open, draft]);
   const load = async () => { try { setCards(await getToolCards()); setAway(await getToolCards(true)); } catch { setError("Your cards couldn't be read. Try again."); } };
   useEffect(() => { if (active) void load(); }, [active]);
   const run = async (fn: () => Promise<void>) => {
@@ -45,7 +50,7 @@ export function ToolCards({ active }: { active: boolean }) {
     {error && <p role="alert" className="meta">{error}</p>}
 
     {shown && !draft && <article className="tool-card" aria-labelledby="tool-card-name">
-      <h3 id="tool-card-name" className="tool-card__name">{shown.name}</h3>
+      <h3 id="tool-card-name" className="tool-card__name" tabIndex={-1} ref={nameRef}>{shown.name}</h3>
       {shown.when && <p className="tool-card__when">{shown.when}</p>}
       {shown.kind === "STEPS"
         ? <ol className="tool-card__body">{shown.items.map((line, i) => <li key={i}>{line}</li>)}</ol>
@@ -54,8 +59,8 @@ export function ToolCards({ active }: { active: boolean }) {
         <button type="button" className="btn-secondary" onClick={() => void run(async () => { const at = await markToolUsed(shown.id); setSaid(`Used, ${clock(at)}.`); })}>USED</button>
         <button type="button" className="btn-secondary" onClick={() => { setDraft(fromCard(shown)); setSaid(""); }}>EDIT</button>
         <button type="button" className="btn-secondary" onClick={() => void run(() => setToolCardPinned(shown.id, !shown.pinned))}>{shown.pinned ? "UNPIN" : "PIN TO TOP"}</button>
-        <button type="button" className="btn-secondary" onClick={() => void run(async () => { await archiveToolCard(shown.id); setOpen(null); setUndoAway(shown.id); setSaid(`${shown.name} put away.`); })}>PUT AWAY</button>
-        <button type="button" className="btn-secondary" onClick={() => setOpen(null)}>CLOSE</button>
+        <button type="button" className="btn-secondary" onClick={() => void run(async () => { await archiveToolCard(shown.id); setOpen(null); setFocusList(true); setUndoAway(shown.id); setSaid(`${shown.name} put away.`); })}>PUT AWAY</button>
+        <button type="button" className="btn-secondary" onClick={() => { setOpen(null); setFocusList(true); }}>CLOSE</button>
       </div>
       {shown.lastUsedAt && <p className="meta">Last used {clock(shown.lastUsedAt)}.</p>}
     </article>}
@@ -67,7 +72,7 @@ export function ToolCards({ active }: { active: boolean }) {
           {c.name}{c.pinned ? <span className="meta"> · pinned</span> : null}
         </button></li>)}
       </ul>
-      <button type="button" className="btn-secondary" onClick={() => { setDraft(blank()); setSaid(""); setUndoAway(null); }}>NEW CARD</button>
+      <button type="button" className="btn-secondary" ref={newRef} onClick={() => { setDraft(blank()); setSaid(""); setUndoAway(null); }}>NEW CARD</button>
       {away.length > 0 && <details><summary>Put away ({away.length})</summary>
         {away.map((c) => <p key={c.id}>{c.name} <button type="button" className="btn-secondary" aria-label={`Bring back ${c.name}`} onClick={() => void run(async () => { await restoreToolCard(c.id); setSaid(`${c.name} brought back.`); })}>BRING BACK</button></p>)}
       </details>}
@@ -84,9 +89,11 @@ export function ToolCards({ active }: { active: boolean }) {
       <label>{draft.kind === "STEPS" ? "Steps" : draft.kind === "PROMPTS" ? "Questions" : "Lines"}, one per line (up to {TOOL_ITEMS_MAX})
         <textarea className="input" rows={6} value={draft.items} onChange={(e) => setDraft({ ...draft, items: e.target.value })} /></label>
       {preview && !preview.ok && (draft.name || draft.items) && <p className="meta">{preview.reason}</p>}
+      {draft.items.split("\n").filter((l) => l.trim()).length > TOOL_ITEMS_MAX && <p className="meta">Only the first {TOOL_ITEMS_MAX} lines are kept.</p>}
+      {draft.items.split("\n").some((l) => l.trim().length > TOOL_LINE_MAX) && <p className="meta">A line longer than {TOOL_LINE_MAX} characters is cut at {TOOL_LINE_MAX}.</p>}
       <div className="tool-card__acts">
         <button type="submit" className="btn-primary">SAVE CARD</button>
-        <button type="button" className="btn-secondary" onClick={() => setDraft(null)}>CANCEL</button>
+        <button type="button" className="btn-secondary" onClick={() => { setDraft(null); if (!open) setFocusList(true); }}>CANCEL</button>
       </div>
     </form>}
   </section>;

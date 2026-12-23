@@ -97,7 +97,7 @@ export interface ToolCardInput { kind: ToolCardKind; name: string; when?: string
 
 /** Trims and bounds what he typed. Returns a reason in plain words when it can't be saved. */
 export function cleanToolCard(input: ToolCardInput): { ok: true; value: ToolCardInput } | { ok: false; reason: string } {
-  if (!(input.kind in TOOL_CARD_KINDS)) return { ok: false, reason: "Pick a kind of card." };
+  if (!Object.hasOwn(TOOL_CARD_KINDS, input.kind)) return { ok: false, reason: "Pick a kind of card." };
   const name = input.name.trim().slice(0, TOOL_NAME_MAX);
   if (!name) return { ok: false, reason: "Give the card a name." };
   const items = input.items.map((i) => i.trim().slice(0, TOOL_LINE_MAX)).filter(Boolean).slice(0, TOOL_ITEMS_MAX);

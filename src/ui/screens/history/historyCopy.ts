@@ -275,7 +275,7 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return "Inside entry put back.";
     // INSIDE-002: never the card's words.
     case "TOOL_CARD_SAVED":
-      return "Tool card saved.";
+      return "Tool card saved or pinned.";
     case "TOOL_CARD_ARCHIVED":
       return "Tool card put away.";
     case "TOOL_CARD_RESTORED":

@@ -7,3 +7,5 @@
 .inside-screen__entry { margin: 8px 0; overflow-wrap: anywhere; }
 .inside-screen__entry p { margin: 2px 0; }
 .inside-screen__safety { margin-top: 16px; }
+/* Red never decorates: a chosen answer gets the app's neutral fill, the same as BODY's selected chips. */
+.inside-row .chip--selected { background: var(--text-1); border-color: var(--text-1); color: var(--bg); }
