@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../src/persistence/db";
 import { importActivitySnapshot } from "../../src/application/externalActivityCommands";
-import { getBriskMinutes, getBriskWeek } from "../../src/application/measuredQueries";
+import { getBriskMinutes, getBriskToday, getBriskWeek } from "../../src/application/measuredQueries";
 import { getBodyDashboardExtras } from "../../src/application/bodyDashboardQueries";
 import { ACTIVITY_IMPORT_FORMAT } from "../../src/domain/health/activityImport";
 import { GARMIN_ORIGIN } from "../../src/domain/health/sleepImport";
@@ -56,6 +56,19 @@ describe("GRAYSON-BRISK-001 slice B: brisk minute queries", () => {
     expect((await getBodyDashboardExtras(null, now)).brisk).toBeNull();
     await importActivitySnapshot(file([12, 3, null, 10, 0, 15, 11]));
     expect((await getBodyDashboardExtras(null, now)).brisk).toBe(11);
+    // FUEL's dashboards don't show it, so they don't read it.
+    expect((await getBodyDashboardExtras(null, now, { brisk: false })).brisk).toBeNull();
+  });
+  it("reads today's brisk minutes from today's hours alone, matching the 7-day read, at each cadence", async () => {
+    await importActivitySnapshot(file([12, 3, null, 10, 0, 15, 11]));
+    for (const day of [0, 2, 4, 6]) {
+      const now = start + day * 24 * H + 2 * H;
+      for (const cadence of [90, 100, 110] as const) {
+        const week = await getBriskMinutes(now, { cadence, goal: 10 });
+        expect(await getBriskToday(now, { cadence, goal: 10 })).toBe(week.days.at(-1)!.minutes);
+      }
+    }
+    expect(await getBriskToday(start - 2 * H)).toBeNull();
   });
   it("says nothing counted yet before Health Bridge sends brisk minutes", async () => {
     await importActivitySnapshot(file([12, 3, 4, 10, 0, 15, 11], 2));
