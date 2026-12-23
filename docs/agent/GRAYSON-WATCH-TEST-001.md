@@ -14,8 +14,10 @@
   `watch/connect-iq/**` folder and `android/health-bridge/**`. Codex ("GRAYSON TRAIN Codex") owns `src/ui/screens/train/**`
   and nothing here touches it. Branch `claude/grayson-watch-test-001`. **Reviewer:** a fresh-context reviewer, exact
   head, posted on the PR.
-- **Health Bridge, one PR at a time:** no Health Bridge PR is open at `710d57c`. F1 tells F2 before it opens one, and F2
-  opens none until it merges or closes.
+- **Health Bridge, one PR at a time (rule S1 in #883):** no Health Bridge PR is open at `710d57c`. F1 tells F2 before it
+  opens one, and holds `android/health-bridge/**` until that PR merges **and** his phone check of the new build passes.
+- **Merge order:** #883 (the refreshed sprint plan, which already names this test as F1's row) merges first, then this
+  brief.
 
 ## 1. What he has today (checked in code at `710d57c`)
 
@@ -51,8 +53,9 @@ shows the next set (the same line the rest voice reads) and the rest counting do
    Bridge still asks for no Internet permission, and CI's permission check stays as it is. If the library needs any
    new permission, or a manifest entry beyond a `<queries>` entry that lets the Bridge see the Garmin Connect app, the
    build stops and asks. The watch app's own manifest asks only for Garmin's `Communications` permission.
-5. **Rest changes:** SKIP REST or the workout ending clears the watch, and a rest moved with ± replaces the countdown.
-   A timed set's "Time." cue counts down the same way.
+5. **Rest changes:** any `end` the Bridge receives (SKIP REST, a removed set, the workout ending, REST ALERT turned off)
+   clears the watch, and a rest moved with ± replaces the countdown. **A timed set** (its cue's line starts "Time.")
+   shows only the countdown, then "Time" and one buzz at zero, never the line.
 6. **Throwaway on purpose:** one small Monkey C app and one small Bridge change, enough to answer section 2. No
    settings, no history, no store listing.
 
@@ -61,11 +64,16 @@ shows the next set (the same line the rest voice reads) and the rest counting do
 1. Monkey C app in `watch/connect-iq/beyond-set/` (manifest for the Instinct 3 Solar device ids, one view, a timer,
    `Attention.vibrate` at zero, `Communications.registerForPhoneAppMessages` for the set). Text stays clear of the
    small round window in the screen's top-right corner.
-2. Health Bridge 0.19.0: add the Connect IQ Mobile SDK; when a `REST` cue arrives, send its line and end time to
+2. Health Bridge 0.19.0, **only after his yes on picks 1 and 3**: add the Connect IQ Mobile SDK; when a `REST` cue arrives, send its line and end time to
    "BEYOND Set" if the watch app is installed; otherwise do nothing. The rest alert works exactly as today either way.
-3. Tests: Bridge unit tests for the message (what's sent, nothing sent when no watch app). Monkey C builds clean for
-   the Instinct 3 Solar device id.
+3. Tests: Bridge unit tests for the message (what's sent, nothing sent when no watch app). **The watch build is his
+   step** (pick 2): building Monkey C needs Garmin's SDK and device files, behind Garmin's license and maybe his sign-in,
+   so F1 doesn't build it. The PR records the watch build as **not run** until he builds it, and gives him a short step
+   list. F1 checks the Monkey C by reading it against Garmin's API docs only.
 4. PR with the phone and watch check below, an independent exact-head review, then his merge.
+
+**Before the test night:** a Connect IQ app likely can't stay open while the watch records its own strength activity,
+so for the test he logs the workout in TRAIN only and doesn't start a strength activity on the watch.
 
 **Phone check (three taps, with REST ALERT on in TRAIN):** open BEYOND Set on the watch › in TRAIN, log a set › watch shows the next set and the
 rest, and buzzes at zero.
@@ -90,6 +98,6 @@ models, iPhone, any change to TRAIN screens (Codex's), and anything on the Dec 2
 ## 7. Leverage gate
 
 **REUSE:** BEYOND's existing `REST` cue and the Bridge's rest alarm; Garmin's own Connect IQ SDK and Mobile SDK (the only
-supported way onto the watch). **OWN:** one small view and one message handler. **BUILD FROM SCRATCH:** nothing else.
+supported way onto the watch). **OWN:** one small view and one message handler. **BUILD FROM SCRATCH:** none.
 
 **Active PR:** pending until opened.
