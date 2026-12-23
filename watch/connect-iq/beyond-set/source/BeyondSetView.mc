@@ -108,7 +108,10 @@ class BeyondSetView extends WatchUi.View {
         if (WatchUi has :getSubscreen) {
             var sub = WatchUi.getSubscreen();
             if (sub != null) {
-                top = sub.y + sub.height + 2;
+                var subY = sub.y;
+                if (subY != null) {
+                    top = (subY as Number) + sub.height + 2;
+                }
             }
         }
         if (_line != null) {
