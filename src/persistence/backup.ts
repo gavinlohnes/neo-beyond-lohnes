@@ -25,11 +25,25 @@ export async function exportNativeBackup(prettyJson: boolean, options: { inner?:
   return new Blob([`{"${INNER_MARK}":${JSON.stringify(leftOut)},`, withSettings.slice(1)], { type: withSettings.type });
 }
 
-/** The inner tables a backup says it left out, limited to ones this build knows and has. */
+/**
+ * The inner tables a restore keeps as they are on this phone: every one this build has when the file says it left
+ * inner records out (a file made before a newer inner table existed left that one out too), none otherwise. The
+ * mark can never keep any other table.
+ */
 function innerLeftOut(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const here = innerTablesHere();
-  return [...new Set(raw.filter((name): name is string => typeof name === "string" && here.includes(name)))];
+  return Array.isArray(raw) ? innerTablesHere() : [];
+}
+
+/**
+ * The copy downloaded just before a restore replaces what's here. It leaves inner records out only when the restore
+ * keeps every one of them; otherwise it is whole, because it is then the only copy of the ones about to be replaced.
+ */
+export async function exportSafetyBackup(innerKept: readonly string[] | null): Promise<void> {
+  await exportBackup({ inner: safetyBackupInner(innerKept) });
+}
+/** Whether the copy before a restore may leave inner records out (see exportSafetyBackup). */
+export function safetyBackupInner(innerKept: readonly string[] | null): "include" | "leave-out" {
+  return innerKept !== null && innerTablesHere().every((name) => innerKept.includes(name)) ? "leave-out" : "include";
 }
 
 /**
@@ -80,8 +94,8 @@ function backupFilename(): string {
  * filter alone (see MoreScreen.tsx's accept list for the picker-side
  * hardening, which is a separate, complementary fix).
  */
-export async function exportBackup(): Promise<void> {
-  const blob = await exportNativeBackup(true, { inner: "leave-out" });
+export async function exportBackup(options: { inner?: "include" | "leave-out" } = {}): Promise<void> {
+  const blob = await exportNativeBackup(true, { inner: options.inner ?? "leave-out" });
   const file = new File([blob], backupFilename(), { type: "application/json" });
   const url = URL.createObjectURL(file);
   const a = document.createElement("a");

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { db } from "../../src/persistence/db";
 import { startDay } from "../../src/application/commands";
 import { getInsideEntries, recordInside } from "../../src/application/insideCommands";
-import { applyRestore, exportNativeBackup, INNER_TABLES, previewRestore, shareBackup } from "../../src/persistence/backup";
+import { applyRestore, exportNativeBackup, INNER_TABLES, previewRestore, safetyBackupInner, shareBackup } from "../../src/persistence/backup";
+import { previewAnyRestore } from "../../src/persistence/restore";
+import { checkBackupFile } from "../../src/application/autoBackupQueries";
 
 /**
  * Wellbeing export guard (owner's pick, Dec 22): a plain backup exported or shared from the phone leaves inner records
@@ -78,4 +80,25 @@ it("the share sheet gets the plain file with inner records left out", async () =
   const sent = JSON.parse(await (share.mock.calls[0]![0] as { files: File[] }).files[0]!.text());
   expect(sent.beyondInnerLeftOut).toContain("insideEntries");
   expect(JSON.stringify(sent)).not.toContain("anxiety");
+});
+
+it("the copy taken before a restore is whole unless the restore keeps every inner record", async () => {
+  await startDay();
+  await recordInside("START", { anxiety: 2 });
+  const plain = await previewAnyRestore(await asFile(await exportNativeBackup(true, { inner: "leave-out" })));
+  const whole = await previewAnyRestore(await asFile(await exportNativeBackup(true)));
+  expect(plain.format === "NATIVE" && safetyBackupInner(plain.innerKept)).toBe("leave-out");
+  expect(whole.format === "NATIVE" && safetyBackupInner(whole.innerKept)).toBe("include");
+  // A historical (legacy) backup replaces inner records too, so its safety copy is whole.
+  expect(safetyBackupInner(null)).toBe("include");
+});
+
+it("the monthly restore check doesn't count left-out inner records as a difference", async () => {
+  await startDay();
+  await recordInside("START", { anxiety: 2 });
+  expect(await checkBackupFile(await asFile(await exportNativeBackup(true, { inner: "leave-out" })))).toMatchObject({ kind: "MATCH" });
+  expect(await checkBackupFile(await asFile(await exportNativeBackup(true)))).toMatchObject({ kind: "MATCH" });
+  await recordInside("START", { anxiety: 1 });
+  const stale = await asFile(await exportNativeBackup(true, { inner: "leave-out" }));
+  expect(await checkBackupFile(stale)).toMatchObject({ kind: "MATCH" });
 });

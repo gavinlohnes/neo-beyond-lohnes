@@ -22,7 +22,7 @@ import { DailyControls } from "../today/TodayScreen";
 import { HealthImportScreen } from "../health/HealthImportScreen";
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { db } from "../../../persistence/db";
-import { exportBackup, getDaysSinceLastBackup, shareBackup } from "../../../persistence/backup";
+import { exportBackup, exportSafetyBackup, getDaysSinceLastBackup, shareBackup } from "../../../persistence/backup";
 import { previewAnyRestore, applyAnyRestore, type RestorePreview } from "../../../persistence/restore";
 import { getActiveDay, getDayCount, getEventCount, getRecommendationCount } from "../../../application/queries";
 import { getAdvisoryNotes } from "../../../application/advisoryQueries";
@@ -611,7 +611,8 @@ export function MoreScreen({
     setBusy(true);
     setStatus("Backing up current data before restoring...");
     try {
-      await exportBackup();
+      // Wellbeing export guard: whole when the restore will replace inner records, so a copy of them exists.
+      await exportSafetyBackup(preview?.format === "NATIVE" ? preview.innerKept : null);
       setStatus("Restoring...");
       await applyAnyRestore(pendingFile);
       skipWelcomeOnNextLoad();
@@ -911,6 +912,9 @@ export function MoreScreen({
                 ? `Settings: ${preview.settingsCount} ${preview.settingsCount === 1 ? "preference" : "preferences"} replace this phone's. Keys and sign-ins stay as they are.`
                 : "Settings: this backup has none, so this phone keeps its own."}
             </p>
+            {preview.format === "NATIVE" && preview.innerKept.length > 0 && <p className="meta" data-restore-inner>
+              Inside records: this backup leaves them out, so this phone keeps its own.
+            </p>}
             <p className="meta" style={{ marginTop: 8, marginBottom: 8 }}>
               A backup of what's currently here will be downloaded automatically before this replaces it.
             </p>
