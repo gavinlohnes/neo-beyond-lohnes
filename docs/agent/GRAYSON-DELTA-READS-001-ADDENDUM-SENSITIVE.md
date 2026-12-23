@@ -5,7 +5,8 @@
 - **Lane: PROTECTED** (privacy, Delta's context). Same PR as slice A, or a follow-up PR on top of it. Independent
   exact-head review, green CI; the owner merges.
 - **Starting commit:** `origin/master` `710d57c` or later. Re-fetch before starting.
-- **Builder:** first free Duet lane from 2026-01-04 (owner pick). Branch `claude/grayson-delta-reads-001-a`.
+- **Builder:** slice A's builder, as named in GRAYSON-DELTA-READS-001 (a Duet builder from 2026-01-04, owner pick
+  2026-12-22). Same branch, `claude/grayson-delta-reads-001-a`. One builder for both.
 - **Not before:** 2026-01-04. No builder work before then.
 
 ## Objective and benefit
@@ -22,13 +23,16 @@ nothing uses it, so later briefs only have to set a flag.
 3. **Automatic runs:** the TODAY brief, the weekly review and any other automatic Delta run never read a sensitive
    row, whatever its state. The brief text handed to Health Bridge (the widget) therefore never contains sensitive
    data.
-4. **Tools:** `search_records` and every Delta tool that reads records skip record and event types owned by a
+4. **Tools:** `search_records`, `get_days` and every other Delta tool that reads records skip record and event types owned by a
    sensitive row, whatever its state, unless the conversation's personal switch is on and the row is set to When I
    include personal.
 5. **No visible row yet:** no sensitive row ships in this PR. The page shows nothing new from this addendum.
-6. **Report:** the PR states whether `search_records` today returns journal or quit-tracker event payloads when the
-   personal switch is off, with the test that proves it either way. If it does, gate those events through their
-   existing rows as slice A's rule 5 already requires.
+6. **Record search today:** read from master `710d57c`, `searchRecords` scans every event payload and skips only
+   memory, mission, shot-log, drink and routine-step events, with no personal-switch check. So decision-journal and
+   quit-tracker events come back with personal off. Slice A's rule 5 must gate them: quit-tracker events through the
+   Quit tracker row; decision-journal events through a row the builder names. If no row matches, or the row's
+   default would change what Delta gets today, use the parent brief's stop rule and ask the owner. A test proves
+   the gate with personal on and off.
 
 ## Reuse
 - **REUSE:** slice A's registry, three states and read gate; the existing automatic-run path in `operatorContext.ts`; the existing tool filter in `alfredSearch.ts`.
@@ -37,13 +41,15 @@ nothing uses it, so later briefs only have to set a flag.
 
 ## Scope
 `domain/deltaReads.ts` (flag, default rule), `operatorContext.ts` (automatic-run filter), `alfredSearch.ts` and the
-record-reading tools (type filter), `bridgePlan.ts` (a test only), tests.
+record-reading tools (type filter), the automatic brief writer (`buildAlfredContext`, a test only), tests.
 
 ## Tests
 - With no setting saved, conversation, automatic and local context are byte-for-byte master (slice A's test).
 - A test-only sensitive row: defaults to Never; cannot be set to Always; never appears in an automatic run even when
   set to When I include personal; never appears in `search_records` results unless personal is on and its state
-  allows it; never appears in the Health Bridge plan's brief text.
+  allows it, nor in `get_days`; never reaches the saved TODAY brief, tested through the automatic context that
+  writes it (`buildAlfredContext` with `purpose: "automatic"`), since `buildBridgePlan` only trims the brief it is
+  handed.
 - A test fails if a sensitive row is added without a default of Never.
 - Fixtures are invented placeholders only. No real backup or real values.
 

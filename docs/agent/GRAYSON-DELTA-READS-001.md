@@ -11,8 +11,9 @@
   each its own PR. Independent exact-head review, green CI; Gavin merges.
 - **Starting commit:** `origin/master` `3b7497e3` or later. Re-fetch before each slice. If ONE-MEMORY-001 is open,
   rebase on it once it merges (both touch what Delta reads about memories).
-- **Builder:** Claude Code. Branches `claude/grayson-delta-reads-001-a` and `-b`. **Reviewer:** a fresh-context
-  reviewer.
+- **Builder:** slice A: a Duet builder from 2026-01-04 (owner pick, 2026-12-22), branch
+  `claude/grayson-delta-reads-001-a`, together with the sensitive-data addendum. Slice B: Claude Code, branch `-b`.
+  **Reviewer:** a fresh-context reviewer.
 - **Order:** Claude Code **#12** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25). It doesn't depend on
   ONE-MEMORY-001, so if NOT-RIGHT-001 (#11) is still waiting on ONE-MEMORY, build this first.
 - **Addendum (2026-12-22):** [GRAYSON-DELTA-READS-001-ADDENDUM-SENSITIVE](GRAYSON-DELTA-READS-001-ADDENDUM-SENSITIVE.md) adds a
