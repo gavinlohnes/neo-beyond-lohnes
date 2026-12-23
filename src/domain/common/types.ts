@@ -327,6 +327,10 @@ export type DomainEventType =
   // own lived day. USER. Newest per target wins, empty clears, UNDO writes the text from before. Payload in
   // domain/workout/workoutNotes.ts.
   | "WORKOUT_NOTE_SET"
+  // INSIDE-001: ids only; the answers live in insideEntries, so deleting them leaves no copy in the log.
+  | "INSIDE_RECORDED"
+  | "INSIDE_VOIDED"
+  | "INSIDE_VOID_UNDONE"
   // GRAYSON-TRAIN-RUN-001 (Gavin, 2026-11-24): running sessions and his editable run/walk plan. "RUNNING", never
   // "RUN": a run is a work run in this codebase. Session events are day-scoped to the session's lived day; plan
   // edits and position jumps are global configuration (like TRAIN_PROGRAM_SET). Payloads in the block at the end.

@@ -5,6 +5,10 @@ import { CLOSE_GAP_WEIGH_MAX, CLOSE_GAP_WEIGH_MIN, CLOSE_PROMPTS, MAX_CLOSE_PROM
 import { askAlfred } from "../../components/AlfredSheet";
 import { closeDone, markCloseDone, readCloseCarryOn, readCloseGapSettings, readClosePrompts, writeCloseCarryOn, writeCloseGapSettings, writeClosePrompts } from "./closeStore";
 import { readLogNudgeSettings } from "./logNudgeStore";
+import { InsideRows } from "../../components/InsideRows";
+import { INSIDE_ROWS, type InsideRatings } from "../../../domain/inside";
+import { getInsideRowsOn } from "../../../application/insideSettings";
+import { recordInside } from "../../../application/insideCommands";
 
 /**
  * GRAYSON C1.3 + C1.4 (Gavin, 2026-11-20): after SHIFT DOWN, a quiet, optional close. What's next when it differs,
@@ -22,6 +26,10 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
   const [gapSettings, setGapSettings] = useState(() => readCloseGapSettings());
   const [gaps, setGaps] = useState<CloseGaps | null>(null);
   const [carryOn, setCarryOn] = useState(() => readCloseCarryOn());
+  // INSIDE-001: Looking back, optional rows about the day just lived. Saved with SAVE TO NOTE as their own record
+  // (never in the note); SKIP saves nothing.
+  const [inside, setInside] = useState<InsideRatings>({});
+  const [insideRows] = useState(() => INSIDE_ROWS.filter((r) => r.moment === "CLOSE" && getInsideRowsOn().has(r.id)));
 
   useEffect(() => {
     let cancelled = false;
@@ -39,9 +47,13 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
   const save = async () => {
     if (saving) return;
     const block = closeNoteText(view?.label ?? "", prompts.map((id) => ({ prompt: CLOSE_PROMPTS[id], answer: answers[id] ?? "" })));
-    if (!block) { finish(); return; }
+    if (!block && Object.keys(inside).length === 0) { finish(); return; }
     setSaving(true); setError(null);
-    try { await saveCloseNote(dayId, block); finish(); }
+    try {
+      if (Object.keys(inside).length) { await recordInside("CLOSE", inside, dayId); setInside({}); }
+      if (block) await saveCloseNote(dayId, block);
+      finish();
+    }
     catch { setError("The note didn't save. Your answers are still here; try again."); }
     finally { setSaving(false); }
   };
@@ -63,6 +75,10 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
       {gapSettings.enabled && gaps && gapText && <button type="button" className="today-close__gaps" aria-label={`${gapText} Tell Delta`}
         onClick={() => askAlfred(gaps.ask)}>{gapText} <span aria-hidden="true">TELL DELTA</span></button>}
       {view?.next && <p className="today-close__next">{view.next}</p>}
+      {!choosing && insideRows.length > 0 && <div className="today-close__inside" role="group" aria-label="Looking back">
+        <p className="today-close__carry-head">Looking back</p>
+        <InsideRows rows={insideRows} value={inside} onChange={setInside} disabled={busy || saving} />
+      </div>}
       {carryOn && !choosing && <CarryBlock dayId={dayId} busy={busy || saving} />}
       {choosing ? (
         <fieldset className="today-close__choose">

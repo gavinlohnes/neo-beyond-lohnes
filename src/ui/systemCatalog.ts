@@ -86,6 +86,8 @@ export const SYSTEM_CAPABILITIES = [
   { label: "WHAT BEYOND SHOULD REMEMBER", description: "Your prep and recovery preferences", aliases: ["memory", "preferences", "remember", "constraint"], group: "Settings", destination: { kind: "more", view: "MEMORY" } },
   { label: "IMPORT HEALTH DATA", description: "Preview Garmin data from the helper before saving", aliases: ["import", "health connect", "garmin"], group: "Review", destination: { kind: "more", view: "HEALTH_IMPORT" } },
   { label: "YOU", description: "Health, personal records and settings", aliases: ["data", "body", "daily record", "health"], group: "Review", destination: { kind: "workspace", tab: "BODY" }, browse: false },
+  // INSIDE-001: optional rows kept apart from the check-in, and what he recorded.
+  { label: "INSIDE", description: "YOU · Optional anxiety, self-talk and enjoyment rows, and what you recorded", aliases: ["anxiety", "self-talk", "enjoyment", "feelings", "how it is inside"], group: "Review", destination: { kind: "more", view: "INSIDE" } },
   { label: "DAILY CHECKS", description: "Your daily list: habits, exercise, the quit tracker and the Eating Window", aliases: ["checks", "habit check", "lifestyle", "light exercise", "vigorous exercise"], group: "Log", destination: { kind: "more", view: "DAILY_CHECKS" }, browse: false },
   { label: "SHOT LOG", description: "Shot history, side effects and dose records", aliases: ["dose", "side effects", "injection"], group: "Review", destination: { kind: "more", view: "SHOT_LOG" }, browse: false },
   { label: "SHOT LOG SETTINGS", description: "Turn on Shot log and manage reminders", aliases: ["shot alert", "dose settings"], group: "Settings", destination: { kind: "section", section: "SHOT_SETTINGS" }, browse: false },

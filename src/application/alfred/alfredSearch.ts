@@ -48,6 +48,8 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
     if (isDrinkEvent(e)) continue;
     // ROUTINES-001: routine ticks are for the day they're on, not a record to tally.
     if (e.type === "ROUTINE_STEP_SET") continue;
+    // INSIDE-001: Delta never reads Inside entries (their events hold ids only; skipped all the same).
+    if (e.type.startsWith("INSIDE_")) continue;
     const owner = EVENT_ROWS[e.type];
     if (owner && !may(owner)) continue;
     consider(e.occurredAt, `Historical ${e.type} (not current state)`, e.payload);
