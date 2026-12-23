@@ -2,3 +2,5 @@
 .log-entry__servings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }
 .log-entry .log-entry__servings .btn-secondary { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 4px 2px; font-size: 15px; }
 .log-entry .log-entry__servings .btn-secondary[aria-pressed="true"] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+/* P-FUEL slice 5 (#896 review): the servings row's caption. */
+.log-entry .log-entry__servings-caption { margin: 4px 0 0; }

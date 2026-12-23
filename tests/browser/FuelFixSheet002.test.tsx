@@ -54,6 +54,28 @@ describe("FP-M10 · SAVE FOR NEXT TIME", () => {
     expect((await getSavedMeals()).some((m) => m.name === "Gas station burrito")).toBe(false);
     expect((await getPutAwaySavedMeals()).some((m) => m.id === saved.id)).toBe(true);
     await expect.element(screen.getByRole("button", SAVE)).toBeVisible();
+    // #910 review note 2: saving again brings that copy back; no second "Gas station burrito".
+    await screen.getByRole("button", SAVE).click();
+    await expect.element(screen.getByText("Saved for next time as Gas station burrito, with these amounts. It's in My meals.")).toBeVisible();
+    expect((await getSavedMeals()).filter((m) => m.name === "Gas station burrito").map((m) => m.id)).toEqual([saved.id]);
+    expect((await getPutAwaySavedMeals()).some((m) => m.name === "Gas station burrito")).toBe(false);
+  });
+
+  it("#910 review note 1: a looked-up meal keeps its source and record id; once he changed the numbers, they're his own", async () => {
+    const usda = { name: "Greek yogurt, plain", calories: 150, proteinG: 20, carbsG: 8, fatG: 4, source: "usda" as const, sourceId: "171304" };
+    const { eventId: kept } = await logManualMeal(dayId, usda);
+    const { eventId: fixed } = await logManualMeal(dayId, { ...usda, name: "Kodiak cup", source: "off" as const, sourceId: "0705599012345" });
+    await correctLogEntry((await getDayLogEntry(dayId, fixed))!, { proteinG: 14 });
+    for (const id of [kept, fixed]) {
+      const screen = await sheetFor(id);
+      await screen.getByRole("button", SAVE).click();
+      await expect.element(screen.getByText(/^Saved for next time as/)).toBeVisible();
+      await cleanup();
+    }
+    const meals = await getSavedMeals();
+    const yogurt = meals.find((m) => m.name === "Greek yogurt, plain")!, cup = meals.find((m) => m.name === "Kodiak cup")!;
+    expect([yogurt.source, yogurt.sourceId]).toEqual(["usda", "171304"]);
+    expect([cup.source, cup.sourceId, cup.proteinG]).toEqual([undefined, undefined, 14]);
   });
 
   it("isn't offered for a meal logged from a saved meal", async () => {

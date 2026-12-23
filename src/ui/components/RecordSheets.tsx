@@ -289,7 +289,11 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     try {
       const saved = await action(); acknowledge("LIGHT"); addReceipt(saved); onSaved();
       setBusy(false); close();
-    } catch (cause) { setError(`${target === "water" ? "Water" : target === "note" ? "Note" : "Meal"} didn't save. ${describeError(cause, "Nothing saved.")} Try again.`); }
+    } catch (cause) {
+      // #895 review note 6: a put-away saved meal won't log on a retry, so its line ends with the way back, not "Try again."
+      const archived = cause instanceof Error && cause.message.startsWith("SAVED_MEAL_ARCHIVED");
+      setError(`${target === "water" ? "Water" : target === "note" ? "Note" : "Meal"} didn't save. ${describeError(cause, "Nothing saved.")}${archived ? "" : " Try again."}`);
+    }
     finally { setBusy(false); }
   }
   /** L18c: a saved meal's edit, put-away or bring-back; what it returns is the UNDO shown for FIX_UNDO_MS. */
@@ -403,7 +407,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {target === "meal" && mealMissed.length > 0 && <p className="meta" data-didnt-catch>Didn't catch: {mealMissed.join("; ")}</p>}
           {readState === "loading" ? <p role="status">Reading meals…</p> : readState === "error" ? <p role="alert">Could not read your meals.<button type="button" className="btn-secondary" onClick={() => setRetry((key) => key + 1)}>RETRY MEALS</button></p> : <>
             {/* GRAYSON-FITS-NOW-001: his own meals that fit what's left of today, above LIKELY NOW; LOG logs one serving now. */}
-            {target === "meal" && !queuedDay && !query.trim() && !chosenDay && <FitsNowBlock busy={busy} refreshKey={retry} rowExtra={(mealId) => askLine(`fits:${mealId}`)} onLog={(mealId) => void guardMealLog(`fits:${mealId}`, mealId, () => commit(async () => {
+            {target === "meal" && !queuedDay && !query.trim() && !chosenDay && <FitsNowBlock busy={busy} refreshKey={retry} logsNow={when.kind === "NOW"} rowExtra={(mealId) => askLine(`fits:${mealId}`)} onLog={(mealId) => void guardMealLog(`fits:${mealId}`, mealId, () => commit(async () => {
               // FP-M5: FITS NOW logs at the WHEN chip above it, as the saved-meal rows do, not always at now.
               const day = await place();
               const result = await logMeal(day.id, mealId, 1, day.at); resetWhen();

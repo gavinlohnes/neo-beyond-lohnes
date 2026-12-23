@@ -73,3 +73,5 @@
 .body-meals .fuel-pair:not(:has(.eating-setup[open])) .eating-head__state { font-size: 20px; color: var(--p-t1, #f2f2f2); }
 .body-meals .fuel-pair:not(:has(.eating-setup[open])) .eating-head__sep { display: none; }
 .body-meals .fuel-pair .eating-head__turn-on { position: static; align-self: stretch; }
+/* P-FUEL slice 5 (#903 review note 4): WHY THIS TARGET right under FUEL's totals. */
+.body-meals .fuel-why { display: grid; justify-items: start; gap: 6px; margin: 8px 0 0; }
