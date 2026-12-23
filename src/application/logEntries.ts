@@ -22,6 +22,8 @@ export interface DayLogEntry {
   at: string;
   name: string;
   calories?: number; proteinG?: number; carbsG?: number; fatG?: number;
+  /** P-FUEL FP-M1: a meal's amounts as first logged, so the fix sheet's ½, 1, 1½ and 2 scale from them, not from a fix. */
+  original?: { calories: number; proteinG: number; carbsG: number; fatG: number };
   /** GRAYSON-MEAL-LOOKUP-001: a meal's source (absent when not recorded). */
   source?: MealSource;
   oz?: number;
@@ -36,7 +38,8 @@ export async function getDayLogEntries(beyondDayId: string): Promise<DayLogEntry
   const base = { beyondDayId, dayStartedAt: day.startedAt };
   return [
     ...meals.map((m): DayLogEntry => ({ ...base, kind: "MEAL", rootEventId: m.rootEventId, headEventId: m.headEventId, at: m.at, name: m.name,
-      calories: m.effectiveCalories, proteinG: m.effectiveProteinG, carbsG: m.effectiveCarbsG, fatG: m.effectiveFatG, ...(m.source ? { source: m.source } : {}) })),
+      calories: m.effectiveCalories, proteinG: m.effectiveProteinG, carbsG: m.effectiveCarbsG, fatG: m.effectiveFatG, ...(m.source ? { source: m.source } : {}),
+      original: { calories: m.originalCalories, proteinG: m.originalProteinG, carbsG: m.originalCarbsG, fatG: m.originalFatG } })),
     ...water.map((w): DayLogEntry => ({ ...base, kind: "WATER", rootEventId: w.rootEventId, headEventId: w.headEventId, at: w.at, name: "Water", oz: w.effectiveAmountOz })),
     ...protein.map((p): DayLogEntry => ({ ...base, kind: "PROTEIN", rootEventId: p.rootEventId, headEventId: p.headEventId, at: p.at, name: "Protein", grams: p.effectiveGrams })),
   ].sort((a, b) => a.at.localeCompare(b.at));
