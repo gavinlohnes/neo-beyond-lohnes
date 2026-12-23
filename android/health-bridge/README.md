@@ -228,5 +228,6 @@ Bridge a rest, the Bridge also sends it to the "BEYOND Set" watch app (`watch/co
 through Garmin's Connect IQ Mobile SDK, which talks to the Garmin Connect app on the phone: the rest's end, the REST
 cue's words and whether it's a timed set. BEYOND's `end`, END CUES or a paused rest clears the watch. Runs send nothing.
 Best effort: without Garmin Connect, a connected watch or the watch app, nothing is sent and the rest alert works as
-before; each step shows in the rest log. The library adds no permission and no service, only a `<queries>` entry for
+before; each step shows in the rest log, and after Garmin Connect was missing it tries again at most once a
+minute. The library adds no permission and no service, only a `<queries>` entry for
 Garmin Connect. Still no Internet permission.

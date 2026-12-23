@@ -1,6 +1,7 @@
 package app.beyond.healthbridge
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -27,6 +28,8 @@ class WatchMessagesTest {
     @Test fun aRestWithNoSetLineSendsOnlyRestsUpNeverTheTitle() {
         val m = watchRestMessage(payload(cue(90, "REST", "Rest's up.")))!!
         assertEquals("Rest's up.", m["line"])
+        assertEquals(setOf("op", "id", "endsAt", "line", "timed"), m.keys)
+        assertFalse(m.values.any { it == "Rest · next Bench press set 3" })
     }
 
     @Test fun aTimedSetIsMarkedTimed() {
@@ -40,6 +43,10 @@ class WatchMessagesTest {
 
     @Test fun runCuesSendNothing() {
         assertNull(watchRestMessage(payload(cue(0, "WARMUP") + "," + cue(300, "RUN"))))
+    }
+
+    @Test fun aHeadsUpWithNoRestSendsNothing() {
+        assertNull(watchRestMessage(payload(cue(80, "SOON"))))
     }
 
     @Test fun theEndMessageIsJustEnd() {
