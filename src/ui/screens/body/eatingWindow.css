@@ -41,3 +41,10 @@
 .eating-setup__group > .btn-secondary { width: auto; justify-self: start; min-height: 44px; }
 .eating-setup__presets .btn-secondary[aria-checked="true"] { border-color: var(--p-t1, #f2f2f2); color: var(--p-t1, #f2f2f2); font-weight: 700; }
 .eating-setup__presets > .meta { flex-basis: 100%; margin: 0; }
+/* P-FUEL F8: off, the eating window is one line with "Turn on" at its end; on, a second line says where today stands. */
+.eating-head { position: relative; margin: 12px 0; }
+.eating-head > .eating-setup { margin: 0; }
+.eating-head .eating-setup > summary { flex-wrap: wrap; padding-right: 0; }
+.eating-head:has(.eating-head__turn-on) .eating-setup > summary { padding-right: 112px; }
+.eating-head__turn-on { position: absolute; top: 0; right: 0; width: auto; min-height: 44px; padding-inline: 16px; }
+.eating-head__status { flex-basis: 100%; margin-left: 15px; font-family: var(--font-body); font-weight: 400; font-size: 14px; letter-spacing: 0; color: var(--text-2); }
