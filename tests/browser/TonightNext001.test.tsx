@@ -79,7 +79,8 @@ it("on shift: the list waits behind MORE TODAY (T6), first inside it, and the st
   const section = document.querySelector(".today-next")!;
   // Behind the closed MORE TODAY row, so not out front on shift.
   expect(section.closest("#today-more")).not.toBeNull();
-  await expect.element(screen.getByRole("region", { name: "What's next tonight" })).not.toBeVisible();
+  expect(section.closest("#today-more")!.hasAttribute("hidden")).toBe(true);
+  expect(section.getClientRects().length).toBe(0);
   // The first thing inside MORE TODAY: nothing of the rest sits before it.
   expect(document.querySelector("#today-more")!.firstElementChild).toBe(section);
   await screen.getByRole("button", { name: /^MORE TODAY/ }).click();

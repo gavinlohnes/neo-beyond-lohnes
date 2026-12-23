@@ -1542,7 +1542,8 @@ export function TodayScreen({
     {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} onChanged={() => setWindowChanges((n) => n + 1)} />}
     {/* T6 (polish audit): on shift TODAY is the hero (with NOW and NEXT above), LOG MEAL, the numbers and the eating
         window, and the next action. Everything below waits behind one MORE TODAY row, closed. It stays mounted (the wrapper is display:
-        contents), so lines that report their presence still count and nothing remounts when the shift starts or ends.
+        contents), so lines that report their presence still count and nothing remounts when the shift starts or ends,
+        except WHAT'S NEXT TONIGHT, which moves between out front and here and re-reads when it does.
         Off shift there is no row and the page is as it was. */}
     {/* Gavin, 2026-12-13 ("Keep it out front"): on shift the flip-back line (how to flip his sleep) stays out front,
         above MORE TODAY, not behind it. Off shift it stays among the quiet lines. */}
