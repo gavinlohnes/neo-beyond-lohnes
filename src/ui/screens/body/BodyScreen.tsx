@@ -635,6 +635,12 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   const [mealHistoryOpen, setMealHistoryOpen] = useState(false);
   // GRAYSON-TAP-FIXES-001: FUEL's Food history opens inside FUEL (it used to switch to YOU's Health history).
   const [foodHistoryOpen, setFoodHistoryOpen] = useState(0);
+  // P-FUEL F7: Food history is its own view inside FUEL, with Back; FUEL's page stays mounted (hidden) behind it.
+  const [foodHistoryView, setFoodHistoryView] = useState(false);
+  const foodHistoryButton = useRef<HTMLButtonElement>(null);
+  // P-FUEL (Layout A): Plan my meals is a plain row that opens its draft below it.
+  const [mealPlanOpen, setMealPlanOpen] = useState(false);
+  useEffect(() => { if (!visible) setFoodHistoryView(false); }, [visible]);
   // GRAYSON-SAVED-MEALS-001 L18a: FUEL's five saved meals in the MEAL sheet's LIKELY NOW order (the same call).
   const [likelyMeals, setLikelyMeals] = useState<SavedMeal[]>([]);
   // SHORTCUTS-001: LOG MEAL opens straight to the meal entry.
@@ -2444,13 +2450,16 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("meal")}>Log a meal</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenMealPanel?.("scan")}>Scan barcode</button>
       <button type="button" className="btn-secondary" onClick={() => onOpenRecord?.("myMeals")}>My meals</button>
-      <button type="button" className="btn-secondary" onClick={() => setFoodHistoryOpen((n) => n + 1)}>Food history</button>
+      <button type="button" className="btn-secondary" ref={foodHistoryButton} onClick={() => { setFoodHistoryView(true); setFoodHistoryOpen((n) => n + 1); }}>Food history</button>
     </div>
     <ul className="fuel-rows" aria-label="More food tools">
       <li><button type="button" className="fuel-row" onClick={() => onOpenMealPanel?.("mealTools")}>Meal tools<span className="meta"> Corrections, label and spoken entries</span></button></li>
       {foodLookupEnabled && <li><button type="button" className="fuel-row" onClick={() => onOpenRecord?.("foodLookup")}>Food lookup<span className="meta"> Look up a food online</span></button></li>}
+      {/* P-FUEL F8: Daily checks moved out of the eating window's form to its own row. */}
+      {onOpenDailyChecks && <li><button type="button" className="fuel-row" onClick={onOpenDailyChecks}>Daily checks<span className="meta"> Fasts, habits and the day's checks</span></button></li>}
+      <li><button type="button" className="fuel-row" aria-expanded={mealPlanOpen} aria-controls="fuel-meal-plan" onClick={() => setMealPlanOpen((o) => !o)}>Plan my meals<span className="meta"> Draft 3 or 7 days and a grocery list</span></button></li>
     </ul>
-    <FoodHistory openRequest={foodHistoryOpen} visible={visible} disabled={busy || foodSearchBusy} refreshKey={dataRevision} onAddMeal={onAddMealToDay} onRecordsChanged={refresh} />
+    {mealPlanOpen && <div id="fuel-meal-plan"><MealPlanPanel titled={false} /></div>}
   </>;
   const mealFieldPrefix = fuelOnly ? "fuel-" : "";
   const mealSheetContent = (<div hidden={!mealsVisible || (!fuelOnly && progressOpen)} className="equipment-row" id={fuelOnly ? "fuel-food" : SHORTCUT_ANCHOR_IDS.meal}>
@@ -2698,7 +2707,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             {mealHistoryContent}
           </div>
         )}
-        <MealPlanPanel />
+        {!fuelOnly && <MealPlanPanel />}
       </div>);
   /** DATA-HOME-001: one handler per view, shared by DATA's buttons and its shortcuts so they can't drift. */
   function openHealthDays() {
@@ -2736,12 +2745,21 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // them, then the meals. Plan my meals and Meal tools stay last.
   if (fuelOnly) return <div className="screen body-field body-meals">
     <OperatorHeader destination="body" focusable>FUEL</OperatorHeader>
+    {foodHistoryView && <div className="fuel-history-view">
+      <FoodHistory openRequest={foodHistoryOpen} visible={visible} disabled={busy || foodSearchBusy} refreshKey={dataRevision} onAddMeal={onAddMealToDay} onRecordsChanged={refresh}
+        onBack={() => {
+          setFoodHistoryView(false);
+          requestAnimationFrame(() => foodHistoryButton.current?.focus());
+        }} />
+    </div>}
+    <div className="fuel-page" hidden={foodHistoryView}>
     {dashboard("nutrition")}
     {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
     {onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
     {dashboard("water")}
-    <EatingWindowSetup active={visible} onOpenDailyChecks={onOpenDailyChecks} />
+    <EatingWindowSetup active={visible} />
     {mealSheetContent}
+    </div>
     <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refreshAfterFuelChange} />
   </div>;
 

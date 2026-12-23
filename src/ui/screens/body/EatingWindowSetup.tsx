@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   DEFAULT_EATING_HOURS, DEFAULT_OPENS_AT, EATING_HOURS_MAX, EATING_HOURS_MIN, SAFETY_QUESTIONS,
-  getEatingWindowSettings, livedDateOf, pauseEatingWindow, presetLabel, resumeEatingWindow, saveEatingWindowSettings, sleepClashes, undoPauseChange,
-  type PauseUndo,
+  getEatingWindowSettings, getEatingWindowView, livedDateOf, pauseEatingWindow, presetLabel, resumeEatingWindow, saveEatingWindowSettings, sleepClashes, undoPauseChange,
+  type EatingWindowView, type PauseUndo,
 } from "../../../application/eatingWindow";
 import { getSleepBlocks } from "../../../application/eatingPlanQueries";
 import { getSavedMeals } from "../../../application/nutritionQueries";
@@ -13,6 +13,7 @@ import {
 } from "../../../domain/body/eatingPlan";
 import type { EatingWindowSettings } from "../../../domain/common/types";
 import { describeError } from "../../errorMessage";
+import { span } from "../today/EatingWindowCard";
 import { EatingWindowReview } from "./EatingWindowReview";
 import "./eatingWindow.css";
 
@@ -34,7 +35,21 @@ const clampLift = (v: string) => Math.max(0, Math.min(LIFT_HOURS_MAX, Math.round
  * every kind; a window that would open or close inside his planned sleep is shown with the time that fits and refused;
  * the lift-day rule, what breaks a fast, and PAUSE / RESUME (the plan kept exactly), each with UNDO where it writes.
  */
-export function EatingWindowSetup({ active, onOpenDailyChecks }: { active: boolean; /** L16b: the link to YOU › Daily checks. */ onOpenDailyChecks?: (() => void) | undefined }) {
+/** P-FUEL F8: where the window stands now, in one short line (a length, then the clock). */
+export function windowStatusLine(view: EatingWindowView | null): string | null {
+  if (!view) return null;
+  const st = view.state;
+  const today = `today ${view.plan.opensAt} to ${view.plan.closesAt}`;
+  switch (st.kind) {
+    case "OPEN": return `Open · ${span(st.leftMinutes)} left · closes ${st.closesAt}`;
+    case "FASTING": return `Fasting ${span(st.elapsedMinutes)}${st.opensAt ? ` · opens ${st.opensAt}` : ""}`;
+    case "PLANNED": return `Opens ${st.opensAt} · closes ${st.closesAt}`;
+    case "PAUSED": return st.line;
+    case "SKIPPED": return `Skipped today · ${today}`;
+  }
+}
+
+export function EatingWindowSetup({ active }: { active: boolean }) {
   const [saved, setSaved] = useState<EatingWindowSettings | null | undefined>(undefined);
   const [opens, setOpens] = useState<ByKind<string>>(() => fromSettings(null).opens);
   const [hours, setHours] = useState<ByKind<number>>(() => fromSettings(null).hours);
@@ -51,6 +66,8 @@ export function EatingWindowSetup({ active, onOpenDailyChecks }: { active: boole
   const [saving, setSaving] = useState(false);
   // FUEL stays free of entry forms until he opens this (numbers, progress and history first).
   const [open, setOpen] = useState(false);
+  // P-FUEL F8: once on, the line under the name says where today's window stands.
+  const [view, setView] = useState<EatingWindowView | null>(null);
 
   const apply = (s: EatingWindowSettings | null) => {
     const f = fromSettings(s);
@@ -60,6 +77,14 @@ export function EatingWindowSetup({ active, onOpenDailyChecks }: { active: boole
     if (!active) return;
     void getEatingWindowSettings().then((s) => { setSaved(s); if (s) apply(s); }, () => setSaved(null));
   }, [active]);
+  useEffect(() => {
+    if (!active || !saved?.enabled) { setView(null); return; }
+    let cancelled = false;
+    const read = () => void getEatingWindowView().then((v) => { if (!cancelled) setView(v); }, () => { if (!cancelled) setView(null); });
+    read();
+    const timer = setInterval(read, 60_000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [active, saved]);
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
@@ -108,13 +133,21 @@ export function EatingWindowSetup({ active, onOpenDailyChecks }: { active: boole
   const pause = saved ? currentPause(saved.pauses, today) : null;
   const pausedToday = saved ? isPausedOn(saved.pauses, today) : false;
   const length = saved ? oneLength(saved) : null;
+  const status = saved?.enabled ? windowStatusLine(view) : null;
+  // P-FUEL F8: "Turn on" on the off line opens the form; it never turns anything on by itself. Without a safety check on
+  // record, the private questions come first, as TURN ON inside the form already does.
+  const startTurnOn = () => {
+    setOpen(true);
+    if (!saved?.safetyCheckedAt) { setAnswers(SAFETY_QUESTIONS.map(() => null)); setChecking(true); }
+  };
 
   return (
+    <div className="eating-head">
     <details className="eating-setup" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className="disclosure-row">EATING WINDOW {saved?.enabled ? `· ON · ${pausedToday ? "PAUSED" : length !== null ? presetLabel(length) : "YOUR PLAN"}` : "· OFF"}</summary>
+      <summary className="disclosure-row">EATING WINDOW {saved?.enabled ? `· ON · ${pausedToday ? "PAUSED" : length !== null ? presetLabel(length) : "YOUR PLAN"}` : "· OFF"}
+        {status && <span className="eating-head__status" data-eating-status>{status}</span>}</summary>
       {open && <>
       <p className="meta">A time to eat and a time not to, set around your shifts. It's a tool, not a test: ending a fast early is fine, and there are no levels.</p>
-      {onOpenDailyChecks && <button type="button" className="btn-secondary" onClick={onOpenDailyChecks}>DAILY CHECKS</button>}
       <fieldset className="eating-setup__group">
         <legend>Start from a template</legend>
         <div className="eating-setup__presets">
@@ -238,5 +271,7 @@ export function EatingWindowSetup({ active, onOpenDailyChecks }: { active: boole
         onAdjust={() => document.getElementById("eating-hours")?.focus()} />}
       </>}
     </details>
+    {!saved?.enabled && !open && <button type="button" className="btn-secondary eating-head__turn-on" onClick={startTurnOn}>Turn on</button>}
+    </div>
   );
 }

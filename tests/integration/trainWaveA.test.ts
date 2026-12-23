@@ -117,6 +117,21 @@ describe("startRest / adjustRest / skipRest — TRAIN-WAVE-A Persistent Rest", (
     expect(new Date(extended).getTime() - new Date(shortened).getTime()).toBe(30_000);
   });
 
+  // CI on #905 (TrainScreen "± adjusts the remaining rest time"): two quick −15 taps both read the same end time, so
+  // one tap was lost. Each adjustment now reads and writes inside one transaction, so taps add up.
+  it("two adjustments made at once both count", async () => {
+    const day = await startDay();
+    const session = await startWorkout(day.id, "A", "STANDARD");
+    await startRest(session.id, 90);
+    const original = new Date((await db.workoutSessions.get(session.id))!.activeRestEndsAt!).getTime();
+
+    await Promise.all([adjustRest(session.id, -15), adjustRest(session.id, -15)]);
+    expect(original - new Date((await db.workoutSessions.get(session.id))!.activeRestEndsAt!).getTime()).toBe(30_000);
+
+    await Promise.all([adjustRest(session.id, 15), adjustRest(session.id, 15), adjustRest(session.id, 15)]);
+    expect(new Date((await db.workoutSessions.get(session.id))!.activeRestEndsAt!).getTime() - original).toBe(15_000);
+  });
+
   it("adjustRest never lets the end time fall before now", async () => {
     const day = await startDay();
     const session = await startWorkout(day.id, "A", "STANDARD");
