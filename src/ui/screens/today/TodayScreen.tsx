@@ -1378,6 +1378,9 @@ export function TodayScreen({
     || (!recommendation && recommendationDraftPresent);
   // T6: the lighter-night card waits behind MORE TODAY on shift, so its TAKE IT can't hold the red there.
   const moreOpen = onShiftNow && !!day && moreOpenDay === day.id;
+  // P-TODAY Layout A item 6: WHAT'S NEXT TONIGHT, placed out front off shift and behind MORE TODAY on shift.
+  const tonightNext = dayRead && day && !bandHidden ? <TonightNext active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
+    work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} /> : null;
   // The flip-back quiet line, built once: among the quiet lines off shift, out front on shift.
   const flipLineNode = flipDue && quietVisible("FLIP_PLAN") && flipPlan
     ? <FlipPlanLine line={flipPlan.short} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} />
@@ -1530,9 +1533,10 @@ export function TodayScreen({
       <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={aheadShown} since={since} days={recordedNow?.week?.days} now={now}
         weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
     {/* P-TODAY, Layout A item 6: what's next tonight, read only, right under the band. Like the band, it steps aside
-        while an operation or the late sleep prompt owns the screen. Out front on shift and off: it is the night itself. */}
-    {dayRead && day && !bandHidden && <TonightNext active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
-      work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} />}
+        while an operation or the late sleep prompt owns the screen. Off shift it is out front here; on shift it is the
+        first thing behind MORE TODAY (below), so only the essentials sit out front (T6; Claude's call, 2026-12-23, on
+        Gavin's "Just do what's best"). */}
+    {!onShiftNow && tonightNext}
     {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. T6: START FAST and END FAST are logs he makes at
         work, so the card sits with the quick logs, before MORE TODAY, on shift and off. */}
     {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} onChanged={() => setWindowChanges((n) => n + 1)} />}
@@ -1546,6 +1550,7 @@ export function TodayScreen({
     {onShiftNow && <button type="button" className="today-more__toggle" aria-expanded={moreOpen} aria-controls="today-more"
       onClick={() => setMoreOpenDay(moreOpen || !day ? null : day.id)}>MORE TODAY<span className="today-more__sign" aria-hidden="true">{moreOpen ? "−" : "+"}</span></button>}
     <div id="today-more" className="today-more" hidden={onShiftNow && !moreOpen}>
+    {onShiftNow && tonightNext}
     {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
     {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} leads={takeItLeads} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}
     {/* ENERGY-CURVE-001 (Gavin, 2026-11-19, approved new TODAY panel): tonight's energy estimate, with tonight. */}
