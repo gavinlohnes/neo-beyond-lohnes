@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <!-- GRAYSON-WATCH-TEST-001: one-night test app. Watch app only, no store listing. -->
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-    <iq:application id="18a149cfb7f44e24bb1c56b2ab3c6d62" type="watch-app" name="@Strings.AppName" entry="BeyondSetApp" minApiLevel="5.0.0">
+    <iq:application id="18a149cfb7f44e24bb1c56b2ab3c6d62" type="watch-app" name="@Strings.AppName" entry="BeyondSetApp" minApiLevel="6.0.0">
         <iq:products>
-            <!-- Instinct 3 Solar 45 mm. For the 50 mm, add the id the SDK Manager lists for it (step 3 in README.md). -->
+            <!-- Instinct 3 Solar. Garmin lists the 45 mm and 50 mm as one device; see README.md step 3. -->
             <iq:product id="instinct3solar45mm"/>
         </iq:products>
         <iq:permissions>

@@ -13,16 +13,18 @@ sign-in, so no builder installs it or builds this app. Nothing here has been com
    license and any Garmin sign-in are yours.
 2. **In the SDK Manager:** download the latest SDK and set it as current. Under Devices, download **Instinct 3 Solar**
    in your watch's size.
-3. **Watch size:** this app lists the 45 mm (`instinct3solar45mm`). If yours is the 50 mm, the SDK Manager shows its
-   device id; tell the builder, or add it next to the 45 mm line in `manifest.xml`.
+3. **Watch size:** Garmin lists the 45 mm and 50 mm Instinct 3 Solar as one device, so `instinct3solar45mm` should cover
+   both. If the build says your watch isn't in the list, send the builder the error text.
 4. **In VS Code:** install the **Monkey C** extension (by Garmin). Press Ctrl+Shift+P, run **Monkey C: Verify
    Installation**, then **Monkey C: Generate a Developer Key** and save it somewhere you'll keep (it signs your own
    builds; don't share it or put it in the repo).
 5. **Open this folder** (`watch/connect-iq/beyond-set` from the repo) in VS Code. Run **Monkey C: Build for Device**,
    pick the Instinct 3 Solar, and pick an output folder. You get `BeyondSet.prg`.
 6. **Copy it to the watch:** plug the watch in with its cable. Copy `BeyondSet.prg` into the watch's `GARMIN/APPS`
-   folder, then unplug it. BEYOND Set shows in the watch's apps list.
-7. **If the build fails,** copy the whole error text and send it to the builder.
+   folder, then unplug it. On Windows the watch shows in File Explorer. On a Mac, Finder doesn't show it; you need a
+   file-transfer tool that reads Android-style devices (MTP). BEYOND Set shows in the watch's apps list.
+7. **Check the spacing** on the watch: the set line should sit below the small round window and above the countdown.
+8. **If the build fails,** copy the whole error text and send it to the builder.
 
 ## The test night
 

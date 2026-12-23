@@ -13,7 +13,6 @@ class BeyondSetView extends WatchUi.View {
     private const TIME_UP = "Time.";
 
     private var _timer as Timer.Timer;
-    private var _id as String? = null;
     private var _line as String? = null;
     private var _endsAt as Number? = null;
     private var _timed as Boolean = false;
@@ -37,19 +36,21 @@ class BeyondSetView extends WatchUi.View {
     function apply(data as Dictionary) as Void {
         var op = data["op"];
         if ("end".equals(op)) {
-            _id = null;
             _line = null;
             _endsAt = null;
             _done = false;
         } else if ("rest".equals(op)) {
             var endsAt = data["endsAt"];
+            if (endsAt instanceof Long) {
+                endsAt = (endsAt as Long).toNumber();
+            }
             if (!(endsAt instanceof Number)) {
                 return;
             }
-            _id = data["id"] as String?;
             _endsAt = endsAt;
-            _timed = data["timed"] == true;
-            _line = _timed ? null : nextSet(data["line"]);
+            var line = data["line"];
+            _timed = data["timed"] == true || (line instanceof String && (line as String).find(TIME_UP) == 0);
+            _line = _timed ? null : nextSet(line);
             _done = remaining() <= 0;
         }
         WatchUi.requestUpdate();
@@ -102,19 +103,27 @@ class BeyondSetView extends WatchUi.View {
             return;
         }
 
+        // Start below the small round window in the top-right corner.
+        var top = 66;
+        var sub = WatchUi.getSubscreen();
+        if (sub != null) {
+            top = sub.y + sub.height + 2;
+        }
         if (_line != null) {
-            var fitted = Graphics.fitTextToArea(_line as String, Graphics.FONT_XTINY, w - 36, 54, true);
-            dc.drawText(w / 2, 52, Graphics.FONT_XTINY, fitted, Graphics.TEXT_JUSTIFY_CENTER);
+            var fitted = Graphics.fitTextToArea(_line as String, Graphics.FONT_XTINY, w - 36, 48, true);
+            if (fitted != null) {
+                dc.drawText(w / 2, top, Graphics.FONT_XTINY, fitted as String, Graphics.TEXT_JUSTIFY_CENTER);
+            }
         }
 
         // Number fonts draw only digits and ":", so the words at zero use a letter font.
         var left = remaining();
         if (_done || left <= 0) {
-            dc.drawText(w / 2, 128, Graphics.FONT_LARGE, _timed ? "Time" : "Go",
+            dc.drawText(w / 2, 142, Graphics.FONT_LARGE, _timed ? "Time" : "Go",
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         } else {
             var clock = (left / 60).format("%d") + ":" + (left % 60).format("%02d");
-            dc.drawText(w / 2, 128, Graphics.FONT_NUMBER_MEDIUM, clock,
+            dc.drawText(w / 2, 142, Graphics.FONT_NUMBER_MEDIUM, clock,
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
