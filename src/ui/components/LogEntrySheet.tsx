@@ -13,6 +13,8 @@ import { FIX_UNDO_MS, useUndoWindow } from "../hooks/useUndoWindow";
 import { archiveSavedMeal, bringBackSavedMeal, createSavedMeal } from "../../application/nutritionCommands";
 import { getPutAwaySavedMeals, getSavedMeals } from "../../application/nutritionQueries";
 import "./logEntrySheet.css";
+import { DecimalBox } from "./DecimalBox";
+import { clock24 } from "../formatTime";
 
 /**
  * TIMELINE-EDIT-001 (Gavin, 2026-11-15: "Approved."): one logged meal, water or protein entry, opened from TODAY's
@@ -249,7 +251,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
         {pastDay && <p className="meta">{new Date(entry.dayStartedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · Recorded day</p>}
         <p className="log-entry__amount">{describeAmount(entry)}</p>
         {entry.kind === "MEAL" && entrySourceLabel(entry.source) && <p className="meta" data-meal-source>{entrySourceLabel(entry.source)}</p>}
-        <p className="meta">Logged at {timeUnavailable ? new Date(entry.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : <LogTimeEditor dayId={entry.beyondDayId} dayStartedAt={entry.dayStartedAt} rootEventId={entry.rootEventId} at={entry.at} label={entry.name}
+        <p className="meta">Logged at {timeUnavailable ? clock24(entry.at) : <LogTimeEditor dayId={entry.beyondDayId} dayStartedAt={entry.dayStartedAt} rootEventId={entry.rootEventId} at={entry.at} label={entry.name}
           {...(pastDay ? { retime: retimePast, dayCreatedAt: target.dayCreatedAt, primarySave: true } : {})}
           disabled={(pastDay || !!onBusyChange) && (busy || mode === "AMOUNT" || mode === "NAME")}
           onBusyChange={onBusyChange ? (next) => { onBusyChange(next); setTimeBusy(next); } : undefined}
@@ -269,8 +271,8 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
           </div>
         </div> : mode === "AMOUNT" ? <div className="log-entry__amounts" role="group" aria-label="Correct the amount">
           {FIELDS[entry.kind].map(([k, label]) => <label key={k} className="meta">{label}
-            <input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label={label} value={values[k as Field] ?? ""} disabled={busy}
-              onFocus={(ev) => ev.currentTarget.select()} onChange={(ev) => setValues((v) => ({ ...v, [k]: ev.target.value }))} /></label>)}
+            <DecimalBox aria-label={label} value={values[k as Field] ?? ""} disabled={busy}
+              onChange={(text) => setValues((v) => ({ ...v, [k]: text }))} /></label>)}
           <div className="log-entry__actions">
             <button type="button" className="btn-primary" disabled={busy} onClick={() => void saveAmount()}>SAVE AMOUNT</button>
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setMode("VIEW"); setError(null); }}>CANCEL</button>

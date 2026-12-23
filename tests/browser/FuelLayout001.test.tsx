@@ -118,7 +118,7 @@ describe("P-FUEL slice 2 · rows", () => {
     await openFuel();
     await expect.poll(() => fuel().querySelector(".fuel-saved-row__open")?.textContent).toContain("Logged");
     const open = fuel().querySelector<HTMLElement>(".fuel-saved-row__open")!;
-    expect(open.textContent).toBe("Chicken rice bowl520 kcal · 45 g · Logged 7:30 PM");
+    expect(open.textContent).toBe("Chicken rice bowl520 kcal · 45 g · Logged 19:30");
     expect(open.children.length).toBe(2);
     for (const part of open.children) expect(oneLine(part)).toBe(true);
     if (SHOTS) { const list = fuel().querySelector<HTMLElement>("#fuel-saved-meals")!.closest("section")!; await page.screenshot({ path: `${SHOTS}/fuel/saved-row-two-lines-360.png`, element: list }); }

@@ -13,7 +13,7 @@ import { settleVisuals } from "./helpers/settleVisuals";
 
 /**
  * GRAYSON-SAVED-MEALS-001 L18a: FUEL opens on today's meals, one tap from each fix; saved meals are five short rows
- * with a search, a small Log and "Logged 7:42 PM"; the name opens MY MEALS on that meal. Synthetic meals only.
+ * with a search, a small Log and "Logged 19:42"; the name opens MY MEALS on that meal. Synthetic meals only.
  * Taps follow AUDIT-1: opening a sheet or saving counts, typing and scrolling don't.
  */
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
@@ -87,9 +87,9 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     // Newest first: the name and clock, then the numbers and a short source.
     const rows = [...fuel().querySelectorAll(".fuel-meal-row")].map((row) => row.textContent);
     expect(rows).toEqual([
-      "Chicken rice bowl7:55 PM380 kcal · 26 g protein · saved mealFix ›",
-      "Turkey wrap7:42 PM340 kcal · 23 g protein · saved mealFix ›",
-      "Shift breakfast7:30 PM300 kcal · 20 g protein · saved mealFix ›",
+      "Chicken rice bowl19:55380 kcal · 26 g protein · saved mealFix ›",
+      "Turkey wrap19:42340 kcal · 23 g protein · saved mealFix ›",
+      "Shift breakfast19:30300 kcal · 20 g protein · saved mealFix ›",
     ]);
     // Two lines each at 360 px: the name and time, then the numbers and source.
     for (const row of fuel().querySelectorAll<HTMLElement>(".fuel-meal-row__text")) {
@@ -153,7 +153,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeLessThan(list.getBoundingClientRect().width / 2);
     }
-    await expect.element(saved(screen).getByRole("group", { name: "Saved meal Turkey wrap", exact: true })).toHaveTextContent("Logged 7:42 PM");
+    await expect.element(saved(screen).getByRole("group", { name: "Saved meal Turkey wrap", exact: true })).toHaveTextContent("Logged 19:42");
     await expect.element(saved(screen).getByRole("button", { name: "All saved meals (10)", exact: true })).toBeVisible();
   });
 
@@ -162,7 +162,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     const first = (await getLikelySavedMeals(new Date(), 5)).find((meal) => meal.name !== "Turkey wrap" && meal.name !== "Shift breakfast" && meal.name !== "Chicken rice bowl")!;
     await saved(screen).getByRole("group", { name: `Saved meal ${first.name}`, exact: true }).getByRole("button", { name: "Log", exact: true }).click();
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
-    await expect.element(saved(screen).getByRole("group", { name: `Saved meal ${first.name}`, exact: true })).toHaveTextContent("Logged 8:00 PM");
+    await expect.element(saved(screen).getByRole("group", { name: `Saved meal ${first.name}`, exact: true })).toHaveTextContent("Logged 20:00");
     expect(saved(screen).getByRole("button", { name: /UNDO/ }).elements()).toHaveLength(0);
     await stillFuel(screen);
   });
@@ -222,7 +222,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
     const last = before[4]!.replace("Saved meal ", "");
     await saved(screen).getByRole("group", { name: `Saved meal ${last}`, exact: true }).getByRole("button", { name: "Log", exact: true }).click();
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 4", exact: true })).toBeVisible();
-    await expect.element(saved(screen).getByRole("group", { name: `Saved meal ${last}`, exact: true })).toHaveTextContent("Logged 8:00 PM");
+    await expect.element(saved(screen).getByRole("group", { name: `Saved meal ${last}`, exact: true })).toHaveTextContent("Logged 20:00");
     expect(order()).toEqual(before);
     // A meal saved and logged from the MEAL sheet over FUEL lets the rows go back to LIKELY NOW's latest order.
     await screen.getByRole("button", { name: "Open LOG", exact: true }).click();
