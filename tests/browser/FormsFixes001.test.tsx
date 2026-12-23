@@ -83,6 +83,7 @@ describe("FP-M5 · FITS NOW follows the WHEN chip", () => {
   it("1 H AGO, then FITS NOW's LOG: the meal is logged an hour ago, and WHEN goes back to NOW", async () => {
     const screen = await sheet();
     const when = screen.getByRole("group", { name: "When" });
+    await when.getByRole("button", { name: "EARLIER", exact: true }).click(); // P-LOG-2 FP-M9: times sit behind EARLIER
     await when.getByRole("button", { name: "1 H AGO", exact: true }).click();
     // #895 review note 2: at 1 H AGO its name doesn't say "now".
     const fits = screen.getByRole("region", { name: "Fits now" });

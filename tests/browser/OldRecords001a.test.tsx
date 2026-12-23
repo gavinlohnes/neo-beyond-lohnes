@@ -157,8 +157,9 @@ it("adds a meal directly to the old day, with a time required, and keeps the cur
   await add.getByLabelText("New meal name", { exact: true }).fill("Overnight snack");
   await add.getByLabelText("New meal Calories", { exact: true }).fill("250");
   await add.getByLabelText("New meal Protein (g)", { exact: true }).fill("18");
-  await add.getByRole("button", { name: "LOG", exact: true }).click();
-  await expect.element(add.getByRole("alert")).toHaveTextContent("Pick when");
+  // P-LOG-2 FP-M8: an earlier day has no "now", so LOG stays grey until a time is picked and says so beside it.
+  await expect.element(add.getByRole("button", { name: "LOG", exact: true })).toBeDisabled();
+  await expect.element(add.getByText(/^Pick when on .+ first, above\.$/)).toBeVisible();
   expect((await getFoodDiary(active)).calories).toBe(0);
   expect((await getFoodDiary(past)).calories).toBe(2000);
   await add.getByLabelText("Pick a time").fill("15:40");
