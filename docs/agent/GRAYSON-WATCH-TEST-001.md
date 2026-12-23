@@ -41,8 +41,8 @@ shows the next set (the same line the rest voice reads) and the rest counting do
 
 1. **A watch app, not a watch face or data field:** "BEYOND Set", opened from the watch's apps list. Black screen,
    white text (the screen has two colours), no logo change: his BEYOND logo stays his.
-2. **Screen:** the next set as BEYOND already words it ("Bench press, set 3 of 4, 185 for 8."), wrapped to the round
-   screen, and the rest as a large "1:30" counting down. With his rest voice set to read no set, only the countdown
+2. **Screen:** the next set as BEYOND already words it ("Bench press, set 3 of 4, 185 for 8."), wrapped to fit the
+   watch screen, and the rest as a large "1:30" counting down. With his rest voice set to read no set, only the countdown
    shows. When nothing has arrived yet: "Log a set in TRAIN". When the rest hits zero: one buzz and "Go".
 3. **The phone side reuses the rest cue:** Health Bridge sends the watch the same rest id, end time and next-set line it
    already receives. **No change to BEYOND's app, TRAIN screens, events, tables or Dexie version.** If the test finds
