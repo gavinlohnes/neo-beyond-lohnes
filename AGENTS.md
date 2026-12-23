@@ -49,7 +49,9 @@ approval; the adoption's historical brief is not the current objective.
   authorization PR, formal Drop, or Factory activation.
 - Every PR needs owner merge approval, except a non-Protected PR the Builder of record may merge under
   DEV-FLOW-002's owner merge delegation (independent exact-head PASS plus green CI; Gavin, 2026-11-19),
-  and a docs-only PR that only records Gavin's own pick, which merges after green CI (Gavin, 2026-12-12).
+  a docs-only PR that only records Gavin's own pick, which merges after green CI (Gavin, 2026-12-12), and a docs-only
+  PR (Markdown and images under `docs/` only, not governance or doctrine) its Builder may merge after an independent
+  exact-head PASS plus green CI (Gavin, 2026-12-23; DEV-FLOW-002 sets the exact limits).
   Protected work also needs explicit bounded owner approval and independent exact-head review. No
   self-review, no other self-merge, automatic merge, or admin bypass.
 - Maintain `docs/agent/CURRENT_CHECKPOINT.md` in GitHub with the objective, branch/PR, verification,

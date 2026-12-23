@@ -275,6 +275,25 @@ operating plan: "I also approve of all 16 of your suggestions" (recorded in
    width (360 px) of every screen it changes. Gavin checks them in a batch on his weekly friction night; a non-Protected
    PR doesn't wait on his check.
 
+**Docs-only PRs: the builder merges (amendment, Gavin, 2026-12-23).** In his main chat at 02:01 CT, his assistant
+asked: "Right now docs-only PRs like briefs count as protected. Letting builders merge those after review would cut
+your merges about in half, and anything that changes the app would still come to you." Gavin: "Do all of it." So:
+1. **What counts.** A docs-only PR changes only Markdown files and images under `docs/`: briefs, the build order, the
+   checkpoint, plans, specs, research notes, mockup specs and screenshots. Nothing under `src/`, `tests/`, `scripts/`,
+   `android/`, `public/`, `test-fixtures/` or `.github/`, and no config or package file.
+2. **Still Protected, still Gavin's merge.** This charter, `AGENTS.md`, `CLAUDE.md`, anything under `.claude/`,
+   `docs/OPERATOR_INTERFACE_DOCTRINE.md`, `docs/UX_DECISIONS.md` (the decision files under `docs/decisions/` keep the
+   pick-record rule above), and any other change to governance, authorization or product doctrine, wherever it sits.
+   When in doubt, it is Protected.
+3. **How it merges.** Its Builder of record may merge it when required CI is green on the exact head and an
+   independently assigned Reviewer posted PASS on that same head in GitHub, as in the owner merge delegation above.
+   Any head change needs a renewed PASS. A brief whose review leaves something marked for Gavin's decision waits for him.
+4. **A merged brief is not Protected approval.** Merging a brief records scope; it does not approve crossing a
+   Protected boundary. Work that crosses one still needs Gavin's own bounded approval, and its code PR still waits for
+   his merge.
+5. **Batched merges.** PRs that do wait for Gavin go to him in one ordered list at 4:00 AM and 5:30 AM CT, not one
+   at a time.
+
 ## Product identity and engineering safeguards
 
 Preserve the Operator Interface Doctrine, UX Decision Register, engineering contract, path rules,
