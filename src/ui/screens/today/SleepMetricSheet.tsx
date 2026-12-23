@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getMeasuredSnapshot, type MeasuredSnapshot } from "../../../application/measuredQueries";
-import { getImportedSleep, getUnfiledGarminSleep } from "../../../application/externalSleepQueries";
+import { getGarminNights, getImportedSleep, getUnfiledGarminSleep, type GarminNight } from "../../../application/externalSleepQueries";
 import { average, hypnogram, sleepMinutes, stageMinutes, STAGE_ORDER, type PeriodValue } from "../../../domain/health/measuredSeries";
 import type { ExternalSleepRevision, GarminSleepUnfiled } from "../../../domain/health/sleepImport";
 import { LogSheet } from "../../components/LogSheet";
@@ -20,6 +20,8 @@ import "../../metrics/metricDetail.css";
 const date = (t: number) => new Date(t).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const month = (t: number) => new Date(t).toLocaleDateString("en-US", { month: "short", year: "numeric" });
 type Data = { snapshot: MeasuredSnapshot; records: ExternalSleepRevision[]; unfiled: Map<string, GarminSleepUnfiled>; logged: Map<string, number>; rhythm: SleepRhythm;
+  /** GRAYSON-SLEEP-WRONG-001: every Garmin night as recorded, with his mark, so a set-aside night stays on its day. */
+  garmin: GarminNight[];
   /** METRIC-PAGE-001 slice 3: each lived day's recorded work context, for work days against days off. */
   contexts: Map<string, "WORK" | "OFF" | "UNKNOWN"> };
 
@@ -47,16 +49,22 @@ export function SleepPeriods({ active, onAllRecords }: { active: boolean; onAllR
   const focusPeriod = useRef(false);
   const suppressClick = useRef(false);
   const pointer = useRef<{ x: number; y: number } | null>(null);
+  // GRAYSON-SLEEP-WRONG-001: a fix to a night re-reads in place, keeping the day he's on.
+  const [changed, setChanged] = useState(0);
   useEffect(() => {
     if (!open) return;
-    let cancelled = false; setData(null); setError(false); setZoom("W"); setLimit(10);
-    void Promise.all([getMeasuredSnapshot(), getImportedSleep(), getUnfiledGarminSleep(), getDaySummaries()]).then(([snapshot, records, unfiled, summaries]) => {
+    let cancelled = false; setError(false);
+    if (changed === 0) { setData(null); setZoom("W"); setLimit(10); }
+    void Promise.all([getMeasuredSnapshot(), getImportedSleep(), getUnfiledGarminSleep(), getDaySummaries(), getGarminNights()]).then(([snapshot, records, unfiled, summaries, garmin]) => {
       if (cancelled) return;
       const logged = new Map(summaries.flatMap((d) => d.sleep.primaryMinutes === undefined ? [] : [[d.beyondDayId, d.sleep.primaryMinutes] as const]));
-      setData({ snapshot, records, unfiled, logged, rhythm: sleepRhythmFrom(records, summaries), contexts: new Map(summaries.map((d) => [d.beyondDayId, d.work.declared])) }); setAnchor(snapshot.current.from);
+      setData({ snapshot, records, unfiled, logged, garmin, rhythm: sleepRhythmFrom(records, summaries), contexts: new Map(summaries.map((d) => [d.beyondDayId, d.work.declared])) });
+      if (changed === 0) setAnchor(snapshot.current.from);
     }).catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; };
-  }, [open, attempt]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, attempt, changed]);
+  useEffect(() => { if (!open) setChanged(0); }, [open]);
   const { series, loggedFrom } = withLoggedSleep(data?.snapshot.sleep ?? [], data?.logged ?? new Map());
   const { days, bars } = sleepWindowValues(series, anchor, zoom);
   const split = workOffSplit(series, (dayId) => data?.contexts.get(dayId));
@@ -75,6 +83,10 @@ export function SleepPeriods({ active, onAllRecords }: { active: boolean; onAllR
     const start = Date.parse(r.evidence.startTime); return start >= selectedDay.from && start < selectedDay.to;
   }).sort((a, b) => sleepMinutes(b.evidence) - sleepMinutes(a.evidence)) : [];
   const night = nights[0]?.evidence, stages = night ? stageMinutes(night) : null;
+  // His fixes live on Garmin's nights as recorded: a night he set aside leaves the chart but stays here with UNDO.
+  const recorded = data && zoom === "D" && selectedDay ? data.garmin.filter((n) => {
+    const start = Date.parse(n.revision.evidence.startTime); return start >= selectedDay.from && start < selectedDay.to;
+  }).sort((a, b) => sleepMinutes(b.revision.evidence) - sleepMinutes(a.revision.evidence)) : [];
   const mean = average(days), count = days.filter((p) => p.value !== null && !loggedFrom.has(p.from)).length;
   const loggedCount = days.filter((p) => loggedFrom.has(p.from)).length;
   const label = (v: PeriodValue) => `${zoom === "Y" ? month(v.from) : date(v.from)} · ${v.value === null ? "not measured" : hoursMinutes(v.value)}${zoom === "Y" ? " average" : loggedFrom.has(v.from) ? " logged" : ""}`;
@@ -107,7 +119,7 @@ export function SleepPeriods({ active, onAllRecords }: { active: boolean; onAllR
         <p className="measured-hero"><b>{mean === null ? "—" : hoursMinutes(mean)}</b> <span>{zoom === "D" ? (loggedCount ? "logged sleep" : "measured sleep") : "average a night"}</span></p>
         <p className="meta">{count} measured {count === 1 ? "night" : "nights"} · Garmin{loggedCount ? ` · ${loggedCount} logged by you` : ""}</p>
         {mean === null ? <p className="meta">Not enough data. No sleep measured or logged in this period. Missing nights are not zero.</p>
-          : zoom === "D" && night ? <>{hypnogram(night).length ? <Hypnogram sleep={night} /> : <p className="meta">Garmin sent no sleep stages for this night.</p>}
+          : zoom === "D" && night ? <>{hypnogram(night).length ? <Hypnogram sleep={night} /> : <p className="meta">{nights[0]?.ownerTimes ? "Your times carry no sleep stages." : "Garmin sent no sleep stages for this night."}</p>}
             <dl className="measured-stages">{STAGE_ORDER.map((stage) => <div key={stage}><dt><i style={{ background: STAGE_COLORS[stage] }} aria-hidden="true" />{stage === "REM" ? stage : stage[0] + stage.slice(1).toLowerCase()}</dt><dd>{stages![stage] === null ? "Not recorded" : hoursMinutes(stages![stage]!)}</dd></div>)}</dl></>
           : bars.length > 0 && <BarChart metric="sleep" values={bars} selected={-1} onSelect={(i) => select(bars[i]!)} label={label} usual={null} interactive />}
       </div>
@@ -116,8 +128,9 @@ export function SleepPeriods({ active, onAllRecords }: { active: boolean; onAllR
         {[...bars].reverse().slice(0, limit).map((v) => <button type="button" className="btn-secondary sleep-record-row" key={v.from} onClick={() => select(v)}>{label(v)}</button>)}
         {bars.length > limit && <button type="button" className="btn-secondary" onClick={() => setLimit((n) => n + 10)}>SHOW MORE</button>}
       </details>}
-      {zoom === "D" && nights.slice(0, limit).map((r) => <SleepEvidence key={r.id} revision={r} unfiled={data.unfiled.get(r.recordKey)} />)}
-      {zoom === "D" && nights.length > limit && <button type="button" className="btn-secondary" onClick={() => setLimit((n) => n + 10)}>SHOW MORE</button>}
+      {zoom === "D" && recorded.slice(0, limit).map((n) => <SleepEvidence key={n.revision.id} revision={n.revision} unfiled={data.unfiled.get(n.revision.recordKey)}
+        night={n} onChanged={() => setChanged((k) => k + 1)} />)}
+      {zoom === "D" && recorded.length > limit && <button type="button" className="btn-secondary" onClick={() => setLimit((n) => n + 10)}>SHOW MORE</button>}
       {zoom !== "D" && <p className="meta">Tap a bar to inspect {zoom === "Y" ? "that month" : "that night"}. Swipe right for earlier, left for later.</p>}
       {/* METRIC-PAGE-001 slice 3: work days against days off, as on the shared metric page. */}
       <section className="md-split" aria-label="Work days and days off">

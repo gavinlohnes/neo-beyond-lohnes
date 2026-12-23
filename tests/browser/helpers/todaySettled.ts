@@ -21,6 +21,8 @@ function todayLayout(): string {
  * its read settles (or, with too few sleeps to draw, leaves a hidden data-today-energy="none" mark: polish T5), and it pushes the tiles below it down, so a tap located before then can miss
  * (MetricPage001 on #622) and a section-order check can see the page without it (RedesignToday on #620).
  *
+ * WHAT'S NEXT TONIGHT (Layout A item 6) is waited on the same way while the band shows.
+ *
  * Other sections above the tiles read their own data and render nothing until it lands (the CoachCard in the next
  * section, LighterNightCard, the after-shift cards, the Eating Window card), so any of them can push the tiles down
  * after the energy wait (MetricPage002's WEIGHT tap after #836; flaky-test hunt, Dec 2026, item 1). So the helper then
@@ -30,6 +32,12 @@ function todayLayout(): string {
 export async function todaySettled(): Promise<void> {
   await expect.poll(() => document.querySelector(".redesign-today")).not.toBeNull();
   if (await getActiveDay()) await expect.poll(() => document.querySelector('.redesign-today [aria-label="Tonight\'s energy"], .redesign-today [data-today-energy="none"]')).not.toBeNull();
+  // P-TODAY Layout A item 6: WHAT'S NEXT TONIGHT lands with its own read (or a hidden data-today-next="none" mark). It
+  // isn't mounted while an operation or the late sleep prompt owns TODAY (the band is hidden then), so only wait while
+  // the band shows.
+  if (document.querySelector('.redesign-today .today-life-state') && !document.querySelector('.redesign-today .today-life-state')!.closest("[hidden]")) {
+    await expect.poll(() => document.querySelector('.redesign-today [aria-label="What\'s next tonight"], .redesign-today [data-today-next="none"]')).not.toBeNull();
+  }
   let last = todayLayout();
   let still = 0;
   for (let frame = 0; still < STILL_FRAMES; frame += 1) {
