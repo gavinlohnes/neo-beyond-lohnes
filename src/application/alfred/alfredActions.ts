@@ -1,3 +1,5 @@
+import { toolMay } from "../../domain/deltaReads";
+import { getDeltaReads } from "../deltaReadsSettings";
 import type Anthropic from "@anthropic-ai/sdk";
 import { voidBodyweightLog, voidProteinLog, voidSleepLog, voidWaterLog } from "../commands";
 import { voidMealLog } from "../nutritionCommands";
@@ -144,8 +146,10 @@ export async function runReadTool(name: string, input: unknown, includePersonal 
   const i = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const date = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
   if (name === "search_records") return typeof i.query === "string" ? searchRecords(i.query, 30, includePersonal) : "Give a word to search for.";
-  if (name === "day_entries") return describeRecentEntries();
-  if (name === "food_lookup") return typeof i.query === "string" ? describeFoodLookup(i.query, typeof i.amount === "string" ? i.amount : undefined) : "Give the food to look up.";
+  // GRAYSON-DELTA-READS-001 rule 5: a row he keeps out can't be read through a tool either.
+  const stored = getDeltaReads();
+  if (name === "day_entries") return toolMay("food", includePersonal, stored) ? describeRecentEntries() : "He keeps food out of Delta (What Delta reads). Say so; don't guess.";
+  if (name === "food_lookup") return typeof i.query === "string" ? describeFoodLookup(i.query, typeof i.amount === "string" ? i.amount : undefined, toolMay("saved_meals", includePersonal, stored)) : "Give the food to look up.";
   if (name === "get_days") { const from = date(i.from), to = date(i.to); return from && to ? getDays(from, to, includePersonal) : "Give from and to as YYYY-MM-DD."; }
   return null;
 }

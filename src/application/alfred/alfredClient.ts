@@ -1,3 +1,5 @@
+import { toolMay } from "../../domain/deltaReads";
+import { getDeltaReads } from "../deltaReadsSettings";
 import { latestBlockReviewFact } from "./alfredReview";
 import { roughWeekFact } from "../roughWeekQueries";
 import { readToolSources } from "./alfredSearch";
@@ -109,7 +111,10 @@ export class AlfredSession {
       this.pendingReads = [];
 
       // GRAYSON-COMEBACK-001 Part B (L12): his rough weeks, so Delta doesn't push training on covered days.
-      const blockReview = (await Promise.all([latestBlockReviewFact(), roughWeekFact()])).filter(Boolean).join("\n\n");
+      // GRAYSON-DELTA-READS-001: both follow their own rows on What Delta reads.
+      const readsNow = getDeltaReads(), personalNow = this.policy?.includePersonal ?? false;
+      const blockReview = (await Promise.all([toolMay("block_review", personalNow, readsNow) ? latestBlockReviewFact() : "",
+        toolMay("rough_weeks", personalNow, readsNow) ? roughWeekFact() : ""])).filter(Boolean).join("\n\n");
       const proposals: { id: string; proposal: AlfredProposal }[] = [];
       const sources = new Map<string, ContextSource>();
       const words: string[] = [];

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { db } from "../../src/persistence/db";
-import { startDay, submitCheckIn } from "../../src/application/commands";
+import { startDay, submitCheckIn, logWater } from "../../src/application/commands";
+import { runReadTool } from "../../src/application/alfred/alfredActions";
 import { recordMemory } from "../../src/application/memory";
 import { saveQuitHabit, logUrge } from "../../src/application/quitCommands";
 import { createDecisionJournalEntry } from "../../src/application/journalCommands";
@@ -135,5 +136,26 @@ describe("what Delta gets", () => {
     const before = await Promise.all(db.tables.map(async (t) => [t.name, await t.toArray()]));
     expect((await readOperatorContext({ purpose: "local", includePersonal: true })).text).toContain("QUIT TRACKER");
     expect(await Promise.all(db.tables.map(async (t) => [t.name, await t.toArray()]))).toEqual(before);
+  });
+
+  it("Never on Food: day lines, day reads and the entries tool keep food out too", async () => {
+    const day = await seed();
+    await logWater(day.id, 12);
+    expect(await runReadTool("day_entries", {}, true)).toContain("WATER");
+    setDeltaRead("food", "NEVER");
+    expect(await runReadTool("day_entries", {}, true)).toContain("He keeps food out");
+    const days = await getDays("2026-11-01", "2026-11-01", true);
+    expect(days).toContain("food not shared"); expect(days).not.toContain("water 12 oz");
+    const text = await conversation(true);
+    expect(text).toContain("food not shared"); expect(text).not.toContain("FOOD TODAY");
+    expect(await searchRecords("WATER_LOGGED", 30, true)).toContain("No records match");
+  });
+
+  it("Shot log kept out is never named to Delta (its own brief: nothing about shots when off)", async () => {
+    await seed();
+    setDeltaRead("shot_log", "NEVER");
+    expect(await conversation(true)).not.toMatch(/shot/i);
+    expect(await buildAlfredContext()).not.toMatch(/shot/i);
+    expect(keptOut(getDeltaReads())).toEqual([]);
   });
 });

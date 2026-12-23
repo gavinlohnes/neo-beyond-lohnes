@@ -23,6 +23,8 @@ export interface DeltaReadRow {
   sensitive: boolean;
   /** States his page offers. A sensitive row never offers ALWAYS. */
   states: readonly DeltaReadState[];
+  /** Never named to Delta when he keeps it out (its own brief says Delta sees nothing about it when off). */
+  quietWhenOff?: true;
 }
 
 const ALL: readonly DeltaReadState[] = ["ALWAYS", "PERSONAL", "NEVER"];
@@ -40,6 +42,8 @@ export const DELTA_READS: readonly DeltaReadRow[] = [
   row("projects", "Projects", "Open and paused projects, and your next step on each.", "Today and plans", "ALWAYS"),
   row("recent_days", "Recent lived days", "One line per day for the last 14 days: work, sleep, food, water, workouts.", "Today and plans", "ALWAYS"),
   row("open_notes", "Notes", "Your open notes, with when you wrote them.", "Today and plans", "ALWAYS"),
+  row("rough_weeks", "Rough weeks", "The rough weeks you marked and what you said about them.", "Today and plans", "ALWAYS"),
+  row("block_review", "Block review", "Your latest training block review and the decisions in it.", "Today and plans", "ALWAYS"),
   row("schedule", "Work schedule", "Your saved work rotation and shift hours.", "Shift and schedule", "ALWAYS"),
   row("shift_forecast", "Today's shift forecast", "When today's scheduled shift starts and ends.", "Shift and schedule", "ALWAYS"),
   row("week_ahead", "Next seven days", "Work or off for each of the next seven days.", "Shift and schedule", "ALWAYS"),
@@ -58,7 +62,7 @@ export const DELTA_READS: readonly DeltaReadRow[] = [
   // today's behaviour; he can narrow it on the page.
   row("decision_journal", "Decision journal", "Decision journal entries, when Delta searches your records.", "Notes and calendar", "ALWAYS"),
   // GRAYSON-SHOT-LOG-001 L15b: also needs his own setup answer; never Always.
-  row("shot_log", "Shot log", "Your shot log summary, only if you also said yes in its own settings.", "Notes and calendar", "PERSONAL", NO_ALWAYS),
+  { ...row("shot_log", "Shot log", "Your shot log summary, only if you also said yes in its own settings.", "Notes and calendar", "PERSONAL", NO_ALWAYS), quietWhenOff: true },
   row("learned_measured", "Measured learnings", "What Delta learned from measurements, like sleep timing.", "What Delta has learned", "ALWAYS"),
   row("learned_personal", "Learnings from notes", "What Delta learned from your notes, tags, journal and experiments.", "What Delta has learned", "PERSONAL"),
   row("prep_memory", "Preparation and recovery", "Your preparation and recovery memories, in Delta's automatic briefs.", "Automatic runs", "ALWAYS"),
@@ -108,9 +112,16 @@ export function mayToolRead(r: DeltaReadRow, includePersonal: boolean, stored: S
   return state === "ALWAYS" || includePersonal;
 }
 
+/** Whether a Delta tool may read this row now (settings read by the caller). Throws on an unregistered id. */
+export function toolMay(id: string, includePersonal: boolean, stored: StoredDeltaReads): boolean {
+  const r = findRow(id);
+  if (!r) throw new Error(`DELTA_READ_UNREGISTERED: ${id}`);
+  return mayToolRead(r, includePersonal, stored);
+}
+
 /** Rows he set to Never, in registry order (Delta is told these by name). */
 export function keptOut(stored: StoredDeltaReads, rows: readonly DeltaReadRow[] = DELTA_READS): DeltaReadRow[] {
-  return rows.filter((r) => stateOf(r, stored) === "NEVER" && r.default !== "NEVER");
+  return rows.filter((r) => stateOf(r, stored) === "NEVER" && r.default !== "NEVER" && !r.quietWhenOff);
 }
 
 /**
@@ -123,6 +134,12 @@ export const EVENT_ROWS: Readonly<Record<string, string>> = {
   DECISION_JOURNAL_CREATED: "decision_journal", DECISION_JOURNAL_MODIFIED: "decision_journal", DECISION_JOURNAL_REVIEWED: "decision_journal",
   MEAL_LOGGED: "food", MEAL_LOG_CORRECTED: "food", MEAL_LOG_VOIDED: "food", PROTEIN_LOGGED: "food", PROTEIN_LOG_CORRECTED: "food",
   PROTEIN_LOG_VOIDED: "food", WATER_LOGGED: "food", WATER_LOG_CORRECTED: "food", WATER_LOG_VOIDED: "food",
+  FOOD_DAY_PARTIAL_SET: "food", EATING_WINDOW_MARKED: "food", EATING_WINDOW_DAY_SKIPPED: "food", EATING_WINDOW_MARK_VOIDED: "food",
+  EATING_WINDOW_DAY_ADJUSTED: "food", FOOD_NOISE_SET: "food",
+  MEASUREMENT_LOGGED: "targets_weight", MEASUREMENT_LOG_CORRECTED: "targets_weight", MEASUREMENT_LOG_VOIDED: "targets_weight",
+  PROGRESS_PHOTO_ADDED: "targets_weight", PROGRESS_PHOTO_CORRECTED: "targets_weight", PROGRESS_PHOTO_HIDDEN: "targets_weight", PROGRESS_PHOTO_DELETED: "targets_weight",
+  SLEEP_LOGGED: "sleep_comparison", SLEEP_LOG_CORRECTED: "sleep_comparison", SLEEP_LOG_VOIDED: "sleep_comparison", GARMIN_SLEEP_OVERRIDE_SET: "garmin",
+  ROUGH_WEEK_SET: "rough_weeks", ROUGH_WEEK_ENDED: "rough_weeks", BLOCK_REVIEW_SAVED: "block_review",
   BODYWEIGHT_LOGGED: "targets_weight", BODYWEIGHT_LOG_CORRECTED: "targets_weight", BODYWEIGHT_LOG_VOIDED: "targets_weight", BODYWEIGHT_EXCLUDED_SET: "targets_weight",
   OBLIGATION_CREATED: "tasks", OBLIGATION_MODIFIED: "tasks", OBLIGATION_MARKED_WAITING: "tasks", OBLIGATION_MARKED_OPEN: "tasks",
   OBLIGATION_SATISFIED: "tasks", OBLIGATION_RELEASED: "tasks", OBLIGATION_PROJECT_SET: "tasks",

@@ -187,7 +187,7 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
     const learned = { measured: allowed("learned_measured"), personal: allowed("learned_personal"), checkIns: allowed("check_in") };
     await read(["learned_measured", "learned_personal"], "What DELTA has learned", () => getReasoningKnowledge(now), (k) => deltaFacts(k, learned, k.states).map((f) =>
       s("DELTA", f.id, f.text, "What DELTA has learned", f.text, "Derived from records", { at: f.at })));
-    const dayParts = { checkIn: allowed("check_in"), quit: allowed("quit") };
+    const dayParts = { checkIn: allowed("check_in"), quit: allowed("quit"), food: allowed("food") };
     await read("recent_days", "Recent lived days", getDaySummaries, (v) => [...v].sort((a, b) => b.livedDayStart.localeCompare(a.livedDayStart)).map((d) => s("DAY", d.beyondDayId, JSON.stringify(d), `Recorded day ${date(d.livedDayStart)}`,
       `LAST 14 LIVED DAYS: ${dayLine(d, dayParts)}`, "Derived from records", { at: d.livedDayStart, lifecycle: "Recorded history" })));
     await read("open_notes", "Open notes", getAllCaptureItems, (v) => v.filter((n) => n.status === "OPEN").reverse().map((n) => s("NOTE", n.id, JSON.stringify(n), "Recorded note", `OPEN NOTES: "${n.text}" (${date(n.capturedAt)}).`, "Recorded event", { at: n.capturedAt })));

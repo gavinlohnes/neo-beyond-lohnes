@@ -1,3 +1,5 @@
+import { toolMay } from "../../domain/deltaReads";
+import { getDeltaReads } from "../deltaReadsSettings";
 import { listBlockReviews } from "../blockReviewHistory";
 import { db } from "../../persistence/db";
 import { newId } from "../commands";
@@ -51,8 +53,8 @@ export async function reviewContext(week: { start: string; end: string }): Promi
   const prevStart = formatLocalDate(addDays(new Date(`${week.start}T12:00:00`), -7));
   const prevEnd = formatLocalDate(addDays(new Date(`${week.start}T12:00:00`), -1));
   const thisWeek = await getDays(week.start, week.end);
-  if (thisWeek.startsWith("No BEYOND days")) return null;
-  const block = await latestBlockReviewFact(week.end);
+  if (thisWeek.startsWith("No BEYOND days") || thisWeek.startsWith("He keeps his lived days out")) return null;
+  const block = toolMay("block_review", false, getDeltaReads()) ? await latestBlockReviewFact(week.end) : "";
   const plateau = await plateauFactForWeek(week.end);
   return `THE WEEK (${week.start} → ${week.end}):\n${thisWeek}\n\nTHE WEEK BEFORE (${prevStart} → ${prevEnd}):\n${await getDays(prevStart, prevEnd)}${block ? `\n\n${block}` : ""}${plateau ? `\n\n${plateau}` : ""}`;
 }

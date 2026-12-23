@@ -73,9 +73,11 @@ export async function fillMealFromRecord(p: MealProposal): Promise<MealProposal 
 }
 
 /** The food_lookup read tool's answer for Delta: up to three matches, per serving, with source and id. */
-export async function describeFoodLookup(query: string, amount?: string): Promise<string> {
+export async function describeFoodLookup(query: string, amount?: string, savedMeals = true): Promise<string> {
   if (!query.trim()) return "Give the food to look up.";
-  const result: FoodLookupResult = await lookupFood(query);
+  const found: FoodLookupResult = await lookupFood(query);
+  // GRAYSON-DELTA-READS-001: with Saved meals kept out, his saved meals aren't offered to Delta.
+  const result: FoodLookupResult = savedMeals ? found : { ...found, matches: found.matches.filter((m) => m.source !== "saved") };
   if (!result.matches.length) {
     return `${result.offline ? "Offline: only his saved meals were searched, and none matched." : `No match for "${query}" in his saved meals, USDA or Open Food Facts.`} Give your own estimate with log_meal source "estimate" and its items: one line per food with the amount you assumed, plus a cooking-fat line when a food is usually cooked in fat and he didn't say how.`;
   }

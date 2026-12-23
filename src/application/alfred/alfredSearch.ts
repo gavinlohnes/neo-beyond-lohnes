@@ -82,7 +82,7 @@ export async function getDays(from: string, to: string, includePersonal = false)
   const summaries = await getDaySummaries();
   const stored = getDeltaReads();
   const may = (id: string) => mayToolRead(findRow(id)!, includePersonal, stored);
-  const parts = { checkIn: may("check_in"), quit: may("quit") };
+  const parts = { checkIn: may("check_in"), quit: may("quit"), food: may("food") };
   if (!may("recent_days")) return "He keeps his lived days out of Delta (What Delta reads). Say so; don't guess.";
   // A lived day is dated by the local calendar day it starts on.
   const local = (iso: string) => formatLocalDate(new Date(iso));

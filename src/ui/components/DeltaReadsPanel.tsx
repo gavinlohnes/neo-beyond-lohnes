@@ -12,6 +12,7 @@ const UNDO_MS = 8000;
 export function DeltaReadsPanel({ onChanged }: { onChanged?: () => void }) {
   const [states, setStates] = useState(() => new Map(describeDeltaReads().map((r) => [r.id, r.state])));
   const [undo, setUndo] = useState<{ id: string; before: DeltaReadState; label: string } | null>(null);
+  const [said, setSaid] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const refresh = () => { setStates(new Map(describeDeltaReads().map((r) => [r.id, r.state]))); onChanged?.(); };
@@ -19,20 +20,21 @@ export function DeltaReadsPanel({ onChanged }: { onChanged?: () => void }) {
     if (states.get(id) === state) return;
     const before = setDeltaRead(id, state);
     refresh();
-    setUndo({ id, before, label });
+    setUndo({ id, before, label }); setSaid("");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setUndo(null), UNDO_MS);
   };
   const takeBack = () => {
     if (!undo) return;
     setDeltaRead(undo.id, undo.before);
+    setSaid(`${undo.label}: back to ${STATE_LABELS[undo.before]}.`);
     setUndo(null); refresh();
   };
-  return <details className="delta-reads">
+  return <details className="delta-reads" onToggle={(event) => { if (event.currentTarget.open) setStates(new Map(describeDeltaReads().map((r) => [r.id, r.state]))); }}>
     <summary>WHAT DELTA READS</summary>
     <p className="meta">Delta reads these when you talk to it. Nothing here leaves your phone unless you send a message.</p>
     <p className="meta">Always: every conversation and Delta's automatic brief. When I include personal: only when you turn on personal in the Delta sheet. Never: kept out everywhere, and Delta knows you kept it out.</p>
-    {undo && <p className="delta-reads__undo" role="status">{undo.label}: {STATE_LABELS[states.get(undo.id) ?? undo.before]}. <button type="button" className="btn-secondary" onClick={takeBack}>UNDO</button></p>}
+    <div className="delta-reads__undo" role="status">{undo ? <>{undo.label}: {STATE_LABELS[states.get(undo.id) ?? undo.before]}. <button type="button" className="btn-secondary" onClick={takeBack}>UNDO</button></> : said}</div>
     {DELTA_READ_GROUPS.map((group) => {
       const rows = DELTA_READS.filter((r) => r.group === group && !r.sensitive);
       if (!rows.length) return null;
