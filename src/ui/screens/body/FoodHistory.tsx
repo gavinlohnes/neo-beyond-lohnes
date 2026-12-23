@@ -18,8 +18,10 @@ const dayName = (start: string) => new Date(start).toLocaleDateString([], { week
  * logged), filtered to meals, protein-only entries and water, each one tap from its fix sheet. It opens on the
  * most recent past day with food. Reads only; every change goes through the fix sheet's existing commands.
  */
-export function FoodHistory({ openRequest, visible, disabled, refreshKey, onAddMeal, onRecordsChanged }: {
+export function FoodHistory({ openRequest, visible, disabled, refreshKey, onAddMeal, onRecordsChanged, onBack }: {
   openRequest: number; visible: boolean; disabled: boolean; refreshKey: number;
+  /** P-FUEL F7: Food history is its own view in FUEL; Back sits on its title row. */
+  onBack?: (() => void) | undefined;
   onAddMeal?: ((dayId: string) => void) | undefined;
   onRecordsChanged?: (() => void | Promise<void>) | undefined;
 }) {
@@ -43,9 +45,11 @@ export function FoodHistory({ openRequest, visible, disabled, refreshKey, onAddM
         if (!title) return;
         title.focus({ preventScroll: true });
         // Land just below the sticky header, measured now: its presence line (Next:, shift) changes its height.
+        // P-FUEL F7: the title row (with Back) is what lands there.
         const header = [...(title.closest("[id^='workspace-']")?.querySelectorAll<HTMLElement>(".field-header") ?? [])].find((el) => el.getClientRects().length);
         const clearance = (header?.getBoundingClientRect().bottom ?? 0) + 8;
-        window.scrollBy({ top: title.getBoundingClientRect().top - clearance, behavior: "instant" });
+        const row = title.closest(".food-history__top") ?? title;
+        window.scrollBy({ top: row.getBoundingClientRect().top - clearance, behavior: "instant" });
       }));
     return () => { live = false; };
   }, [openRequest]);
@@ -62,7 +66,10 @@ export function FoodHistory({ openRequest, visible, disabled, refreshKey, onAddM
   const food = record?.start === start ? [...record.records].filter((source): source is { beyondDayId: string; record: FoodRecord } => isFood(source.record))
     .sort((a, b) => a.record.entry.at.localeCompare(b.record.entry.at)) : [];
   return <section className="health-day-browser food-history" aria-labelledby="food-history-heading">
-    <h2 id="food-history-heading" ref={heading} tabIndex={-1} className="section-label">Food history</h2>
+    {onBack ? <div className="food-history__top">
+      <button type="button" className="text-button fuel-back" onClick={onBack}>‹ Back</button>
+      <h2 id="food-history-heading" ref={heading} tabIndex={-1} className="section-label">Food history</h2>
+    </div> : <h2 id="food-history-heading" ref={heading} tabIndex={-1} className="section-label">Food history</h2>}
     <div className="health-day-controls"><HealthDayPicker selected={selected} onSelect={setSelected} disabled={disabled} /></div>
     <div role="region" aria-label="Selected food day" aria-live="polite">
       {error ? <div role="alert"><p>Could not read this day. It is unavailable, not empty.</p><button disabled={disabled} type="button" className="btn-secondary" onClick={() => setRetry((n) => n + 1)}>RETRY DAY</button></div>

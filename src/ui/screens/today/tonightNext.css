@@ -1,0 +1,10 @@
+/* P-TODAY Layout A item 6: WHAT'S NEXT TONIGHT. A quiet read-only list: time, what, and sleep's lock. No red. */
+.today-next { margin: 12px 0; }
+.today-next__list { list-style: none; margin: 0; padding: 0; }
+.today-next__row { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 12px; min-height: 44px;
+  padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--p-t2, #a8a8a8) 20%, transparent); font-size: 16px; }
+.today-next__row:first-child { border-top: 0; }
+.today-next__time { font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; color: var(--p-t1, #f2f2f2); white-space: nowrap; }
+.today-next__what { color: var(--p-t1, #f2f2f2); min-width: 0; overflow-wrap: anywhere; }
+.today-next__what small { font-size: 14px; color: var(--p-t2, #a8a8a8); }
+.today-next__lock { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono, monospace); font-size: 12px; letter-spacing: .1em; color: var(--p-t2, #a8a8a8); }

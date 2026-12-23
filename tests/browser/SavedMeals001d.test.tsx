@@ -108,9 +108,14 @@ describe("GRAYSON-SAVED-MEALS-001 L18d · FUEL's first row", () => {
 
   it("Plan my meals has one name, once, and its button says Draft a plan", async () => {
     const screen = await openFuel();
+    // P-FUEL (Layout A): a plain row names it once and opens the draft below; the panel doesn't repeat the name.
+    const row = screen.getByRole("button", { name: /^Plan my meals/ });
+    await expect.element(row).toHaveAttribute("aria-expanded", "false");
+    await row.click();
+    await expect.element(row).toHaveAttribute("aria-expanded", "true");
     const plan = fuel().querySelector('[aria-label="Meal plan"]')!;
-    expect([...fuel().querySelectorAll("h2")].filter((h) => /plan my meals/i.test(h.textContent ?? "")).length).toBe(1);
-    expect(plan.querySelector("h2")?.textContent).toBe("Plan my meals");
+    expect(plan.querySelector("h2")).toBeNull();
+    expect([...fuel().querySelectorAll("h2, button")].filter((h) => /plan my meals/i.test(h.textContent ?? "")).length).toBe(1);
     await expect.element(screen.getByRole("button", { name: "Draft a plan", exact: true })).toBeVisible();
     expect(fuel().textContent).not.toContain("Meal plan + grocery list");
   });

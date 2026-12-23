@@ -314,11 +314,14 @@ export async function startRest(sessionId: string, durationSeconds: number, /** 
  * rest to adjust.
  */
 export async function adjustRest(sessionId: string, deltaSeconds: number): Promise<void> {
-  const session = await db.workoutSessions.get(sessionId);
-  if (!session?.activeRestEndsAt) return;
-  const adjustedMs = new Date(session.activeRestEndsAt).getTime() + deltaSeconds * 1000;
-  const activeRestEndsAt = new Date(Math.max(Date.now(), adjustedMs)).toISOString();
-  await db.workoutSessions.update(sessionId, { activeRestEndsAt });
+  // One read-and-write transaction, so two quick taps add up instead of both building on the same end time.
+  await db.transaction("rw", db.workoutSessions, async () => {
+    const session = await db.workoutSessions.get(sessionId);
+    if (!session?.activeRestEndsAt) return;
+    const adjustedMs = new Date(session.activeRestEndsAt).getTime() + deltaSeconds * 1000;
+    const activeRestEndsAt = new Date(Math.max(Date.now(), adjustedMs)).toISOString();
+    await db.workoutSessions.update(sessionId, { activeRestEndsAt });
+  });
 }
 
 /** Ends rest immediately, whether by explicit skip or because it naturally completed. */
