@@ -415,6 +415,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     if (busyRef.current || foodSearchBusyRef.current) return;
     rememberOrigin();
     setSleepOpen(tool === "SLEEP"); setBodyweightOpen(tool === "WEIGHT"); setProteinOpen(tool === "PROTEIN");
+    if (tool === "WEIGHT") { setWeighInWhen({ kind: "NOW" }); setWeighInWhenError(null); }
     requestAnimationFrame(() => {
       const panel = document.getElementById(tool === "SLEEP" ? SHORTCUT_ANCHOR_IDS.sleep : tool === "WEIGHT" ? SHORTCUT_ANCHOR_IDS.weight : "body-protein");
       const available = [...(panel?.querySelectorAll<HTMLElement>("input, button") ?? [])].filter((element) => element.getClientRects().length && !element.matches(":disabled"));

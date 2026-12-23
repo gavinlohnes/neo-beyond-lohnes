@@ -314,16 +314,17 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
   const key = useRef(0);
   const list = useRef<HTMLUListElement>(null);
   // Closing a row's fix (CANCEL or SAVE FIX) puts focus back on that row, so he keeps his place in the list. The focus
-  // moves after the render that shows the row again (SAVE FIX renders after an await), and goes to the heading if a
-  // fixed time moved the shot out of the last eight.
+  // moves after the render that shows the row again (SAVE FIX renders after an await), and goes to the heading if the
+  // row isn't in the list at that render.
   const pendingFocus = useRef<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const closeFix = (rootId: string) => { pendingFocus.current = rootId; setFixing(null); };
   useEffect(() => {
     const rootId = pendingFocus.current;
     if (!rootId || fixing) return;
     pendingFocus.current = null;
     const row = [...(list.current?.querySelectorAll<HTMLElement>("[data-shot-root]") ?? [])].find((el) => el.dataset.shotRoot === rootId);
-    (row ?? list.current?.closest("section")?.querySelector<HTMLElement>("#shot-log-title"))?.focus();
+    (row ?? heading.current)?.focus();
   });
   if (!view?.plan.on) {
     if (!onOpenSettings) return null;
@@ -347,7 +348,7 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
 
   return <section className="shot-log" aria-labelledby="shot-log-title">
     <div className="shot-log__row">
-      <h3 id="shot-log-title" className="tool-label" tabIndex={-1}>SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h3>
+      <h3 ref={heading} id="shot-log-title" className="tool-label" tabIndex={-1}>SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h3>
       <button type="button" className="btn-secondary" onClick={() => setSheet(true)}>LOG SHOT</button>
     </div>
     <p className="card-body" data-shot-last>{lastShotLine(view)}</p>

@@ -82,7 +82,9 @@ it("W7: the Weigh-ins list shows each row's time, fixes an older weigh-in in pla
   await expect.poll(() => undoButton()?.disabled).toBe(false);
   const undo = undoButton()!;
   expect(undo.textContent).toBe("UNDO");
-  expect(undo.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  // The touch target is the laid-out height. getBoundingClientRect also counts a button's tap-scale transition, which
+  // can still be finishing here (it measured 43.99998 in CI), so it isn't the target's size.
+  expect(undo.offsetHeight).toBeGreaterThanOrEqual(44);
   expect(document.querySelectorAll(".weight-weigh-in__notice")).toHaveLength(1);
   undo.click();
   await expect.poll(() => rows()[1]?.textContent ?? "").toContain("Undone.");
