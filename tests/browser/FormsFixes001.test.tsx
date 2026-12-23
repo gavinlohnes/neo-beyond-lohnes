@@ -16,6 +16,7 @@ import { writePlanSent } from "../../src/application/bridgePlan";
 import { bridgeLinks, currentBridgePlan } from "../../src/ui/bridgeHandoff";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { db } from "../../src/persistence/db";
+import { holdToConfirm } from "./helpers/hold";
 
 /**
  * GRAYSON-POLISH-001 Forms fixes, ahead of the Dec 28 dry run. FP-M3: an emptied amount box is an error, never 0.
@@ -191,7 +192,7 @@ describe("L18c review leftovers", () => {
     await screen.getByRole("button", { name: "Servings for Turkey wrap", exact: true }).click();
     await screen.getByRole("button", { name: "EDIT SAVED MEAL" }).click();
     await archiveSavedMeal(wrap.id);
-    await screen.getByRole("button", { name: "PUT AWAY", exact: true }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "PUT AWAY", exact: true }));
     await expect.element(screen.getByText("Turkey wrap was already put away.", { exact: true })).toBeVisible();
     expect(document.querySelectorAll("[data-saved-meal-undo]").length).toBe(0);
   });

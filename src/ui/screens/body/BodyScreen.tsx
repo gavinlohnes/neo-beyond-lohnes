@@ -2582,9 +2582,10 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                 >
                   {editingMealId === meal.id ? "CANCEL" : "EDIT"}
                 </button>
-                <button className="btn-secondary" style={{ flex: 1 }} disabled={busy} onClick={() => void handleArchiveSavedMeal(meal.id)}>
+                {/* P-FUEL FP-M12: the same hold as MY MEALS' PUT AWAY, with UNDO and BRING BACK. */}
+                <HoldButton className="btn-secondary" style={{ flex: 1 }} disabled={busy} hint="Hold to put it away." onConfirm={() => void handleArchiveSavedMeal(meal.id)}>
                   PUT AWAY
-                </button>
+                </HoldButton>
                 </div>
               {editingMealId === meal.id && (
                 <div className="fade-in" style={{ marginTop: 12 }}>
