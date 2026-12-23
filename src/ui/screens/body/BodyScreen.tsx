@@ -2461,16 +2461,18 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     </ul>
     {mealPlanOpen && <div id="fuel-meal-plan"><MealPlanPanel titled={false} /></div>}
   </>;
+  // #903 review note 4: on FUEL, WHY THIS TARGET sits under the totals it explains, not below water and the window.
+  const whyThisTarget = dayCalorieTarget?.parts.length ? <>
+    <button type="button" className="chip" aria-expanded={dayTargetWhyOpen} onClick={() => setDayTargetWhyOpen((open) => !open)}>WHY THIS TARGET</button>
+    {dayTargetWhyOpen && <p className="meta">Weekly target {dayCalorieTarget.base} · {dayCalorieTarget.parts.map((part) => `${part.label} ${part.kcal >= 0 ? "+" : ""}${part.kcal}`).join(" · ")}{dayCalorieTarget.floorHeld ? " · held at your floor" : ""}</p>}
+  </> : null;
   const mealFieldPrefix = fuelOnly ? "fuel-" : "";
   const mealSheetContent = (<div hidden={!mealsVisible || (!fuelOnly && progressOpen)} className="equipment-row" id={fuelOnly ? "fuel-food" : SHORTCUT_ANCHOR_IDS.meal}>
         {mealsVisible && <div className="meal-summary" role="group" aria-label="Nutrition recorded today">
           {!fuelOnly && <p className="card-title">{dayCalorieTarget?.kcal
             ? describeCalorieProgress(totalMealCalories, dayCalorieTarget.kcal, mealEntries.length > 0, dayTargetLabel)
             : mealEntries.length === 0 ? "No meals logged yet" : `${totalMealCalories} kcal logged today`}</p>}
-          {dayCalorieTarget?.parts.length ? <>
-            <button type="button" className="chip" aria-expanded={dayTargetWhyOpen} onClick={() => setDayTargetWhyOpen((open) => !open)}>WHY THIS TARGET</button>
-            {dayTargetWhyOpen && <p className="meta">Weekly target {dayCalorieTarget.base} · {dayCalorieTarget.parts.map((part) => `${part.label} ${part.kcal >= 0 ? "+" : ""}${part.kcal}`).join(" · ")}{dayCalorieTarget.floorHeld ? " · held at your floor" : ""}</p>}
-          </> : null}
+          {!fuelOnly && whyThisTarget}
           {!fuelOnly && <p className="meta">{effectiveProteinTargetG !== undefined
             ? describeProteinProgress(dayProteinG, effectiveProteinTargetG)
             : dayProteinG === 0 ? "No protein logged yet" : `${dayProteinG} g protein today (meals + protein logs)`}</p>}
@@ -2755,6 +2757,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     </div>}
     <div className="fuel-page" hidden={foodHistoryView}>
     {dashboard("nutrition")}
+    {whyThisTarget && <div className="fuel-why" role="group" aria-label="Why this target">{whyThisTarget}</div>}
     {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
     {onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
     {/* P-FUEL Layout A item 2: water and the eating window side by side; the window takes the row while its form is open. */}

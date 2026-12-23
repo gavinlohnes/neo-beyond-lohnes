@@ -6,7 +6,9 @@ import axe from "axe-core";
 import { App } from "../../src/app/App";
 import { resetBootSequenceForTests } from "../../src/ui/components/BootSequence";
 import { setHiddenFeature } from "../../src/ui/hiddenFeatures";
-import { startDay } from "../../src/application/commands";
+import { startDay, updateSchedulePattern } from "../../src/application/commands";
+import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
+import { updateNutritionTargets } from "../../src/application/nutritionTargetCommands";
 import { db } from "../../src/persistence/db";
 import { settleVisuals } from "./helpers/settleVisuals";
 
@@ -87,6 +89,22 @@ describe("GRAYSON-SAVED-MEALS-001 L18d · FUEL's first row", () => {
     await link.click();
     await expect.element(navTab(screen, "YOU")).toHaveAttribute("aria-current", "page");
     await expect.poll(() => document.activeElement?.id).toBe("command-nutrition-targets");
+  });
+
+  it("#903 review note 4: WHY THIS TARGET sits right under the totals it explains, above water", async () => {
+    const { id: _id, createdAt: _c, updatedAt: _u, ...schedule } = DEFAULT_SCHEDULE_PATTERN;
+    await updateSchedulePattern(schedule);
+    await updateNutritionTargets({ calorieTargetKcal: 2000, dayTargets: { on: true, adjustKcal: { WORK: 100, RECOVERY: 200, OFF: -100, LIFT: 150 } } });
+    const screen = await openFuel();
+    const why = screen.getByRole("button", { name: "WHY THIS TARGET", exact: true });
+    await expect.element(why).toBeVisible();
+    const top = (el: Element) => el.getBoundingClientRect().top;
+    const fuel = document.querySelector("#workspace-FUEL")!;
+    expect(top(fuel.querySelector('[data-dash="nutrition"]')!)).toBeLessThan(top(why.element()));
+    expect(top(why.element())).toBeLessThan(top(fuel.querySelector('[data-dash="water"]')!));
+    expect(screen.getByRole("button", { name: "WHY THIS TARGET", exact: true }).elements()).toHaveLength(1);
+    await why.click();
+    await expect.element(screen.getByText(/^Weekly target 2000 · /)).toBeVisible();
   });
 
   it("Protein only, Meal tools and Food lookup are rows, each one tap to its sheet", async () => {
