@@ -1,0 +1,98 @@
+import { useEffect, useState } from "react";
+import { ListOrdered, Lock } from "lucide-react";
+import { getDayLine, livedDayAround, type DayLinePoint } from "../../../application/dayLine";
+import type { ShiftSleepPlan } from "../../../application/shiftSleepPlan";
+import { Panel } from "../../foundation/primitives";
+import "../../foundation/foundation.css";
+import "./tonightNext.css";
+
+/**
+ * P-TODAY, Layout A item 6 (Gavin, 2026-12-12, "1 A and A"): WHAT'S NEXT TONIGHT. The next few things he already has
+ * tonight, in time order: the shift, the last caffeine, the eating window, a planned workout or shot day, and sleep,
+ * shown as locked. Read only: every row comes from a plan or record the app already keeps (the day line ROUTE reads,
+ * and the shift sleep plan TODAY already reads), nothing is worked out here and nothing is saved by reading it. The
+ * full editable night plan with its Edit plan button is row L7, not this pass.
+ */
+export interface TonightItem {
+  key: string;
+  at: number;
+  /** Sleep's end, for "07:30–15:00". */
+  until?: number;
+  label: string;
+  detail?: string;
+  locked?: true;
+}
+
+/** How many rows the list shows: "the next few". */
+export const TONIGHT_NEXT_MAX = 6;
+
+const clock = (at: number) => new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+const POINT_LABEL: Record<DayLinePoint["kind"], string> = {
+  CAFFEINE: "Last caffeine",
+  WINDOW_OPENS: "Eating window opens",
+  WINDOW_CLOSES: "Eating window closes",
+  WORKOUT: "Workout",
+  SHOT_DAY: "Shot day",
+};
+
+/**
+ * Pure: tonight's rows still ahead of `now` and inside the lived day (`dayEnd`), oldest first, at most
+ * TONIGHT_NEXT_MAX. Sleep stays on the list while it is under way, and is never the row cut for room.
+ */
+export function buildTonightNext(points: readonly DayLinePoint[], plan: ShiftSleepPlan | null, now: Date, dayEnd: Date): TonightItem[] {
+  const at = now.getTime(), end = dayEnd.getTime();
+  const items: TonightItem[] = [];
+  for (const p of points) {
+    const t = Date.parse(p.at);
+    if (p.passed || !(t > at) || t >= end) continue;
+    const name = p.kind === "WORKOUT" ? p.label.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : undefined;
+    items.push({ key: `${p.kind}-${p.at}`, at: t, label: POINT_LABEL[p.kind], ...(name ? { detail: name } : {}) });
+  }
+  if (plan) {
+    const start = Date.parse(plan.shift.start), stop = Date.parse(plan.shift.end);
+    if (start > at && start < end) items.push({ key: `SHIFT_START-${plan.shift.start}`, at: start, label: "Shift starts" });
+    if (stop > at && stop < end) items.push({ key: `SHIFT_END-${plan.shift.end}`, at: stop, label: "Shift ends" });
+    for (const w of plan.windows) {
+      if (w.kind !== "SLEEP") continue;
+      const from = Date.parse(w.start), to = Date.parse(w.end);
+      if (!(to > at) || from >= end) continue;
+      items.push({ key: `SLEEP-${w.start}`, at: from, until: to, label: "Sleep", locked: true });
+    }
+  }
+  items.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
+  const shown = items.slice(0, TONIGHT_NEXT_MAX);
+  // Sleep is the night's anchor, shown as locked: it keeps its row, and the last other row gives way.
+  const sleep = items.find((i) => i.locked);
+  if (sleep && !shown.includes(sleep)) shown.splice(TONIGHT_NEXT_MAX - 1, 1, sleep);
+  return shown;
+}
+
+export function TonightNext({ active, refreshKey, now, plan }: { active: boolean; refreshKey: number; now: Date; plan: ShiftSleepPlan | null }) {
+  const [points, setPoints] = useState<DayLinePoint[] | null | "ERROR">(null);
+  const { start, end } = livedDayAround(now);
+  const tick = Math.floor(now.getTime() / (15 * 60_000));
+  useEffect(() => {
+    if (!active) return;
+    let live = true;
+    void getDayLine(start, end, now).then((line) => { if (live) setPoints(line.points); }, () => { if (live) setPoints("ERROR"); });
+    return () => { live = false; };
+    // Re-read when the lived day or the records change, and every 15 minutes; a passed row leaves on the next render.
+  }, [active, refreshKey, start.getTime(), tick]);
+  if (points === null) return null;
+  if (points === "ERROR") return <section className="today-next" aria-label="What's next tonight"><p className="bf-meta" role="alert">Tonight's plan couldn't be read. Your records are unchanged.</p></section>;
+  const items = buildTonightNext(points, plan, now, end);
+  // T5 (polish audit): an empty card hides; a hidden mark says the read has landed.
+  if (items.length === 0) return <span hidden data-today-next="none" />;
+  return <section className="today-next" aria-label="What's next tonight">
+    <Panel headingLevel={2} headingId="today-next-title" wide icon={<ListOrdered size={18} />} label="WHAT'S NEXT TONIGHT">
+      <ol className="today-next__list">
+        {items.map((item) => <li key={item.key} className={`today-next__row${item.locked ? " today-next__row--locked" : ""}`} data-today-next-row={item.key.split("-")[0]}>
+          <span className="today-next__time">{item.at <= now.getTime() ? "NOW" : clock(item.at)}{item.until !== undefined && `–${clock(item.until)}`}</span>
+          <span className="today-next__what">{item.label}{item.detail && <small> · {item.detail}</small>}</span>
+          {item.locked && <span className="today-next__lock"><Lock size={14} aria-hidden="true" />LOCKED</span>}
+        </li>)}
+      </ol>
+    </Panel>
+  </section>;
+}

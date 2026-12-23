@@ -73,6 +73,7 @@ import { EMPTY_TODAY_SNAPSHOT, installTodaySnapshot, readTodaySnapshot, type Tod
 import { TodayRecommendationDraft } from "./TodayRecommendationDraft";
 import { TodayEnergy } from "./TodayEnergy";
 import { EatingWindowCard } from "./EatingWindowCard";
+import { TonightNext } from "./TonightNext";
 import { OperatorHeader } from "../../components/OperatorHeader";
 import { SignalRow } from "../../components/SignalRow";
 import { CommandSurface } from "../../components/CommandSurface";
@@ -1526,6 +1527,9 @@ export function TodayScreen({
     {day && <div hidden={bandHidden}>
       <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={aheadShown} since={since} days={recordedNow?.week?.days} now={now}
         weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
+    {/* P-TODAY, Layout A item 6: what's next tonight, read only, right under the band. Like the band, it steps aside
+        while an operation or the late sleep prompt owns the screen. Out front on shift and off: it is the night itself. */}
+    {dayRead && day && !bandHidden && <TonightNext active={active} refreshKey={refreshVersion} now={now} plan={recordedNow?.sleepPlan ?? null} />}
     {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. T6: START FAST and END FAST are logs he makes at
         work, so the card sits with the quick logs, before MORE TODAY, on shift and off. */}
     {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} />}
