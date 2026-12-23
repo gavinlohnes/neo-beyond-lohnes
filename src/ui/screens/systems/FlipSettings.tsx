@@ -1,3 +1,4 @@
+import { TimeBox } from "../../components/TimeBox";
 import { useEffect, useState } from "react";
 import { getFlipSettingsView, saveFlipSettings } from "../../../application/sleepPlanSettings";
 import type { FlipChoice, FlipSetBy, FlipSettings as Settings } from "../../../application/flipPlan";
@@ -58,13 +59,13 @@ export function FlipSettings({ onChanged }: { onChanged?: () => void }) {
     <label style={field}>3 or more days off
       <select className="input" value={draft.longBreak} onChange={(e) => set("longBreak", e.target.value as FlipChoice)}>{(["FLIP_BACK", "STAY_LATE"] as const).map((c) => <option key={c} value={c}>{CHOICE[c]}</option>)}</select></label>
     <label style={field}>Stay late: bed
-      <input className="input" type="time" value={hhmm(draft.stayLateBed)} onChange={(e) => { const m = parseHhmm(e.target.value); if (Number.isFinite(m)) set("stayLateBed", m); }} /></label>
+      <TimeBox value={hhmm(draft.stayLateBed)} onChange={(v) => { const m = parseHhmm(v); if (Number.isFinite(m)) set("stayLateBed", m); }} /></label>
     <label style={field}>Stay late: up
-      <input className="input" type="time" value={hhmm(draft.stayLateWake)} onChange={(e) => { const m = parseHhmm(e.target.value); if (Number.isFinite(m)) set("stayLateWake", m); }} /></label>
+      <TimeBox value={hhmm(draft.stayLateWake)} onChange={(v) => { const m = parseHhmm(v); if (Number.isFinite(m)) set("stayLateWake", m); }} /></label>
     <label style={field}>The night before nights, hours later than usual
       <select className="input" value={draft.laterHours} onChange={(e) => set("laterHours", Number(e.target.value))}>{[0, 1, 2, 3].map((h) => <option key={h} value={h}>{h}</option>)}</select></label>
     <label style={field}>Daylight from
-      <input className="input" type="time" step={900} min="06:00" max="18:00" value={hhmm(draft.daylightStart)} onChange={(e) => { const m = parseHhmm(e.target.value); if (Number.isFinite(m)) set("daylightStart", m); }} /></label>
+      <TimeBox value={hhmm(draft.daylightStart)} onChange={(v) => { const m = parseHhmm(v); if (Number.isFinite(m) && m >= 360 && m <= 1080) set("daylightStart", m); }} /></label>
     <label style={field}>Daylight for
       <select className="input" value={draft.daylightMinutes} onChange={(e) => set("daylightMinutes", Number(e.target.value))}>{DAYLIGHT_LENGTHS.map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}</select></label>
     <p className="meta" style={{ margin: "6px 0 0" }}>NIOSH suggests on days off staying up until 3–4 a.m. and sleeping until noon or 1 p.m.</p>

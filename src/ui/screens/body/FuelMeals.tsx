@@ -4,15 +4,16 @@ import { entrySourceLabel } from "../../../application/mealSourceCopy";
 import type { SavedMeal } from "../../../domain/common/types";
 import { MEALS_TODAY_EMPTY, SAVED_MEALS_EMPTY } from "./nutritionCopy";
 import "./fuelMeals.css";
+import { clock24 } from "../../formatTime";
 
 /** GRAYSON-SAVED-MEALS-001 L18a: how many of today's meals show before "Show all n", and how many saved meals. */
 export const TODAY_MEALS_SHOWN = 6;
 export const SAVED_MEALS_SHOWN = 5;
 export const SAVED_MEAL_NO_MATCH = "No saved meal matches.";
 
-/** "7:42 PM": the clock FUEL's rows use. */
+/** "19:42": the clock FUEL's rows use (P-TIME A5, 24-hour). */
 export function mealClock(at: string): string {
-  return new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return clock24(at);
 }
 
 /** The latest time each saved meal was logged on this lived day, by saved meal id. */

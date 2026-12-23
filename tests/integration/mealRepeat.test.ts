@@ -66,12 +66,12 @@ describe("findRepeatGroups (pure)", () => {
 
 describe("copy", () => {
   it("says when and how long ago, and the run", () => {
-    expect(describeRepeatAsk({ at: iso(19, 42), minutesAgo: 6 })).toBe("Logged at 7:42 PM, 6 minutes ago. Log it again?");
-    expect(describeRepeatAsk({ at: iso(19, 42), minutesAgo: 1 })).toBe("Logged at 7:42 PM, 1 minute ago. Log it again?");
-    expect(describeRepeatAsk({ at: iso(19, 42), minutesAgo: 0 })).toBe("Logged at 7:42 PM, just now. Log it again?");
+    expect(describeRepeatAsk({ at: iso(19, 42), minutesAgo: 6 })).toBe("Logged at 19:42, 6 minutes ago. Log it again?");
+    expect(describeRepeatAsk({ at: iso(19, 42), minutesAgo: 1 })).toBe("Logged at 19:42, 1 minute ago. Log it again?");
+    expect(describeRepeatAsk({ at: iso(19, 42), minutesAgo: 0 })).toBe("Logged at 19:42, just now. Log it again?");
     const group = { key: "k", mealKey: "saved:bowl", name: "Breakfast bowl", rootEventIds: ["a", "b", "c", "d"], firstAt: iso(19, 40), lastAt: iso(19, 58) };
-    expect(describeRepeatGroup(group)).toBe("Breakfast bowl is logged 4 times between 7:40 and 7:58 PM.");
-    expect(describeRepeatGroup({ ...group, rootEventIds: ["a", "b"], firstAt: iso(11, 40), lastAt: iso(12, 10) })).toBe("Breakfast bowl is logged 2 times between 11:40 AM and 12:10 PM.");
+    expect(describeRepeatGroup(group)).toBe("Breakfast bowl is logged 4 times between 19:40 and 19:58.");
+    expect(describeRepeatGroup({ ...group, rootEventIds: ["a", "b"], firstAt: iso(11, 40), lastAt: iso(12, 10) })).toBe("Breakfast bowl is logged 2 times between 11:40 and 12:10.");
   });
 });
 

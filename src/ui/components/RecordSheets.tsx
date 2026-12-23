@@ -42,6 +42,9 @@ import { useSessionDraft } from "../sessionDrafts";
 import { describeError } from "../errorMessage";
 import { CcIcon } from "../cc/ccIcons";
 import { ShotLogSheetBody, useShotLog } from "../screens/body/ShotLog";
+import { DecimalBox } from "./DecimalBox";
+import { TimeBox } from "./TimeBox";
+import { clock24 } from "../formatTime";
 
 type Receipt = { message: string; undo: () => Promise<unknown>; warning?: string; history?: "water" | "protein"; notes?: boolean };
 /**
@@ -258,8 +261,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     void getEatingWindowView().then((v) => {
       if (!current) return;
       if (!v) { setWindowLine(null); return; }
-      const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-      setWindowLine(v.state.kind === "FASTING" ? `Eating window: fasting since ${clock(v.state.since)}. Logging food doesn't end it; TODAY will offer that.`
+      setWindowLine(v.state.kind === "FASTING" ? `Eating window: fasting since ${clock24(v.state.since)}. Logging food doesn't end it; TODAY will offer that.`
         : v.state.kind === "OPEN" ? (v.fuel ? `Eating window open. ${windowFuelLine(v.fuel, v.state)}` : "Eating window open.")
         : null);
     }, () => { if (current) setWindowLine(null); });
@@ -355,7 +357,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   const displayed = query.trim() ? meals.filter((meal) => meal.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) : target === "myMeals" ? meals : likely;
   const formFields = (value: MealForm, update: (value: MealForm) => void, prefix: string, simple = false) => <>
     {!simple && <label className="field">Name<input className="input" aria-label={`${prefix} name`} value={value.name} onChange={(event) => update({ ...value, name: event.target.value })} /></label>}
-    {(Object.entries(FIELDS) as [keyof typeof FIELDS, string][]).filter(([key]) => !simple || key === "calories" || key === "proteinG").map(([key, label]) => <label className="field" key={key}>{label}<input className="input" aria-label={`${prefix} ${label}`} type="number" min="0" step="any" value={value[key]} onChange={(event) => update({ ...value, [key]: event.target.value })} /></label>)}
+    {(Object.entries(FIELDS) as [keyof typeof FIELDS, string][]).filter(([key]) => !simple || key === "calories" || key === "proteinG").map(([key, label]) => <label className="field" key={key}>{label}<DecimalBox aria-label={`${prefix} ${label}`} value={value[key]} onChange={(text) => update({ ...value, [key]: text })} /></label>)}
   </>;
   const bodyVisible = target === "protein" || target === "sleep" || target === "weight" || target === "urge" || (target === "water" && page === "waterDetails") || target === "foodLookup" && hiddenFeatures.foodLookup
     // Meal tools only inside a meal sheet: opening LOG renders once with the old page before it resets, and that stale
@@ -467,7 +469,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
         {page === "food" && food && <>
           <h3>{food.description}</h3>
           <p className="meta">{food.brandOwner ? `${food.brandOwner} · ` : ""}Per {food.servingDescription}: {Math.round(food.calories)} kcal · {round1(food.proteinG)} g protein</p>
-          <label className="field">{gramsOf(food.servingDescription) !== null ? "Amount (g)" : "Servings"}<input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label={gramsOf(food.servingDescription) !== null ? "Amount in grams" : "Number of servings"} value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+          <label className="field">{gramsOf(food.servingDescription) !== null ? "Amount (g)" : "Servings"}<DecimalBox aria-label={gramsOf(food.servingDescription) !== null ? "Amount in grams" : "Number of servings"} value={amount} onChange={setAmount} /></label>
           {foodAmountOk ? <p>{Math.round(food.calories * foodServings)} kcal · {round1(food.proteinG * foodServings)} g protein</p> : <p role="alert">Enter an amount above 0.</p>}
           <button type="button" className="btn-primary" disabled={busy || !foodAmountOk} onClick={() => void commit(() => logFood(food, foodServings))}>LOG</button>
           {/* GRAYSON-MEAL-LOOKUP-001 default 11: Open Food Facts is community data. */}
@@ -477,7 +479,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
         {page === "portion" && selected && <>
           <h3>{selected.name}</h3><div className="cc-amounts">{[.5, 1, 1.5, 2].map((amount) => <button type="button" className="chip" aria-pressed={servings === amount} disabled={busy} key={amount} onClick={() => setServings(amount)}>{amount} serving{amount === 1 ? "" : "s"}</button>)}</div>
           {/* FOOD-001: any number of servings, as MyFitnessPal allows. */}
-          <label className="field">Servings<input className="input" type="number" inputMode="decimal" min="0" step="any" aria-label="Number of servings" value={servings} onChange={(event) => setServings(Number(event.target.value))} /></label>
+          <label className="field">Servings<DecimalBox aria-label="Number of servings" value={servings} onChange={(text) => setServings(Number(text))} /></label>
           <p>{Math.round(selected.calories * servings)} kcal · {round1(selected.proteinG * servings)} g protein</p>
           <button type="button" className="btn-primary" disabled={busy || !(servings > 0 && servings <= MAX_SERVINGS)} onClick={() => void guardMealLog(`servings:${selected.id}`, selected.id, () => commit(async () => { const day = await place(); const result = await logMeal(day.id, selected.id, servings, day.at); resetWhen(); return mealReceipt(day.id, result.eventId, result.name, day.on); }))}>LOG</button>
           {askLine(`servings:${selected.id}`)}
@@ -522,7 +524,7 @@ export function LogActions({ open, busy = false, isInFlight = () => busy }: { op
   return <div className="console-controls cc-actions cc-actions--two" role="group" aria-label="Log actions">{([['water', 'WATER'], ['meal', 'MEAL']] as const).map(([target, label]) => <button type="button" className="cc-act" aria-label={target === 'water' ? 'Log water' : 'Log a meal'} aria-haspopup="dialog" disabled={busy} key={target} onClick={() => { if (!isInFlight()) open(target); }}>{CcIcon[target === "meal" ? "meal" : "water"]()}{label}</button>)}</div>;
 }
 
-const clockOf = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const clockOf = (iso: string) => clock24(iso);
 
 /**
  * LOG-TIME-001: one extra tap to say when it happened. NOW is the default; a time ahead within the day
@@ -563,7 +565,7 @@ function WhenRow({ when, onChange, disabled, days, dayId, onDay, shift, clockDat
       <span className="log-when__key">WHEN</span>
       {!past && <button type="button" className="chip" aria-pressed={when.kind === "NOW"} disabled={disabled} onClick={() => onChange({ kind: "NOW" })}>NOW</button>}
       {!past && [30, 60, 120].map((m) => <button type="button" key={m} className="chip" aria-pressed={ago(m)} disabled={disabled} onClick={() => onChange({ kind: "AGO", minutes: m })}>{m < 60 ? `${m} MIN` : `${m / 60} H`} AGO</button>)}
-      <input type="time" className="input log-when__at" aria-label="Pick a time" disabled={disabled} value={when.kind === "AT" ? when.hhmm : ""} onChange={(e) => onChange(e.target.value ? { kind: "AT", hhmm: e.target.value } : { kind: "NOW" })} />
+      <TimeBox className="input log-when__at" aria-label="Pick a time" disabled={disabled} value={when.kind === "AT" ? when.hhmm : ""} onChange={(hhmm) => onChange(hhmm ? { kind: "AT", hhmm } : { kind: "NOW" })} />
       {clockDatePicker}
     </div>
     {shift && <div className="log-when" role="group" aria-label="Shift">
