@@ -1,3 +1,5 @@
+import "./logWhenDate.css";
+import { livedDayDate } from "../livedDay";
 import { FastCapture } from "./FastCapture";
 import { MealPlanPanel } from "../screens/body/MealPlanPanel";
 import { HoldButton } from "./HoldButton";
@@ -545,6 +547,7 @@ function WhenRow({ when, onChange, disabled, days, dayId, onDay, shift, clockDat
 }) {
   const ago = (minutes: number) => when.kind === "AGO" && when.minutes === minutes;
   const earlier = days.filter((d) => !d.isToday);
+  const todayDay = days.find((d) => d.isToday) ?? null;
   const yesterday = earlier[0]?.label === "Yesterday" ? earlier[0] : null;
   const older = earlier.filter((d) => d !== yesterday);
   const chosen = dayId ? days.find((d) => d.id === dayId) ?? null : null;
@@ -553,8 +556,9 @@ function WhenRow({ when, onChange, disabled, days, dayId, onDay, shift, clockDat
   return <div className="log-when-block">
     {earlier.length > 0 && <div className="log-when" role="group" aria-label="Day">
       <span className="log-when__key">DAY</span>
-      <button type="button" className="chip" aria-pressed={!past} disabled={disabled} onClick={() => onDay(null)}>TODAY</button>
-      {yesterday && <button type="button" className="chip" aria-pressed={dayId === yesterday.id} disabled={disabled} onClick={() => onDay(yesterday.id)}>YESTERDAY</button>}
+      {/* FP-M6: the night's date under the word, A3's label ("Sat, Dec 12"); the button's name stays the word. */}
+      <button type="button" className="chip log-when__daychip" aria-pressed={!past} disabled={disabled} onClick={() => onDay(null)}>TODAY{todayDay && <span className="log-when__date" aria-hidden="true">{livedDayDate(todayDay.startedAt)}</span>}</button>
+      {yesterday && <button type="button" className="chip log-when__daychip" aria-pressed={dayId === yesterday.id} disabled={disabled} onClick={() => onDay(yesterday.id)}>YESTERDAY<span className="log-when__date" aria-hidden="true">{livedDayDate(yesterday.startedAt)}</span></button>}
       {older.length > 0 && <select className="input log-when__day" aria-label="Earlier day" disabled={disabled}
         value={older.some((d) => d.id === dayId) ? dayId! : ""} onChange={(e) => onDay(e.target.value || null)}>
         <option value="">EARLIER…</option>

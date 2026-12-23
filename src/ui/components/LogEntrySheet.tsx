@@ -1,3 +1,4 @@
+import { livedDayDate } from "../livedDay";
 import { getRecordedHealthDay } from "../../application/healthRecordQueries";
 import { checkLogTime } from "../../application/logTimes";
 import { HoldButton } from "./HoldButton";
@@ -248,7 +249,7 @@ export function LogEntrySheet({ target, onClose, onChanged, pastDay = false, hol
         {error && <p role="alert" className="meta meta--error">{error}</p>}</div>
       : entry === "MISSING" ? <p role="status" className="meta">This entry was removed or can't be found.</p>
       : <div className="log-entry" data-log-entry={entry.kind}>
-        {pastDay && <p className="meta">{new Date(entry.dayStartedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · Recorded day</p>}
+        {pastDay && <p className="meta">{livedDayDate(entry.dayStartedAt)}{new Date(entry.dayStartedAt).getFullYear() !== new Date().getFullYear() ? `, ${new Date(entry.dayStartedAt).getFullYear()}` : ""} · Recorded day</p>}
         <p className="log-entry__amount">{describeAmount(entry)}</p>
         {entry.kind === "MEAL" && entrySourceLabel(entry.source) && <p className="meta" data-meal-source>{entrySourceLabel(entry.source)}</p>}
         <p className="meta">Logged at {timeUnavailable ? clock24(entry.at) : <LogTimeEditor dayId={entry.beyondDayId} dayStartedAt={entry.dayStartedAt} rootEventId={entry.rootEventId} at={entry.at} label={entry.name}
