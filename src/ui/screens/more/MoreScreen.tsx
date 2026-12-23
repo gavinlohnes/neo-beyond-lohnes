@@ -22,7 +22,7 @@ import { DailyControls } from "../today/TodayScreen";
 import { HealthImportScreen } from "../health/HealthImportScreen";
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { db } from "../../../persistence/db";
-import { exportBackup, exportSafetyBackup, getDaysSinceLastBackup, shareBackup } from "../../../persistence/backup";
+import { exportBackup, getDaysSinceLastBackup, safetyBackupInner, shareBackup } from "../../../persistence/backup";
 import { previewAnyRestore, applyAnyRestore, type RestorePreview } from "../../../persistence/restore";
 import { getActiveDay, getDayCount, getEventCount, getRecommendationCount } from "../../../application/queries";
 import { getAdvisoryNotes } from "../../../application/advisoryQueries";
@@ -612,7 +612,7 @@ export function MoreScreen({
     setStatus("Backing up current data before restoring...");
     try {
       // Wellbeing export guard: whole when the restore will replace inner records, so a copy of them exists.
-      await exportSafetyBackup(preview?.format === "NATIVE" ? preview.innerKept : null);
+      await exportBackup({ inner: safetyBackupInner(preview?.format === "NATIVE" ? preview.innerKept : null) });
       setStatus("Restoring...");
       await applyAnyRestore(pendingFile);
       skipWelcomeOnNextLoad();

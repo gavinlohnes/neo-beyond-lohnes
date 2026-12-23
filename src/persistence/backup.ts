@@ -35,13 +35,9 @@ function innerLeftOut(raw: unknown): string[] {
 }
 
 /**
- * The copy downloaded just before a restore replaces what's here. It leaves inner records out only when the restore
- * keeps every one of them; otherwise it is whole, because it is then the only copy of the ones about to be replaced.
+ * For the copy downloaded just before a restore replaces what's here (`exportBackup({ inner })`): leave inner records
+ * out only when the restore keeps every one of them; otherwise whole, because it is then the only copy of them.
  */
-export async function exportSafetyBackup(innerKept: readonly string[] | null): Promise<void> {
-  await exportBackup({ inner: safetyBackupInner(innerKept) });
-}
-/** Whether the copy before a restore may leave inner records out (see exportSafetyBackup). */
 export function safetyBackupInner(innerKept: readonly string[] | null): "include" | "leave-out" {
   return innerKept !== null && innerTablesHere().every((name) => innerKept.includes(name)) ? "leave-out" : "include";
 }
