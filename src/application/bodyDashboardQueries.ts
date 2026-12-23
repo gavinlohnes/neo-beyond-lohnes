@@ -1,7 +1,7 @@
 import type { HabitAnswer } from "../domain/habits";
 import type { BeyondDay, SchedulePattern } from "../domain/common/types";
 import { getHabitToday } from "./habitQueries";
-import { getBriskMinutes, getMeasuredSnapshot, type MeasuredSnapshot } from "./measuredQueries";
+import { getBriskToday, getMeasuredSnapshot, type MeasuredSnapshot } from "./measuredQueries";
 import { getPaceHistories, type PaceHistories } from "./pace";
 import { getSchedulePattern } from "./queries";
 import { getQuitSummary, type QuitSummary } from "./quitQueries";
@@ -22,17 +22,18 @@ export interface BodyDashboardExtras {
   brisk?: number | null;
 }
 
-export async function getBodyDashboardExtras(day: BeyondDay | null, now: Date = new Date()): Promise<BodyDashboardExtras> {
+export async function getBodyDashboardExtras(day: BeyondDay | null, now: Date = new Date(), options: { brisk?: boolean } = {}): Promise<BodyDashboardExtras> {
   const [measured, pace, workspace, quit, schedule, brisk] = await Promise.all([
     getMeasuredSnapshot(now.getTime()).catch(() => null),
     day ? getPaceHistories(day, now).catch(() => null) : Promise.resolve(null),
     getHabitToday(now).catch(() => null),
     getQuitSummary(day?.id, now).catch(() => undefined),
     getSchedulePattern().catch(() => null),
-    getBriskMinutes(now.getTime()).catch(() => null),
+    // Only YOU's health block shows brisk minutes; FUEL's dashboards skip the read.
+    options.brisk === false ? Promise.resolve(null) : getBriskToday(now.getTime()).catch(() => null),
   ]);
   return {
-    measured, pace, schedule, quit: quit ?? null, brisk: brisk?.any ? brisk.days.at(-1)?.minutes ?? null : null,
+    measured, pace, schedule, quit: quit ?? null, brisk,
     habits: workspace ? workspace.filter((h) => h.applies).map((h) => ({ name: h.habit.name, done: h.done, answer: h.answer, ...(h.week ? { week: h.week } : {}) })) : null,
   };
 }
