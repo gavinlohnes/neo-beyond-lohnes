@@ -313,8 +313,18 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
   const [error, setError] = useState<string | null>(null);
   const key = useRef(0);
   const list = useRef<HTMLUListElement>(null);
-  // Closing a row's fix (CANCEL or SAVE FIX) puts focus back on that row, so he keeps his place in the list.
-  const closeFix = (rootId: string) => { setFixing(null); requestAnimationFrame(() => list.current?.querySelector<HTMLElement>(`[data-shot-root="${rootId}"]`)?.focus()); };
+  // Closing a row's fix (CANCEL or SAVE FIX) puts focus back on that row, so he keeps his place in the list. The focus
+  // moves after the render that shows the row again (SAVE FIX renders after an await), and goes to the heading if a
+  // fixed time moved the shot out of the last eight.
+  const pendingFocus = useRef<string | null>(null);
+  const closeFix = (rootId: string) => { pendingFocus.current = rootId; setFixing(null); };
+  useEffect(() => {
+    const rootId = pendingFocus.current;
+    if (!rootId || fixing) return;
+    pendingFocus.current = null;
+    const row = [...(list.current?.querySelectorAll<HTMLElement>("[data-shot-root]") ?? [])].find((el) => el.dataset.shotRoot === rootId);
+    (row ?? list.current?.closest("section")?.querySelector<HTMLElement>("#shot-log-title"))?.focus();
+  });
   if (!view?.plan.on) {
     if (!onOpenSettings) return null;
     if (failed) return <><p role="alert">Could not read Shot log.</p><button type="button" className="btn-secondary" onClick={refresh}>RETRY SHOT LOG</button></>;
@@ -337,7 +347,7 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
 
   return <section className="shot-log" aria-labelledby="shot-log-title">
     <div className="shot-log__row">
-      <h3 id="shot-log-title" className="tool-label">SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h3>
+      <h3 id="shot-log-title" className="tool-label" tabIndex={-1}>SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h3>
       <button type="button" className="btn-secondary" onClick={() => setSheet(true)}>LOG SHOT</button>
     </div>
     <p className="card-body" data-shot-last>{lastShotLine(view)}</p>
