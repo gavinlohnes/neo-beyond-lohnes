@@ -105,9 +105,11 @@ class BeyondSetView extends WatchUi.View {
 
         // Start below the small round window in the top-right corner.
         var top = 66;
-        var sub = WatchUi.getSubscreen();
-        if (sub != null) {
-            top = sub.y + sub.height + 2;
+        if (WatchUi has :getSubscreen) {
+            var sub = WatchUi.getSubscreen();
+            if (sub != null) {
+                top = sub.y + sub.height + 2;
+            }
         }
         if (_line != null) {
             var fitted = Graphics.fitTextToArea(_line as String, Graphics.FONT_XTINY, w - 36, 48, true);
