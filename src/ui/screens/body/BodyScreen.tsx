@@ -408,6 +408,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   function closeTool() {
     if (busyRef.current || foodSearchBusyRef.current) return;
     setSleepOpen(false); setBodyweightOpen(false); setProteinOpen(false);
+    setWeighInWhen({ kind: "NOW" }); setWeighInWhenError(null);
     restoreOrigin();
   }
   function openTool(tool: "SLEEP" | "WEIGHT" | "PROTEIN") {
@@ -587,6 +588,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   // Audit W5: when he weighed on this night, like the water and meal sheets' WHEN row. Back to NOW after each log.
   const [weighInWhen, setWeighInWhen] = useState<WhenChoice>({ kind: "NOW" });
   const [weighInWhenError, setWeighInWhenError] = useState<string | null>(null);
+  // Each opening of the weigh-in sheet starts at NOW, so a pick from an earlier visit can't log at the wrong time.
+  useEffect(() => { setWeighInWhen({ kind: "NOW" }); setWeighInWhenError(null); }, [focusRequest]);
   const [bodyweightCorrectingId, setBodyweightCorrectingId] = useState<string | null>(null);
   const [bodyweightCorrectionInput, setBodyweightCorrectionInput] = useState("");
   const [bodyweightConfirmation, setBodyweightConfirmation] = useState<Confirmation>(null);
