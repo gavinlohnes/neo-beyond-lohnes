@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { db } from "../../src/persistence/db";
+import { startDay } from "../../src/application/commands";
+import { getInsideEntries, recordInside } from "../../src/application/insideCommands";
+import { applyRestore, exportNativeBackup, INNER_TABLES, previewRestore, shareBackup } from "../../src/persistence/backup";
+
+/**
+ * Wellbeing export guard (owner's pick, Dec 22): a plain backup exported or shared from the phone leaves inner records
+ * out and says so; restoring it keeps the ones on this phone; the encrypted Drive backup still carries them whole.
+ * Invented placeholder data only.
+ */
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 10, 1, 17));
+  await db.open(); await db.transaction("rw", db.tables, async () => { for (const t of db.tables) await t.clear(); });
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+const asFile = async (blob: Blob) => new File([await blob.text()], "backup.json", { type: "application/json" });
+const tableRows = (json: { data: { tables: { name: string; rowCount: number }[]; data: { tableName: string; rows: unknown[] }[] } }, name: string) =>
+  ({ listed: json.data.tables.find((t) => t.name === name), rows: json.data.data.find((t) => t.tableName === name)?.rows ?? [] });
+
+it("leaves inner records out of a plain export, names what it left out, and keeps everything else", async () => {
+  const day = await startDay();
+  await recordInside("START", { anxiety: 2 });
+  const plain = JSON.parse(await (await exportNativeBackup(true, { inner: "leave-out" })).text());
+  expect(plain.beyondInnerLeftOut).toEqual(INNER_TABLES.filter((name) => db.tables.some((t) => t.name === name)));
+  expect(plain.beyondInnerLeftOut).toContain("insideEntries");
+  expect(tableRows(plain, "insideEntries")).toEqual({ listed: undefined, rows: [] });
+  expect(JSON.stringify(plain)).not.toContain("anxiety");
+  expect(tableRows(plain, "beyondDays").rows).toHaveLength(1);
+  expect(plain.beyondSettings).toBeTruthy();
+  expect(plain.formatName).toBe("dexie");
+  // The whole backup, as the encrypted Drive backup takes it, still carries them.
+  const whole = JSON.parse(await (await exportNativeBackup(false)).text());
+  expect(whole.beyondInnerLeftOut).toBeUndefined();
+  expect(tableRows(whole, "insideEntries").rows).toHaveLength(1);
+  expect(day.id).toBeTruthy();
+});
+
+it("restoring a plain file replaces his other data but keeps the inner records on this phone", async () => {
+  await startDay();
+  const plain = await asFile(await exportNativeBackup(true, { inner: "leave-out" }));
+  // After the export: a new entry and a second day exist only on the phone.
+  vi.setSystemTime(new Date(2026, 10, 2, 17));
+  await recordInside("START", { anxiety: 1 });
+  await db.beyondDays.put({ ...(await db.beyondDays.toArray())[0]!, id: "later-day" });
+  expect(await previewRestore(plain)).toMatchObject({ innerKept: ["insideEntries"] });
+  await applyRestore(plain);
+  expect(await db.beyondDays.get("later-day")).toBeUndefined();
+  expect((await getInsideEntries()).map((e) => e.ratings)).toEqual([{ anxiety: 1 }]);
+});
+
+it("a whole backup still replaces inner records, and a file can't use the mark to keep any other table", async () => {
+  await startDay();
+  await recordInside("START", { anxiety: 3 });
+  const whole = await asFile(await exportNativeBackup(false));
+  await recordInside("START", { anxiety: 0 });
+  expect(await previewRestore(whole)).toMatchObject({ innerKept: [] });
+  await applyRestore(whole);
+  expect((await getInsideEntries()).map((e) => e.ratings)).toEqual([{ anxiety: 3 }]);
+
+  const forged = JSON.parse(await (await exportNativeBackup(false)).text());
+  forged.beyondInnerLeftOut = ["events", "beyondDays", 7, "insideEntries"];
+  forged.data.data = forged.data.data.map((t: { tableName: string; rows: unknown[] }) => t.tableName === "beyondDays" ? { ...t, rows: [] } : t);
+  forged.data.tables = forged.data.tables.map((t: { name: string; rowCount: number }) => t.name === "beyondDays" ? { ...t, rowCount: 0 } : t);
+  const file = new File([JSON.stringify(forged)], "forged.json", { type: "application/json" });
+  expect(await previewRestore(file)).toMatchObject({ innerKept: ["insideEntries"] });
+  await applyRestore(file);
+  expect(await db.beyondDays.count()).toBe(0);
+});
+
+it("the share sheet gets the plain file with inner records left out", async () => {
+  await startDay();
+  await recordInside("START", { anxiety: 4 });
+  const share = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { ...navigator, canShare: () => true, share });
+  expect(await shareBackup()).toEqual({ shared: true });
+  const sent = JSON.parse(await (share.mock.calls[0]![0] as { files: File[] }).files[0]!.text());
+  expect(sent.beyondInnerLeftOut).toContain("insideEntries");
+  expect(JSON.stringify(sent)).not.toContain("anxiety");
+});
