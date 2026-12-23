@@ -1,4 +1,3 @@
-import { clock24 } from "../domain/time/clock24";
 import { getDaysSinceLastBackup, shareBackup } from "../persistence/backup";
 import { previewAnyRestore } from "../persistence/restore";
 import { getDriveBackupState, type DriveBackupState, type DriveFailure } from "../persistence/driveBackupState";
@@ -77,8 +76,7 @@ export function getBackupStatus(now = new Date()) {
 }
 
 export function formatDriveBackupAt(at: string, withDate = false): string {
-  // P-TIME A5: 24-hour, like every clock outside TRAIN ("Dec 12, 20:42").
-  return withDate ? `${new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${clock24(at)}` : clock24(at);
+  return new Date(at).toLocaleString(undefined, { ...(withDate ? { month: "short", day: "numeric" } : {}), hour: "numeric", minute: "2-digit", hour12: true });
 }
 
 /**

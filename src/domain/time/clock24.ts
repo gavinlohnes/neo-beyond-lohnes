@@ -21,3 +21,13 @@ export function readTypedTime(text: string): string | null {
   if (hours > 23 || minutes > 59) return null;
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
+
+/**
+ * While he is still typing, only a complete time counts: four digits ("0130"), or hours, a colon or point and two
+ * minutes ("1:30"). Three digits ("130") could be the start of "1300", so they count only when he leaves the box,
+ * through `readTypedTime`. A screen that saves on every change never gets a time he hasn't finished.
+ */
+export function readTypingTime(text: string): string | null {
+  const t = text.trim();
+  return /^\d{4}$/.test(t) || /^\d{1,2}[:.]\d{2}$/.test(t) ? readTypedTime(t) : null;
+}

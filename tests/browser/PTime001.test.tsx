@@ -21,10 +21,10 @@ type Screen = Awaited<ReturnType<typeof render>>;
 const navTab = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name, exact: true });
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 
-function Harness({ start = "" }: { start?: string }) {
+function Harness({ start = "", daytime = false }: { start?: string; daytime?: boolean }) {
   const [value, setValue] = useState(start);
   return <div>
-    <label>Time<TimeBox value={value} onChange={setValue} /></label>
+    <label>Time<TimeBox value={value} onChange={setValue} {...(daytime ? { allows: (t: string) => t >= "06:00" && t <= "18:00" } : {})} /></label>
     <output aria-label="Saved time">{value || "none"}</output>
     <button type="button" onClick={() => setValue("06:00")}>RESET</button>
   </div>;
@@ -74,6 +74,24 @@ describe("FP-T1 · the time box", () => {
     await box.fill("2330");
     await expect.element(box).not.toHaveAttribute("aria-invalid");
     await expect.element(screen.getByLabelText("Saved time")).toHaveTextContent("23:30");
+  });
+
+  it("#916 review: three digits count once he leaves the box; a screen's own range turns the box red", async () => {
+    const screen = await render(<Harness />);
+    const box = screen.getByRole("textbox", { name: "Time", exact: true });
+    await box.fill("130");
+    await expect.element(screen.getByLabelText("Saved time")).toHaveTextContent("none");
+    await userEvent.tab();
+    await expect.element(screen.getByLabelText("Saved time")).toHaveTextContent("01:30");
+    await expect.element(box).toHaveValue("01:30");
+    await cleanup();
+    const day = await render(<Harness start="09:00" daytime />);
+    const dayBox = day.getByRole("textbox", { name: "Time", exact: true });
+    await dayBox.fill("0500");
+    await userEvent.tab();
+    // 05:00 is never reported; this harness keeps the blank it gets instead.
+    await expect.element(day.getByLabelText("Saved time")).toHaveTextContent("none");
+    await expect.element(dayBox).toHaveAttribute("aria-invalid", "true");
   });
 
   it("a change from the screen replaces what he typed", async () => {

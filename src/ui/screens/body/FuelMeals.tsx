@@ -80,7 +80,7 @@ export function steadyOrder(previous: readonly string[], likely: readonly SavedM
 
 /**
  * L18a items 3 to 5: FUEL's saved meals as short rows. A search first, then the five LIKELY NOW meals (the MEAL
- * sheet's own order), each with a small unfilled Log and, when logged today, "Logged 7:42 PM". The name opens the MY
+ * sheet's own order), each with a small unfilled Log and, when logged today, "Logged 19:42". The name opens the MY
  * MEALS sheet on that meal; the rest sit behind "All saved meals (n)". No filled button in this list.
  */
 export function FuelSavedMeals({ likely, all, entries, busy, visible, writesElsewhere = 0, onLog, onOpenMeal, onOpenAll, onSearchAllFoods, confirmationFor, confirmation, askMealId = null, rowExtra }: {

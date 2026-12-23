@@ -65,7 +65,7 @@ export function FlipSettings({ onChanged }: { onChanged?: () => void }) {
     <label style={field}>The night before nights, hours later than usual
       <select className="input" value={draft.laterHours} onChange={(e) => set("laterHours", Number(e.target.value))}>{[0, 1, 2, 3].map((h) => <option key={h} value={h}>{h}</option>)}</select></label>
     <label style={field}>Daylight from
-      <TimeBox value={hhmm(draft.daylightStart)} onChange={(v) => { const m = parseHhmm(v); if (Number.isFinite(m) && m >= 360 && m <= 1080) set("daylightStart", m); }} /></label>
+      <TimeBox value={hhmm(draft.daylightStart)} allows={(v) => { const m = parseHhmm(v); return m >= 360 && m <= 1080; }} onChange={(v) => { const m = parseHhmm(v); if (Number.isFinite(m)) set("daylightStart", m); }} /></label>
     <label style={field}>Daylight for
       <select className="input" value={draft.daylightMinutes} onChange={(e) => set("daylightMinutes", Number(e.target.value))}>{DAYLIGHT_LENGTHS.map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}</select></label>
     <p className="meta" style={{ margin: "6px 0 0" }}>NIOSH suggests on days off staying up until 3–4 a.m. and sleeping until noon or 1 p.m.</p>

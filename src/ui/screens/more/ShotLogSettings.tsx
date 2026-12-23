@@ -1,4 +1,3 @@
-import { TimeBox } from "../../components/TimeBox";
 import { useEffect, useRef, useState } from "react";
 import { Syringe } from "lucide-react";
 import { captureCommitFeedback } from "../../feel/feedback";
@@ -126,7 +125,7 @@ export function ShotLogSettings({ openRequest = 0, label = "SHOT LOG" }: { openR
     <p className="meta">You can type your medication's name; it stays on your phone.</p>
     <label className="field">Dose unit<select className="input" value={form.unit} onChange={(e) => set("unit", e.target.value as ShotUnit)}>{SHOT_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}</select></label>
     <label className="field">Usual day<select className="input" value={form.usualWeekday} onChange={(e) => set("usualWeekday", Number(e.target.value))}>{WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select></label>
-    <label className="field">Usual time<TimeBox value={form.time} onChange={(v) => { if (v) set("time", v); }} /></label>
+    <label className="field">Usual time<input className="input" type="time" value={form.time} onChange={(e) => { if (e.target.value) set("time", e.target.value); }} /></label>
     <label className="hidden-feature-choice"><input type="checkbox" checked={form.reminderOn} onChange={(e) => set("reminderOn", e.target.checked)} />Reminder on shot day, at that time (one a week; it has its own switch in Key-moment alerts)</label>
     <ListEditor label="Sites, in rotation order" items={form.sites} onChange={(v) => set("sites", v)} />
     <ListEditor label="Symptoms (hiding keeps every past rating)" items={form.symptoms} onChange={(v) => set("symptoms", v)} />
