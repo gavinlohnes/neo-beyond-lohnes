@@ -281,18 +281,23 @@ your merges about in half, and anything that changes the app would still come to
 1. **What counts.** A docs-only PR changes only Markdown files and images under `docs/`: briefs, the build order, the
    checkpoint, plans, specs, research notes, mockup specs and screenshots. Nothing under `src/`, `tests/`, `scripts/`,
    `android/`, `public/`, `test-fixtures/` or `.github/`, and no config or package file.
-2. **Still Protected, still Gavin's merge.** This charter, `AGENTS.md`, `CLAUDE.md`, anything under `.claude/`,
-   `docs/OPERATOR_INTERFACE_DOCTRINE.md`, `docs/UX_DECISIONS.md` (the decision files under `docs/decisions/` keep the
-   pick-record rule above), and any other change to governance, authorization or product doctrine, wherever it sits.
-   When in doubt, it is Protected.
+2. **Still Protected, still Gavin's merge.** This charter, `AGENTS.md`, `CLAUDE.md`, anything under `.claude/` or
+   `.agents/`, the decision register (`docs/UX_DECISIONS.md` and `docs/decisions/`, where only pick-record PRs skip
+   his merge), `docs/OPERATOR_INTERFACE_DOCTRINE.md`, `docs/PRODUCT_DIRECTION.md`, `docs/PROJECT_GRAYSON_VISION.md`,
+   `docs/ROADMAP_1.0.md`, the standing rule files in `docs/agent/` (`BEYOND_ENGINEERING_CONTRACT.md`,
+   `BEYOND_DELIVERY_PROTOCOL.md`, `CAPABILITY_MAP.md`, `PROJECT_GRAYSON_HANDOFF.md`), and any other change to
+   governance, authorization or product doctrine, wherever it sits. When in doubt, it is Protected.
 3. **How it merges.** Its Builder of record may merge it when required CI is green on the exact head and an
-   independently assigned Reviewer posted PASS on that same head in GitHub, as in the owner merge delegation above.
-   Any head change needs a renewed PASS. A brief whose review leaves something marked for Gavin's decision waits for him.
+   independently assigned Reviewer posted PASS on that same head in GitHub, as in the owner merge delegation above:
+   the merge is pinned to that head (no force, no admin bypass) and the checkpoint records it. Any head change needs a
+   renewed PASS. A brief whose review leaves something marked for Gavin's decision waits for him. `npm run
+   check:risk` still labels most of `docs/agent/` as governance; for a brief, the build order or a plan, that label
+   alone doesn't make the PR Protected under this amendment.
 4. **A merged brief is not Protected approval.** Merging a brief records scope; it does not approve crossing a
    Protected boundary. Work that crosses one still needs Gavin's own bounded approval, and its code PR still waits for
    his merge.
 5. **Batched merges.** PRs that do wait for Gavin go to him in one ordered list at 4:00 AM and 5:30 AM CT, not one
-   at a time.
+   at a time. A fix for a red master or a broken install can go to him straight away.
 
 ## Product identity and engineering safeguards
 
