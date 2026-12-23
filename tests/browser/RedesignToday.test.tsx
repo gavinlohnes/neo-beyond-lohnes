@@ -33,7 +33,8 @@ for (const width of [320, 360, 390, 412]) it(`keeps the compact TODAY hierarchy,
     await todaySettled();
     // GRAYSON-POLISH-001 P-TODAY, his Layout A ("1 A and A"): the numbers right under the one action. Tonight's energy
     // follows them once there are sleeps to draw it; a fresh install has none, so its empty card hides (polish T5).
-    expect([...main.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'))).toEqual(['Day mode', 'Next action', "Today's numbers"]);
+    // Layout A item 6: with his saved shifts, WHAT'S NEXT TONIGHT follows the numbers (and the band).
+    expect([...main.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'))).toEqual(['Day mode', 'Next action', "Today's numbers", "What's next tonight"]);
     // At most one red, and only LOG MEAL: the next thing to log, when no real next step leads.
     const reds = [...main.querySelectorAll<HTMLElement>('.btn-primary')].filter((el) => el.getClientRects().length).map((el) => el.textContent);
     expect(reds.length).toBeLessThanOrEqual(1);
@@ -163,7 +164,8 @@ it('TODAY-FOLD-001 + Layout A: missing guidance is calm, LOG MEAL is the one red
   for (const gone of ['No guidance recorded yet', 'Your tools are ready', 'CHOOSE AN ACTION', 'NOT CHECKED IN']) expect(document.body.textContent).not.toContain(gone);
   await todaySettled(); // TODAY's async sections settle before the order is checked
   const sections = [...root.children].filter((node) => node.tagName === 'SECTION').map((node) => node.getAttribute('aria-label'));
-  expect(sections).toEqual(['Day mode', 'Next action', "Today's numbers"]); // no sleeps yet, so no energy card (T5)
+  // No sleeps yet, so no energy card (T5); his saved shifts give WHAT'S NEXT TONIGHT (Layout A item 6).
+  expect(sections).toEqual(['Day mode', 'Next action', "Today's numbers", "What's next tonight"]);
   // LOG MEAL sits between Delta's line and the numbers.
   const logMeal = screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element();
   expect(root.querySelector('.console-guidance')!.compareDocumentPosition(logMeal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
