@@ -57,11 +57,17 @@ export function stance(item: LifecycleItem | undefined, includeWords = true): st
   }
 }
 
-export function deltaFacts(k: DeltaKnowledge, includePersonal: boolean, states?: ReadonlyMap<string, LifecycleItem>): { id: string; text: string; at: string }[] {
-  const facts = k.learnings.filter((l) => states?.get(l.id)?.state !== "RETIRED")
+/** GRAYSON-DELTA-READS-001: which learnings he lets Delta read. `checkIns` false drops facts built on check-in numbers. */
+export interface LearnedReads { measured: boolean; personal: boolean; checkIns: boolean }
+const usesCheckIns = (l: Learning) => l.kind === "TAG" && (l.comparison.id === "NEXT_ENERGY" || l.comparison.id === "NEXT_MOOD");
+
+export function deltaFacts(k: DeltaKnowledge, reads: boolean | LearnedReads, states?: ReadonlyMap<string, LifecycleItem>): { id: string; text: string; at: string }[] {
+  const r: LearnedReads = typeof reads === "boolean" ? { measured: true, personal: reads, checkIns: true } : reads;
+  const includePersonal = r.personal;
+  const facts = k.learnings.filter((l) => states?.get(l.id)?.state !== "RETIRED" && (r.checkIns || !usesCheckIns(l)))
     .map((l) => { const f = deltaFact(l); return { id: l.id, at: l.learnedOn, personal: f.personal, text: f.text + stance(states?.get(l.id), includePersonal) }; })
-    .filter((f) => includePersonal || !f.personal);
-  if (includePersonal && k.needle.ready) for (const h of k.needle.habits) facts.push({
+    .filter((f) => f.personal ? includePersonal : r.measured);
+  if (includePersonal && r.checkIns && k.needle.ready) for (const h of k.needle.habits) facts.push({
     id: `needle-${h.habit}`, at: new Date().toISOString(), personal: true,
     text: `DELTA (good weeks = top third by check-in energy, ${k.needle.goodWeeks} of ${k.needle.judgedWeeks} weeks): ${h.habit} ${h.unit === "DAYS_PER_WEEK" ? `${h.good.toFixed(1)} vs ${h.other.toFixed(1)} days a week` : `on ${Math.round(h.good * 100)}% vs ${Math.round(h.other * 100)}% of noted days`} (${h.goodWeeks} vs ${h.otherWeeks} weeks). A pattern, not proof.`,
   });

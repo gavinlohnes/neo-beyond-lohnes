@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { readOperatorContext } from "../../application/operatorContext";
 import type { ContextSource, OperatorContext } from "../../domain/operatorContext";
+import { DeltaReadsPanel } from "./DeltaReadsPanel";
 
 export function ContextSourceDetails({ source }: { source: ContextSource }) {
   const format = (at: string) => new Date(at).toLocaleString();
@@ -36,6 +37,7 @@ export function OperatorContextPanel({ active, onMemory }: { active: boolean; on
     return () => { if (trigger?.isConnected) trigger.focus(); };
   }, [selected]);
   return <section aria-label="Operator context" style={{ overflowWrap: "anywhere" }}>
+    <DeltaReadsPanel onChanged={() => setAttempt((v) => v + 1)} />
     <details onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>WHAT BEYOND KNOWS</summary>
       <p className="meta">A local view of your existing records. Opening it sends nothing. Two memory systems still exist; their histories and forget behavior differ. Statements may overlap or disagree; nothing is merged automatically.</p>
@@ -54,7 +56,7 @@ export function OperatorContextPanel({ active, onMemory }: { active: boolean; on
         })}
         <details><summary>Coverage and limits</summary>
           <p className="meta">Inspection includes sources that do not fit a bounded Alfred request. Supplied counts describe the bounded catalog, not what has been sent. No projection is a complete account of your life.</p>
-          {snapshot.coverage.map((c) => <p className="meta" key={c.category}>{c.category}: {c.state} · {c.supplied} of {c.count} in catalog</p>)}
+          {snapshot.coverage.map((c) => <p className="meta" key={c.category}>{c.category}: {c.reason === "OWNER" ? "off by you" : c.state} · {c.supplied} of {c.count} in catalog</p>)}
         </details>
       </>}
       {selected && <section ref={detail} tabIndex={-1} aria-label="Local source record">

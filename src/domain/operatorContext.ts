@@ -16,6 +16,8 @@ export interface ContextSource {
 export interface ContextCoverage {
   category: string; state: "available" | "empty" | "excluded" | "unavailable" | "partial";
   count: number; supplied: number;
+  /** GRAYSON-DELTA-READS-001: set when he kept this out himself (What Delta reads, Never). */
+  reason?: "OWNER";
 }
 export interface OperatorContext {
   readAt: string; purpose: "conversation" | "automatic" | "local";

@@ -73,11 +73,13 @@ export async function fillMealFromRecord(p: MealProposal): Promise<MealProposal 
 }
 
 /** The food_lookup read tool's answer for Delta: up to three matches, per serving, with source and id. */
-export async function describeFoodLookup(query: string, amount?: string): Promise<string> {
+export async function describeFoodLookup(query: string, amount?: string, savedMeals = true): Promise<string> {
   if (!query.trim()) return "Give the food to look up.";
-  const result: FoodLookupResult = await lookupFood(query);
+  const found: FoodLookupResult = await lookupFood(query);
+  // GRAYSON-DELTA-READS-001: with Saved meals kept out, his saved meals aren't offered to Delta.
+  const result: FoodLookupResult = savedMeals ? found : { ...found, matches: found.matches.filter((m) => m.source !== "saved") };
   if (!result.matches.length) {
-    return `${result.offline ? "Offline: only his saved meals were searched, and none matched." : `No match for "${query}" in his saved meals, USDA or Open Food Facts.`} Give your own estimate with log_meal source "estimate" and its items: one line per food with the amount you assumed, plus a cooking-fat line when a food is usually cooked in fat and he didn't say how.`;
+    return `${result.offline ? (savedMeals ? "Offline: only his saved meals were searched, and none matched." : "Offline, and he keeps his saved meals out of Delta, so nothing could be searched.") : `No match for "${query}" in his saved meals, USDA or Open Food Facts.`} Give your own estimate with log_meal source "estimate" and its items: one line per food with the amount you assumed, plus a cooking-fat line when a food is usually cooked in fat and he didn't say how.`;
   }
   const lines = result.matches.map((m, n) => `${n + 1}. source=${m.source} source_id=${m.sourceId}${m.usual ? " (his usual at this time of day)" : ""} · ${m.name} · per ${m.serving}: ${Math.round(m.calories)} kcal, ${round1(m.proteinG)} g protein, ${round1(m.carbsG)} g carbs, ${round1(m.fatG)} g fat`);
   return [
