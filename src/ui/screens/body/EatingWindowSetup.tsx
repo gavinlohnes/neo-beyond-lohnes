@@ -16,6 +16,7 @@ import { describeError } from "../../errorMessage";
 import { span } from "../today/EatingWindowCard";
 import { EatingWindowReview } from "./EatingWindowReview";
 import "./eatingWindow.css";
+import { TimeBox } from "../../components/TimeBox";
 
 type ByKind<T> = Record<WindowKind, T>;
 const fromSettings = (s: EatingWindowSettings | null) => ({
@@ -144,7 +145,7 @@ export function EatingWindowSetup({ active }: { active: boolean }) {
   return (
     <div className="eating-head">
     <details className="eating-setup" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary className="disclosure-row">EATING WINDOW {saved?.enabled ? `· ON · ${pausedToday ? "PAUSED" : length !== null ? presetLabel(length) : "YOUR PLAN"}` : "· OFF"}
+      <summary className="disclosure-row"><span className="eating-head__name">EATING WINDOW</span><span className="eating-head__sep"> · </span><span className="eating-head__state">{saved?.enabled ? `ON · ${pausedToday ? "PAUSED" : length !== null ? presetLabel(length) : "YOUR PLAN"}` : "OFF"}</span>
         {status && <span className="eating-head__status" data-eating-status>{status}</span>}</summary>
       {open && <>
       <p className="meta">A time to eat and a time not to, set around your shifts. It's a tool, not a test: ending a fast early is fine, and there are no levels.</p>
@@ -161,7 +162,7 @@ export function EatingWindowSetup({ active }: { active: boolean }) {
           <div key={kind} className="eating-setup__kind">
             <span className="eating-setup__kind-name" id={`eating-kind-${kind}`}>{WINDOW_KIND_LABEL[kind]}</span>
             <label className="eating-setup__row">Opens at
-              <input type="time" id={`eating-opens-${kind}`} aria-label={WINDOW_KIND_LABEL[kind]} aria-describedby={`eating-kind-${kind}`} value={opens[kind]} onChange={(e) => setOpens((o) => ({ ...o, [kind]: e.target.value || o[kind] }))} />
+              <TimeBox className="" id={`eating-opens-${kind}`} aria-label={WINDOW_KIND_LABEL[kind]} aria-describedby={`eating-kind-${kind}`} value={opens[kind]} onChange={(hhmm) => { if (hhmm) setOpens((o) => ({ ...o, [kind]: hhmm })); }} />
             </label>
             <label className="eating-setup__row">Hours open
               <input type="number" id={kind === "WORK" ? "eating-hours" : `eating-hours-${kind}`} aria-describedby={`eating-kind-${kind}`} min={EATING_HOURS_MIN} max={EATING_HOURS_MAX} value={hours[kind]}
