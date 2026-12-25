@@ -57,6 +57,20 @@ describe("GRAYSON-PROGRESSION-RULE-001", () => {
     expect(await getProgressionSuggestion("A", "STANDARD", "leg-press", at(9, 7))).toMatchObject({ recommendation: "INCREASE", suggestedNextWeight: 202.5 });
   });
 
+  it("'two in a row' skips an older workout of the same routine that didn't do this lift", async () => {
+    await legPress(1, 200, LP.repRangeHigh);
+    vi.setSystemTime(at(3, 7));
+    const d = await startDay();
+    const s = await startWorkout(d.id, "A", "STANDARD");
+    await logSet(d.id, s.id, "machine-chest-press", 1, 100, 10);
+    vi.setSystemTime(at(3, 7, 40));
+    await completeWorkout(d.id, s.id, "STANDARD", "COMPLETED", 45);
+    await endDay(d.id);
+    await legPress(5, 200, LP.repRangeHigh);
+    setProgressionRule("leg-press", { sessionsAtTop: 2 });
+    expect(await getProgressionSuggestion("A", "STANDARD", "leg-press", at(7, 7))).toMatchObject({ recommendation: "INCREASE", ownRule: { twoInARow: true } });
+  });
+
   it("one rule per lift: a template id and its library id share it; reset puts it back on the default", () => {
     setProgressionRule("leg-press", { stepLbs: 5 });
     expect(getProgressionRule("lib-leg-press")).toEqual({ stepLbs: 5 });

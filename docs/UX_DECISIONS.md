@@ -1768,9 +1768,11 @@ USER_DECIDES remaining authoritative.
   (the default) or after two sessions in a row at the top at one weight.
   - His step changes only what the rule suggests (INCREASE, REDUCE, and the rounding of RE-ENTRY and DELOAD). The
     live ± buttons, drop sets, Delta's in-set proposal and the block's first-week weight keep the exercise's own step.
-  - With "two in a row", the first session at the top reads as a HOLD ("One more session at the top, then up 5lb.").
+  - With "two in a row", the first session at the top reads as a HOLD; TRAIN's ⋯ sheet says "Every set hit the top
+    at 185lb. One more session at the top, then up 5lb (your rule)."
     That HOLD never becomes DELOAD, though RE-ENTRY still wins after 14 days off.
-  - The WHY ends "(your rule for Bench press)". With no rule saved, every result is exactly the locked rule's.
+  - The engine's WHY ends "(your rule for Bench press)" and the sheet's line ends "(your rule)". With no rule saved,
+    every result is exactly the locked rule's.
   - The rule is kept in `beyond.progressionRule.v1`, keyed by the library id, and travels in backups. It's read
     inside `getProgressionSuggestion`, so TRAIN, TODAY's coach cards and the advisory agree, and the strength
     guardrail (`comparableLiftSessions`) uses the same rule.

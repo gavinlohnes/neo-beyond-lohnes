@@ -47,7 +47,7 @@ export function ProgressionRuleRow({ exercise, onChange }: { exercise: ExerciseP
                 onClick={() => save({ stepLbs: n, ...(twoInARow ? { sessionsAtTop: 2 as const } : {}) })}>{n} LB</button>
             ))}
             <button type="button" className={`chip ${step !== undefined && !steps.includes(step) ? "chip--selected" : ""}`}
-              aria-pressed={step !== undefined && !steps.includes(step)} aria-expanded={otherOpen} onClick={() => setOtherOpen((v) => !v)}>
+              aria-expanded={otherOpen} onClick={() => setOtherOpen((v) => !v)}>
               {step !== undefined && !steps.includes(step) ? `${step} LB` : "OTHER"}
             </button>
           </div>
@@ -55,7 +55,12 @@ export function ProgressionRuleRow({ exercise, onChange }: { exercise: ExerciseP
             <div className="train-progression-rule__other">
               <input className="input" type="number" inputMode="decimal" min={STEP_MIN_LBS} max={STEP_MAX_LBS} step={0.5}
                 aria-label="Your step, in pounds" placeholder={`${STEP_MIN_LBS} to ${STEP_MAX_LBS} lb`} value={other} onChange={(e) => setOther(e.target.value)} />
-              <button type="button" className="btn-secondary" onClick={() => { save({ stepLbs: Number(other), ...(twoInARow ? { sessionsAtTop: 2 as const } : {}) }); setOtherOpen(false); }}>SAVE STEP</button>
+              <button type="button" className="btn-secondary" onClick={() => {
+                // His own number equal to the default is the default.
+                const n = Number(other);
+                save({ ...(n !== defaultStep ? { stepLbs: n } : {}), ...(twoInARow ? { sessionsAtTop: 2 as const } : {}) });
+                setOtherOpen(false);
+              }}>SAVE STEP</button>
             </div>
           )}
           <p className="tool-label" id={`when-${exercise.exerciseId}`}>WHEN</p>
@@ -65,7 +70,7 @@ export function ProgressionRuleRow({ exercise, onChange }: { exercise: ExerciseP
                 onClick={() => save({ ...(step !== undefined ? { stepLbs: step } : {}), ...(two ? { sessionsAtTop: 2 as const } : {}) })}>{label}</button>
             ))}
           </div>
-          <p className="meta">Lowering it stays as it is. Your step changes only what TRAIN suggests; the − and + buttons keep the machine's own step.</p>
+          <p className="meta">Your step is used both ways, up and down, in what TRAIN suggests. The − and + buttons keep the exercise's own step.</p>
           {error && <p className="meta" role="alert">{error}</p>}
           {choice && <button type="button" className="btn-secondary" onClick={() => { setUndo(choice); save(null); }}>RESET TO DEFAULT</button>}
           {undo && !choice && (

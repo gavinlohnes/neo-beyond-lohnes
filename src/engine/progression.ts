@@ -32,6 +32,8 @@ export interface ProgressionSuggestion {
   /** GRAYSON-SET-TYPES-001, timed exercises only: the target held last time and the one suggested next. */
   lastTargetSec?: number;
   suggestedTargetSec?: number;
+  /** GRAYSON-PROGRESSION-RULE-001, only when his own rule shaped this advice (absent otherwise, so no-rule results are unchanged). */
+  ownRule?: { twoInARow?: true; waitingStepLbs?: number };
 }
 
 /**
@@ -102,18 +104,19 @@ export function evaluateProgression(
   if (rule?.sessionsAtTop === 2 && base.recommendation === "INCREASE") {
     const prior = context.priorSessionSets ? evaluateLastSession(rx, fair(context.priorSessionSets)) : undefined;
     if (prior?.recommendation === "INCREASE" && prior.lastWeight === base.lastWeight) {
-      base = { ...base, reason: `All ${rx.sets} sets reached the top of the ${rx.repRangeLow}-${rx.repRangeHigh} rep range at ${base.lastWeight}lb, two sessions in a row.` };
+      base = { ...base, reason: `All ${rx.sets} sets reached the top of the ${rx.repRangeLow}-${rx.repRangeHigh} rep range at ${base.lastWeight}lb, two sessions in a row.`, ownRule: { twoInARow: true } };
     } else {
       waiting = true;
       base = {
         recommendation: "HOLD",
         reason: `All ${rx.sets} sets reached the top at ${base.lastWeight}lb. One more session at the top, then up ${rx.incrementLbs}lb.`,
         ...(base.lastWeight !== undefined ? { lastWeight: base.lastWeight } : {}),
+        ownRule: { waitingStepLbs: rx.incrementLbs },
       };
     }
   }
   if (own && (base.recommendation === "INCREASE" || base.recommendation === "REDUCE" || waiting)) {
-    base = { ...base, reason: `${base.reason} (your rule for ${prescription.name})` };
+    base = { ...base, reason: `${base.reason} (your rule for ${prescription.name})`, ownRule: base.ownRule ?? {} };
   }
   const days = context.daysSinceLastPerformed;
   // The load to ease back from: the clean last weight when there is one,
