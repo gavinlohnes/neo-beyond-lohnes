@@ -65,5 +65,4 @@ it("SEARCH and ADD EXERCISE's picker mark a move that asks a lot of a marked joi
   const tag = picker.querySelector<HTMLElement>(".routine-picker__easy")!;
   expect(parseFloat(getComputedStyle(tag).fontSize)).toBeGreaterThanOrEqual(16);
   expect(tag.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth + 0.5);
-  console.log(`EASYSHOT easy-on-picker-360 ${await page.screenshot({ save: false } as never)}`);
 });
