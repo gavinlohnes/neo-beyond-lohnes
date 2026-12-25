@@ -22,6 +22,7 @@ it("before the shift PREFLIGHT offers READY; once the shift starts it doesn't, a
   const before = await render(<CaveBriefView now={new Date()} />);
   const bottle = () => before.getByRole("listitem").filter({ hasText: "PACK · BOTTLE" });
   await expect.element(bottle().getByRole("button", { name: "READY", exact: true })).toBeVisible();
+  await expect.element(bottle().getByText("Not confirmed.", { exact: true })).toBeVisible();
   await cleanup();
 
   vi.setSystemTime(new Date(2026, 9, 16, 18, 2)); await markWorkStarted(day.id);
@@ -30,6 +31,7 @@ it("before the shift PREFLIGHT offers READY; once the shift starts it doesn't, a
   const item = on.getByRole("listitem").filter({ hasText: "PACK · BOTTLE" });
   await expect.element(item).toBeVisible();
   await expect.element(item.getByText("LATE", { exact: true })).toBeVisible();
+  await expect.element(item.getByText("Not marked ready before the shift.", { exact: true })).toBeVisible();
   expect(item.element().querySelectorAll("button").length).toBe(0);
   expect(document.querySelectorAll(".brief__acts button").length === 0
     || [...document.querySelectorAll(".brief__acts button")].every((b) => !/^(READY|NOT NEEDED)$/.test(b.textContent ?? ""))).toBe(true);

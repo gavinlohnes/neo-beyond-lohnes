@@ -2,6 +2,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../../src/ui/styles/fonts";
+import "../../src/ui/screens/systems/systems.css";
+import "../../src/ui/screens/systems/caveFoundation.css";
 import { CaveBriefView } from "../../src/ui/screens/systems/CaveBrief";
 import { CaveLogView } from "../../src/ui/screens/systems/CaveLog";
 import { markWorkStarted, setWorkContext, startDay } from "../../src/application/commands";
