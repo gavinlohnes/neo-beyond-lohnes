@@ -15,4 +15,5 @@
 .muscle-history dl div { border-top: 1px solid var(--border-subtle); padding-top: .5rem; }
 .muscle-history dt { color: var(--text-2); font-size: .875rem; }
 .muscle-history dd { margin: .2rem 0 0; font-weight: 600; }
-.muscle-history dd.muscle-history__sets { font-weight: 400; color: var(--text-2); font-size: .875rem; margin-top: .15rem; }
+.muscle-history dd.muscle-history__sets { font-weight: 400; color: var(--text-2); margin-top: .15rem; }
+.muscle-history__keep { white-space: nowrap; }

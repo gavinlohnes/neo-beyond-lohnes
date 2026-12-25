@@ -4,12 +4,16 @@ import "./MuscleHistory.css";
 
 /** GRAYSON-WEEKLY-SETS-001: a group's working sets this week and last, in words, never a bare 0. */
 export function describeWeekSets(sets: { thisWeek: number; lastWeek: number } | undefined): string {
+  return weekSetsParts(sets).join(" · ");
+}
+/** The line's parts, each kept whole when the line wraps ("last week 4" never splits). */
+function weekSetsParts(sets: { thisWeek: number; lastWeek: number } | undefined): string[] {
   const thisWeek = sets?.thisWeek ?? 0;
   const lastWeek = sets?.lastWeek ?? 0;
-  if (thisWeek === 0 && lastWeek === 0) return "No sets this week or last";
+  if (thisWeek === 0 && lastWeek === 0) return ["No sets this week or last"];
   const now = thisWeek === 0 ? "No sets yet" : `${thisWeek} ${thisWeek === 1 ? "set" : "sets"}`;
   const before = lastWeek === 0 ? "none last week" : `last week ${lastWeek}`;
-  return `${now} · ${before}`;
+  return [now, before];
 }
 
 export function MuscleHistory({ muscles, muscleSets = null }: Pick<TrainHome, "muscles"> & Partial<Pick<TrainHome, "muscleSets">>) {
@@ -21,7 +25,7 @@ export function MuscleHistory({ muscles, muscleSets = null }: Pick<TrainHome, "m
         return <div key={group}>
           <dt>{group}</dt>
           <dd>{days === undefined ? "No log" : days === 0 ? "Today" : days === 1 ? "1 day ago" : days + " days ago"}</dd>
-          {muscleSets && <dd className="muscle-history__sets" data-week-sets>{describeWeekSets(muscleSets.get(group))}</dd>}
+          {muscleSets && <dd className="muscle-history__sets" data-week-sets>{weekSetsParts(muscleSets.get(group)).map((part, i) => <span key={i}>{i > 0 && " · "}<span className="muscle-history__keep">{part}</span></span>)}</dd>}
         </div>;
       })}</dl>
       <p className="meta">Primary muscle of each working set. Warm-ups and swaps by name are excluded.{muscleSets && " Sets: working sets this week (Monday to Sunday) and last week."}</p>

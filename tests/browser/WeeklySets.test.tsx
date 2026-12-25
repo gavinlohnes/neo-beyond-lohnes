@@ -33,8 +33,12 @@ it("each group shows its days line and its sets this week and last; a group with
     expect(el.getBoundingClientRect().right, `${el.textContent} fits`).toBeLessThanOrEqual(window.innerWidth + 0.5);
     expect(el.scrollWidth, `${el.textContent} not cut`).toBeLessThanOrEqual(el.clientWidth + 1);
   }
+  for (const el of document.querySelectorAll<HTMLElement>("[data-week-sets]")) {
+    expect(parseFloat(getComputedStyle(el).fontSize), `${el.textContent} is 16 px or more (TRAIN's floor)`).toBeGreaterThanOrEqual(16);
+  }
   const r = await axe.run(document.querySelector(".muscle-history")!, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  console.log(`WEEKSHOT weekly-sets-360 ${await page.screenshot({ save: false } as never)}`);
 });
 
 it("without the sets read it looks as before: no sets lines, no extra footnote", async () => {
