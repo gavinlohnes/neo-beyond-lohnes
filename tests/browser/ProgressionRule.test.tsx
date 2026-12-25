@@ -47,7 +47,6 @@ it("the ⋯ sheet's Progression row sets his step and 'two in a row'; reset brin
   await expect.element(row).toHaveTextContent("Up 2.5 lb after two sessions in a row at the top of 8-12");
   expect(getProgressionRule("machine-chest-press")).toEqual({ stepLbs: 2.5, sessionsAtTop: 2 });
   await noClipping("Progression open");
-  console.log(`RULESHOT progression-rule-360 ${await page.screenshot({ save: false } as never)}`);
 
   // His own number.
   await sheet.getByRole("button", { name: "OTHER" }).click();
