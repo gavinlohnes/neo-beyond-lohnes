@@ -76,6 +76,8 @@ it("walks the demo script", async () => {
     const save = s.getByRole("button", { name: /^LOG BODYWEIGHT/ });
     if (save.elements().length) { await save.first().click(); await settle(); }
     await shot("04-after-weigh-in");
+    const closeSheet = s.getByRole("button", { name: "CLOSE", exact: true });
+    if (closeSheet.elements().length) { await closeSheet.first().click(); await settle(); }
     await tab(s, "YOU");
     await tall("04b-you-after-weigh-in");
     note("weigh-in", `YOU shows 182.4: ${/182\.4/.test(document.body.textContent ?? "")}`);
@@ -183,8 +185,8 @@ it("walks the demo script", async () => {
     if (!peek.elements().length) return;
     await peek.first().click(); await settle(700);
     await tall("19-exercise-list-and-finish");
-    const finish = s.getByRole("button", { name: "FINISH", exact: true });
-    note("M4", `FINISH buttons: ${finish.elements().length}`);
+    const finish = s.getByRole("button", { name: "COMPLETE", exact: true });
+    note("M4", `COMPLETE buttons: ${finish.elements().length}`);
     if (!finish.elements().length) return;
     const el = finish.first().element() as HTMLElement;
     el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerId: 1, isPrimary: true }));
