@@ -28,4 +28,4 @@
 .log-just__what .meta { flex: none; white-space: nowrap; font-size: 14px; }
 .log-just__name { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-just__fix { padding: 4px 10px; border: 1px solid var(--p-line-2); font-size: 14px; letter-spacing: .06em; }
-.log-home__foot { margin: 4px 0 0; font-size: 14px; color: var(--p-t2); }
+.log-home__foot { margin: -6px 0 0; font-size: 14px; color: var(--p-t2); }

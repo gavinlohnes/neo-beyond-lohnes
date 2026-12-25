@@ -54,7 +54,9 @@ export function LogNavButton({ onOpen, onWeighIn, onDelta, onSaved, children }: 
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
-    if (!row) return;
+    // A mouse hold lets go on the scrim, so the click that would clear the flag never comes: clear it when the row
+    // closes, or the next keyboard press of +LOG would be swallowed (review note on #924).
+    if (!row) { held.current = false; return; }
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setRow(false); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -122,7 +124,7 @@ export function LogNavButton({ onOpen, onWeighIn, onDelta, onSaved, children }: 
       <button type="button" className="quick-log-scrim" aria-label="Close quick buttons" onClick={() => setRow(false)} />
       <div className="quick-log-row" role="group" aria-label="Quick log" style={{ bottom }}>
         <button type="button" className="quick-log-row__btn" disabled={!water} onClick={(e) => void logQuickWater(e.currentTarget)}>
-          Water{water && <span className="quick-log-row__amount"> +{water.oz} oz</span>}
+          Water{water ? <span className="quick-log-row__amount"> +{water.oz} oz</span> : <span className="quick-log-row__amount"> Start the night first</span>}
         </button>
         <button type="button" className="quick-log-row__btn" onClick={() => { setRow(false); onWeighIn(); }}>Weigh-in</button>
         <button type="button" className="quick-log-row__btn" onClick={() => { setRow(false); onDelta(); }}>Delta</button>

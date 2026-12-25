@@ -93,8 +93,12 @@ it("a tile opens the sheet it opened before, and Shot opens when the shot log is
   await expect.element(again.screen.getByRole("dialog", { name: "SHOT", exact: true })).toBeVisible();
 });
 
-it("at 360 by 800 the sheet fits one screen down to JUST LOGGED's last row", async () => {
+it("at 360 by 800 the sheet fits one screen down to JUST LOGGED's last row, with the hold hint showing", async () => {
+  localStorage.removeItem("beyond.logHoldSeen");
   const { sheet } = await openLog();
+  const foot = sheet.getByText("Hold +LOG on any tab for quick buttons.", { exact: true });
+  await expect.element(foot).toBeVisible();
+  expect(foot.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(800);
   await expect.poll(() => sheet.element().querySelectorAll(".log-just__row").length).toBe(3);
   const last = sheet.element().querySelectorAll<HTMLElement>(".log-just__row")[2]!;
   expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(800);

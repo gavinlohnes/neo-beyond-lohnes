@@ -79,6 +79,8 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
       </button>)}
     </div>
     <button type="button" className="log-home__link" onClick={onWorkout}>Log a workout in TRAIN ›</button>
+    {/* Above JUST LOGGED, so the one hint that the hold exists is on the first screen (review note on #924). */}
+    {foot && <p className="log-home__foot meta">Hold +LOG on any tab for quick buttons.</p>}
     <section className="log-home__just" aria-labelledby="log-just-title">
       <h3 id="log-just-title">JUST LOGGED</h3>
       {entries === null ? <p className="meta" role="status">Reading this night…</p>
@@ -95,7 +97,6 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
         </ul>}
       {presence && <button type="button" className="log-home__link" onClick={() => { close(); presence.openToday(); }}>All of this night on TODAY ›</button>}
     </section>
-    {foot && <p className="log-home__foot meta">Hold +LOG on any tab for quick buttons.</p>}
     {fix && <LogEntrySheet target={fix} onClose={() => setFix(null)} onChanged={() => { setReads((n) => n + 1); onSaved?.(); }} />}
   </div>;
 }

@@ -64,6 +64,19 @@ it("a hold opens the quick row and never the sheet; a short tap still opens the 
   await userEvent.keyboard("{Escape}");
   await expect.poll(() => screen.getByRole("group", { name: "Quick log" }).elements().length).toBe(0);
 
+  // After a hold whose release lands on the scrim (no click on the button), a keyboard press of +LOG still opens the sheet.
+  pointer("pointerdown");
+  await wait(LOG_HOLD_MS + 150);
+  pointer("pointerup");
+  await expect.element(screen.getByRole("group", { name: "Quick log", exact: true })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => screen.getByRole("group", { name: "Quick log" }).elements().length).toBe(0);
+  logButton().focus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(screen.getByRole("dialog", { name: "LOG", exact: true })).toBeVisible();
+  await screen.getByRole("dialog", { name: "LOG", exact: true }).getByRole("button", { name: "CLOSE", exact: true }).click();
+  await expect.poll(() => screen.getByRole("dialog", { name: "LOG" }).elements().length).toBe(0);
+
   await press(30);
   await expect.element(screen.getByRole("dialog", { name: "LOG", exact: true })).toBeVisible();
   expect(screen.getByRole("group", { name: "Quick log" }).elements()).toHaveLength(0);
