@@ -81,7 +81,7 @@ function fuelHeight(): number {
 }
 
 describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
-  it("puts Today's meals, open, under the totals and above the saved meals and the button row; no MY MEALS label", async () => {
+  it("puts Today's meals, open, under the saved meals and water and above the button row; no MY MEALS label", async () => {
     const screen = await openFuel();
     await expect.element(today(screen).getByRole("heading", { name: "Today's meals · 3", exact: true })).toBeVisible();
     // Newest first: the name and clock, then the numbers and a short source.
@@ -98,11 +98,12 @@ describe("GRAYSON-SAVED-MEALS-001 L18a", () => {
         expect(part.getBoundingClientRect().height).toBeLessThan(2 * parseFloat(getComputedStyle(part).fontSize));
       }
     }
-    // P-FUEL Layout A: the totals, then water (its one-tap add) and the eating window, then the meals, then the buttons.
-    expect(top('[data-dash="nutrition"]')).toBeLessThan(top('[aria-label="Add water"]'));
+    // P-FUEL Layout A, with the Dec 28 sweep's change (Gavin, 2026-12-25): the totals, then the saved meals, then water
+    // (its one-tap add) and the eating window, then Today's meals, then the buttons.
+    expect(top('[data-dash="nutrition"]')).toBeLessThan(top("#fuel-saved-meals"));
+    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Add water"]'));
     expect(top('[aria-label="Add water"]')).toBeLessThan(top("#fuel-today-meals"));
-    expect(top("#fuel-today-meals")).toBeLessThan(top("#fuel-saved-meals"));
-    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
+    expect(top("#fuel-today-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
     // Not a disclosure, and the old label and count are gone from FUEL.
     expect(fuel().textContent).not.toMatch(/TODAY'S MEALS \(/);
     expect(fuel().textContent).not.toMatch(/meals? logged today/);

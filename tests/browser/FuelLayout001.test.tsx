@@ -52,17 +52,21 @@ afterEach(async () => {
 });
 
 describe("P-FUEL slice 2 · Layout A", () => {
-  it("puts water and the eating window right under the totals, above the meals and the four buttons", async () => {
+  it("puts the saved meals under the totals, then water and the eating window, then Today's meals and the buttons", async () => {
     const screen = await openFuel();
     expect(top('[data-dash="nutrition"]')).toBeLessThan(top(".fuel-targets-link"));
-    expect(top(".fuel-targets-link")).toBeLessThan(top('[aria-label="Add water"]'));
+    // Dec 28 dry-run sweep (Gavin, 2026-12-25): saved meals and their Log buttons sit right under the totals, above the fold.
+    expect(top(".fuel-targets-link")).toBeLessThan(top("#fuel-saved-meals"));
+    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Add water"]'));
+    await expect.poll(() => fuel().querySelector(".fuel-saved-row__log")).not.toBeNull();
+    const firstLog = fuel().querySelector<HTMLElement>(".fuel-saved-row__log")!;
+    expect(firstLog.getBoundingClientRect().bottom).toBeLessThanOrEqual(800 - 64);
     // P-FUEL slice 4 (Layout A item 2): water and the eating window share a row, side by side.
     const water = fuel().querySelector('[data-dash="water"]')!.getBoundingClientRect(), window = fuel().querySelector(".eating-head")!.getBoundingClientRect();
     expect(Math.abs(water.top - window.top)).toBeLessThan(2);
     expect(water.right).toBeLessThanOrEqual(window.left);
     expect(top(".eating-setup")).toBeLessThan(top("#fuel-today-meals"));
-    expect(top("#fuel-today-meals")).toBeLessThan(top("#fuel-saved-meals"));
-    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
+    expect(top("#fuel-today-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
     // No empty frame where the targets link used to sit.
     const summary = fuel().querySelector<HTMLElement>('[aria-label="Nutrition recorded today"]');
     if (summary && !summary.childElementCount) expect(summary.getBoundingClientRect().height).toBe(0);
