@@ -1,20 +1,22 @@
 # GRAYSON-WEEKLY-SETS-001: working sets per muscle, this week and last, on TRAIN's "Last trained" panel
 
 - **Authorization:** Gavin, 2026-12-14, main chat: **"Let's focus strictly on improving, expanding and deepening the Train
-  // work out capabilities."** Feature lanes row 11, item 7 ("an audit against Hevy, Strong and Fitbod, then the next
-  5"): this is the audit's first pick (`/mnt/project-files/grayson/train-audit-2026-12-25.md`). 2026-12-24 20:56 CT:
-  **"Give TRAIN to F1"**. Items 2 and 6 wait on his picks, and this one shares no file with either.
-- **Lane:** this brief is docs only. **The build is FEATURE:** it is read only and changes no command, event, table,
+  // work out capabilities."** Feature lanes row 11 lists seven items; item 7 is **"an audit against Hevy, Strong and
+  Fitbod."** This build is the audit's first recommendation (`/mnt/project-files/grayson/train-audit-2026-12-25.md`),
+  which is the builder's research and not one of his seven items. **So the build waits for Gavin's pick** (he was
+  asked on 2026-12-25 which of the audit's five comes first). Merging this brief approves nothing.
+- **Lane:** this brief is docs only. **The build is FEATURE once Gavin picks it:** it is read only and changes no command, event, table,
   Dexie version or stored preference. It shows no target, score or colour, so it stays "true and calm"
-  (APPS-PICKS-003 rule 3). F1 self-merges it after green CI and a fresh exact-head PASS.
+  (APPS-PICKS-003 rule 3). After his pick, F1 self-merges it after green CI and a fresh exact-head PASS.
 - **Starting commit:** latest `origin/master`. Written against `84bc7c3`. Re-fetch before starting.
 - **Builder:** F1. Branch `claude/grayson-weekly-sets-001`. **Reviewer:** a fresh-context reviewer, exact head.
 - **Files:** TRAIN's own:
   - `application/trainHomeQueries.ts` (beside `lastTrained`);
+  - `application/trainHome.ts`, to export its `mondayOf` and `weekKey` week helpers unchanged;
   - `ui/screens/train/MuscleHistory.tsx` and `MuscleHistory.css`;
   - tests.
 
-  `application/trainHome.ts`'s week helpers are reused, and `exerciseByMuscle.ts` (`groupForExercise`) is read, not
+  `exerciseByMuscle.ts` (`groupForExercise`) is read, not
   edited. Nothing in TODAY, FUEL, YOU, MORE or +LOG.
 
 ## 1. What he has today (checked in code at `84bc7c3`)
@@ -30,11 +32,14 @@
 ## 2. Recommended defaults
 
 1. **One more line in each cell:** under "3 days ago", each group reads its working sets this week and last week, for
-   example **"9 sets · last week 12"**. A group with none in either week reads "No sets this week or last" and keeps
-   its "No log" or days line.
+   example **"9 sets · last week 12"**. A week with none reads in words, for example "9 sets · none last week" or "No
+   sets yet · last week 12", never a bare 0. A group with none in either week reads "No sets this week or last" and
+   keeps its "No log" or days line.
 2. **Same counting as today's panel and week bar:**
    - Weeks run Monday to Sunday by lived day, so a 01:00 set after a Sunday night counts for Sunday (`trainHome.ts`).
-   - Only finished (COMPLETED or PARTIAL) sessions count.
+   - Only finished (COMPLETED or PARTIAL) sessions count, and none that starts after now (the `start <= now` guard in
+     `lastTrained`).
+   - Each set counts in the week of its workout's start, as `trainingWeeks` does, not by the set's own time.
    - A working set is `isWorkingSet`: warm-ups and skipped sets are left out, while drop, failure and timed sets count.
    - Free-text substitutes are left out.
    - Each set counts once, for its exercise's group.
@@ -51,7 +56,7 @@
   - warm-up, skipped and substitute sets are left out, while drop and timed sets count;
   - an unfinished session is left out;
   - template ids count for their library group;
-  - the groups' totals equal the week bar's sets when every exercise has a group.
+  - with no substitutes and every exercise in a group, the groups' totals equal the week bar's sets.
 - A browser test at 360 px for TRAIN home before a workout:
   - the cells show the days line and the sets line;
   - a group with no sets reads the no-sets line;
