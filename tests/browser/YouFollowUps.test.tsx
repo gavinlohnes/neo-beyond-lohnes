@@ -13,6 +13,7 @@ import { getShots } from "../../src/application/shotLogQueries";
 import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { ShotLogSection } from "../../src/ui/screens/body/ShotLog";
 import { BodyScreen } from "../../src/ui/screens/body/BodyScreen";
+import { holdToConfirm } from "./helpers/hold";
 
 const failing = vi.hoisted(() => ({ on: false }));
 vi.mock("../../src/application/shotLogCommands", async (importOriginal) => {
@@ -64,6 +65,16 @@ describe("shot fixes keep his place", () => {
     await screen.getByRole("button", { name: "SAVE FIX" }).click();
     await expect.poll(async () => (await getShots()).map((s) => s.dose)).toEqual([2.5]);
     await expect.element(screen.getByRole("button", { name: /^Fix shot / })).toHaveFocus();
+  });
+
+  it("REMOVE SHOT puts focus on the SHOT LOG heading, since the row is gone", async () => {
+    await saveShotPlan({ ...defaultShotPlan(), on: true });
+    await logShot({ takenAt: anHourAgo(), dose: 5, unit: "mg", siteId: "belly-left" });
+    const screen = await render(<ShotLogSection />);
+    await screen.getByRole("button", { name: /^Fix shot / }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "REMOVE SHOT" }));
+    await expect.poll(async () => (await getShots()).length).toBe(0);
+    await expect.element(screen.getByRole("heading", { name: /^SHOT LOG/ })).toHaveFocus();
   });
 
   it("LOG ANOTHER keeps its ask when the save fails, and works on the next try", async () => {
