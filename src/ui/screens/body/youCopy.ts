@@ -1,5 +1,6 @@
 import type { BeyondDay } from "../../../domain/common/types";
-import { describeLivedDay } from "../train/trainCopy";
+import { describeLivedDay } from "../../livedDay";
+import { clock24 as sharedClock24 } from "../../../domain/time/clock24";
 import { mostRecentBoundaryAtOrBefore } from "../../../engine/dayRollover";
 
 /**
@@ -13,10 +14,8 @@ const shortDate = (iso: string, now = new Date()) => new Date(iso).toLocaleDateS
   weekday: "short", month: "short", day: "numeric", ...(new Date(iso).getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}),
 });
 
-export const clock24 = (iso: string): string => {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
+/** P-TIME A5: YOU's clock is the app's one 24-hour clock. */
+export const clock24 = (iso: string): string => sharedClock24(iso);
 
 /**
  * The strip under YOU's header: the night, then its shift when one is known. With no shift to show (a day off, or a
