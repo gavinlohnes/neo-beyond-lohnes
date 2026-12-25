@@ -35,11 +35,11 @@ it("keeps the limit and the switch on this phone, with honest defaults", () => {
 it("at the limit Alfred sends nothing, says why, and keeps your words", async () => {
   setMonthlyCap(1); addSpend(1);
   const screen = await render(<AlfredSheet open onClose={() => {}} onSaved={() => {}} />);
-  await screen.getByRole("textbox", { name: "Message Alfred" }).fill("How am I doing?");
+  await screen.getByRole("textbox", { name: "Message Delta" }).fill("How am I doing?");
   await screen.getByRole("button", { name: "SEND", exact: true }).click();
-  await expect.element(screen.getByText("Alfred has reached this month's limit of $1.00", { exact: false })).toBeVisible();
+  await expect.element(screen.getByText("Delta has reached this month's limit of $1.00", { exact: false })).toBeVisible();
   expect(requests).toBe(0);
-  await expect.element(screen.getByRole("textbox", { name: "Message Alfred" })).toHaveValue("How am I doing?");
+  await expect.element(screen.getByRole("textbox", { name: "Message Delta" })).toHaveValue("How am I doing?");
 });
 
 it("sets a limit and turns automatic Alfred off from Limits", async () => {
@@ -52,9 +52,9 @@ it("sets a limit and turns automatic Alfred off from Limits", async () => {
   await screen.getByRole("button", { name: "SET LIMIT" }).click();
   expect(getMonthlyCap()).toBe(5);
   await expect.element(screen.getByText("of $5.00", { exact: false }).first()).toBeVisible();
-  await screen.getByRole("checkbox", { name: "Automatic Alfred: write TODAY's brief and the weekly review on his own" }).click();
+  await screen.getByRole("checkbox", { name: "Automatic Delta: write TODAY's brief and the weekly review on its own" }).click();
   expect(automaticAlfredOn()).toBe(false);
-  await expect.element(screen.getByText("Off. Alfred only speaks when you open him and ask.")).toBeVisible();
+  await expect.element(screen.getByText("Off. Delta only speaks when you open it and ask.")).toBeVisible();
   expect((await axe.run(screen.container, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   expect(requests).toBe(0);
 });

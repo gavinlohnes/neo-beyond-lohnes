@@ -142,7 +142,7 @@ describe("GARMIN-004 — Garmin numbers on TODAY", () => {
     const screen = await render(<App />); await todaySettled(); // FLAKES-005 (FLAKES-003 rule 3): CI tapped a tile before TODAY settled
     await screen.getByRole("button", { name: /open steps$/ }).click();
     await screen.getByRole("dialog", { name: "STEPS", exact: true }).getByRole("button", { name: "ASK ALFRED" }).click();
-    await expect.element(screen.getByRole("dialog", { name: "ALFRED" }).getByRole("textbox", { name: "Message Alfred" }))
+    await expect.element(screen.getByRole("dialog", { name: "DELTA" }).getByRole("textbox", { name: "Message Delta" }))
       .toHaveValue("About my steps lately: what's the pattern against my shifts, and what would help?");
   });
 });

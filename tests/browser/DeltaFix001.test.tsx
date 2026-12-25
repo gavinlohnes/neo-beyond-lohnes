@@ -40,7 +40,7 @@ function mockClaude(queue: (() => Response | Promise<Response>)[]) {
 
 const renderSheet = () => render(<AlfredSheet open onClose={() => {}} onSaved={() => {}} />);
 async function send(sheet: Awaited<ReturnType<typeof render>>, words: string) {
-  await sheet.getByRole("textbox", { name: "Message Alfred" }).fill(words);
+  await sheet.getByRole("textbox", { name: "Message Delta" }).fill(words);
   await sheet.getByRole("button", { name: "SEND", exact: true }).click();
 }
 async function capture(name: string) {
@@ -60,7 +60,7 @@ it("keeps the Sleep Doctor exchange when a send fails, then edits and saves what
   await expect.element(sheet.getByText("I have the Sleep Doctor appointment in Peoria.")).toBeVisible();
   await send(sheet, "Tomorrow, please.");
   await expect.element(sheet.getByText(/Didn't send/)).toBeVisible();
-  await expect.element(sheet.getByRole("textbox", { name: "Message Alfred" })).toHaveValue("Tomorrow, please.");
+  await expect.element(sheet.getByRole("textbox", { name: "Message Delta" })).toHaveValue("Tomorrow, please.");
   await capture("failed-retry");
   await sheet.getByRole("button", { name: "RETRY", exact: true }).click();
   await expect.element(sheet.getByText("Sleep Doctor appointment: Mon, Nov 30 at 08:45.")).toBeVisible();
@@ -202,7 +202,7 @@ it("ignores late voice callbacks when sharing is disabled or a new conversation 
       await sheet.getByRole("button", { name: "TALK", exact: true }).click();
       const recognition = instances.at(-1)!;
       recognition.onresult?.({ results: [[{ transcript: "Private voice draft." }]] });
-      const draft = sheet.getByRole("textbox", { name: "Message Alfred" });
+      const draft = sheet.getByRole("textbox", { name: "Message Delta" });
       await expect.element(draft).toHaveValue("Private voice draft.");
       await reset.click();
       recognition.onresult?.({ results: [[{ transcript: "Late private voice draft." }]] });

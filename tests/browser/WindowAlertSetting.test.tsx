@@ -51,12 +51,12 @@ describe("GRAYSON-WINDOW-ALERT-001", () => {
     window.history.replaceState(null, "", `${window.location.pathname}?alfred=meal`);
     await page.viewport(360, 800);
     const screen = await render(<App />);
-    const box = screen.getByRole("dialog", { name: "ALFRED" }).getByRole("textbox", { name: "Message Alfred" });
+    const box = screen.getByRole("dialog", { name: "DELTA" }).getByRole("textbox", { name: "Message Delta" });
     await expect.element(box).toHaveValue("I ate ");
     await expect.poll(() => window.location.search).toBe("");
     await new Promise((r) => setTimeout(r, 300));
     expect(vi.mocked(window.fetch).mock.calls.some(([, i]) => /"(content|text)":"I ate/.test(String((i as RequestInit | undefined)?.body ?? "")))).toBe(false);
-    expect((await axe.run(screen.getByRole("dialog", { name: "ALFRED" }).element(), { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => v.id)).toEqual([]);
+    expect((await axe.run(screen.getByRole("dialog", { name: "DELTA" }).element(), { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => v.id)).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/after-delta-from-alert-360.png` });
   });

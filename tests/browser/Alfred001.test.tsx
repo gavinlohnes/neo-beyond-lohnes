@@ -37,13 +37,13 @@ describe("ALFRED-001", () => {
   it("asks for the owner's key once, then keeps it on the phone", async () => {
     await startDay();
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
+    await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+    const sheet = screen.getByRole("dialog", { name: "DELTA" });
     // FREE-HELPER-001: the free helper works without a key; connecting Alfred is one tap away.
-    await sheet.getByText("Connect Alfred (optional)").click();
+    await sheet.getByText("Connect Delta (optional)").click();
     await sheet.getByLabelText("Claude API key").fill("sk-ant-test-key");
     await sheet.getByRole("button", { name: "SAVE KEY" }).click();
-    await sheet.getByText("MORE THINGS ALFRED CAN DO", { exact: true }).click();
+    await sheet.getByText("MORE THINGS DELTA CAN DO", { exact: true }).click();
     await expect.element(sheet.getByRole("button", { name: "How am I doing?" })).toBeVisible();
     expect(localStorage.getItem("beyond.alfredKey")).toBe("sk-ant-test-key");
     expect((await axe.run(sheet.element())).violations).toEqual([]);
@@ -59,9 +59,9 @@ describe("ALFRED-001", () => {
       { type: "tool_use", id: "toolu_2", name: "add_reminder", input: { title: "Call CPAP place", due_date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), when_note: "after you wake" } },
     ]);
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
-    await sheet.getByRole("textbox", { name: "Message Alfred" }).fill("Sort out the uniform order and I slept 7 hours, and remind me to call the CPAP place after I wake");
+    await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+    const sheet = screen.getByRole("dialog", { name: "DELTA" });
+    await sheet.getByRole("textbox", { name: "Message Delta" }).fill("Sort out the uniform order and I slept 7 hours, and remind me to call the CPAP place after I wake");
     await sheet.getByRole("button", { name: "SEND", exact: true }).click();
     await expect.element(sheet.getByText("Logged both for you to confirm.")).toBeVisible();
     // Nothing is written until SAVE.
@@ -95,7 +95,7 @@ describe("ALFRED-001", () => {
 
     // The next turn tells Alfred what happened to each card.
     next = () => reply([{ type: "text", text: "Noted." }], "end_turn");
-    await sheet.getByRole("textbox", { name: "Message Alfred" }).fill("thanks");
+    await sheet.getByRole("textbox", { name: "Message Delta" }).fill("thanks");
     await sheet.getByRole("button", { name: "SEND", exact: true }).click();
     await expect.element(sheet.getByText("Noted.")).toBeVisible();
     const last = (chats()[1]!.body.messages as { role: string; content: unknown }[]).at(-1)!;
@@ -108,9 +108,9 @@ describe("ALFRED-001", () => {
     localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
     next = () => { throw new TypeError("Failed to fetch"); };
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
-    await sheet.getByText("MORE THINGS ALFRED CAN DO", { exact: true }).click();
+    await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+    const sheet = screen.getByRole("dialog", { name: "DELTA" });
+    await sheet.getByText("MORE THINGS DELTA CAN DO", { exact: true }).click();
     await sheet.getByRole("button", { name: "How am I doing?" }).click();
     await expect.element(sheet.getByRole("alert")).toBeVisible();
     expect(sheet.getByRole("alert").element().textContent).toMatch(/No connection to Claude|couldn't answer/);

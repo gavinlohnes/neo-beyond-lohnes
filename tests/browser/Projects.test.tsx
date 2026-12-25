@@ -83,10 +83,10 @@ it("Alfred proposes a project with steps as one card; nothing is saved until SAV
       stop_reason: "tool_use", stop_sequence: null, usage: { input_tokens: 100, output_tokens: 20 } }), { headers: { "content-type": "application/json" } });
   });
   const screen = await render(<AlfredSheet open onClose={() => {}} onSaved={() => {}} />);
-  await screen.getByText("MORE THINGS ALFRED CAN DO", { exact: true }).click();
+  await screen.getByText("MORE THINGS DELTA CAN DO", { exact: true }).click();
   await screen.getByRole("button", { name: "Help me get something done" }).click();
-  await expect.element(screen.getByRole("textbox", { name: "Message Alfred" })).toHaveValue("Help me get this done: ");
-  await screen.getByRole("textbox", { name: "Message Alfred" }).fill("Help me get this done: clear the garage");
+  await expect.element(screen.getByRole("textbox", { name: "Message Delta" })).toHaveValue("Help me get this done: ");
+  await screen.getByRole("textbox", { name: "Message Delta" }).fill("Help me get this done: clear the garage");
   await screen.getByRole("button", { name: "SEND", exact: true }).click();
   const card = screen.getByRole("group", { name: /^New project: Clear the garage · 2 steps: 1\. Sort shelves; 2\. Book a tip run \(Sun, Nov 8(, 2026)?\)$/ });
   await expect.element(card).toBeVisible();

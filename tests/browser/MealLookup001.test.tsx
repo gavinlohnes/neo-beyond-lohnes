@@ -41,7 +41,7 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); try { localStorage.clear(); } catch { /* ignore */ } });
 const send = async (screen: Awaited<ReturnType<typeof render>>, text: string) => {
-  await screen.getByRole("textbox", { name: "Message Alfred" }).fill(text);
+  await screen.getByRole("textbox", { name: "Message Delta" }).fill(text);
   await screen.getByRole("button", { name: "SEND", exact: true }).click();
 };
 async function fits(root: Element, label: string) {

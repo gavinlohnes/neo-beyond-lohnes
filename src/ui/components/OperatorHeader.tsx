@@ -69,7 +69,7 @@ export function OperatorHeader({ destination: _destination, children, headingId,
         <h1 id={headingId} ref={headingRef} tabIndex={focusable ? -1 : undefined} className="eyebrow cc-title">
           {lead}{where && <span className="cc-where">{where}</span>}
         </h1>
-        {alfred && <button type="button" className="cc-alfred-btn" aria-label="Ask Alfred" onClick={alfred} style={search ? undefined : { marginLeft: "auto" }}>
+        {alfred && <button type="button" className="cc-alfred-btn" aria-label="Ask Delta" onClick={alfred} style={search ? undefined : { marginLeft: "auto" }}>
           {/* An angular speech mark in BEYOND's geometry. */}
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v12h-9l-5 4v-4H3z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="miter" /><path d="M8 10h8" stroke="currentColor" strokeWidth="1.6" /></svg>
         </button>}

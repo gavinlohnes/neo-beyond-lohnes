@@ -96,7 +96,7 @@ describe("P-FUEL slice 2 · Layout A", () => {
     if (SHOTS) { await page.viewport(360, 1300); await settleVisuals(fuel()); await page.screenshot({ path: `${SHOTS}/fuel/tell-delta-360.png`, element: fuel() }); await page.viewport(360, 800); }
     const sent = vi.spyOn(window, "fetch");
     await screen.getByRole("button", { name: "Tell Delta what you ate", exact: true }).click();
-    const box = screen.getByRole("dialog", { name: "ALFRED" }).getByRole("textbox", { name: "Message Alfred" });
+    const box = screen.getByRole("dialog", { name: "DELTA" }).getByRole("textbox", { name: "Message Delta" });
     await expect.element(box).toHaveValue("I ate ");
     // Nothing sent: no request carries his draft.
     await new Promise((r) => setTimeout(r, 300));

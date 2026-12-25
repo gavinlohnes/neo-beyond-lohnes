@@ -67,7 +67,7 @@ describe("welcome", () => {
     await expect.element(sheet).toBeVisible();
     const tabs = sheet.getByRole("list", { name: "The five tabs" });
     expect([...tabs.element().querySelectorAll("li")].map((li) => li.textContent)).toEqual(WELCOME_TAB_LINES.map(([tab, line]) => `${tab} ${line}`));
-    await expect.element(sheet.getByText(/Ask Alfred/)).toBeVisible();
+    await expect.element(sheet.getByText(/Ask Delta/)).toBeVisible();
     await expect.element(sheet.getByText("Everything can be edited, and changes show Undo.", { exact: true })).toBeVisible();
     // It names no app.
     expect(sheet.element().textContent).not.toMatch(/BEYOND|GRAYSON/);

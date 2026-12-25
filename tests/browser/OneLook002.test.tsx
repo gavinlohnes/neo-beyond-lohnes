@@ -12,7 +12,7 @@ import type { CheckInValues } from "../../src/ui/screens/today/checkInFields";
 
 /**
  * ONE-LOOK-002 (Gavin, 2026-11-19: "1 through 5 are approved"; item 1, finish the one look): TRAIN's HISTORY and
- * RECORDS, MY PROGRAMME and MORE's REVIEW on the visual foundation, and the header's Ask Alfred at a 44 px target.
+ * RECORDS, MY PROGRAMME and MORE's REVIEW on the visual foundation, and the header's Ask Delta at a 44 px target.
  * Same words, order, taps and data. Synthetic data only.
  */
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
@@ -110,7 +110,7 @@ describe("ONE-LOOK-002: the rest of the look", () => {
     await expect.element(screen.getByRole("heading", { name: "YOU // REVIEW", exact: true })).toBeVisible();
   });
 
-  it("the header's Ask Alfred is a 44 px target on every tab", async () => {
+  it("the header's Ask Delta is a 44 px target on every tab", async () => {
     await page.viewport(360, 800);
     const screen = await render(<App />);
     for (const tab of ["TODAY", "FUEL", "TRAIN", "YOU"]) {

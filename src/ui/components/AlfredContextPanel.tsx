@@ -40,7 +40,7 @@ export function AlfredContextPanel({ included, onIncluded, busy, snapshot, selec
     const frame = requestAnimationFrame(() => inspection.current?.focus());
     return () => { cancelAnimationFrame(frame); if (trigger?.isConnected) trigger.focus(); };
   }, [selected]);
-  return <section className="alfred-context" aria-label="Alfred context">
+  return <section className="alfred-context" aria-label="Delta context">
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>CONTEXT & SOURCES</summary>
       <p className="meta">Claude already receives your current day, recent recorded days, schedule, tasks, notes, targets, saved meals, active personal facts (including unconverted Alfred entries) and what DELTA has learned from your measurements (sleep timing, unusual readings) when you send. Read tools can retrieve older records. Sending needs a connection.</p>

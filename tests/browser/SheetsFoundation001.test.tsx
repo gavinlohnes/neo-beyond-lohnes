@@ -119,10 +119,10 @@ describe("SHEETS-FOUNDATION-001: the sheets on the foundation", () => {
     await startDay();
     localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
+    await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+    const sheet = screen.getByRole("dialog", { name: "DELTA" });
     await expect.element(sheet).toBeVisible();
-    await sheet.getByRole("textbox", { name: "Message Alfred" }).fill("I slept 7 hours");
+    await sheet.getByRole("textbox", { name: "Message Delta" }).fill("I slept 7 hours");
     await sheet.getByRole("button", { name: "SEND", exact: true }).click();
     const card = sheet.getByRole("group", { name: "Log main sleep 7h 00m" });
     await expect.element(card).toBeVisible();
@@ -133,7 +133,7 @@ describe("SHEETS-FOUNDATION-001: the sheets on the foundation", () => {
     expect(getComputedStyle(cardEl, "::before").borderTopColor).toBe(RED);
     expect(getComputedStyle(sheet.element().querySelector(".alfred-turn__who")!, "::before").content).toContain("///");
     expect(await db.events.where("type").equals("SLEEP_LOGGED").count()).toBe(0);
-    await expectReadable(sheet.element() as HTMLElement, "ALFRED");
+    await expectReadable(sheet.element() as HTMLElement, "DELTA");
   });
 
   it("SLEEP from TODAY: the shell, and the period arrows keep their own 24 px (the 16 px rule never shrinks a control)", async () => {
