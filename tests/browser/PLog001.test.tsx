@@ -5,6 +5,8 @@ import axe from "axe-core";
 import { App } from "../../src/app/App";
 import { logWater, startDay, updateSchedulePattern } from "../../src/application/commands";
 import { createSavedMeal, logMeal } from "../../src/application/nutritionCommands";
+import { saveShotPlan } from "../../src/application/shotLogCommands";
+import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { db } from "../../src/persistence/db";
 
@@ -81,4 +83,19 @@ it("a tile opens the sheet it opened before, and Shot opens when the shot log is
   const { screen, sheet } = await openLog();
   await sheet.getByRole("button", { name: "WATER", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "+8 oz", exact: true })).toBeVisible();
+  await cleanup();
+  await saveShotPlan({ ...defaultShotPlan(), on: true });
+  const again = await openLog();
+  const shot = again.sheet.element().querySelector<HTMLButtonElement>('[data-log-tile="shot"]')!;
+  expect(shot.disabled).toBe(false);
+  expect(shot.textContent).not.toContain("Turn on in YOU");
+  shot.click();
+  await expect.element(again.screen.getByRole("dialog", { name: "SHOT", exact: true })).toBeVisible();
+});
+
+it("at 360 by 800 the sheet fits one screen down to JUST LOGGED's last row", async () => {
+  const { sheet } = await openLog();
+  await expect.poll(() => sheet.element().querySelectorAll(".log-just__row").length).toBe(3);
+  const last = sheet.element().querySelectorAll<HTMLElement>(".log-just__row")[2]!;
+  expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(800);
 });

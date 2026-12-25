@@ -9,6 +9,7 @@ import { clock24 } from "../formatTime";
 import { describeLivedDay, livedDayDate } from "../livedDay";
 import { PresenceContext } from "../presence";
 import { LogEntrySheet, type LogEntryTarget } from "./LogEntrySheet";
+import { logHoldSeen } from "./QuickLogRow";
 import "./logHome.css";
 
 /** The sheets a grid tile opens: the same ones +LOG's list opened before Layout B. */
@@ -22,8 +23,8 @@ export type LogHomeTarget = "meal" | "water" | "weight" | "protein" | "sleep" | 
  * (the builder's default the spec names; he can swap it in a word). Shot keeps its slot and greys out while the shot
  * log is off, so the grid never reorders.
  */
-export function LogHome({ open, close, onAlfred, onWorkout, onChecks, shotOn, now = () => new Date() }: {
-  open: (target: LogHomeTarget) => void; close: () => void;
+export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, shotOn, now = () => new Date() }: {
+  open: (target: LogHomeTarget) => void; close: () => void; onSaved?: (() => void) | undefined;
   onAlfred?: (() => void) | undefined; onWorkout: () => void; onChecks?: (() => void) | undefined;
   shotOn: boolean; now?: () => Date;
 }) {
@@ -33,10 +34,12 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, shotOn, no
   const [entries, setEntries] = useState<DayLogEntry[] | null>(null);
   const [fix, setFix] = useState<LogEntryTarget | null>(null);
   const [reads, setReads] = useState(0);
+  // The foot line, until he has used the hold once on this device (P-LOG b).
+  const [foot] = useState(() => !logHoldSeen());
   useEffect(() => {
     let live = true;
     void (async () => {
-      const [active, days] = await Promise.all([getActiveDay(), getLoggableDays()]);
+      const [active, days] = await Promise.all([getActiveDay(), getLoggableDays(now())]);
       const list = active ? await getDayLogEntries(active.id) : [];
       if (!live) return;
       const shift = days.find((d) => d.isToday)?.shift ?? null;
@@ -63,7 +66,8 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, shotOn, no
   ];
 
   return <div className="log-home">
-    <p className="log-home__night meta" data-log-night>{night} · {clock}{onShift ? " · on shift" : ""}</p>
+    {/* Each piece keeps its separator, so a wrap never strands a "·" (review note on #924). */}
+    <p className="log-home__night meta" data-log-night><span>{night}</span> <span>· {clock}</span>{onShift && <> <span>· on shift</span></>}</p>
     {onAlfred && <button type="button" className="btn-primary log-home__delta" onClick={() => { close(); onAlfred(); }}>Tell Delta</button>}
     <div className="log-home__grid" role="group" aria-label="Log">
       {tiles.map((tile) => <button type="button" key={tile.key} className="log-tile" disabled={!tile.run} onClick={tile.run}
@@ -91,7 +95,8 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, shotOn, no
         </ul>}
       {presence && <button type="button" className="log-home__link" onClick={() => { close(); presence.openToday(); }}>All of this night on TODAY ›</button>}
     </section>
-    {fix && <LogEntrySheet target={fix} onClose={() => setFix(null)} onChanged={() => setReads((n) => n + 1)} />}
+    {foot && <p className="log-home__foot meta">Hold +LOG on any tab for quick buttons.</p>}
+    {fix && <LogEntrySheet target={fix} onClose={() => setFix(null)} onChanged={() => { setReads((n) => n + 1); onSaved?.(); }} />}
   </div>;
 }
 

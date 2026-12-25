@@ -514,7 +514,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
         </>}
       </>}
       {/* P-LOG, his Layout B: the night line, Tell Delta, the grid and JUST LOGGED (LogHome). */}
-      {target === "log" && <LogHome open={open} close={close} onAlfred={onAlfred} onWorkout={onWorkout} onChecks={onChecks} shotOn={!!shotLog.view?.plan.on} />}
+      {target === "log" && <LogHome open={open} close={close} onAlfred={onAlfred} onWorkout={onWorkout} onChecks={onChecks} onSaved={onSaved} shotOn={!!shotLog.view?.plan.on} />}
       {/* GRAYSON-SHOT-LOG-001 L15a: SHOT, only while Shot log is on. */}
       {target === "shot" && shotLog.view && <ShotLogSheetBody key={shotRound} view={shotLog.view} onClose={close} />}
       <div hidden={target !== "note"}><FastCapture busy={busy} onBusy={setBusy} onSaved={onSaved} onOpenCapture={onNotes} active={target === "note"} /></div>

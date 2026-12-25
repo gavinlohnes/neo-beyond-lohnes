@@ -1,14 +1,15 @@
 /* P-LOG, his Layout B: the LOG sheet. Red only on Tell Delta; the tiles are plain outlines. */
-.log-home { display: grid; gap: 12px; padding: 4px 14px 8px; min-width: 0; }
+.log-home { display: grid; gap: 10px; padding: 4px 14px 8px; min-width: 0; }
+.log-home__night span { white-space: nowrap; }
 .log-home__night { margin: 0; font-family: var(--font-mono); font-size: 14px; letter-spacing: .04em; color: var(--p-t2); }
 .log-home__delta { width: 100%; min-height: 52px; }
 .log-home__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .log-tile {
-  display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 84px; min-width: 0; padding: 10px 4px;
+  display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 72px; min-width: 0; padding: 8px 4px;
   border: 1px solid var(--p-line-2); background: transparent; color: var(--p-t1); font: inherit; cursor: pointer; text-align: center;
 }
 .log-tile:active { background: var(--p-s2, rgba(255, 255, 255, .06)); }
-.log-tile__label { font-size: 14px; font-weight: 600; letter-spacing: .02em; line-height: 1.15; max-width: 100%; }
+.log-tile__label { font-size: 16px; font-weight: 600; letter-spacing: .02em; line-height: 1.15; max-width: 100%; }
 .log-tile__note { font-size: 12px; color: var(--p-t2); line-height: 1.2; }
 .log-tile:disabled { cursor: default; color: var(--p-t2); opacity: .55; }
 .log-home__link {
@@ -19,10 +20,12 @@
 .log-home__just > .meta { margin: 0 0 4px; }
 .log-just { list-style: none; margin: 0; padding: 0; display: grid; }
 .log-just__row {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 56px;
-  padding: 8px 0; border: 0; border-top: 1px solid var(--p-line); background: transparent; color: var(--p-t1); font: inherit; text-align: left; cursor: pointer;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px;
+  padding: 4px 0; border: 0; border-top: 1px solid var(--p-line); background: transparent; color: var(--p-t1); font: inherit; text-align: left; cursor: pointer;
 }
 .log-just__clock { font-family: var(--font-mono); font-size: 15px; color: var(--p-t2); }
-.log-just__what { display: grid; gap: 2px; min-width: 0; }
+.log-just__what { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.log-just__what .meta { flex: none; white-space: nowrap; font-size: 14px; }
 .log-just__name { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .log-just__fix { padding: 4px 10px; border: 1px solid var(--p-line-2); font-size: 14px; letter-spacing: .06em; }
+.log-home__foot { margin: 4px 0 0; font-size: 14px; color: var(--p-t2); }
