@@ -113,6 +113,10 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · saved meal edit UNDO", () => {
     await screen.getByRole("button", { name: "EDIT SAVED MEAL" }).click();
     await screen.getByRole("spinbutton", { name: /calories/i }).fill("401");
     await screen.getByRole("button", { name: "SAVE CHANGES" }).click();
+    // UNDO shows once the save has landed. Changing the row before then let the save overwrite 777 with 401, so UNDO
+    // found nothing changed and put the meal back (CI on the Delta debrief PR, Dec 25). Change it after the save, as a second
+    // edit would.
+    await expect.element(screen.getByRole("button", { name: "UNDO Saved Turkey wrap.", exact: true })).toBeVisible();
     await db.savedMeals.update(meals["Turkey wrap"]!.id, { calories: 777 });
     await screen.getByRole("button", { name: "UNDO Saved Turkey wrap.", exact: true }).click();
     await expect.element(screen.getByText("It changed again since, so nothing was undone.", { exact: true })).toBeVisible();
