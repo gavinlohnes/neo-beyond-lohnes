@@ -119,7 +119,7 @@ status of its own.
 | C5.2 | Help mode | Briefed (GRAYSON-CHECKIN-WORDS-001 slice B, 2026-11-25) |  |
 | C5.3 | Shorter reality path | Not started |  |
 | C5.4 | Pattern review (monthly, private) | Partly built; rest briefed ([MONTH-PATTERNS-001](agent/GRAYSON-MONTH-PATTERNS-001.md)) | Month recap and tag patterns exist |
-| C5.5 | Sensitive-data controls | Briefed ([DELTA-READS-001](agent/GRAYSON-DELTA-READS-001.md), [sensitive-data addendum](agent/GRAYSON-DELTA-READS-001-ADDENDUM-SENSITIVE.md)) |  |
+| C5.5 | Sensitive-data controls | Slice A built, waits for owner merge ([DELTA-READS-001](agent/GRAYSON-DELTA-READS-001.md), [sensitive-data addendum](agent/GRAYSON-DELTA-READS-001-ADDENDUM-SENSITIVE.md)); slice B left |  |
 | **Campaign 6 — Delta** | | | |
 | C6.1 | Learning lifecycle | Done (#639) | [brief](agent/GRAYSON-C6.1-C6.2-001.md); answers are a new LEARNING_RESPONDED event |
 | C6.2 | "What I think I'm learning" weekly | Done (#639) | Ships with C6.1; [brief](agent/GRAYSON-C6.1-C6.2-001.md) |

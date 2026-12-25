@@ -1,3 +1,4 @@
+import { TimeBox } from "../../components/TimeBox";
 import { useEffect, useState } from "react";
 import { NUDGE_DELAY_MAX, NUDGE_DELAY_MIN, NUDGE_KINDS, NUDGE_MAX_TIMES, getLearnedMealTimes, minuteClock, minuteFromClock, type LearnedTimes, type LogNudgeSettings as Settings } from "../../../application/logNudge";
 import type { EatingWindowDayKind } from "../../../domain/common/types";
@@ -56,8 +57,8 @@ export function LogNudgeSettings() {
                 <div key={`${minute}-${i}`} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginTop: 8 }}>
                   <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                     <span className="meta">{days === null ? "Yours" : `From your logs, ${days} days`}</span>
-                    <input className="input" type="time" aria-label={`${KIND_LABEL[kind]} usual time ${i + 1}`} value={minuteClock(minute)}
-                      onChange={(e) => { const m = minuteFromClock(e.target.value); if (m !== null) editKind(kind, times.map((t, j) => (j === i ? m : t.minute))); }} />
+                    <TimeBox aria-label={`${KIND_LABEL[kind]} usual time ${i + 1}`} value={minuteClock(minute)}
+                      onChange={(v) => { const m = minuteFromClock(v); if (m !== null) editKind(kind, times.map((t, j) => (j === i ? m : t.minute))); }} />
                   </label>
                   <button type="button" className="chip" aria-label={`Delete ${KIND_LABEL[kind]} usual time ${minuteClock(minute)}`}
                     onClick={() => editKind(kind, times.filter((_, j) => j !== i).map((t) => t.minute))}>DELETE</button>

@@ -16,6 +16,7 @@ import { writePlanSent } from "../../src/application/bridgePlan";
 import { bridgeLinks, currentBridgePlan } from "../../src/ui/bridgeHandoff";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { db } from "../../src/persistence/db";
+import { holdToConfirm } from "./helpers/hold";
 
 /**
  * GRAYSON-POLISH-001 Forms fixes, ahead of the Dec 28 dry run. FP-M3: an emptied amount box is an error, never 0.
@@ -82,8 +83,13 @@ describe("FP-M5 · FITS NOW follows the WHEN chip", () => {
   it("1 H AGO, then FITS NOW's LOG: the meal is logged an hour ago, and WHEN goes back to NOW", async () => {
     const screen = await sheet();
     const when = screen.getByRole("group", { name: "When" });
+    await when.getByRole("button", { name: "EARLIER", exact: true }).click(); // P-LOG-2 FP-M9: times sit behind EARLIER
     await when.getByRole("button", { name: "1 H AGO", exact: true }).click();
-    await screen.getByRole("region", { name: "Fits now" }).getByRole("button", { name: "Log Chicken rice bowl now" }).click();
+    // #895 review note 2: at 1 H AGO its name doesn't say "now".
+    const fits = screen.getByRole("region", { name: "Fits now" });
+    await expect.element(fits.getByRole("button", { name: "Log Chicken rice bowl", exact: true })).toBeVisible();
+    expect(fits.getByRole("button", { name: "Log Chicken rice bowl now", exact: true }).elements()).toHaveLength(0);
+    await fits.getByRole("button", { name: "Log Chicken rice bowl", exact: true }).click();
     await expect.element(screen.getByText(/Chicken rice bowl logged/)).toBeVisible();
     const meal = await lastMeal();
     expect(meal.beyondDayId).toBe(dayId);
@@ -143,6 +149,22 @@ describe("G1 · Daily checks' fast reaches the lock screen", () => {
     await expect.poll(() => opened.length).toBe(4);
   });
 
+  it("#895 review note 3: a fast time added in Daily checks, and its UNDO, hand off too (Android)", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ANDROID);
+    writePlanSent(await currentBridgePlan());
+    const { screen, row } = await openRow();
+    await row.getByRole("button", { name: "ADD A FAST TIME" }).click();
+    const form = row.getByRole("group", { name: "Add a fast time" });
+    await form.getByRole("button", { name: "FAST STARTED", exact: true }).click();
+    await form.getByLabelText("Time").fill("19:00");
+    await form.getByRole("button", { name: "SAVE TIME" }).click();
+    await expect.element(screen.getByText(/^Fast started at 19:00/)).toBeVisible();
+    await expect.poll(() => opened.length).toBe(1);
+    await screen.getByRole("button", { name: "UNDO" }).click();
+    await expect.element(screen.getByText("Undone.")).toBeVisible();
+    await expect.poll(() => opened.length).toBe(2);
+  });
+
   it("a phone that never had a plan, or a desktop, is never sent off", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ANDROID);
     const { screen, row } = await openRow();
@@ -185,13 +207,26 @@ describe("L18c review leftovers", () => {
     expect(document.body.textContent).not.toContain("soup..");
   });
 
+  it("#895 review note 6: logging a meal another screen put away gives the way back, without \"Try again.\"", async () => {
+    await updateNutritionTargets({ calorieTargetKcal: 2000 });
+    const wrap = await createSavedMeal({ name: "Turkey wrap", calories: 400, proteinG: 30, carbsG: 40, fatG: 10 });
+    const screen = await render(<RecordSheets target="meal" open={() => {}} close={() => {}} onSaved={() => {}} onBusy={() => {}} onHistory={() => {}} onWorkout={() => {}} onNotes={() => {}} />);
+    const log = screen.getByRole("region", { name: "Fits now" }).getByRole("button", { name: "Log Turkey wrap now" });
+    await expect.element(log).toBeVisible();
+    await archiveSavedMeal(wrap.id);
+    await log.click();
+    const alert = screen.getByRole("alert");
+    await expect.element(alert).toHaveTextContent("Turkey wrap is put away. Bring it back under MY MEALS › Put away to log it.");
+    expect(alert.element().textContent).not.toContain("Try again");
+  });
+
   it("PUT AWAY on a meal another screen already put away says so", async () => {
     const wrap = await createSavedMeal({ name: "Turkey wrap", calories: 400, proteinG: 30, carbsG: 40, fatG: 10 });
     const screen = await sheet();
     await screen.getByRole("button", { name: "Servings for Turkey wrap", exact: true }).click();
     await screen.getByRole("button", { name: "EDIT SAVED MEAL" }).click();
     await archiveSavedMeal(wrap.id);
-    await screen.getByRole("button", { name: "PUT AWAY", exact: true }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "PUT AWAY", exact: true }));
     await expect.element(screen.getByText("Turkey wrap was already put away.", { exact: true })).toBeVisible();
     expect(document.querySelectorAll("[data-saved-meal-undo]").length).toBe(0);
   });

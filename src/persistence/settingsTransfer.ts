@@ -57,6 +57,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.close.gaps.v1": "Evening close gaps",
   // GRAYSON-CARRY-001: whether the close shows "Didn't get to".
   "beyond.close.carry.v1": "Evening close carry",
+  // GRAYSON-DELTA-READS-001: his choice of what Delta may read, per kind of record.
+  "beyond.deltaReads.v1": "What Delta may read",
   // GRAYSON-SHIFTDOWN-TAPS-001: "Before you go" in SHIFT DOWN (tonight's home pick, beyond.shiftDownHomeFirst.v1, stays).
   "beyond.shiftDownBridge.v1": "Shift down: before you go",
   "beyond.logNudge.v1": "Logging nudge",
