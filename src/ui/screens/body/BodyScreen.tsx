@@ -2513,8 +2513,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
         )}
         {mealPresetNotice && <p className="meta" role="status" style={{ marginBottom: 12 }}>{mealPresetNotice}</p>}
         {/* FUEL's food section (Layout A, with #936 and #951): Today's meals (open), Protein only, then the button row and
-            the tool rows. Tell Delta and Your saved meals sit higher, under the totals. BODY's and the LOG sheet's meal
-            views keep their layout. */}
+            the tool rows. Your saved meals sit higher, under the totals, and Tell Delta just above this section. BODY's and
+            the LOG sheet's meal views keep their layout. */}
         {fuelOnly && <>
           {mealFocused && savedMeals.length > 0 && <h2 className="section-label">Log a saved meal</h2>}
           {mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void fuelLog(`fits:${mealId}`, mealId)}
@@ -2754,8 +2754,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       onLog={onOpenRecord ?? (onLogWeight ? (target) => { if (target === "weight") onLogWeight(); } : undefined)}
       onOpenHabits={onOpenLife} {...(section === "health" ? { lastWeighInLabel, topRow: youTopRow } : {})} />;
 
-  // P-FUEL (Layout A, his pick, with the Dec 28 sweep's move): the totals with "Change targets in YOU", Tell Delta what
-  // you ate, Your saved meals, then water and the eating window, then Today's meals. Plan my meals and Meal tools stay last.
+  // P-FUEL (Layout A, his pick, with the Dec 28 sweep's move): the totals with "Change targets in YOU", Your saved meals,
+  // water and the eating window, Tell Delta what you ate, then Today's meals. Plan my meals and Meal tools stay last.
   if (fuelOnly) return <div className="screen body-field body-meals">
     <OperatorHeader destination="body" focusable>FUEL</OperatorHeader>
     {foodHistoryView && <div className="fuel-history-view">
