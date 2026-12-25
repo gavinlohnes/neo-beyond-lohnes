@@ -62,7 +62,6 @@ describe("GRAYSON-LIFT-PROGRESS-001", () => {
     // The recent line keeps its words and its last three sessions.
     await expect.element(screen.getByText(/^Estimated 1-rep max from recent sessions: about 140 lb, from 105 lb × 10/)).toBeVisible();
     await noClipping("TOP SET");
-    console.log(`LIFTSHOT top-set-360 ${await page.screenshot({ save: false } as never)}`);
 
     await screen.getByRole("button", { name: "EST. MAX" }).click();
     await expect.element(screen.getByRole("button", { name: "EST. MAX" })).toHaveAttribute("aria-pressed", "true");
@@ -70,7 +69,6 @@ describe("GRAYSON-LIFT-PROGRESS-001", () => {
     await expect.element(screen.getByRole("img", { name: /Strength curve/ })).toBeVisible();
     await expect.element(screen.getByText(/^Best estimated max ever: 192 lb/)).toBeVisible();
     await noClipping("EST. MAX");
-    console.log(`LIFTSHOT est-max-360 ${await page.screenshot({ save: false } as never)}`);
 
     await screen.getByRole("button", { name: "TOP SET" }).click();
     await expect.element(screen.getByText(/^160 lb \(.+\) → 100 lb/)).toBeVisible();
