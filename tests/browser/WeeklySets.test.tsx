@@ -35,7 +35,6 @@ it("each group shows its days line and its sets this week and last; a group with
   }
   const r = await axe.run(document.querySelector(".muscle-history")!, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  console.log(`WEEKSHOT weekly-sets-360 ${await page.screenshot({ save: false } as never)}`);
 });
 
 it("without the sets read it looks as before: no sets lines, no extra footnote", async () => {
