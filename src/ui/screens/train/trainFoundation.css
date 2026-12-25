@@ -126,6 +126,8 @@
 .train-start-row { margin: 16px 0 0; }
 .train-start-row__label { margin: 0 0 6px; font-size: 16px; color: var(--text-2); }
 .train-start-row__acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+/* Dry-run sweep (Dec 25): four buttons cut STRETCH at 360 px; on a phone they go two by two. */
+@media (max-width: 420px) { .train-start-row__acts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .train-operator .train-start-row__acts > .train-launch { min-height: 48px; padding: 0 2px; font-size: 16px; letter-spacing: 0; min-width: 0; }
 .train-start-row__why { margin: 6px 0 0; font-size: 16px; }
 .train-operator .train-check-in-gate { margin: 16px 0 0; }

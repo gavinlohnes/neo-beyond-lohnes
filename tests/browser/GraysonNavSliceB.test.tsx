@@ -290,7 +290,7 @@ it("groups the existing rest buzz and drop-set controls under Train settings", a
   await tab(screen, "YOU");
   await screen.getByRole("group", { name: "Quick links" }).getByRole("button", { name: "Settings", exact: true }).click();
   await screen.getByText("Train", { exact: true }).click();
-  await expect.element(screen.getByRole("button", { name: /^Buzz when rest ends:/ })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: /^Buzz on this screen:/ })).toBeVisible();
   await expect.element(screen.getByRole("combobox", { name: "Drop set step" })).toBeVisible();
 });
 
