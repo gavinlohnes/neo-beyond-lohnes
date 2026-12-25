@@ -1,0 +1,18 @@
+/* INSIDE-002: tool cards in large, calm type. No red anywhere; night mode keeps the app's own colours. */
+.tool-cards { margin: 0 0 16px; overflow-wrap: anywhere; }
+.tool-cards__list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tool-cards__open { width: 100%; min-height: 48px; text-align: left; font-size: 1.125rem; padding: 10px 12px; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 0; }
+.tool-card { padding: 4px 0 8px; }
+.tool-card__name { font-size: 1.5rem; margin: 4px 0 8px; }
+.tool-card__when { font-size: 1.125rem; margin: 0 0 8px; opacity: 0.85; }
+.tool-card__body { font-size: 1.25rem; line-height: 1.5; padding-left: 1.5em; margin: 0 0 12px; }
+.tool-card__body li { margin: 6px 0; }
+.tool-card__acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.tool-card__acts button { min-height: 44px; }
+.tool-cards__form { display: flex; flex-direction: column; gap: 10px; }
+.tool-cards__form label { display: flex; flex-direction: column; gap: 4px; }
+.tool-cards__kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-cards__kinds .chip { min-height: 44px; }
+/* Red never decorates (owner ruling 2026-09-30): the same neutral fill as BODY's primary buttons and selected chips. */
+.tool-cards .btn-primary { background: var(--text-1); color: var(--bg); }
+.tool-cards .chip--selected { background: var(--text-1); border-color: var(--text-1); color: var(--bg); }

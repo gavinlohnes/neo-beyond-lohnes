@@ -3,6 +3,7 @@ import { getInsideEntries, undoVoidInside, voidInside } from "../../../applicati
 import { getInsideRowsOn, setInsideRowOn } from "../../../application/insideSettings";
 import { INSIDE_ROWS, answerWords, type InsideEntry, type InsideRowId } from "../../../domain/inside";
 import "../../components/insideRows.css";
+import { ToolCards } from "./ToolCards";
 
 const MOMENT_WORDS: Record<InsideEntry["moment"], string> = { START: "Start of day", CLOSE: "Looking back", ANYTIME: "Anytime" };
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -23,6 +24,7 @@ export function InsideScreen({ active }: { active: boolean }) {
   const takeOut = async (id: string) => { try { await voidInside(id); setUndo(id); setActionError(null); load(); } catch { setActionError("That didn't change. Try again."); } };
   const putBack = async () => { if (!undo) return; try { await undoVoidInside(undo); setUndo(null); setActionError(null); load(); } catch { setActionError("That didn't change. Try again."); } };
   return <section className="inside-screen" aria-label="Inside">
+    <ToolCards active={active} />
     <p className="meta">Optional rows for how it is inside, kept apart from your check-in. Skip any of them, any day. Nothing here is scored, added up or compared.</p>
     <p className="meta">Kept on this phone and in your encrypted Drive backup. A backup you export or share from the phone leaves them out, and restoring one keeps the ones on this phone. Delta never reads these. BEYOND doesn't watch them or act on them.</p>
     <details>
