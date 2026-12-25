@@ -58,3 +58,5 @@
 .shot-log__ask { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 6px; }
 .shot-log__ask .btn-secondary, .shot-log__fix .btn-secondary { width: auto; min-height: 44px; }
 .shot-log__entry-fix { flex: none; font-family: var(--font-mono, "JetBrains Mono", monospace); font-size: 0.8125rem; letter-spacing: 0.08em; color: var(--text-2); }
+/* P-TIME FP-T1: the shot's day and its typed 24-hour time side by side; they stack on the narrowest phones. */
+.shot-log__when { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }

@@ -27,7 +27,8 @@ export function WelcomeSheet({ open, onClose, onPlaceToStart, returnFocusTo }: {
       <p>Everything can be edited, and changes show Undo.</p>
       <div className="welcome-sheet__actions">
         <button type="button" className="btn-secondary" onClick={onPlaceToStart}>A place to start</button>
-        <button type="button" className="btn-primary" onClick={onClose}>Got it</button>
+        {/* A7 (polish audit): the sheet opens over TODAY, whose START DAY is the one red, so Got it is outlined. */}
+        <button type="button" className="btn-secondary" onClick={onClose}>Got it</button>
       </div>
     </div>}
   </LogSheet>;

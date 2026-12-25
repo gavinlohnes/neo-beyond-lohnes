@@ -8,7 +8,7 @@ import { App } from "../../src/app/App";
 import { resetBootSequenceForTests } from "../../src/ui/components/BootSequence";
 import { LogEntrySheet } from "../../src/ui/components/LogEntrySheet";
 import { startDay } from "../../src/application/commands";
-import { createSavedMeal, logMeal } from "../../src/application/nutritionCommands";
+import { createSavedMeal, logManualMeal, logMeal } from "../../src/application/nutritionCommands";
 import { getDayLogEntry } from "../../src/application/logEntries";
 import { settleVisuals } from "./helpers/settleVisuals";
 
@@ -54,6 +54,17 @@ describe("FP-M1 · one-tap servings", () => {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/fuel/fix-sheet-servings-after-360.png` });
     await screen.getByRole("button", { name: "Undo the amount fix" }).click();
     await expect.poll(amounts).toEqual([520, 45, 51, 13]);
+  });
+
+  it("#896 review: a caption says 1 is the meal as first logged; a meal logged with all-zero numbers shows no servings row", async () => {
+    const screen = await sheetOf();
+    await expect.element(screen.getByText("Servings · 1 is the meal as first logged", { exact: true })).toBeVisible();
+    await cleanup();
+    rootEventId = (await logManualMeal(dayId, { name: "Black coffee", calories: 0, proteinG: 0, carbsG: 0, fatG: 0 })).eventId;
+    const coffee = await sheetOf();
+    await expect.element(coffee.getByRole("button", { name: "EDIT AMOUNT" })).toBeVisible();
+    expect(coffee.getByRole("group", { name: "Servings, as first logged" }).elements()).toHaveLength(0);
+    expect(document.body.textContent).not.toContain("Servings · 1 is");
   });
 
   it("scales from the meal as first logged: Ate half, then Double, is 2×, not 1×", async () => {
