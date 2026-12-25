@@ -8,8 +8,8 @@ import type { TrainingHistoryEntry } from "./trainHistoryQueries";
  */
 export interface TrainWeek { sessions: number; sets: number }
 
-const mondayOf = (date: Date) => { const copy = new Date(date); copy.setHours(12, 0, 0, 0); copy.setDate(copy.getDate() - ((copy.getDay() + 6) % 7)); return copy; };
-const weekKey = (d: Date) => mondayOf(d).toDateString();
+export const mondayOf = (date: Date) => { const copy = new Date(date); copy.setHours(12, 0, 0, 0); copy.setDate(copy.getDate() - ((copy.getDay() + 6) % 7)); return copy; };
+export const weekKey = (d: Date) => mondayOf(d).toDateString();
 
 /** The last `weeks` weeks, oldest first; the last entry is this week. */
 export function trainingWeeks(entries: readonly Pick<TrainingHistoryEntry, "status" | "startedAt" | "workingSetCount">[], now: Date, weeks = 8): TrainWeek[] {
