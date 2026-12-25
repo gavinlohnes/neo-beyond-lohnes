@@ -50,6 +50,4 @@ it("marking ELBOWS puts elbow-heavy moves last with a plain tag, and fits at 360
   }
   const r = await axe.run(sheet, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  sheet.scrollIntoView({ block: "start" });
-  console.log(`EASYSHOT easy-on-360 ${await page.screenshot({ save: false } as never)}`);
 });
