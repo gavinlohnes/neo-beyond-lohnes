@@ -75,6 +75,21 @@ describe("P-FUEL slice 2 · Layout A", () => {
     await expect.element(screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   });
 
+  it("Tell Delta what you ate: FUEL's one red button, above the saved meals, opens Delta with \"I ate \" and sends nothing", async () => {
+    const screen = await openFuel();
+    // Shown on screen: laid out, and not inside a closed disclosure (MANUAL MACROS keeps its SAVE & LOG folded away).
+    const visible = (el: Element) => (el as HTMLElement).offsetParent !== null && el.getBoundingClientRect().height > 0 && !el.closest("details:not([open])");
+    const reds = [...fuel().querySelectorAll(".btn-primary")].filter(visible);
+    expect(reds.map((b) => b.textContent)).toEqual(["Tell Delta what you ate"]);
+    expect(top(".fuel-targets-link")).toBeLessThan(top(".fuel-tell-delta"));
+    expect(top(".fuel-tell-delta")).toBeLessThan(top("#fuel-saved-meals"));
+    expect(fuel().querySelector(".fuel-tell-delta")!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    if (SHOTS) { await settleVisuals(fuel()); await page.screenshot({ path: `${SHOTS}/fuel/tell-delta-360.png`, element: fuel() }); }
+    await screen.getByRole("button", { name: "Tell Delta what you ate", exact: true }).click();
+    const box = screen.getByRole("dialog", { name: "ALFRED" }).getByRole("textbox", { name: "Message Alfred" });
+    await expect.element(box).toHaveValue("I ate ");
+  });
+
   it("F9: the hydration chart labels the start and end of his day, with no NOW in the middle, beside the eating window", async () => {
     await openFuel();
     await expect.poll(() => fuel().querySelector('[data-dash="water"] .bd-axis')).not.toBeNull();

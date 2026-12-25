@@ -1,4 +1,5 @@
 import { LogEntrySheet, type LogEntryTarget } from "../../components/LogEntrySheet";
+import { askAlfred } from "../../components/AlfredSheet";
 import { getWeighInEvidence } from "../../../application/weighInEvidence";
 import { getMeasurements, type MeasurementEntry } from "../../../application/measurementQueries";
 import { setWeighInExcluded } from "../../../application/weighInExclusion";
@@ -2443,7 +2444,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
 
   /**
    * L18d (Design 1 item 14a, his yes of 2026-12-12): FUEL's row is four buttons, sentence case. Log a meal opens the
-   * MEAL sheet (search, SEARCH ALL FOODS, quick add, new meal, talk) until D1's Tell Delta goes above it. Targets moved
+   * MEAL sheet (search, SEARCH ALL FOODS, quick add, new meal, talk); Tell Delta what you ate is the red button above. Targets moved
    * to a quiet link under the totals, Water to the water section's own buttons, Protein only to a row under Today's
    * meals, Meal tools and Food lookup to rows under this one, and the meal plan is its own section lower down.
    */
@@ -2766,6 +2767,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {whyThisTarget && <div className="fuel-why" role="group" aria-label="Why this target">{whyThisTarget}</div>}
     {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
     {onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
+    {/* P-FUEL Layout A item 3, after D1 (#922): FUEL's one red button opens Delta with "I ate " ready, as the eating
+        window's alert does, so a meal Delta works out logs from FUEL. It sits above the saved meals, which stay above the fold. */}
+    <button type="button" className="btn-primary fuel-tell-delta" onClick={() => askAlfred("I ate ")}>Tell Delta what you ate</button>
     {fuelSavedMeals}
     {/* P-FUEL Layout A item 2: water and the eating window side by side; the window takes the row while its form is open. */}
     <div className="fuel-pair">
