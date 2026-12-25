@@ -1,0 +1,7 @@
+/* GRAYSON-LABEL-SCAN-001 L3a: PHOTO OF LABEL's two pickers sit side by side; each is a 44 px secondary button whose
+   file input is hidden behind its words (BRAND-MARK-003: existing tokens only, nothing red but LOG). */
+.label-photo { display: flex; flex-direction: column; gap: 8px; }
+.label-photo__pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.label-photo__choice { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; cursor: pointer; }
+.label-photo__choice input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.label-photo__choice:focus-within { outline: 2px solid var(--text-1); outline-offset: 2px; }

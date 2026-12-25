@@ -33,7 +33,7 @@ describe("MONTH-001", () => {
     await screen.getByRole("button", { name: label, exact: true }).click();
     await expect.element(screen.getByText("Sleep 5h00")).toBeVisible();
     expect((await axe.run(screen.container)).violations).toEqual([]);
-    await screen.getByRole("button", { name: "ASK ALFRED ABOUT THIS DAY" }).click();
+    await screen.getByRole("button", { name: "ASK DELTA ABOUT THIS DAY" }).click();
     expect(asked[0]).toMatch(new RegExp(`^Tell me about ${label}`));
     window.removeEventListener(ASK_ALFRED_EVENT, onAsk);
   });

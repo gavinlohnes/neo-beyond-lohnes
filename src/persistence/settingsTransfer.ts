@@ -82,6 +82,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.mealRepeat.v1": "Ask before logging a meal again",
   // GRAYSON-REST-ALERT-001: REST ALERT (Health Bridge buzzes and speaks rest's end with the phone locked).
   "beyond.restAlert.v1": "Rest alert with the phone locked",
+  // GRAYSON-BRISK-001: his brisk goal and pace, set on the STEPS page.
+  "beyond.brisk.v1": "Brisk minutes goal and pace",
 };
 
 const MAX_VALUE_LENGTH = 16_384;

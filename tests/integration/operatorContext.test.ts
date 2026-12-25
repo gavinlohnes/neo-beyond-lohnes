@@ -37,7 +37,7 @@ it("bounds the entire source payload with no unbounded legacy prose bypass and i
   expect(context.text.length).toBeLessThanOrEqual(CONTEXT_TEXT_LIMIT);
   expect(context.sources.length).toBeLessThanOrEqual(CONTEXT_SOURCE_LIMIT);
   expect(context.omitted).toBeGreaterThan(0);
-  expect(context.coverage.find((c) => c.category === "Personal facts for Alfred")?.state).toBe("partial");
+  expect(context.coverage.find((c) => c.category === "Personal facts for Delta")?.state).toBe("partial");
   const local = await readOperatorContext({ purpose: "local", includePersonal: true });
   const omitted = local.records.find((r) => r.kind === "ALFRED_MEMORY" && !context.sources.some((s) => s.key === r.key))!;
   expect(context.text).not.toContain(omitted.text);
@@ -62,7 +62,7 @@ it("labels an unavailable category separately from empty and does not mutate oth
   vi.spyOn(routines, "getRoutines").mockRejectedValue(new Error("synthetic failure"));
   const context = await buildPlanningContext(false);
   expect(context.coverage.find((c) => c.category === "Routines")?.state).toBe("unavailable");
-  expect(context.coverage.find((c) => c.category === "Personal facts for Alfred")?.state).toBe("empty");
+  expect(context.coverage.find((c) => c.category === "Personal facts for Delta")?.state).toBe("empty");
   expect(context.text).not.toContain("ROUTINES: none");
 });
 it("excludes archived-Mission commitments from planning but preserves records for management", async () => {

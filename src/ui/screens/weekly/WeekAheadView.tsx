@@ -153,7 +153,7 @@ export function WeekAheadView({ now, panelRequest, onOpenPlanItem, onOpenPlans, 
       <GoogleCalendarPanel now={now} onEventsChanged={() => setCalendarEvents(readCachedGoogleEvents())} />
       {/* BIG-IDEAS-001 item 8: a family calendar with only shifts, usual sleep and days off. */}
       <FamilyCalendarPanel now={now} />
-      <button type="button" className="btn-secondary" style={{ marginTop: 8 }} onClick={() => askAlfred(PLAN_MY_WEEK_ASK)}>PLAN MY WEEK WITH ALFRED</button>
+      <button type="button" className="btn-secondary" style={{ marginTop: 8 }} onClick={() => askAlfred(PLAN_MY_WEEK_ASK)}>PLAN MY WEEK WITH DELTA</button>
       <p className="meta">He offers each placement as a card. Only the ones you SAVE change a task's planned day.</p>
     </div>
   );

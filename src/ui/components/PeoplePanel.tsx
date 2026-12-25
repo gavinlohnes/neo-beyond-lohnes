@@ -68,9 +68,9 @@ export function PeoplePanel({ active, focusPerson = null }: { active: boolean; f
       {view.upcoming.slice(0, 12).map(({ reminder, daysAway }) => <div key={reminder.id} className="understanding-item">
         <p><strong>{reminder.title}</strong> · {shortDate(reminder.dueAt!)} · {when(daysAway)}</p>
         {reminder.description && <p className="understanding-words">{reminder.description}</p>}
-        <button type="button" className="btn-secondary" onClick={() => askAlfred(`Help me plan for ${reminder.title} on ${shortDate(reminder.dueAt!)}. Use what I've told you about them and my schedule, and offer a few ideas I can choose from.`)}>ASK ALFRED</button>
+        <button type="button" className="btn-secondary" onClick={() => askAlfred(`Help me plan for ${reminder.title} on ${shortDate(reminder.dueAt!)}. Use what I've told you about them and my schedule, and offer a few ideas I can choose from.`)}>ASK DELTA</button>
       </div>)}
-      <h3 className="tool-label">WHAT YOU'VE TOLD ALFRED</h3>
+      <h3 className="tool-label">WHAT YOU'VE TOLD DELTA</h3>
       {view.facts.length === 0 && <p className="meta">Nothing about people yet.</p>}
       <ul>{view.facts.map((f) => <li key={f.id} className="understanding-words">{f.text}</li>)}</ul>
       <p className="meta">Change or forget these in YOU → Life → Memory.</p>
