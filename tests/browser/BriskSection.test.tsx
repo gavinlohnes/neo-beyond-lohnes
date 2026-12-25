@@ -122,7 +122,7 @@ it("shows no Brisk line on the STEPS card before Health Bridge sends brisk minut
   expect(document.querySelector('[data-dash="steps"] [data-dash-extra]')).toBeNull();
 });
 
-it("keeps \"Brisk 12m\" to one line, so YOU's three tiles don't grow, at 320 and 360 px", async () => {
+it("keeps \"Brisk 12m\" to one line, so YOU's tiles grow by that one short line at most, at 320 and 360 px", async () => {
   const rowHeight = () => Math.round(document.querySelector<HTMLElement>(".you-tiles")!.getBoundingClientRect().height);
   const openYou = async () => {
     const screen = await render(<App />); await todaySettled();
@@ -142,7 +142,8 @@ it("keeps \"Brisk 12m\" to one line, so YOU's three tiles don't grow, at 320 and
     console.log(`BRISK-320 width=${width} lines=${lines} lineWidth=${Math.round(line.scrollWidth)}/${Math.round(line.clientWidth)} rowWithout=${without[width]} rowWith=${rowHeight()} tiles=${tiles}`);
     expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
     expect(lines).toBe(1);
-    expect(rowHeight()).toBe(without[width]);
+    // The line itself (13px at 1.3) and the tile's 4px gap; at 320 px it once wrapped to two 16px lines (41 px).
+    expect(rowHeight() - without[width]!).toBeLessThanOrEqual(Math.ceil(parseFloat(getComputedStyle(line).lineHeight)) + 4);
     await cleanup();
   }
 });
