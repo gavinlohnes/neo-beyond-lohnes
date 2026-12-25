@@ -39,6 +39,8 @@ import { searchFoods, type FoodSearchResult } from "../../application/foodLookup
 import { lookupBarcode } from "../../application/barcodeLookup";
 import { entrySourceLabel, OFF_COMMUNITY_LINE } from "../../application/mealSourceCopy";
 import { BarcodeScanner } from "./BarcodeScanner";
+import { LabelPhotoPage, type LabelFoodLog } from "./LabelPhotoPage";
+import { readFoodLookupSettings } from "../../application/foodLookup";
 import { useDayRolloverRefresh } from "../hooks/useDayRolloverRefresh";
 import { useSessionDraft } from "../sessionDrafts";
 import { describeError } from "../errorMessage";
@@ -174,7 +176,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   const [mealUndo, setMealUndo] = useUndoWindow<{ message: string; undo: () => Promise<boolean>; done: string }>(FIX_UNDO_MS);
   const [mealNote, setMealNote] = useUndoWindow<string>(FIX_UNDO_MS);
   useDayRolloverRefresh(() => setRetry((key) => key + 1)); const [lastWater, setLastWater] = useState<number | null>(null);
-  const [page, setPage] = useState<"list" | "new" | "quick" | "portion" | "edit" | "waterDetails" | "mealTools" | "food" | "scan">("list");
+  const [page, setPage] = useState<"list" | "new" | "quick" | "portion" | "edit" | "waterDetails" | "mealTools" | "food" | "scan" | "label">("list");
   // FOOD-001: the day's diary, the online search's results, and the food chosen from them.
   const [diary, setDiary] = useState<FoodDiary | null>(null);
   // TIMELINE-EDIT-001: the day the diary belongs to, and the entry open for a fix.
@@ -358,6 +360,24 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     const result = await logMeal(day.id, meal.id, servingsOfFood, day.at); resetWhen();
     return mealReceipt(day, result.eventId, found.description);
   }
+  /**
+   * GRAYSON-LABEL-SCAN-001 default 4: a label he checked logs like any food, marked "From the label" (L1's `label`).
+   * Kept for next time as one serving, then logged at his servings; or, unkept, logged as typed once.
+   */
+  async function logLabelFood(entry: LabelFoodLog) {
+    const day = await place();
+    const per = { name: entry.name, ...entry.perServing, source: "label" as const };
+    if (entry.saveNext) {
+      const meal = await createSavedMeal(per);
+      const result = await logMeal(day.id, meal.id, entry.servings, day.at); resetWhen();
+      return mealReceipt(day, result.eventId, result.name);
+    }
+    const k = entry.servings, p = entry.perServing;
+    const once = { ...per, calories: round1(p.calories * k), proteinG: round1(p.proteinG * k), carbsG: round1(p.carbsG * k), fatG: round1(p.fatG * k),
+      ...(p.fiberG !== undefined ? { fiberG: round1(p.fiberG * k) } : {}), ...(p.sodiumMg !== undefined ? { sodiumMg: Math.round(p.sodiumMg * k) } : {}) };
+    const result = await logManualMeal(day.id, once, false, day.at); resetWhen();
+    return mealReceipt(day, result.eventId, result.name);
+  }
   function chooseMeal(meal: SavedMeal) { setMealId(meal.id); setServings(1); setPage("portion"); }
   const selected = meals.find((meal) => meal.id === mealId);
   const displayed = query.trim() ? meals.filter((meal) => meal.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) : target === "myMeals" ? meals : likely;
@@ -370,7 +390,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     // render woke the hidden meal tools' recovery read, whose "meal in flight" made App ignore the MEAL tap.
     || !queuedDay && (target === "meal" || target === "myMeals") && page === "mealTools" || target === "record" && !!correctionRequest;
   let title: string = target ? TITLE[target] : "LOG";
-  if (target === "meal" || target === "myMeals") title = target === "myMeals" && page === "list" ? "MY MEALS" : { list: "MEAL", new: "NEW MEAL", quick: "QUICK ADD", portion: "SERVINGS", edit: "EDIT SAVED MEAL", waterDetails: "MEAL", mealTools: "MEAL TOOLS", food: "FOOD", scan: "SCAN BARCODE" }[page];
+  if (target === "meal" || target === "myMeals") title = target === "myMeals" && page === "list" ? "MY MEALS" : { list: "MEAL", new: "NEW MEAL", quick: "QUICK ADD", portion: "SERVINGS", edit: "EDIT SAVED MEAL", waterDetails: "MEAL", mealTools: "MEAL TOOLS", food: "FOOD", scan: "SCAN BARCODE", label: "PHOTO OF LABEL" }[page];
   return <>
     <LogSheet open={target !== null} title={title} onClose={close} canClose={() => !busyRef.current}>
       {target === "foodLookup" && !hiddenFeatures.foodLookup && <p className="meta">Show online food lookup in YOU → Settings → Hidden features.</p>}
@@ -403,6 +423,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
             <button type="button" className="btn-secondary" onClick={() => { if (!form.name) setForm({ ...form, name: query.trim() }); setPage("new"); }}>NEW MEAL{query.trim() ? ` ‘${query.trim()}’` : ""}</button>
             <button type="button" className="btn-secondary" onClick={() => setPage("quick")}>QUICK ADD</button>
             <button type="button" className="btn-secondary" onClick={() => { setScanNote(null); setPage("scan"); }}>SCAN BARCODE</button>
+            {/* GRAYSON-LABEL-SCAN-001 default 1: beside SCAN BARCODE, not red. */}
+            {readFoodLookupSettings().labelScan && <button type="button" className="btn-secondary" onClick={() => setPage("label")}>PHOTO OF LABEL</button>}
           </div>
           <div className="record-meal-search">
             <label className="field">Search your meals and foods<input className="input" type="search" aria-label="Search your meals and foods" value={query} onChange={(event) => { setQuery(event.target.value); setOnline(null); }} /></label>
@@ -473,8 +495,12 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
         {page === "scan" && <>
           <BarcodeScanner disabled={busy} onCode={(code) => void readBarcode(code)} />
           {scanNote && <p role="status">{scanNote}</p>}
+          {/* Default 1: after a barcode miss, the label is the next way in. */}
+          {scanNote?.startsWith("Not found") && readFoodLookupSettings().labelScan && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPage("label")}>PHOTO OF LABEL</button>}
           <p className="meta">{SOURCE_CREDIT.OFF}</p>
         </>}
+        {page === "label" && <LabelPhotoPage busy={busy} needsTime={needsTime} timeLine={needsTimeLine} maxServings={MAX_SERVINGS}
+          onNewMeal={() => setPage("new")} onLog={(entry) => void commit(() => logLabelFood(entry))} />}
         {page === "food" && food && <>
           <h3>{food.description}</h3>
           <p className="meta">{food.brandOwner ? `${food.brandOwner} · ` : ""}Per {food.servingDescription}: {Math.round(food.calories)} kcal · {round1(food.proteinG)} g protein</p>
