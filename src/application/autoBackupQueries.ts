@@ -180,5 +180,7 @@ export async function checkBackupFile(file: File, now: Date = new Date()): Promi
   const preview = await previewAnyRestore(file);
   recordRestoreCheck(now);
   if (preview.format === "LEGACY") return { kind: "OLD_FORMAT" };
-  return compareTableCounts(preview.tables, await countLiveRows());
+  // A plain file left inner records out on purpose, and a restore keeps the phone's, so they aren't a difference.
+  const kept = new Set(preview.innerKept);
+  return compareTableCounts(preview.tables.filter((t) => !kept.has(t.name)), (await countLiveRows()).filter((t) => !kept.has(t.name)));
 }
