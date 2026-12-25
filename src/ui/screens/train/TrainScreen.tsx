@@ -51,6 +51,7 @@ import "./trainFoundation.css";
 import "./trainLive.css";
 import { getTrainHome, type TrainHome } from "../../../application/trainHomeQueries";
 import { describeDayContext } from "../../../application/dayContext";
+import { livedDayDate } from "../../livedDay";
 import { RecordsList } from "./RecordsList";
 import { TrainingHistory } from "./TrainingHistory";
 import { LiftHistoryControl } from "./LiftHistory";
@@ -1839,7 +1840,7 @@ export function TrainScreen({
         ? <p className="train-purpose">Review what you recorded.</p>
         : <section className="bf train-home" aria-labelledby="train-home-title">
             <h2 id="train-home-title" className="visually-hidden">YOUR TRAINING.</h2>
-            <p className="train-home__day" data-train-day><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span>
+            <p className="train-home__day" data-train-day><span className="bf-bar__date">{(trainHome?.day ? livedDayDate(trainHome.day.startedAt) : new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })).toUpperCase()}</span>
               {trainHome && !onShift && (() => { const c = describeDayContext(trainHome.day, trainHome.schedule); return <span className="bf-bar__ctx"> · {c.text}{c.basis === "schedule" ? <em> · schedule</em> : null}</span>; })()}</p>
             {/* C4.4: read only after TRAIN's own day read has succeeded, so it never competes with it. */}
             {trainHome && <TrainWindowLine active={active} />}
@@ -1880,7 +1881,7 @@ export function TrainScreen({
       {/* GRAYSON-TRAIN-LAYOUT-001: one end card. The title and time; what went up (records and next-time increases in
           one short list, or "Same as last time. That counts.", or on a first session of the routine and variant
           FIRST_OF_ROUTINE_LINE); one Delta line with the rest a tap away; the questions
-          that need him (KEEP CHANGES, SAVE AS ROUTINE); feel tags; DONE and ASK ALFRED. Sets, exercises, volume and the
+          that need him (KEEP CHANGES, SAVE AS ROUTINE); feel tags; DONE and ASK DELTA. Sets, exercises, volume and the
           recap sit behind Details. No streaks, badges or confetti. TRAIN-WAVE-A: the distinguished closure stays for a
           genuine COMPLETED only; PARTIAL is neutral wording, not fail. */}
       {completionSummary && (() => {
@@ -1926,11 +1927,11 @@ export function TrainScreen({
             <WorkoutNoteLine sessionId={c.sessionId} exerciseId={null} name="this workout" lead="Note" placeholder="Shoulder tight, kept it light" />
             <div className="train-end__acts">
               <button className="btn-secondary" onClick={() => { setCompletionSummary(null); headingRef.current?.focus(); }}>DONE</button>
-              {/* ALFRED-007: ask Alfred about the workout just finished. */}
+              {/* ALFRED-007: ask Delta about the workout just finished (Delta is the one name, Design 1). */}
               {/* GRAYSON-WORKOUT-NOTES-001 (L14): Delta reads his notes from this workout when he asks about it. */}
               <button className="btn-secondary" onClick={() => void describeWorkoutNotesForAsk(c.sessionId).catch(() => "").then((notes) => askAlfred(
                 `I just finished a ${sentenceCase(c.bodyAreas) || "workout"}: ${c.setsLogged} sets${c.volumeLbs > 0 ? `, ${c.volumeLbs.toLocaleString("en-US")} lb lifted in total` : ""}${c.records.length ? `, ${c.records.length} new PR${c.records.length === 1 ? "" : "s"}` : ""}.${notes ? ` ${notes}` : ""} How does it compare with my last ones, and what should I do next time?`))}>
-                ASK ALFRED
+                ASK DELTA
               </button>
             </div>
             <details className="train-end__details">

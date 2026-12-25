@@ -68,7 +68,7 @@ const lastPayload = (spy: { mock: { calls: unknown[][] } }) => payloadOf(links(s
 /** Seconds from the payload's start to its last cue: the rest's end. */
 const endAtOf = (p: ReturnType<typeof payloadOf>) => p.cues.at(-1)!.at;
 const alertSwitch = (screen: Awaited<ReturnType<typeof render>>) =>
-  screen.getByRole("switch", { name: "Buzz and speak when rest ends, phone locked (Health Bridge)" });
+  screen.getByRole("switch", { name: "Buzz and speak with the phone locked (Health Bridge)" });
 
 async function bridgeHasSentData() {
   await db.healthImportReceipts.add({ id: "r1", importedAt: "2026-12-10T10:00:00.000Z", exportedAt: "2026-12-10T09:59:00.000Z", producerVersion: "0.16.0", inserted: 3, revised: 0, skipped: 0 });
@@ -121,7 +121,7 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
     const screen = await render(<TrainScreen />);
     await doneSet(screen);
     await expect.element(alertSwitch(screen)).not.toBeChecked();
-    await expect.element(screen.getByText("Install Health Bridge 0.17 to feel and hear rest's end with the phone locked.")).toBeVisible();
+    await expect.element(screen.getByText("Install the newest Health Bridge to feel and hear rest's end with the phone locked.")).toBeVisible();
     expect(ops(open)).toEqual([]);
     await axeClean("REST ALERT, no Bridge");
     await fits("REST ALERT, no Bridge", "rest-alert-no-bridge");
