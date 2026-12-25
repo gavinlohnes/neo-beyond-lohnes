@@ -232,12 +232,15 @@ export interface SwapCandidate {
 }
 export interface SwapSuggestion extends SwapCandidate {
   last: { weight: number; reps: number; at: string } | null;
+  /** GRAYSON-EASY-ON-001: the joints he marked that this move asks a lot of; absent or empty = none. */
+  easyOn?: readonly string[] | undefined;
 }
 
 /**
  * Pure ranker: three moves for the same muscle group, not already in today's plan. Ranked by equipment he has logged
  * working sets with in the last 60 days, then by how recently he did the move itself, then his own before the
- * library, then name.
+ * library, then name. GRAYSON-EASY-ON-001: with `easyOn` (a move's marked joints), moves that ask a lot of one come
+ * after every other; without it the order is as before.
  */
 export function rankSwapSuggestions(input: {
   muscleGroup: string;
@@ -246,11 +249,17 @@ export function rankSwapSuggestions(input: {
   recentEquipment: ReadonlySet<string>;
   lastByExercise: ReadonlyMap<string, { weight: number; reps: number; at: string }>;
   limit?: number;
+  easyOn?: ((exerciseId: string) => readonly string[]) | undefined;
 }): SwapSuggestion[] {
+  const hits = (id: string) => input.easyOn?.(id) ?? [];
   return input.candidates
     .filter((c) => c.muscleGroup === input.muscleGroup && !input.exclude.has(c.exerciseId))
-    .map((c) => ({ ...c, last: input.lastByExercise.get(c.exerciseId) ?? null }))
-    .sort((a, b) => Number(input.recentEquipment.has(b.equipment)) - Number(input.recentEquipment.has(a.equipment))
+    .map((c) => {
+      const easyOn = hits(c.exerciseId);
+      return { ...c, last: input.lastByExercise.get(c.exerciseId) ?? null, ...(easyOn.length ? { easyOn } : {}) };
+    })
+    .sort((a, b) => Number((a.easyOn?.length ?? 0) > 0) - Number((b.easyOn?.length ?? 0) > 0)
+      || Number(input.recentEquipment.has(b.equipment)) - Number(input.recentEquipment.has(a.equipment))
       || (b.last?.at ?? "").localeCompare(a.last?.at ?? "")
       || Number(b.mine) - Number(a.mine)
       || a.name.localeCompare(b.name))

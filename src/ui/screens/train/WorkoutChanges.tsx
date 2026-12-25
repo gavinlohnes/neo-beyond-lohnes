@@ -1,3 +1,5 @@
+import { describeEasyOnJoints, getEasyOnJoints, setEasyOnJoints } from "../../../application/easyOn";
+import { describeEasyOnHits, EASY_ON_JOINTS } from "../../../domain/workout/jointLoad";
 import { describeMissingEquipment, getMissingEquipment, GYM_EQUIPMENT_KINDS, setMissingEquipment } from "../../../application/gymEquipment";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -65,11 +67,14 @@ export function SwapSheet({ sessionId, exercise, today, onChanged, onClose, onRe
   // GRAYSON-GYM-EQUIPMENT-001: what his gym doesn't have; the suggestions re-read when he changes it.
   const [missing, setMissing] = useState<string[]>(() => getMissingEquipment());
   const [gymOpen, setGymOpen] = useState(false);
+  // GRAYSON-EASY-ON-001: joints to go easy on; moves that ask a lot of them come last, tagged.
+  const [easyOn, setEasyOn] = useState<string[]>(() => getEasyOnJoints());
+  const [easyOpen, setEasyOpen] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const id = useId();
   useEffect(() => {
     void getSwapSuggestions(sessionId, exercise.exerciseId).then(setOptions).catch((e) => setError(describeError(e, "Suggestions are unavailable.")));
-  }, [sessionId, exercise.exerciseId, missing]);
+  }, [sessionId, exercise.exerciseId, missing, easyOn]);
   useEffect(() => {
     headingRef.current?.focus();
     void getSwapScopeOptions(sessionId, exercise.exerciseId).then(setScopeOptions).catch(() => setScopeOptions(null));
@@ -139,12 +144,13 @@ export function SwapSheet({ sessionId, exercise, today, onChanged, onClose, onRe
       {options?.suggestions.map((s) => <li key={s.exerciseId}>
         <button type="button" className="routine-picker__choice" disabled={busy} onClick={() => swapTo(s)}>
           <span>{s.name}</span><span className="meta">{s.muscleGroup} · {s.equipment} · {describeLast(s.last)}</span>
+          {s.easyOn?.length ? <span className="meta train-swap__easy">{describeEasyOnHits(s.easyOn)}</span> : null}
         </button>
       </li>)}
     </ul>
     <div className="train-swap__gym" data-swap-gym>
       <p className="meta">Not at my gym: {describeMissingEquipment(missing)}{" "}
-        <button type="button" className="btn-secondary routine-inline" aria-expanded={gymOpen} onClick={() => setGymOpen((v) => !v)}>{gymOpen ? "DONE" : "CHANGE"}</button>
+        <button type="button" className="btn-secondary routine-inline" aria-expanded={gymOpen} aria-label={gymOpen ? "Done with not at my gym" : "Change not at my gym"} onClick={() => setGymOpen((v) => !v)}>{gymOpen ? "DONE" : "CHANGE"}</button>
       </p>
       {gymOpen && <div className="train-swap__choices" role="group" aria-label="Not at my gym">
         {GYM_EQUIPMENT_KINDS.map((kind) => <button key={kind} type="button" aria-pressed={missing.includes(kind)}
@@ -153,6 +159,20 @@ export function SwapSheet({ sessionId, exercise, today, onChanged, onClose, onRe
           {kind.toUpperCase()}
         </button>)}
       </div>}
+      <p className="meta">Go easy on: {describeEasyOnJoints(easyOn)}{" "}
+        <button type="button" className="btn-secondary routine-inline" aria-expanded={easyOpen} aria-label={easyOpen ? "Done with go easy on" : "Change go easy on"}
+          onClick={() => setEasyOpen((v) => !v)}>{easyOpen ? "DONE" : "CHANGE"}</button>
+      </p>
+      {easyOpen && <>
+        <div className="train-swap__choices" role="group" aria-label="Go easy on">
+          {EASY_ON_JOINTS.map((joint) => <button key={joint} type="button" aria-pressed={easyOn.includes(joint)}
+            className={`chip${easyOn.includes(joint) ? " chip--selected" : ""}`} disabled={busy}
+            onClick={() => { const next = easyOn.includes(joint) ? easyOn.filter((j) => j !== joint) : [...easyOn, joint]; setEasyOnJoints(next); setEasyOn(getEasyOnJoints()); }}>
+            {joint.toUpperCase()}
+          </button>)}
+        </div>
+        <p className="meta">Moves that ask a lot of these come last, marked. Nothing is hidden.</p>
+      </>}
     </div>
     {error && <p className="meta meta--error" role="alert">{error}</p>}
     <div className="routine-list__acts">

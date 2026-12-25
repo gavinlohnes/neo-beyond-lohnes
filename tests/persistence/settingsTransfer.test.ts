@@ -195,6 +195,8 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.bodyMap.v1": "view setting",
       // GRAYSON-GYM-EQUIPMENT-001: equipment his gym doesn't have, a view setting on this phone (the brief: doesn't travel).
       "beyond.gymEquipment.v1": "view setting",
+      // GRAYSON-EASY-ON-001: joints to go easy on in SWAP, a view setting on this phone (doesn't travel).
+      "beyond.easyOn.v1": "view setting",
       // GRAYSON-FLIP-PLAN-001: TODAY's flip line asks ROUTE to open at the card (this visit only).
       "beyond.flipPlan.focus.v1": "this visit only (session)",
       // GRAYSON-SHIFTDOWN-TAPS-001: tonight's "first at home" pick, one lived day's state (the brief: doesn't travel).
