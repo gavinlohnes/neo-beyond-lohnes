@@ -2828,3 +2828,18 @@ html { overflow-anchor: none; }
 
 /* GRAYSON-FIX-UNDO-001: History's PUT IT BACK sits where a check-in row's FIX does (.history-fix). 16px text. */
 .history-event-end .history-put-back { font-size: 16px; white-space: nowrap; }
+
+/* TRAIN: GRAYSON-LIFT-PROGRESS-001, a lift's chart views and its dates row. */
+.strength-curve__views {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.strength-curve__dates {
+  display: flex;
+  justify-content: space-between;
+  max-width: 480px;
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}

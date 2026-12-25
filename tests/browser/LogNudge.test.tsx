@@ -123,6 +123,19 @@ describe("GRAYSON-LOG-NUDGE-001 on TODAY", () => {
 });
 
 describe("GRAYSON-LOG-NUDGE-001 settings", () => {
+  it("#916 review 1: typing 1430 digit by digit saves 14:30, and the box keeps his finger", async () => {
+    await page.viewport(360, 1200);
+    const screen = await render(<LogNudgeSettings />);
+    const off = screen.getByRole("group", { name: "Days off usual meal times" });
+    const box = off.getByLabelText("Days off usual time 1");
+    await expect.element(box).toHaveValue("13:00");
+    await box.click();
+    await userEvent.keyboard("{Control>}a{/Control}1430");
+    // Minutes are counted from the 16:30 day line: 14:30 is 22 hours in.
+    await expect.poll(() => JSON.parse(localStorage.getItem("beyond.logNudge.v1") ?? "{}").edited?.OFF).toEqual([22 * 60]);
+    await expect.element(off.getByLabelText("Days off usual time 1")).toHaveValue("14:30");
+  });
+
   it("shows learned times with their evidence; a moved time is his and wins; RESET and OFF work; fits and axe clean", async () => {
     await page.viewport(360, 1200);
     const screen = await render(<LogNudgeSettings />);

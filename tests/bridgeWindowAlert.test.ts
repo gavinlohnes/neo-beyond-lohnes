@@ -67,7 +67,7 @@ describe("GRAYSON-WINDOW-ALERT-001 · window moments", () => {
   it("the text names the close: opening + eating hours", async () => {
     await saveEatingWindowSettings(window(), NOW);
     const off = opens(await buildBridgePlan(HOME, "", NOW)).find((m) => new Date(m.at).getHours() === 14)!;
-    expect(off.text).toBe("Your window is open until 12:00 AM. Tap to tell Delta your first meal.");
+    expect(off.text).toBe("Your window is open until 00:00. Tap to tell Delta your first meal.");
   });
 
   it("its own switch, quiet hours and a shift each drop it", async () => {
