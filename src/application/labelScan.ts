@@ -38,7 +38,7 @@ export interface LabelPhoto { base64: string; mediaType: "image/jpeg" | "image/p
  * Sends the photo once and returns the checked reading and what it cost. Throws SPEND_CAP_REACHED at the cap (before
  * sending) and the client's own errors on a failed call; `describeAlfredError` words both.
  */
-export async function readNutritionLabel(apiKey: string, photo: LabelPhoto, client: Pick<Anthropic, "messages"> = new Anthropic({ apiKey, dangerouslyAllowBrowser: true })): Promise<{ reading: LabelReading; costUsd: number }> {
+export async function readNutritionLabel(apiKey: string, photo: LabelPhoto, client: Pick<Anthropic, "messages"> = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 0 })): Promise<{ reading: LabelReading; costUsd: number }> {
   assertWithinCap();
   markLabelSent();
   const response = await client.messages.create({

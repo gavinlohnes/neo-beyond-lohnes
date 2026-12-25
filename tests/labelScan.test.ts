@@ -22,6 +22,13 @@ describe("readLabelAnswer", () => {
     expect(r).toMatchObject({ calories: 210, proteinG: 12, carbsG: 0.5, fatG: 0.5, fiberG: null, sodiumMg: 450 });
     expect(readLabelAnswer({ calories: "880 kJ" }).calories).toBeNull();
   });
+  it("reads a thousands comma as thousands and a decimal comma as a decimal; leaves an ambiguous number blank (#975 review)", () => {
+    expect(readLabelAnswer({ sodiumMg: "1,580 mg", calories: "1,200" })).toMatchObject({ sodiumMg: 1580, calories: 1200 });
+    expect(readLabelAnswer({ fatG: "2,5 g", carbsG: "12,25 g", proteinG: "1,234.5 g" })).toMatchObject({ fatG: 2.5, carbsG: 12.3, proteinG: null });
+    const blanks = readLabelAnswer({ sodiumMg: "1.580 mg", calories: "1.200", fatG: "1,2345 g", carbsG: "12,34,5 g", proteinG: "1..5 g" });
+    expect(blanks).toMatchObject({ sodiumMg: null, calories: null, fatG: null, carbsG: null, proteinG: null });
+    expect(readLabelAnswer({ fiberG: "0.125 g" }).fiberG).toBe(0.1);
+  });
   it("leaves out-of-range, negative and non-numbers blank", () => {
     const r = readLabelAnswer({ calories: 25000, proteinG: -3, carbsG: "lots", fatG: Number.NaN, fiberG: {}, sodiumMg: 99999, servingGrams: 0 });
     expect(r.unread).toEqual(["calories", "proteinG", "carbsG", "fatG", "fiberG", "sodiumMg"]);

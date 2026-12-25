@@ -36,13 +36,28 @@ const MAX_SERVING_GRAMS = 2000;
  * A number from the answer: a JSON number or a string like "12", "12 g", "<1 g" or "250 mg". `unit` is the field's
  * unit: a gram field given in mg (or the reverse for sodium) is converted; any other unit leaves it blank.
  */
+/**
+ * A printed number. "1,580" is a thousands separator (US labels); "2,5" is a decimal comma (one or two digits after it).
+ * "1.580" in mg or kcal is a European thousands point no US label prints, so it's ambiguous. Anything ambiguous is left
+ * blank rather than guessed (#975 review).
+ */
+function numberOf(s: string, unit: "kcal" | "g" | "mg"): number | null {
+  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ""));
+  if (/^\d+,\d{1,2}$/.test(s)) return Number(s.replace(",", "."));
+  if (/^\d+\.\d{3}$/.test(s) && unit !== "g") return null;
+  if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
+  return null;
+}
+
 function amountOf(value: unknown, unit: "kcal" | "g" | "mg"): number | null {
   let n: number; let given = "";
   if (typeof value === "number") n = value;
   else if (typeof value === "string") {
-    const m = /^\s*(?:<\s*)?(\d+(?:[.,]\d+)?)\s*([a-zA-Zµ]*)\s*$/.exec(value);
+    const m = /^\s*(?:<\s*)?(\d[\d.,]*)\s*([a-zA-Zµ]*)\s*$/.exec(value);
     if (!m) return null;
-    n = Number(m[1]!.replace(",", ".")); given = m[2]!.toLowerCase();
+    const parsed = numberOf(m[1]!, unit);
+    if (parsed === null) return null;
+    n = parsed; given = m[2]!.toLowerCase();
     // "<1 g" is how labels print a trace; it reads as 0.5 so it's neither 0 nor a whole gram.
     if (/^\s*</.test(value)) n = n / 2;
   } else return null;
@@ -77,7 +92,7 @@ export function readLabelAnswer(raw: unknown): LabelReading {
   };
 }
 
-/** The sanity line's thresholds he can choose (default 5): percent, or 0 for off. */
+/** The sanity line's thresholds he can choose (default 20): percent, or 0 for off. */
 export type LabelSanityPct = 0 | 10 | 20 | 30;
 export const LABEL_SANITY_CHOICES: readonly LabelSanityPct[] = [10, 20, 30, 0];
 
