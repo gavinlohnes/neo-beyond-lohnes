@@ -1,6 +1,6 @@
-import { exportNativeBackup } from "../../persistence/backup";
+import { exportNativeBackup, recordBackupExported } from "../../persistence/backup";
 import { clearDriveKey, readDriveKey, saveDriveKey } from "../../persistence/driveKeyStore";
-import { createKeySet, decryptBackup, decryptWithDataKey, encryptBackup, generateRecoveryCode, KDF_ITERATIONS } from "./backupCrypto";
+import { BACKUP_MAGIC, createKeySet, decryptBackup, decryptWithDataKey, encryptBackup, generateRecoveryCode, KDF_ITERATIONS } from "./backupCrypto";
 
 /**
  * DRIVE-BACKUP-001: the device side of encrypted backups. Setup makes a data key wrapped under the
@@ -36,3 +36,21 @@ export async function unlockWithDeviceKey(encrypted: Uint8Array<ArrayBuffer>, na
   if (!key) throw new Error("BACKUP_KEY_NOT_SET_UP");
   return new File([await decryptWithDataKey(encrypted, key.dataKey)], name, { type: "application/json" });
 }
+
+/** INSIDE-009: true when a chosen file is an encrypted BEYOND backup (it starts with the format's mark). */
+export async function isEncryptedBackupFile(file: Blob): Promise<boolean> {
+  const head = new Uint8Array(await file.slice(0, BACKUP_MAGIC.length).arrayBuffer());
+  return new TextDecoder().decode(head) === BACKUP_MAGIC;
+}
+
+/**
+ * INSIDE-009: a whole backup, Inside records and notes included, as one encrypted file he keeps or shares himself.
+ * Locked with the same key as his Drive backup, so his passphrase or recovery code opens it on any phone.
+ */
+export async function encryptedBackupFile(now = new Date()): Promise<File> {
+  const bytes = await encryptCurrentBackup();
+  return new File([bytes], `beyond-backup-${now.toISOString().replace(/[:.]/g, "-")}-encrypted.beyond`, { type: "application/octet-stream" });
+}
+
+/** INSIDE-009: once the encrypted file has gone to the share menu or the downloads, it counts as his latest backup. */
+export const markEncryptedBackupSaved = recordBackupExported;

@@ -63,6 +63,9 @@ export const WORKOUT_WRITE_TABLES = ["workoutSessions", "performedSets"] as cons
 /** REVIEW-001 progress photos: add / correct / hide / delete permanently. */
 export const PHOTO_WRITE_TABLES = ["progressPhotos"] as const;
 
+/** GRAYSON-EXERCISE-PHOTO-001: his own photo on an exercise: add / replace / remove / undo the remove. */
+export const EXERCISE_PHOTO_WRITE_TABLES = ["exercisePhotos"] as const;
+
 export function writeAtomically<T>(tables: readonly string[], write: () => Promise<T>): Promise<T> {
   return db.transaction("rw", [...new Set([...tables, ...SEQ_TABLES])], write);
 }
