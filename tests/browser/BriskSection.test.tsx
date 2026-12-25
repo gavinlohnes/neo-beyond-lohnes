@@ -27,7 +27,8 @@ beforeEach(async () => {
 });
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 
-async function importBrisk() {
+/** `todayEvery`: give each of today's hours this many brisk minutes instead (for a long day of walking). */
+async function importBrisk(todayEvery?: number) {
   const { activity } = syntheticGarminMonth(MONTH_FIRST_DAY, 30, MONTH_NOW, { calories: true });
   const firstOfWeek = MONTH_FIRST_DAY + 23 * DAY;
   const seen = new Set<number>();
@@ -37,7 +38,7 @@ async function importBrisk() {
     if (t < firstOfWeek) return { ...h, briskMinutesAt: null, stepsTooCoarse: null };
     const i = Math.floor((t - firstOfWeek) / DAY), first = !seen.has(i);
     seen.add(i);
-    const m = first ? PER_DAY[i]! : 0;
+    const m = i === 6 && todayEvery !== undefined ? todayEvery : first ? PER_DAY[i]! : 0;
     // Today: 30 of its steps came in records too long to judge.
     return { ...h, briskMinutesAt: [m, m, 0, 0, 0], stepsTooCoarse: i === 6 && first ? 30 : 0 };
   });
@@ -122,6 +123,27 @@ it("shows no Brisk line on the STEPS card before Health Bridge sends brisk minut
   expect(document.querySelector('[data-dash="steps"] [data-dash-extra]')).toBeNull();
 });
 
+/** The brisk text ends inside its own tile's padding box, so it never runs into the next tile. */
+function stayInside(line: HTMLElement) {
+  const tile = line.closest<HTMLElement>(".you-tile")!;
+  const right = Math.max(...[...line.querySelectorAll<HTMLElement>('[aria-hidden="true"]')].flatMap((el) => [...el.getClientRects()].map((r) => r.right)));
+  return right <= tile.getBoundingClientRect().right - parseFloat(getComputedStyle(tile).paddingRight) + 0.5;
+}
+
+it("keeps a long day's brisk minutes inside the STEPS tile at 320 px, in hours and minutes", async () => {
+  await importBrisk(60);
+  await page.viewport(320, 900);
+  const screen = await render(<App />); await todaySettled();
+  await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
+  await expect.poll(() => document.querySelector('[data-dash="steps"] [data-dash-extra] [aria-hidden="true"]')?.textContent).toMatch(/^Brisk \d+h \d+m$/);
+  const line = document.querySelector<HTMLElement>('[data-dash="steps"] [data-dash-extra]')!;
+  expect(line.querySelector(".visually-hidden")?.textContent).toMatch(/^Brisk \d+ minutes$/);
+  expect(stayInside(line)).toBe(true);
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  const tiles = [...document.querySelectorAll<HTMLElement>(".you-tile")].map((t) => t.getBoundingClientRect());
+  expect(new Set(tiles.map((r) => Math.round(r.height))).size).toBe(1);
+});
+
 it("keeps \"Brisk 12m\" to one line, so YOU's tiles grow by that one short line at most, at 320 and 360 px", async () => {
   const rowHeight = () => Math.round(document.querySelector<HTMLElement>(".you-tiles")!.getBoundingClientRect().height);
   const openYou = async () => {
@@ -139,8 +161,8 @@ it("keeps \"Brisk 12m\" to one line, so YOU's tiles grow by that one short line 
     const line = document.querySelector<HTMLElement>('[data-dash="steps"] [data-dash-extra]')!;
     const lines = line.getClientRects().length > 1 ? line.getClientRects().length : Math.round(line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight));
     const tiles = [...document.querySelectorAll<HTMLElement>(".you-tile")].map((t) => `${t.dataset.dash}:${Math.round(t.scrollHeight)}`).join(",");
-    console.log(`BRISK-320 width=${width} lines=${lines} lineWidth=${Math.round(line.scrollWidth)}/${Math.round(line.clientWidth)} rowWithout=${without[width]} rowWith=${rowHeight()} tiles=${tiles}`);
-    expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
+    console.log(`BRISK-320 width=${width} lines=${lines} rowWithout=${without[width]} rowWith=${rowHeight()} tiles=${tiles}`);
+    expect(stayInside(line)).toBe(true);
     expect(lines).toBe(1);
     // The line itself (13px at 1.3) and the tile's 4px gap; at 320 px it once wrapped to two 16px lines (41 px).
     expect(rowHeight() - without[width]!).toBeLessThanOrEqual(Math.ceil(parseFloat(getComputedStyle(line).lineHeight)) + 4);

@@ -10,6 +10,7 @@ import { minuteOfDay, paceReading } from "../../../application/pace";
 import { sleepMinutes } from "../../../domain/health/measuredSeries";
 import { describeDayContext } from "../../../application/dayContext";
 import { formatShortDate, projectGoalDate } from "../../../application/bodyTrendQueries";
+import { hoursMinutes } from "../health/healthFormat";
 import { clock24, describeNightOf, describeNightStrip, describeWeightSpan, livedDayStartFor } from "./youCopy";
 import { WATER_QUICK_ADD_OZ } from "./bodyScreenCopy";
 import { FIX_UNDO_MS } from "../../hooks/useUndoWindow";
@@ -181,7 +182,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
             value={steps !== null ? fmt(steps) : null} empty="Not measured"
             meta={usualSteps !== null ? `Usual ${m!.usual.steps.dayKind === "WORK" ? "work day" : "day off"} ${fmt(usualSteps)}` : steps !== null ? "So far tonight" : "From your watch"}
             source={steps !== null ? garminSource : null}
-            extra={extras?.brisk != null ? { text: `Brisk ${extras.brisk}m`, spoken: `Brisk ${extras.brisk} ${extras.brisk === 1 ? "minute" : "minutes"}` } : null} />
+            extra={extras?.brisk != null ? { text: `Brisk ${hoursMinutes(extras.brisk)}`, spoken: `Brisk ${extras.brisk} ${extras.brisk === 1 ? "minute" : "minutes"}` } : null} />
           <Tile id="resting" label="RESTING HR" icon={<HeartPulse size={16} />} openLabel="Open resting heart rate history" onOpen={m?.any ? () => setDetailOpen("resting") : undefined}
             value={restingLatest ? `${Math.round(restingLatest.value!)}` : null} unit="bpm" empty="Not measured"
             meta={usualResting !== null ? `Usual ${Math.round(usualResting)}` : restingLatest ? "Usual after 14 days" : "From your watch"}
