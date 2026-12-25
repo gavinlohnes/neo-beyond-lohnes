@@ -57,4 +57,7 @@ it("a shot's time is a typed 24-hour box beside its own day box", async () => {
   const [shot] = await getShots();
   const taken = new Date(shot!.takenAt);
   expect([taken.getDate(), taken.getHours(), taken.getMinutes()]).toEqual([25, 8, 30]);
+  // Let the Shot log's own re-read after the save land before the test ends; left running, it hit the next file's
+  // db.delete() on CI ("DatabaseClosedError: Database has been closed", #951's tests 2/4).
+  await expect.element(screen.getByText("LAST SHOT", { exact: true })).toBeVisible();
 });
