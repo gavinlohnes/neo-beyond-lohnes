@@ -91,7 +91,7 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
     </div>
     {removed && <p className="meta" role="status">Photo removed.{" "}
       <button type="button" className="btn-secondary howto-photo__undo" data-photo-undo disabled={busy} onClick={() => void undo()}>UNDO</button></p>}
-    {note && !removed && <p className="meta" role="status">{note}</p>}
+    {note && <p className="meta" role="status">{note}</p>}
   </section>;
 }
 
