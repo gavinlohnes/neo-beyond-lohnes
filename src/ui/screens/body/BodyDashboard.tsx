@@ -99,6 +99,8 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const [extras, setExtras] = useState<BodyDashboardExtras | null>(null);
   // METRIC-PAGE-001: hydration, steps and resting heart rate open their metric page; water history stays one tap further.
   const [detailOpen, setDetailOpen] = useState<DetailMetric | null>(null);
+  // GRAYSON-BRISK-001: the STEPS page can change his brisk goal and pace, so closing a metric page re-reads the tiles.
+  const [detailCloses, setDetailCloses] = useState(0);
   const dayId = p.day?.id ?? null;
   useEffect(() => {
     let live = true;
@@ -106,7 +108,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
     return () => { live = false; };
     // Re-read when the day, the data or BODY's refresh changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dayId, p.refreshKey, p.water.totalOz, p.nutrition.calories]);
+  }, [dayId, p.refreshKey, p.water.totalOz, p.nutrition.calories, detailCloses]);
 
   const now = p.now, nowMs = now.getTime();
   const m = extras?.measured ?? null;
@@ -231,7 +233,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
 
         }
       </div>}
-      <MetricDetailSheet open={detailOpen !== null} metric={detailOpen ?? "water"} onClose={() => setDetailOpen(null)} refreshKey={p.refreshKey}
+      <MetricDetailSheet open={detailOpen !== null} metric={detailOpen ?? "water"} onClose={() => { setDetailOpen(null); setDetailCloses((n) => n + 1); }} refreshKey={p.refreshKey}
         onRecords={detailOpen === "water" || detailOpen === "weight" ? () => p.onOpen(detailOpen) : undefined}
         onLog={(detailOpen === "water" || detailOpen === "weight") && p.onLog ? () => p.onLog!(detailOpen) : undefined} />
     </section>
