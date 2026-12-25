@@ -73,7 +73,9 @@ it("keeps the Sleep Doctor exchange when a send fails, then edits and saves what
   await capture("reminder");
   await card.getByRole("button", { name: "CHANGE" }).click();
   await card.getByLabelText("Reminder date").fill("2026-12-01");
-  await card.getByLabelText("Reminder time (optional)").fill("09:15");
+  // P-TIME FP-T1: the reminder time is the typed 24-hour box, four digits.
+  await expect.element(card.getByLabelText("Reminder time (optional)")).toHaveAttribute("inputmode", "numeric");
+  await card.getByLabelText("Reminder time (optional)").fill("0915");
   await capture("change");
   for (const width of [320, 360, 412]) {
     await page.viewport(width, 800);
