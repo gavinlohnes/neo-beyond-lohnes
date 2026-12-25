@@ -1,0 +1,209 @@
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { cleanup, render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import { App } from "../../src/app/App";
+import { startDay } from "../../src/application/commands";
+import { saveEatingWindowSettings } from "../../src/application/eatingWindow";
+import { createSavedMeal } from "../../src/application/nutritionCommands";
+import { startBlock } from "../../src/application/trainingBlock";
+import { seedRotation } from "./helpers/rotation";
+
+/**
+ * SCRATCH HARNESS, NOT FOR MERGE: F1's dry-run readiness sweep (Dec 25). Walks the "One night in BEYOND" demo script
+ * at 360 px on synthetic data (seedRotation), Tue Oct 27 2026 16:30 to Wed Oct 28 08:00, a work night. Every step
+ * logs what it saw and a screenshot; nothing here asserts, so one broken step doesn't hide the rest.
+ */
+type Screen = Awaited<ReturnType<typeof render>>;
+const t = (day: number, h: number, m = 0) => new Date(2026, 9, day, h, m);
+const settle = async (ms = 600) => { await new Promise((r) => setTimeout(r, ms)); };
+const norm = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
+
+async function shot(name: string) {
+  await settle(300);
+  const overflow = document.documentElement.scrollWidth > window.innerWidth;
+  const b64 = await page.screenshot({ save: false });
+  console.log(`SWEEP-SHOT ${name} ${b64}`);
+  if (overflow) console.log(`SWEEP-NOTE ${name} | overflows sideways (${document.documentElement.scrollWidth}px)`);
+}
+const note = (step: string, msg: string) => console.log(`SWEEP-NOTE ${step} | ${msg}`);
+async function step(name: string, fn: () => Promise<void>) {
+  try { await fn(); console.log(`SWEEP-STEP ${name} | ran`); } catch (e) { console.log(`SWEEP-STEP ${name} | FAILED: ${norm(String((e as Error)?.message ?? e)).slice(0, 300)}`); try { await shot(`${name}-failed`); } catch { /* ignore */ } }
+}
+const has = (screen: Screen, role: Parameters<Screen["getByRole"]>[0], name: string | RegExp) => screen.getByRole(role, { name }).elements().length > 0;
+async function tab(screen: Screen, name: string) { await screen.getByRole("navigation").getByRole("button", { name, exact: true }).click(); await settle(); }
+async function openApp(at: Date): Promise<Screen> { await cleanup(); vi.setSystemTime(at); const s = await render(<App />); await settle(1200); return s; }
+
+beforeAll(async () => {
+  await seedRotation();
+  await page.viewport(360, 800);
+  vi.setSystemTime(t(18, 12));
+  await startBlock({ weeks: 4, focus: ["Chest"] }, t(18, 12));
+  vi.setSystemTime(t(27, 15));
+  await saveEatingWindowSettings({ enabled: true, eatingHours: 10, opensAt: { WORK: "14:00", RECOVERY: "14:00", OFF: "10:00" }, safetyCheckedAt: t(27, 15).toISOString() });
+  await createSavedMeal({ name: "Chicken rice bowl", calories: 650, proteinG: 45, carbsG: 70, fatG: 18 });
+}, 240_000);
+afterEach(async () => { await cleanup(); });
+
+it("walks the demo script", async () => {
+  let s: Screen;
+
+  // M1 16:30: TODAY, no taps.
+  vi.setSystemTime(t(27, 16, 30));
+  await startDay();
+  s = await openApp(t(27, 16, 31));
+  await step("m1-today-no-taps", async () => {
+    await shot("01-m1-today-1630");
+    note("M1", `kind-of-day question: ${/what kind of day/i.test(document.body.textContent ?? "")}`);
+    note("M1", `What's next tonight list: ${document.querySelector("[aria-label=\"What's next tonight\"]") ? norm(document.querySelector("[aria-label=\"What's next tonight\"]")?.textContent).slice(0, 200) : "absent"}`);
+    note("M1", `first screen text: ${norm(document.querySelector("main")?.textContent).slice(0, 400)}`);
+  });
+
+  await step("1600-weigh-in", async () => {
+    await s.getByRole("button", { name: "Open LOG", exact: true }).click();
+    const log = s.getByRole("dialog", { name: "LOG", exact: true });
+    await expect.element(log).toBeVisible();
+    note("weigh-in", `LOG sheet buttons: ${log.getByRole("button").elements().map((b) => norm(b.textContent)).join(" / ")}`);
+    await shot("02-log-sheet");
+    const bw = log.getByRole("button", { name: /BODYWEIGHT|WEIGHT/i });
+    if (!bw.elements().length) { note("weigh-in", "no BODYWEIGHT in LOG"); return; }
+    await bw.first().click(); await settle();
+    await shot("03-bodyweight-sheet");
+    const input = document.querySelector("dialog[open] input") as HTMLInputElement | null;
+    note("weigh-in", `bodyweight sheet: ${norm(document.querySelector("dialog[open]")?.textContent).slice(0, 250)}`);
+    if (input) { await s.getByRole("dialog").getByRole("textbox").first().fill("182.4").catch(async () => { await s.getByRole("spinbutton").first().fill("182.4"); }); }
+    const save = s.getByRole("button", { name: /^SAVE/ });
+    if (save.elements().length) { await save.first().click(); await settle(); }
+    await shot("04-after-weigh-in");
+  });
+
+  await step("1635-check-in", async () => {
+    s = await openApp(t(27, 16, 35));
+    const btn = s.getByRole("button", { name: /CHECK IN/ });
+    note("check-in", `CHECK IN buttons on TODAY: ${btn.elements().length}; texts: ${btn.elements().map((b) => norm(b.textContent)).join(" / ")}`);
+    note("check-in", `check-in asked on TODAY sections: ${Array.from(document.querySelectorAll("section")).filter((x) => /check.?in/i.test(x.getAttribute("aria-label") ?? x.textContent?.slice(0, 80) ?? "")).map((x) => x.getAttribute("aria-label") ?? "unnamed").join(", ")}`);
+    if (btn.elements().length) { await btn.first().click(); await settle(); await shot("05-check-in-open"); }
+  });
+
+  // M2 17:00 dinner.
+  await step("1700-m2-log-dinner", async () => {
+    s = await openApp(t(27, 17, 0));
+    await tab(s, "FUEL");
+    await shot("06-fuel-1700");
+    note("M2", `FUEL text: ${norm(document.querySelector("main")?.textContent).slice(0, 400)}`);
+    const log = s.getByRole("button", { name: /^Log Chicken rice bowl|^Log$/ });
+    note("M2", `Log buttons: ${log.elements().map((b) => (b.getAttribute("aria-label") ?? norm(b.textContent))).join(" / ")}`);
+    if (!log.elements().length) return;
+    await log.first().click(); await settle();
+    await shot("07-fuel-after-log");
+    note("M2", `after log: ${norm(document.querySelector("main")?.textContent).slice(0, 300)}`);
+    const again = s.getByRole("button", { name: /^Log Chicken rice bowl|^Log$/ });
+    if (again.elements().length) { await again.first().click(); await settle(); await shot("08-fuel-log-twice"); note("M2", `second log: ${norm(document.querySelector("dialog[open]")?.textContent ?? document.querySelector("[role=alertdialog]")?.textContent ?? "no ask shown").slice(0, 200)}`); }
+    const cancel = s.getByRole("button", { name: /CANCEL|KEEP ONE|NOT NOW/ });
+    if (cancel.elements().length) await cancel.first().click();
+  });
+
+  await step("1702-m2-fix-dinner", async () => {
+    s = await openApp(t(27, 17, 2));
+    await tab(s, "FUEL");
+    const meal = s.getByRole("button", { name: /Chicken rice bowl/ });
+    note("fix", `meal buttons: ${meal.elements().map((b) => b.getAttribute("aria-label") ?? norm(b.textContent)).join(" / ")}`);
+    if (!meal.elements().length) return;
+    await meal.first().click(); await settle();
+    await shot("09-meal-tapped");
+    note("fix", `sheet: ${norm(document.querySelector("dialog[open]")?.textContent).slice(0, 300)}`);
+  });
+
+  await step("1800-on-shift", async () => {
+    s = await openApp(t(27, 18, 5));
+    await shot("10-today-1805");
+    const text = norm(document.querySelector("main")?.textContent);
+    note("1800", `ON SHIFT: ${/ON SHIFT/.test(text)}; Shift ends 06:00: ${/Shift ends 06:00/.test(text)}`);
+  });
+
+  await step("on-shift-delta-and-water", async () => {
+    s = await openApp(t(27, 22, 0));
+    await tab(s, "FUEL");
+    await shot("11-fuel-2200");
+    note("delta", `Tell Delta button on FUEL: ${has(s, "button", /Tell Delta/i)}; Delta-ish buttons: ${s.getByRole("button", { name: /Delta/i }).elements().map((b) => b.getAttribute("aria-label") ?? norm(b.textContent)).join(" / ")}`);
+    const water = s.getByRole("button", { name: /water/i });
+    note("water", `water buttons: ${water.elements().map((b) => b.getAttribute("aria-label") ?? norm(b.textContent)).join(" / ")}`);
+  });
+
+  await step("m3-start-fast", async () => {
+    s = await openApp(t(28, 0, 10));
+    const fast = s.getByRole("button", { name: /START FAST/ });
+    note("M3", `START FAST on TODAY: ${fast.elements().length}`);
+    await shot("12-today-0010");
+    if (fast.elements().length) { await fast.first().click(); await settle(); await shot("13-after-start-fast"); note("M3", `after: ${norm(document.querySelector("[aria-label*='ating window'], .eating-window")?.textContent).slice(0, 200)}`); }
+  });
+
+  await step("0600-shift-ends", async () => {
+    s = await openApp(t(28, 6, 2));
+    await shot("14-today-0602");
+    const ended = s.getByRole("button", { name: /WORK ENDED/ });
+    note("0600", `WORK ENDED buttons: ${ended.elements().length}`);
+    if (ended.elements().length) { await ended.first().click(); await settle(); await shot("15-after-work-ended"); note("0600", `after: ${norm(document.querySelector("main")?.textContent).slice(0, 250)}`); }
+  });
+
+  await step("0615-m4-workout", async () => {
+    s = await openApp(t(28, 6, 15));
+    await tab(s, "TRAIN");
+    await shot("16-train-0615");
+    const start = s.getByRole("button", { name: /^START/ });
+    note("M4", `START buttons: ${start.elements().map((b) => b.getAttribute("aria-label") ?? norm(b.textContent)).join(" / ")}`);
+    if (!start.elements().length) return;
+    await start.first().click(); await settle(1000);
+    await shot("17-train-live");
+    for (let i = 0; i < 3; i++) {
+      const done = s.getByRole("button", { name: /^DONE/ });
+      if (!done.elements().length) break;
+      await done.first().click(); await settle(500);
+      const skip = s.getByRole("button", { name: /SKIP REST/ });
+      if (skip.elements().length) await skip.first().click();
+      await settle(300);
+    }
+    await shot("18-train-after-sets");
+    const finish = s.getByRole("button", { name: /^FINISH/ });
+    note("M4", `FINISH buttons: ${finish.elements().length}; LOCK SCREEN toggle: ${has(s, "button", /LOCK SCREEN/) || has(s, "checkbox", /LOCK SCREEN/i) || has(s, "switch", /lock screen/i)}`);
+    if (finish.elements().length) {
+      await finish.first().click(); await settle(800);
+      await shot("19-finish-drawer");
+      const confirm = s.getByRole("button", { name: /^FINISH|SAVE WORKOUT|FINISH WORKOUT/ });
+      if (confirm.elements().length) { await confirm.last().click(); await settle(1000); }
+      await shot("20-end-card");
+      note("M4", `end card: ${norm(document.querySelector("main")?.textContent).slice(0, 300)}; Next up B: ${/Next up: Workout B/.test(document.body.textContent ?? "")}`);
+    }
+  });
+
+  await step("0715-shift-down", async () => {
+    s = await openApp(t(28, 7, 15));
+    await shot("21-today-0715");
+    const sd = s.getByRole("button", { name: /START SHIFT DOWN/ });
+    note("0715", `START SHIFT DOWN: ${sd.elements().length}`);
+    if (sd.elements().length) {
+      await sd.first().click(); await settle();
+      await shot("22-shift-down-open");
+      const done = s.getByRole("button", { name: /COMPLETE SHIFT DOWN/ });
+      if (done.elements().length) { await done.first().click(); await settle(); }
+      await shot("23-after-shift-down");
+      note("0715", `Log the night line: ${norm(Array.from(document.querySelectorAll("button, a")).find((b) => /Log the night/.test(b.textContent ?? ""))?.textContent) || "absent"}`);
+    }
+  });
+
+  await step("0720-log-the-night", async () => {
+    const line = s.getByRole("button", { name: /Log the night/ });
+    if (!line.elements().length) { note("0720", "no Log the night button"); return; }
+    await line.first().click(); await settle();
+    await shot("24-log-the-night");
+    note("0720", `sheet: ${norm(document.querySelector("dialog[open]")?.textContent ?? document.querySelector("main")?.textContent).slice(0, 300)}`);
+  });
+
+  await step("m5-block-review", async () => {
+    s = await openApp(t(28, 7, 40));
+    await tab(s, "TRAIN");
+    const prog = s.getByRole("button", { name: /Progress/ });
+    if (prog.elements().length) { await prog.first().click(); await settle(); }
+    await shot("25-train-progress");
+    note("M5", `block line: ${norm(Array.from(document.querySelectorAll("h1,h2,h3,h4")).map((h) => h.textContent).filter((x) => /Block/.test(x ?? "")).join(" | "))}; REVIEW THE BLOCK: ${has(s, "button", /REVIEW THE BLOCK/)}`);
+  });
+}, 600_000);
