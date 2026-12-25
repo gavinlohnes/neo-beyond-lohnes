@@ -2843,3 +2843,12 @@ html { overflow-anchor: none; }
   font-family: var(--font-mono);
   font-size: 11px;
 }
+
+/* TRAIN: GRAYSON-PROGRESSION-RULE-001, the exercise sheet's Progression row. */
+.train-progression-rule { margin: 8px 0; }
+.train-progression-rule__open { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; text-align: left; }
+.train-progression-rule__words { font-size: 16px; text-transform: none; letter-spacing: normal; }
+.train-progression-rule__panel { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+.train-progression-rule__when { display: flex; flex-wrap: wrap; gap: 8px; }
+.train-progression-rule__other { display: flex; gap: 8px; align-items: center; }
+.train-progression-rule__other .input { max-width: 10rem; }

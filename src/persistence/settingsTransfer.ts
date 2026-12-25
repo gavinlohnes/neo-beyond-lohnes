@@ -29,6 +29,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.exerciseHowTo.v1": "Exercise how-to edits",
   "beyond:restBuzzPreference": "Rest timer buzz",
   "beyond.dropStep.v1": "Drop set step",
+  // GRAYSON-PROGRESSION-RULE-001: his own progression rule per lift (step and when).
+  "beyond.progressionRule.v1": "Progression rule per exercise",
   "beyond.openLibrary.v1": "Open exercise library (hidden exercises, stretches)",
   "beyond:garminWorkouts": "Garmin workouts",
   "beyond:runningBuzz": "Running buzz",

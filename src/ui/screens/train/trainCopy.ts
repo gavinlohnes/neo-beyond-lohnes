@@ -219,11 +219,18 @@ export function describeProgressionAdvisory(suggestion: ProgressionSuggestion): 
   if (suggestion.recommendation === "DELOAD" && suggestion.suggestedNextWeight !== undefined && suggestion.lastWeight !== undefined) {
     return `No new record in your last ${suggestion.stallTopWeights?.length ?? 4} sessions — suggests one lighter session at ${suggestion.suggestedNextWeight}lb (about 90% of ${suggestion.lastWeight}lb), then building back.`;
   }
+  // GRAYSON-PROGRESSION-RULE-001: advice his own rule shaped says so; without a rule these lines are unchanged.
+  const yours = suggestion.ownRule ? " (your rule)" : "";
   if (suggestion.recommendation === "INCREASE" && suggestion.suggestedNextWeight !== undefined) {
-    return `Last time hit the top of the rep range — suggests increasing to ${suggestion.suggestedNextWeight}lb.`;
+    return suggestion.ownRule?.twoInARow
+      ? `Two sessions in a row at the top of the rep range — suggests increasing to ${suggestion.suggestedNextWeight}lb${yours}.`
+      : `Last time hit the top of the rep range — suggests increasing to ${suggestion.suggestedNextWeight}lb${yours}.`;
   }
   if (suggestion.recommendation === "REDUCE" && suggestion.suggestedNextWeight !== undefined) {
-    return `Last time was below the rep-range minimum — suggests reducing to ${suggestion.suggestedNextWeight}lb.`;
+    return `Last time was below the rep-range minimum — suggests reducing to ${suggestion.suggestedNextWeight}lb${yours}.`;
+  }
+  if (suggestion.recommendation === "HOLD" && suggestion.lastWeight !== undefined && suggestion.ownRule?.waitingStepLbs !== undefined) {
+    return `Every set hit the top at ${suggestion.lastWeight}lb. One more session at the top, then up ${suggestion.ownRule.waitingStepLbs}lb (your rule).`;
   }
   if (suggestion.recommendation === "HOLD" && suggestion.lastWeight !== undefined) {
     return `Suggests holding at ${suggestion.lastWeight}lb.`;
