@@ -5,6 +5,7 @@ import {
   type GoogleCalendarChoice, type GoogleCalendarConnection,
 } from "../../../application/googleCalendar";
 import type { DayLineEvent } from "../../../application/dayLine";
+import { clock24 } from "../../formatTime";
 
 type TokenResponse = { access_token?: string; expires_in?: number; error?: string };
 interface GoogleOAuth {
@@ -106,7 +107,7 @@ export function GoogleCalendarPanel({ now, onEventsChanged }: { now?: Date | und
       </div>}
       <label className="meta"><input type="checkbox" checked={connection.syncOnOpen} onChange={(event) => update({ syncOnOpen: event.target.checked })} /> Sync when Week Ahead opens</label>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><button type="button" className="btn-secondary" disabled={busy || !connection.calendarId} onClick={() => void runSync()}>{busy ? "SYNCING…" : "SYNC NOW"}</button><button type="button" className="btn-secondary" disabled={busy} onClick={disconnect}>DISCONNECT</button></div>
-      {connection.lastSyncAt && <p className="meta">Last synced {new Date(connection.lastSyncAt).toLocaleString()}.</p>}
+      {connection.lastSyncAt && <p className="meta">Last synced {new Date(connection.lastSyncAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}, {clock24(connection.lastSyncAt)}.</p>}
     </>}
     {status && <p role="status" className="meta">{status}</p>}{error && <p role="alert">{error}</p>}
   </section>;

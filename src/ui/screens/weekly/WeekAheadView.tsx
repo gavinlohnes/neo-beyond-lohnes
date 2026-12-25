@@ -13,6 +13,7 @@ import { getWeekEnergyForecast, type WeekEnergyForecast } from "../../../applica
 import { ForecastActions, forecastLine, WeekEnergyForecastSummary } from "./WeekEnergyForecast";
 import { createObligation } from "../../../application/intentCommands";
 import { getPlanningTrainingConnection, type PlanningTrainingConnection } from "../../../application/planningTrainingConnection";
+import { clock24 } from "../../formatTime";
 
 
 function dayLabel(date: string): string {
@@ -135,7 +136,7 @@ export function WeekAheadView({ now, panelRequest, onOpenPlanItem, onOpenPlans, 
             </ul>;
           })()}
           {calendarEvents.filter((event) => event.start.slice(0, 10) === day.date).map((event) => (
-            <p className="meta" style={{ margin: "4px 0 0" }} key={event.id}>Google · {event.title}{event.allDay ? " · all day" : ` · ${new Date(event.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</p>
+            <p className="meta" style={{ margin: "4px 0 0" }} key={event.id}>Google · {event.title}{event.allDay ? " · all day" : ` · ${clock24(event.start)}`}</p>
           ))}
           {/* What-If is about the plan: not for an unknown day, nor for a day already recorded. */}
           {/* A confirmed day is changed or cancelled in CONFIRMED CHANGES above, not through What-If. */}
