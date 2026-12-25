@@ -5,6 +5,7 @@ import { INSIDE_ROWS, answerWords, type InsideEntry, type InsideRowId } from "..
 import "../../components/insideRows.css";
 import { ToolCards } from "./ToolCards";
 import { FeelingWords } from "./FeelingWords";
+import { SessionNotes } from "./SessionNotes";
 
 const MOMENT_WORDS: Record<InsideEntry["moment"], string> = { START: "Start of day", CLOSE: "Looking back", ANYTIME: "Anytime" };
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -27,6 +28,7 @@ export function InsideScreen({ active }: { active: boolean }) {
   return <section className="inside-screen" aria-label="Inside">
     <ToolCards active={active} />
     <FeelingWords active={active} onSaved={load} />
+    <SessionNotes active={active} />
     <p className="meta">Optional rows for how it is inside, kept apart from your check-in. Skip any of them, any day. Nothing here is scored, added up or compared.</p>
     <p className="meta">Kept on this phone and in your encrypted Drive backup. A backup you export or share from the phone is not encrypted and includes them. Delta never reads these. BEYOND doesn't watch them or act on them.</p>
     <details>
