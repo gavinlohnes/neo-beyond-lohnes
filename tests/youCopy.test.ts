@@ -38,4 +38,5 @@ it("says the weight change over the card's two weeks, or since the weigh-in it m
   expect(describeWeightSpan({ days: 13, since: at(12, 19, 0) }, now)).toBe("in 2 weeks");
   expect(describeWeightSpan({ days: 16, since: at(9, 19, 0) }, now)).toBe("since Wed, Dec 9");
   expect(describeWeightSpan({ days: 9, since: at(16, 19, 0) }, now)).toBe("since Wed, Dec 16");
+  expect(describeWeightSpan({ days: 9, since: at(17, 2, 0) }, now)).toBe("since Wed, Dec 16");
 });

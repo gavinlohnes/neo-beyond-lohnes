@@ -47,8 +47,8 @@ export const livedDayStartFor = (iso: string): string => mostRecentBoundaryAtOrB
 /**
  * The weight card's change, said plainly. The card is "LAST 2 WEEKS", so a change from a weigh-in about two weeks back
  * reads "in 2 weeks"; when he skipped weighing then, it names the weigh-in it measures from ("since Tue, Dec 8")
- * rather than an odd count like "16 days".
+ * rather than an odd count like "16 days". The date is his night's, like every YOU moment, so 02:00 on Dec 10 is Dec 9.
  */
 export function describeWeightSpan(change: { days: number; since: string }, now = new Date()): string {
-  return change.days >= 13 && change.days <= 15 ? "in 2 weeks" : `since ${shortDate(change.since, now)}`;
+  return change.days >= 13 && change.days <= 15 ? "in 2 weeks" : `since ${shortDate(livedDayStartFor(change.since), now)}`;
 }
