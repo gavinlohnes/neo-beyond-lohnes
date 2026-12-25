@@ -7,6 +7,8 @@ import { readOperatorContext } from "../../src/application/operatorContext";
 import { buildAlfredContext } from "../../src/application/alfred/alfredContext";
 import { searchRecords } from "../../src/application/alfred/alfredSearch";
 import { describeEvent } from "../../src/ui/screens/history/historyCopy";
+import { exportNativeBackup, applyRestore } from "../../src/persistence/backup";
+import { applyAnyRestore } from "../../src/persistence/restore";
 
 /** INSIDE-005: notes between sessions. Invented placeholder text only. */
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 10, 3, 17)); });
@@ -59,4 +61,19 @@ it("Delta never sees a note", async () => {
   expect([(await readOperatorContext({ purpose: "conversation", includePersonal: true })).text, await buildAlfredContext()]).toEqual(before);
   expect(await searchRecords("Placeholdersession", 30, true)).toContain("No records match");
   expect(await searchRecords("INSIDE_NOTE_SAVED", 30, true)).toContain("No records match");
+});
+
+it("travels in the phone's own backup with its photo, and a legacy restore clears them (replace-only)", async () => {
+  await saveSessionNote({ sessionOn: "2026-11-02", text: "Placeholder", photos: [{ image: new Blob([new Uint8Array([1, 2, 3, 4])], { type: "image/jpeg" }), width: 2, height: 2 }] });
+  const blob = await exportNativeBackup(false);
+  await db.sessionNotes.clear();
+  await applyRestore(new File([await blob.text()], "backup.json", { type: "application/json" }));
+  const [back] = await getSessionNotes();
+  expect(back).toMatchObject({ text: "Placeholder", sessionOn: "2026-11-02" });
+  expect(back!.photos[0]!.image.size).toBe(4);
+  expect(back!.photos[0]!.image.type).toBe("image/jpeg");
+  const legacy = { format: "BEYOND_BACKUP", formatVersion: 1, exportedAt: "2026-10-19T00:00:00Z", appVersion: "synthetic", dataSchemaVersion: 3,
+    payload: { meta: [], beyondDays: [], events: [], recommendations: [], outcomes: [], workoutSessions: [], performedSets: [] } };
+  await applyAnyRestore(new File([JSON.stringify(legacy)], "synthetic-legacy.json"));
+  expect(await db.sessionNotes.count()).toBe(0);
 });

@@ -34,7 +34,12 @@ export function SessionNotes({ active }: { active: boolean }) {
   const newRef = useRef<HTMLButtonElement>(null);
   const load = async () => { try { setNotes(await getSessionNotes()); } catch { setError("Your notes couldn't be read. Try again."); } };
   useEffect(() => { if (active) void load(); }, [active]);
-  useEffect(() => { if (draft && !draft.id) textRef.current?.focus(); }, [draft?.id, draft === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Focus follows the work: the note field when a form opens, NEW NOTE when it closes or a note is taken out.
+  const [focusTo, setFocusTo] = useState<"text" | "new" | null>(null);
+  useEffect(() => {
+    if (focusTo === "text" && draft) { textRef.current?.focus(); setFocusTo(null); }
+    else if (focusTo === "new" && !draft) { newRef.current?.focus(); setFocusTo(null); }
+  }, [focusTo, draft]);
   const run = async (fn: () => Promise<void>) => {
     if (busy.current) return;
     busy.current = true;
@@ -51,8 +56,7 @@ export function SessionNotes({ active }: { active: boolean }) {
   };
   const save = () => { if (!draft) return; void run(async () => {
     const note = await saveSessionNote({ sessionOn: draft.sessionOn, text: draft.text, photos: draft.photos }, draft.id);
-    setDraft(null); setUndo(null); setSaid(`Saved your note for ${dayWords(note.sessionOn)}.`);
-    requestAnimationFrame(() => newRef.current?.focus());
+    setDraft(null); setUndo(null); setSaid(`Saved your note for ${dayWords(note.sessionOn)}.`); setFocusTo("new");
   }); };
 
   return <section className="session-notes tool-cards" aria-labelledby="session-notes-heading">
@@ -62,16 +66,16 @@ export function SessionNotes({ active }: { active: boolean }) {
     {error && <p role="alert" className="meta">{error}</p>}
 
     {!draft && <>
-      <button type="button" className="btn-secondary" ref={newRef} onClick={() => { setDraft({ sessionOn: today(), text: "", photos: [] }); setSaid(""); setUndo(null); setError(null); }}>NEW NOTE</button>
+      <button type="button" className="btn-secondary" ref={newRef} onClick={() => { setDraft({ sessionOn: today(), text: "", photos: [] }); setSaid(""); setUndo(null); setError(null); setFocusTo("text"); }}>NEW NOTE</button>
       {notes && notes.length > 0 && <details className="session-notes__list">
-        <summary>YOUR NOTES ({notes.length})</summary>
+        <summary>YOUR NOTES</summary>
         {notes.map((n) => <article key={n.id} className="inside-screen__entry" aria-label={`Note for ${dayWords(n.sessionOn)}`}>
           <p className="section-label">{dayWords(n.sessionOn)}</p>
           {n.text && <p className="session-notes__text">{n.text}</p>}
           {n.photos.length > 0 && <div className="session-notes__photos">{n.photos.map((p, i) => <Thumb key={p.id} image={p.image} label={`Photo ${i + 1} of ${n.photos.length}`} />)}</div>}
           <div className="tool-card__acts">
-            <button type="button" className="btn-secondary" aria-label={`Edit the note for ${dayWords(n.sessionOn)}`} onClick={() => { setDraft({ id: n.id, sessionOn: n.sessionOn, text: n.text, photos: n.photos }); setSaid(""); setUndo(null); setError(null); }}>EDIT</button>
-            <button type="button" className="btn-secondary" aria-label={`Take out the note for ${dayWords(n.sessionOn)}`} onClick={() => void run(async () => { await voidSessionNote(n.id); setUndo(n.id); setSaid(`Note for ${dayWords(n.sessionOn)} taken out.`); })}>TAKE OUT</button>
+            <button type="button" className="btn-secondary" aria-label={`Edit the note for ${dayWords(n.sessionOn)}`} onClick={() => { setDraft({ id: n.id, sessionOn: n.sessionOn, text: n.text, photos: n.photos }); setSaid(""); setUndo(null); setError(null); setFocusTo("text"); }}>EDIT</button>
+            <button type="button" className="btn-secondary" aria-label={`Take out the note for ${dayWords(n.sessionOn)}`} onClick={() => void run(async () => { await voidSessionNote(n.id); setUndo(n.id); setSaid(`Note for ${dayWords(n.sessionOn)} taken out.`); setFocusTo("new"); })}>TAKE OUT</button>
           </div>
         </article>)}
       </details>}
@@ -91,7 +95,7 @@ export function SessionNotes({ active }: { active: boolean }) {
       <p className="meta">Photos are redrawn when added, so where and when they were taken isn't kept.</p>
       <div className="tool-card__acts">
         <button type="submit" className="btn-primary" disabled={adding}>SAVE NOTE</button>
-        <button type="button" className="btn-secondary" onClick={() => { setDraft(null); setError(null); requestAnimationFrame(() => newRef.current?.focus()); }}>CANCEL</button>
+        <button type="button" className="btn-secondary" onClick={() => { setDraft(null); setError(null); setFocusTo("new"); }}>CANCEL</button>
       </div>
     </form>}
   </section>;
