@@ -3,9 +3,43 @@ import { db } from "./db";
 import { importInto } from "dexie-export-import";
 import { applySettingsBlock, clearGarminWorkoutSync, parseSettingsBlock, withSettingsBlock } from "./settingsTransfer";
 
-/** GRAYSON C8.1: every native backup = the unchanged dexie export plus this phone's travelling preferences. */
-export async function exportNativeBackup(prettyJson: boolean): Promise<Blob> {
-  return withSettingsBlock(await db.export({ prettyJson }));
+/**
+ * Wellbeing export guard (owner's pick, Dec 22: inner data left out of a plain export): the tables that hold what he
+ * records about how he is inside. The encrypted Drive backup carries them; a plain file exported or shared from the
+ * phone leaves them out and says so, and restoring such a file keeps the ones on this phone. A table this build
+ * doesn't have yet is ignored.
+ */
+export const INNER_TABLES: readonly string[] = ["insideEntries", "toolCards"];
+const INNER_MARK = "beyondInnerLeftOut";
+const innerTablesHere = () => INNER_TABLES.filter((name) => db.tables.some((t) => t.name === name));
+
+/**
+ * GRAYSON C8.1: every native backup = the unchanged dexie export plus this phone's travelling preferences. The
+ * encrypted Drive backup takes it whole; a plain export or share asks for `inner: "leave-out"`.
+ */
+export async function exportNativeBackup(prettyJson: boolean, options: { inner?: "include" | "leave-out" } = {}): Promise<Blob> {
+  if (options.inner !== "leave-out") return withSettingsBlock(await db.export({ prettyJson }));
+  const leftOut = innerTablesHere();
+  const withSettings = withSettingsBlock(await db.export({ prettyJson, skipTables: [...leftOut] }));
+  // The same single JSON object, with the list of tables it left out in front, so a restore knows to keep them.
+  return new Blob([`{"${INNER_MARK}":${JSON.stringify(leftOut)},`, withSettings.slice(1)], { type: withSettings.type });
+}
+
+/**
+ * The inner tables a restore keeps as they are on this phone: every one this build has when the file says it left
+ * inner records out (a file made before a newer inner table existed left that one out too), none otherwise. The
+ * mark can never keep any other table.
+ */
+function innerLeftOut(raw: unknown): string[] {
+  return Array.isArray(raw) ? innerTablesHere() : [];
+}
+
+/**
+ * For the copy downloaded just before a restore replaces what's here (`exportBackup({ inner })`): leave inner records
+ * out only when the restore keeps every one of them; otherwise whole, because it is then the only copy of them.
+ */
+export function safetyBackupInner(innerKept: readonly string[] | null): "include" | "leave-out" {
+  return innerKept !== null && innerTablesHere().every((name) => innerKept.includes(name)) ? "leave-out" : "include";
 }
 
 /**
@@ -56,8 +90,8 @@ function backupFilename(): string {
  * filter alone (see MoreScreen.tsx's accept list for the picker-side
  * hardening, which is a separate, complementary fix).
  */
-export async function exportBackup(): Promise<void> {
-  const blob = await exportNativeBackup(true);
+export async function exportBackup(options: { inner?: "include" | "leave-out" } = {}): Promise<void> {
+  const blob = await exportNativeBackup(true, { inner: options.inner ?? "leave-out" });
   const file = new File([blob], backupFilename(), { type: "application/json" });
   const url = URL.createObjectURL(file);
   const a = document.createElement("a");
@@ -81,7 +115,7 @@ export async function exportBackup(): Promise<void> {
  * isn't available — most desktop browsers.
  */
 export async function shareBackup(): Promise<{ shared: boolean }> {
-  const blob = await exportNativeBackup(true);
+  const blob = await exportNativeBackup(true, { inner: "leave-out" });
   const file = new File([blob], backupFilename(), { type: "application/json" });
 
   const nav = navigator as Navigator & {
@@ -105,6 +139,8 @@ export interface RestorePreview {
   tables: { name: string; rowCount: number }[];
   /** GRAYSON C8.1: how many preferences the backup carries; null for a backup made before C8.1 (none). */
   settingsCount: number | null;
+  /** Wellbeing export guard: inner tables this file left out, which a restore keeps as they are on this phone. */
+  innerKept: string[];
 }
 
 /**
@@ -122,6 +158,7 @@ export async function previewRestore(file: File): Promise<RestorePreview> {
   }
   const data = parsed as {
     beyondSettings?: unknown;
+    beyondInnerLeftOut?: unknown;
     formatName?: string;
     data?: { databaseName: string; databaseVersion: number; tables: { name: string; rowCount: number }[] };
   };
@@ -141,6 +178,7 @@ export async function previewRestore(file: File): Promise<RestorePreview> {
     databaseVersion: data.data.databaseVersion,
     tables: data.data.tables.map((t) => ({ name: t.name, rowCount: t.rowCount })),
     settingsCount: (() => { const block = parseSettingsBlock(data.beyondSettings); return block ? Object.keys(block.values).length : null; })(),
+    innerKept: innerLeftOut(data.beyondInnerLeftOut),
   };
 }
 
@@ -159,7 +197,7 @@ export async function previewRestore(file: File): Promise<RestorePreview> {
  */
 export async function applyRestore(file: File): Promise<void> {
   // previewRestore refuses a newer backup, so this never clears anything for one.
-  const { databaseVersion } = await previewRestore(file);
+  const { databaseVersion, innerKept } = await previewRestore(file);
   // The library clears before opening its own transaction. Preload its public
   // JsonStream input BEFORE opening ours: file I/O inside an IndexedDB transaction
   // can make it inactive in Chromium. The library still handles TSON/blob revival;
@@ -171,6 +209,8 @@ export async function applyRestore(file: File): Promise<void> {
   };
   await db.transaction("rw", db.tables, () => importInto(db, stream, {
     clearTablesBeforeImport: true, acceptVersionDiff: databaseVersion < db.verno, noTransaction: true,
+    // Wellbeing export guard: a plain file left his inner records out, so restoring it neither clears nor fills them.
+    skipTables: innerKept,
   }));
   // GRAYSON C8.1: preferences only after the data is safely in; a backup from before C8.1 leaves them as they are.
   clearGarminWorkoutSync();
