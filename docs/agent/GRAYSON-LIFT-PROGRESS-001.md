@@ -8,9 +8,10 @@
 - **Starting commit:** latest `origin/master`. Written against `edeb16c` (after #935). Re-fetch before starting.
 - **Builder:** F1, the TRAIN feature lane. Branch `claude/grayson-lift-progress-001`. **Reviewer:** a fresh-context
   reviewer, exact head, posted on the PR.
-- **Files:** all TRAIN's own, per rule S3:
-  - `ui/screens/train/StrengthCurve.tsx` and `ui/screens/train/LiftHistory.tsx`.
-  - A new query in TRAIN's `application/trainHistoryQueries.ts`.
+- **Files:** TRAIN's own per rule S3, plus the end of one shared stylesheet:
+  - `ui/screens/train/StrengthCurve.tsx`, `ui/screens/train/LiftHistory.tsx` and `ui/screens/train/plates.ts`.
+  - A new query in TRAIN's `application/trainHistoryQueries.ts`, over the same finished (COMPLETED or PARTIAL) sessions
+    as `getStrengthCurve`, so its points line up with the PR marks and the recent estimate can never exceed the best.
   - New rules at the end of the shared `global.css`, under a TRAIN comment, per the shared-stylesheet rule.
   - Tests.
   - `application/viewQueries.ts` is not edited, because it isn't in TRAIN's files list and WEEKLY's `HeatGrid.tsx` reads it.
@@ -20,7 +21,9 @@
     aren't compared.
   - Nothing in TODAY, FUEL, YOU, MORE or +LOG.
 - **Order in row 11:** item 2's build waits only on Gavin's yes to its engine exception (pick 3). This item shares no
-  file with item 2 (item 2 is `engine/progression.ts`, `trainQueries.ts` and the ⋯ sheet), so F1 builds it while item 2
+  file with item 2, which edits `engine/progression.ts`, `application/trainQueries.ts`, the ⋯ sheet (`TrainScreen.tsx`,
+  `GymMode.tsx`), F2's `engine/strengthGuardrail.ts` and `application/strengthGuardrailQueries.ts`, a new preference
+  module in `application/`, `persistence/settingsTransfer.ts` and `docs/UX_DECISIONS.md`; so F1 builds it while item 2
   waits, and stops it if Gavin says item 2 goes first.
 
 ## 1. What he has today (checked in code at `edeb16c`)
@@ -42,9 +45,12 @@
 2. **Dates:** the first and last session's dates sit in a row under the chart, outside the SVG, for example "Oct 6" at
    the left and "Dec 20" at the right. The weight labels stay where they are inside the chart.
 3. **His best:** one line under the summary reads "Best estimated max ever: 230 lb (185 × 8, Dec 20)". It is all-time,
-   from counted sets, with the latest session winning a tie. It shows on both views.
-   - **Next to LiftHistory's recent line:** that line stays. It keeps its words ("from recent sessions") and moves to
-     the same counted-set rule, so drop sets stop counting there too. The two lines then differ only by time span.
+   from counted sets, with the latest session winning a tie. It shows on both views, and is hidden when the lift has no
+   estimated-max point.
+   - **Next to LiftHistory's recent line:** that line stays and keeps its words ("from recent sessions"). Only its
+     estimate moves to the counted-set rule: `getLiftRecentSessions` carries each set's `setKind`, and `bestEstimate` in
+     `plates.ts` skips drop sets. The RECENT SESSIONS list and its three-session window don't change, so a drop set
+     still shows there. The two lines then differ only by time span.
    - **Counted sets** means `countsTowardBest(set)`, not undone, no `substitutedName`, `reps` from 1 to 12, and no
      `durationSec`.
 4. **Words for screen readers:** the summary sentence follows the view, for example "Estimated max 205 lb (Oct 6) →
@@ -60,7 +66,7 @@
   - the estimated-max points use counted sets only, so a drop set or a 15-rep set adds nothing;
   - the best line;
   - a session with only 13+ reps has no EST. MAX point;
-  - LiftHistory's recent line no longer counts a drop set.
+  - LiftHistory's recent estimate no longer counts a drop set, while that drop set still shows in RECENT SESSIONS.
 - A browser test at 360 px covers:
   - RECORDS › a card › EST. MAX shows the chart, both dates, the best line and the view's summary;
   - when the all-time best and the recent estimate differ, both lines read correctly;
