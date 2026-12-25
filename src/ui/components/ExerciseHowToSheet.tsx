@@ -3,6 +3,79 @@ import { createPortal } from "react-dom";
 import { effectiveHowTo, isHttpsUrl, resetHowTo, writeHowToEdit } from "../screens/train/exerciseHowToStore";
 import "./exerciseHowTo.css";
 import { describeOpenExercise, isOpenExerciseId, OPEN_STEPS_LABEL, type OpenExercise } from "../../domain/workout/openLibrary";
+import type { ExercisePhoto } from "../../domain/workout/exercisePhoto";
+import { getExercisePhoto } from "../../application/exercisePhotoQueries";
+import { removeExercisePhoto, setExercisePhoto, undoRemoveExercisePhoto } from "../../application/exercisePhotoCommands";
+
+const UNDO_MS = 8000;
+const photoDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const plainError = (e: unknown) => (e instanceof Error ? e.message.replace(/^[A-Z_]+: /, "") : "That photo couldn't be saved. Nothing changed.");
+
+/**
+ * GRAYSON-EXERCISE-PHOTO-001 (Gavin, 2026-12-25): YOUR PHOTO, his own picture of how he sets this up (seat, pin, grip).
+ * Re-encoded before it's kept (no location), on this phone and in his own backups only. One per exercise.
+ */
+function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
+  const [photo, setPhoto] = useState<ExercisePhoto | null | undefined>(undefined);
+  const [url, setUrl] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<ExercisePhoto | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { let live = true; void getExercisePhoto(exerciseId).then((p) => { if (live) setPhoto(p); }, () => { if (live) setPhoto(null); }); return () => { live = false; }; }, [exerciseId]);
+  useEffect(() => {
+    if (!photo) { setUrl(null); return; }
+    const next = URL.createObjectURL(photo.image);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [photo]);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(null), UNDO_MS);
+    return () => window.clearTimeout(timer);
+  }, [removed]);
+
+  const choose = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true); setNote(null);
+    try { setPhoto(await setExercisePhoto(exerciseId, file)); setRemoved(null); setNote("Photo saved."); }
+    catch (e) { setNote(plainError(e)); }
+    finally { setBusy(false); if (input.current) input.current.value = ""; }
+  };
+  const remove = async () => {
+    setBusy(true); setNote(null);
+    try { const gone = await removeExercisePhoto(exerciseId); setPhoto(null); setRemoved(gone); }
+    catch (e) { setNote(plainError(e)); }
+    finally { setBusy(false); }
+  };
+  const undo = async () => {
+    if (!removed) return;
+    setBusy(true);
+    try { if (await undoRemoveExercisePhoto(removed)) setPhoto(removed); setRemoved(null); setNote("Photo back."); }
+    catch (e) { setNote(plainError(e)); }
+    finally { setBusy(false); }
+  };
+
+  if (photo === undefined) return null;
+  return <section className="howto-sheet__body howto-photo" aria-label="Your photo" data-exercise-photo>
+    <h3>Your photo</h3>
+    {photo && url
+      ? <figure className="howto-photo__figure">
+          <img src={url} width={photo.width} height={photo.height} alt={`Your photo of ${name}`} />
+          <figcaption className="meta">Added {photoDate(photo.addedAt)}</figcaption>
+        </figure>
+      : <p className="meta">Your seat, pin or grip, kept on this phone and in your backups.</p>}
+    <input ref={input} type="file" accept="image/*" capture="environment" className="visually-hidden" tabIndex={-1}
+      aria-hidden="true" onChange={(e) => void choose(e.target.files?.[0])} data-exercise-photo-input />
+    <div className="howto-sheet__acts">
+      <button type="button" className="btn-secondary" disabled={busy} onClick={() => input.current?.click()}>{photo ? "REPLACE" : "ADD PHOTO"}</button>
+      {photo && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void remove()}>REMOVE</button>}
+    </div>
+    {removed && <p className="meta" role="status">Photo removed.{" "}
+      <button type="button" className="btn-secondary howto-photo__undo" disabled={busy} onClick={() => void undo()}>UNDO</button></p>}
+    {note && !removed && <p className="meta" role="status">{note}</p>}
+  </section>;
+}
 
 /** GRAYSON-OPEN-LIBRARY-001: an open exercise's own steps, said where they come from. His how-to wins where one exists. */
 function OpenSteps({ exerciseId }: { exerciseId: string }) {
@@ -62,6 +135,7 @@ export function ExerciseHowToSheet({ exerciseId, name, onClose }: { exerciseId: 
       <div><p className="tool-label">HOW TO</p><h2 id={titleId}>{name}</h2></div>
       <button type="button" className="btn-secondary howto-sheet__close" onClick={onClose}>CLOSE</button>
     </header>
+    {!editing && (guide || isOpenExerciseId(exerciseId)) && <YourPhoto exerciseId={exerciseId} name={name} />}
     {!guide ? (isOpenExerciseId(exerciseId) ? <OpenSteps exerciseId={exerciseId} />
         : <section className="howto-sheet__body"><p>Your own exercise: its note is the guide. Library exercises have a full how-to.</p></section>)
       : editing ? <HowToEditor exerciseId={exerciseId} guide={guide}

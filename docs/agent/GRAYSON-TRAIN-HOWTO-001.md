@@ -79,6 +79,8 @@ behind a link (Scorecards: "Videos ... are never copied").
 ## Excluded
 - No images, animations or embedded video. No new exercises (54 stays 54). No body map (BODYMAP-001). No pinned
   per-exercise notes for library exercises (backlog B10).
+- Lifted for his own photos only (Gavin, 2026-12-25): GRAYSON-EXERCISE-PHOTO-001 adds YOUR PHOTO, one photo of his
+  own per exercise. The library itself still ships no images.
 
 ## Files
 - **In scope:** the files under Scope, their tests, screenshots.
