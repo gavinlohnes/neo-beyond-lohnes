@@ -92,7 +92,7 @@ for (const eligible of [false, true]) {
     await startDay();
     const screen = await render(<App />);
     await tab(screen, "YOU");
-    await shortcut(screen, "Weight");
+    await shortcut(screen, "Progress");
     await expect.element(screen.getByRole("region", { name: "Weight progress", exact: true })).toBeVisible();
     const weight = screen.getByText("Last recorded weight window", { exact: true });
     if (!eligible) { await expect.element(weight).not.toBeInTheDocument(); return; }
@@ -169,13 +169,13 @@ it.each([
   expect(await getActiveWorkoutSession()).toBeUndefined();
 });
 
-it("opens a named health metric from Health progress's own picker", async () => {
+it("opens a named health metric from the Progress screen's own picker", async () => {
   // YOU Layout A (Gavin, 2026-12-13, spec item 7): the Health metrics disclosure folds into Health progress, whose
   // picker already lists every measure.
   await startDay();
   const screen = await render(<App />);
   await tab(screen, "YOU");
-  await shortcut(screen, "Health progress");
+  await shortcut(screen, "Progress");
   const measure = screen.getByRole("combobox", { name: /Explore a measure/i });
   await measure.selectOptions("water");
   await expect.element(measure).toHaveValue("water");

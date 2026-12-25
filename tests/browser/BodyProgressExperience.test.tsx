@@ -16,6 +16,7 @@ import { addProgressPhoto } from "../../src/application/progressPhotoCommands";
 import { getProgressPhotos } from "../../src/application/progressPhotoQueries";
 import { startDay } from "../../src/application/commands";
 import { startWorkout } from "../../src/application/trainCommands";
+import { openYouProgressView } from "./helpers/youProgress";
 
 vi.mock("../../src/application/progressPhotoCommands", async (original) => {
   const actual = await original<typeof import("../../src/application/progressPhotoCommands")>();
@@ -55,14 +56,14 @@ for (const width of [320, 360, 412]) it(`records, corrects and retains measureme
   const root = await logMeasurement({ site: "WAIST", inches: 38, measuredOn: "2026-09-01" }, NOW);
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("button", { name: /^measurements$/i }).click();
+  await openYouProgressView("measurements");
   await expect.element(screen.getByRole("region", { name: "Latest measurements", exact: true })).toHaveTextContent("38 in");
   if (width === 360) await captureDesignSurface("YOU · measurements");
   const inches = screen.getByRole("spinbutton", { name: "Inches", exact: true });
   await inches.fill("37.5"); await screen.getByLabelText("Measured on", { exact: true }).fill("2026-10-17");
   await screen.getByRole("button", { name: "TODAY", exact: true }).click();
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("button", { name: /^measurements$/i }).click();
+  await openYouProgressView("measurements");
   await expect.element(inches).toHaveValue(37.5);
   expect(await db.events.where("type").equals("MEASUREMENT_LOGGED").count()).toBe(1);
   await screen.getByRole("button", { name: "SAVE MEASUREMENT", exact: true }).click();
@@ -125,26 +126,26 @@ it("preserves workout set input and measurement draft through progress and the 1
   const reps = screen.getByRole("spinbutton", { name: "Set 1 repetitions", exact: true }); await reps.fill("9");
   await screen.getByRole("button", { name: "HIDE", exact: true }).click();
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("button", { name: /^measurements$/i }).click(); await screen.getByRole("spinbutton", { name: "Inches", exact: true }).fill("37");
+  await openYouProgressView("measurements"); await screen.getByRole("spinbutton", { name: "Inches", exact: true }).fill("37");
   const before = await db.events.toArray();
   vi.setSystemTime(new Date(2026, 9, 18, 16, 31));
   await screen.getByRole("button", { name: "TRAIN", exact: true }).click();
   await screen.getByRole("button", { name: "RESUME WORKOUT", exact: true }).click();
   await expect.element(reps).toHaveValue(9);
   await screen.getByRole("button", { name: "HIDE", exact: true }).click();
-  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await screen.getByRole("button", { name: /^measurements$/i }).click(); await expect.element(screen.getByRole("spinbutton", { name: "Inches", exact: true })).toHaveValue(37);
+  await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openYouProgressView("measurements"); await expect.element(screen.getByRole("spinbutton", { name: "Inches", exact: true })).toHaveValue(37);
   expect((await db.workoutSessions.get(workout.id))?.status).toBe("ACTIVE"); expect(await db.events.toArray()).toEqual(before);
 });
 
 it("keeps a selected photo across views and tab navigation, requires an explicit save, compares same-pose records and confirms hide/delete", async () => {
   clock(); await addProgressPhoto(await photoBlob(), { pose: "FRONT", takenOn: "2026-09-01" }, "IMPORT");
   const screen = await render(<App />); await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("button", { name: /^photos$/i }).click(); await pickPhoto(await photoBlob());
+  await openYouProgressView("photos"); await pickPhoto(await photoBlob());
   await expect.element(screen.getByRole("img", { name: "Selected photo, not yet saved", exact: true })).toBeVisible();
   await captureDesignSurface("YOU · photos");
   await screen.getByLabelText("Taken on", { exact: true }).fill("2026-10-17");
   await screen.getByRole("button", { name: "TODAY", exact: true }).click(); await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("button", { name: /^photos$/i }).click();
+  await openYouProgressView("photos");
   await expect.element(screen.getByRole("img", { name: "Selected photo, not yet saved", exact: true })).toBeVisible();
   await screen.getByRole("button", { name: /^measurements$/i }).click(); await screen.getByRole("button", { name: /^photos$/i }).click();
   expect(await db.progressPhotos.count()).toBe(1);
