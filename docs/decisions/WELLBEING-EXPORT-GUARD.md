@@ -1,0 +1,14 @@
+# WELLBEING-EXPORT-GUARD — inner records stay out of plain phone exports (owner approval, 2026-12-22)
+
+Owner approval 2026-12-22 (wellbeing plan picks; design notes are private). Built 2026-12-23.
+
+1. **Plain exports leave inner records out.** A backup exported or shared from the phone (EXPORT, SHARE, and the
+   automatic backup's share sheet) leaves the inner tables out (`INNER_TABLES` in `src/persistence/backup.ts`) and
+   names that at the top of the file (`beyondInnerLeftOut`).
+2. **The encrypted Drive backup carries them whole.** It is encrypted on the phone before upload, as before.
+3. **Restoring a plain file keeps the phone's inner records.** Everything the file carries is replaced as before; the
+   inner tables are neither cleared nor filled. This is the one exception to replace-only restore, because the file
+   holds none of them. The mark can't keep any other table. Kept records may name a day the restore removed.
+4. **The copy taken before a restore is whole** whenever the restore will replace inner records (a whole or historical
+   backup), so a copy of them exists; that copy is a plain file on the phone.
+5. **Next:** a switch to include inner records in an export, encrypted with the Drive passphrase.

@@ -434,7 +434,7 @@ describe("BodyScreen (real browser) — MY MEALS", () => {
     await screen.getByRole("button", { name: "OPEN MEALS" }).click();
     await addSavedMeal(screen);
     await screen.getByRole("button", { name: "LOG", exact: true }).click();
-    await screen.getByRole("button", { name: "PUT AWAY" }).click();
+    await holdToConfirm(screen.getByRole("button", { name: "PUT AWAY" }));
 
     // PUT AWAY/EDIT/LOG only ever render for an active SavedMeal list item —
     // their absence proves the preset left the active list (the meal's

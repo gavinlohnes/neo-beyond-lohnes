@@ -10,7 +10,7 @@ import { minuteOfDay, paceReading } from "../../../application/pace";
 import { sleepMinutes } from "../../../domain/health/measuredSeries";
 import { describeDayContext } from "../../../application/dayContext";
 import { formatShortDate, projectGoalDate } from "../../../application/bodyTrendQueries";
-import { clock24, describeNightOf, describeNightStrip, livedDayStartFor } from "./youCopy";
+import { clock24, describeNightOf, describeNightStrip, describeWeightSpan, livedDayStartFor } from "./youCopy";
 import { WATER_QUICK_ADD_OZ } from "./bodyScreenCopy";
 import { FIX_UNDO_MS } from "../../hooks/useUndoWindow";
 import { Meter, Panel, SourceTag as Source, Sparkline as Spark, SPARK_H, SPARK_W } from "../../foundation/primitives";
@@ -45,6 +45,9 @@ export interface BodyDashboardProps {
   waterConfirmation?: string | null;
   /** P-FUEL A8: the add the confirmation belongs to (its head event), so the undo time restarts only on a new add. */
   waterConfirmationKey?: string | null;
+  /** P-FUEL Layout A: FUEL's water card sits beside the eating window at half width: one column, the chart under the
+   *  total, and its add button under its title. */
+  waterCompact?: boolean | undefined;
   onAddWater: (oz: number) => void;
   onUndoWater?: (() => void) | undefined;
   onOpen: (metric: DashMetric) => void;
@@ -119,6 +122,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
   const pace = p.day && extras?.pace ? paceReading("water", p.water.totalOz, extras.pace.water, minuteOfDay(p.day.startedAt, now)) : null;
   const lastWater = [...p.water.entries].filter((e) => e.effectiveAmountOz > 0).sort((a, b) => b.at.localeCompare(a.at))[0];
   // P-FUEL A8: the "added" line and its UNDO leave after FIX_UNDO_MS, FUEL's one undo time; then the Last line shows.
+  const compactWater = !!p.waterCompact && p.section === "water";
   const waterUndoOpen = useWaterUndoOpen(p.waterConfirmation ?? null, p.waterConfirmationKey ?? null);
 
   // Sleep: Garmin's night when it is the main sleep; otherwise your logged main sleep.
@@ -158,7 +162,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
           </header>
           <div className="you-weight__row">
             <p className="bf-value bf-value--xl">{latestWeight ? <>{latestWeight.weightLbs}<small> lb</small></> : <span className="bf-none">Not logged</span>}</p>
-            {change && <p className="bf-delta">{change.lbs > 0 ? "▲ +" : change.lbs < 0 ? "▼ " : ""}{change.lbs} lb · {change.days} days</p>}
+            {change && <p className="bf-delta">{change.lbs > 0 ? "▲ +" : change.lbs < 0 ? "▼ " : ""}{change.lbs} lb {describeWeightSpan(change)}</p>}
           </div>
           {weightSeries.length > 1 && <Spark values={weightSeries} tone="own" />}
           {p.weight.goalLbs ? <p className="bf-meta" data-you-goal>Goal {p.weight.goalLbs} lb{goal?.kind === "DATE" ? <> · on pace for <b>{formatShortDate(goal.date)}</b></> : ""}</p> : null}
@@ -199,9 +203,9 @@ export function BodyDashboard(p: BodyDashboardProps) {
         </section>
       </div>}
 
-      {p.section !== "health" && <div className={p.section === "nutrition" ? "bd-grid bd-grid--single" : "bd-grid"}>
-        {water && <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide source={<Source>LOGGED</Source>} action={log("water", "Log water")} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
-          <div className="bd-split">
+      {p.section !== "health" && <div className={p.section === "nutrition" || compactWater ? "bd-grid bd-grid--single" : "bd-grid"}>
+        {water && <Card id="water" primary icon={<Droplet size={18} />} label="HYDRATION" wide={!compactWater} source={<Source>LOGGED</Source>} action={log("water", "Log water")} onOpen={() => setDetailOpen("water")} openLabel="Open water history">
+          <div className={compactWater ? "bd-split bd-split--compact" : "bd-split"}>
             <div className="bd-split__num">
               <p className="bf-value bf-value--xl">{p.water.totalOz > 0 ? <>{fmt(p.water.totalOz)}<small> oz</small></> : <span className="bf-none">Not logged</span>}</p>
               <p className="bf-meta" data-dash-water-pace>{pace?.usual.kind === "RANGE" ? <>Usual by now <b>{fmt(pace.usual.low)}–{fmt(pace.usual.high)} oz</b></> : pace ? `Learning your usual · ${pace.usual.days}/${pace.usual.need} days` : "Usual after 10 logged days"}</p>

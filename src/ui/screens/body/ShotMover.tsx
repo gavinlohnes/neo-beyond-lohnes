@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { captureCommitFeedback } from "../../feel/feedback";
 import { LogSheet } from "../../components/LogSheet";
+import { TimeBox } from "../../components/TimeBox";
 import { describeError } from "../../errorMessage";
 import type { ShotLogView } from "../../../application/shotLogQueries";
 import { getMoverDays, type GapCheck, type MoverDay } from "../../../application/shotLogInsights";
@@ -74,7 +75,7 @@ export function ShotMover({ view }: { view: ShotLogView }) {
   return <div className="shot-mover">
     <p className="meta">Your shot is due {dayWords(ymdDate(view.nextOn))}. Pick a day and time; your shift shows beside each day. Your shortest gap is {view.plan.shortestGapHours} hours.</p>
     <label className="field">Time
-      <input className="input" type="time" aria-label="Time for the moved shot" value={time} onChange={(e) => { if (e.target.value) { setTime(e.target.value); setReceipt(null); } }} />
+      <TimeBox aria-label="Time for the moved shot" value={time} onChange={(hhmm) => { if (hhmm) { setTime(hhmm); setReceipt(null); } }} />
     </label>
     <div className="shot-mover__days" role="radiogroup" aria-label="Day for this week's shot">
       {days?.map((d) => {
