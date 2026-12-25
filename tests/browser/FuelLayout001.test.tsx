@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
+import { db } from "../../src/persistence/db";
 import { App } from "../../src/app/App";
 import { resetBootSequenceForTests } from "../../src/ui/components/BootSequence";
 import { logWater, startDay } from "../../src/application/commands";
@@ -101,6 +102,22 @@ describe("P-FUEL slice 2 · Layout A", () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(sent.mock.calls.some(([, init]) => /I ate/.test(String(init?.body ?? "")))).toBe(false);
     sent.mockRestore();
+  });
+
+  it("#936 note 3: a saved meal's failed Log says so under the saved meals, above the fold, not down by Today's meals", async () => {
+    await createSavedMeal({ name: "Turkey wrap", calories: 340, proteinG: 23, carbsG: 30, fatG: 9 });
+    const screen = await openFuel();
+    const wrap = screen.getByRole("group", { name: "Saved meal Turkey wrap" });
+    await expect.element(wrap).toBeVisible();
+    const failure = vi.spyOn(db.savedMeals, "get").mockRejectedValueOnce(new Error("Disk full"));
+    await wrap.getByRole("button", { name: "Log", exact: true }).click();
+    const alert = screen.getByRole("alert");
+    await expect.element(alert).toHaveTextContent("Disk full");
+    failure.mockRestore();
+    const at = alert.element().getBoundingClientRect();
+    expect(at.top).toBeGreaterThan(top("#fuel-saved-meals"));
+    expect(at.top).toBeLessThan(top('[aria-label="Add water"]'));
+    expect(at.bottom).toBeLessThanOrEqual(800 - 64);
   });
 
   it("F9: the hydration chart labels the start and end of his day, with no NOW in the middle, beside the eating window", async () => {
