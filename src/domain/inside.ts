@@ -41,6 +41,8 @@ export interface InsideEntry {
   words?: string[];
   /** INSIDE-003: one optional line in his own words. */
   note?: string;
+  /** INSIDE-004: one good moment from the day, at the Close. Never counted, never required, never asked for twice. */
+  goodMoment?: string;
   /** Set when he takes an entry out. The row stays (append-only); readers skip it. */
   voidedAt?: string;
 }

@@ -13,17 +13,18 @@ export const INSIDE_WRITE_TABLES = ["insideEntries", "beyondDays"] as const;
 const fail = (code: string, words: string) => new Error(`${code}: ${words}`);
 
 /** Saves what he answered; nothing when he answered nothing. Returns the new entry, or null. */
-export async function recordInside(moment: InsideMoment, ratings: InsideRatings, beyondDayId?: string, extra: { words?: unknown; note?: string } = {}): Promise<InsideEntry | null> {
+export async function recordInside(moment: InsideMoment, ratings: InsideRatings, beyondDayId?: string, extra: { words?: unknown; note?: string; goodMoment?: string } = {}): Promise<InsideEntry | null> {
   const clean = cleanRatings(ratings);
   const words = cleanWords(extra.words);
   const note = (extra.note ?? "").trim().slice(0, NOTE_MAX);
-  if (Object.keys(clean).length === 0 && words.length === 0 && !note) return null;
+  const goodMoment = (extra.goodMoment ?? "").trim().slice(0, NOTE_MAX);
+  if (Object.keys(clean).length === 0 && words.length === 0 && !note && !goodMoment) return null;
   return writeAtomically(INSIDE_WRITE_TABLES, async () => {
     const dayId = beyondDayId ?? (await getActiveDay())?.id;
     if (!dayId) throw fail("INSIDE_NO_DAY", "Start the day first.");
     if (!(await db.beyondDays.get(dayId))) throw fail("INSIDE_NO_DAY", "That day isn't in BEYOND.");
     const entry: InsideEntry = { id: newId(), beyondDayId: dayId, recordedAt: new Date().toISOString(), moment, schemaVersion: 1, ratings: clean,
-      ...(words.length ? { words } : {}), ...(note ? { note } : {}) };
+      ...(words.length ? { words } : {}), ...(note ? { note } : {}), ...(goodMoment ? { goodMoment } : {}) };
     await db.insideEntries.add(entry);
     const commandId = newId();
     await logEvent(dayId, "INSIDE_RECORDED", { commandId, entryId: entry.id }, "USER", commandId);
@@ -78,6 +79,6 @@ export async function getRecentWords(limit = 6): Promise<string[]> {
 export async function insideDayId(): Promise<string | null> {
   const active = await getActiveDay();
   if (active) return active.id;
-  const latest = await db.beyondDays.orderBy("startedAt").last().catch(() => undefined);
+  const latest = await db.beyondDays.orderBy("startedAt").last();
   return latest?.id ?? null;
 }

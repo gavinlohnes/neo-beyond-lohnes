@@ -65,7 +65,7 @@ export function FeelingWords({ active, onSaved }: { active: boolean; onSaved?: (
         className={`chip${family === f.name ? " chip--selected" : ""}`} onClick={() => setFamily(family === f.name ? null : f.name)}>{f.name}</button>)}
     </div>
     {family && <div className="inside-row__chips" role="group" aria-label={`${family} words`}>{words.map(chip)}</div>}
-    <p className="meta" aria-live="polite">{picked.length ? `Picked: ${picked.join(", ")}.${picked.length >= MAX_FEELING_WORDS ? ` That's ${MAX_FEELING_WORDS}; tap one to swap it.` : ""}` : "Nothing picked yet."}</p>
+    <p className="meta" aria-live="polite">{picked.length ? `Picked: ${picked.join(", ")}.${picked.length >= MAX_FEELING_WORDS ? ` That's ${MAX_FEELING_WORDS}; tap one to take it off.` : ""}` : "Nothing picked yet."}</p>
     <label className="feeling-words__note">Anything to add? (optional)
       <input className="input" maxLength={NOTE_MAX} value={note} onChange={(e) => { setNote(e.target.value); setSaid(""); setUndo(null); }} /></label>
     <div className="tool-card__acts">
@@ -81,9 +81,10 @@ export function FeelingWords({ active, onSaved }: { active: boolean; onSaved?: (
         <label>Word list<textarea className="input" rows={10} value={editing} onChange={(e) => setEditing(e.target.value)} /></label>
         <div className="tool-card__acts">
           <button type="button" className="btn-secondary" onClick={() => {
+            const dropped = editing.split("\n").filter((l) => l.trim() && !l.includes(":")).length;
             if (setWordFamilies(fromText(editing))) {
               const f = getWordFamilies(); setFamilies(f); setFamily(null); setEditing(toText(f)); setError(null);
-              setSaid(`Word list saved: ${f.length} kind${f.length === 1 ? "" : "s"}, ${f.reduce((n, k) => n + k.words.length, 0)} words. Lines without a colon are left out.`);
+              setSaid(`Word list saved: ${f.length} kind${f.length === 1 ? "" : "s"}, ${f.reduce((n, k) => n + k.words.length, 0)} words.${dropped ? ` ${dropped} line${dropped === 1 ? "" : "s"} without a colon left out.` : ""}`);
             }
             else setError("Nothing in that list could be used. Write a kind, a colon, then words.");
           }}>SAVE LIST</button>
