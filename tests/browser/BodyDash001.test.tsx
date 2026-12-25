@@ -107,7 +107,7 @@ describe("BODY-DASH-001", () => {
     await expect.poll(() => document.querySelector("[data-dash-day]")!.textContent).toMatch(/^(Work night )?Wed, Oct 21.*(Night shift|Shift) \d\d:\d\d–\d\d:\d\d/i);
     // Your logs are LOGGED; the watch's are GARMIN, with freshness.
     expect(text("weight")).toContain("205.2 lb");
-    expect(text("weight")).toMatch(/▼ -\d+(\.\d)? lb · \d+ days/); // vs the weigh-in nearest two weeks before
+    expect(text("weight")).toMatch(/▼ -\d+(\.\d)? lb (in 2 weeks|since [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2})/); // vs the weigh-in nearest two weeks before
     expect(text("weight")).not.toContain("Goal"); // no goal unless you set one
     expect(text("weight")).toMatch(/Last weigh-in: .*\d\d:\d\d/); // by night, with the clock time
     // Sleep, steps and resting heart rate: three matching tiles; the sleep stages live in the sleep screen.

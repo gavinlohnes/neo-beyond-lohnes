@@ -18,11 +18,15 @@ export const clock24 = (iso: string): string => {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
-/** The strip under YOU's header: the night, then its shift when one is known. */
+/**
+ * The strip under YOU's header: the night, then its shift when one is known. With no shift to show (a day off, or a
+ * work night with no shift saved) the clock time is when this lived day started, so the strip always carries one.
+ */
 export function describeNightStrip(day: Pick<BeyondDay, "startedAt" | "workContext"> | null, context: { text: string; basis: "recorded" | "schedule" | null }): string {
   if (!day) return context.text;
-  if (day.workContext === "OFF") return capital(describeLivedDay(day));
-  if (day.workContext === "WORK") return /shift/i.test(context.text) ? `${capital(describeLivedDay(day))} · ${capital(context.text)}` : capital(describeLivedDay(day));
+  const started = `${capital(describeLivedDay(day))} · Started ${clock24(day.startedAt)}`;
+  if (day.workContext === "OFF") return started;
+  if (day.workContext === "WORK") return /shift/i.test(context.text) ? `${capital(describeLivedDay(day))} · ${capital(context.text)}` : started;
   return `${shortDate(day.startedAt)} · ${context.text}${context.basis === "schedule" ? " (schedule)" : ""}`;
 }
 
@@ -39,3 +43,12 @@ export function describeNightOfDay(day: Pick<BeyondDay, "startedAt" | "workConte
 
 /** The 16:30 that began the lived day a moment belongs to. */
 export const livedDayStartFor = (iso: string): string => mostRecentBoundaryAtOrBefore(new Date(iso)).toISOString();
+
+/**
+ * The weight card's change, said plainly. The card is "LAST 2 WEEKS", so a change from a weigh-in about two weeks back
+ * reads "in 2 weeks"; when he skipped weighing then, it names the weigh-in it measures from ("since Tue, Dec 8")
+ * rather than an odd count like "16 days". The date is his night's, like every YOU moment, so 02:00 on Dec 10 is Dec 9.
+ */
+export function describeWeightSpan(change: { days: number; since: string }, now = new Date()): string {
+  return change.days >= 13 && change.days <= 15 ? "in 2 weeks" : `since ${shortDate(livedDayStartFor(change.since), now)}`;
+}
