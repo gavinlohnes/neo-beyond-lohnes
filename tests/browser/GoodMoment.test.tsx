@@ -35,7 +35,7 @@ for (const width of [320, 412]) {
     await page.viewport(width, 900);
     const screen = await render(<TodayScreen onOpenLife={() => {}} />);
     const close = screen.getByRole("region", { name: "Close the day" });
-    await close.getByText("LOOKING BACK").click();
+    await close.getByText(/^LOOKING BACK/).click();
     const field = close.getByLabelText("One good moment, if one comes to mind");
     await expect.element(field).toBeVisible();
     await expect.element(close.getByText("Kept on YOU · INSIDE. Delta doesn't read it.")).toBeVisible();
@@ -52,7 +52,7 @@ for (const width of [320, 412]) {
 it("SKIP saves no good moment", async () => {
   const screen = await render(<TodayScreen onOpenLife={() => {}} />);
   const close = screen.getByRole("region", { name: "Close the day" });
-  await close.getByText("LOOKING BACK").click();
+  await close.getByText(/^LOOKING BACK/).click();
   await close.getByLabelText("One good moment, if one comes to mind").fill("Placeholder moment");
   await close.getByRole("button", { name: "SKIP" }).click();
   await expect.poll(() => document.querySelector("[aria-label='Close the day']")).toBeNull();
