@@ -18,7 +18,7 @@ import { Orientation } from "./Orientation";
 import { CloseCard } from "./CloseCard";
 import { closeDone, catchUpDone } from "./closeStore";
 import { focusFlipCard } from "../systems/flipFocus";
-import { FlipPlanLine } from "./FlipPlanLine";
+import { FlipPlanLine, flipLineText } from "./FlipPlanLine";
 import { readSkip, skipKey } from "../systems/planSkips";
 import { FirstAtHomeLine } from "./ShiftDownBridge";
 import { HOME_FIRST_EVENT, homeFirstFor } from "./shiftDownBridgeStore";
@@ -1380,7 +1380,7 @@ export function TodayScreen({
   const moreOpen = onShiftNow && !!day && moreOpenDay === day.id;
   // The flip-back quiet line, built once: among the quiet lines off shift, out front on shift.
   const flipLineNode = flipDue && quietVisible("FLIP_PLAN") && flipPlan
-    ? <FlipPlanLine line={flipPlan.short} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} />
+    ? <FlipPlanLine line={flipLineText(flipPlan)} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} />
     : null;
   const lighterNightUp = lighterNightInAttention && lighterNightOffer && !onShiftNow;
   const startDayLeads = !!day && !!earlyStart && !bandHidden && !headRed;
