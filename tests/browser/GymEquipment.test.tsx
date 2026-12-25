@@ -27,7 +27,7 @@ it("SWAP's 'Not at my gym' line marks Barbell and the suggestions refresh withou
   await expect.element(screen.getByText(/^Not at my gym: none/)).toBeVisible();
   expect(lines().some((l) => / · Barbell · /.test(l))).toBe(true);
 
-  await screen.getByRole("button", { name: "CHANGE" }).click();
+  await screen.getByRole("button", { name: "Change not at my gym" }).click();
   await screen.getByRole("button", { name: "BARBELL" }).click();
   await expect.element(screen.getByText(/^Not at my gym: Barbell/)).toBeVisible();
   await expect.poll(() => lines().some((l) => / · Barbell · /.test(l))).toBe(false);
