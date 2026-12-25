@@ -73,6 +73,12 @@ describe("D1: Delta's option cards", () => {
       const style = getComputedStyle(card);
       expect(style.backgroundColor).not.toBe(white);
       expect(style.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+      // Dark, not the browser's light grey button face (rgb(239, 239, 239)).
+      const [r, g, b] = style.backgroundColor.match(/\d+/g)!.map(Number);
+      expect(0.2126 * r! + 0.7152 * g! + 0.0722 * b!).toBeLessThan(40);
+      // The line is a sentence, so 16 px (the sheet's size rule); only the mono number label is smaller.
+      expect(getComputedStyle(card.querySelector("small")!).fontSize).toBe("16px");
+      expect(getComputedStyle(card.querySelector("strong")!).fontSize).toBe("16px");
       expect(style.borderTopStyle).toBe("solid");
       expect(card.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
       // The number, title and line stack: each starts below the one before, so "01 / NOWExplain today" can't run together.

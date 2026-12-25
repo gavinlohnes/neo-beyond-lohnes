@@ -37,7 +37,8 @@
 .meal-card-extras__editor { display: grid; gap: 6px; }
 
 /* D1 (polish audit): the coach's three option cards (01 / NOW, 02 / NEXT 7, 03 / REVIEW) are dark framed cards with
-   their number, title and line each on its own line, not white browser boxes with the words run together. No red:
+   their number (a 12 px mono label), title and line (16 px, the sheet size rule) each on its own line, not white
+   browser boxes with the words run together. No red:
    the sheet's red stays on its main action. */
 .alfred-coach__grid { display: grid; gap: 8px; margin: 12px 0; }
 .alfred-coach__grid button { display: grid; gap: 4px; width: 100%; min-height: 44px; margin: 0; padding: 12px; text-align: left;
@@ -45,6 +46,6 @@
   border-radius: 0; cursor: pointer; overflow-wrap: anywhere; }
 .alfred-coach__grid button > span { font: 600 12px var(--font-mono, monospace); letter-spacing: .14em; color: var(--p-t2, #a8a8a8); }
 .alfred-coach__grid button > strong { font-size: 16px; font-weight: 600; color: var(--p-t1, #f2f2f2); }
-.alfred-coach__grid button > small { font-size: 14px; line-height: 1.35; color: var(--p-t2, #a8a8a8); }
+.alfred-coach__grid button > small { font-size: 16px; line-height: 1.35; color: var(--p-t2, #a8a8a8); }
 .alfred-coach__grid button:focus-visible { outline: 2px solid var(--p-t1, #f2f2f2); outline-offset: 2px; }
 .alfred-coach__grid button:disabled { opacity: .55; cursor: default; }
