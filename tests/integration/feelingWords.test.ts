@@ -47,3 +47,15 @@ it("Delta never sees his words or line", async () => {
   expect([(await readOperatorContext({ purpose: "conversation", includePersonal: true })).text, await buildAlfredContext()]).toEqual(before);
   expect(await searchRecords("Placeholderword", 30, true)).toContain("No records match");
 });
+
+it("an Anytime entry joins the active day, else the latest one, and starts no day", async () => {
+  const { insideDayId } = await import("../../src/application/insideCommands");
+  const { endDay } = await import("../../src/application/commands");
+  expect(await insideDayId()).toBeNull();
+  const day = await startDay();
+  expect(await insideDayId()).toBe(day.id);
+  await endDay(day.id);
+  const before = await db.beyondDays.count();
+  expect(await insideDayId()).toBe(day.id);
+  expect(await db.beyondDays.count()).toBe(before);
+});

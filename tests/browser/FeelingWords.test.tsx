@@ -24,7 +24,7 @@ it("picks up to three words in two steps, saves them with a line, and UNDO takes
   await tired.getByRole("button", { name: "drained", exact: true }).click();
   await tired.getByRole("button", { name: "foggy", exact: true }).click();
   await expect.element(tired.getByRole("button", { name: "flat", exact: true })).toBeDisabled();
-  await expect.element(screen.getByText("Picked: tense, drained, foggy.")).toBeVisible();
+  await expect.element(screen.getByText("Picked: tense, drained, foggy. That's 3; tap one to swap it.")).toBeVisible();
   await screen.getByLabelText(/Anything to add/).fill("Placeholder line");
   for (const width of [320, 360, 412]) {
     await page.viewport(width, 800);

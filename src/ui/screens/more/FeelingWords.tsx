@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ensureActiveDay } from "../../../application/commands";
-import { getRecentWords, recordInside, undoVoidInside, voidInside } from "../../../application/insideCommands";
+import { getRecentWords, insideDayId, recordInside, voidInside } from "../../../application/insideCommands";
 import { getWordFamilies, resetWordFamilies, setWordFamilies } from "../../../application/insideSettings";
 import { MAX_FEELING_WORDS, NOTE_MAX, type WordFamily } from "../../../domain/inside";
 
@@ -35,15 +35,17 @@ export function FeelingWords({ active, onSaved }: { active: boolean; onSaved?: (
   const save = async () => {
     if (busy.current || (!picked.length && !note.trim())) return;
     busy.current = true;
+    let saved = false;
     try {
-      const day = await ensureActiveDay();
-      const entry = await recordInside("ANYTIME", {}, day.id, { words: picked, note });
+      // A day is started only if BEYOND has none at all; otherwise the entry joins the active or latest lived day.
+      const dayId = (await insideDayId()) ?? (await ensureActiveDay()).id;
+      const entry = await recordInside("ANYTIME", {}, dayId, { words: picked, note });
       setPicked([]); setNote(""); setFamily(null); setError(null);
       if (entry) { setUndo(entry.id); setSaid("Saved."); }
-      setRecent(await getRecentWords());
-      onSaved?.();
+      saved = true;
     } catch { setError("That didn't save. Your words are still here; try again."); }
     finally { busy.current = false; }
+    if (saved) { onSaved?.(); setRecent(await getRecentWords().catch(() => recent)); }
   };
   const takeBack = async () => {
     if (!undo) return;
@@ -63,7 +65,7 @@ export function FeelingWords({ active, onSaved }: { active: boolean; onSaved?: (
         className={`chip${family === f.name ? " chip--selected" : ""}`} onClick={() => setFamily(family === f.name ? null : f.name)}>{f.name}</button>)}
     </div>
     {family && <div className="inside-row__chips" role="group" aria-label={`${family} words`}>{words.map(chip)}</div>}
-    <p className="meta" aria-live="polite">{picked.length ? `Picked: ${picked.join(", ")}.` : "Nothing picked yet."}</p>
+    <p className="meta" aria-live="polite">{picked.length ? `Picked: ${picked.join(", ")}.${picked.length >= MAX_FEELING_WORDS ? ` That's ${MAX_FEELING_WORDS}; tap one to swap it.` : ""}` : "Nothing picked yet."}</p>
     <label className="feeling-words__note">Anything to add? (optional)
       <input className="input" maxLength={NOTE_MAX} value={note} onChange={(e) => { setNote(e.target.value); setSaid(""); setUndo(null); }} /></label>
     <div className="tool-card__acts">
@@ -79,7 +81,10 @@ export function FeelingWords({ active, onSaved }: { active: boolean; onSaved?: (
         <label>Word list<textarea className="input" rows={10} value={editing} onChange={(e) => setEditing(e.target.value)} /></label>
         <div className="tool-card__acts">
           <button type="button" className="btn-secondary" onClick={() => {
-            if (setWordFamilies(fromText(editing))) { setFamilies(getWordFamilies()); setFamily(null); setSaid("Word list saved."); setError(null); }
+            if (setWordFamilies(fromText(editing))) {
+              const f = getWordFamilies(); setFamilies(f); setFamily(null); setEditing(toText(f)); setError(null);
+              setSaid(`Word list saved: ${f.length} kind${f.length === 1 ? "" : "s"}, ${f.reduce((n, k) => n + k.words.length, 0)} words. Lines without a colon are left out.`);
+            }
             else setError("Nothing in that list could be used. Write a kind, a colon, then words.");
           }}>SAVE LIST</button>
           <button type="button" className="btn-secondary" onClick={() => { resetWordFamilies(); const f = getWordFamilies(); setFamilies(f); setEditing(toText(f)); setFamily(null); setSaid("Starter list back."); }}>USE THE STARTER LIST</button>

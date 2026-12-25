@@ -33,7 +33,7 @@ export function InsideScreen({ active }: { active: boolean }) {
       <summary>WHAT YOU RECORDED</summary>
       {failed && <p role="alert">Inside entries couldn't be read. <button type="button" className="btn-secondary" onClick={load}>RETRY</button></p>}
       {!failed && entries === null && <p className="meta">Reading…</p>}
-      {entries?.length === 0 && <p className="meta">Nothing yet. The rows show up in your check-in and when you close the day.</p>}
+      {entries?.length === 0 && <p className="meta">Nothing yet. The rows show up in your check-in and when you close the day, and NAME IT above saves words.</p>}
       {actionError && <p role="alert">{actionError}</p>}
       <div role="status">{undo ? <>Taken out. <button type="button" className="btn-secondary" onClick={() => void putBack()}>UNDO</button></> : ""}</div>
       {entries?.map((e) => <div key={e.id} className="inside-screen__entry">

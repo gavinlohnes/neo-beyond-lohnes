@@ -70,3 +70,14 @@ export async function getRecentWords(limit = 6): Promise<string[]> {
   }
   return out;
 }
+
+/**
+ * INSIDE-003 review: the day an Anytime entry belongs to. The active lived day, else the latest one (so naming a feeling
+ * after ending the day never starts the next day early); null only before any day exists.
+ */
+export async function insideDayId(): Promise<string | null> {
+  const active = await getActiveDay();
+  if (active) return active.id;
+  const latest = await db.beyondDays.orderBy("startedAt").last().catch(() => undefined);
+  return latest?.id ?? null;
+}
