@@ -23,6 +23,9 @@ import { HealthImportScreen } from "../health/HealthImportScreen";
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { db } from "../../../persistence/db";
 import { exportBackup, getDaysSinceLastBackup, safetyBackupInner, shareBackup } from "../../../persistence/backup";
+import { isEncryptedBackupFile } from "../../../application/driveBackup/backupKeys";
+import { EncryptedBackupRow } from "./EncryptedBackupRow";
+import { LocalBackupUnlock } from "./LocalBackupUnlock";
 import { previewAnyRestore, applyAnyRestore, type RestorePreview } from "../../../persistence/restore";
 import { getActiveDay, getDayCount, getEventCount, getRecommendationCount } from "../../../application/queries";
 import { getAdvisoryNotes } from "../../../application/advisoryQueries";
@@ -434,6 +437,7 @@ export function MoreScreen({
   const [recordMismatches, setRecordMismatches] = useState<RecordMismatch[]>([]);
   const [preview, setPreview] = useState<RestorePreview | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [lockedFile, setLockedFile] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [archiveStatus, setArchiveStatus] = useState<string | null>(null);
   const [fileFallback, setFileFallback] = useState(false);
@@ -581,6 +585,9 @@ export function MoreScreen({
     setBusy(true);
     setStatus(null);
     try {
+      // INSIDE-009: an encrypted backup is unlocked first, then comes back here as an ordinary backup file.
+      if (await isEncryptedBackupFile(file)) { setLockedFile(file); setPreview(null); setPendingFile(null); return; }
+      setLockedFile(null);
       const p = await previewAnyRestore(file);
       setPreview(p);
       setPendingFile(file);
@@ -814,7 +821,7 @@ export function MoreScreen({
           <Icon name="backup" size={20} />BACKUP
         </p>
         <p className="card-body" style={{ marginBottom: 8 }}>
-          A file with everything on this device. Nothing leaves unless you share it.
+          A file with everything on this device except Inside records. Nothing leaves unless you share it.
         </p>
         {/* CLEANUP-003 (walk-through finding 12): one backup row — download here, or send it
             through the phone's share menu (the old ARCHIVE row's job). */}
@@ -826,6 +833,8 @@ export function MoreScreen({
             SHARE BACKUP
           </button>
         </div>
+        {/* Remounts when Drive backup is set up or turned off, so it checks for the key again. */}
+        <EncryptedBackupRow key={String(backup.drive.on)} disabled={busy} />
         {!backup.drive.on && <p className="meta" style={{ marginTop: 8, marginBottom: 0 }}>{describeLastBackup(daysSinceBackup)}</p>}
         </div>
 
@@ -860,7 +869,7 @@ export function MoreScreen({
             <p className="card-body" style={{ marginBottom: 12 }}>
               Replace-only restoration. Your current data is automatically backed up right before anything is
               replaced, so a mistaken restore is recoverable. BEYOND validates the file and shows a preview
-              before any data can be replaced. Accepts this app's backup export or a historical BEYOND_BACKUP export.
+              before any data can be replaced. Accepts this app's backup export, its encrypted backup, or a historical BEYOND_BACKUP export.
             </p>
         <input
           ref={fileInputRef}
@@ -886,6 +895,7 @@ export function MoreScreen({
           disabled={busy}
           onChange={(e) => void handleFileChosen(e.target.files?.[0])}
         />
+        {lockedFile && <LocalBackupUnlock file={lockedFile} disabled={busy} onFile={(file) => { setLockedFile(null); void handleFileChosen(file); }} onCancel={() => { setLockedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} />}
         <DriveRestorePicker disabled={busy} onFile={(file) => void handleFileChosen(file)} />
         {preview && (
             <div className="card card--warning restore-preview">
