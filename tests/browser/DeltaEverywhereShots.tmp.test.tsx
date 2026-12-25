@@ -15,7 +15,6 @@ it("temporary: 360 px shot of MORE's Delta status card", async () => {
   const screen = await render(<MoreScreen />);
   const card = screen.getByRole("article", { name: "Delta" });
   await expect.element(card).toBeVisible();
-  card.element().scrollIntoView({ block: "center" });
   for (const a of document.getAnimations()) a.finish();
-  shout("delta-everywhere-more-status-360x800", await page.screenshot({ save: false }));
+  shout("delta-everywhere-more-status-card-360", await page.screenshot({ save: false, element: card.element() as HTMLElement }));
 });
