@@ -475,7 +475,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
               <button type="button" disabled={busy} onClick={() => void sendToAlfred(COACH_REVIEW_ASK)}><span>03 / REVIEW</span><strong>Read the pattern</strong><small>Two recorded weeks, sample sizes and uncertainty.</small></button>
             </div>
             <div className="alfred-coach__actions">
-              <button type="button" className="btn-primary" disabled={busy} onClick={() => talk("Shift debrief: ")}>DEBRIEF MY SHIFT</button>
+              <button type="button" className="btn-secondary" disabled={busy} onClick={() => talk("Shift debrief: ")}>DEBRIEF MY SHIFT</button>
               <button type="button" className="btn-secondary" disabled={busy} onClick={() => setText("Help me adjust the draft because: ")}>ADJUST A PLAN</button>
             </div>
           </section>

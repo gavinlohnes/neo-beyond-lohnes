@@ -95,4 +95,19 @@ describe("D1: Delta's option cards", () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
     expect((await axe.run(sheet.element().querySelector(".alfred-coach__grid")!)).violations).toEqual([]);
   });
+
+  it("DEBRIEF MY SHIFT is outlined, so once he types, SEND is the sheet's one red", async () => {
+    await startDay();
+    const screen = await render(<App />);
+    await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
+    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
+    const debrief = sheet.getByRole("button", { name: "DEBRIEF MY SHIFT" });
+    await expect.element(debrief).toBeVisible();
+    await settleVisuals(sheet.element());
+    const inSheet = () => { const names = new Set([...sheet.element().querySelectorAll("button")].map((b) => b.textContent?.trim())); return drawnReds().filter((n) => names.has(n)); };
+    expect(debrief.element().className).toContain("btn-secondary");
+    expect(inSheet()).not.toContain("DEBRIEF MY SHIFT");
+    await sheet.getByRole("textbox", { name: "Message Alfred" }).fill("How did I sleep?");
+    await expect.poll(inSheet).toEqual(["SEND"]);
+  });
 });
