@@ -215,3 +215,4 @@
 
 /* TRAIN: GRAYSON-GYM-EQUIPMENT-001, SWAP's "Not at my gym" line and its chips. */
 .train-swap__gym { margin: 8px 0; }
+.train-swap__gym .routine-inline { font-size: 16px; }
