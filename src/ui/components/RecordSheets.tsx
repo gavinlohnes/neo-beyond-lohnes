@@ -35,6 +35,7 @@ import "./savedMealChanges.css";
 import { getFoodDiary, type FoodDiary } from "../../application/foodDiaryQueries";
 import { datesForClock, LogClockDate } from "./LogTimeEditor";
 import { LogEntrySheet, type LogEntryTarget } from "./LogEntrySheet";
+import { LogHome } from "./LogHome";
 import { searchFoods, type FoodSearchResult } from "../../application/foodLookupQueries";
 import { lookupBarcode } from "../../application/barcodeLookup";
 import { entrySourceLabel, OFF_COMMUNITY_LINE } from "../../application/mealSourceCopy";
@@ -512,7 +513,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           }, "Could not put it away.", "HEAVY"); }}>PUT AWAY</HoldButton>
         </>}
       </>}
-      {target === "log" && <>{onAlfred && <button type="button" className="today-sheet__option" onClick={() => { close(); onAlfred(); }}>SAY IT TO ALFRED</button>}{(["water", "meal", "protein", "sleep", "weight", "note", "urge"] as const).map((kind) => <button type="button" className="today-sheet__option" key={kind} onClick={() => open(kind)}>{kind === "protein" ? "PROTEIN" : TITLE[kind]}</button>)}{shotLog.view?.plan.on && <button type="button" className="today-sheet__option" onClick={() => open("shot")}>SHOT</button>}{onChecks && <button type="button" className="today-sheet__option" onClick={onChecks}>CHECKS</button>}<button type="button" className="today-sheet__option" onClick={onWorkout}>WORKOUT SET → TRAIN</button></>}
+      {/* P-LOG, his Layout B: the night line, Tell Delta, the grid and JUST LOGGED (LogHome). */}
+      {target === "log" && <LogHome open={open} close={close} onAlfred={onAlfred} onWorkout={onWorkout} onChecks={onChecks} shotOn={!!shotLog.view?.plan.on} />}
       {/* GRAYSON-SHOT-LOG-001 L15a: SHOT, only while Shot log is on. */}
       {target === "shot" && shotLog.view && <ShotLogSheetBody key={shotRound} view={shotLog.view} onClose={close} />}
       <div hidden={target !== "note"}><FastCapture busy={busy} onBusy={setBusy} onSaved={onSaved} onOpenCapture={onNotes} active={target === "note"} /></div>

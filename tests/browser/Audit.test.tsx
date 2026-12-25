@@ -52,7 +52,7 @@ snapshot.each(["TODAY", "FUEL", "TRAIN", "YOU"])("captures the %s landing", asyn
 
 snapshot.each([
   ["WATER", "WATER"], ["MEAL", "MEAL"], ["SLEEP", "SLEEP"], ["BODYWEIGHT", "BODYWEIGHT"],
-  ["NOTE", "NOTE"], ["URGE", "URGE"], ["SHOT", "SHOT"], ["SAY IT TO ALFRED", "ALFRED"],
+  ["NOTE", "NOTE"], ["URGE", "URGE"], ["SHOT", "SHOT"], ["Tell Delta", "ALFRED"],
 ])("captures +LOG → %s", async (label, title) => {
   await startDay();
   if (label === "SHOT") await saveShotPlan({ ...defaultShotPlan(), on: true });
