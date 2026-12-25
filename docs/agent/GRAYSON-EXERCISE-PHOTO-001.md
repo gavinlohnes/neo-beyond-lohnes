@@ -7,7 +7,7 @@
   version) and it would lift a recorded ruling (HOWTO-001 "No images"). **Gavin answers section 3's picks and merges
   the build.** Nothing is built before his yes to pick 1 and pick 3.
 - **Starting commit:** latest `origin/master`, **after the wellbeing stack's schema PRs merge** (#909, #913, #914, #921,
-  #928, #931 and #934 change `persistence/db.ts` and add versions 30 to 32). Written against `c2c431b`, where the latest
+  #926, #928, #931 and #934 change `persistence/db.ts` and add versions 30 to 32). Written against `c2c431b`, where the latest
   version is 29, so this table becomes version 33 or later. Re-fetch before starting.
 - **Builder:** F1, the TRAIN feature lane. Branch `claude/grayson-exercise-photo-001`. **Reviewer:** a fresh-context
   reviewer, exact head, posted on the PR.
@@ -29,7 +29,7 @@
 
 ## 1. What he has today (checked in code at `c2c431b`)
 
-- The 54 library exercises, and the template exercises that map to one (`TEMPLATE_TO_LIBRARY_ID`, for example
+- The 64 guided library exercises (54 gym, 10 HOME), and the template exercises that map to one (`TEMPLATE_TO_LIBRARY_ID`, for example
   `leg-press` → `lib-leg-press`), have a **HOW TO** sheet, reached from TRAIN's live exercise sheet and from the
   library. His own custom exercises have none. It shows setup, cues,
   common mistakes and a video link, and he can edit them. The words are stored on the device (`beyond.exerciseHowTo.v1`)
@@ -52,10 +52,15 @@
    there. No new button goes on the set screen.
 5. **One photo per lift, whichever way he opens it:** the photo is keyed by the library id (`TEMPLATE_TO_LIBRARY_ID`,
    as his notes are keyed by `noteKeyFor`), so a photo added during a workout on `leg-press` also shows from the
-   library on `lib-leg-press`. His own custom exercises have no HOW TO sheet, so they're out of scope here.
-6. **No history event:** a photo is its own record, like a progress photo's Blob, so no new event type and no change to
-   the shared events file.
-7. **Nothing else moves:** the how-to words, the video link, RECORDS and the set screen all stay as they are.
+   library on `lib-leg-press`. A library copy he owns (`libraryExerciseId`) shares its library photo, and an open-set
+   exercise that opens the sheet shows its guide's photo. His own custom exercises have no HOW TO sheet, so they're out
+   of scope here.
+6. **No history event:** unlike progress photos (which log `PROGRESS_PHOTO_ADDED` and the rest), an exercise photo
+   logs none, the same as his exercise notes and how-to edits, so there's no new event type and no change to the shared
+   events file.
+7. **Where the lifted rule is recorded:** the build adds one line under GRAYSON-TRAIN-HOWTO-001.md's Excluded
+   ("his own photos allowed, GRAYSON-EXERCISE-PHOTO-001") and an as-built entry in `docs/UX_DECISIONS.md`.
+8. **Nothing else moves:** the how-to words, the video link, RECORDS and the set screen all stay as they are.
 
 ## 3. Gavin's picks
 
@@ -69,7 +74,8 @@
 4. **Plain backup files:**
    - a) Include the photos (recommended: they're pictures of machines). They'd sit unencrypted in a plain backup file
      he shares, and encrypted in the Drive backup.
-   - b) Leave them out of plain backup files, like the wellbeing tables (#913, #934).
+   - b) Leave them out of plain backup files, like the wellbeing tables (#913, #934). This also means changing
+     `persistence/backup.ts` (`INNER_TABLES`, which #913 and #934 have open), and his yes to b covers that file.
 
 ## 4. Acceptance
 
@@ -79,7 +85,8 @@
   - the stored Blob is the re-encoded one;
   - a backup round-trip keeps the photo;
   - a backup from the version before this one restores with an empty table;
-  - a photo added under a template id shows under its library id.
+  - a photo added under a template id shows under its library id;
+  - `schemaMigration.test.ts`'s `CURRENT_SCHEMA_VERSION` moves to the new version.
 - A browser test at 360 px:
   - HOW TO › ADD PHOTO with a synthetic image shows it, its date, REPLACE and REMOVE;
   - REMOVE and UNDO bring it back;
@@ -93,6 +100,6 @@ Photos on sets or sessions, several photos, drawing on a photo, video, and libra
 
 ## 6. Leverage gate
 
-**REUSE:** the HOW TO sheet, `reencodePhoto`, the `progressPhotos` pattern (table, commands, Blob viewer) and the
-Dexie backup.
+**REUSE:** the HOW TO sheet, `reencodePhoto`, the `progressPhotos` pattern (table, commands, Blob viewer) without its
+events, and the Dexie backup.
 **NEW:** one additive table, two small application files and one section. Active PR: pending.
