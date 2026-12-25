@@ -69,19 +69,23 @@ it("before the shift: tonight's next things in time order, sleep locked, under t
   expect((await axe.run(section, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
 });
 
-it("on shift: the started shift leaves, and the list stays out front, not behind MORE TODAY", async () => {
+it("on shift: the list waits behind MORE TODAY (T6), first inside it, and the started shift leaves", async () => {
   vi.setSystemTime(new Date(2026, 10, 18, 16, 40)); const day = await startDay();
   vi.setSystemTime(new Date(2026, 10, 18, 18, 2)); await markWorkStarted(day.id);
   vi.setSystemTime(new Date(2026, 10, 18, 22));
   const screen = await render(<TodayScreen />);
-  await expect.element(screen.getByRole("region", { name: "What's next tonight" })).toBeVisible();
+  await expect.poll(() => document.querySelector(".today-next")).not.toBeNull();
   await todaySettled();
-  expect(rowText()).toEqual(["01:30Last caffeine", "06:00Shift ends", "07:30–14:15SleepLOCKED"]);
   const section = document.querySelector(".today-next")!;
-  expect(section.closest("#today-more")).toBeNull();
-  const more = document.querySelector(".today-more__toggle");
-  expect(more).not.toBeNull();
-  expect(follows(section, more!)).toBe(true);
+  // Behind the closed MORE TODAY row, so not out front on shift.
+  expect(section.closest("#today-more")).not.toBeNull();
+  expect(section.closest("#today-more")!.hasAttribute("hidden")).toBe(true);
+  expect(section.getClientRects().length).toBe(0);
+  // The first thing inside MORE TODAY: nothing of the rest sits before it.
+  expect(document.querySelector("#today-more")!.firstElementChild).toBe(section);
+  await screen.getByRole("button", { name: /^MORE TODAY/ }).click();
+  await expect.element(screen.getByRole("region", { name: "What's next tonight" })).toBeVisible();
+  expect(rowText()).toEqual(["01:30Last caffeine", "06:00Shift ends", "07:30–14:15SleepLOCKED"]);
 });
 
 it("with nothing planned ahead the card hides and leaves only its hidden mark", async () => {

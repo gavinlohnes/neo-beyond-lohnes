@@ -82,27 +82,56 @@ export function buildTonightNext(points: readonly DayLinePoint[], plan: ShiftSle
   return shown;
 }
 
-export function TonightNext({ active, refreshKey, now, dayStart, work, workStarted, workEnded }: {
+type TonightRead = { points: DayLinePoint[]; plan: ShiftSleepPlan | null };
+function readTonight(start: Date, end: Date, now: Date): Promise<TonightRead> {
+  return Promise.all([getDayLine(start, end, now), getShiftSleepPlan(start).catch(() => null)]).then(([line, plan]) => ({ points: line.points, plan }));
+}
+
+/** Shortest form of a row for the tonight line: "18:00 shift", "07:30–14:15 sleep". */
+const LINE_WORDS: Record<string, string> = { "Shift starts": "shift", "Shift ends": "shift ends", "Last caffeine": "last caffeine",
+  "Eating window opens": "eating window opens", "Eating window closes": "eating window closes", "Shot day": "shot day", Sleep: "sleep" };
+/** How many of tonight's rows the line under the shift header carries. */
+export const TONIGHT_LINE_MAX = 4;
+
+/** Pure: the tonight line's words from the list's rows, the first few, sleep kept like the list keeps it. */
+export function tonightLineText(items: readonly TonightItem[], now: Date): string | null {
+  if (items.length === 0) return null;
+  const shown = items.slice(0, TONIGHT_LINE_MAX);
+  const sleep = items.find((i) => i.locked);
+  if (sleep && !shown.includes(sleep)) shown.splice(TONIGHT_LINE_MAX - 1, 1, sleep);
+  return shown.map((i) => `${i.at <= now.getTime() ? "now" : clock(i.at)}${i.until !== undefined ? `–${clock(i.until)}` : ""} ${LINE_WORDS[i.label] ?? i.label}`).join(" · ");
+}
+
+export function TonightNext({ active, refreshKey, now, dayStart, work, workStarted, workEnded, variant = "list" }: {
   active: boolean; refreshKey: number; now: Date;
   /** The lived day TODAY shows: a day opened early (EARLY-DAY-START-001) is tonight's, though now is before 16:30. */
   dayStart: Date;
   work: boolean; workStarted: boolean; workEnded: boolean;
+  /**
+   * "list": WHAT'S NEXT TONIGHT, Layout A item 6. "line": one line under the shift header with the next few times, so
+   * 16:30's first screen shows tonight's plan with no scroll (Gavin, 2026-12-25, "All your picks": the tonight line).
+   */
+  variant?: "list" | "line";
 }) {
-  const [read, setRead] = useState<{ points: DayLinePoint[]; plan: ShiftSleepPlan | null } | null | "ERROR">(null);
+  const [read, setRead] = useState<TonightRead | null | "ERROR">(null);
   const { start, end } = livedDayAround(dayStart);
   const tick = Math.floor(now.getTime() / (15 * 60_000));
   useEffect(() => {
     if (!active) return;
     let live = true;
-    void Promise.all([getDayLine(start, end, now), getShiftSleepPlan(start).catch(() => null)])
-      .then(([line, plan]) => { if (live) setRead({ points: line.points, plan }); }, () => { if (live) setRead("ERROR"); });
+    void readTonight(start, end, now)
+      .then((r) => { if (live) setRead(r); }, () => { if (live) setRead("ERROR"); });
     return () => { live = false; };
     // Re-read when the lived day or the records change, and every 15 minutes; a passed row leaves on the next render.
   }, [active, refreshKey, start.getTime(), tick]);
-  const points = read === null || read === "ERROR" ? read : read.points;
-  if (points === null) return null;
-  if (points === "ERROR") return <section className="today-next" aria-label="What's next tonight"><p className="bf-meta" role="status">Tonight's plan couldn't be read. Your records are unchanged.</p></section>;
-  const items = buildTonightNext(points, read !== "ERROR" && read ? read.plan : null, now, end, { date: formatLocalDate(start), work, workStarted, workEnded });
+  if (read === null) return null;
+  if (read === "ERROR") return variant === "line" ? null
+    : <section className="today-next" aria-label="What's next tonight"><p className="bf-meta" role="status">Tonight's plan couldn't be read. Your records are unchanged.</p></section>;
+  const items = buildTonightNext(read.points, read.plan, now, end, { date: formatLocalDate(start), work, workStarted, workEnded });
+  if (variant === "line") {
+    const text = tonightLineText(items, now);
+    return text ? <p className="today-tonight-line" data-tonight-line><span className="today-tonight-line__key">TONIGHT</span> {text}</p> : null;
+  }
   // T5 (polish audit): an empty card hides; a hidden mark says the read has landed.
   if (items.length === 0) return <span hidden data-today-next="none" />;
   return <section className="today-next" aria-label="What's next tonight">
