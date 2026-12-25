@@ -136,3 +136,15 @@ it("a custom exercise's HOW TO shows no photo section", async () => {
   await expect.element(screen.getByText(/Your own exercise/)).toBeVisible();
   expect(document.querySelector("[data-exercise-photo]")).toBeNull();
 });
+
+it("when UNDO's 8 seconds run out while he's on it, focus stays in the sheet on ADD PHOTO", async () => {
+  await setExercisePhoto("leg-press", await canvasJpeg(120, 90), NOW);
+  const screen = await render(<ExerciseHowToSheet exerciseId="leg-press" name="Leg Press" onClose={() => {}} />);
+  await screen.getByRole("button", { name: "REMOVE" }).click();
+  const undo = screen.getByRole("button", { name: "UNDO" });
+  await expect.element(undo).toBeVisible();
+  (undo.element() as HTMLElement).focus();
+  await new Promise((r) => setTimeout(r, 8600));
+  expect(document.querySelector("[data-photo-undo]")).toBeNull();
+  await expect.poll(() => document.activeElement?.textContent).toBe("ADD PHOTO");
+}, 20_000);
