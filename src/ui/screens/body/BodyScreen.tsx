@@ -349,7 +349,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   const [mealFocused, setMealFocused] = useState(focus === "meal");
   const [bodyMealsOpen, setBodyMealsOpen] = useState(false);
   const mealsVisible = fuelOnly || mealFocused || bodyMealsOpen;
-  const [compositionRequest, setCompositionRequest] = useState<{ key: number; view: "photos" | "measurements" } | null>(null);
   const [progressOpen, setProgressOpen] = useState(false);
   const progressHeading = useRef<HTMLHeadingElement>(null);
   const focusProgress = useRef(false);
@@ -2447,7 +2446,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
 
   /**
    * L18d (Design 1 item 14a, his yes of 2026-12-12): FUEL's row is four buttons, sentence case. Log a meal opens the
-   * MEAL sheet (search, SEARCH ALL FOODS, quick add, new meal, talk); Tell Delta what you ate is the red button above. Targets moved
+   * MEAL sheet (search, SEARCH ALL FOODS, quick add, new meal, talk); Tell Delta what you ate is FUEL's red button above. Targets moved
    * to a quiet link under the totals, Water to the water section's own buttons, Protein only to a row under Today's
    * meals, Meal tools and Food lookup to rows under this one, and the meal plan is its own section lower down.
    */
@@ -2735,8 +2734,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   }
 
 
-  function openComposition(view: "photos" | "measurements") { rememberOrigin(); setProgressVisited(true); setProgressForWeight(false); setProgressOpen(true); setCompositionRequest((old) => ({ key: (old?.key ?? 0) + 1, view })); }
-  function openRotation() { setCaveView({ key: ++caveViewKey.current, tab: "file", section: "rotation" }); }
+  /** YOU's one Progress row: the progress screen on its weight trend, titled PROGRESS (the card's Trend › is WEIGHT). */
+  function openProgressHome() { showProgress("weight"); setProgressForWeight(false); }
   // YOU Layout A: the last weigh-in named by its night, with its clock time ("Day off Sat, Dec 12 · 16:05").
   const lastWeighInRow = weightHistory.length ? weighInEvidence?.rows.find((row) => row.recordedAt === weightHistory.at(-1)!.recordedAt) : undefined;
   const lastWeighInLabel = lastWeighInRow ? `${describeNightOf(livedDayStartFor(lastWeighInRow.recordedAt), lastWeighInRow.kind)} · ${clock24(lastWeighInRow.recordedAt)}` : undefined;
@@ -2771,9 +2770,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {whyThisTarget && <div className="fuel-why" role="group" aria-label="Why this target">{whyThisTarget}</div>}
     {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
     {onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
-    {/* P-FUEL Layout A item 3, after D1 (#922): FUEL's one red button opens Delta with "I ate " ready, as the eating
-        window's alert does, so a meal Delta works out logs from FUEL. It sits above the saved meals, which stay above the fold. */}
-    <button type="button" className="btn-primary fuel-tell-delta" onClick={() => askAlfred("I ate ")}>Tell Delta what you ate</button>
     {fuelSavedMeals}
     {fuelSavedLogError}
     {/* P-FUEL Layout A item 2: water and the eating window side by side; the window takes the row while its form is open. */}
@@ -2781,6 +2777,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       {dashboard("water")}
       <EatingWindowSetup active={visible} />
     </div>
+    {/* P-FUEL Layout A item 3, after D1 (#922): FUEL's one red button, after water and the eating window as the order
+        holds, opens Delta with "I ate " ready (as the eating window's alert does), so a meal Delta works out logs here. */}
+    <button type="button" className="btn-primary fuel-tell-delta" onClick={() => askAlfred("I ate ")}>Tell Delta what you ate</button>
     {mealSheetContent}
     </div>
     <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refreshAfterFuelChange} />
@@ -2821,13 +2820,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {onReturnToToday && !(progressOpen && returnLabel === "BACK TO FUEL") && <button type="button" className="btn-secondary" onClick={onReturnToToday}>{returnLabel}</button>}
     {/* Spec items 1-6: the night, the top row, weight, the three tiles and lifestyle. */}
     <div hidden={progressOpen || pictureOpen}>{dashboard("health")}</div>
-    {/* Spec item 7: the eleven views under three headings. "Health metrics" was six ways into Health progress, whose own
-        picker already holds every one of them, so it folds into that row. */}
+    {/* Spec item 7, folded to seven (Gavin, 2026-12-25, his pick and "Merge with out me"): Weight, Photos, Measurements
+        and Health progress were four ways into one progress screen, which has its own TRENDS, MEASUREMENTS and PHOTOS
+        buttons and a picker with every measure, so they are one Progress row that opens on the weight trend. Your
+        rotation was Whole picture's Rotation tab (and the cave's FILE still holds it), so it folds into Whole picture.
+        Nothing is removed: the weight card's Trend › still opens WEIGHT. */}
     <div hidden={progressOpen || pictureOpen}><DataHome compact busy={busy || foodSearchBusy} onLogWeight={onLogWeight} onSleep={() => setSleepMetricOpen(true)} shortcuts={[]} groups={[
       { heading: "PROGRESS", shortcuts: [
-        { label: "Weight", onOpen: () => showProgress("weight") },
-        ...(([["photos", "Photos"], ["measurements", "Measurements"]] as const).map(([view, label]) => ({ label, onOpen: () => openComposition(view) }))),
-        { label: "Health progress", onOpen: () => showProgress() },
+        { label: "Progress", onOpen: openProgressHome },
       ] },
       { heading: "RECORDS", shortcuts: [
         { label: "Health history", onOpen: openHealthDays },
@@ -2838,7 +2838,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       { heading: "CHECK-INS AND PLANS", shortcuts: [
         ...(onOpenWeekly ? [{ label: "Weekly check-in", onOpen: onOpenWeekly }] : []),
         ...(onOpenLife ? [{ label: "Life", onOpen: onOpenLife }] : []),
-        { label: "Your rotation", onOpen: openRotation },
       ] },
     ]} /></div>
     {/* Spec item 8: the cave is one row of views, closed until one is picked; YOU itself is the numbers. LOG stays: it is
@@ -2868,7 +2867,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     <div hidden={!progressOpen}>
       <button type="button" className="btn-secondary" onClick={() => { setProgressOpen(false); setSourceSelection(null); if (returnLabel === "BACK TO FUEL") onReturnToToday?.(); else restoreOrigin(); }}>{returnLabel === "BACK TO FUEL" ? returnLabel : "BACK TO YOU"}</button>
       {/* Y3 (2026-12-13): the screen says WEIGHT while it shows weight; the view itself is unchanged. */}
-      <section hidden={sourceSelection !== null}><h2 ref={progressHeading} id="health-progress-heading" tabIndex={-1}>{progressForWeight && progressMetric === "weight" ? "WEIGHT" : "PROGRESS"}</h2>{progressVisited && <BodyProgress weighIns={<>{!(weighInsOpen && weighInEvidence?.rows.some((row) => row.rootEventId === weightMark?.rootId)) && weighInNotice}{weighIns}{weightInstrument}</>} onMetricChange={setProgressMetric} active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} compositionRequest={compositionRequest} returnFocusRequest={progressReturnFocus} onSources={(selection) => openSources(selection)} />}</section>
+      <section hidden={sourceSelection !== null}><h2 ref={progressHeading} id="health-progress-heading" tabIndex={-1}>{progressForWeight && progressMetric === "weight" ? "WEIGHT" : "PROGRESS"}</h2>{progressVisited && <BodyProgress weighIns={<>{!(weighInsOpen && weighInEvidence?.rows.some((row) => row.rootEventId === weightMark?.rootId)) && weighInNotice}{weighIns}{weightInstrument}</>} onMetricChange={setProgressMetric} active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} returnFocusRequest={progressReturnFocus} onSources={(selection) => openSources(selection)} />}</section>
       {sourceSelection && <HealthSources selection={sourceSelection} revision={dataRevision} active={visible && progressOpen} activeDayId={day?.id} returnLabel={sourceOrigin.current?.daily ? "BACK TO DAY" : "BACK TO TREND"} allowHistoricalCorrection onCorrect={(record, sourceDayId) => onEditRecord?.(record, sourceDayId ?? day!.id)} onHistory={onHealthHistory} onClose={closeSources} />}
     </div>
   </div>;

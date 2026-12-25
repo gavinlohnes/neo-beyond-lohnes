@@ -61,6 +61,10 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.close.carry.v1": "Evening close carry",
   // GRAYSON-DELTA-READS-001: his choice of what Delta may read, per kind of record.
   "beyond.deltaReads.v1": "What Delta may read",
+  // INSIDE-001: which Inside rows he asks himself (the answers are records and travel in the backup itself).
+  "beyond.inside.rows.v1": "Inside rows",
+  // INSIDE-003: his own feeling-word list.
+  "beyond.inside.words.v1": "Feeling words",
   // GRAYSON-SHIFTDOWN-TAPS-001: "Before you go" in SHIFT DOWN (tonight's home pick, beyond.shiftDownHomeFirst.v1, stays).
   "beyond.shiftDownBridge.v1": "Shift down: before you go",
   "beyond.logNudge.v1": "Logging nudge",

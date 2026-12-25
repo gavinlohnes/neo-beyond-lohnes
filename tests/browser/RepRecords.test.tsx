@@ -46,7 +46,6 @@ describe("GRAYSON-REP-RECORDS-001", () => {
 
     await settle();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-    // The summary uses TRAIN's shared disclosure row as RECORDS does; the rows he reads keep the 16 px floor.
     for (const el of document.querySelectorAll<HTMLElement>(".train-rep-records li")) {
       expect(el.getBoundingClientRect().right, `${el.textContent} fits`).toBeLessThanOrEqual(window.innerWidth + 0.5);
       expect(parseFloat(getComputedStyle(el).fontSize), `${el.textContent} is 16 px or more`).toBeGreaterThanOrEqual(16);

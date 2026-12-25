@@ -76,19 +76,32 @@ describe("P-FUEL slice 2 · Layout A", () => {
     await expect.element(screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   });
 
-  it("Tell Delta what you ate: FUEL's one red button, above the saved meals, opens Delta with \"I ate \" and sends nothing", async () => {
+  it("Tell Delta what you ate: FUEL's one red button, after water and the window, opens Delta with \"I ate \" and sends nothing", async () => {
     const screen = await openFuel();
     // Shown on screen: laid out, and not inside a closed disclosure (MANUAL MACROS keeps its SAVE & LOG folded away).
     const visible = (el: Element) => (el as HTMLElement).offsetParent !== null && el.getBoundingClientRect().height > 0 && !el.closest("details:not([open])");
     const reds = [...fuel().querySelectorAll(".btn-primary")].filter(visible);
     expect(reds.map((b) => b.textContent)).toEqual(["Tell Delta what you ate"]);
-    expect(top(".fuel-targets-link")).toBeLessThan(top(".fuel-tell-delta"));
-    expect(top(".fuel-tell-delta")).toBeLessThan(top("#fuel-saved-meals"));
+    // Layout A's order holds (with #936's move): saved meals, water and the window, then the red button, then Today's meals.
+    expect(top("#fuel-saved-meals")).toBeLessThan(top(".fuel-tell-delta"));
+    expect(top(".eating-setup")).toBeLessThan(top(".fuel-tell-delta"));
+    expect(top(".fuel-tell-delta")).toBeLessThan(top("#fuel-today-meals"));
+    // Red, not BODY's light primary: the fill is the app's primary action colour.
+    const red = fuel().querySelector<HTMLElement>(".fuel-tell-delta")!;
+    const probe = document.createElement("span"); probe.style.color = "var(--action-primary-bg)"; document.body.append(probe);
+    expect(getComputedStyle(red).backgroundColor).toBe(getComputedStyle(probe).color);
+    probe.remove();
     expect(fuel().querySelector(".fuel-tell-delta")!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-    if (SHOTS) { await settleVisuals(fuel()); await page.screenshot({ path: `${SHOTS}/fuel/tell-delta-360.png`, element: fuel() }); }
+    // A tall 360 px window, so the shot shows the totals down to Today's meals with the red button between.
+    if (SHOTS) { await page.viewport(360, 1300); await settleVisuals(fuel()); await page.screenshot({ path: `${SHOTS}/fuel/tell-delta-360.png`, element: fuel() }); await page.viewport(360, 800); }
+    const sent = vi.spyOn(window, "fetch");
     await screen.getByRole("button", { name: "Tell Delta what you ate", exact: true }).click();
     const box = screen.getByRole("dialog", { name: "ALFRED" }).getByRole("textbox", { name: "Message Alfred" });
     await expect.element(box).toHaveValue("I ate ");
+    // Nothing sent: no request carries his draft.
+    await new Promise((r) => setTimeout(r, 300));
+    expect(sent.mock.calls.some(([, init]) => /I ate/.test(String(init?.body ?? "")))).toBe(false);
+    sent.mockRestore();
   });
 
   it("#936 note 3: a saved meal's failed Log says so under the saved meals, above the fold, not down by Today's meals", async () => {

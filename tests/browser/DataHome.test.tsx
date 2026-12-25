@@ -22,7 +22,7 @@ describe("DATA-HOME-001", () => {
     await screen.getByRole("button", { name: "YOU", exact: true }).click();
     await expect.element(screen.getByRole("region", { name: "Your numbers" })).toBeVisible();
     const nav = screen.getByRole("navigation", { name: "YOU shortcuts" });
-    for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) {
+    for (const label of ["Progress", "Whole picture", "Health history"]) {
       await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
     }
     // GRAYSON C9.2: the VIEWS rule's and the group headings' short mono-capital labels follow the label amendment (2026-11-14).
@@ -32,7 +32,7 @@ describe("DATA-HOME-001", () => {
     expect(small).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
     // Each view shortcut opens its view, and BACK TO YOU returns to the top.
-    for (const label of ["Weight", "Photos", "Measurements", "Whole picture"]) {
+    for (const label of ["Progress", "Whole picture"]) {
       await nav.getByRole("button", { name: label, exact: true }).click();
       const back = [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "BACK TO YOU" && b.offsetParent !== null);
       await expect.poll(() => [...document.querySelectorAll<HTMLButtonElement>("button")].some((b) => b.textContent === "BACK TO YOU" && b.offsetParent !== null), { timeout: 5000 }).toBe(true);

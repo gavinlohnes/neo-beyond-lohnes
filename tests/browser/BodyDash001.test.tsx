@@ -175,7 +175,7 @@ describe("BODY-DASH-001", () => {
     // The cave's seven views (YOU itself is the numbers) and YOU's shortcuts are still there, below the dashboard.
     expect(document.querySelectorAll("[data-cave-tab]").length).toBe(7);
     const nav = screen.getByRole("navigation", { name: "YOU shortcuts" });
-    for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
+    for (const label of ["Progress", "Whole picture", "Health history"]) await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
     const dash = document.querySelector(".bd")!, shortcuts = document.querySelector("[aria-label='YOU shortcuts']")!, cave = document.querySelector("[data-cave-tab]")!;
     expect(dash.compareDocumentPosition(shortcuts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(shortcuts.compareDocumentPosition(cave) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
