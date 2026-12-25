@@ -27,9 +27,11 @@ describe("C9.2 DATA home", () => {
     await expect.element(views).toBeVisible();
     const labels = [...views.element().querySelectorAll("nav button")].map((b) => b.textContent);
     // YOU Layout A (Gavin, 2026-12-13): the same shortcuts, grouped under PROGRESS, RECORDS and CHECK-INS AND PLANS.
-    expect(labels).toEqual(["Weight", "Photos", "Measurements", "Health progress", "Health history", "Whole picture", ...labels.filter((label) => label === "Training records"), "Shot log", "Weekly check-in", "Life", "Your rotation"]);
+    // Folded to seven (Gavin, 2026-12-25): one Progress row for the four ways into the progress screen, and Your rotation
+    // is Whole picture's Rotation tab.
+    expect(labels).toEqual(["Progress", "Health history", "Whole picture", ...labels.filter((label) => label === "Training records"), "Shot log", "Weekly check-in", "Life"]);
     expect([...views.element().querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["PROGRESS", "RECORDS", "CHECK-INS AND PLANS"]);
-    for (const l of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) expect(labels).toContain(l);
+    for (const l of ["Progress", "Whole picture", "Health history"]) expect(labels).toContain(l);
     for (const b of views.element().querySelectorAll("nav button")) expect((b as HTMLElement).getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     const history = document.querySelector('section.data-history')!;
     expect(history.classList.contains("bf-panel")).toBe(true);

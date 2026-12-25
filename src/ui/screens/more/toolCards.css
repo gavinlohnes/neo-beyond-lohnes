@@ -1,0 +1,32 @@
+/* INSIDE-002: tool cards in large, calm type. No red anywhere; night mode keeps the app's own colours. */
+.tool-cards { margin: 0 0 16px; overflow-wrap: anywhere; }
+.tool-cards__list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tool-cards__open { width: 100%; min-height: 48px; text-align: left; font-size: 1.125rem; padding: 10px 12px; background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 0; }
+.tool-card { padding: 4px 0 8px; }
+.tool-card__name { font-size: 1.5rem; margin: 4px 0 8px; }
+.tool-card__when { font-size: 1.125rem; margin: 0 0 8px; opacity: 0.85; }
+.tool-card__body { font-size: 1.25rem; line-height: 1.5; padding-left: 1.5em; margin: 0 0 12px; }
+.tool-card__body li { margin: 6px 0; }
+.tool-card__acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.tool-card__acts button { min-height: 44px; }
+.tool-cards__form { display: flex; flex-direction: column; gap: 10px; }
+.tool-cards__form label { display: flex; flex-direction: column; gap: 4px; }
+.tool-cards__kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-cards__kinds .chip { min-height: 44px; }
+/* Red never decorates (owner ruling 2026-09-30): the same neutral fill as BODY's primary buttons and selected chips. */
+.tool-cards .btn-primary { background: var(--text-1); color: var(--bg); }
+.tool-cards .chip--selected { background: var(--text-1); border-color: var(--text-1); color: var(--bg); }
+/* INSIDE-005: notes between sessions. */
+.session-notes { margin-top: 8px; }
+.session-notes__text { white-space: pre-wrap; font-size: 1.125rem; line-height: 1.5; }
+.session-notes__photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.session-notes__photo { width: 120px; height: 120px; object-fit: cover; display: block; }
+.session-notes__draft-photo { display: flex; flex-direction: column; gap: 4px; }
+.session-notes__list summary { min-height: 44px; display: flex; align-items: center; }
+/* INSIDE-006: the session summary's picks and its preview, exactly as it will be shared. */
+.session-summary { margin-top: 8px; }
+.session-summary summary { min-height: 44px; display: flex; align-items: center; }
+.session-summary__parts { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.session-summary .session-summary__part { display: flex; align-items: center; gap: 8px; min-height: 44px; flex-direction: row; }
+.session-summary__part input { width: 20px; height: 20px; }
+.session-summary__preview { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 1rem; line-height: 1.5; padding: 10px; border: 1px solid currentColor; margin: 8px 0; }

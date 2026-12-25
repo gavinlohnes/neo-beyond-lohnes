@@ -22,7 +22,7 @@ import { DailyControls } from "../today/TodayScreen";
 import { HealthImportScreen } from "../health/HealthImportScreen";
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { db } from "../../../persistence/db";
-import { exportBackup, getDaysSinceLastBackup, shareBackup } from "../../../persistence/backup";
+import { exportBackup, getDaysSinceLastBackup, safetyBackupInner, shareBackup } from "../../../persistence/backup";
 import { previewAnyRestore, applyAnyRestore, type RestorePreview } from "../../../persistence/restore";
 import { getActiveDay, getDayCount, getEventCount, getRecommendationCount } from "../../../application/queries";
 import { getAdvisoryNotes } from "../../../application/advisoryQueries";
@@ -55,6 +55,7 @@ import { WhyDisclosure } from "../../components/WhyDisclosure";
 import { Icon, type IconName } from "../../icons/Icon";
 import "./operator.css";
 import { OperatorHeader } from "../../components/OperatorHeader";
+import { InsideScreen } from "./InsideScreen";
 import {
   getCheckInReminderPreference,
   requestCheckInNotificationPermission,
@@ -168,7 +169,7 @@ function resolveMoreLabels(labels: string[]): SystemCapability[] {
 const DATA_SCHEMA = db.verno;
 
 const REFLECT_BACK = { DAILY_NOTE: "BACK TO DAILY NOTE", WEEKLY: "BACK TO WEEKLY CHECK-IN", REVIEW: "BACK TO REVIEW" } as const;
-export type MoreView = "YEAR_REVIEW" | "SHOT_LOG" | "DAILY_CHECKS" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
+export type MoreView = "INSIDE" | "YEAR_REVIEW" | "SHOT_LOG" | "DAILY_CHECKS" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
 
 import type { HealthHistoryDestination } from "../../../application/healthRecordQueries";
 import type { WholePictureDestination } from "../review/WholePicture";
@@ -610,7 +611,8 @@ export function MoreScreen({
     setBusy(true);
     setStatus("Backing up current data before restoring...");
     try {
-      await exportBackup();
+      // Wellbeing export guard: whole when the restore will replace inner records, so a copy of them exists.
+      await exportBackup({ inner: safetyBackupInner(preview?.format === "NATIVE" ? preview.innerKept : null) });
       setStatus("Restoring...");
       await applyAnyRestore(pendingFile);
       skipWelcomeOnNextLoad();
@@ -910,6 +912,9 @@ export function MoreScreen({
                 ? `Settings: ${preview.settingsCount} ${preview.settingsCount === 1 ? "preference" : "preferences"} replace this phone's. Keys and sign-ins stay as they are.`
                 : "Settings: this backup has none, so this phone keeps its own."}
             </p>
+            {preview.format === "NATIVE" && preview.innerKept.length > 0 && <p className="meta" data-restore-inner>
+              Inside records: this backup leaves them out, so this phone keeps its own.
+            </p>}
             <p className="meta" style={{ marginTop: 8, marginBottom: 8 }}>
               A backup of what's currently here will be downloaded automatically before this replaces it.
             </p>
@@ -1000,6 +1005,7 @@ export function MoreScreen({
           {view === "SYSTEMS" && <><SystemsReadout active={active} refreshKey={systemsRefreshKey} onOpenMetric={onOpenMetric} onOpenCave={onOpenCave} /></>}
           {view === "BATCOMPUTER" && <BatcomputerScreen active={active} onInspectSources={() => setView("REVIEW")} onReturnToField={() => onReturnToField?.()} />}
           <div hidden={view !== "SNIPPETS"}>{visited.has("SNIPPETS") && <SnippetsScreen active={active && view === "SNIPPETS"} />}</div>
+          {view === "INSIDE" && <><OperatorHeader destination="command">YOU // INSIDE</OperatorHeader><InsideScreen active={active} /></>}
           <div hidden={view !== "AUTOMATIONS"}>{visited.has("AUTOMATIONS") && <><OperatorHeader destination="command">YOU // AUTOMATIONS</OperatorHeader><AutomationsScreen active={active && view === "AUTOMATIONS"} /></>}</div>
           <div hidden={view !== "PLAN"}>{visited.has("PLAN") && <PlanTodayScreen onOpenCapture={onOpenCapture ? openGuidedCapture : undefined} active={active && view === "PLAN"} listRequest={planListRequest} onOpen={(focus) => { setIntentFocus(focus); setView("INTENT"); }} />}</div>
           {view === "HISTORY" && <Opening><HistoryScreen active={active} requestKey={navigationRequest} focusDayId={historyFocusDayId} focusEventId={historyFocusEventId} /></Opening>}

@@ -35,12 +35,16 @@ import type { Collection, CollectionItem } from "../domain/collections";
 import type { Highlight } from "../domain/highlights";
 import type { ScheduleException } from "../domain/scheduleExceptions";
 import type { WorkRecord } from "../domain/workRecords";
+import type { InsideEntry, SessionNote, ToolCard } from "../domain/inside";
 
 export class BeyondDB extends Dexie {
   externalSleepRecords!: Table<ExternalSleepRecord, string>;
   externalSleepRevisions!: Table<ExternalSleepRevision, string>;
   healthImportReceipts!: Table<HealthImportReceipt, string>;
   externalWorkouts!: Table<ExternalWorkout, string>;
+  insideEntries!: Table<InsideEntry, string>;
+  toolCards!: Table<ToolCard, string>;
+  sessionNotes!: Table<SessionNote, string>;
   externalActivityHours!: Table<ExternalActivityHour, string>;
   externalRestingHeartRates!: Table<ExternalRestingHeartRate, string>;
   beyondDays!: Table<BeyondDay, string>;
@@ -426,6 +430,16 @@ export class BeyondDB extends Dexie {
     // merges second takes the next number.
     this.version(28).stores({ workRecords: "id, kind, date, status, updatedAt" });
     this.version(29).stores({ externalWorkouts: "id" });
+    // INSIDE-001 (owner approval 2026-12-22/23, Protected persistence): optional self-report rows in their own table,
+    // apart from check-ins, so nothing that reads check-ins sees them. Additive only; nothing prior to migrate. Older
+    // backups restore with none.
+    this.version(30).stores({ insideEntries: "id, beyondDayId, recordedAt, moment" });
+    // INSIDE-002 (same approval): his own tool cards. Additive only; nothing prior to migrate. Older backups restore
+    // with none.
+    this.version(31).stores({ toolCards: "id, updatedAt" });
+    // INSIDE-005 (same approval): his notes between sessions, with optional re-encoded photos. Additive only; nothing
+    // prior to migrate. Older backups restore with none.
+    this.version(32).stores({ sessionNotes: "id, sessionOn, updatedAt" });
   }
 }
 
