@@ -22,6 +22,7 @@ import type { DecisionJournalEntry } from "../domain/journal/types";
 import type { CustomExercise } from "../domain/workout/customExercise";
 import type { CustomWorkoutTemplate } from "../domain/workout/customTemplate";
 import type { ProgressPhoto } from "../domain/body/types";
+import type { ExercisePhoto } from "../domain/workout/exercisePhoto";
 import type { AlfredMemory, AlfredReview } from "../domain/alfred/types";
 import { DEFAULT_SCHEDULE_PATTERN } from "../engine/scheduledContext";
 import { DEFAULT_NUTRITION_TARGETS } from "../engine/nutritionTargets";
@@ -65,6 +66,7 @@ export class BeyondDB extends Dexie {
   nutritionTargets!: Table<NutritionTargets, string>;
   quitHabits!: Table<QuitHabit, string>;
   progressPhotos!: Table<ProgressPhoto, string>;
+  exercisePhotos!: Table<ExercisePhoto, string>;
   alfredMemories!: Table<AlfredMemory, string>;
   alfredReviews!: Table<AlfredReview, string>;
   projects!: Table<Project, string>;
@@ -440,6 +442,10 @@ export class BeyondDB extends Dexie {
     // INSIDE-005 (same approval): his notes between sessions, with optional re-encoded photos. Additive only; nothing
     // prior to migrate. Older backups restore with none.
     this.version(32).stores({ sessionNotes: "id, sessionOn, updatedAt" });
+    // GRAYSON-EXERCISE-PHOTO-001 (Gavin, 2026-12-25: yes to his own photos and the new photo table): one re-encoded
+    // photo of his own per exercise, keyed by the exercise (a library id or an open id). Additive only, no upgrade
+    // callback, as v13 did for progressPhotos; nothing prior to migrate. Older backups restore with none.
+    this.version(33).stores({ exercisePhotos: "id, addedAt" });
   }
 }
 
