@@ -115,7 +115,6 @@ it("HOW TO at 360 px: ADD PHOTO shows the picture, its date, REPLACE and REMOVE;
   for (const b of section.querySelectorAll<HTMLElement>("button")) expect(b.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   const r = await axe.run(section, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  console.log(`PHOTOSHOT exercise-photo-360 ${await page.screenshot({ save: false } as never)}`);
 
   await screen.getByRole("button", { name: "REMOVE" }).click();
   await expect.element(screen.getByRole("button", { name: "UNDO" })).toBeVisible();
