@@ -202,6 +202,32 @@ export function deriveTrainingCard(now: Date, training: readonly FinishedTrainin
   };
 }
 
+/**
+ * The usual post-shift main sleep's start (Garmin rhythm, work days), when it begins within 12 h of the shift's end:
+ * only then is it the sleep after this shift. Null without enough Garmin-timed work days.
+ */
+export function usualSleepAfterShift(shiftEnd: Date, rhythm: SleepRhythm | null): Date | null {
+  const work = rhythm?.groups.find((g) => g.kind === "WORK");
+  if (!work) return null;
+  const s = nextAtClock(shiftEnd, work.start);
+  return s.getTime() - shiftEnd.getTime() <= 12 * 60 * MIN ? s : null;
+}
+
+/**
+ * GRAYSON-SHIFT-PLAN-001 Part B: the one caffeine cut-off rule, used by the CAFFEINE card and the phone's
+ * CAFFEINE_CUTOFF alert so they can't disagree: his usual post-shift sleep start, else the shift's end, minus his
+ * cut-off hours.
+ */
+export function caffeineCutoffAt(shiftEnd: Date, rhythm: SleepRhythm | null, hours: number): Date {
+  return new Date((usualSleepAfterShift(shiftEnd, rhythm) ?? shiftEnd).getTime() - hours * 60 * MIN);
+}
+
+/** Part B: what the cut-off alert needs: his sleep rhythm and his cut-off hours (his own, or BEYOND's default). Read only. */
+export async function getCaffeineCutoffInputs(now: Date = new Date()): Promise<{ rhythm: SleepRhythm | null; hours: number }> {
+  const [records, summaries, settings] = await Promise.all([getImportedSleep(), getDaySummaries(), getSleepPlanSettings()]);
+  return { rhythm: deriveSleepRhythm(records.map((r) => r.evidence), summaries, now), hours: settings.caffeineCutoff?.hours ?? CAFFEINE_CUTOFF_HOURS };
+}
+
 export function deriveShiftSleepPlan({ now, pattern, rhythm, rows, caffeineCutoff, training }: ShiftSleepPlanInput): ShiftSleepPlan | null {
   const cutoffHours = caffeineCutoff?.hours ?? CAFFEINE_CUTOFF_HOURS;
   const cutoffSetBy: CutoffSetBy = caffeineCutoff?.setBy ?? "DEFAULT";
@@ -222,16 +248,11 @@ export function deriveShiftSleepPlan({ now, pattern, rhythm, rows, caffeineCutof
   const windows: ShiftSleepPlan["windows"] = [];
 
   // 1. Caffeine: the cut-off (6 h unless he set his own) before your usual post-shift main sleep (work days), or the shift's end with too little history.
-  let sleepStart: Date | null = null;
-  if (work) {
-    const s = nextAtClock(end, work.start);
-    // Only a usual sleep that begins within 12 h of the shift's end is the sleep after this shift.
-    if (s.getTime() - end.getTime() <= 12 * 60 * MIN) sleepStart = s;
-  }
+  const sleepStart = usualSleepAfterShift(end, rhythm);
   // Review of #507: on the last shift of a run the FIRST SLEEP card's own times (past runs) are the sleep window, so
   // TODAY and ROUTE never disagree; the work-day rhythm is used otherwise.
   if (sleepStart && work && !lastOfRun) windows.push({ kind: "SLEEP", start: sleepStart.toISOString(), end: nextAtClock(sleepStart, work.end).toISOString(), basis: "RHYTHM" });
-  const cutoff = new Date((sleepStart ?? end).getTime() - cutoffHours * 60 * MIN);
+  const cutoff = caffeineCutoffAt(end, rhythm, cutoffHours);
   cards.push({
     kind: "CAFFEINE", title: "Caffeine cutoff",
     detail: `No substantial caffeine after ${weekday(cutoff)} ${clock(cutoff)}${cutoff <= now ? " (already passed)" : ""}.`,

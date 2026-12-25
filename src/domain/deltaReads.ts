@@ -46,6 +46,8 @@ export const DELTA_READS: readonly DeltaReadRow[] = [
   row("block_review", "Block review", "Your latest training block review and the decisions in it.", "Today and plans", "ALWAYS"),
   row("schedule", "Work schedule", "Your saved work rotation and shift hours.", "Shift and schedule", "ALWAYS"),
   row("shift_forecast", "Today's shift forecast", "When today's scheduled shift starts and ends.", "Shift and schedule", "ALWAYS"),
+  // GRAYSON-SHIFT-PLAN-001 Part A: ROUTE's plan for the next shift, the same numbers ROUTE and TODAY show.
+  row("shift_plan", "Tonight's shift plan", "The caffeine cutoff, nap, sleep, light and train times ROUTE works out for your next shift.", "Shift and schedule", "ALWAYS"),
   row("week_ahead", "Next seven days", "Work or off for each of the next seven days.", "Shift and schedule", "ALWAYS"),
   row("food", "Food", "What you logged today, and meals and water when Delta searches.", "Food and body", "ALWAYS"),
   row("saved_meals", "Saved meals", "Your saved meals with calories and protein.", "Food and body", "ALWAYS"),

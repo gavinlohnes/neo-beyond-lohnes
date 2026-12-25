@@ -16,6 +16,7 @@ import { lockScreenTimerOn, windowLeadOf } from "../persistence/keyMomentAlertsV
 import { opensLine } from "./proteinFloor";
 import { handledTaps, TIMER_MARKS_MS } from "./bridgeMarks";
 import { clock24 } from "../domain/time/clock24";
+import { caffeineCutoffAt, getCaffeineCutoffInputs, usualSleepAfterShift } from "./shiftSleepPlan";
 
 /**
  * BRIDGE-MOMENTS-001 (owner go 2026-10-31, ideas 12 and 13): what BEYOND hands Health Bridge, so the phone can
@@ -42,21 +43,27 @@ export interface BridgeTimer {
 export interface BridgePlan { home: string; brief: string; moments: BridgeMoment[]; timer?: BridgeTimer }
 
 const MIN = 60_000;
-/** Decision 5: a hard cap of 3 notifications a day. A day is BEYOND's lived day (16:30 to 16:30), the day TODAY shows. */
-export const MAX_PER_DAY = 3;
+/**
+ * Decision 5: a hard cap of notifications a day. A day is BEYOND's lived day (16:30 to 16:30), the day TODAY shows.
+ * GRAYSON-SHIFT-PLAN-001 (Gavin, 2026-11-29: "Raise cap to 4"): 4, so a work night keeps WAKE, BEFORE_SHIFT,
+ * SHIFT_DONE and the caffeine cutoff.
+ */
+export const MAX_PER_DAY = 4;
 /** How far ahead the plan reaches: four weeks of the rotation, so alerts keep coming without another SYNC GARMIN. */
 export const HORIZON_DAYS = 28;
 /**
- * Which kinds win when a lived day has more than three: highest first, then the earlier moment.
+ * Which kinds win when a lived day has more than MAX_PER_DAY: highest first, then the earlier moment.
  * Before the shift is the one that must not be missed; the end of the shift opens Alfred's debrief and the days-off
  * handover; a task due is a real commitment but also sits on TODAY; the wake prompt only asks for a sleep log.
  * GRAYSON-WINDOW-ALERT-001: the eating window opening comes last, so it never pushes out an alert he already gets;
- * on a day with three others it waits (TODAY's Eating Window card and the logging nudge still cover it).
+ * on a full day it waits (TODAY's Eating Window card and the logging nudge still cover it).
  * GRAYSON-SHOT-LOG-001 L15a: the weekly shot-day alert sits after the end of the shift and before a task due (his to
  * change once L4 makes the list editable). On a work day it outranks only the wake prompt, so it isn't dropped.
  * L16f: the window closing (off until he picks its lead time) comes after the opening, for the same reason.
+ * GRAYSON-SHIFT-PLAN-001: the caffeine cutoff comes right after the end of the shift (the brief's order); with the cap
+ * at 4 that only matters on a day with five or more.
  */
-export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"];
+export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"];
 
 function minutesOf(clock: string): number {
   const [h, m] = clock.split(":").map(Number) as [number, number];
@@ -71,14 +78,18 @@ export function inQuietHours(at: number, settings: KeyMomentAlertSettings): bool
   return from < to ? t >= from && t < to : t >= from || t < to;
 }
 
-/** Applies the notification contract: kinds off, quiet hours, quiet on the clock, then the daily cap. Pure. */
+/**
+ * Applies the notification contract: kinds off, quiet hours, quiet on the clock, then the daily cap. Pure.
+ * GRAYSON-SHIFT-PLAN-001 Part B: the caffeine cutoff alone is exempt from quiet on the clock (it nearly always falls
+ * inside the shift; his Nov 24 pick: phone allowed on shift). His quiet hours still apply to it.
+ */
 export function applyAlertContract(
   moments: BridgeMoment[],
   settings: KeyMomentAlertSettings,
   shifts: { start: Date; end: Date }[] = [],
 ): BridgeMoment[] {
   const onTheClock = (at: number) => shifts.some((s) => at > s.start.getTime() && at < s.end.getTime());
-  const allowed = moments.filter((m) => !settings.off.includes(m.kind) && !inQuietHours(m.at, settings) && !onTheClock(m.at));
+  const allowed = moments.filter((m) => !settings.off.includes(m.kind) && !inQuietHours(m.at, settings) && (m.kind === "CAFFEINE_CUTOFF" || !onTheClock(m.at)));
   const byDay = new Map<number, BridgeMoment[]>();
   for (const m of allowed) {
     const day = mostRecentBoundaryAtOrBefore(new Date(m.at)).getTime();
@@ -104,9 +115,22 @@ export function taskAlertAt(dueAt: string, remindAt?: string): number | null {
   return new Date(y, m - 1, d, h, min).getTime();
 }
 
+/** Part B: the caffeine cutoff moment for one shift; the text names his usual sleep, or the shift's end without one. */
+export function caffeineMoment(start: Date, end: Date, rhythm: Parameters<typeof caffeineCutoffAt>[1], hours: number): BridgeMoment {
+  const at = caffeineCutoffAt(end, rhythm, hours);
+  const sleep = usualSleepAfterShift(end, rhythm);
+  const when = localDateOf(start) !== localDateOf(end) ? "tonight" : "today";
+  return {
+    at: at.getTime(), kind: "CAFFEINE_CUTOFF", title: "Caffeine cutoff",
+    text: sleep ? `No more caffeine ${when}. You usually sleep at ${clock24(sleep)}.` : `No more caffeine ${when}, ${hours} h before the shift ends at ${clock24(end)}.`,
+    go: "",
+  };
+}
+
 /** Every candidate moment for the horizon (before the contract), with the shifts it was built from. */
 async function planCandidates(now: Date, tasks: PlanTask[]) {
   const [pattern, settings] = await Promise.all([getSchedulePattern(), getKeyMomentAlerts()]);
+  const cutoff = await getCaffeineCutoffInputs(now).catch(() => null);
   const shiftOf = (d: number) => livedDayShiftWindow(new Date(now.getFullYear(), now.getMonth(), now.getDate() + d - 1, 16, 30), pattern);
   const shifts = new Map<number, { start: Date; end: Date; lastOfRun: boolean }>();
   for (let d = 0; d <= HORIZON_DAYS; d++) {
@@ -123,6 +147,8 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
         ? { at: end.getTime(), kind: "SHIFT_DONE", title: "Shift's done", text: "Last shift of the run; days off start now. Tap to debrief with Alfred.", go: "?alfred=debrief" }
         : { at: end.getTime(), kind: "SHIFT_DONE", title: "Shift's done", text: "Tap to debrief with Alfred: say how it went.", go: "?alfred=debrief" },
     );
+    // GRAYSON-SHIFT-PLAN-001 Part B: one buzz per work shift at the CAFFEINE card's own cutoff. Tap opens TODAY.
+    if (cutoff) moments.push(caffeineMoment(start, end, cutoff.rhythm, cutoff.hours));
   }
   // BRIDGE-MOMENTS-002: open tasks due within the horizon reach the phone at 16:00 on their day, one moment a day.
   // REMIND-AT-001: a task with a reminder time alerts at that time instead, still as TASK_DUE (same switch, quiet hours,
@@ -339,7 +365,7 @@ export function describeReminderAlert(alert: ReminderAlert, settings?: KeyMoment
   const when = alert.at === null ? "" : `${clockOf(alert.at)} on ${dayOf(alert.at)}`;
   switch (alert.state) {
     case "ALERTS": return `Alerts at ${when}. Your phone gets it at the next SYNC GARMIN.`;
-    case "LATER": return `Set for ${when}. It's over four weeks away, so it reaches your phone at a SYNC GARMIN within four weeks of it; the 3-a-day cap and quiet hours still apply.`;
+    case "LATER": return `Set for ${when}. It's over four weeks away, so it reaches your phone at a SYNC GARMIN within four weeks of it; the ${MAX_PER_DAY}-a-day cap and quiet hours still apply.`;
     case "SILENT":
       switch (alert.reason) {
         case "PAST": return "Won't alert: that time has already passed.";
@@ -349,9 +375,39 @@ export function describeReminderAlert(alert: ReminderAlert, settings?: KeyMoment
         case "CAP_FULL": {
           // The cap counts BEYOND's lived day (16:30 to 16:30), so name that day, not the calendar date.
           const from = mostRecentBoundaryAtOrBefore(new Date(alert.at!)).getTime();
-          return `Won't alert: the day from ${clockOf(from)} ${dayOf(from)} already has 3 alerts that come first (shift alerts, then earlier tasks).`;
+          return `Won't alert: the day from ${clockOf(from)} ${dayOf(from)} already has ${MAX_PER_DAY} alerts that come first (shift alerts, then earlier tasks).`;
         }
       }
+  }
+}
+
+/**
+ * GRAYSON-SHIFT-PLAN-001 Part B: whether the next caffeine cutoff buzz will reach the phone, for the one line on ROUTE's
+ * caffeine card. Runs the same contract as the plan (REMIND-AT-001's model). Null with no work shift ahead in the plan.
+ */
+export type CaffeineBuzz =
+  | { state: "ALERTS"; at: number }
+  | { state: "SILENT"; at: number; reason: "KIND_OFF" | "QUIET_HOURS" | "CAP_FULL" };
+
+export async function caffeineBuzz(now = new Date()): Promise<CaffeineBuzz | null> {
+  const tasks = await getUnresolvedObligations().catch(() => []);
+  const { settings, shifts, moments } = await planCandidates(now, tasks);
+  const next = moments.filter((m) => m.kind === "CAFFEINE_CUTOFF").sort((a, b) => a.at - b.at)[0];
+  if (!next) return null;
+  if (settings.off.includes("CAFFEINE_CUTOFF")) return { state: "SILENT", at: next.at, reason: "KIND_OFF" };
+  if (inQuietHours(next.at, settings)) return { state: "SILENT", at: next.at, reason: "QUIET_HOURS" };
+  const kept = applyAlertContract(moments, settings, shifts);
+  return kept.some((m) => m.at === next.at && m.kind === "CAFFEINE_CUTOFF") ? { state: "ALERTS", at: next.at } : { state: "SILENT", at: next.at, reason: "CAP_FULL" };
+}
+
+/** Part B: the card's line. Plain words; never a "you missed it" line. */
+export function describeCaffeineBuzz(buzz: CaffeineBuzz): string {
+  const when = `${clockOf(buzz.at)} ${new Date(buzz.at).toLocaleDateString("en-GB", { weekday: "short" })}`;
+  if (buzz.state === "ALERTS") return `Buzz: on, next at ${when} · reaches your phone at the next SYNC GARMIN.`;
+  switch (buzz.reason) {
+    case "KIND_OFF": return "Buzz: off (MORE → Work Schedule → KEY-MOMENT ALERTS).";
+    case "QUIET_HOURS": return `Buzz: won't come, ${when} is in your quiet hours.`;
+    case "CAP_FULL": return `Buzz: won't come at ${when}, the day's ${MAX_PER_DAY} alerts are full.`;
   }
 }
 

@@ -8,8 +8,8 @@ import type { KeyMomentAlertSettings } from "../domain/common/types";
  */
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "use HH:MM");
 // GRAYSON-WINDOW-ALERT-001: WINDOW_OPEN joins, so its own switch can be turned off. GRAYSON-SHOT-LOG-001 L15a: SHOT_DAY
-// the same way; a saved row from before it parses unchanged (the kind is simply on).
-export const KEY_MOMENT_KINDS = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN", "SHOT_DAY"] as const;
+// the same way; a saved row from before it parses unchanged (the kind is simply on). GRAYSON-SHIFT-PLAN-001: CAFFEINE_CUTOFF too.
+export const KEY_MOMENT_KINDS = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN", "SHOT_DAY", "CAFFEINE_CUTOFF"] as const;
 
 export const keyMomentAlertSettingsSchema = z
   .object({

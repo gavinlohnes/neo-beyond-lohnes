@@ -26,7 +26,7 @@ describe("GRAYSON-WINDOW-ALERT-001", () => {
     const screen = await render(<KeyMomentAlerts />);
     const toggle = screen.getByRole("button", { name: "Eating window opens alert", exact: true });
     await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
-    await expect.element(screen.getByText(/Lowest priority: on a day with three other alerts, this one waits\./)).toBeVisible();
+    await expect.element(screen.getByText(/Lowest priority: on a day already holding four alerts, this one waits\./)).toBeVisible();
     const root = screen.container as HTMLElement;
     for (const width of [320, 360, 412]) {
       await page.viewport(width, 1100);
