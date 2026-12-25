@@ -57,7 +57,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 ## Next action
 
 1. Claude Code: [#918](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/918) (P-LOG-2) to merge; then A5's backup times once #913 merges. No other Claude Code row is in Next up yet.
-2. F1: TRAIN's dry-run sweep fixes (#927), then the TRAIN list from item 2, the progression rule (Feature lanes row 11).
+2. F1: the TRAIN list (Feature lanes row 11). Done: the dry-run sweep fixes [#927](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/927), the rest alert test steadied [#933](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/933), and item 3, a lift's chart with EST. MAX, dates and his best estimated max ever (brief [#938](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/938), build [#939](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/939), screenshots in `screenshots/LIFT-PROGRESS-2026-12-25/`). Item 2, the progression rule (brief [#932](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/932)), waits for Gavin's yes to its engine exception (pick 3). Next: item 4, plates and warm-ups beyond Gym Mode.
 3. F1: the watch-app test: #907 (watch app) and #911 (Health Bridge 0.19.0) wait for Gavin's merge; then he builds the app on his computer.
 4. The TODAY and YOU Duet lanes: any fixes left on their own tabs, then P-LOG and P-SHARED (rule S7).
 5. F2: NOT RIGHT? on the sleep page (#899) for Gavin's merge, then #886's two review follow-ups; its next feature
