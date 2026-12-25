@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/persistence/db";
 import { startDay } from "../../src/application/commands";
 import {
-  applyAlertContract, buildBridgePlan, caffeineBuzz, caffeineMoment, describeCaffeineBuzz, KIND_PRIORITY, MAX_PER_DAY, type BridgeMoment,
+  applyAlertContract, buildBridgePlan, caffeineBuzz, caffeineMoment, describeCaffeineBuzz, KIND_PRIORITY, MAX_PER_DAY, planBehind, planMomentKey, sentStateOf, type BridgeMoment,
 } from "../../src/application/bridgePlan";
 import { caffeineCutoffAt, deriveShiftSleepPlan, getShiftSleepPlan } from "../../src/application/shiftSleepPlan";
 import { setCaffeineCutoffHours } from "../../src/application/sleepPlanSettings";
@@ -112,6 +112,21 @@ describe("Part B · the plan", () => {
     expect(await cutoffs()).toEqual([]); // 8 h before 06:00 is 22:00
   });
 
+  it("#980 review B2: a few minutes' drift in his usual sleep doesn't make the phone's plan behind; a new cutoff hour does", () => {
+    const a = caffeineMoment(at(26, 18), at(27, 6), rhythm, 6); // 01:10, "You usually sleep at 07:10."
+    const drifted = { ...rhythm, groups: [group("WORK", 7 * 60 + 25, 14 * 60 + 15), rhythm.groups[1]!] };
+    const b = caffeineMoment(at(26, 18), at(27, 6), drifted, 6); // 01:25, "07:25"
+    expect(b.at - a.at).toBe(15 * 60_000);
+    expect(planMomentKey(b)).toBe(planMomentKey(a));
+    const plan = (m: BridgeMoment) => ({ home: HOME, brief: "", moments: [m] });
+    expect(planBehind(plan(b), sentStateOf(plan(a), MON_9.getTime()), MON_9.getTime())).toBe(false);
+    const later = caffeineMoment(at(26, 18), at(27, 6), rhythm, 8); // 23:10: his hours moved it
+    expect(planBehind(plan(later), sentStateOf(plan(a), MON_9.getTime()), MON_9.getTime())).toBe(true);
+    // Other kinds still count every minute.
+    const task = (min: number): BridgeMoment => ({ at: at(27, 9, min).getTime(), kind: "TASK_DUE", title: "Reminder", text: "Call", go: "" });
+    expect(planMomentKey(task(0))).not.toBe(planMomentKey(task(5)));
+  });
+
   it("the card line: on, off, quiet hours, and a full day", async () => {
     const on = (await caffeineBuzz(MON_9))!;
     expect(on).toEqual({ state: "ALERTS", at: at(27, 0).getTime() });
@@ -155,6 +170,16 @@ describe("Part A · Delta reads tonight's shift plan", () => {
     const ctx = await readOperatorContext({ purpose: "conversation", includePersonal: false }, new Date());
     expect(ctx.sources.some((s) => s.key.includes("shift-plan"))).toBe(false);
     expect(ctx.coverage.find((c) => c.category === "Tonight's shift plan")).toMatchObject({ state: "excluded", reason: "OWNER" });
+  });
+
+  it("#980 review B1: inside the train window the plan's sources don't change from one read to the next", () => {
+    // First night of the run, after his day-off wake (08:00 + 60 min): the window's start is clamped to now.
+    const p1 = deriveShiftSleepPlan({ now: at(26, 13), pattern: saved, rhythm, rows: [] })!;
+    const p2 = deriveShiftSleepPlan({ now: new Date(at(26, 13).getTime() + 5000), pattern: saved, rhythm, rows: [] })!;
+    expect(p1.trainWindow!.start).not.toBe(p2.trainWindow!.start);
+    const [s1, s2] = [shiftPlanSources(p1), shiftPlanSources(p2)];
+    expect(s2.map((x) => [x.key, x.revision, x.text])).toEqual(s1.map((x) => [x.key, x.revision, x.text]));
+    expect(s1[0]!.text).toContain("train window Mon, Oct 26, 09:00 → 16:00 (from his usual wake at 08:00, up to 2 h before the shift)");
   });
 
   it("a last-night plan carries the first-sleep card and its windows, in their own times", () => {

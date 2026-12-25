@@ -43,7 +43,7 @@ describe("BRIDGE-NOTIFY-001 — the notification contract", () => {
     const kept = applyAlertContract(day, ON);
     expect(kept.map((m) => m.kind)).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "TASK_DUE"]);
     expect(kept.slice(2).map((m) => m.at)).toEqual([at(3, 16), at(3, 16, 10)]); // the earlier of equal-priority moments
-    // The next lived day starts at 16:30 and has its own three.
+    // The next lived day starts at 16:30 and has its own four.
     const next = applyAlertContract([...day, moment(at(3, 16, 30), "WAKE"), moment(at(3, 17), "WAKE")], ON);
     expect(next.filter((m) => m.at >= at(3, 16, 30)).length).toBe(2);
   });

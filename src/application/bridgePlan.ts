@@ -375,7 +375,7 @@ export function describeReminderAlert(alert: ReminderAlert, settings?: KeyMoment
         case "CAP_FULL": {
           // The cap counts BEYOND's lived day (16:30 to 16:30), so name that day, not the calendar date.
           const from = mostRecentBoundaryAtOrBefore(new Date(alert.at!)).getTime();
-          return `Won't alert: the day from ${clockOf(from)} ${dayOf(from)} already has ${MAX_PER_DAY} alerts that come first (shift alerts, then earlier tasks).`;
+          return `Won't alert: the day from ${clockOf(from)} ${dayOf(from)} already has ${MAX_PER_DAY} alerts that come first (shift alerts, the caffeine cutoff and shot day, then earlier tasks).`;
         }
       }
   }
@@ -447,9 +447,18 @@ function fnv(text: string): string {
 const PROTEIN_PART = / \d+ g protein to go\.$/;
 const changeText = (m: Pick<BridgeMoment, "kind" | "text">) => (m.kind === "WINDOW_OPEN" ? m.text.replace(PROTEIN_PART, "") : m.text);
 
+/**
+ * GRAYSON-SHIFT-PLAN-001 (#980 review B2): the caffeine cutoff follows his usual sleep start, a 28-day mean of his Garmin
+ * nights that drifts by minutes as nights come and go. Only a move past the hour counts as a change (his cutoff hours
+ * moving it, or his sleep really shifting); the phone shows the time from the last hand-off, as with the protein figure.
+ */
+const HOUR = 60 * MIN;
+const keyTime = (m: Pick<BridgeMoment, "at" | "kind">) => (m.kind === "CAFFEINE_CUTOFF" ? Math.floor(m.at / HOUR) * HOUR : m.at);
+const keyText = (m: Pick<BridgeMoment, "kind" | "text">) => (m.kind === "CAFFEINE_CUTOFF" ? m.text.replace(/\d\d:\d\d/g, "") : changeText(m));
+
 /** One moment's key: its time, then a fingerprint of its kind, title and text (the heads-up's protein figure left out). */
 export function planMomentKey(m: Pick<BridgeMoment, "at" | "kind" | "title" | "text">): string {
-  return `${m.at}|${fnv(`${m.kind}\u0000${m.title}\u0000${changeText(m)}`)}`;
+  return `${keyTime(m)}|${fnv(`${m.kind}\u0000${m.title}\u0000${keyText(m)}`)}`;
 }
 
 /** The plan's fingerprint: its moments (time, kind, title, text) and the brief. The order of the moments doesn't count. */

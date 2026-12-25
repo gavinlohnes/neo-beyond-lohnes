@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { CAFFEINE_CUTOFF_HOURS, getCaffeineCutoffView, SOURCES as PLAN_SOURCES, type CaffeineCutoffView } from "../../../application/shiftSleepPlan";
 import { CAFFEINE_CUTOFF_MAX_HOURS, CAFFEINE_CUTOFF_MIN_HOURS, setCaffeineCutoffHours } from "../../../application/sleepPlanSettings";
 import { caffeineBuzz, describeCaffeineBuzz } from "../../../application/bridgePlan";
+import { handPlanToPhone } from "../../bridgeHandoff";
 
 /** C4.2a narrowed by Gavin: owner editing only; no sleep-based proposal, confidence or experiment. */
 type Outcome = { kind: "SAVED"; hours: number; undo: () => Promise<boolean> } | { kind: "UNDONE" } | { kind: "ERROR"; message: string };
@@ -29,7 +30,8 @@ export function CaffeineCutoff({ onChanged }: { onChanged?: () => void }) {
   const run = async (fn: () => Promise<Outcome>) => {
     if (busy) return;
     setBusy(true);
-    try { setOutcome(await fn()); setReload(r => r + 1); onChanged?.(); }
+    // #980 review: a new cutoff moves the phone's buzz, so the same tap hands the plan over (Android, his switch on).
+    try { setOutcome(await fn()); setReload(r => r + 1); onChanged?.(); void handPlanToPhone(); }
     catch { setOutcome({ kind: "ERROR", message: "That couldn't be saved. Nothing changed." }); }
     finally { setBusy(false); }
   };

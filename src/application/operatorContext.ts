@@ -31,7 +31,7 @@ import { deltaFacts } from "./deltaFacts";
 import { getShotLogDeltaFact } from "./shotLogInsights";
 import { findRow, keptOut, mayRead, stateOf, type ReadGate } from "../domain/deltaReads";
 import { getDeltaReads } from "./deltaReadsSettings";
-import { getShiftSleepPlan, type ShiftSleepPlan } from "./shiftSleepPlan";
+import { getShiftSleepPlan, WAKE_MARGIN_MINUTES, type ShiftSleepPlan } from "./shiftSleepPlan";
 
 export const CONTEXT_SOURCE_LIMIT = 60;
 export const CONTEXT_TEXT_LIMIT = 20_000;
@@ -55,10 +55,12 @@ export function shiftPlanSources(p: ShiftSleepPlan): ContextSource[] {
   const hours = p.caffeine.setBy === "OWNER" ? `${p.caffeine.hours} h, his setting` : `${p.caffeine.hours} h, BEYOND's default`;
   const windows = [
     ...p.windows.map((w) => `${w.kind === "NAP" ? "nap window" : w.basis === "RHYTHM" ? "his usual post-shift sleep (Garmin rhythm)" : "his usual first sleep after a run (past runs)"} ${span(w.start, w.end)}`),
-    ...(p.trainWindow ? [`train window ${span(p.trainWindow.start, p.trainWindow.end)} (from his usual wake at ${hhmm(new Date(p.trainWindow.wake))})`] : []),
+    // The train window's start is clamped to now once he's past his wake time, so it's named from his usual wake instead:
+    // a value that moved every read would change the context's version mid-conversation (#980 review B1).
+    ...(p.trainWindow ? [`train window ${span(new Date(Date.parse(p.trainWindow.wake) + WAKE_MARGIN_MINUTES * 60_000).toISOString(), p.trainWindow.end)} (from his usual wake at ${hhmm(new Date(p.trainWindow.wake))}, up to 2 h before the shift)`] : []),
   ];
   const id = `${p.shift.date}:${p.shift.start}`;
-  const frame = contextSource("FORECAST", `shift-plan:${id}`, JSON.stringify([p.shift, p.caffeine, p.caffeineAt, p.windows, p.trainWindow]), "Tonight's shift plan",
+  const frame = contextSource("FORECAST", `shift-plan:${id}`, JSON.stringify([p.shift, p.caffeine, p.caffeineAt, p.windows, p.trainWindow ? { wake: p.trainWindow.wake, end: p.trainWindow.end } : null]), "Tonight's shift plan",
     `SHIFT PLAN for the shift ${span(p.shift.start, p.shift.end)}${p.shift.firstOfRun ? " (first of the run)" : ""}${p.shift.lastOfRun ? " (last of the run)" : ""}: caffeine cutoff ${t(p.caffeineAt)} (${hours}). ${windows.length ? `Windows: ${windows.join("; ")}.` : "No nap, sleep or train window yet."} ` +
     "These are BEYOND's guidance for him to change, not medical advice. Answer caffeine, nap, sleep, light and training-time questions with these times rather than generic hours, and say which numbers are his own settings. " +
     "His cutoff hours are changed in ROUTE's caffeine card. BEYOND records no light and no caffeine, so never say he did or didn't follow a card.", "Derived from records");
