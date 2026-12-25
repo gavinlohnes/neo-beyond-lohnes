@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { db } from "../../src/persistence/db";
 import { startDay } from "../../src/application/commands";
 import { getInsideEntries, recordInside } from "../../src/application/insideCommands";
+import { getToolCards, saveToolCard } from "../../src/application/toolCardCommands";
 import { applyRestore, exportNativeBackup, INNER_TABLES, previewRestore, safetyBackupInner, shareBackup } from "../../src/persistence/backup";
 import { previewAnyRestore } from "../../src/persistence/restore";
 import { checkBackupFile } from "../../src/application/autoBackupQueries";
@@ -17,6 +18,8 @@ beforeEach(async () => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
+/** Every inner table this build has: Inside entries, and tool cards once that table exists. */
+const innerHere = () => INNER_TABLES.filter((name) => db.tables.some((t) => t.name === name));
 const asFile = async (blob: Blob) => new File([await blob.text()], "backup.json", { type: "application/json" });
 const tableRows = (json: { data: { tables: { name: string; rowCount: number }[]; data: { tableName: string; rows: unknown[] }[] } }, name: string) =>
   ({ listed: json.data.tables.find((t) => t.name === name), rows: json.data.data.find((t) => t.tableName === name)?.rows ?? [] });
@@ -24,9 +27,12 @@ const tableRows = (json: { data: { tables: { name: string; rowCount: number }[];
 it("leaves inner records out of a plain export, names what it left out, and keeps everything else", async () => {
   const day = await startDay();
   await recordInside("START", { anxiety: 2 });
+  await saveToolCard({ kind: "STEPS", name: "Card A", items: ["Line 1"] });
   const plain = JSON.parse(await (await exportNativeBackup(true, { inner: "leave-out" })).text());
-  expect(plain.beyondInnerLeftOut).toEqual(INNER_TABLES.filter((name) => db.tables.some((t) => t.name === name)));
-  expect(plain.beyondInnerLeftOut).toContain("insideEntries");
+  expect(tableRows(plain, "toolCards")).toEqual({ listed: undefined, rows: [] });
+  expect(JSON.stringify(plain)).not.toContain("Card A");
+  expect(plain.beyondInnerLeftOut).toEqual(innerHere());
+  expect(plain.beyondInnerLeftOut).toEqual(expect.arrayContaining(["insideEntries", "toolCards"]));
   expect(tableRows(plain, "insideEntries")).toEqual({ listed: undefined, rows: [] });
   expect(JSON.stringify(plain)).not.toContain("anxiety");
   expect(tableRows(plain, "beyondDays").rows).toHaveLength(1);
@@ -36,6 +42,7 @@ it("leaves inner records out of a plain export, names what it left out, and keep
   const whole = JSON.parse(await (await exportNativeBackup(false)).text());
   expect(whole.beyondInnerLeftOut).toBeUndefined();
   expect(tableRows(whole, "insideEntries").rows).toHaveLength(1);
+  expect(tableRows(whole, "toolCards").rows).toHaveLength(1);
   expect(day.id).toBeTruthy();
 });
 
@@ -45,11 +52,13 @@ it("restoring a plain file replaces his other data but keeps the inner records o
   // After the export: a new entry and a second day exist only on the phone.
   vi.setSystemTime(new Date(2026, 10, 2, 17));
   await recordInside("START", { anxiety: 1 });
+  await saveToolCard({ kind: "STEPS", name: "Card A", items: ["Line 1"] });
   await db.beyondDays.put({ ...(await db.beyondDays.toArray())[0]!, id: "later-day" });
-  expect(await previewRestore(plain)).toMatchObject({ innerKept: ["insideEntries"] });
+  expect(await previewRestore(plain)).toMatchObject({ innerKept: innerHere() });
   await applyRestore(plain);
   expect(await db.beyondDays.get("later-day")).toBeUndefined();
   expect((await getInsideEntries()).map((e) => e.ratings)).toEqual([{ anxiety: 1 }]);
+  expect((await getToolCards()).map((c) => c.name)).toEqual(["Card A"]);
 });
 
 it("a whole backup still replaces inner records, and a file can't use the mark to keep any other table", async () => {
@@ -66,7 +75,7 @@ it("a whole backup still replaces inner records, and a file can't use the mark t
   forged.data.data = forged.data.data.map((t: { tableName: string; rows: unknown[] }) => t.tableName === "beyondDays" ? { ...t, rows: [] } : t);
   forged.data.tables = forged.data.tables.map((t: { name: string; rowCount: number }) => t.name === "beyondDays" ? { ...t, rowCount: 0 } : t);
   const file = new File([JSON.stringify(forged)], "forged.json", { type: "application/json" });
-  expect(await previewRestore(file)).toMatchObject({ innerKept: ["insideEntries"] });
+  expect(await previewRestore(file)).toMatchObject({ innerKept: innerHere() });
   await applyRestore(file);
   expect(await db.beyondDays.count()).toBe(0);
 });
