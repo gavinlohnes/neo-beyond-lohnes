@@ -17,6 +17,7 @@ it("writes a card in his words, opens it large, marks it used, and puts it away 
   await expect.element(screen.getByText(/No cards yet/)).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/01-my-tools-empty.png` });
   await screen.getByRole("button", { name: "NEW CARD", exact: true }).click();
+  await expect.element(screen.getByLabelText("Name")).toHaveFocus();
   await screen.getByRole("radio", { name: "Steps" }).click();
   await screen.getByLabelText("Name").fill("Card A");
   await screen.getByLabelText(/one per line/).fill("Step one\nStep two\nStep three");
@@ -28,6 +29,9 @@ it("writes a card in his words, opens it large, marks it used, and puts it away 
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/03-card-open.png` });
   await screen.getByRole("button", { name: "USED", exact: true }).click();
   await expect.poll(() => screen.container.textContent ?? "").toContain("Used, ");
+  await screen.getByRole("button", { name: "EDIT", exact: true }).click();
+  await expect.element(screen.getByLabelText("Name")).toHaveFocus();
+  await screen.getByRole("button", { name: "CANCEL", exact: true }).click();
   for (const width of [320, 360, 412]) {
     await page.viewport(width, 800);
     expect((await axe.run(screen.container)).violations).toEqual([]);

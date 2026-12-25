@@ -25,6 +25,10 @@ export function ToolCards({ active }: { active: boolean }) {
   const nameRef = useRef<HTMLHeadingElement>(null);
   const newRef = useRef<HTMLButtonElement>(null);
   const [focusList, setFocusList] = useState(false);
+  // INSIDE-008: NEW CARD and EDIT move focus into the form's Name field.
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const [focusForm, setFocusForm] = useState(false);
+  useEffect(() => { if (focusForm && draft) { nameInputRef.current?.focus(); setFocusForm(false); } }, [focusForm, draft]);
   useEffect(() => { if (open && !draft) nameRef.current?.focus(); }, [open, draft]);
   useEffect(() => { if (focusList && !open && !draft) { newRef.current?.focus(); setFocusList(false); } }, [focusList, open, draft]);
   const load = async () => { try { setCards(await getToolCards()); setAway(await getToolCards(true)); } catch { setError("Your cards couldn't be read. Try again."); } };
@@ -57,7 +61,7 @@ export function ToolCards({ active }: { active: boolean }) {
         : <ul className="tool-card__body">{shown.items.map((line, i) => <li key={i}>{line}</li>)}</ul>}
       <div className="tool-card__acts">
         <button type="button" className="btn-secondary" onClick={() => void run(async () => { const at = await markToolUsed(shown.id); setSaid(`Used, ${clock(at)}.`); })}>USED</button>
-        <button type="button" className="btn-secondary" onClick={() => { setDraft(fromCard(shown)); setSaid(""); }}>EDIT</button>
+        <button type="button" className="btn-secondary" onClick={() => { setDraft(fromCard(shown)); setSaid(""); setFocusForm(true); }}>EDIT</button>
         <button type="button" className="btn-secondary" onClick={() => void run(() => setToolCardPinned(shown.id, !shown.pinned))}>{shown.pinned ? "UNPIN" : "PIN TO TOP"}</button>
         <button type="button" className="btn-secondary" onClick={() => void run(async () => { await archiveToolCard(shown.id); setOpen(null); setFocusList(true); setUndoAway(shown.id); setSaid(`${shown.name} put away.`); })}>PUT AWAY</button>
         <button type="button" className="btn-secondary" onClick={() => { setOpen(null); setFocusList(true); }}>CLOSE</button>
@@ -72,7 +76,7 @@ export function ToolCards({ active }: { active: boolean }) {
           {c.name}{c.pinned ? <span className="meta"> · pinned</span> : null}
         </button></li>)}
       </ul>
-      <button type="button" className="btn-secondary" ref={newRef} onClick={() => { setDraft(blank()); setSaid(""); setUndoAway(null); }}>NEW CARD</button>
+      <button type="button" className="btn-secondary" ref={newRef} onClick={() => { setDraft(blank()); setSaid(""); setUndoAway(null); setFocusForm(true); }}>NEW CARD</button>
       {away.length > 0 && <details><summary>Put away ({away.length})</summary>
         {away.map((c) => <p key={c.id}>{c.name} <button type="button" className="btn-secondary" aria-label={`Bring back ${c.name}`} onClick={() => void run(async () => { await restoreToolCard(c.id); setSaid(`${c.name} brought back.`); })}>BRING BACK</button></p>)}
       </details>}
@@ -84,7 +88,7 @@ export function ToolCards({ active }: { active: boolean }) {
           className={`chip${draft.kind === k ? " chip--selected" : ""}`} onClick={() => setDraft({ ...draft, kind: k })}>{TOOL_CARD_KINDS[k].label}</button>)}
       </div>
       <p className="meta">{TOOL_CARD_KINDS[draft.kind].hint}</p>
-      <label>Name<input className="input" maxLength={TOOL_NAME_MAX} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+      <label>Name<input ref={nameInputRef} className="input" maxLength={TOOL_NAME_MAX} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
       <label>When I use this (optional)<input className="input" maxLength={TOOL_LINE_MAX} value={draft.when} onChange={(e) => setDraft({ ...draft, when: e.target.value })} /></label>
       <label>{draft.kind === "STEPS" ? "Steps" : draft.kind === "PROMPTS" ? "Questions" : "Lines"}, one per line (up to {TOOL_ITEMS_MAX})
         <textarea className="input" rows={6} value={draft.items} onChange={(e) => setDraft({ ...draft, items: e.target.value })} /></label>

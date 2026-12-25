@@ -44,6 +44,7 @@ it("writes a dated note with a photo, edits it, takes it out and brings it back;
   await expect.element(section.getByRole("textbox", { name: "Note", exact: true })).toHaveFocus();
   await section.getByRole("textbox", { name: "Note", exact: true }).fill("Placeholder note line, edited");
   await section.getByRole("button", { name: "Remove photo 1" }).click();
+  await expect.element(section.getByRole("button", { name: "ADD PHOTO (OPTIONAL)", exact: true })).toHaveFocus();
   await section.getByRole("button", { name: "SAVE NOTE", exact: true }).click();
   await expect.poll(async () => (await getSessionNotes()).map((n) => [n.text, n.photos.length])).toEqual([["Placeholder note line, edited", 0]]);
   await section.getByText("YOUR NOTES", { exact: true }).click();
