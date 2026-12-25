@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
-import { startDay, submitCheckIn, updateSchedulePattern } from "../../src/application/commands";
+import { endDay, startDay, submitCheckIn, updateSchedulePattern } from "../../src/application/commands";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
 import { holdToConfirm } from "./helpers/hold";
@@ -16,12 +16,14 @@ const t = (day: number, h: number, m = 0) => new Date(2026, 9, day, h, m);
 const settle = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 async function shot(name: string) { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); }
 
+let dayId = "";
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   const { id: _id, createdAt: _c, updatedAt: _u, ...schedule } = DEFAULT_SCHEDULE_PATTERN;
   vi.setSystemTime(t(27, 16, 31));
   await updateSchedulePattern(schedule);
   const day = await startDay();
+  dayId = day.id;
   await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
   await page.viewport(360, 800);
 });
@@ -36,6 +38,8 @@ it("after a Tue work night, TRAIN at Wed 06:15 names Tue's night, and STRETCH fi
   await expect.element(stretch).toBeVisible();
   const el = stretch.element() as HTMLElement;
   expect(el.scrollWidth, "STRETCH is cut off").toBeLessThanOrEqual(el.clientWidth);
+  const row = document.querySelector(".train-start-row__acts") as HTMLElement;
+  expect(row.scrollWidth, "Or start overflows").toBeLessThanOrEqual(row.clientWidth);
   await settle();
   await shot("train-home-0615-360");
 });
@@ -62,4 +66,23 @@ it("the rest ring and the exercise list name the two rest buzzes apart, and the 
   expect(screen.getByRole("button", { name: "ASK ALFRED" }).elements()).toHaveLength(0);
   await settle();
   await shot("end-card-360");
+});
+
+it("a day started after midnight still names the night it belongs to, like TODAY", async () => {
+  vi.setSystemTime(t(28, 1, 50));
+  await endDay(dayId);
+  vi.setSystemTime(t(28, 2, 0));
+  await startDay();
+  await render(<TrainScreen />);
+  await expect.poll(() => document.querySelector("[data-train-day]")?.textContent ?? "").toContain("TUE, OCT 27");
+});
+
+it("all four Or start buttons fit at 320 px", async () => {
+  await page.viewport(320, 800);
+  vi.setSystemTime(t(28, 6, 15));
+  const screen = await render(<TrainScreen />);
+  await expect.element(screen.getByRole("button", { name: /^Stretch/ })).toBeVisible();
+  for (const b of document.querySelectorAll<HTMLElement>(".train-start-row__acts > button")) expect(b.scrollWidth, b.textContent ?? "").toBeLessThanOrEqual(b.clientWidth);
+  const row = document.querySelector(".train-start-row__acts") as HTMLElement;
+  expect(row.scrollWidth, "Or start overflows at 320 px").toBeLessThanOrEqual(row.clientWidth);
 });

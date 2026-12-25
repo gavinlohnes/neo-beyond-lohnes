@@ -131,7 +131,7 @@
 /* Dry-run sweep (Dec 25): four equal columns cut STRETCH at 360 px. On a phone each button takes its word's width and
    they share what's left, still on one row. */
 @media (max-width: 420px) {
-  .train-start-row__acts { display: flex; }
+  .train-start-row__acts { display: flex; flex-wrap: wrap; }
   .train-operator .train-start-row__acts > .train-launch { flex: 1 1 auto; min-width: max-content; padding: 0 6px; }
 }
 .train-start-row__why { margin: 6px 0 0; font-size: 16px; }

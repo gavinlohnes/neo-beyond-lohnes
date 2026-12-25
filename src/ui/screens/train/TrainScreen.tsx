@@ -51,6 +51,7 @@ import "./trainFoundation.css";
 import "./trainLive.css";
 import { getTrainHome, type TrainHome } from "../../../application/trainHomeQueries";
 import { describeDayContext } from "../../../application/dayContext";
+import { livedDayDate } from "../../livedDay";
 import { RecordsList } from "./RecordsList";
 import { TrainingHistory } from "./TrainingHistory";
 import { LiftHistoryControl } from "./LiftHistory";
@@ -1839,7 +1840,7 @@ export function TrainScreen({
         ? <p className="train-purpose">Review what you recorded.</p>
         : <section className="bf train-home" aria-labelledby="train-home-title">
             <h2 id="train-home-title" className="visually-hidden">YOUR TRAINING.</h2>
-            <p className="train-home__day" data-train-day><span className="bf-bar__date">{(trainHome?.day ? new Date(trainHome.day.startedAt) : new Date()).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span>
+            <p className="train-home__day" data-train-day><span className="bf-bar__date">{(trainHome?.day ? livedDayDate(trainHome.day.startedAt) : new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })).toUpperCase()}</span>
               {trainHome && !onShift && (() => { const c = describeDayContext(trainHome.day, trainHome.schedule); return <span className="bf-bar__ctx"> · {c.text}{c.basis === "schedule" ? <em> · schedule</em> : null}</span>; })()}</p>
             {/* C4.4: read only after TRAIN's own day read has succeeded, so it never competes with it. */}
             {trainHome && <TrainWindowLine active={active} />}
