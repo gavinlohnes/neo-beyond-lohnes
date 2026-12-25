@@ -23,3 +23,10 @@
 .session-notes__photo { width: 120px; height: 120px; object-fit: cover; display: block; }
 .session-notes__draft-photo { display: flex; flex-direction: column; gap: 4px; }
 .session-notes__list summary { min-height: 44px; display: flex; align-items: center; }
+/* INSIDE-006: the session summary's picks and its preview, exactly as it will be shared. */
+.session-summary { margin-top: 8px; }
+.session-summary summary { min-height: 44px; display: flex; align-items: center; }
+.session-summary__parts { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.session-summary .session-summary__part { display: flex; align-items: center; gap: 8px; min-height: 44px; flex-direction: row; }
+.session-summary__part input { width: 20px; height: 20px; }
+.session-summary__preview { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 1rem; line-height: 1.5; padding: 10px; border: 1px solid currentColor; margin: 8px 0; }
