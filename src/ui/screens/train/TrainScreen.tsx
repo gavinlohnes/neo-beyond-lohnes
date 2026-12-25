@@ -1,4 +1,5 @@
 import { MuscleHistory } from "./MuscleHistory";
+import { ProgressionRuleRow } from "./ProgressionRule";
 import { PresenceContext } from "../../presence";
 import { dayKey, daysBetween } from "../../../domain/workRecords";
 import { estimateWorkoutMinutes } from "../../../domain/workout/workoutTime";
@@ -2446,6 +2447,14 @@ export function TrainScreen({
                   <ExerciseNoteBlock exerciseId={ex.exerciseId} name={ex.name} sessionId={session.id}
                     beside={howToFor(ex.exerciseId) && <button type="button" className="btn-secondary howto-open" aria-label={`How to do ${ex.name}`}
                       onClick={() => setHowToOpen({ id: ex.exerciseId, name: ex.name })}>HOW TO</button>} />
+                  {/* GRAYSON-PROGRESSION-RULE-001: his own rule for this lift; not for timed lifts or a step of 0. */}
+                  {!isTimed(ex) && ex.incrementLbs > 0 && session.sessionType !== "RECOVERY" && (
+                    <ProgressionRuleRow key={ex.exerciseId} exercise={ex} onChange={() => {
+                      const sessionType = session.sessionType as "STANDARD" | "REDUCED";
+                      void getProgressionSuggestion(session.templateId as WorkoutTemplateId, sessionType, ex.exerciseId, new Date(), ex)
+                        .then((next) => setProgressionSuggestions((prev) => ({ ...prev, [ex.exerciseId]: next })), () => undefined);
+                    }} />
+                  )}
                   <p className="meta train-live-ref">
                     LAST TIME: {lastPerformedSets[ex.exerciseId] ? <>{lastPerformedSets[ex.exerciseId]!.weight} lb x {lastPerformedSets[ex.exerciseId]!.reps}{lastPerformedSets[ex.exerciseId]!.recordedAt && ` · ${new Date(lastPerformedSets[ex.exerciseId]!.recordedAt!).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`}</> : "no recorded set"}
                   </p>

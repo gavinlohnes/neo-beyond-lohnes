@@ -1,7 +1,7 @@
 import type { NutritionTargets, WorkoutSession } from "../domain/common/types";
 import { isWorkingSet, type ExercisePrescription, type PerformedSet } from "../domain/workout/types";
 import { buildExerciseHistories, deloadStall, type ExerciseSession } from "./stall";
-import { evaluateProgression } from "./progression";
+import { evaluateProgression, type ProgressionRule } from "./progression";
 
 export const DEFAULT_STRENGTH_GUARDRAIL = {
   strengthGuardrailOn: true, fallingSessions: 2, slowByPoints: 0.25, minimumPacePercent: 0.5,
@@ -18,6 +18,8 @@ const ended = (session: WorkoutSession) => Date.parse(session.endedAt ?? session
 export function comparableLiftSessions(
   prescription: ExercisePrescription, history: readonly MainLiftSession[], sessions: readonly WorkoutSession[],
   exerciseSets: readonly PerformedSet[], lightWeek: ReadonlySet<string>,
+  /** GRAYSON-PROGRESSION-RULE-001: his rule for this lift, so the guardrail leaves out the same sessions TRAIN eased. */
+  rule?: ProgressionRule,
 ) {
   const usable = exerciseSets.filter((set) => set.setKind !== "WARMUP" && set.setKind !== "DROP");
   const bySession = new Map<string, PerformedSet[]>();
@@ -32,8 +34,10 @@ export function comparableLiftSessions(
     if (!isComparableLiftVariant(session)) return false;
     const before = (row: WorkoutSession) => row.id !== session.id && ended(row) <= t;
     if (ordered.some((row) => before(row) && row.templateId === session.templateId && row.programmeContext?.form === "HOME")) return true;
-    const previous = ordered.filter((row) => before(row) && row.templateId === session.templateId &&
-      row.sessionType === "STANDARD" && !lightWeek.has(row.id) && bySession.has(row.id)).at(-1);
+    const matching = ordered.filter((row) => before(row) && row.templateId === session.templateId &&
+      row.sessionType === "STANDARD" && !lightWeek.has(row.id) && bySession.has(row.id));
+    const previous = matching.at(-1);
+    const olderStill = matching.at(-2);
     if (!previous) return true; // The same slot has no history, so TRAIN would give NO_HISTORY.
     const prior = ordered.filter(before);
     const priorIds = new Set(prior.map((row) => row.id));
@@ -47,6 +51,8 @@ export function comparableLiftSessions(
     const verdict = evaluateProgression(prescription, bySession.get(previous.id)!, {
       daysSinceLastPerformed: lastSet === undefined ? undefined : Math.floor((t - lastSet) / 86_400_000),
       stall: deloadStall(stallHistory, new Date(t)),
+      rule,
+      priorSessionSets: rule?.sessionsAtTop === 2 && olderStill ? bySession.get(olderStill.id) : undefined,
     }).recommendation;
     return verdict !== "DELOAD" && verdict !== "RE_ENTRY";
   });
