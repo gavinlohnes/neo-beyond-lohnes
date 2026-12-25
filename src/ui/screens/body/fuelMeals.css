@@ -42,6 +42,9 @@
   display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; border: none;
   color: var(--text-2); font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
+/* P-FUEL Layout A item 3: FUEL's one red button. BODY's .body-field rule turns primary buttons light to keep red scarce
+   (LAUNCH-VISION-002); Layout A names this one red, so it takes the primary action colours back, on FUEL only. */
+.body-field .fuel-tell-delta.btn-primary { width: 100%; margin: 12px 0 16px; background: var(--action-primary-bg); color: var(--action-primary-text); }
 /* P-FUEL A2: a small Fix label at the right of each logged meal and water row (Today's meals and Food history). */
 .fuel-fix-label { flex: none; color: var(--text-2); font-size: 0.85rem; white-space: nowrap; }
 .food-history .food-history__entry { grid-template-columns: auto 1fr auto; }
