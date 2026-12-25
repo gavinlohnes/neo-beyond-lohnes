@@ -55,3 +55,23 @@
 .food-history__top { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .food-history__top .section-label { flex: 1; min-width: 0; margin: 0; }
 .food-history__top .fuel-back.text-button { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px 0 0; background: none; border: none; color: var(--text-1); font-size: 16px; cursor: pointer; }
+/* P-FUEL Layout A item 2: water and the eating window side by side under the totals; one column while the window's
+   form is open. The window is a tile beside the compact water card. */
+.body-meals .fuel-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: stretch; margin: 12px 0; }
+.body-meals .fuel-pair:has(.eating-setup[open]) { grid-template-columns: minmax(0, 1fr); }
+.body-meals .fuel-pair > * { min-width: 0; }
+.body-meals .fuel-pair > .bd { margin: 0; }
+.body-meals .fuel-pair .bd-grid, .body-meals .fuel-pair .bf-panel { height: 100%; }
+.body-meals .fuel-pair .bd-split--compact { grid-template-columns: minmax(0, 1fr); }
+.body-meals .fuel-pair .bd-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.body-meals .fuel-pair .bd-quick button { min-height: 44px; padding: 0 1px; font-size: 11px; white-space: nowrap; }
+.body-meals .fuel-pair .eating-head { margin: 0; padding: 12px; border: 1px solid var(--p-line-2, #3a3a3a); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.body-meals .fuel-pair:has(.eating-setup[open]) .eating-head { border: 0; padding: 0; }
+.body-meals .fuel-pair:not(:has(.eating-setup[open])) .eating-setup > summary { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; column-gap: 8px; row-gap: 4px; padding: 0; }
+.body-meals .fuel-pair:not(:has(.eating-setup[open])) .eating-setup > summary::before { grid-row: 1; margin-top: 6px; }
+.body-meals .fuel-pair:not(:has(.eating-setup[open])) .eating-setup > summary > span { grid-column: 2; margin: 0; }
+.body-meals .fuel-pair:not(:has(.eating-setup[open])) .eating-head__state { font-size: 20px; color: var(--p-t1, #f2f2f2); }
+.body-meals .fuel-pair:not(:has(.eating-setup[open])) .eating-head__sep { display: none; }
+.body-meals .fuel-pair .eating-head__turn-on { position: static; align-self: stretch; }
+/* P-FUEL slice 5 (#903 review note 4): WHY THIS TARGET right under FUEL's totals. */
+.body-meals .fuel-why { display: grid; justify-items: start; gap: 6px; margin: 8px 0 0; }

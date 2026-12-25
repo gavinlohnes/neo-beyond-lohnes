@@ -18,6 +18,9 @@ import { EMPTY_FORM, HabitFields, inputOf, type Form } from "../../components/Ha
 import { describeError } from "../../errorMessage";
 import { handPlanToPhone } from "../../bridgeHandoff";
 import "./dailyChecks.css";
+import { TimeBox } from "../../components/TimeBox";
+import { DecimalBox } from "../../components/DecimalBox";
+import { clock24 } from "../../formatTime";
 
 /**
  * GRAYSON-DAILY-CHECKS-001 (L16b): YOU › Daily checks. His own list, an X and a check on each, the week in view, any
@@ -39,7 +42,7 @@ type Undo =
   | { kind: "PAUSE"; undo: ChecksPauseUndo };
 
 const dayLabel = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const clock = (iso: string) => clock24(iso);
 const span = (minutes: number) => `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 function eatingLine(view: EatingWindowView | null): string {
   const state = view?.state;
@@ -52,7 +55,7 @@ function eatingLine(view: EatingWindowView | null): string {
 }
 const markOf = (row: CheckRow, d: CheckDay): DayMark => dayMark(d.answer, d.applies, d.records.length > 0);
 const markLabel = (row: CheckRow, m: DayMark, d?: CheckDay) => d?.paused && m === "NOT_TODAY" ? "Paused" : row.kind === "QUIT" && m === "NO" ? "No alcohol" : row.kind === "QUIT" && m === "YES" ? "Had a drink" : DAY_MARK_LABEL[m];
-const timeOf = (iso: string | undefined) => iso ? new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "";
+const timeOf = (iso: string | undefined) => iso ? clock24(iso) : "";
 
 export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, onOpenDayLine, focusDay = null }: {
   active: boolean; onOpenEatingWindow?: (() => void) | undefined; onOpenHabits?: (() => void) | undefined;
@@ -247,7 +250,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
           <fieldset className="dc-kind"><legend className="meta">Which</legend>
             {(["CLOSED", "OPENED"] as const).map((b) => <button key={b} type="button" className="btn-secondary" aria-pressed={fastForm.boundary === b} onClick={() => setFastForm({ ...fastForm, boundary: b })}>{b === "CLOSED" ? "FAST STARTED" : "FAST ENDED"}</button>)}
           </fieldset>
-          <label className="field"><span>Time</span><input className="input" type="time" value={fastForm.time} onChange={(e) => setFastForm({ ...fastForm, time: e.target.value })} /></label>
+          <label className="field"><span>Time</span><TimeBox value={fastForm.time} onChange={(time) => setFastForm({ ...fastForm, time })} /></label>
           <p className="meta">Placed in this lived day (16:30 to 16:30), never later than now.</p>
           <button type="button" className="btn-secondary" disabled={busy || !fastForm.time}
             onClick={() => void run(async () => { const undo = await setDayMark(selected.dayId!, fastForm.boundary, fastForm.time, fastForm.replaces); setFastForm(null); return { kind: "EATING_DAY", undo }; },
@@ -288,9 +291,8 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
       {row.kind === "QUIT" && d.drink && <>
         <p className="dc-records">{drinkLine(d.drink.details)}</p>
         {drinkForm?.date === d.date ? <div className="dc-form" role="group" aria-label="Drink details">
-          <label className="field"><span>Standard drinks (optional)</span><input className="input" type="number" inputMode="decimal" min={0.5} max={30} step={0.5}
-            value={drinkForm.drinks} onChange={(e) => setDrinkForm({ ...drinkForm, drinks: e.target.value })} /></label>
-          <label className="field"><span>Time (optional)</span><input className="input" type="time" value={drinkForm.time} onChange={(e) => setDrinkForm({ ...drinkForm, time: e.target.value })} /></label>
+          <label className="field"><span>Standard drinks (optional)</span><DecimalBox min={0.5} max={30} step={0.5} value={drinkForm.drinks} onChange={(drinks) => setDrinkForm({ ...drinkForm, drinks })} /></label>
+          <label className="field"><span>Time (optional)</span><TimeBox value={drinkForm.time} onChange={(time) => setDrinkForm({ ...drinkForm, time })} /></label>
           <p className="meta">{STANDARD_DRINK_LINE}</p>
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => saveDrinkDetails(row as Extract<CheckRow, { kind: "QUIT" }>)}>SAVE DETAILS</button>
           <button type="button" className="btn-secondary" onClick={() => setDrinkForm(null)}>CANCEL</button>
