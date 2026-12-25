@@ -22,9 +22,10 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 - **Sprint lanes**, [#883](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/883) (beyond-research, docs, **Gavin merges**): Next up for tonight's lanes, the Sprint
   rules S1 to S8, and the F1, F2 and P-SHARED lane lines. Refreshed on 2026-12-23 from master `710d57c`.
-- **P-LOG a**, [#924](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/924) (Claude Code, FEATURE, **held to Dec 29**): +LOG's sheet in his Layout B (night line,
-  Tell Delta, the 3 by 3 grid with Shot greyed while off, JUST LOGGED with Fix). Gets its exact-head review and green CI, then
-  waits for the Dec 28 dry run; P-LOG b (the hold row) follows.
+- **P-LOG**, [#924](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/924) (Claude Code, FEATURE, **held to Dec 29**): +LOG's sheet in his Layout B (night line,
+  Tell Delta, the 3 by 3 grid with Shot greyed while off, JUST LOGGED with Fix) and the +LOG hold row (Water at his last amount,
+  Weigh-in, Delta; 5 s UNDO). Gets its exact-head review and green CI, then waits for the Dec 28 dry run. Set ✓ waits on a TRAIN
+  query (Codex's lane).
 - **Last trained, by muscle**, [#894](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/894) (Codex, FEATURE): TRAIN's home shows when he last trained each of the
   eight muscle groups. Waits for its independent exact-head review and green CI.
 - **Watch-test brief**, [#898](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/898) (F1, docs, PROTECTED, **Gavin merges**): GRAYSON-WATCH-TEST-001, the one-night
@@ -56,7 +57,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 ## Next action
 
-1. Claude Code: P-LOG (+LOG, Layout B; Gavin's main chat, 2026-12-25): [#924](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/924), then the hold row, both held to Dec 29; then A5's backup times once #913 merges.
+1. Claude Code: P-LOG (+LOG, Layout B; Gavin's main chat, 2026-12-25): [#924](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/924) (sheet and hold row), held to Dec 29; then A5's backup times once #913 merges.
 2. Codex ("GRAYSON TRAIN Codex"): #894 to merge, then its TRAIN list from item 2 (Feature lanes row 11).
 3. F1: the watch-app test, its brief #898 first for Gavin's merge (Feature lanes row 12), off TRAIN's screen files.
 4. The TODAY and YOU Duet lanes: any fixes left on their own tabs, then P-SHARED (rule S7); P-LOG is Claude Code's.
