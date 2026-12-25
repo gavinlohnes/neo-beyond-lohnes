@@ -3,6 +3,7 @@ import { db } from "../../src/persistence/db";
 import { startDay } from "../../src/application/commands";
 import { getInsideEntries, recordInside } from "../../src/application/insideCommands";
 import { getToolCards, saveToolCard } from "../../src/application/toolCardCommands";
+import { getSessionNotes, saveSessionNote } from "../../src/application/sessionNoteCommands";
 import { applyRestore, exportNativeBackup, INNER_TABLES, previewRestore, safetyBackupInner, shareBackup } from "../../src/persistence/backup";
 import { previewAnyRestore } from "../../src/persistence/restore";
 import { checkBackupFile } from "../../src/application/autoBackupQueries";
@@ -28,11 +29,14 @@ it("leaves inner records out of a plain export, names what it left out, and keep
   const day = await startDay();
   await recordInside("START", { anxiety: 2 });
   await saveToolCard({ kind: "STEPS", name: "Card A", items: ["Line 1"] });
+  await saveSessionNote({ sessionOn: "2026-11-01", text: "Placeholder note" });
   const plain = JSON.parse(await (await exportNativeBackup(true, { inner: "leave-out" })).text());
+  expect(tableRows(plain, "sessionNotes")).toEqual({ listed: undefined, rows: [] });
+  expect(JSON.stringify(plain)).not.toContain("Placeholder note");
   expect(tableRows(plain, "toolCards")).toEqual({ listed: undefined, rows: [] });
   expect(JSON.stringify(plain)).not.toContain("Card A");
   expect(plain.beyondInnerLeftOut).toEqual(innerHere());
-  expect(plain.beyondInnerLeftOut).toEqual(expect.arrayContaining(["insideEntries", "toolCards"]));
+  expect(plain.beyondInnerLeftOut).toEqual(["insideEntries", "toolCards", "sessionNotes"]);
   expect(tableRows(plain, "insideEntries")).toEqual({ listed: undefined, rows: [] });
   expect(JSON.stringify(plain)).not.toContain("anxiety");
   expect(tableRows(plain, "beyondDays").rows).toHaveLength(1);
@@ -43,6 +47,7 @@ it("leaves inner records out of a plain export, names what it left out, and keep
   expect(whole.beyondInnerLeftOut).toBeUndefined();
   expect(tableRows(whole, "insideEntries").rows).toHaveLength(1);
   expect(tableRows(whole, "toolCards").rows).toHaveLength(1);
+  expect(tableRows(whole, "sessionNotes").rows).toHaveLength(1);
   expect(day.id).toBeTruthy();
 });
 
@@ -53,12 +58,14 @@ it("restoring a plain file replaces his other data but keeps the inner records o
   vi.setSystemTime(new Date(2026, 10, 2, 17));
   await recordInside("START", { anxiety: 1 });
   await saveToolCard({ kind: "STEPS", name: "Card A", items: ["Line 1"] });
+  await saveSessionNote({ sessionOn: "2026-11-02", text: "Placeholder kept" });
   await db.beyondDays.put({ ...(await db.beyondDays.toArray())[0]!, id: "later-day" });
   expect(await previewRestore(plain)).toMatchObject({ innerKept: innerHere() });
   await applyRestore(plain);
   expect(await db.beyondDays.get("later-day")).toBeUndefined();
   expect((await getInsideEntries()).map((e) => e.ratings)).toEqual([{ anxiety: 1 }]);
   expect((await getToolCards()).map((c) => c.name)).toEqual(["Card A"]);
+  expect((await getSessionNotes()).map((n) => n.text)).toEqual(["Placeholder kept"]);
 });
 
 it("a whole backup still replaces inner records, and a file can't use the mark to keep any other table", async () => {
