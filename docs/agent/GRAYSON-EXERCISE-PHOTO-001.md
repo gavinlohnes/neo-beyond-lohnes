@@ -5,7 +5,7 @@
   **"Give TRAIN to F1"**.
 - **Lane:** this brief is docs only. **The build is PROTECTED**: it adds stored data (a new Dexie table, so a schema
   version) and it would lift a recorded ruling (HOWTO-001 "No images"). **Gavin answers section 3's picks and merges
-  the build.** Nothing is built before his yes to pick 1 and pick 3.
+  the build.** Nothing is built before his yes to both picks.
 - **Starting commit:** latest `origin/master`, **after the wellbeing stack's schema PRs merge** (#909, #913, #914, #921,
   #926, #928, #931 and #934 change `persistence/db.ts` and add versions 30 to 32). Written against `c2c431b`, where the latest
   version is 29, so this table becomes version 33 or later. Re-fetch before starting.
@@ -16,11 +16,12 @@
   - Tests.
   - The photo pipeline is reused, not edited: `application/photoEncoding.ts` `reencodePhoto` redraws on a canvas,
     which drops EXIF and location, and scales to 1600 px on the long edge (JPEG 0.85).
-- **Files outside F1's lane, a bounded exception for Gavin (pick 3):** the build order's F1 list doesn't name any of
+- **Files outside F1's lane, a bounded exception for Gavin (pick 2):** the build order's F1 list doesn't name any of
   these:
   - `ui/components/ExerciseHowToSheet.tsx`, built for HOWTO-001 with no owner on record. MORE's library opens the same
     sheet, so the photo section shows in MORE too.
   - `application/atomicWrite.ts`, one new tables list.
+  - `docs/agent/GRAYSON-TRAIN-HOWTO-001.md` (one line under Excluded) and `docs/UX_DECISIONS.md` (one as-built entry).
   - `persistence/db.ts`, one additive version adding `exercisePhotos`, with no upgrade callback, as v13 did for
     `progressPhotos`.
 
@@ -45,15 +46,17 @@
    With a photo it shows the image at the sheet's width, its date, and **REPLACE** and **REMOVE**.
 2. **One photo per exercise:** REPLACE swaps it. REMOVE asks nothing and shows **UNDO** for 8 seconds. After that the
    photo is deleted for good, and the backup made before then still has it.
-3. **Private and small:** re-encoded with `reencodePhoto` before saving (no location, 1600 px). The photo stays on his
+3. **Private and small, and in every backup:** re-encoded with `reencodePhoto` before saving (no location, 1600 px). The photo stays on his
    phone and in his own backups only. It is never sent to Delta, Garmin or any service, and never put in an export
-   other than the backup.
+   other than the backup. Every backup holds it, plain files (unencrypted, like his progress photos) and the encrypted
+   Drive backup alike, about 5 to 10 MB for 10 to 15 machines. Keeping photos out of plain files would change
+   `backup.ts`'s inside-records guard and MORE's restore notice, so it's out of scope here.
 4. **During a workout:** the HOW TO sheet already opens from the live exercise's sheet, so the photo is one tap away
    there. No new button goes on the set screen.
 5. **One photo per lift, whichever way he opens it:** the photo is keyed by the library id (`TEMPLATE_TO_LIBRARY_ID`,
    as his notes are keyed by `noteKeyFor`), so a photo added during a workout on `leg-press` also shows from the
    library on `lib-leg-press`. A library copy he owns (`libraryExerciseId`) shares its library photo, and an open-set
-   exercise that opens the sheet shows its guide's photo. His own custom exercises have no HOW TO sheet, so they're out
+   exercise is keyed by its own open id, and the photo section sits above the guide or open steps so it shows for both. His own custom exercises have no HOW TO sheet, so they're out
    of scope here.
 6. **No history event:** unlike progress photos (which log `PROGRESS_PHOTO_ADDED` and the rest), an exercise photo
    logs none, the same as his exercise notes and how-to edits, so there's no new event type and no change to the shared
@@ -66,16 +69,9 @@
 
 1. **Lift HOWTO-001's "No images" for his own photos:** yes or no. The library's own pictures stay out either way. The
    build doesn't start without a yes.
-2. **How many:** a) one per exercise (recommended: one look at the setup, and about 5 to 10 MB of backup for 10 to 15
-   machines) b) up to three (up to three times that).
-3. **The files exception:** yes or no to F1 changing `ExerciseHowToSheet.tsx` (the photo shows from MORE's library too),
+2. **The files exception:** yes or no to F1 changing `ExerciseHowToSheet.tsx` (the photo shows from MORE's library too),
    `atomicWrite.ts` and `persistence/db.ts` (see Files). The build also waits for the wellbeing stack's schema PRs to
    merge first. The build doesn't start without a yes.
-4. **Plain backup files:**
-   - a) Include the photos (recommended: they're pictures of machines). They'd sit unencrypted in a plain backup file
-     he shares, and encrypted in the Drive backup.
-   - b) Leave them out of plain backup files, like the wellbeing tables (#913, #934). This also means changing
-     `persistence/backup.ts` (`INNER_TABLES`, which #913 and #934 have open), and his yes to b covers that file.
 
 ## 4. Acceptance
 
@@ -96,7 +92,7 @@
 
 ## 5. Out of scope
 
-Photos on sets or sessions, several photos, drawing on a photo, video, and library pictures.
+Photos on sets or sessions, more than one photo per exercise, keeping photos out of plain backup files, drawing on a photo, video, and library pictures.
 
 ## 6. Leverage gate
 
