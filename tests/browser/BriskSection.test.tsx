@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import axe from "axe-core";
 import "../../src/ui/styles/fonts";
 import { MetricDetailSheet } from "../../src/ui/metrics/MetricDetailSheet";
@@ -181,7 +181,8 @@ it("sets his brisk goal and pace on the STEPS page, each with RESET, showing tod
     const screen = await render(<MetricDetailSheet open metric="steps" onClose={() => {}} />);
     const section = screen.getByRole("region", { name: "BRISK MINUTES" });
     await expect.element(section.getByText("Goal 10 min · pace 100 steps a minute")).toBeVisible();
-    const change = section.getByRole("button", { name: "Change your brisk goal and pace" });
+    // One button: "Change your brisk goal and pace" closed, "Done changing…" open.
+    const change = section.getByRole("button", { name: /brisk goal and pace$/ });
     await change.click();
     await expect.element(change).toHaveAttribute("aria-expanded", "true");
     await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Lower the goal to 5 minutes");
@@ -190,7 +191,7 @@ it("sets his brisk goal and pace on the STEPS page, each with RESET, showing tod
     await expect.element(paces.getByRole("radio", { name: /^100\+ a minute \(usual\)/ })).toBeChecked();
     expect([...document.querySelectorAll(".md-brisk__pace")].map((l) => l.textContent)).toEqual([
       "90+ a minute12 minutes today", "100+ a minute (usual)12 minutes today", "110+ a minute0 minutes today", "120+ a minute0 minutes today", "130+ a minute0 minutes today"]);
-    await expect.element(section.getByRole("button", { name: "Reset the goal to 10 minutes" })).toBeDisabled();
+    await expect.element(section.getByRole("button", { name: "Reset the goal: it's the usual 10 minutes" })).toHaveAttribute("aria-disabled", "true");
     await section.getByRole("button", { name: "Raise the goal to 15 minutes" }).click();
     await section.getByRole("button", { name: "Raise the goal to 20 minutes" }).click();
     await expect.element(section.getByText(/12 of 20 brisk minutes/)).toBeVisible();
@@ -210,7 +211,11 @@ it("sets his brisk goal and pace on the STEPS page, each with RESET, showing tod
     await section.getByRole("button", { name: "Reset the goal to 10 minutes" }).click();
     await expect.element(section.getByText(/12 of 10 brisk minutes/)).toBeVisible();
     expect(localStorage.getItem(BRISK_PREFS_KEY)).toBeNull();
-    await section.getByRole("button", { name: "Change your brisk goal and pace" }).click();
+    // RESET at the usual value stays where his finger is rather than dropping focus to the page.
+    await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Reset the goal: it's the usual 10 minutes");
+    await section.getByRole("button", { name: "Reset the goal: it's the usual 10 minutes" }).click();
+    expect(localStorage.getItem(BRISK_PREFS_KEY)).toBeNull();
+    await section.getByRole("button", { name: "Done changing your brisk goal and pace" }).click();
     await expect.element(change).toHaveAttribute("aria-expanded", "false");
     await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Change your brisk goal and pace");
     await cleanup();
@@ -218,12 +223,19 @@ it("sets his brisk goal and pace on the STEPS page, each with RESET, showing tod
   expect(await db.events.count()).toBe(before);
 });
 
-it("counts YOU's STEPS card at his pace once he changes it", async () => {
+it("counts YOU's STEPS card at his pace as soon as he closes the STEPS page", async () => {
   await importBrisk();
-  localStorage.setItem(BRISK_PREFS_KEY, JSON.stringify({ cadence: 110 }));
   await page.viewport(360, 900);
   const screen = await render(<App />); await todaySettled();
   await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
-  await expect.element(screen.getByRole("button", { name: "Open steps history" })).toBeVisible();
-  await expect.poll(() => document.querySelector('[data-dash="steps"] [data-dash-extra] [aria-hidden="true"]')?.textContent).toBe("Brisk 0m");
+  const extra = () => document.querySelector('[data-dash="steps"] [data-dash-extra] [aria-hidden="true"]')?.textContent;
+  await expect.poll(extra).toBe("Brisk 12m");
+  await screen.getByRole("button", { name: "Open steps history" }).click();
+  const section = screen.getByRole("region", { name: "BRISK MINUTES" });
+  await section.getByRole("button", { name: "Change your brisk goal and pace" }).click();
+  await section.getByRole("group", { name: "PACE THAT COUNTS AS BRISK" }).getByRole("radio", { name: /^110\+ a minute/ }).click();
+  await expect.element(section.getByText(/0 of 10 brisk minutes/)).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => document.querySelector("dialog[open] [data-md-brisk]")).toBeNull();
+  await expect.poll(extra).toBe("Brisk 0m");
 });

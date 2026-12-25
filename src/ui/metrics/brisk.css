@@ -32,3 +32,5 @@
 .md-brisk__pace input { width: 22px; height: 22px; margin: 0; }
 .md-brisk__pace > span { min-width: 0; overflow-wrap: anywhere; }
 .md-brisk__reset { justify-self: start; }
+/* A control at its limit stays focusable but reads as off. */
+.md-brisk__settings .btn-secondary[aria-disabled="true"] { opacity: .45; }

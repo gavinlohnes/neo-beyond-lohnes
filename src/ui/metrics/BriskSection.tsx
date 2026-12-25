@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { getBriskMinutes, type BriskSnapshot } from "../../application/measuredQueries";
-import { BRISK_GOAL_STEP, writeBriskSettings } from "../../application/briskPrefs";
+import { BRISK_GOAL_STEP, readBriskSettings, writeBriskSettings } from "../../application/briskPrefs";
 import { BRISK_CADENCES } from "../../domain/health/activityImport";
 import { BRISK_GOAL_RANGE, coarsePercent, DEFAULT_BRISK_SETTINGS, type BriskCadence } from "../../domain/health/briskMinutes";
 import "./brisk.css";
@@ -65,7 +65,11 @@ function BriskBody({ snap }: { snap: BriskSnapshot }) {
 const paceWord = (c: number) => `${c} steps a minute`;
 const todayWord = (n: number | null) => (n === null ? "not counted today" : `${n} ${n === 1 ? "minute" : "minutes"} today`);
 
-/** "Goal 10 min · pace 100 steps a minute" with CHANGE; CHANGE opens the goal (5 to 60, in fives) and the pace, each with RESET. */
+/**
+ * "Goal 10 min · pace 100 steps a minute" with CHANGE; CHANGE opens the goal (5 to 60, in fives) and the pace, each with
+ * RESET. A button that can't act right now stays focusable (aria-disabled) so focus never drops to the page when it
+ * reaches a limit or resets; each step starts from what's stored, so two quick taps make two steps.
+ */
 function BriskSettingsLine({ snap, onChanged }: { snap: BriskSnapshot; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,23 +81,32 @@ function BriskSettingsLine({ snap, onChanged }: { snap: BriskSnapshot; onChanged
     try { writeBriskSettings(change); setError(null); onChanged(); }
     catch { setError("That didn't save. Your goal and pace are as they were."); }
   };
+  const step = (by: number) => {
+    const next = Math.min(BRISK_GOAL_RANGE.max, Math.max(BRISK_GOAL_RANGE.min, readBriskSettings().goal + by));
+    if (next !== readBriskSettings().goal) save({ goal: next });
+  };
   const close = () => { setOpen(false); requestAnimationFrame(() => changeRef.current?.focus()); };
   const { goal, cadence } = snap;
+  const atMin = goal <= BRISK_GOAL_RANGE.min, atMax = goal >= BRISK_GOAL_RANGE.max;
+  const goalUsual = goal === DEFAULT_BRISK_SETTINGS.goal, paceUsual = cadence === DEFAULT_BRISK_SETTINGS.cadence;
   return <div className="md-brisk__settings" data-md-brisk-settings>
     <p className="md-brisk__now"><span>Goal {goal} min · pace {paceWord(cadence)}</span>
       <button ref={changeRef} type="button" className="btn-secondary md-brisk__change" aria-expanded={open} aria-controls={`${id}-edit`}
-        aria-label="Change your brisk goal and pace" onClick={() => (open ? close() : setOpen(true))}>{open ? "DONE" : "CHANGE"}</button></p>
+        aria-label={open ? "Done changing your brisk goal and pace" : "Change your brisk goal and pace"} onClick={() => (open ? close() : setOpen(true))}>{open ? "DONE" : "CHANGE"}</button></p>
     {open && <div id={`${id}-edit`} className="md-brisk__edit">
       <div role="group" aria-labelledby={`${id}-goal`} className="md-brisk__field">
         <p id={`${id}-goal`} className="md-meta">BRISK GOAL, MINUTES A LIVED DAY</p>
         <div className="md-brisk__stepper">
-          <button ref={firstRef} type="button" className="btn-secondary" disabled={goal <= BRISK_GOAL_RANGE.min} aria-label={`Lower the goal to ${Math.max(BRISK_GOAL_RANGE.min, goal - BRISK_GOAL_STEP)} minutes`}
-            onClick={() => save({ goal: Math.max(BRISK_GOAL_RANGE.min, goal - BRISK_GOAL_STEP) })}>−</button>
+          <button ref={firstRef} type="button" className="btn-secondary" aria-disabled={atMin}
+            aria-label={atMin ? `Lower the goal: ${BRISK_GOAL_RANGE.min} minutes is the lowest` : `Lower the goal to ${goal - BRISK_GOAL_STEP} minutes`}
+            onClick={() => step(-BRISK_GOAL_STEP)}>−</button>
           <output aria-live="polite">{goal} min</output>
-          <button type="button" className="btn-secondary" disabled={goal >= BRISK_GOAL_RANGE.max} aria-label={`Raise the goal to ${Math.min(BRISK_GOAL_RANGE.max, goal + BRISK_GOAL_STEP)} minutes`}
-            onClick={() => save({ goal: Math.min(BRISK_GOAL_RANGE.max, goal + BRISK_GOAL_STEP) })}>+</button>
-          <button type="button" className="btn-secondary" disabled={goal === DEFAULT_BRISK_SETTINGS.goal}
-            aria-label={`Reset the goal to ${DEFAULT_BRISK_SETTINGS.goal} minutes`} onClick={() => save({ goal: null })}>RESET</button>
+          <button type="button" className="btn-secondary" aria-disabled={atMax}
+            aria-label={atMax ? `Raise the goal: ${BRISK_GOAL_RANGE.max} minutes is the highest` : `Raise the goal to ${goal + BRISK_GOAL_STEP} minutes`}
+            onClick={() => step(BRISK_GOAL_STEP)}>+</button>
+          <button type="button" className="btn-secondary" aria-disabled={goalUsual}
+            aria-label={goalUsual ? `Reset the goal: it's the usual ${DEFAULT_BRISK_SETTINGS.goal} minutes` : `Reset the goal to ${DEFAULT_BRISK_SETTINGS.goal} minutes`}
+            onClick={() => { if (!goalUsual) save({ goal: null }); }}>RESET</button>
         </div>
       </div>
       <fieldset className="md-brisk__field md-brisk__paces">
@@ -103,8 +116,9 @@ function BriskSettingsLine({ snap, onChanged }: { snap: BriskSnapshot; onChanged
           <span>{c}+ a minute{c === DEFAULT_BRISK_SETTINGS.cadence ? " (usual)" : ""}</span>
           <span className="md-meta">{todayWord(snap.todayAt[i] ?? null)}</span>
         </label>)}
-        <button type="button" className="btn-secondary md-brisk__reset" disabled={cadence === DEFAULT_BRISK_SETTINGS.cadence}
-          aria-label={`Reset the pace to ${paceWord(DEFAULT_BRISK_SETTINGS.cadence)}`} onClick={() => save({ cadence: null })}>RESET</button>
+        <button type="button" className="btn-secondary md-brisk__reset" aria-disabled={paceUsual}
+          aria-label={paceUsual ? `Reset the pace: it's the usual ${paceWord(DEFAULT_BRISK_SETTINGS.cadence)}` : `Reset the pace to ${paceWord(DEFAULT_BRISK_SETTINGS.cadence)}`}
+          onClick={() => { if (!paceUsual) save({ cadence: null }); }}>RESET</button>
       </fieldset>
       <p className="md-meta">Changes how brisk minutes are counted here, on your STEPS card and in the weekly review. Your steps don't change.</p>
     </div>}
