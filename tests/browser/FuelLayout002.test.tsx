@@ -55,17 +55,17 @@ afterEach(async () => {
 });
 
 describe("P-FUEL slice 3 · F8 the eating window", () => {
-  it("off: one line with Turn on; Turn on opens the private questions and turns nothing on by itself", async () => {
+  it("off: a tile with Turn on beside water; Turn on opens the private questions and turns nothing on by itself", async () => {
     const screen = await openFuel();
     const head = fuel().querySelector<HTMLElement>(".eating-head")!;
     const summary = head.querySelector("summary")!;
     const turnOn = screen.getByRole("button", { name: "Turn on", exact: true });
     await expect.element(turnOn).toBeVisible();
-    // One line: the summary and Turn on share a row, and the form (and DAILY CHECKS) aren't on the page.
+    // Off, the tile is the name, OFF and Turn on, beside water (slice 4); the form (and DAILY CHECKS) aren't on the page.
     const s = summary.getBoundingClientRect(), b = turnOn.element().getBoundingClientRect();
-    expect(b.top).toBeLessThan(s.bottom);
-    expect(b.bottom).toBeGreaterThan(s.top);
-    expect(head.getBoundingClientRect().height).toBeLessThan(2 * 44 + 1);
+    expect(b.top).toBeGreaterThanOrEqual(s.bottom - 1);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(head.getBoundingClientRect().bottom).toBeLessThanOrEqual(fuel().querySelector('[data-dash="water"]')!.getBoundingClientRect().bottom + 1);
     expect(summary.textContent).toBe("EATING WINDOW · OFF");
     expect(head.querySelector("fieldset")).toBeNull();
     expect([...fuel().querySelectorAll("button")].some((x) => x.textContent === "DAILY CHECKS")).toBe(false);
