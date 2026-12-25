@@ -1,10 +1,11 @@
 import { plausibleWorkoutMinutes } from "../domain/workout/workoutTime";
 import { newestStandingFix, projectSetFixes, type SetFixEntry } from "../domain/workout/setFixes";
 import { newestStandingSessionFix, type SessionFixProjection } from "../domain/workout/sessionFixes";
-import { isWorkingSet } from "../domain/workout/types";
+import { countsTowardBest, isWorkingSet } from "../domain/workout/types";
+import { estimatedOneRepMax } from "../engine/blockReview";
 import { db } from "../persistence/db";
 import type { BeyondDay, WorkoutSession } from "../domain/common/types";
-import type { PerformedSet, WorkoutTemplateId } from "../domain/workout/types";
+import type { PerformedSet, SetKind, WorkoutTemplateId } from "../domain/workout/types";
 import { getPerformedSets, getSetFixEvents, getUndoneSetIds } from "./trainQueries";
 import { byLoggedOrder, getAllRecords, type PersonalRecord } from "./personalRecordQueries";
 import { getExerciseNames } from "./exerciseLibraryQueries";
@@ -247,15 +248,15 @@ export interface LiftSession {
   startedAt: string;
   templateId: WorkoutTemplateId;
   sessionType: string;
-  /** Working sets of this lift, by set number. */
-  sets: { weight: number; reps: number }[];
+  /** Working sets of this lift, by set number. `setKind` lets the recent estimate skip drop sets (LIFT-PROGRESS-001). */
+  sets: { weight: number; reps: number; setKind?: SetKind }[];
 }
 
 /**
- * A lift's most recent finished sessions, newest first — the same counted
- * sets the strength curve and RECORDS use: finished sessions only, no
- * skipped or zero-rep sets, and no substitutes (a different lift in the
- * same slot). The in-progress session is never included.
+ * A lift's most recent finished sessions, newest first: finished sessions
+ * only, working sets (drop sets included; warm-ups, skipped and zero-rep
+ * sets left out), and no substitutes (a different lift in the same slot).
+ * The in-progress session is never included.
  */
 export async function getLiftRecentSessions(exerciseId: string, limit = 3): Promise<LiftSession[]> {
   const [sessions, undone, sets] = await Promise.all([
@@ -276,11 +277,60 @@ export async function getLiftRecentSessions(exerciseId: string, limit = 3): Prom
       startedAt: session.startedAt,
       templateId: session.templateId as WorkoutTemplateId,
       sessionType: session.sessionType,
-      sets: mine.map((s) => ({ weight: s.weight, reps: s.reps })),
+      sets: mine.map((s) => ({ weight: s.weight, reps: s.reps, ...(s.setKind ? { setKind: s.setKind } : {}) })),
     });
     if (result.length >= limit) break;
   }
   return result;
+}
+
+export interface EstimatedMaxPoint {
+  sessionId: string;
+  /** The session's start, ISO. */
+  at: string;
+  /** The session's best estimated one-rep max (Epley, 1 to 12 reps), in lb. */
+  value: number;
+  weight: number;
+  reps: number;
+  /** A personal record was set on this lift in that session (the RECORDS rule). */
+  pr: boolean;
+}
+
+/**
+ * GRAYSON-LIFT-PROGRESS-001: a lift's estimated max per finished session, oldest first, from counted sets only (the
+ * RECORDS rule: no warm-up, drop, skipped, undone, substituted or timed set) of 1 to 12 reps, over the same sessions
+ * as the strength curve, plus his best ever (the latest session wins a tie). Read only.
+ */
+export async function getLiftEstimatedMax(exerciseId: string): Promise<{ points: EstimatedMaxPoint[]; best: EstimatedMaxPoint | null }> {
+  const [sessions, undone, sets, records] = await Promise.all([
+    getEffectiveWorkoutSessions(),
+    getUndoneSetIds(),
+    db.performedSets.where("exerciseId").equals(exerciseId).toArray(),
+    getAllRecords(),
+  ]);
+  const prSessions = new Set(records.filter((r) => r.exerciseId === exerciseId).map((r) => r.sessionId));
+  const counted = (sets as unknown as PerformedSet[]).filter(
+    (s) => !undone.has(s.id) && countsTowardBest(s) && !s.substitutedName && s.reps > 0 && s.durationSec === undefined,
+  );
+  const finished = sessions
+    .filter((s) => s.status === "COMPLETED" || s.status === "PARTIAL")
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const points: EstimatedMaxPoint[] = [];
+  let best: EstimatedMaxPoint | null = null;
+  for (const session of finished) {
+    let top: EstimatedMaxPoint | null = null;
+    for (const set of counted) {
+      if (set.sessionId !== session.id) continue;
+      const value = estimatedOneRepMax(set.weight, set.reps);
+      if (value !== null && (!top || value > top.value)) {
+        top = { sessionId: session.id, at: session.startedAt, value, weight: set.weight, reps: set.reps, pr: prSessions.has(session.id) };
+      }
+    }
+    if (!top) continue;
+    points.push(top);
+    if (!best || top.value >= best.value) best = top;
+  }
+  return { points, best };
 }
 
 export interface WorkoutRecap {
