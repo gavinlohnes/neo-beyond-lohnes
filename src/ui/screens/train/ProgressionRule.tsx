@@ -64,9 +64,10 @@ export function ProgressionRuleRow({ exercise, onChange }: { exercise: ExerciseP
             </div>
           )}
           <p className="tool-label" id={`when-${exercise.exerciseId}`}>WHEN</p>
-          <div className="train-progression-rule__when" role="radiogroup" aria-labelledby={`when-${exercise.exerciseId}`}>
+          {/* Two buttons, pressed or not, like STEP UP BY: tab and Enter work, with no radio arrow keys to promise. */}
+          <div className="train-progression-rule__when" role="group" aria-labelledby={`when-${exercise.exerciseId}`}>
             {([[false, "After one session at the top"], [true, "After two sessions in a row at the top"]] as const).map(([two, label]) => (
-              <button key={label} type="button" role="radio" aria-checked={twoInARow === two} className={`chip ${twoInARow === two ? "chip--selected" : ""}`}
+              <button key={label} type="button" aria-pressed={twoInARow === two} className={`chip ${twoInARow === two ? "chip--selected" : ""}`}
                 onClick={() => save({ ...(step !== undefined ? { stepLbs: step } : {}), ...(two ? { sessionsAtTop: 2 as const } : {}) })}>{label}</button>
             ))}
           </div>
