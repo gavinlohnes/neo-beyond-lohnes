@@ -108,14 +108,14 @@ export function AlfredBrief({ active, refreshKey, onOpen, recessed = false }: { 
 
   // FREE-BRIEF-001: with no Alfred brief to show, the free one from his records takes its place.
   if (!hasKey || (!brief && !reading)) return recessed && (!hasKey || checked) ? <FreeBrief active={active} refreshKey={refreshKey} onOpen={onOpen} /> : null;
-  const content = <section className="alfred-brief" aria-label="Alfred's brief">
+  const content = <section className="alfred-brief" aria-label="Delta's brief">
     <button type="button" className="alfred-brief__open" onClick={onOpen}>
-      <span className="alfred-brief__who">ALFRED{brief ? ` · ${hhmm(brief.at)}` : ""}{reading ? " · reading…" : ""}</span>
+      <span className="alfred-brief__who">DELTA{brief ? ` · ${hhmm(brief.at)}` : ""}{reading ? " · reading…" : ""}</span>
       {brief ? <span className="alfred-brief__text">{brief.text}</span> : <span className="alfred-brief__text">Reading your records…</span>}
       <span className="alfred-brief__talk">TAP TO TALK</span>
     </button>
   </section>;
-  return recessed ? <details className="support-disclosure alfred-support"><summary><span>ALFRED</span><span className="support-disclosure__hint">Brief & conversation</span></summary><div className="support-disclosure__body">{content}</div></details> : content;
+  return recessed ? <details className="support-disclosure alfred-support"><summary><span>DELTA</span><span className="support-disclosure__hint">Brief & conversation</span></summary><div className="support-disclosure__body">{content}</div></details> : content;
 }
 
 function FreeBrief({ active, refreshKey, onOpen }: { active: boolean; refreshKey: string | number; onOpen: () => void }) {

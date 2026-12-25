@@ -116,12 +116,12 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
   const moments: BridgeMoment[] = [];
   for (const { start, end, lastOfRun } of [...shifts.values()].sort((a, b) => a.start.getTime() - b.start.getTime())) {
     moments.push(
-      { at: start.getTime() - 180 * MIN, kind: "WAKE", title: "Up for the shift?", text: "Log your sleep; Alfred's brief is on TODAY.", go: "" },
+      { at: start.getTime() - 180 * MIN, kind: "WAKE", title: "Up for the shift?", text: "Log your sleep; Delta's brief is on TODAY.", go: "" },
       { at: start.getTime() - 30 * MIN, kind: "BEFORE_SHIFT", title: "Shift in 30 minutes", text: "Eat, water, and mark STARTED WORK when you're in.", go: "" },
       // BRIDGE-NOTIFY-001: the day-off moment rides on the existing end-of-shift kind, at the end of a run.
       lastOfRun
-        ? { at: end.getTime(), kind: "SHIFT_DONE", title: "Shift's done", text: "Last shift of the run; days off start now. Tap to debrief with Alfred.", go: "?alfred=debrief" }
-        : { at: end.getTime(), kind: "SHIFT_DONE", title: "Shift's done", text: "Tap to debrief with Alfred: say how it went.", go: "?alfred=debrief" },
+        ? { at: end.getTime(), kind: "SHIFT_DONE", title: "Shift's done", text: "Last shift of the run; days off start now. Tap to debrief with Delta.", go: "?alfred=debrief" }
+        : { at: end.getTime(), kind: "SHIFT_DONE", title: "Shift's done", text: "Tap to debrief with Delta: say how it went.", go: "?alfred=debrief" },
     );
   }
   // BRIDGE-MOMENTS-002: open tasks due within the horizon reach the phone at 16:00 on their day, one moment a day.

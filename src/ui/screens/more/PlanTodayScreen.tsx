@@ -179,7 +179,7 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
       {due.length > 0 && <p className="meta">{due.length === 1 ? "1 task is due" : `${due.length} tasks are due`} today or earlier; it stays here until done or given a new due date.</p>}
     </Section>)({ movable: plan.today.filter((item) => !(item.dueAt && item.dueAt <= plan.date)), due: plan.today.filter((item) => item.dueAt && item.dueAt <= plan.date) })}
     </>}
-    <button type="button" className="btn-secondary" onClick={() => askAlfred(PLAN_MY_DAY_OFF_ASK)}>PLAN MY DAY OFF WITH ALFRED</button>
+    <button type="button" className="btn-secondary" onClick={() => askAlfred(PLAN_MY_DAY_OFF_ASK)}>PLAN MY DAY OFF WITH DELTA</button>
     <p className="meta">Open a task to complete it, release it, or change its dates. Nothing is moved automatically.</p>
   </div>;
 }

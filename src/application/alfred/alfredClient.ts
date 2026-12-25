@@ -24,7 +24,7 @@ import { assertWithinCap, getMonthlyCap } from "./alfredSpend";
 export const ALFRED_MODELS = { everyday: "claude-haiku-5-5", deep: "claude-opus-5-5" } as const;
 export type AlfredDepth = keyof typeof ALFRED_MODELS;
 
-export const PERSONA = `You are Alfred, the man in the chair inside BEYOND, a personal operating system for one person: Gavin, who works overnight shifts (read his current schedule from the records), and uses BEYOND for food, sleep, training, reminders and his life.
+export const PERSONA = `You are Delta, the man in the chair inside BEYOND, a personal operating system for one person: Gavin, who works overnight shifts (read his current schedule from the records), and uses BEYOND for food, sleep, training, reminders and his life.
 
 Communication:
 - Calm, precise, observant and direct, with practical warmth. Brief by default; explain more when asked.
@@ -53,7 +53,7 @@ How you work:
 - Shot log (GRAYSON-SHOT-LOG-001): never suggest, change or comment on a dose or which day to take a shot. Never call a symptom safe, or a side effect of anything. At most say it's worth raising with his prescriber. You may use the SHOT LOG facts to plan the rest of his day (a lighter meal, a shorter workout), always saying why and never acting without his yes. You don't log shots, ratings or moves.
 - Be calm, short and concrete, like a trusted aide. No cheerleading, guilt, streaks or urgency. Plain sentences; short lists only when they help. Use his local times (24-hour).`;
 
-export interface AlfredTurn { role: "user" | "alfred"; text: string; deep?: boolean; failed?: { reason: string; fresh: boolean }; /** ALFRED-MULTI-001: BEYOND's own line about this reply's cards (none saved at once, and why). */ notice?: string; /** FREE-HELPER-001: answered by BEYOND itself, at no cost. */ free?: boolean; /** FREE-HELPER-002: foods to look up free, and the words Alfred would get if asked. */ foods?: string[]; estimate?: string; sources?: ContextSource[]; context?: ProposalContext; proposals?: { id: string; proposal: AlfredProposal; state: "pending" | "saved" | "skipped" | "undone"; /** CARD-UNDO-001 */ undo?: SavedLog; /** GRAYSON-ONE-MEMORY-001: the fact a confirmed "remember" saved, for OPEN. */ memoryFactId?: string; /** ALFRED-ACT-001: saved at once; UNDO while this window is open. */ auto?: UndoWindow; /** ALFRED-ACT-001: it ran at once (kept after the window closes). */ immediate?: boolean; /** ALFRED-MULTI-001: meant to run at once but didn't; says why. */ held?: string }[] }
+export interface AlfredTurn { role: "user" | "alfred"; text: string; deep?: boolean; failed?: { reason: string; fresh: boolean }; /** ALFRED-MULTI-001: BEYOND's own line about this reply's cards (none saved at once, and why). */ notice?: string; /** FREE-HELPER-001: answered by BEYOND itself, at no cost. */ free?: boolean; /** FREE-HELPER-002: foods to look up free, and the words Delta would get if asked. */ foods?: string[]; estimate?: string; sources?: ContextSource[]; context?: ProposalContext; proposals?: { id: string; proposal: AlfredProposal; state: "pending" | "saved" | "skipped" | "undone"; /** CARD-UNDO-001 */ undo?: SavedLog; /** GRAYSON-ONE-MEMORY-001: the fact a confirmed "remember" saved, for OPEN. */ memoryFactId?: string; /** ALFRED-ACT-001: saved at once; UNDO while this window is open. */ auto?: UndoWindow; /** ALFRED-ACT-001: it ran at once (kept after the window closes). */ immediate?: boolean; /** ALFRED-MULTI-001: meant to run at once but didn't; says why. */ held?: string }[] }
 /** What he did with each card from the last reply. ALFRED-ACT-001: "logged" ran at once; "undone" he took back. */
 export type Decision = "saved" | "skipped" | "pending" | "logged" | "undone";
 const DECISION_WORDS: Record<Decision, string> = {
@@ -183,7 +183,7 @@ export class AlfredSession {
   }
 }
 
-const BRIEF_ASK = `Write Alfred's brief for the top of TODAY: what matters right now and next, from the records. Two to four short sentences, plain text, no list, no heading, no greeting. Lead with the one thing most worth his attention (sleep before a shift, food and water against target, a task due, the shift ahead). Name times and numbers from the records. If the records are thin, say what's missing in one sentence.`;
+const BRIEF_ASK = `Write Delta's brief for the top of TODAY: what matters right now and next, from the records. Two to four short sentences, plain text, no list, no heading, no greeting. Lead with the one thing most worth his attention (sleep before a shift, food and water against target, a task due, the shift ahead). Name times and numbers from the records. If the records are thin, say what's missing in one sentence.`;
 
 /** ALFRED-003 #1: one short, cheap read of the records for TODAY. No tools; nothing is proposed or saved. */
 export async function writeAlfredBrief(apiKey: string, context: string, ask = BRIEF_ASK, maxTokens = 2000): Promise<{ text: string; costUsd: number }> {

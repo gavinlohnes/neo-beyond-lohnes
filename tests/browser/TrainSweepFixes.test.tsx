@@ -63,7 +63,7 @@ it("the rest ring and the exercise list name the two rest buzzes apart, and the 
   await shot("exercise-list-360");
   await holdToConfirm(screen.getByRole("button", { name: "COMPLETE", exact: true }));
   await expect.element(screen.getByRole("button", { name: "ASK DELTA", exact: true })).toBeVisible();
-  expect(screen.getByRole("button", { name: "ASK ALFRED" }).elements()).toHaveLength(0);
+  expect(screen.getByRole("button", { name: "ASK DELTA" }).elements()).toHaveLength(0);
   await settle();
   await shot("end-card-360");
 });

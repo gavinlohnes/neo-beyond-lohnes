@@ -5,7 +5,7 @@ export const MEMORY_MAX = 280;
 export const MEMORY_KINDS = ["PREP_FOOD", "PREP_BOTTLE", "PREP_OTHER", "RECOVERY", "DIRECTION", "CONSTRAINT", "PERSONAL_FACT"] as const;
 export type MemoryKind = typeof MEMORY_KINDS[number];
 export const MEMORY_LABELS: Record<MemoryKind, string> = {
-  PERSONAL_FACT: "Personal fact (shared with Alfred)", PREP_FOOD: "Food preparation", PREP_BOTTLE: "Bottle preparation", PREP_OTHER: "Other preparation", RECOVERY: "Recovery", DIRECTION: "Desired direction", CONSTRAINT: "Planning constraint",
+  PERSONAL_FACT: "Personal fact (shared with Delta)", PREP_FOOD: "Food preparation", PREP_BOTTLE: "Bottle preparation", PREP_OTHER: "Other preparation", RECOVERY: "Recovery", DIRECTION: "Desired direction", CONSTRAINT: "Planning constraint",
 };
 export type MemoryStatus = "ACTIVE" | "IRRELEVANT";
 /**

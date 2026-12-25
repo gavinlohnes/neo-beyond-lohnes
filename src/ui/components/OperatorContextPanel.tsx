@@ -45,7 +45,7 @@ export function OperatorContextPanel({ active, onMemory }: { active: boolean; on
       {error && <p role="alert">Context is unavailable, not empty. Your records have not changed.</p>}
       <button type="button" className="btn-secondary" disabled={loading} onClick={() => setAttempt((v) => v + 1)}>RELOAD CONTEXT</button>
       {snapshot && <>
-        <p className="meta">Read {new Date(snapshot.readAt).toLocaleString()}. Missions, direction and constraints are conversation opt-in. Active personal facts and unconverted Alfred entries are available to Alfred by default; automatic prep/recovery keep their existing allowance. This local view grants no additional sharing.</p>
+        <p className="meta">Read {new Date(snapshot.readAt).toLocaleString()}. Missions, direction and constraints are conversation opt-in. Active personal facts and unconverted earlier entries are available to Delta by default; automatic prep/recovery keep their existing allowance. This local view grants no additional sharing.</p>
         {([true, false] as const).map((statements) => {
           const records = snapshot.records.filter((s) => (s.classification === "Operator statement") === statements);
           return <details key={String(statements)}><summary>{statements ? "Your statements" : "Current records and recorded history"} ({records.length})</summary>
@@ -55,7 +55,7 @@ export function OperatorContextPanel({ active, onMemory }: { active: boolean; on
           </details>;
         })}
         <details><summary>Coverage and limits</summary>
-          <p className="meta">Inspection includes sources that do not fit a bounded Alfred request. Supplied counts describe the bounded catalog, not what has been sent. No projection is a complete account of your life.</p>
+          <p className="meta">Inspection includes sources that do not fit a bounded Delta request. Supplied counts describe the bounded catalog, not what has been sent. No projection is a complete account of your life.</p>
           {snapshot.coverage.map((c) => <p className="meta" key={c.category}>{c.category}: {c.reason === "OWNER" ? "off by you" : c.state} · {c.supplied} of {c.count} in catalog</p>)}
         </details>
       </>}
