@@ -31,7 +31,7 @@ async function step(name: string, fn: () => Promise<void>) {
   try { await fn(); console.log(`SWEEP-STEP ${name} | ran`); } catch (e) { console.log(`SWEEP-STEP ${name} | FAILED: ${norm(String((e as Error)?.message ?? e)).slice(0, 300)}`); try { await shot(`${name}-failed`); } catch { /* ignore */ } }
 }
 const has = (screen: Screen, role: Parameters<Screen["getByRole"]>[0], name: string | RegExp) => screen.getByRole(role, { name }).elements().length > 0;
-async function tab(screen: Screen, name: string) { await screen.getByRole("navigation").getByRole("button", { name, exact: true }).click(); await settle(); }
+async function tab(screen: Screen, name: string) { await screen.getByRole("navigation").getByRole("button", { name, exact: true }).click({ timeout: 8000 } as never); await settle(); }
 async function openApp(at: Date): Promise<Screen> { await cleanup(); vi.setSystemTime(at); const s = await render(<App />); await settle(1200); return s; }
 
 beforeAll(async () => {
