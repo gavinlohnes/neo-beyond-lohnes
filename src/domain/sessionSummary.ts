@@ -59,7 +59,8 @@ export function buildSessionSummary(input: SummaryInput): string {
     for (const [day, names] of byDay) add(day, `- Used: ${names.join(", ")}`);
   }
   if (days.size === 0) return "";
-  const out = [`${words(from)} to ${words(to)}`, ""];
+  const withYear = (key: string) => `${words(key)}, ${key.slice(0, 4)}`;
+  const out = [`${withYear(from)} to ${withYear(to)}`, ""];
   for (const day of [...days.keys()].sort()) out.push(words(day), ...days.get(day)!, "");
   return out.join("\n").trimEnd();
 }

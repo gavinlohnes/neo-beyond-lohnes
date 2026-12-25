@@ -35,10 +35,12 @@ export function SessionNotes({ active }: { active: boolean }) {
   const load = async () => { try { setNotes(await getSessionNotes()); } catch { setError("Your notes couldn't be read. Try again."); } };
   useEffect(() => { if (active) void load(); }, [active]);
   // Focus follows the work: the note field when a form opens, NEW NOTE when it closes or a note is taken out.
-  const [focusTo, setFocusTo] = useState<"text" | "new" | null>(null);
+  const [focusTo, setFocusTo] = useState<"text" | "new" | "add" | null>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (focusTo === "text" && draft) { textRef.current?.focus(); setFocusTo(null); }
     else if (focusTo === "new" && !draft) { newRef.current?.focus(); setFocusTo(null); }
+    else if (focusTo === "add" && draft) { addRef.current?.focus(); setFocusTo(null); }
   }, [focusTo, draft]);
   const run = async (fn: () => Promise<void>) => {
     if (busy.current) return;
@@ -86,11 +88,11 @@ export function SessionNotes({ active }: { active: boolean }) {
       <label>Note<textarea ref={textRef} className="input" rows={8} maxLength={SESSION_NOTE_MAX} value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} /></label>
       {draft.photos.length > 0 && <div className="session-notes__photos">{draft.photos.map((p, i) => <div key={p.id ?? i} className="session-notes__draft-photo">
         <Thumb image={p.image} label={`Photo ${i + 1} of ${draft.photos.length}`} />
-        <button type="button" className="btn-secondary" aria-label={`Remove photo ${i + 1}`} onClick={() => setDraft({ ...draft, photos: draft.photos.filter((_, j) => j !== i) })}>REMOVE</button>
+        <button type="button" className="btn-secondary" aria-label={`Remove photo ${i + 1}`} onClick={() => { setDraft({ ...draft, photos: draft.photos.filter((_, j) => j !== i) }); setFocusTo("add"); }}>REMOVE</button>
       </div>)}</div>}
       <input ref={fileRef} type="file" accept="image/*" hidden aria-label="Choose a photo" onChange={(e) => void addPhoto(e.target.files?.[0])} />
       {draft.photos.length < SESSION_PHOTOS_MAX
-        ? <button type="button" className="btn-secondary" disabled={adding} onClick={() => fileRef.current?.click()}>{adding ? "ADDING…" : "ADD PHOTO (OPTIONAL)"}</button>
+        ? <button type="button" className="btn-secondary" ref={addRef} disabled={adding} onClick={() => fileRef.current?.click()}>{adding ? "ADDING…" : "ADD PHOTO (OPTIONAL)"}</button>
         : <p className="meta">That's {SESSION_PHOTOS_MAX} photos, the most a note holds.</p>}
       <p className="meta">Photos are redrawn when added, so where and when they were taken isn't kept.</p>
       <div className="tool-card__acts">

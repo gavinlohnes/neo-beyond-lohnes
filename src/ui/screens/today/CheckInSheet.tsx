@@ -49,7 +49,7 @@ export function CheckInSheet({ open, close, values, setValues, busy, isInFlight,
     setTalkMiss(Object.keys(said).length === 0);
     if (Object.keys(said).length) setValues((old) => ({ ...old, ...said }));
   }
-  return <LogSheet open={open} title={fixing ? "Fix this check-in" : "CHECK IN"} onClose={close} canClose={() => !isInFlight()}>
+  return <LogSheet open={open} title={fixing ? "Fix this check-in" : "CHECK IN"} onClose={close} canClose={() => !isInFlight() && !inFlight.current}>
     {!fixing && <div className="check-in-talk">
       <TalkButton disabled={busy} onHeard={heard} />
       {talkMiss && <p className="meta" role="status">Say each one with a number, like energy 3.</p>}

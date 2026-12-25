@@ -32,14 +32,14 @@ it("every part starts off; only what he ticks goes in, day by day in his own wor
   expect(await build("2026-11-01", "2026-11-14", [])).toBe("");
   const all = await build("2026-11-01", "2026-11-14", SUMMARY_PARTS.map((p) => p.id));
   expect(all).toBe([
-    "Sun, Nov 1 to Sat, Nov 14", "",
+    "Sun, Nov 1, 2026 to Sat, Nov 14, 2026", "",
     "Mon, Nov 2", "- Self-talk: Fair; Enjoyment: Not sure (looking back)", "- Good moment: Placeholder moment", "",
     "Tue, Nov 3", "- Words: Word1, Word2", "- Line: Placeholder line", "- Used: Card A", "",
     "Wed, Nov 4", "- Note: Placeholder session note", "- A photo with this note (not included here)",
   ].join("\n"));
   expect(all).not.toMatch(/Gone|Later|average|total|score|streak/i);
   const wordsOnly = await build("2026-11-01", "2026-11-14", ["words"]);
-  expect(wordsOnly).toBe("Sun, Nov 1 to Sat, Nov 14\n\nTue, Nov 3\n- Words: Word1, Word2");
+  expect(wordsOnly).toBe("Sun, Nov 1, 2026 to Sat, Nov 14, 2026\n\nTue, Nov 3\n- Words: Word1, Word2");
   expect(await build("2026-11-05", "2026-11-10", ["words", "notes"])).toBe("");
 });
 
