@@ -118,6 +118,11 @@ describe("P-FUEL slice 2 · Layout A", () => {
     expect(at.top).toBeGreaterThan(top("#fuel-saved-meals"));
     expect(at.top).toBeLessThan(top('[aria-label="Add water"]'));
     expect(at.bottom).toBeLessThanOrEqual(800 - 64);
+    // #961 review note 1: a change to today's meals by another route (here the fix sheet's Ate half on the bowl, which
+    // never goes through a saved row's Log) clears the line.
+    await screen.getByRole("button", { name: "Fix Chicken rice bowl", exact: true }).click();
+    await screen.getByRole("group", { name: "Servings, as first logged" }).getByRole("button", { name: "Ate half, ½ serving" }).click();
+    await expect.poll(() => [...document.querySelectorAll('[role="alert"]')].some((el) => /Disk full/.test(el.textContent ?? ""))).toBe(false);
   });
 
   it("F9: the hydration chart labels the start and end of his day, with no NOW in the middle, beside the eating window", async () => {
