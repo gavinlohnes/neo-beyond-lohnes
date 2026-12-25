@@ -2469,6 +2469,19 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {dayTargetWhyOpen && <p className="meta">Weekly target {dayCalorieTarget.base} · {dayCalorieTarget.parts.map((part) => `${part.label} ${part.kcal >= 0 ? "+" : ""}${part.kcal}`).join(" · ")}{dayCalorieTarget.floorHeld ? " · held at your floor" : ""}</p>}
   </> : null;
   const mealFieldPrefix = fuelOnly ? "fuel-" : "";
+  // Dec 28 dry-run sweep (Gavin, 2026-12-25): "Your saved meals" with its Log buttons sits right under the totals, so a
+  // saved meal logs without a scroll at 360 px. Today's meals, water and the window follow; the rest of Layout A holds.
+  const fuelSavedMeals = (
+          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={`${refreshKey}:${fuelChanges}`}
+            onLog={(mealId) => void fuelLog(`row:${mealId}`, mealId)}
+            askMealId={repeatAsk.pending?.key.startsWith("row:") ? repeatAsk.pending.key.slice(4) : null}
+            rowExtra={(mealId) => fuelAskLine(`row:${mealId}`)}
+            onOpenMeal={(mealId) => onOpenSavedMeal?.(mealId)}
+            onOpenAll={() => onOpenRecord?.("myMeals")}
+            onSearchAllFoods={(words) => onSearchAllFoods?.(words)}
+            confirmationFor={mealConfirmation && mealConfirmation.anchor !== "REPEAT" ? mealConfirmation.anchor.savedMealId : null}
+            confirmation={mealBanner} />
+  );
   const mealSheetContent = (<div hidden={!mealsVisible || (!fuelOnly && progressOpen)} className="equipment-row" id={fuelOnly ? "fuel-food" : SHORTCUT_ANCHOR_IDS.meal}>
         {mealsVisible && <div className="meal-summary" role="group" aria-label="Nutrition recorded today">
           {!fuelOnly && <p className="card-title">{dayCalorieTarget?.kcal
@@ -2507,15 +2520,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             onOpen={(entry) => { if (day) setFuelEdit({ beyondDayId: day.id, rootEventId: entry.rootEventId }); }} />
           {/* L18d: Protein only stays one tap, as a row under the meals it adds to. */}
           <ul className="fuel-rows" aria-label="Protein"><li><button type="button" className="fuel-row" onClick={() => onOpenRecord?.("protein")}>Protein only<span className="meta"> A shake or bar without a meal</span></button></li></ul>
-          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={`${refreshKey}:${fuelChanges}`}
-            onLog={(mealId) => void fuelLog(`row:${mealId}`, mealId)}
-            askMealId={repeatAsk.pending?.key.startsWith("row:") ? repeatAsk.pending.key.slice(4) : null}
-            rowExtra={(mealId) => fuelAskLine(`row:${mealId}`)}
-            onOpenMeal={(mealId) => onOpenSavedMeal?.(mealId)}
-            onOpenAll={() => onOpenRecord?.("myMeals")}
-            onSearchAllFoods={(words) => onSearchAllFoods?.(words)}
-            confirmationFor={mealConfirmation && mealConfirmation.anchor !== "REPEAT" ? mealConfirmation.anchor.savedMealId : null}
-            confirmation={mealBanner} />
           {fuelTools}
         </>}
         {!fuelOnly && <>
@@ -2762,6 +2766,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {whyThisTarget && <div className="fuel-why" role="group" aria-label="Why this target">{whyThisTarget}</div>}
     {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
     {onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
+    {fuelSavedMeals}
     {/* P-FUEL Layout A item 2: water and the eating window side by side; the window takes the row while its form is open. */}
     <div className="fuel-pair">
       {dashboard("water")}
