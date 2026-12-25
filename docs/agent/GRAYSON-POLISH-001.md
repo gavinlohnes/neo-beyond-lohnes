@@ -45,6 +45,10 @@ Dexie version, no Engine change.** Anything bigger goes back to beyond-research 
 L18a to L18d cover F1 to F5 and +LOG's L4; the pass checks they hold on the phone, then sets FUEL in **Layout A**
 (his pick above), one scroll in the L18 order:
 
+> **Amended 2026-12-25 (Gavin, Dec 28 dry-run sweep):** "Your saved meals" with its Log buttons sits right under the
+> totals card, above water and the eating window, so a saved meal logs without a scroll at 360 px
+> ([#936](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/936)). Read the list below with that one move.
+
 1. The day strip, then the totals card (food and protein against target, with "Change targets in YOU").
 2. Water and the eating window side by side right under the totals: water with its one-tap add, the window with time
    left and its open and close times.
