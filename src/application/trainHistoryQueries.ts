@@ -333,6 +333,50 @@ export async function getLiftEstimatedMax(exerciseId: string): Promise<{ points:
   return { points, best };
 }
 
+export interface RepRecord {
+  /** The rep count this row is for (1 to 15), one he has logged exactly. */
+  reps: number;
+  /** The heaviest weight he lifted for this many reps or more. */
+  weight: number;
+  /** The reps of the set that holds it (this many or more). */
+  setReps: number;
+  /** The workout's start, ISO. */
+  at: string;
+}
+
+/**
+ * GRAYSON-REP-RECORDS-001: his best weight at each rep count. One row for each rep count from 1 to 15 that he has
+ * logged in a counted set (the RECORDS rule: no warm-up, drop, skipped, undone, substituted or timed set; finished
+ * sessions only), holding the heaviest weight lifted for that many reps or more; the later set wins a tie. Dated by
+ * the workout's current start. Read only.
+ */
+export async function getLiftRepRecords(exerciseId: string): Promise<RepRecord[]> {
+  const [sessions, undone, sets] = await Promise.all([
+    getEffectiveWorkoutSessions(),
+    getUndoneSetIds(),
+    db.performedSets.where("exerciseId").equals(exerciseId).toArray(),
+  ]);
+  const startOf = new Map(
+    sessions.filter((s) => s.status === "COMPLETED" || s.status === "PARTIAL").map((s) => [s.id, s.startedAt] as const),
+  );
+  const counted = (sets as unknown as PerformedSet[])
+    .filter((s) => startOf.has(s.sessionId) && !undone.has(s.id) && countsTowardBest(s) && !s.substitutedName
+      && s.durationSec === undefined && Number.isInteger(s.reps) && s.reps >= 1 && s.reps <= 15)
+    .map((s) => ({ weight: s.weight, reps: s.reps, at: startOf.get(s.sessionId)!, order: s.recordedAt ?? "" }))
+    .sort((a, b) => a.at.localeCompare(b.at) || a.order.localeCompare(b.order));
+  const logged = [...new Set(counted.map((s) => s.reps))].sort((a, b) => a - b);
+  const rows: RepRecord[] = [];
+  for (const reps of logged) {
+    let best: RepRecord | null = null;
+    for (const set of counted) {
+      if (set.reps < reps) continue;
+      if (!best || set.weight >= best.weight) best = { reps, weight: set.weight, setReps: set.reps, at: set.at };
+    }
+    if (best) rows.push(best);
+  }
+  return rows;
+}
+
 export interface WorkoutRecap {
   warmups: number;
   effortRecorded: number;
