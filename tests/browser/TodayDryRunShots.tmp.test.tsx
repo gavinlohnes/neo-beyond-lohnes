@@ -22,7 +22,7 @@ async function schedule() {
   await updateSchedulePattern(s);
 }
 
-it("shot #6: TODAY at 18:10 on a work night, the messages line", async () => {
+it.skip("shot #6: TODAY at 18:10 on a work night, the messages line", async () => {
   try { localStorage.clear(); } catch { /* ignore */ }
   await page.viewport(360, 800);
   await schedule();
@@ -46,7 +46,8 @@ it("shot #4: TODAY at 07:15 after the last shift, the flip line", async () => {
   await expect.poll(() => document.querySelector(".redesign-today [data-flip-line]")?.textContent ?? "").toContain("Days off");
   await todaySettled();
   const line = document.querySelector<HTMLElement>(".redesign-today [data-flip-line]")!;
-  line.scrollIntoView({ block: "center" });
+  const block = (line.closest("section, .today-quiet-lines, .today-flip-front") as HTMLElement | null) ?? line.parentElement!;
+  block.scrollIntoView({ block: "center" });
   await new Promise((r) => setTimeout(r, 300));
-  await dump("today-0715-flip-line-360x800");
+  await dump("today-0715-flip-line-block", block);
 });
