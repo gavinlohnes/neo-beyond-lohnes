@@ -266,6 +266,13 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return ({ SAVE: "Rough week planned.", CHANGE: "Rough week changed.", REMOVE: "Rough week removed.", UNDO: "Rough week change undone." } as Record<string, string>)[String(p.action)] ?? "Rough week changed.";
     case "ROUGH_WEEK_ENDED":
       return "Rough week ended.";
+    // INSIDE-001: never the answers, only that an entry was saved or taken out.
+    case "INSIDE_RECORDED":
+      return "Inside entry saved.";
+    case "INSIDE_VOIDED":
+      return "Inside entry taken out.";
+    case "INSIDE_VOID_UNDONE":
+      return "Inside entry put back.";
     // GRAYSON-SLEEP-WRONG-001: what he did to a Garmin night, and which night.
     case "GARMIN_SLEEP_OVERRIDE_SET": {
       const night = typeof p.nightStartTime === "string" ? ` of ${formatDate(p.nightStartTime, "en-US", { weekday: "short", month: "short", day: "numeric" }).replace(",", "")}` : "";

@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CARRY_CHANGED, completeCarriedTask, getUnfinishedPlans, setCarriedPlannedDay, type UnfinishedPlans } from "../../../application/dayClose";
 import type { Obligation } from "../../../domain/intent/types";
 import { CLOSE_GAP_WEIGH_MAX, CLOSE_GAP_WEIGH_MIN, CLOSE_PROMPTS, MAX_CLOSE_PROMPTS, closeNoteText, getCloseGaps, getDayClose, saveCloseNote, type CloseGaps, type ClosePromptId } from "../../../application/dayClose";
 import { askAlfred } from "../../components/AlfredSheet";
 import { closeDone, markCloseDone, readCloseCarryOn, readCloseGapSettings, readClosePrompts, writeCloseCarryOn, writeCloseGapSettings, writeClosePrompts } from "./closeStore";
 import { readLogNudgeSettings } from "./logNudgeStore";
+import { InsideRows } from "../../components/InsideRows";
+import { INSIDE_ROWS, type InsideRatings } from "../../../domain/inside";
+import { getInsideRowsOn } from "../../../application/insideSettings";
+import { recordInside } from "../../../application/insideCommands";
 
 /**
  * GRAYSON C1.3 + C1.4 (Gavin, 2026-11-20): after SHIFT DOWN, a quiet, optional close. What's next when it differs,
@@ -22,6 +26,11 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
   const [gapSettings, setGapSettings] = useState(() => readCloseGapSettings());
   const [gaps, setGaps] = useState<CloseGaps | null>(null);
   const [carryOn, setCarryOn] = useState(() => readCloseCarryOn());
+  // INSIDE-001: Looking back, optional rows about the day just lived. Saved with SAVE TO NOTE as their own record
+  // (never in the note); SKIP saves nothing.
+  const [inside, setInside] = useState<InsideRatings>({});
+  const saveFlight = useRef(false);
+  const [insideRows] = useState(() => INSIDE_ROWS.filter((r) => r.moment === "CLOSE" && getInsideRowsOn().has(r.id)));
 
   useEffect(() => {
     let cancelled = false;
@@ -37,13 +46,18 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
   if (closeDone(dayId)) return null;
   const finish = () => { markCloseDone(dayId); onClosed(); };
   const save = async () => {
-    if (saving) return;
+    if (saving || saveFlight.current) return;
+    saveFlight.current = true;
     const block = closeNoteText(view?.label ?? "", prompts.map((id) => ({ prompt: CLOSE_PROMPTS[id], answer: answers[id] ?? "" })));
-    if (!block) { finish(); return; }
+    if (!block && Object.keys(inside).length === 0) { saveFlight.current = false; finish(); return; }
     setSaving(true); setError(null);
-    try { await saveCloseNote(dayId, block); finish(); }
-    catch { setError("The note didn't save. Your answers are still here; try again."); }
-    finally { setSaving(false); }
+    try {
+      if (Object.keys(inside).length) { await recordInside("CLOSE", inside, dayId); setInside({}); }
+      if (block) await saveCloseNote(dayId, block);
+      finish();
+    }
+    catch { setError("That didn't save. Your answers are still here; try again."); }
+    finally { setSaving(false); saveFlight.current = false; }
   };
   const toggle = (id: ClosePromptId) => {
     const next = prompts.includes(id) ? prompts.filter((p) => p !== id) : [...prompts, id].slice(-MAX_CLOSE_PROMPTS);
@@ -63,6 +77,10 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
       {gapSettings.enabled && gaps && gapText && <button type="button" className="today-close__gaps" aria-label={`${gapText} Tell Delta`}
         onClick={() => askAlfred(gaps.ask)}>{gapText} <span aria-hidden="true">TELL DELTA</span></button>}
       {view?.next && <p className="today-close__next">{view.next}</p>}
+      {!choosing && insideRows.length > 0 && <details className="today-close__inside">
+        <summary>LOOKING BACK <span className="today-close__hint">optional</span></summary>
+        <InsideRows rows={insideRows} value={inside} onChange={setInside} disabled={busy || saving} />
+      </details>}
       {carryOn && !choosing && <CarryBlock dayId={dayId} busy={busy || saving} />}
       {choosing ? (
         <fieldset className="today-close__choose">

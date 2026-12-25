@@ -223,6 +223,8 @@ export async function importLegacyBackup(
       db.workoutSessions,
       db.performedSets,
       db.externalSleepRecords, db.externalSleepRevisions, db.healthImportReceipts, db.externalActivityHours, db.externalRestingHeartRates, db.externalWorkouts,
+      // INSIDE-001: restore stays replace-only; a legacy backup has no Inside entries.
+      db.insideEntries,
     ],
     async () => {
       if (clear) {
@@ -236,6 +238,7 @@ export async function importLegacyBackup(
           db.performedSets.clear(),
           db.externalSleepRecords.clear(), db.externalSleepRevisions.clear(), db.healthImportReceipts.clear(),
           db.externalActivityHours.clear(), db.externalRestingHeartRates.clear(), db.externalWorkouts.clear(),
+          db.insideEntries.clear(),
         ]);
       }
       await db.beyondDays.bulkAdd(p.beyondDays as unknown as BeyondDay[]);
