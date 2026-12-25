@@ -62,7 +62,7 @@ it.each([320, 390])("the cave's LOG rebuilds what it said and keeps the recorder
   await screen.getByRole("button", { name: "LOG", exact: true }).click();
   const cave = screen.getByRole("region", { name: "THE CAVE // LOG" });
   const comms = cave.getByRole("list", { name: "What the cave said today, newest first" });
-  await expect.element(comms.getByText("On shift. Food and bottle not confirmed.", { exact: true })).toBeVisible();
+  await expect.element(comms.getByText("On shift. Work food and bottle weren't marked ready before the shift.", { exact: true })).toBeVisible();
   await expect.element(comms.getByText(/^Protect recovery\. /)).toBeVisible();
   await cave.getByRole("button", { name: "RECORDER", exact: true }).click();
   await expect.element(cave.getByRole("list", { name: "Today's records, newest first" })).toBeVisible();

@@ -21,7 +21,7 @@ describe("SUIT-ALIVE S4 — the route", () => {
     expect(route.waypoints.map((w) => [w.kind, hm(w.at), w.fixed])).toEqual([
       ["SHIFT_START", "18:00", true], ["SHIFT_END", "06:00", true], ["SLEEP", "08:08", false], ["WAKE", "14:48", false], ["DAY_END", "16:30", true],
     ]);
-    expect(route.waypoints[0]!.why).toBe("From your schedule. Food ready, bottle not confirmed.");
+    expect(route.waypoints[0]!.why).toBe("From your schedule. Work food ready, bottle not marked ready.");
     expect(route.waypoints[2]!.why).toBe("Your usual sleep start on work days, from 4 Garmin-timed days. Not an order.");
     expect(route.prepPending).toEqual(["bottle"]);
   });
@@ -39,7 +39,7 @@ describe("SUIT-ALIVE S4 — the route", () => {
 
   it("calls out a point passed within half an hour, then goes quiet", () => {
     const route = buildCaveRoute(input());
-    expect(routeCallout(route, new Date(2026, 9, 16, 18, 10))).toBe("On shift. Bottle not confirmed.");
+    expect(routeCallout(route, new Date(2026, 9, 16, 18, 10))).toBe("On shift. Your bottle wasn't marked filled before the shift.");
     expect(routeCallout(route, new Date(2026, 9, 16, 18, 31))).toBeNull();
     expect(routeCallout(route, new Date(2026, 9, 17, 6, 5))).toBe("Shift's done. Shift down when you're ready.");
     expect(routeCallout(route, new Date(2026, 9, 17, 8, 15))).toBe("Your usual sleep time. Your call.");
