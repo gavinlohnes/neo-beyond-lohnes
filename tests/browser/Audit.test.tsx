@@ -53,7 +53,7 @@ snapshot.each(["TODAY", "FUEL", "TRAIN", "YOU"])("captures the %s landing", asyn
 
 snapshot.each([
   ["WATER", "WATER"], ["MEAL", "MEAL"], ["SLEEP", "SLEEP"], ["BODYWEIGHT", "BODYWEIGHT"],
-  ["NOTE", "NOTE"], ["URGE", "URGE"], ["SHOT", "SHOT"], ["SAY IT TO ALFRED", "ALFRED"],
+  ["NOTE", "NOTE"], ["URGE", "URGE"], ["SHOT", "SHOT"], ["SAY IT TO ALFRED", "DELTA"],
 ])("captures +LOG → %s", async (label, title) => {
   await startDay();
   if (label === "SHOT") await saveShotPlan({ ...defaultShotPlan(), on: true });
@@ -144,12 +144,12 @@ it("opens the weight trend with two taps from TODAY", async () => {
   await captureDesignSurface("YOU · weight trend");
 }, auditPath ? 90_000 : undefined);
 
-it("opens Ask Delta in one tap through the current Ask Alfred control", async () => {
+it("opens Ask Delta in one tap through the current Ask Delta control", async () => {
   await startDay();
   const screen = await render(<App />);
-  await tap("Ask Alfred", screen.getByRole("button", { name: "Ask Alfred", exact: true }).first());
-  await expect.element(screen.getByRole("dialog", { name: "ALFRED", exact: true })).toBeVisible();
-  expect(taps).toEqual(["Ask Alfred"]);
+  await tap("Ask Delta", screen.getByRole("button", { name: "Ask Delta", exact: true }).first());
+  await expect.element(screen.getByRole("dialog", { name: "DELTA", exact: true })).toBeVisible();
+  expect(taps).toEqual(["Ask Delta"]);
 });
 
 snapshot.each(["TONIGHT", "ROUTE", "BRIEF", "VITALS", "FILE", "LOG", "MONTH"])("captures the Cave's %s view", async (name) => {

@@ -23,7 +23,7 @@ export function WelcomeSheet({ open, onClose, onPlaceToStart, returnFocusTo }: {
       <ul className="welcome-sheet__tabs" aria-label="The five tabs">
         {WELCOME_TAB_LINES.map(([tab, line]) => <li key={tab}><strong>{tab}</strong> {line}</li>)}
       </ul>
-      <p>The speech button at the top, <strong>Ask Alfred</strong>, answers questions and can log things for you.</p>
+      <p>The speech button at the top, <strong>Ask Delta</strong>, answers questions and can log things for you.</p>
       <p>Everything can be edited, and changes show Undo.</p>
       <div className="welcome-sheet__actions">
         <button type="button" className="btn-secondary" onClick={onPlaceToStart}>A place to start</button>

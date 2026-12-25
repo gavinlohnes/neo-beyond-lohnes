@@ -89,7 +89,7 @@ describe("GRAYSON-LOG-NUDGE-001 on TODAY", () => {
     // TODAY's own brief may ask Claude in the background; no request may carry his message.
     const sentIAte = () => vi.mocked(window.fetch).mock.calls.some(([, i]) => /"(content|text)":"I ate/.test(String((i as RequestInit | undefined)?.body ?? "")));
     await nudge().getByRole("button", { name: "TELL DELTA" }).click();
-    const box = screen.getByRole("dialog", { name: "ALFRED" }).getByRole("textbox", { name: "Message Alfred" });
+    const box = screen.getByRole("dialog", { name: "DELTA" }).getByRole("textbox", { name: "Message Delta" });
     await expect.element(box).toHaveValue("I ate ");
     await new Promise((r) => setTimeout(r, 300));
     expect(sentIAte()).toBe(false);

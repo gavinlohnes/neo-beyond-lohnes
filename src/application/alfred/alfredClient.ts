@@ -211,15 +211,15 @@ function cost(u: Anthropic.Beta.BetaUsage, depth: AlfredDepth): number {
 
 /** A plain-words reason for a failed call, for the sheet. */
 export function describeAlfredError(e: unknown): string {
-  if (e instanceof Error && e.message === "SPEND_CAP_REACHED") return `Alfred has reached this month's limit${getMonthlyCap() ? ` of $${getMonthlyCap()!.toFixed(2)}` : ""}. Nothing was sent. Change it under Limits, or he's back next month. Everything else in BEYOND works.`;
+  if (e instanceof Error && e.message === "SPEND_CAP_REACHED") return `Delta has reached this month's limit${getMonthlyCap() ? ` of $${getMonthlyCap()!.toFixed(2)}` : ""}. Nothing was sent. Change it under Limits, or Delta is back next month. Everything else in BEYOND works.`;
   if (e instanceof Error && e.message === "CONTEXT_TOO_LARGE") return "This conversation is too large to send safely. Start a fresh conversation or shorten the message. Your words are kept; nothing was saved.";
   if (e instanceof Error && e.message === "CONTEXT_UNAVAILABLE") return "Your records could not be read. No message was sent. Try again; your words are kept.";
   if (e instanceof Error && e.message === "CONTEXT_CHANGED") return "Your context changed. Start again with the current records; nothing was saved.";
-  if (e instanceof Anthropic.AuthenticationError) return "Your Claude key wasn't accepted. Check it in Alfred settings.";
+  if (e instanceof Anthropic.AuthenticationError) return "Your Claude key wasn't accepted. Check it under Connect Delta.";
   if (e instanceof Anthropic.RateLimitError) return "Claude is busy or your spend limit was reached. Try again shortly.";
-  if (e instanceof Anthropic.APIConnectionError) return "No connection to Claude. BEYOND still works; Alfred needs a signal.";
+  if (e instanceof Anthropic.APIConnectionError) return "No connection to Claude. BEYOND still works; Delta needs a signal.";
   if (e instanceof Anthropic.APIError) return `Claude returned an error (${e.status}). Try again.`;
-  return "Alfred couldn't answer. Try again.";
+  return "Delta couldn't answer. Try again.";
 }
 
 /**

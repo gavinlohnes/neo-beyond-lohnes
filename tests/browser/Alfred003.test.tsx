@@ -35,11 +35,11 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 async function openAlfred() {
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-  return { screen, sheet: screen.getByRole("dialog", { name: "ALFRED" }) };
+  await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+  return { screen, sheet: screen.getByRole("dialog", { name: "DELTA" }) };
 }
 async function say(sheet: ReturnType<Awaited<ReturnType<typeof openAlfred>>["screen"]["getByRole"]>, text: string, button = "SEND") {
-  await sheet.getByRole("textbox", { name: "Message Alfred" }).fill(text);
+  await sheet.getByRole("textbox", { name: "Message Delta" }).fill(text);
   await sheet.getByRole("button", { name: button, exact: true }).click();
 }
 
@@ -103,7 +103,7 @@ describe("ALFRED-003 Alfred can do it", () => {
     const { screen, sheet } = await openAlfred();
     await say(sheet, "let's lift");
     await sheet.getByRole("group", { name: "Open TRAIN for today's workout" }).getByRole("button", { name: "OPEN" }).click();
-    await expect.element(screen.getByRole("dialog", { name: "ALFRED" })).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("dialog", { name: "DELTA" })).not.toBeInTheDocument();
     await expect.poll(() => document.getElementById("workspace-TRAIN")?.hidden).toBe(false);
   });
 });
@@ -123,7 +123,7 @@ describe("ALFRED-003 brief on TODAY", () => {
     for (const animation of document.getAnimations()) animation.finish();
     expect((await axe.run(brief.element())).violations).toEqual([]);
     await brief.getByRole("button").click();
-    await expect.element(screen.getByRole("dialog", { name: "ALFRED" })).toBeVisible();
+    await expect.element(screen.getByRole("dialog", { name: "DELTA" })).toBeVisible();
   });
 
   it("shows nothing without a Claude key", async () => {

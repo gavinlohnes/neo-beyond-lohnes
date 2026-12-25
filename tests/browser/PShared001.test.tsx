@@ -62,8 +62,8 @@ describe("D1: Delta's option cards", () => {
   it("are dark framed cards, apart, with the number, title and line each on its own line, and no red", async () => {
     await startDay();
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
+    await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+    const sheet = screen.getByRole("dialog", { name: "DELTA" });
     await expect.element(sheet.getByRole("button", { name: /Explain today/ })).toBeVisible();
     await settleVisuals(sheet.element());
     const cards = [...sheet.element().querySelectorAll<HTMLButtonElement>(".alfred-coach__grid button")];
@@ -99,15 +99,15 @@ describe("D1: Delta's option cards", () => {
   it("DEBRIEF MY SHIFT is outlined, so once he types, SEND is the sheet's one red", async () => {
     await startDay();
     const screen = await render(<App />);
-    await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
+    await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+    const sheet = screen.getByRole("dialog", { name: "DELTA" });
     const debrief = sheet.getByRole("button", { name: "DEBRIEF MY SHIFT" });
     await expect.element(debrief).toBeVisible();
     await settleVisuals(sheet.element());
     const inSheet = () => { const names = new Set([...sheet.element().querySelectorAll("button")].map((b) => b.textContent?.trim())); return drawnReds().filter((n) => names.has(n)); };
     expect(debrief.element().className).toContain("btn-secondary");
     expect(inSheet()).not.toContain("DEBRIEF MY SHIFT");
-    await sheet.getByRole("textbox", { name: "Message Alfred" }).fill("How did I sleep?");
+    await sheet.getByRole("textbox", { name: "Message Delta" }).fill("How did I sleep?");
     await expect.poll(inSheet).toEqual(["SEND"]);
   });
 });

@@ -95,7 +95,7 @@ describe("SHIFT-CORRECT-001", () => {
     localStorage.setItem(IFTTT_CONFIG_KEY, JSON.stringify({ enabled: true, key: "k", events: ["work_ended"], includeValue: [] }));
     await page.viewport(320, 800);
     const screen = await render(<AlfredSheet open onClose={() => {}} onSaved={() => {}} />);
-    await screen.getByRole("textbox", { name: "Message Alfred" }).fill("Im still working till 0600. Fix my log");
+    await screen.getByRole("textbox", { name: "Message Delta" }).fill("Im still working till 0600. Fix my log");
     await screen.getByRole("button", { name: "SEND", exact: true }).click();
     const card = screen.getByRole("group", { name: "Reopen shift (marked ended 04:20) · working till 06:00" });
     await expect.element(card).toBeVisible();
