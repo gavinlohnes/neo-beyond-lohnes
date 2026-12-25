@@ -133,7 +133,8 @@
 @media (max-width: 420px) {
   .train-start-row__acts { display: flex; }
   .train-operator .train-start-row__acts > .train-launch { flex: 1 1 auto; min-width: max-content; padding: 0 6px; }
-}.train-start-row__why { margin: 6px 0 0; font-size: 16px; }
+}
+.train-start-row__why { margin: 6px 0 0; font-size: 16px; }
 .train-operator .train-check-in-gate { margin: 16px 0 0; }
 
 /* One list in one style, below a hairline: label left, a short live detail right, a chevron, 48 px rows. */
