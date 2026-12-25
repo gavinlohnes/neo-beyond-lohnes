@@ -12,4 +12,8 @@ Owner approval 2026-12-22 (wellbeing plan picks; design notes are private). Buil
    holds none of them. The mark can't keep any other table. Kept records may name a day the restore removed.
 4. **The copy taken before a restore is whole** whenever the restore will replace inner records (a whole or historical
    backup), so a copy of them exists; that copy is a plain file on the phone.
-5. **Next:** a switch to include inner records in an export, encrypted with the Drive passphrase.
+5. **Next (done in 6):** a way to include inner records in an export, encrypted with the Drive passphrase.
+6. **Built (INSIDE-009, Dec 25):** BACKUP WITH INSIDE, ENCRYPTED under BACKUP makes the whole backup, inner records
+   included, as one `.beyond` file locked with the Drive backup key (shown only once that key exists). RESTORE
+   recognises such a file and asks for the passphrase or recovery code before the usual preview. BEYOND sends it
+   nowhere; the share menu or a download hands it to him.
