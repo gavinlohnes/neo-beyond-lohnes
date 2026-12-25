@@ -126,14 +126,14 @@
 .train-start-row { margin: 16px 0 0; }
 .train-start-row__label { margin: 0 0 6px; font-size: 16px; color: var(--text-2); }
 .train-start-row__acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+
+.train-operator .train-start-row__acts > .train-launch { min-height: 48px; padding: 0 2px; font-size: 16px; letter-spacing: 0; min-width: 0; }
 /* Dry-run sweep (Dec 25): four equal columns cut STRETCH at 360 px. On a phone each button takes its word's width and
    they share what's left, still on one row. */
 @media (max-width: 420px) {
   .train-start-row__acts { display: flex; }
   .train-operator .train-start-row__acts > .train-launch { flex: 1 1 auto; min-width: max-content; padding: 0 6px; }
-}
-.train-operator .train-start-row__acts > .train-launch { min-height: 48px; padding: 0 2px; font-size: 16px; letter-spacing: 0; min-width: 0; }
-.train-start-row__why { margin: 6px 0 0; font-size: 16px; }
+}.train-start-row__why { margin: 6px 0 0; font-size: 16px; }
 .train-operator .train-check-in-gate { margin: 16px 0 0; }
 
 /* One list in one style, below a hairline: label left, a short live detail right, a chevron, 48 px rows. */
