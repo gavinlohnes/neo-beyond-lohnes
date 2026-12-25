@@ -1381,6 +1381,10 @@ export function TodayScreen({
   // P-TODAY Layout A item 6: WHAT'S NEXT TONIGHT, placed out front off shift and behind MORE TODAY on shift.
   const tonightNext = dayRead && day && !bandHidden ? <TonightNext active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
     work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} /> : null;
+  // Sweep #1 (Gavin, 2026-12-25, "All your picks"): the next few of tonight's times on one line under the shift header,
+  // so 16:30's first screen shows tonight's plan; the full list stays where it is. Same read as the list.
+  const tonightLine = dayRead && day && !bandHidden ? <TonightNext variant="line" active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
+    work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} /> : null;
   // The flip-back quiet line, built once: among the quiet lines off shift, out front on shift.
   const flipLineNode = flipDue && quietVisible("FLIP_PLAN") && flipPlan
     ? <FlipPlanLine line={flipPlan.short} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} />
@@ -1475,6 +1479,7 @@ export function TodayScreen({
                   ).replace(" — shift ended, not yet shifted down", " · shift down pending").replace(" — after your shift", " · after shift")}
             </p>
             {shiftClock.countdown && <p className="visually-hidden status-strip__detail">{workContextPerSchedule ? WORKING_PER_SCHEDULE : "Working today"}</p>}
+            {tonightLine}
           </ModeHeader></section> : !dayRead
       // LAUNCH-STEADY-001: until the first read settles, "no day" is unknown: a quiet reading frame, never "Mode not set".
       ? <section className="today-situation cc-hero-wrap" aria-label="Reading today" aria-busy="true"><div className="cc-mode mode-empty today-reading"><p role="status" className="cc-mode-meta">Reading your day…</p><ModeCity now={now} workDay={false} /></div></section>
