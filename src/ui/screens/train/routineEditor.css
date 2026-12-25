@@ -91,3 +91,5 @@
 .block-review__moved summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 16px; }
 .block-review__moved ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .block-review__moved .meta { font-size: 16px; }
+/* GRAYSON-EASY-ON-001: a move that asks a lot of a joint he marked in SWAP's "Go easy on". */
+.routine-picker__choice .routine-picker__easy { display: block; color: var(--text-2); }

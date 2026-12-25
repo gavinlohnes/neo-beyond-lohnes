@@ -218,3 +218,5 @@
 .train-swap__gym .routine-inline { font-size: 16px; }
 /* TRAIN: GRAYSON-EASY-ON-001, a suggestion that asks a lot of a joint he marked. */
 .train-swap .train-swap__easy { display: block; color: var(--text-2); }
+/* TRAIN: GRAYSON-EASY-ON-001 in the HOME twin review. */
+.home-twin .home-twin__easy { margin: 2px 0 0; }

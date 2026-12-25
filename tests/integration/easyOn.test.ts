@@ -8,6 +8,8 @@ import { describeEasyOnJoints, EASY_ON_KEY, getEasyOnJoints, setEasyOnJoints } f
 import { describeEasyOnHits, easyOnHits, JOINT_MAP_IDS, jointsLoadedBy } from "../../src/domain/workout/jointLoad";
 import { rankSwapSuggestions, type SwapCandidate } from "../../src/domain/workout/workoutChanges";
 import { EXERCISE_LIBRARY } from "../../src/domain/workout/exerciseLibrary";
+import { buildHomeTwin } from "../../src/domain/workout/homeTwin";
+import { proposeHomeTwin } from "../../src/application/homeTwin";
 import { readTravellingSettings } from "../../src/persistence/settingsTransfer";
 
 /** GRAYSON-EASY-ON-001: SWAP ranks moves that ask a lot of a marked joint last, tagged. Synthetic data only. */
@@ -47,6 +49,20 @@ describe("the ranker", () => {
     expect(after.map((s) => s.exerciseId)).toEqual(["lib-leg-curl", "lib-calf-raise", "lib-leg-extension", "lib-leg-press"]);
     expect(after.at(-1)?.easyOn).toEqual(["Knees"]);
     expect(after[0]!.easyOn).toBeUndefined();
+  });
+});
+
+describe("the HOME twin", () => {
+  it("picks a move that asks a lot of a marked joint only when nothing else fits; unmarked, it's as before", async () => {
+    const homeMoves = [candidate("home-bodyweight-squat", "Bodyweight"), candidate("home-glute-step", "Bodyweight")];
+    const input = { exercises: [{ exerciseId: "leg-press", name: "Leg Press", sets: 3, repRangeLow: 8, repRangeHigh: 12, incrementLbs: 10 }],
+      groupOf: () => "Legs", homeMoves };
+    expect(buildHomeTwin(input)[0]!.to!.exerciseId).toBe("home-bodyweight-squat");
+    const marked = new Set(["Knees"]);
+    expect(buildHomeTwin({ ...input, easyOn: (id) => easyOnHits(id, marked) })[0]!.to!.exerciseId).toBe("home-glute-step");
+    // Every home leg move asks a lot of the knees, so Workout A's twin still gets one.
+    setEasyOnJoints(["Knees"]);
+    expect((await proposeHomeTwin("A")).map((r) => r.to?.name)).toEqual(["Incline Push-Up", "Incline Push-Up", "Bodyweight Squat", "Close-Grip Push-Up"]);
   });
 });
 

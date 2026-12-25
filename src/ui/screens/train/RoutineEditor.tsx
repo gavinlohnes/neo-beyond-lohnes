@@ -1,4 +1,6 @@
 import { RoutineNoteLine } from "./RoutineNoteLine";
+import { getEasyOnJoints } from "../../../application/easyOn";
+import { describeEasyOnHits, easyOnHits } from "../../../domain/workout/jointLoad";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { resetRoutine, saveRoutineEdit, undoRoutineEdit, type RoutineEditResult } from "../../../application/routineEditCommands";
 import { archiveCustomTemplate, createCustomTemplate, unarchiveCustomTemplate } from "../../../application/customTemplateCommands";
@@ -333,6 +335,12 @@ export function ExercisePicker({ title, taken, onPick, onCancel, recent, busy = 
   const shown = choices ? filterRoutineExerciseChoices(choices, query).filter((c) => !taken.has(c.exerciseId) && !taken.has(`name:${c.name.trim().toLowerCase()}`)) : [];
   // GRAYSON-OPEN-LIBRARY-001: open matches show once he searches, at most OPEN_CHOICES_SHOWN at a time.
   const openTotal = choices ? countOpenMatches(choices, query) : 0;
+  // GRAYSON-EASY-ON-001: the joints he marked in SWAP's "Go easy on"; a move that asks a lot of one says so.
+  const [marked] = useState(() => new Set<string>(getEasyOnJoints()));
+  const easyTag = (c: RoutineExerciseChoice) => {
+    const hits = c.mine ? [] : easyOnHits(c.exerciseId, marked);
+    return hits.length ? <span className="meta routine-picker__easy">{describeEasyOnHits(hits)}</span> : null;
+  };
 
   return <section className="card routine-picker" aria-labelledby={`${id}-title`} data-routine-picker>
     <h3 id={`${id}-title`} className="card-title">{title}</h3>
@@ -340,7 +348,7 @@ export function ExercisePicker({ title, taken, onPick, onCancel, recent, busy = 
       <p className="section-label">Done recently</p>
       <ul className="routine-picker__list">{recent.map((c) => <li key={c.exerciseId}>
         <button type="button" className="routine-picker__choice" disabled={busy} onClick={() => onPick(c)}>
-          <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>
+          <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>{easyTag(c)}
         </button></li>)}</ul>
     </div>}
     <label className="routine-field">Search
@@ -352,7 +360,7 @@ export function ExercisePicker({ title, taken, onPick, onCancel, recent, busy = 
     <ul className="routine-picker__list">
       {shown.map((c) => <li key={c.exerciseId}>
         <button type="button" className="routine-picker__choice" disabled={busy} onClick={() => onPick(c)}>
-          <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>
+          <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>{easyTag(c)}
         </button>
       </li>)}
     </ul>
