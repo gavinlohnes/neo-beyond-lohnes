@@ -212,3 +212,7 @@
   gap: 8px;
   margin-block: 8px;
 }
+
+/* TRAIN's 16 px floor for its folds' titles (RECORDS' every-record fold, a lift's rep records, the live
+   Progression and substitution fold); the shared .disclosure-row stays 15 px elsewhere. */
+.train-operator .disclosure-row { font-size: 16px; }

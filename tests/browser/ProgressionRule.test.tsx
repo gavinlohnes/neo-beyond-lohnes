@@ -39,11 +39,16 @@ it("the ⋯ sheet's Progression row sets his step and 'two in a row'; reset brin
   await expect.element(screen.getByRole("spinbutton", { name: /^Set \d+ weight in pounds$/ })).toBeVisible();
   const sheet = await openExerciseSheet(screen, "Machine Chest Press");
 
+  // TRAIN's folds keep the 16 px floor (the shared disclosure row is 15 px elsewhere).
+  for (const el of document.querySelectorAll<HTMLElement>(".train-operator .disclosure-row")) {
+    expect(parseFloat(getComputedStyle(el).fontSize), `${el.textContent} is 16 px`).toBeGreaterThanOrEqual(16);
+  }
+  expect(document.querySelectorAll(".train-operator .disclosure-row").length).toBeGreaterThan(0);
   const row = sheet.getByRole("button", { name: /^PROGRESSION/ });
   await expect.element(row).toHaveTextContent("Up 10 lb after one session at the top of 8-12");
   await row.click();
   await sheet.getByRole("button", { name: "2.5 LB" }).click();
-  await sheet.getByRole("radio", { name: "After two sessions in a row at the top" }).click();
+  await sheet.getByRole("button", { name: "After two sessions in a row at the top" }).click();
   await expect.element(row).toHaveTextContent("Up 2.5 lb after two sessions in a row at the top of 8-12");
   expect(getProgressionRule("machine-chest-press")).toEqual({ stepLbs: 2.5, sessionsAtTop: 2 });
   await noClipping("Progression open");
