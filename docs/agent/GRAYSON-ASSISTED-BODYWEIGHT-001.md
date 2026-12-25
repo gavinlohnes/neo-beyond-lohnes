@@ -2,15 +2,29 @@
 
 - **Authorization:** TRAIN audit (2026-12-25, `grayson/train-audit-2026-12-25.md`, item 4), the audit's ranking and
   not yet Gavin's pick. Gavin, 2026-12-25 10:38Z: **"Merge with out me. The goal is progressing and using all of our
-  usage up since reset is today. I want all of it used up while making a ton of progress and improvements."** That
+  usage up since reset is today. I want all of it used up while making a ton of progress and improvements"** That
   covers merging this docs-only brief after a PASS. **The build waits for Gavin's yes (section 3).**
 - **Lane:** this brief is docs only. **The build is PROTECTED:** it adds a value to a stored routine field
   (`measure`), changes what counts as a record for those lifts, and changes the progression engine.
 - **Builder:** F1, branch `claude/grayson-assisted-bodyweight-001`, starting from fresh `origin/master`.
   **Reviewer:** a fresh-context reviewer, exact head, posted on the PR.
-- **Files (TRAIN's own, rule S3):** `domain/workout/types.ts` (`ExerciseMeasure`), `engine/progression.ts`,
-  `application/trainHistoryQueries.ts` (records and rep records), `ui/screens/train/RoutineEditor.tsx`,
-  `ui/screens/train/trainCopy.ts`, the set row's weight label in `TrainScreen.tsx`, and tests.
+- **Files (TRAIN's own, rule S3):**
+  - `domain/workout/types.ts` (`ExerciseMeasure`) and `engine/progression.ts`.
+  - The stored-routine checks, which allow only "REPS" and "TIME" today: `persistence/workoutTemplateValidation.ts`
+    (line 28) and `persistence/exerciseValidation.ts` (line 25). This is the stored-data change that makes the build
+    PROTECTED.
+  - `application/workoutChanges.ts` `prescriptionFor` (line 109), which carries only "TIME" through a swap or an add.
+  - Records: `engine/personalRecords.ts` and `application/personalRecordQueries.ts` (NEW PR and the record cards),
+    and `application/trainHistoryQueries.ts` (rep records and e1RM).
+  - `engine/blockReview.ts`, so the block review's estimated main lifts leave an assisted lift out.
+  - `ui/screens/train/RoutineEditor.tsx`, `ui/screens/train/trainCopy.ts`, the set row's weight label in
+    `TrainScreen.tsx`, and tests.
+- **Other lanes that read the record functions (rule S3):** `weeklyDashboardQueries.ts`, `timelineQueries.ts`,
+  `viewQueries.ts`, `reportQueries.ts`, `BodyProgress.tsx`, `WeeklyDashboard.tsx` and `WeeklyCheckInScreen.tsx`. The
+  build changes no function's signature and no result for any exercise that isn't marked Assisted, which today is
+  none. For an assisted lift those readers get the least-help record, which is its true best. Their files are not
+  edited, and their existing tests must pass unchanged. If a reader needs to say "help" in its words, that is its own
+  lane's follow-up.
 
 ## 1. What he has today (checked in code)
 
@@ -39,14 +53,16 @@
 
 ## 3. Gavin's pick
 
-1. **Build it:** yes or no. If yes, the build is PROTECTED and merges under "Merge with out me" after green CI and a
-   fresh exact-head PASS.
+1. **Build it:** yes or no. If yes, the build is PROTECTED. Under his 2026-12-25 message above, F1 merges it after
+   green CI and a fresh exact-head PASS; the build order's F1 lane line is updated to match in F1's next docs PR.
 
 ## 4. Acceptance
 
 - Engine tests: an assisted lift at the top of the range suggests less help; a miss holds; deload adds help; 0 lb
   help stops; his own rule's step and "two in a row" apply.
-- Records tests: a lower help number is the record; a plain lift is unchanged.
+- Records tests: a lower help number is the record; a plain lift is unchanged; the other lanes' record tests pass
+  unchanged.
+- Validation tests: a routine and a custom exercise save with "ASSISTED", and a swap carries it.
 - A browser test at 360 px: the routine editor's box, the HELP (LB) label, and the advice line, with no clipping and
   a clean axe run.
 - 360 px screenshots with synthetic data only.
