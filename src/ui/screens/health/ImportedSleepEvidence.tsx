@@ -3,6 +3,7 @@ import { getGarminNights, getSleepRevisionHistory, getUnfiledGarminSleep, type G
 import { setGarminSleepOverride, undoGarminSleepOverride, type GarminSleepOverrideUndo } from "../../../application/externalSleepCommands";
 import { ownTimesProblem, sleepDurations, type ExternalSleepRevision, type GarminSleepMark, type GarminSleepOverrideMode, type GarminSleepUnfiled } from "../../../domain/health/sleepImport";
 import { hoursMinutes, localDayTime, localTime } from "./healthFormat";
+import { TimeBox } from "../../components/TimeBox";
 
 /** GRAYSON-SLEEP-WRONG-001: what a mark says on the night. */
 export function markLine(mark: GarminSleepMark): string {
@@ -43,6 +44,23 @@ export function SleepEvidence({ revision, unfiled, night, onChanged }: {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
+/**
+ * P-TIME FP-T1: a day box and the shared 24-hour time box he types four digits into, in place of the phone's
+ * date-and-AM/PM wheel. `value` is "YYYY-MM-DDTHH:MM"; while the time isn't a time yet it reads "YYYY-MM-DDT", which
+ * SAVE refuses as "Enter a start and an end."
+ */
+function DayAndTime({ label, dayLabel, value, onChange }: { label: string; dayLabel: string; value: string; onChange: (next: string) => void }) {
+  const day = value.slice(0, 10), time = value.slice(11);
+  // No group name: the time box carries the label, so "Woke up" finds exactly one field (review of #976).
+  return <div style={{ display: "grid", gap: 4 }}>
+    <span>{label}</span>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
+      <input className="input" type="date" aria-label={dayLabel} value={day} onChange={(e) => { if (e.target.value) onChange(`${e.target.value}T${time}`); }} />
+      <TimeBox aria-label={label} value={time} onChange={(hhmm) => onChange(`${day}T${hhmm}`)} />
+    </div>
+  </div>;
+}
+
 /** An instant as a datetime-local value on this device. */
 function localInput(at: string): string {
   const d = new Date(at);
@@ -100,8 +118,8 @@ function NotRight({ night, onChanged }: { night: GarminNight; onChanged: () => v
       <button type="button" className="btn-secondary" aria-expanded={form} onClick={() => { if (!form) fill(); setForm(!form); }}>USE MY TIMES</button>
     </div>}
     {open && form && <form aria-label="Your times for this night" onSubmit={(e) => { e.preventDefault(); save(); }} style={{ display: "grid", gap: 8, marginTop: 8 }}>
-      <label style={{ display: "grid", gap: 4 }}>Fell asleep <input className="input" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-      <label style={{ display: "grid", gap: 4 }}>Woke up <input className="input" type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+      <DayAndTime label="Fell asleep" dayLabel="Sleep day" value={start} onChange={setStart} />
+      <DayAndTime label="Woke up" dayLabel="Wake day" value={end} onChange={setEnd} />
       <label style={{ display: "grid", gap: 4 }}>Minutes asleep <input className="input" type="number" inputMode="numeric" min={0} step={1} value={asleep} onChange={(e) => setAsleep(e.target.value)} /></label>
       <button type="submit" className="btn-primary">SAVE</button>
     </form>}

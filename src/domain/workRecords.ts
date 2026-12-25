@@ -6,6 +6,8 @@
  *
  * Pure: types, limits and the words and windows TODAY and Work record show. No I/O, no clock of its own.
  */
+import { clock24 } from "./time/clock24";
+
 export type WorkRecordKind = "TRAINING" | "CERTIFICATION" | "WORK_DATE" | "MILESTONE";
 export type WorkDateType = "COURT" | "TRAINING_CLASS" | "OTHER";
 export type WorkRecordStatus = "ACTIVE" | "REMOVED";
@@ -144,10 +146,10 @@ export function shortDate(date: string, today?: string): string {
   const base = `${MONTHS[d.getMonth()]} ${d.getDate()}`;
   return today && parseDay(today).getFullYear() !== d.getFullYear() ? `${base}, ${d.getFullYear()}` : base;
 }
-/** "9:00 AM". */
+/** P-TIME A5 (Gavin, 2026-12-13): "09:00", "18:30", through the shared 24-hour clock. */
 export function clockTime(time: string): string {
   const [h, m] = time.split(":").map(Number);
-  return `${((h! + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h! < 12 ? "AM" : "PM"}`;
+  return clock24(new Date(2000, 0, 1, h!, m!));
 }
 /** "today", "tomorrow", "Thursday" (2 to 6 days on), "Thursday, Dec 3" (a week or more), or "Nov 20" in the past. */
 export function dayWords(date: string, today: string): string {

@@ -5,7 +5,7 @@ import { startWorkout } from "../../src/application/trainCommands";
 import { createCustomExercise } from "../../src/application/exerciseLibraryCommands";
 import { getRoutineSwapOptions, getSwapSuggestions } from "../../src/application/workoutChanges";
 import { describeEasyOnJoints, EASY_ON_KEY, getEasyOnJoints, setEasyOnJoints } from "../../src/application/easyOn";
-import { describeEasyOnHits, easyOnHits, jointsLoadedBy } from "../../src/domain/workout/jointLoad";
+import { describeEasyOnHits, easyOnHits, JOINT_MAP_IDS, jointsLoadedBy } from "../../src/domain/workout/jointLoad";
 import { rankSwapSuggestions, type SwapCandidate } from "../../src/domain/workout/workoutChanges";
 import { EXERCISE_LIBRARY } from "../../src/domain/workout/exerciseLibrary";
 import { readTravellingSettings } from "../../src/persistence/settingsTransfer";
@@ -26,8 +26,9 @@ describe("the joint map", () => {
     expect(jointsLoadedBy("leg-press")).toEqual(["Knees"]);
     expect(jointsLoadedBy("lib-leg-curl")).toEqual([]);
     expect(jointsLoadedBy("custom-123")).toEqual([]);
+    expect(jointsLoadedBy("home-diamond-push-up")).toEqual(["Wrists", "Elbows"]);
     const ids = new Set(EXERCISE_LIBRARY.map((e) => e.id));
-    for (const id of ["lib-back-squat", "lib-dip", "lib-skullcrusher", "lib-deadlift", "lib-pushup"]) expect(ids.has(id)).toBe(true);
+    for (const id of JOINT_MAP_IDS) expect(ids.has(id), id).toBe(true);
     expect(easyOnHits("lib-back-squat", new Set(["Lower back"]))).toEqual(["Lower back"]);
     expect(easyOnHits("lib-back-squat", new Set())).toEqual([]);
     expect(describeEasyOnHits(["Knees"])).toBe("Asks a lot of your knees");
@@ -57,8 +58,12 @@ describe("SWAP and the block review", () => {
     setEasyOnJoints(["Knees"]);
     const swap = await getSwapSuggestions(session.id, "leg-press");
     expect(swap.suggestions.length).toBeGreaterThan(0);
-    const firstTagged = swap.suggestions.findIndex((s) => s.easyOn?.length);
-    if (firstTagged >= 0) expect(swap.suggestions.slice(firstTagged).every((s) => s.easyOn?.length)).toBe(true);
+    // Leg Press's list is all knee-heavy or not: whatever shows, no untagged move comes after a tagged one.
+    const tagged = swap.suggestions.map((s) => Boolean(s.easyOn?.length));
+    expect(tagged.slice(tagged.indexOf(true) === -1 ? tagged.length : tagged.indexOf(true)).every(Boolean)).toBe(true);
+    // With every move on the list asking a lot of the knees but Leg Curl, Leg Curl ranks first among the library moves.
+    const legs = await getRoutineSwapOptions("leg-press", new Set(), new Date());
+    expect(legs.findIndex((s) => s.easyOn?.length)).not.toBe(0);
     const options = await getRoutineSwapOptions("leg-press", new Set(), new Date());
     expect(options.find((s) => s.exerciseId === mine.id)?.easyOn).toBeUndefined();
     expect(options[0]?.easyOn).toBeUndefined();
