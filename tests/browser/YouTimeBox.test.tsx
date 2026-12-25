@@ -13,6 +13,8 @@ import { getShots } from "../../src/application/shotLogQueries";
 import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { ShotLogSection } from "../../src/ui/screens/body/ShotLog";
 import { BodyScreen } from "../../src/ui/screens/body/BodyScreen";
+import { ShotLogSettings } from "../../src/ui/screens/more/ShotLogSettings";
+import { getShotPlan } from "../../src/application/shotLogQueries";
 
 beforeEach(async () => {
   try { localStorage.clear(); } catch { /* ignore */ }
@@ -60,4 +62,16 @@ it("a shot's time is a typed 24-hour box beside its own day box", async () => {
   // Let the Shot log's own re-read after the save land before the test ends; left running, it hit the next file's
   // db.delete() on CI ("DatabaseClosedError: Database has been closed", #951's tests 2/4).
   await expect.element(screen.getByText("LAST SHOT", { exact: true })).toBeVisible();
+});
+
+it("shot settings' usual time is the typed 24-hour box too", async () => {
+  vi.setSystemTime(new Date(2026, 11, 25, 19, 10));
+  await saveShotPlan({ ...defaultShotPlan(), on: true });
+  const screen = await render(<ShotLogSettings />);
+  await screen.getByRole("button", { name: "Open SHOT LOG" }).click();
+  const time = screen.getByRole("textbox", { name: "Usual time" });
+  await expect.element(time).toHaveAttribute("inputmode", "numeric");
+  await time.fill("0730");
+  await screen.getByRole("button", { name: "SAVE", exact: true }).click();
+  await expect.poll(async () => (await getShotPlan()).time).toBe("07:30");
 });
