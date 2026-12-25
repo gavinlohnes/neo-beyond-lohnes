@@ -61,7 +61,7 @@ export function SessionNotes({ active }: { active: boolean }) {
 
   return <section className="session-notes tool-cards" aria-labelledby="session-notes-heading">
     <h2 id="session-notes-heading" className="section-label">BETWEEN SESSIONS</h2>
-    <p className="meta">Your own notes, dated by the session they belong to. Kept on this phone and in your backups. Delta never reads them, and BEYOND doesn't count or sum them up.</p>
+    <p className="meta">Your own notes, dated by the session they belong to. Kept on this phone and in your encrypted Drive backup, and left out of a backup you export or share. Delta never reads them, and BEYOND doesn't count or sum them up.</p>
     <div role="status" className="meta">{said}{undo && <> <button type="button" className="btn-secondary" onClick={() => void run(async () => { await undoVoidSessionNote(undo); setUndo(null); setSaid("Put back."); setFocusTo("new"); })}>UNDO</button></>}</div>
     {error && <p role="alert" className="meta">{error}</p>}
 

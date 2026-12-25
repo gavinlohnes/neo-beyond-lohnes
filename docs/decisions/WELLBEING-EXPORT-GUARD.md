@@ -4,7 +4,8 @@ Owner approval 2026-12-22 (wellbeing plan picks; design notes are private). Buil
 
 1. **Plain exports leave inner records out.** A backup exported or shared from the phone (EXPORT, SHARE, and the
    automatic backup's share sheet) leaves the inner tables out (`INNER_TABLES` in `src/persistence/backup.ts`) and
-   names that at the top of the file (`beyondInnerLeftOut`).
+   names that at the top of the file (`beyondInnerLeftOut`). The inner tables are Inside entries, tool cards and
+   notes between sessions (added with INSIDE-005).
 2. **The encrypted Drive backup carries them whole.** It is encrypted on the phone before upload, as before.
 3. **Restoring a plain file keeps the phone's inner records.** Everything the file carries is replaced as before; the
    inner tables are neither cleared nor filled. This is the one exception to replace-only restore, because the file
