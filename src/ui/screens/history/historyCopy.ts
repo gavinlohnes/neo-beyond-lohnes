@@ -4,6 +4,7 @@ import type { CheckInCorrectedPayload, DomainEvent, StateCheckIn, UrgeTrigger } 
 import { URGE_TRIGGER_LABELS } from "../body/quitCopy";
 import { formatDuration } from "../body/bodyScreenCopy";
 import { formatDate } from "../../formatDate";
+import { clock24 } from "../../../domain/time/clock24";
 import { drinkDetailsOf, drinkLine } from "../../../domain/body/drinks";
 import { entrySourceLabel } from "../../../application/mealSourceCopy";
 import { MEAL_SOURCES, type MealSource } from "../../../domain/common/types";
@@ -199,7 +200,7 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       const after = (p.after ?? {}) as { beyondDayId?: unknown; startedAt?: unknown; endedAt?: unknown };
       const before = (p.before ?? {}) as { beyondDayId?: unknown };
       const clock = (v: unknown) => typeof v === "string" && Number.isFinite(Date.parse(v))
-        ? formatDate(v, "en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "?";
+        ? `${formatDate(v, "en-US", { weekday: "short" })} ${clock24(v)}` : "?"; // P-TIME A5: the 24-hour clock
       return `Workout ${before.beyondDayId !== after.beyondDayId ? "moved" : "times changed"}: now ${clock(after.startedAt)} to ${clock(after.endedAt)}.`;
     }
     case "WORKOUT_FIX_UNDONE":

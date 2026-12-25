@@ -153,7 +153,7 @@ describe("TODAY's WORK_DUE line", () => {
   });
 
   for (const width of [320, 360, 412]) {
-    it(`${width} px on TODAY: "Court Saturday 9:00 AM" as a quiet line, fits, axe clean`, async () => {
+    it(`${width} px on TODAY: "Court Saturday 09:00" as a quiet line, fits, axe clean`, async () => {
       await rotation();
       await page.viewport(width, 900);
       vi.setSystemTime(new Date(2026, 10, 16, 16, 31));
@@ -161,7 +161,7 @@ describe("TODAY's WORK_DUE line", () => {
       await addWorkRecord({ kind: "WORK_DATE", title: "Court", date: "2026-11-21", time: "09:00", workType: "COURT" });
       localStorage.setItem("beyond.orientation.v1", "seen-elsewhere");
       await render(<TodayScreen onOpenLife={() => {}} />);
-      await expect.poll(() => q("[data-work-due]")?.textContent).toBe("Court Saturday 9:00 AM");
+      await expect.poll(() => q("[data-work-due]")?.textContent).toBe("Court Saturday 09:00");
       const block = q(".today-quiet-lines")!;
       fits(block, width);
       await aa(`${width} TODAY quiet lines`, block);
@@ -191,7 +191,7 @@ describe("MORE · Work schedule", () => {
       await addWorkRecord({ kind: "WORK_DATE", title: "Court", date: "2026-11-21", time: "09:00", workType: "COURT" }, NOW);
       const screen = await render(<WorkDatesOnSchedule now={NOW} />);
       const row = screen.getByRole("listitem", { name: "Court" });
-      await expect.element(row.getByText("Court · Saturday 9:00 AM")).toBeVisible();
+      await expect.element(row.getByText("Court · Saturday 09:00")).toBeVisible();
       await expect.element(row.getByText("Court · a day off")).toBeVisible();
       await row.getByRole("button", { name: "MARK AS WORK" }).click();
       const offer = screen.getByRole("region", { name: "Confirm this change" });
