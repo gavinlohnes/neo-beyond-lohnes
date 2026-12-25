@@ -461,8 +461,8 @@ export const RUNNING_SCREEN_ON = "Keep the screen on, or turn on VOICE CUES to h
 // GRAYSON-TRAIN-RUN-CUES-001: VOICE CUES and CUE WORDS.
 export const RUN_CUE_LOCKED = "You can lock the phone: Health Bridge speaks and buzzes the cues.";
 export const RUN_CUE_SWITCH = "Voice and buzz with the phone locked (Health Bridge)";
-export const RUN_CUE_INSTALL = "Install Health Bridge 0.12 to hear cues with the phone locked.";
-export const RUN_CUE_BRIDGE_MISSING = "Health Bridge didn't answer, so cues stay on this screen. Install Health Bridge 0.12 to hear them with the phone locked.";
+export const RUN_CUE_INSTALL = "Install the newest Health Bridge to hear cues with the phone locked.";
+export const RUN_CUE_BRIDGE_MISSING = "Health Bridge didn't answer, so cues stay on this screen. Install the newest Health Bridge to hear them with the phone locked.";
 export const RUN_CUE_NOT_ANDROID = "Health Bridge runs on Android phones, so cues stay on this screen.";
 export const RUN_CUE_TOO_LARGE = "This run has too many cues to hand to Health Bridge, so cues stay on this screen.";
 export const RUN_CUE_PLACEHOLDERS = "Write each cue your way. {minutes} and {seconds} stand for its length: 1 and 30 for a 90-second walk. A blank line uses the default.";
