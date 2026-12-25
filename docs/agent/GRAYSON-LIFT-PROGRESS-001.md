@@ -8,23 +8,30 @@
 - **Starting commit:** latest `origin/master`. Written against `edeb16c` (after #935). Re-fetch before starting.
 - **Builder:** F1, the TRAIN feature lane. Branch `claude/grayson-lift-progress-001`. **Reviewer:** a fresh-context
   reviewer, exact head, posted on the PR.
-- **Files:**
-  - TRAIN's own: `ui/screens/train/StrengthCurve.tsx` and its CSS.
-  - A new `application/liftProgressQueries.ts`.
+- **Files:** all TRAIN's own, per rule S3:
+  - `ui/screens/train/StrengthCurve.tsx` and `ui/screens/train/LiftHistory.tsx`.
+  - A new query in TRAIN's `application/trainHistoryQueries.ts`.
+  - New rules at the end of the shared `global.css`, under a TRAIN comment, per the shared-stylesheet rule.
   - Tests.
-  - `application/viewQueries.ts` is not edited, because REVIEW and WEEKLY read it.
-  - The estimated max reuses `estimatedOneRepMax` from `engine/blockReview.ts` (Epley, 1 to 12 reps), imported and
-    not edited. This is the same number the block review and REVIEW's strength answers show.
+  - `application/viewQueries.ts` is not edited, because it isn't in TRAIN's files list and WEEKLY's `HeatGrid.tsx` reads it.
+  - The estimated max reuses `estimatedOneRepMax` from `engine/blockReview.ts` (Epley, 1 to 12 reps, rounded),
+    imported and not edited. It matches the block review and TRAIN's own copy in `plates.ts`, which LiftHistory uses.
+    REVIEW's strength answers use another formula (`engine/strengthReview.ts`) and show only a percent change, so they
+    aren't compared.
   - Nothing in TODAY, FUEL, YOU, MORE or +LOG.
+- **Order in row 11:** item 2's build waits only on Gavin's yes to its engine exception (pick 3). This item shares no
+  file with item 2 (item 2 is `engine/progression.ts`, `trainQueries.ts` and the ⋯ sheet), so F1 builds it while item 2
+  waits, and stops it if Gavin says item 2 goes first.
 
 ## 1. What he has today (checked in code at `edeb16c`)
 
-- TRAIN › RECORDS lists one card per lift, and a tap on a card opens that lift's chart. HISTORY on the current exercise
-  during a workout opens the same chart (`StrengthCurve`), with his last three sessions under it.
+- TRAIN › RECORDS lists one card per lift. A tap on a card opens `LiftHistory`, as does HISTORY on the current exercise
+  during a workout. Both show the lift's chart (`StrengthCurve`), with his last three sessions under it.
 - The chart has one line, the top weight in each finished session, with PR sessions marked. It is labelled only with
   its highest and lowest weight. No dates are shown and there is no estimated max. A heavier set for fewer reps and a
   lighter set for more reps look like a drop.
-- LiftHistory shows an estimated max from the last three sessions only, not his best ever.
+- LiftHistory shows "Estimated 1-rep max from recent sessions", from the last three sessions only and counting drop
+  sets (`isWorkingSet`). That isn't his best ever.
 
 ## 2. Recommended defaults
 
@@ -32,23 +39,31 @@
    session's best estimated max from counted sets of 1 to 12 reps. Those are the same sets RECORDS counts: no warm-up,
    drop, skipped, substituted or undone sets. A session with no set in that range has no point. PR marks stay on both
    views.
-2. **Dates:** the first and last session's dates sit under the chart's two ends, for example "Oct 6" and "Dec 20".
-3. **His best:** one line under the summary reads "Best estimated max: 230 lb (185 × 8, Dec 20)". It is all-time, from
-   counted sets, with the latest session winning a tie. It shows on both views.
+2. **Dates:** the first and last session's dates sit in a row under the chart, outside the SVG, for example "Oct 6" at
+   the left and "Dec 20" at the right. The weight labels stay where they are inside the chart.
+3. **His best:** one line under the summary reads "Best estimated max ever: 230 lb (185 × 8, Dec 20)". It is all-time,
+   from counted sets, with the latest session winning a tie. It shows on both views.
+   - **Next to LiftHistory's recent line:** that line stays. It keeps its words ("from recent sessions") and moves to
+     the same counted-set rule, so drop sets stop counting there too. The two lines then differ only by time span.
+   - **Counted sets** means `countsTowardBest(set)`, not undone, no `substitutedName`, `reps` from 1 to 12, and no
+     `durationSec`.
 4. **Words for screen readers:** the summary sentence follows the view, for example "Estimated max 205 lb (Oct 6) →
    230 lb (Dec 20) over 9 sessions · 3 PR sessions".
 5. **Nothing else moves:** the RECORDS cards, the record rules, LiftHistory's recent sets and the finish summary stay
    as they are. The view isn't remembered, so each chart opens on TOP SET.
-6. **Timed lifts** (planks) keep today's chart with no EST. MAX chip.
+6. **Timed lifts** (planks): their sets are logged with `reps: 0`, so they have no chart today and still have none. The
+   EST. MAX chip shows only when at least two sessions have an estimated-max point.
 
 ## 3. Acceptance
 
 - Unit tests cover:
   - the estimated-max points use counted sets only, so a drop set or a 15-rep set adds nothing;
   - the best line;
-  - a session with only 13+ reps has no EST. MAX point.
+  - a session with only 13+ reps has no EST. MAX point;
+  - LiftHistory's recent line no longer counts a drop set.
 - A browser test at 360 px covers:
   - RECORDS › a card › EST. MAX shows the chart, both dates, the best line and the view's summary;
+  - when the all-time best and the recent estimate differ, both lines read correctly;
   - TOP SET is unchanged;
   - nothing is clipped;
   - axe is clean.
@@ -63,4 +78,4 @@ Time ranges, tapping a point for its session, volume and best-at-N-reps tables, 
 ## 5. Leverage gate
 
 **REUSE:** `StrengthCurve`, the counted-set rule (`countsTowardBest`), `estimatedOneRepMax` and the PR marks.
-**NEW:** one query file and two chips. Active PR: pending.
+**NEW:** one query and two chips. Active PR: pending.
