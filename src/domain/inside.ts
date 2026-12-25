@@ -37,6 +37,10 @@ export interface InsideEntry {
   moment: InsideMoment;
   schemaVersion: 1;
   ratings: InsideRatings;
+  /** INSIDE-003: up to three feeling words he picked, in his list's own spelling. */
+  words?: string[];
+  /** INSIDE-003: one optional line in his own words. */
+  note?: string;
   /** Set when he takes an entry out. The row stays (append-only); readers skip it. */
   voidedAt?: string;
 }
@@ -104,4 +108,61 @@ export function cleanToolCard(input: ToolCardInput): { ok: true; value: ToolCard
   if (!items.length) return { ok: false, reason: "Write at least one line." };
   const when = input.when?.trim().slice(0, TOOL_LINE_MAX);
   return { ok: true, value: { kind: input.kind, name, ...(when ? { when } : {}), items } };
+}
+
+/**
+ * INSIDE-003: feeling words. A two-step picker (a family, then a word in it), up to three words. The starter list is a
+ * plain set of everyday words written for BEYOND, not a copy of any published chart, and every list is his to change.
+ * Words never feed any score, the Engine or Delta.
+ */
+export const MAX_FEELING_WORDS = 3;
+export const NOTE_MAX = 280;
+export const WORD_MAX = 30;
+export const FAMILY_MAX = 12;
+export const WORDS_PER_FAMILY_MAX = 16;
+export interface WordFamily { name: string; words: string[] }
+export const STARTER_WORDS: readonly WordFamily[] = [
+  { name: "Calm", words: ["settled", "relaxed", "content", "peaceful", "safe"] },
+  { name: "Glad", words: ["happy", "grateful", "proud", "hopeful", "relieved", "connected"] },
+  { name: "Sad", words: ["down", "lonely", "disappointed", "discouraged", "grieving"] },
+  { name: "Anxious", words: ["worried", "tense", "nervous", "overwhelmed", "uneasy", "scared"] },
+  { name: "Angry", words: ["frustrated", "irritated", "resentful", "annoyed", "on edge"] },
+  { name: "Hurt", words: ["rejected", "embarrassed", "ashamed", "guilty", "let down"] },
+  { name: "Tired", words: ["drained", "worn out", "foggy", "flat", "restless"] },
+  { name: "Numb", words: ["empty", "detached", "blank", "distant", "shut down"] },
+];
+
+/** Bounds a word list he edited: trimmed, no empty or repeated words, sizes capped. Null when nothing usable is left. */
+export function cleanWordFamilies(input: unknown): WordFamily[] | null {
+  if (!Array.isArray(input)) return null;
+  const out: WordFamily[] = [];
+  for (const f of input.slice(0, FAMILY_MAX)) {
+    if (!f || typeof f !== "object") continue;
+    const name = typeof (f as WordFamily).name === "string" ? (f as WordFamily).name.trim().slice(0, WORD_MAX) : "";
+    const raw = Array.isArray((f as WordFamily).words) ? (f as WordFamily).words : [];
+    const seen = new Set<string>(); const words: string[] = [];
+    for (const w of raw) {
+      if (typeof w !== "string") continue;
+      const word = w.trim().slice(0, WORD_MAX);
+      if (!word || seen.has(word.toLowerCase())) continue;
+      seen.add(word.toLowerCase()); words.push(word);
+      if (words.length >= WORDS_PER_FAMILY_MAX) break;
+    }
+    if (name && words.length) out.push({ name, words });
+  }
+  return out.length ? out : null;
+}
+
+/** Up to three distinct words, trimmed and bounded. */
+export function cleanWords(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>(); const out: string[] = [];
+  for (const w of input) {
+    if (typeof w !== "string") continue;
+    const word = w.trim().slice(0, WORD_MAX);
+    if (!word || seen.has(word.toLowerCase())) continue;
+    seen.add(word.toLowerCase()); out.push(word);
+    if (out.length >= MAX_FEELING_WORDS) break;
+  }
+  return out;
 }

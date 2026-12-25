@@ -4,6 +4,7 @@ import { getInsideRowsOn, setInsideRowOn } from "../../../application/insideSett
 import { INSIDE_ROWS, answerWords, type InsideEntry, type InsideRowId } from "../../../domain/inside";
 import "../../components/insideRows.css";
 import { ToolCards } from "./ToolCards";
+import { FeelingWords } from "./FeelingWords";
 
 const MOMENT_WORDS: Record<InsideEntry["moment"], string> = { START: "Start of day", CLOSE: "Looking back", ANYTIME: "Anytime" };
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -25,6 +26,7 @@ export function InsideScreen({ active }: { active: boolean }) {
   const putBack = async () => { if (!undo) return; try { await undoVoidInside(undo); setUndo(null); setActionError(null); load(); } catch { setActionError("That didn't change. Try again."); } };
   return <section className="inside-screen" aria-label="Inside">
     <ToolCards active={active} />
+    <FeelingWords active={active} onSaved={load} />
     <p className="meta">Optional rows for how it is inside, kept apart from your check-in. Skip any of them, any day. Nothing here is scored, added up or compared.</p>
     <p className="meta">Kept on this phone and in your encrypted Drive backup. A backup you export or share from the phone is not encrypted and includes them. Delta never reads these. BEYOND doesn't watch them or act on them.</p>
     <details>
@@ -37,6 +39,8 @@ export function InsideScreen({ active }: { active: boolean }) {
       {entries?.map((e) => <div key={e.id} className="inside-screen__entry">
         <p className="section-label">{when(e.recordedAt)} · {MOMENT_WORDS[e.moment]}</p>
         {(Object.keys(e.ratings) as InsideRowId[]).map((id) => <p key={id}>{INSIDE_ROWS.find((r) => r.id === id)?.label}: {answerWords(id, e.ratings[id]!)}</p>)}
+        {e.words?.length ? <p>Words: {e.words.join(", ")}</p> : null}
+        {e.note ? <p>Note: {e.note}</p> : null}
         <button type="button" className="btn-secondary" aria-label={`Take out the entry from ${when(e.recordedAt)}`} onClick={() => void takeOut(e.id)}>TAKE OUT</button>
       </div>)}
     </details>
