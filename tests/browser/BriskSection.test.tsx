@@ -213,8 +213,10 @@ it("sets his brisk goal and pace on the STEPS page, each with RESET, showing tod
     expect(localStorage.getItem(BRISK_PREFS_KEY)).toBeNull();
     // RESET at the usual value stays where his finger is rather than dropping focus to the page.
     await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Reset the goal: it's the usual 10 minutes");
-    await section.getByRole("button", { name: "Reset the goal: it's the usual 10 minutes" }).click();
+    // Playwright won't click an aria-disabled button, so press it from where focus already is: it does nothing.
+    await userEvent.keyboard("{Enter}");
     expect(localStorage.getItem(BRISK_PREFS_KEY)).toBeNull();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Reset the goal: it's the usual 10 minutes");
     await section.getByRole("button", { name: "Done changing your brisk goal and pace" }).click();
     await expect.element(change).toHaveAttribute("aria-expanded", "false");
     await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Change your brisk goal and pace");
