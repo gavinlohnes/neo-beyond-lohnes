@@ -1,4 +1,5 @@
 import { getDaysSinceLastBackup, shareBackup } from "../persistence/backup";
+import { clock24 } from "../domain/time/clock24";
 import { previewAnyRestore } from "../persistence/restore";
 import { getDriveBackupState, type DriveBackupState, type DriveFailure } from "../persistence/driveBackupState";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
@@ -75,8 +76,10 @@ export function getBackupStatus(now = new Date()) {
   return { drive, stale, driveWarning, daysSinceLastBackup };
 }
 
+/** P-TIME A5 (Gavin, 2026-12-13): a Drive backup's time on the one 24-hour clock ("20:42", "Dec 25, 20:42"). */
 export function formatDriveBackupAt(at: string, withDate = false): string {
-  return new Date(at).toLocaleString(undefined, { ...(withDate ? { month: "short", day: "numeric" } : {}), hour: "numeric", minute: "2-digit", hour12: true });
+  const time = clock24(at);
+  return withDate ? `${new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${time}` : time;
 }
 
 /**
