@@ -1,3 +1,4 @@
+import { describeMissingEquipment, getMissingEquipment, GYM_EQUIPMENT_KINDS, setMissingEquipment } from "../../../application/gymEquipment";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   addExerciseToSession,
@@ -61,11 +62,16 @@ export function SwapSheet({ sessionId, exercise, today, onChanged, onClose, onRe
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // GRAYSON-GYM-EQUIPMENT-001: what his gym doesn't have; the suggestions re-read when he changes it.
+  const [missing, setMissing] = useState<string[]>(() => getMissingEquipment());
+  const [gymOpen, setGymOpen] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const id = useId();
   useEffect(() => {
-    headingRef.current?.focus();
     void getSwapSuggestions(sessionId, exercise.exerciseId).then(setOptions).catch((e) => setError(describeError(e, "Suggestions are unavailable.")));
+  }, [sessionId, exercise.exerciseId, missing]);
+  useEffect(() => {
+    headingRef.current?.focus();
     void getSwapScopeOptions(sessionId, exercise.exerciseId).then(setScopeOptions).catch(() => setScopeOptions(null));
   }, [sessionId, exercise.exerciseId]);
 
@@ -136,6 +142,18 @@ export function SwapSheet({ sessionId, exercise, today, onChanged, onClose, onRe
         </button>
       </li>)}
     </ul>
+    <div className="train-swap__gym" data-swap-gym>
+      <p className="meta">Not at my gym: {describeMissingEquipment(missing)}{" "}
+        <button type="button" className="btn-secondary routine-inline" aria-expanded={gymOpen} onClick={() => setGymOpen((v) => !v)}>{gymOpen ? "DONE" : "CHANGE"}</button>
+      </p>
+      {gymOpen && <div className="train-swap__choices" role="group" aria-label="Not at my gym">
+        {GYM_EQUIPMENT_KINDS.map((kind) => <button key={kind} type="button" aria-pressed={missing.includes(kind)}
+          className={`chip${missing.includes(kind) ? " chip--selected" : ""}`} disabled={busy}
+          onClick={() => { const next = missing.includes(kind) ? missing.filter((k) => k !== kind) : [...missing, kind]; setMissingEquipment(next); setMissing(getMissingEquipment()); }}>
+          {kind.toUpperCase()}
+        </button>)}
+      </div>}
+    </div>
     {error && <p className="meta meta--error" role="alert">{error}</p>}
     <div className="routine-list__acts">
       <button type="button" className="btn-secondary" disabled={busy} onClick={() => setSearching(true)}>SEARCH</button>
