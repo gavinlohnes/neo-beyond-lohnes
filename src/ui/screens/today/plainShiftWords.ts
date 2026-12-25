@@ -14,5 +14,3 @@ export function plainLifeLabel(label: string): string {
 export function plainLifeLine(line: string): string {
   return line.replace(/ carry the run\./g, " keep you going.");
 }
-
-
