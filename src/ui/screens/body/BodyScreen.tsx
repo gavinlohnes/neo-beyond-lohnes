@@ -675,6 +675,10 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   const [mealError, setMealError] = useState<string | null>(null);
   // #936 review note 3: on FUEL a saved meal's Log failure shows under the saved meals, beside the button he tapped.
   const [savedLogError, setSavedLogError] = useState<string | null>(null);
+  // #961 review note 1: the line goes once today's meals change (a meal logged, fixed or removed anywhere, or a new day), so it
+  // never sits beside a later success.
+  const mealEntryKey = mealEntries.map((entry) => `${entry.rootEventId}:${entry.headEventId}`).join(",");
+  useEffect(() => { setSavedLogError(null); }, [mealEntryKey]);
   const [mealPresetNotice, setMealPresetNotice] = useState<string | null>(null);
   const [mealReadFailed, setMealReadFailed] = useState(false);
   // Preserve the whole post-commit read, including duplicate/same-food checks.
@@ -1373,6 +1377,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   async function handleCreateSavedMeal(logToday: boolean) {
     const acknowledge = captureCommitFeedback();
     if (busyRef.current || mealWriteInFlight.current) return;
+    setSavedLogError(null);
     const name = newMealForm.name.trim();
     const macros = parseMealMacros(newMealForm);
     if (!name) {
@@ -1564,6 +1569,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     if (busyRef.current || !repeatMeals) return;
     setBusy(true);
     setError(null);
+    setSavedLogError(null);
     setRepeatDuplicates(null);
     setRepeatDuplicatesNotice(null);
     try {
