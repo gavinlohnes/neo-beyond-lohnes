@@ -44,6 +44,7 @@ export function LiftHistory({ exerciseId, exerciseName, onClose }: { exerciseId:
   const [sessions, setSessions] = useState<LiftSession[] | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [repRecords, setRepRecords] = useState<RepRecord[] | null>(null);
+  const [repsOpen, setRepsOpen] = useState(false);
   useEffect(() => {
     let current = true;
     // GRAYSON-REP-RECORDS-001: extra, so a failed read only leaves the fold out.
@@ -80,11 +81,12 @@ export function LiftHistory({ exerciseId, exerciseName, onClose }: { exerciseId:
               ))}
             </ul>
             {repRecords && repRecords.some((r) => r.weight > 0) && (
-              <details className="train-rep-records">
+              <details className="train-rep-records" onToggle={(e) => setRepsOpen((e.currentTarget as HTMLDetailsElement).open)}>
                 <summary className="disclosure-row">Best at each rep count · {repRecords.length}</summary>
-                <ul style={{ listStyle: "none", margin: "4px 0 12px", padding: 0 }}>
+                {/* Rows exist only while open, so the closed fold adds nothing to the history's lists. */}
+                {repsOpen && <ul style={{ listStyle: "none", margin: "4px 0 12px", padding: 0 }}>
                   {repRecords.map((r) => <li key={r.reps} className="card-body" style={{ marginBottom: 2 }}>{describeRepRecord(r)}</li>)}
-                </ul>
+                </ul>}
               </details>
             )}
           </>

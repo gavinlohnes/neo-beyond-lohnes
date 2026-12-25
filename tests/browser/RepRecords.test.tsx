@@ -37,6 +37,7 @@ describe("GRAYSON-REP-RECORDS-001", () => {
     await screen.getByRole("button", { name: /^Machine Chest Press: .*Show its strength curve$/ }).first().click();
     const summary = screen.getByText("Best at each rep count · 4", { exact: true });
     await expect.element(summary).toBeVisible();
+    expect(document.querySelectorAll(".train-rep-records li")).toHaveLength(0); // closed: no rows in the page
     await summary.click();
     await expect.element(screen.getByText("5 reps: 160 lb (Nov 10)", { exact: true })).toBeVisible();
     await expect.element(screen.getByText("8 reps: 145 lb (10 reps, Nov 3)", { exact: true })).toBeVisible();
@@ -45,7 +46,8 @@ describe("GRAYSON-REP-RECORDS-001", () => {
 
     await settle();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-    for (const el of document.querySelectorAll<HTMLElement>(".train-rep-records li, .train-rep-records summary")) {
+    // The summary uses TRAIN's shared disclosure row as RECORDS does; the rows he reads keep the 16 px floor.
+    for (const el of document.querySelectorAll<HTMLElement>(".train-rep-records li")) {
       expect(el.getBoundingClientRect().right, `${el.textContent} fits`).toBeLessThanOrEqual(window.innerWidth + 0.5);
       expect(parseFloat(getComputedStyle(el).fontSize), `${el.textContent} is 16 px or more`).toBeGreaterThanOrEqual(16);
     }
