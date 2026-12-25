@@ -331,6 +331,11 @@ export type DomainEventType =
   | "INSIDE_RECORDED"
   | "INSIDE_VOIDED"
   | "INSIDE_VOID_UNDONE"
+  // INSIDE-002: ids only; the card's words stay in toolCards.
+  | "TOOL_CARD_SAVED"
+  | "TOOL_CARD_ARCHIVED"
+  | "TOOL_CARD_RESTORED"
+  | "TOOL_USED"
   // GRAYSON-TRAIN-RUN-001 (Gavin, 2026-11-24): running sessions and his editable run/walk plan. "RUNNING", never
   // "RUN": a run is a work run in this codebase. Session events are day-scoped to the session's lived day; plan
   // edits and position jumps are global configuration (like TRAIN_PROGRAM_SET). Payloads in the block at the end.

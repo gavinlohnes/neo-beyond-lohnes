@@ -63,3 +63,45 @@ export function cleanRatings(input: unknown): InsideRatings {
   }
   return out;
 }
+
+/**
+ * INSIDE-002: his own tool cards. BEYOND ships the three kinds empty and never writes, scores or interprets what's on
+ * them; every word is his. Delta never reads them.
+ */
+export type ToolCardKind = "STEPS" | "PROMPTS" | "LIST";
+export const TOOL_CARD_KINDS: Readonly<Record<ToolCardKind, { label: string; hint: string }>> = {
+  STEPS: { label: "Steps", hint: "Numbered steps in order. A branch can be written as \"If ..., go to step 4\"." },
+  PROMPTS: { label: "Questions", hint: "Two to four questions to ask yourself." },
+  LIST: { label: "List", hint: "A short list to read at a glance." },
+};
+export const TOOL_NAME_MAX = 60;
+export const TOOL_LINE_MAX = 280;
+export const TOOL_ITEMS_MAX = 12;
+
+export interface ToolCard {
+  id: string;
+  kind: ToolCardKind;
+  name: string;
+  /** Optional "when I use this" line. */
+  when?: string;
+  items: string[];
+  pinned: boolean;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt?: string;
+  /** Last time he tapped USED; nothing else is counted. */
+  lastUsedAt?: string;
+}
+
+export interface ToolCardInput { kind: ToolCardKind; name: string; when?: string | undefined; items: string[] }
+
+/** Trims and bounds what he typed. Returns a reason in plain words when it can't be saved. */
+export function cleanToolCard(input: ToolCardInput): { ok: true; value: ToolCardInput } | { ok: false; reason: string } {
+  if (!Object.hasOwn(TOOL_CARD_KINDS, input.kind)) return { ok: false, reason: "Pick a kind of card." };
+  const name = input.name.trim().slice(0, TOOL_NAME_MAX);
+  if (!name) return { ok: false, reason: "Give the card a name." };
+  const items = input.items.map((i) => i.trim().slice(0, TOOL_LINE_MAX)).filter(Boolean).slice(0, TOOL_ITEMS_MAX);
+  if (!items.length) return { ok: false, reason: "Write at least one line." };
+  const when = input.when?.trim().slice(0, TOOL_LINE_MAX);
+  return { ok: true, value: { kind: input.kind, name, ...(when ? { when } : {}), items } };
+}

@@ -62,6 +62,7 @@ const commandHeadings = {
   DAILY_NOTE: "YOU // DAILY NOTE",
   COLLECTIONS: "YOU // COLLECTIONS",
   HIGHLIGHTS: "YOU // HIGHLIGHTS",
+  INSIDE: "YOU // INSIDE",
   HEALTH_IMPORT: "IMPORT HEALTH DATA",
 };
 const sectionTargets = {
