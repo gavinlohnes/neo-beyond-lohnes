@@ -102,7 +102,8 @@ it("adds one Brisk line to YOU's STEPS card once Health Bridge counts brisk minu
     await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
     const card = screen.getByRole("button", { name: "Open steps history" });
     await expect.element(card).toBeVisible();
-    await expect.poll(() => document.querySelector('[data-dash="steps"] [data-dash-extra]')?.textContent).toBe("Brisk 12 min");
+    await expect.poll(() => document.querySelector('[data-dash="steps"] [data-dash-extra] [aria-hidden="true"]')?.textContent).toBe("Brisk 12m");
+    expect(document.querySelector('[data-dash="steps"] [data-dash-extra] .visually-hidden')?.textContent).toBe("Brisk 12 minutes");
     expect(card.element().getAttribute("aria-describedby")).toBe("bd-steps-value bd-steps-extra");
     const tiles = [...document.querySelectorAll<HTMLElement>(".you-tile")].map((t) => t.getBoundingClientRect());
     expect(new Set(tiles.map((r) => Math.round(r.height))).size).toBe(1);
@@ -121,7 +122,7 @@ it("shows no Brisk line on the STEPS card before Health Bridge sends brisk minut
   expect(document.querySelector('[data-dash="steps"] [data-dash-extra]')).toBeNull();
 });
 
-it("keeps \"Brisk 12 min\" to one line, so YOU's three tiles don't grow, at 320 and 360 px", async () => {
+it("keeps \"Brisk 12m\" to one line, so YOU's three tiles don't grow, at 320 and 360 px", async () => {
   const rowHeight = () => Math.round(document.querySelector<HTMLElement>(".you-tiles")!.getBoundingClientRect().height);
   const openYou = async () => {
     const screen = await render(<App />); await todaySettled();
@@ -134,10 +135,12 @@ it("keeps \"Brisk 12 min\" to one line, so YOU's three tiles don't grow, at 320 
   for (const width of [320, 360]) {
     await page.viewport(width, 900);
     await openYou();
-    await expect.poll(() => document.querySelector('[data-dash="steps"] [data-dash-extra]')?.textContent).toBe("Brisk 12 min");
+    await expect.poll(() => document.querySelector('[data-dash="steps"] [data-dash-extra] [aria-hidden="true"]')?.textContent).toBe("Brisk 12m");
     const line = document.querySelector<HTMLElement>('[data-dash="steps"] [data-dash-extra]')!;
     const lines = line.getClientRects().length > 1 ? line.getClientRects().length : Math.round(line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight));
-    console.log(`BRISK-320 width=${width} lines=${lines} rowWithout=${without[width]} rowWith=${rowHeight()}`);
+    const tiles = [...document.querySelectorAll<HTMLElement>(".you-tile")].map((t) => `${t.dataset.dash}:${Math.round(t.scrollHeight)}`).join(",");
+    console.log(`BRISK-320 width=${width} lines=${lines} lineWidth=${Math.round(line.scrollWidth)}/${Math.round(line.clientWidth)} rowWithout=${without[width]} rowWith=${rowHeight()} tiles=${tiles}`);
+    expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
     expect(lines).toBe(1);
     expect(rowHeight()).toBe(without[width]);
     await cleanup();

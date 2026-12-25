@@ -181,7 +181,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
             value={steps !== null ? fmt(steps) : null} empty="Not measured"
             meta={usualSteps !== null ? `Usual ${m!.usual.steps.dayKind === "WORK" ? "work day" : "day off"} ${fmt(usualSteps)}` : steps !== null ? "So far tonight" : "From your watch"}
             source={steps !== null ? garminSource : null}
-            extra={extras?.brisk != null ? `Brisk ${extras.brisk} min` : null} />
+            extra={extras?.brisk != null ? { text: `Brisk ${extras.brisk}m`, spoken: `Brisk ${extras.brisk} ${extras.brisk === 1 ? "minute" : "minutes"}` } : null} />
           <Tile id="resting" label="RESTING HR" icon={<HeartPulse size={16} />} openLabel="Open resting heart rate history" onOpen={m?.any ? () => setDetailOpen("resting") : undefined}
             value={restingLatest ? `${Math.round(restingLatest.value!)}` : null} unit="bpm" empty="Not measured"
             meta={usualResting !== null ? `Usual ${Math.round(usualResting)}` : restingLatest ? "Usual after 14 days" : "From your watch"}
@@ -240,15 +240,18 @@ export function BodyDashboard(p: BodyDashboardProps) {
 /** YOU Layout A: one of three matching tiles. The whole tile opens its screen; › sits in the same corner on each. */
 function Tile({ id, label, icon, value, unit, empty = "Not logged", meta, extra, source, onOpen, openLabel }: {
   id: string; label: string; icon: ReactNode; value: string | null; unit?: string; empty?: string; meta: string; source: ReactNode;
-  /** GRAYSON-BRISK-001: one more measured line under the meta (STEPS: "Brisk 12 min"). */
-  extra?: string | null;
+  /**
+   * GRAYSON-BRISK-001: one more measured line under the meta (STEPS: "Brisk 12m", read aloud as "Brisk 12 minutes").
+   * Kept to one short line so the three tiles stay as tall as they are at 320 px.
+   */
+  extra?: { text: string; spoken: string } | null;
   onOpen?: (() => void) | undefined; openLabel: string;
 }) {
   const body = <>
     <span className="you-tile__head"><span className="you-tile__icon" aria-hidden="true">{icon}</span><span className="you-tile__label" id={`bd-${id}`}>{label}</span>{onOpen && <ChevronRight className="you-tile__open" size={16} aria-hidden="true" />}</span>
     <span className="you-tile__value" id={`bd-${id}-value`}>{value !== null ? <>{value}{unit && <small> {unit}</small>}</> : <span className="bf-none">{empty}</span>}</span>
     <span className="you-tile__meta">{meta}</span>
-    {extra && <span className="you-tile__meta" id={`bd-${id}-extra`} data-dash-extra>{extra}</span>}
+    {extra && <span className="you-tile__meta you-tile__extra" id={`bd-${id}-extra`} data-dash-extra><span aria-hidden="true">{extra.text}</span><span className="visually-hidden">{extra.spoken}</span></span>}
     {source && <span className="you-tile__src">{source}</span>}
   </>;
   return onOpen
