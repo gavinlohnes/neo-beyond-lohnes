@@ -11,6 +11,7 @@ import { db } from "../../src/persistence/db";
 import { syntheticGarminMonth } from "../helpers/syntheticGarminMonth";
 import { seedLivedMonth, MONTH_FIRST_DAY, MONTH_NOW } from "./helpers/livedMonth";
 import { captureDesignSurface } from "./helpers/designAudit";
+import { BRISK_PREFS_KEY, readBriskSettings } from "../../src/application/briskPrefs";
 
 /**
  * GRAYSON-BRISK-001 slice B: BODY · Steps shows brisk minutes from Health Bridge 0.18.0's schema 3 file. Synthetic
@@ -24,8 +25,9 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(MONTH_NOW);
   await db.open(); await db.transaction("rw", db.tables, async () => { for (const t of db.tables) await t.clear(); });
   await seedLivedMonth();
+  localStorage.removeItem(BRISK_PREFS_KEY);
 });
-afterEach(async () => { await cleanup(); vi.useRealTimers(); });
+afterEach(async () => { await cleanup(); vi.useRealTimers(); localStorage.removeItem(BRISK_PREFS_KEY); });
 
 /** `todayEvery`: give each of today's hours this many brisk minutes instead (for a long day of walking). */
 async function importBrisk(todayEvery?: number) {
@@ -168,4 +170,60 @@ it("keeps \"Brisk 12m\" to one line, so YOU's tiles grow by that one short line 
     expect(rowHeight() - without[width]!).toBeLessThanOrEqual(Math.ceil(parseFloat(getComputedStyle(line).lineHeight)) + 4 + 1); // 1 px for font rounding
     await cleanup();
   }
+});
+
+it("sets his brisk goal and pace on the STEPS page, each with RESET, showing today's minutes at each pace, at 320 and 360 px", async () => {
+  await importBrisk();
+  const before = await db.events.count();
+  for (const width of [320, 360]) {
+    await page.viewport(width, 900);
+    localStorage.removeItem(BRISK_PREFS_KEY);
+    const screen = await render(<MetricDetailSheet open metric="steps" onClose={() => {}} />);
+    const section = screen.getByRole("region", { name: "BRISK MINUTES" });
+    await expect.element(section.getByText("Goal 10 min · pace 100 steps a minute")).toBeVisible();
+    const change = section.getByRole("button", { name: "Change your brisk goal and pace" });
+    await change.click();
+    await expect.element(change).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Lower the goal to 5 minutes");
+    // Each pace says what today would count at it (12 minutes at 90 and 100 a minute in this file, none faster).
+    const paces = section.getByRole("group", { name: "PACE THAT COUNTS AS BRISK" });
+    await expect.element(paces.getByRole("radio", { name: /^100\+ a minute \(usual\)/ })).toBeChecked();
+    expect([...document.querySelectorAll(".md-brisk__pace")].map((l) => l.textContent)).toEqual([
+      "90+ a minute12 minutes today", "100+ a minute (usual)12 minutes today", "110+ a minute0 minutes today", "120+ a minute0 minutes today", "130+ a minute0 minutes today"]);
+    await expect.element(section.getByRole("button", { name: "Reset the goal to 10 minutes" })).toBeDisabled();
+    await section.getByRole("button", { name: "Raise the goal to 15 minutes" }).click();
+    await section.getByRole("button", { name: "Raise the goal to 20 minutes" }).click();
+    await expect.element(section.getByText(/12 of 20 brisk minutes/)).toBeVisible();
+    await paces.getByRole("radio", { name: /^110\+ a minute/ }).click();
+    await expect.element(section.getByText(/0 of 20 brisk minutes/)).toBeVisible();
+    await expect.element(section.getByText("Goal 20 min · pace 110 steps a minute")).toBeVisible();
+    expect(readBriskSettings()).toEqual({ goal: 20, cadence: 110 });
+    expect(document.querySelector("[data-md-brisk-source]")!.textContent).toMatch(/^From Garmin steps at 110 a minute or faster\./);
+    for (const b of document.querySelectorAll<HTMLElement>(".md-brisk__settings button")) expect(b.getBoundingClientRect().height, b.textContent!).toBeGreaterThanOrEqual(44);
+    expect((await axe.run(document.querySelector("dialog[open]")!)).violations).toEqual([]);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    for (const el of document.querySelectorAll<HTMLElement>(".md-brisk__settings *")) {
+      if (el.getClientRects().length) expect(el.getBoundingClientRect().right, el.className).toBeLessThanOrEqual(document.querySelector(".md-brisk")!.getBoundingClientRect().right + 0.5);
+    }
+    if (width === 360) await captureDesignSurface("YOU · steps brisk goal and pace open", document.querySelector("[data-md-brisk-settings]")!);
+    await section.getByRole("button", { name: "Reset the pace to 100 steps a minute" }).click();
+    await section.getByRole("button", { name: "Reset the goal to 10 minutes" }).click();
+    await expect.element(section.getByText(/12 of 10 brisk minutes/)).toBeVisible();
+    expect(localStorage.getItem(BRISK_PREFS_KEY)).toBeNull();
+    await section.getByRole("button", { name: "Change your brisk goal and pace" }).click();
+    await expect.element(change).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(() => document.activeElement?.getAttribute("aria-label")).toBe("Change your brisk goal and pace");
+    await cleanup();
+  }
+  expect(await db.events.count()).toBe(before);
+});
+
+it("counts YOU's STEPS card at his pace once he changes it", async () => {
+  await importBrisk();
+  localStorage.setItem(BRISK_PREFS_KEY, JSON.stringify({ cadence: 110 }));
+  await page.viewport(360, 900);
+  const screen = await render(<App />); await todaySettled();
+  await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
+  await expect.element(screen.getByRole("button", { name: "Open steps history" })).toBeVisible();
+  await expect.poll(() => document.querySelector('[data-dash="steps"] [data-dash-extra] [aria-hidden="true"]')?.textContent).toBe("Brisk 0m");
 });

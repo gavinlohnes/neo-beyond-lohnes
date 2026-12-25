@@ -18,3 +18,17 @@
 .md-brisk__swatch { display: inline-block; width: 10px; height: 10px; background: var(--bf-garmin); }
 .md-brisk__swatch[data-kind="OFF"], .md-brisk__swatch[data-kind="UNSET"] { background: transparent; border: 2px solid var(--bf-garmin); margin-left: 8px; }
 .md-brisk__swatch[data-kind="UNSET"] { border-style: dashed; }
+/* His goal and pace (Gavin's pick, 2026-12-25): one line under the chart; CHANGE opens both, 48 px controls. */
+.md-brisk__settings { display: grid; gap: 8px; }
+.md-brisk__now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 16px; }
+.md-brisk__now > span { min-width: 0; overflow-wrap: anywhere; }
+.md-brisk__change, .md-brisk__stepper .btn-secondary, .md-brisk__reset { min-height: 48px; min-width: 48px; padding: 0 12px; }
+.md-brisk__edit { display: grid; gap: 12px; }
+.md-brisk__field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.md-brisk__field .md-meta { margin: 0; }
+.md-brisk__stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.md-brisk__stepper output { min-width: 64px; text-align: center; font-family: var(--font-mono, monospace); font-size: 16px; }
+.md-brisk__pace { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 48px; font-size: 16px; }
+.md-brisk__pace input { width: 22px; height: 22px; margin: 0; }
+.md-brisk__pace > span { min-width: 0; overflow-wrap: anywhere; }
+.md-brisk__reset { justify-self: start; }
