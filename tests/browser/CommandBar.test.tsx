@@ -41,7 +41,7 @@ it("answers from records in place, goes to screens, and offers Alfred only on re
   await box.fill("week ahead");
   const goWeek = screen.getByRole("button", { name: /^Go: WEEKLY CHECK-IN/ });
   await expect.element(goWeek).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "ASK ALFRED ABOUT THIS" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "ASK DELTA ABOUT THIS" })).toBeVisible();
   expect((await axe.run(document.querySelector(".command-bar")!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   await userEvent.keyboard("{Enter}");
   await expect.element(screen.getByText("YOU // WEEKLY", { exact: false }).first()).toBeVisible();

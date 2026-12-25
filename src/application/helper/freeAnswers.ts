@@ -143,7 +143,7 @@ export async function answerQuestion(text: string, now = new Date()): Promise<st
     return lines.length ? lines.join("\n") : date ? `Nothing planned or due on ${day(date)}.` : "Nothing planned or due in the next 7 days.";
   }
   if (/\b(spent|spend|cost)\b/.test(q) && /\b(alfred|claude|ai)\b/.test(q)) {
-    return `Alfred this month: about $${getMonthSpend(now).toFixed(2)} (BEYOND's estimate; the Anthropic console has the real bill).`;
+    return `Delta this month: about $${getMonthSpend(now).toFixed(2)} (BEYOND's estimate; the Anthropic console has the real bill).`;
   }
   const last = q.match(/^when did i last (.+)$/);
   if (last) {

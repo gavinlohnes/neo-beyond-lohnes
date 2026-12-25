@@ -20,7 +20,7 @@ it("lists planned and due commitments on their days and opens Alfred with the pl
   await expect.element(screen.getByText("Planned: Call the bank")).toBeVisible();
   await expect.element(screen.getByText("Due: Pay the car")).toBeVisible();
   expect(screen.container.querySelector('[data-week-ahead-day="2026-11-03"]')!.textContent).toContain("Planned: Call the bank");
-  await screen.getByRole("button", { name: "PLAN MY WEEK WITH ALFRED" }).click();
+  await screen.getByRole("button", { name: "PLAN MY WEEK WITH DELTA" }).click();
   expect(asked).toEqual([PLAN_MY_WEEK_ASK]);
   expect((await axe.run(screen.container, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);

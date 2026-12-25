@@ -74,8 +74,8 @@ export function DeltaPanel({ active }: { active: boolean }) {
         {knowledge.states.get(l.id) && <LearningAnswer item={knowledge.states.get(l.id)!} statement={describeLearning(l)} onAnswered={() => setRefresh((n) => n + 1)} />}</li>)}</ol>
       : <p className="meta">Nothing learned yet. Measured sleep, tags in your daily note and check-ins teach me.</p>}
     {knowledge.learnings.length > 0 && <div className="delta-talk">
-      <button type="button" className="btn-secondary" onClick={() => askAlfred(deltaTalkAsk(knowledge))}>TALK IT THROUGH WITH ALFRED</button>
-      <p className="meta">Opens Alfred with DELTA's notebook ready to send. Nothing is sent until you tap send there; it uses your Claude key.</p>
+      <button type="button" className="btn-secondary" onClick={() => askAlfred(deltaTalkAsk(knowledge))}>TALK IT THROUGH WITH DELTA</button>
+      <p className="meta">Opens Delta with its notebook ready to send. Nothing is sent until you tap send there; it uses your Claude key.</p>
       {/* #470 review: the draft is the full notebook, whatever the personal opt-in says, so say when notes are in it. */}
       {knowledge.learnings.slice(0, 8).some((l) => l.kind === "TAG" || l.kind === "EXPERIMENT") && <p className="meta">The draft includes patterns from your notes and experiments. You can edit or delete them before sending.</p>}
     </div>}

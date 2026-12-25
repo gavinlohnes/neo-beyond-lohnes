@@ -114,7 +114,7 @@ describe("ALFRED-003 brief on TODAY", () => {
     localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
     const screen = await render(<App />);
     await screen.getByText("Brief & conversation", { exact: true }).click();
-    const brief = screen.getByRole("region", { name: "Alfred's brief" });
+    const brief = screen.getByRole("region", { name: "Delta's brief" });
     await expect.element(brief).toHaveTextContent("Sleep first: the shift starts 18:00");
     expect(briefs()[0]!.model).toBe("claude-haiku-5-5");
     expect(getMonthSpend()).toBeGreaterThan(0);
@@ -132,7 +132,7 @@ describe("ALFRED-003 brief on TODAY", () => {
     await expect.element(screen.getByRole("region", { name: "Day mode" })).toBeVisible();
     // No Claude brief and no request; FREE-BRIEF-001's free brief from your records may take its place. (This used to
     // pass by checking during the launch flash, before any brief drew: LAUNCH-STEADY-001.)
-    expect(screen.container.querySelector('.alfred-brief[aria-label="Alfred\'s brief"]')).toBeNull();
+    expect(screen.container.querySelector('.alfred-brief[aria-label="Delta\'s brief"]')).toBeNull();
     for (const brief of screen.container.querySelectorAll(".alfred-brief")) expect(brief.getAttribute("aria-label")).toBe("Free brief");
     expect(requests).toHaveLength(0);
   });
@@ -153,10 +153,10 @@ describe("ALFRED-003 brief on TODAY", () => {
     await startDay();
     localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
     const first = await render(<AlfredBrief active refreshKey={0} onOpen={() => {}} />);
-    await expect.element(first.getByRole("region", { name: "Alfred's brief" })).toHaveTextContent("Sleep first");
+    await expect.element(first.getByRole("region", { name: "Delta's brief" })).toHaveTextContent("Sleep first");
     await first.unmount();
     const second = await render(<AlfredBrief active refreshKey={1} onOpen={() => {}} />);
-    await expect.element(second.getByRole("region", { name: "Alfred's brief" })).toHaveTextContent("Sleep first");
+    await expect.element(second.getByRole("region", { name: "Delta's brief" })).toHaveTextContent("Sleep first");
     await new Promise((r) => setTimeout(r, 300));
     expect(briefs()).toHaveLength(1);
   });

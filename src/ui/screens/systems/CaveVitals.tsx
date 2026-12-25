@@ -124,7 +124,7 @@ function CaveVitals({ id, onPick, onOpenMetric }: {
           <p className="cave__value">{shown.today.value === undefined ? "—" : formatCaveValue(shown.id, shown.today.value)}<small>{shown.unit}{shown.today.partial ? " so far" : ""}</small></p>
           <p className={`cave__sum${off ? " cave__sum--off" : ""}`}>{describeCaveVital(shown)}</p>
           {/* ALFRED-004 #11: ask Alfred about this reading. */}
-          <button type="button" className="btn-secondary" onClick={() => askAlfred(`About my ${TITLE[shown.id].toLowerCase()}: ${describeCaveVital(shown)} What's behind it, and what would help?`)}>ASK ALFRED</button>
+          <button type="button" className="btn-secondary" onClick={() => askAlfred(`About my ${TITLE[shown.id].toLowerCase()}: ${describeCaveVital(shown)} What's behind it, and what would help?`)}>ASK DELTA</button>
         </div>
         <section className="cave__block" aria-labelledby="cave-trend">
           <h3 id="cave-trend" className="cave__cap">Last {shown.trend.length} finished days</h3>

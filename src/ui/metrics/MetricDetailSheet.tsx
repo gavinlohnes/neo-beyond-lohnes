@@ -459,7 +459,7 @@ export function MetricDetailSheet({ open, metric, onClose, onRecords, onLog, ref
         {OWN_ROUTES[metric] && onLog && <button type="button" className="md-act" onClick={go(onLog)}>{OWN_ROUTES[metric]!.log}</button>}
         {OWN_ROUTES[metric] && onRecords && <button type="button" className="md-act" onClick={go(onRecords)}>{OWN_ROUTES[metric]!.records}</button>}
         {garmin && <SyncGarminLink />}
-        <button type="button" className="md-act" onClick={() => { onClose(); askAlfred(`About my ${TITLE[metric].toLowerCase()} lately: what's the pattern against my shifts, and what would help?`); }}>ASK ALFRED</button>
+        <button type="button" className="md-act" onClick={() => { onClose(); askAlfred(`About my ${TITLE[metric].toLowerCase()} lately: what's the pattern against my shifts, and what would help?`); }}>ASK DELTA</button>
       </div>
       <p className="md-meta">{calories ? "A day with no meals logged, or no Garmin measurement, is missing, not zero. Eaten and burned stay separate numbers." : garmin ? "Measured by Garmin. A day with no measurement is missing, not zero." : weight ? "A day without a weigh-in is missing, not zero, and the last weigh-in isn't carried forward. Corrections live in the records."
         : workouts ? "A lived day with no finished workout counts as none; a period BEYOND has no day for is missing. Sessions and their corrections live in TRAIN's history." : "A day with nothing logged is missing, not zero. Corrections live in the records."} Nothing here changes BEYOND's advice.</p>

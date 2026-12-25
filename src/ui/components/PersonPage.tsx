@@ -24,11 +24,11 @@ export function PersonPage({ name, onBack }: { name: string; onBack: () => void 
       <Section id={`person-${name}-gifts`} eyebrow="GIFT IDEAS" title="For next time"
         wayIn={{ label: "Add an idea", onClick: () => askAlfred(`Remember a gift idea for ${name}: `) }}>
         {page.gifts.length ? <ul className="bx-connection-list">{page.gifts.map((fact) => <li key={fact.id}><span className="person-row"><span>{fact.text}</span></span></li>)}</ul>
-          : <SectionEmpty line="No gift ideas kept yet." detail={`When one comes to you, tell Alfred: "Gift idea for ${name}: …"`} />}
+          : <SectionEmpty line="No gift ideas kept yet." detail={`When one comes to you, tell Delta: "Gift idea for ${name}: …"`} />}
       </Section>
       <Section id={`person-${name}-facts`} eyebrow="WHAT YOU KEPT" title="Things to remember">
         {page.facts.length ? <ul className="bx-connection-list">{page.facts.map((fact) => <li key={fact.id}><span className="person-row"><span>{fact.text}</span></span></li>)}</ul>
-          : <SectionEmpty line="Nothing kept yet." detail={`Ask Alfred to remember something about ${name}.`} />}
+          : <SectionEmpty line="Nothing kept yet." detail={`Ask Delta to remember something about ${name}.`} />}
       </Section>
     </>}
     <Connections id={`person-${name}-links`} label={name} />
