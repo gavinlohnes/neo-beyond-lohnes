@@ -507,9 +507,10 @@ export function describeWorkoutWhen(workout: { startedAt: string; livedDay?: Pic
 }
 
 // GRAYSON-REST-ALERT-001: REST ALERT, under the rest ring.
-export const REST_ALERT_SWITCH = "Buzz and speak when rest ends, phone locked (Health Bridge)";
-export const REST_ALERT_INSTALL = "Install Health Bridge 0.17 to feel and hear rest's end with the phone locked.";
-export const REST_ALERT_BRIDGE_MISSING = "Health Bridge didn't answer, so rest ends on this screen only. Install Health Bridge 0.17 for the alert with the phone locked.";
+// Dry-run sweep (Dec 25): this switch is the phone-locked alert; the rest ring's own "Buzz on this screen" is the other.
+export const REST_ALERT_SWITCH = "Buzz and speak with the phone locked (Health Bridge)";
+export const REST_ALERT_INSTALL = "Install the newest Health Bridge to feel and hear rest's end with the phone locked.";
+export const REST_ALERT_BRIDGE_MISSING = "Health Bridge didn't answer, so rest ends on this screen only. Install the newest Health Bridge for the alert with the phone locked.";
 export const REST_ALERT_NOT_ANDROID = "Health Bridge runs on Android phones, so rest ends on this screen only.";
 export const REST_ALERT_LOCK_SCREEN_DONE = "Rests started from the lock screen show their end time but don't alert.";
 export const REST_ALERT_VOICE = { FULL: "Rest's up, and the next set", SHORT: "\"Rest's up\" only", NONE: "Buzz only" } as const;

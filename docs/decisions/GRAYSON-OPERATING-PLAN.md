@@ -38,6 +38,9 @@ screen): **"1 A and A"**, Layout A for TODAY and Layout A for FUEL.
 - **FUEL, Layout A:** one scroll in the L18 order. Totals; water and the eating window under them; the red "Tell Delta
   what you ate"; today's meals with a visible Fix label; five short saved-meal rows with a search; the ask before
   logging the same meal twice; the four buttons.
+  **Amended 2026-12-25 (Gavin, Dec 28 dry-run sweep):** "Your saved meals" with its Log buttons moves up to right under
+  the totals and "Change targets in YOU", above water and the eating window, so a saved meal logs without a scroll at
+  360 px ([#936](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/936)). The rest of the order holds.
 - **Where it lives:** the P-TODAY and P-FUEL sections of [GRAYSON-POLISH-001](../agent/GRAYSON-POLISH-001.md). P-TODAY
   stays PROTECTED (Gavin merges).
 - **Not picked by this answer, waiting on his call:** one-tap fixes in a meal's Fix sheet (Ate half, 1½ servings,

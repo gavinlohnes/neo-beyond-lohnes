@@ -107,7 +107,7 @@ describe("BODY-DASH-001", () => {
     await expect.poll(() => document.querySelector("[data-dash-day]")!.textContent).toMatch(/^(Work night )?Wed, Oct 21.*(Night shift|Shift) \d\d:\d\d–\d\d:\d\d/i);
     // Your logs are LOGGED; the watch's are GARMIN, with freshness.
     expect(text("weight")).toContain("205.2 lb");
-    expect(text("weight")).toMatch(/▼ -\d+(\.\d)? lb · \d+ days/); // vs the weigh-in nearest two weeks before
+    expect(text("weight")).toMatch(/▼ -\d+(\.\d)? lb (in 2 weeks|since [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2})/); // vs the weigh-in nearest two weeks before
     expect(text("weight")).not.toContain("Goal"); // no goal unless you set one
     expect(text("weight")).toMatch(/Last weigh-in: .*\d\d:\d\d/); // by night, with the clock time
     // Sleep, steps and resting heart rate: three matching tiles; the sleep stages live in the sleep screen.
@@ -229,6 +229,10 @@ describe("BODY-DASH-001", () => {
     expect(text("nutrition")).toContain("No meals logged");
     expect(text("nutrition")).not.toMatch(/Eaten|0 kcal/);
     expect([...card("water")!.querySelectorAll(".bd-axis span")].map((s) => s.textContent)).toEqual(["Start16:30", "End16:30"]);
+    // P-FUEL slice 5: the water history sheet's hours start at 16:30 too, not when the day was started (18:02).
+    await screen.getByRole("button", { name: "Open water history", exact: true }).click();
+    await expect.poll(() => document.querySelector('dialog[open] svg[aria-label^="Water by hour since 16:30: 12 oz in 1 logs"]')).not.toBeNull();
+    expect(document.querySelector("dialog[open] [data-md-hero]")?.textContent).toBe("12 oz so far · since 16:30");
   });
 
   it("stays readable with long values and names at 320 px (a zoomed phone), with no collisions or spill", async () => {

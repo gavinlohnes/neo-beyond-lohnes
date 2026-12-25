@@ -15,6 +15,7 @@ import type { KeyMomentAlertSettings, KeyMomentKind } from "../domain/common/typ
 import { lockScreenTimerOn, windowLeadOf } from "../persistence/keyMomentAlertsValidation";
 import { opensLine } from "./proteinFloor";
 import { handledTaps, TIMER_MARKS_MS } from "./bridgeMarks";
+import { clock24 } from "../domain/time/clock24";
 
 /**
  * BRIDGE-MOMENTS-001 (owner go 2026-10-31, ideas 12 and 13): what BEYOND hands Health Bridge, so the phone can
@@ -148,7 +149,6 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
   return { settings, shifts: [...shifts.values()], moments: moments.filter((m) => m.at > now.getTime()) };
 }
 
-const clock12 = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 /**
  * GRAYSON-WINDOW-ALERT-001 (Gavin, 2026-11-24: "I don't want it to be annoying and pester me"): with the Eating Window
@@ -176,7 +176,7 @@ async function windowMoments(now: Date, pattern: Awaited<ReturnType<typeof getSc
       const left = protein === null ? null : livedStart.getTime() === todayStart ? protein.todayLeftG : protein.targetG;
       out.push({ at: early.getTime(), kind: "WINDOW_OPEN", title: "Eating window soon", text: opensLine(clock24(opens), left), go: "?go=meal" });
     } else {
-      out.push({ at: opens.getTime(), kind: "WINDOW_OPEN", title: "Eating window open", text: `Your window is open until ${clock12(closes)}. Tap to tell Delta your first meal.`, go: "?alfred=meal" });
+      out.push({ at: opens.getTime(), kind: "WINDOW_OPEN", title: "Eating window open", text: `Your window is open until ${clock24(closes)}. Tap to tell Delta your first meal.`, go: "?alfred=meal" });
     }
   }
   if (closeLead !== undefined) out.push(...await closeMoments(now, days, closeLead));
@@ -281,7 +281,6 @@ export async function bridgeTimer(now: Date, pattern: Awaited<ReturnType<typeof 
   };
 }
 
-const clock24 = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
 /** L16e: the protein target, and what's left of it today. Null without a target. */
 async function headsUpProtein(now: Date): Promise<{ targetG: number; todayLeftG: number } | null> {

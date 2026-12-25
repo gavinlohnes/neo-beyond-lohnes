@@ -28,7 +28,7 @@ export function InsideScreen({ active }: { active: boolean }) {
     <ToolCards active={active} />
     <FeelingWords active={active} onSaved={load} />
     <p className="meta">Optional rows for how it is inside, kept apart from your check-in. Skip any of them, any day. Nothing here is scored, added up or compared.</p>
-    <p className="meta">Kept on this phone and in your encrypted Drive backup. A backup you export or share from the phone is not encrypted and includes them. Delta never reads these. BEYOND doesn't watch them or act on them.</p>
+    <p className="meta">Kept on this phone and in your encrypted Drive backup. A backup you export or share from the phone leaves them out, and restoring one keeps the ones on this phone. Delta never reads these. BEYOND doesn't watch them or act on them.</p>
     <details>
       <summary>WHAT YOU RECORDED</summary>
       {failed && <p role="alert">Inside entries couldn't be read. <button type="button" className="btn-secondary" onClick={load}>RETRY</button></p>}

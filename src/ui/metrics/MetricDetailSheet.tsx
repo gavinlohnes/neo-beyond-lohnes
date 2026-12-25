@@ -393,7 +393,7 @@ export function MetricDetailSheet({ open, metric, onClose, onRecords, onLog, ref
             WORKOUT {w.label}{w.sessionType === "REDUCED" ? " · REDUCED" : ""} · {describeSessionStatusLabel(w.status)}{w.durationMinutes !== undefined ? ` · ${w.durationMinutes} min` : ""} · started {clock(Date.parse(w.startedAt))}</li>)}</ul>
           : <p className="md-meta">No finished workout yet this lived day.</p>}
       </> : range === "today" ? <>
-        <p className="md-hero" data-md-hero><b>{todayValue === null ? "—" : fmt(todayValue)}</b> <span>{todayValue === null ? `${NOUN[metric].none} yet this lived day` : `${NOUN[metric].unit} so far · since ${clock(d.series.at(-1)!.from)}`}</span></p>
+        <p className="md-hero" data-md-hero><b>{todayValue === null ? "—" : fmt(todayValue)}</b> <span>{todayValue === null ? `${NOUN[metric].none} yet this lived day` : `${NOUN[metric].unit} so far · since ${clock(d.today.kind === "hours" ? d.today.from : d.series.at(-1)!.from)}`}</span></p>
         {d.today.kind === "hours"
           ? (d.today.entries ? <WaterHours today={d.today} /> : <p className="md-meta">No water logged yet this lived day.</p>)
           : d.today.kind === "logged" ? <>
