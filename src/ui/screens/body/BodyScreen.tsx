@@ -674,6 +674,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   }
   const [foodResults, setFoodResults] = useState<FoodSearchResult[] | null>(null);
   const [mealError, setMealError] = useState<string | null>(null);
+  // #936 review note 3: on FUEL a saved meal's Log failure shows under the saved meals, beside the button he tapped.
+  const [savedLogError, setSavedLogError] = useState<string | null>(null);
   const [mealPresetNotice, setMealPresetNotice] = useState<string | null>(null);
   const [mealReadFailed, setMealReadFailed] = useState(false);
   // Preserve the whole post-commit read, including duplicate/same-food checks.
@@ -1533,13 +1535,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     mealWriteInFlight.current = true;
     setBusy(true);
     setMealError(null);
+    setSavedLogError(null);
     setMealPresetNotice(null);
     setRepeatDuplicates(null);
     setRepeatDuplicatesNotice(null);
     try {
       await logSavedMealToday(mealId);
     } catch (e) {
-      setMealError(describeError(e, "Could not log meal."));
+      (fuelOnly ? setSavedLogError : setMealError)(describeError(e, "Could not log meal."));
     } finally {
       setBusy(false);
       mealWriteInFlight.current = false;
@@ -2483,6 +2486,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             confirmationFor={mealConfirmation && mealConfirmation.anchor !== "REPEAT" ? mealConfirmation.anchor.savedMealId : null}
             confirmation={mealBanner} />
   );
+  const fuelSavedLogError = savedLogError && <p className="meta" role="alert">{savedLogError}</p>;
   const mealSheetContent = (<div hidden={!mealsVisible || (!fuelOnly && progressOpen)} className="equipment-row" id={fuelOnly ? "fuel-food" : SHORTCUT_ANCHOR_IDS.meal}>
         {mealsVisible && <div className="meal-summary" role="group" aria-label="Nutrition recorded today">
           {!fuelOnly && <p className="card-title">{dayCalorieTarget?.kcal
@@ -2509,9 +2513,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
           </button>
         )}
         {mealPresetNotice && <p className="meta" role="status" style={{ marginBottom: 12 }}>{mealPresetNotice}</p>}
-        {/* GRAYSON-SAVED-MEALS-001 L18a: FUEL's order is totals > FITS NOW and protein lines > Today's meals (open) >
-            Your saved meals (short rows) > the button row > Food history, SAME AS YESTERDAY, ADD MEAL, plan, tools.
-            BODY's and the LOG sheet's meal views keep their layout. */}
+        {/* FUEL's food section (Layout A, with #936 and #951): Today's meals (open), Protein only, then the button row and
+            the tool rows. Tell Delta and Your saved meals sit higher, under the totals. BODY's and the LOG sheet's meal
+            views keep their layout. */}
         {fuelOnly && <>
           {mealFocused && savedMeals.length > 0 && <h2 className="section-label">Log a saved meal</h2>}
           {mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void fuelLog(`fits:${mealId}`, mealId)}
@@ -2751,8 +2755,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       onLog={onOpenRecord ?? (onLogWeight ? (target) => { if (target === "weight") onLogWeight(); } : undefined)}
       onOpenHabits={onOpenLife} {...(section === "health" ? { lastWeighInLabel, topRow: youTopRow } : {})} />;
 
-  // P-FUEL (Layout A, his pick): the totals with "Change targets in YOU", then water and the eating window right under
-  // them, then the meals. Plan my meals and Meal tools stay last.
+  // P-FUEL (Layout A, his pick, with the Dec 28 sweep's move): the totals with "Change targets in YOU", Tell Delta what
+  // you ate, Your saved meals, then water and the eating window, then Today's meals. Plan my meals and Meal tools stay last.
   if (fuelOnly) return <div className="screen body-field body-meals">
     <OperatorHeader destination="body" focusable>FUEL</OperatorHeader>
     {foodHistoryView && <div className="fuel-history-view">
@@ -2771,6 +2775,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
         window's alert does, so a meal Delta works out logs from FUEL. It sits above the saved meals, which stay above the fold. */}
     <button type="button" className="btn-primary fuel-tell-delta" onClick={() => askAlfred("I ate ")}>Tell Delta what you ate</button>
     {fuelSavedMeals}
+    {fuelSavedLogError}
     {/* P-FUEL Layout A item 2: water and the eating window side by side; the window takes the row while its form is open. */}
     <div className="fuel-pair">
       {dashboard("water")}
