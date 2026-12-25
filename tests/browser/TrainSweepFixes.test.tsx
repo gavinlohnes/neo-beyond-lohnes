@@ -51,8 +51,10 @@ it("the rest ring and the exercise list name the two rest buzzes apart, and the 
   await settle();
   await shot("rest-ring-360");
   await screen.getByRole("button", { name: /Exercises and finish$/ }).click();
-  await expect.element(screen.getByRole("switch", { name: "Buzz and speak with the phone locked (Health Bridge)" })).toBeInTheDocument();
+  const alertSwitch = screen.getByRole("switch", { name: "Buzz and speak with the phone locked (Health Bridge)" });
+  await expect.element(alertSwitch).toBeInTheDocument();
   expect(document.body.textContent).not.toContain("0.17");
+  (alertSwitch.element() as HTMLElement).scrollIntoView({ block: "center" });
   await settle();
   await shot("exercise-list-360");
   await holdToConfirm(screen.getByRole("button", { name: "COMPLETE", exact: true }));
