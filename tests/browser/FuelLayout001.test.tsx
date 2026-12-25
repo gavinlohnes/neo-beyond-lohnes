@@ -52,14 +52,21 @@ afterEach(async () => {
 });
 
 describe("P-FUEL slice 2 · Layout A", () => {
-  it("puts water and the eating window right under the totals, above the meals and the four buttons", async () => {
+  it("puts the saved meals under the totals, then water and the eating window, then Today's meals and the buttons", async () => {
     const screen = await openFuel();
     expect(top('[data-dash="nutrition"]')).toBeLessThan(top(".fuel-targets-link"));
-    expect(top(".fuel-targets-link")).toBeLessThan(top('[aria-label="Add water"]'));
-    expect(top('[aria-label="Add water"]')).toBeLessThan(top(".eating-setup"));
+    // Dec 28 dry-run sweep (Gavin, 2026-12-25): saved meals and their Log buttons sit right under the totals, above the fold.
+    expect(top(".fuel-targets-link")).toBeLessThan(top("#fuel-saved-meals"));
+    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Add water"]'));
+    await expect.poll(() => fuel().querySelector(".fuel-saved-row__log")).not.toBeNull();
+    const firstLog = fuel().querySelector<HTMLElement>(".fuel-saved-row__log")!;
+    expect(firstLog.getBoundingClientRect().bottom).toBeLessThanOrEqual(800 - 64);
+    // P-FUEL slice 4 (Layout A item 2): water and the eating window share a row, side by side.
+    const water = fuel().querySelector('[data-dash="water"]')!.getBoundingClientRect(), window = fuel().querySelector(".eating-head")!.getBoundingClientRect();
+    expect(Math.abs(water.top - window.top)).toBeLessThan(2);
+    expect(water.right).toBeLessThanOrEqual(window.left);
     expect(top(".eating-setup")).toBeLessThan(top("#fuel-today-meals"));
-    expect(top("#fuel-today-meals")).toBeLessThan(top("#fuel-saved-meals"));
-    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
+    expect(top("#fuel-today-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
     // No empty frame where the targets link used to sit.
     const summary = fuel().querySelector<HTMLElement>('[aria-label="Nutrition recorded today"]');
     if (summary && !summary.childElementCount) expect(summary.getBoundingClientRect().height).toBe(0);
@@ -68,12 +75,15 @@ describe("P-FUEL slice 2 · Layout A", () => {
     await expect.element(screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
   });
 
-  it("F9: the hydration chart labels the start and end of his day, with no NOW in the middle", async () => {
+  it("F9: the hydration chart labels the start and end of his day, with no NOW in the middle, beside the eating window", async () => {
     await openFuel();
     await expect.poll(() => fuel().querySelector('[data-dash="water"] .bd-axis')).not.toBeNull();
     const axis = fuel().querySelector('[data-dash="water"] .bd-axis')!;
     expect([...axis.querySelectorAll("span")].map((s) => s.textContent)).toEqual(["Start16:30", "End16:30"]);
     expect(axis.textContent).not.toContain("NOW");
+    // P-FUEL slice 4: at half width the labels stay inside the card.
+    const c = fuel().querySelector('[data-dash="water"]')!.getBoundingClientRect();
+    for (const sp of axis.querySelectorAll("span")) { const r = sp.getBoundingClientRect(); expect(r.left).toBeGreaterThanOrEqual(c.left); expect(r.right).toBeLessThanOrEqual(c.right); }
     if (SHOTS) { await settleVisuals(fuel()); await page.screenshot({ path: `${SHOTS}/fuel/layout-a-top-360.png`, element: fuel() }); }
   });
 });
@@ -112,7 +122,7 @@ describe("P-FUEL slice 2 · rows", () => {
     await openFuel();
     await expect.poll(() => fuel().querySelector(".fuel-saved-row__open")?.textContent).toContain("Logged");
     const open = fuel().querySelector<HTMLElement>(".fuel-saved-row__open")!;
-    expect(open.textContent).toBe("Chicken rice bowl520 kcal · 45 g · Logged 7:30 PM");
+    expect(open.textContent).toBe("Chicken rice bowl520 kcal · 45 g · Logged 19:30");
     expect(open.children.length).toBe(2);
     for (const part of open.children) expect(oneLine(part)).toBe(true);
     if (SHOTS) { const list = fuel().querySelector<HTMLElement>("#fuel-saved-meals")!.closest("section")!; await page.screenshot({ path: `${SHOTS}/fuel/saved-row-two-lines-360.png`, element: list }); }

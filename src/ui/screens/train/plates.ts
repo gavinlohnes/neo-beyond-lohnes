@@ -27,9 +27,11 @@ export function estimatedOneRepMax(weight: number, reps: number): number | null 
   return reps === 1 ? weight : Math.round(weight * (1 + reps / 30));
 }
 
-export function bestEstimate(sessions: readonly { startedAt: string; sets: readonly { weight: number; reps: number }[] }[]) {
+/** GRAYSON-LIFT-PROGRESS-001: a drop set never counts toward the estimate (the RECORDS rule). */
+export function bestEstimate(sessions: readonly { startedAt: string; sets: readonly { weight: number; reps: number; setKind?: string }[] }[]) {
   let best: { value: number; weight: number; reps: number; at: string } | null = null;
   for (const session of sessions) for (const set of session.sets) {
+    if (set.setKind === "DROP") continue;
     const value = estimatedOneRepMax(set.weight, set.reps);
     if (value !== null && (!best || value > best.value)) best = { value, weight: set.weight, reps: set.reps, at: session.startedAt };
   }

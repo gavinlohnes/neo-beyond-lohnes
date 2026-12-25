@@ -1,3 +1,4 @@
+import { TimeBox } from "../../components/TimeBox";
 import { captureCommitFeedback } from "../../feel/feedback";
 import { Connections } from "../../components/Connections";
 import { useEffect, useRef, useState, useId } from "react";
@@ -557,7 +558,7 @@ export function IntentScreen({ initialFocus, navigationFocus, active = true, onD
           </div>
           <div>
             <label htmlFor={`${uid}-remind`} className="meta" style={{ display: "block", marginBottom: 4 }}>Remind at</label>
-            <input id={`${uid}-remind`} type="time" className="input" value={newObligationRemindAt} disabled={busy || !newObligationDueAt} onChange={(e) => setNewObligationRemindAt(e.target.value)} />
+            <TimeBox id={`${uid}-remind`} value={newObligationRemindAt} disabled={busy || !newObligationDueAt} onChange={setNewObligationRemindAt} />
           </div>
         </div>
         {!newObligationDueAt && newObligationRemindAt && <p className="meta">A reminder time needs a due date.</p>}
@@ -928,7 +929,7 @@ function ObligationDetail({
                   </div>
                   <div>
                     <label htmlFor={`obligation-remind-${obligationId}`} className="meta" style={{ display: "block", marginBottom: 4 }}>Remind at</label>
-                    <input id={`obligation-remind-${obligationId}`} type="time" className="input" value={remindAt} disabled={!dueAt} onChange={(e) => setRemindAt(e.target.value)} />
+                    <TimeBox id={`obligation-remind-${obligationId}`} value={remindAt} disabled={!dueAt} onChange={setRemindAt} />
                   </div>
                 </div>
                 {!dueAt && remindAt && <p className="meta">A reminder time needs a due date.</p>}

@@ -55,7 +55,7 @@ describe("GRAYSON-FITS-NOW-001", () => {
 
     const before = await db.events.where("type").equals("MEAL_LOGGED").count();
     await fits.getByRole("button", { name: "Log Chicken rice bowl now" }).click();
-    await expect.element(screen.getByText("Chicken rice bowl logged.")).toBeVisible();
+    await expect.element(screen.getByText(/^Chicken rice bowl logged \d\d:\d\d, [A-Z][a-z]{2}, [A-Z][a-z]{2} \d+\.$/)).toBeVisible();
     const logged = await db.events.where("type").equals("MEAL_LOGGED").toArray();
     expect(logged).toHaveLength(before + 1);
     const last = logged.sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).at(-1)!;

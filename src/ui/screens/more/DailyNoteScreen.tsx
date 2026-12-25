@@ -1,3 +1,4 @@
+import { clock24 } from "../../formatTime";
 import { useEffect, useState } from "react";
 import { saveDailyNote, saveDailyNoteDraft } from "../../../application/dailyNoteCommands";
 import { getDailyNoteWorkspace } from "../../../application/dailyNoteQueries";
@@ -65,7 +66,7 @@ export function DailyNoteScreen({ active, dayId = null, onOpenWeeklyInterview, o
     <p className="tool-label">LIVED DAY · {workspace.day.startedAt.slice(0, 10)}</p><h2>Daily note</h2>
     {/* REFLECT-001: the day's recorded actions fold behind one line, so the note comes first. */}
     <details className="daily-note-log more-inspection" aria-label="Recorded day"><summary>Recorded today ({workspace.logs.length})</summary>
-      {workspace.logs.length ? <ol>{workspace.logs.map((log) => <li key={log.id}><span>{log.label}</span><time dateTime={log.at}>{new Date(log.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></li>)}</ol> : <p className="meta">No recorded actions yet.</p>}
+      {workspace.logs.length ? <ol>{workspace.logs.map((log) => <li key={log.id}><span>{log.label}</span><time dateTime={log.at}>{clock24(log.at)}</time></li>)}</ol> : <p className="meta">No recorded actions yet.</p>}
     </details>
     {/* NOTE-TEMPLATES-001 (APPS-PICKS-003 pick 12, after Obsidian templates): prompts, only while the note is empty. */}
     {/* JOURNAL-LEARN-001: today's kind of day comes first, so the prompts that fit are one tap away. */}

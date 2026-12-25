@@ -1,3 +1,4 @@
+import { TimeBox } from "../../components/TimeBox";
 import { useEffect, useRef, useState } from "react";
 import { getKeyMomentAlerts, lockScreenTimerOn, setKeyMomentAlerts, windowLeadOf } from "../../../application/keyMomentAlerts";
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../../../domain/common/types";
@@ -175,11 +176,11 @@ export function KeyMomentAlerts() {
           <div style={{ display: "flex", gap: 12, marginTop: 8, flexWrap: "wrap" }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span className="meta">From</span>
-              <input className="input" type="time" value={settings.quietFrom ?? ""} onChange={(e) => { const v = e.target.value; if (v) change((s) => ({ ...s, quietFrom: v })); }} />
+              <TimeBox value={settings.quietFrom ?? ""} onChange={(v) => { if (v) change((s) => ({ ...s, quietFrom: v })); }} />
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span className="meta">Until</span>
-              <input className="input" type="time" value={settings.quietTo ?? ""} onChange={(e) => { const v = e.target.value; if (v) change((s) => ({ ...s, quietTo: v })); }} />
+              <TimeBox value={settings.quietTo ?? ""} onChange={(v) => { if (v) change((s) => ({ ...s, quietTo: v })); }} />
             </label>
           </div>
         )}

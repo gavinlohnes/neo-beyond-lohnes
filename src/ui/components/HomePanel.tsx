@@ -1,3 +1,4 @@
+import { TimeBox } from "./TimeBox";
 import "./section.css";
 import { useEffect, useRef, useState } from "react";
 import { addHomeItem, describeRepeat, getHomeView, HOME_PREFIX, REPEAT_UNITS, type HomeView, type RepeatUnit } from "../../application/homeCommands";
@@ -114,7 +115,7 @@ export function HomePanel({ active }: { active: boolean }) {
     </div>
     {repeats && <label className="field">Next due<input className="input" type="date" min={formatLocalDate(new Date())} value={firstDue} disabled={busy} onChange={(e) => setFirstDue(e.target.value)} /></label>}
     {/* GRAYSON-C3.4a: optional repeat alert time (REMIND-AT-001); the default time is not a delivery guarantee. */}
-    {repeats && <label className="field">Alert time (optional)<input className="input" type="time" value={remindAt} disabled={busy} onChange={(e) => setRemindAt(e.target.value)} /></label>}
+    {repeats && <label className="field">Alert time (optional)<TimeBox value={remindAt} disabled={busy} onChange={setRemindAt} /></label>}
     {repeats && !remindAt && <p className="meta">No time set: default alert time 16:00 on the due day. Phone delivery depends on notification settings, quiet hours, the daily cap and the synced alert-plan window. Use SYNC GARMIN to refresh the phone’s plan.</p>}
     {repeats && firstDue && remindAt && <ReminderAlertLine dueAt={firstDue} remindAt={remindAt} title={`Home: ${item.trim()}`} />}
     <button type="button" className="btn-primary" disabled={busy || !canSave} onClick={() => void save()}>SAVE</button>
