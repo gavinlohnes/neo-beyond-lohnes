@@ -35,7 +35,7 @@ import type { Collection, CollectionItem } from "../domain/collections";
 import type { Highlight } from "../domain/highlights";
 import type { ScheduleException } from "../domain/scheduleExceptions";
 import type { WorkRecord } from "../domain/workRecords";
-import type { InsideEntry, ToolCard } from "../domain/inside";
+import type { InsideEntry, SessionNote, ToolCard } from "../domain/inside";
 
 export class BeyondDB extends Dexie {
   externalSleepRecords!: Table<ExternalSleepRecord, string>;
@@ -44,6 +44,7 @@ export class BeyondDB extends Dexie {
   externalWorkouts!: Table<ExternalWorkout, string>;
   insideEntries!: Table<InsideEntry, string>;
   toolCards!: Table<ToolCard, string>;
+  sessionNotes!: Table<SessionNote, string>;
   externalActivityHours!: Table<ExternalActivityHour, string>;
   externalRestingHeartRates!: Table<ExternalRestingHeartRate, string>;
   beyondDays!: Table<BeyondDay, string>;
@@ -436,6 +437,9 @@ export class BeyondDB extends Dexie {
     // INSIDE-002 (same approval): his own tool cards. Additive only; nothing prior to migrate. Older backups restore
     // with none.
     this.version(31).stores({ toolCards: "id, updatedAt" });
+    // INSIDE-005 (same approval): his notes between sessions, with optional re-encoded photos. Additive only; nothing
+    // prior to migrate. Older backups restore with none.
+    this.version(32).stores({ sessionNotes: "id, sessionOn, updatedAt" });
   }
 }
 

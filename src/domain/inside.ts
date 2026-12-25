@@ -168,3 +168,32 @@ export function cleanWords(input: unknown): string[] {
   }
   return out;
 }
+
+/**
+ * INSIDE-005 (same approval): private notes between sessions. His own free text, dated by the session it belongs to,
+ * with optional photos (re-encoded, so no file metadata is kept). No prompts and no templates: the page is empty
+ * until he writes. Delta never reads them, and nothing in BEYOND counts, summarises or reacts to them.
+ */
+export const SESSION_NOTE_MAX = 4000;
+export const SESSION_PHOTOS_MAX = 4;
+export interface SessionNotePhoto { id: string; image: Blob; width: number; height: number }
+export interface SessionNote {
+  id: string;
+  /** The session this note belongs to, as a calendar date (YYYY-MM-DD). */
+  sessionOn: string;
+  text: string;
+  photos: SessionNotePhoto[];
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 1;
+  /** Set when he takes a note out. The row stays; readers skip it, and UNDO brings it back. */
+  voidedAt?: string;
+}
+
+/** A real calendar date as YYYY-MM-DD, or null. */
+export function cleanSessionDate(input: unknown): string | null {
+  if (typeof input !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(input)) return null;
+  const [y, m, d] = input.split("-").map(Number) as [number, number, number];
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? input : null;
+}
