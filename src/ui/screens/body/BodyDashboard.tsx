@@ -10,7 +10,7 @@ import { minuteOfDay, paceReading } from "../../../application/pace";
 import { sleepMinutes } from "../../../domain/health/measuredSeries";
 import { describeDayContext } from "../../../application/dayContext";
 import { formatShortDate, projectGoalDate } from "../../../application/bodyTrendQueries";
-import { clock24, describeNightOf, describeNightStrip, livedDayStartFor } from "./youCopy";
+import { clock24, describeNightOf, describeNightStrip, describeWeightSpan, livedDayStartFor } from "./youCopy";
 import { WATER_QUICK_ADD_OZ } from "./bodyScreenCopy";
 import { FIX_UNDO_MS } from "../../hooks/useUndoWindow";
 import { Meter, Panel, SourceTag as Source, Sparkline as Spark, SPARK_H, SPARK_W } from "../../foundation/primitives";
@@ -162,7 +162,7 @@ export function BodyDashboard(p: BodyDashboardProps) {
           </header>
           <div className="you-weight__row">
             <p className="bf-value bf-value--xl">{latestWeight ? <>{latestWeight.weightLbs}<small> lb</small></> : <span className="bf-none">Not logged</span>}</p>
-            {change && <p className="bf-delta">{change.lbs > 0 ? "▲ +" : change.lbs < 0 ? "▼ " : ""}{change.lbs} lb · {change.days} days</p>}
+            {change && <p className="bf-delta">{change.lbs > 0 ? "▲ +" : change.lbs < 0 ? "▼ " : ""}{change.lbs} lb {describeWeightSpan(change)}</p>}
           </div>
           {weightSeries.length > 1 && <Spark values={weightSeries} tone="own" />}
           {p.weight.goalLbs ? <p className="bf-meta" data-you-goal>Goal {p.weight.goalLbs} lb{goal?.kind === "DATE" ? <> · on pace for <b>{formatShortDate(goal.date)}</b></> : ""}</p> : null}

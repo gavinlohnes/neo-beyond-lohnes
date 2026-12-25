@@ -53,6 +53,10 @@ button.you-tile { cursor: pointer; }
 .cave--chips .cave__tabs::-webkit-scrollbar { display: none; }
 .cave--chips .cave__tab { flex: none; min-height: 44px; padding: 0 12px; border: 1px solid var(--bf-line, #292929); }
 .cave--chips .cave__tab[aria-pressed="true"] { border-color: var(--p-t1, #f2f2f2); }
+/* Below 360 px the row can't show every view, so the chips wrap onto a second row and none start off screen. */
+@media (max-width: 359px) {
+  .cave--chips .cave__tabs { flex-wrap: wrap; overflow-x: visible; }
+}
 
 /* FP-W1..W4: the weigh-in sheet. */
 .weigh-in { display: grid; gap: 10px; }

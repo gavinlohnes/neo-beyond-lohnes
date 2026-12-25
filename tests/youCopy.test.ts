@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { clock24, describeNightOf, describeNightOfDay, describeNightStrip, livedDayStartFor } from "../src/ui/screens/body/youCopy";
+import { clock24, describeNightOf, describeNightOfDay, describeNightStrip, describeWeightSpan, livedDayStartFor } from "../src/ui/screens/body/youCopy";
 
 /** YOU Layout A (Gavin, 2026-12-13): YOU names a moment by his night, with the clock time beside it. */
 const at = (d: number, h: number, m = 0, mo = 11, y = 2026) => new Date(y, mo, d, h, m).toISOString();
@@ -25,7 +25,17 @@ it("builds the strip from the day and its shift, and says plainly when there is 
   const day = { startedAt: at(13, 16, 40), workContext: "WORK" as const };
   expect(describeNightOfDay(day)).toBe("Work night Sun, Dec 13");
   expect(describeNightStrip(day, { text: "night shift 18:00–06:00", basis: "recorded" })).toBe("Work night Sun, Dec 13 · Night shift 18:00–06:00");
-  expect(describeNightStrip({ ...day, workContext: "OFF" }, { text: "day off", basis: "recorded" })).toBe("Day off Sun, Dec 13");
+  // With no shift to show, the clock time is when the lived day started (#858's known gap).
+  expect(describeNightStrip({ ...day, workContext: "OFF" }, { text: "day off", basis: "recorded" })).toBe("Day off Sun, Dec 13 · Started 16:40");
+  expect(describeNightStrip(day, { text: "Work day", basis: "recorded" })).toBe("Work night Sun, Dec 13 · Started 16:40");
   expect(describeNightStrip({ ...day, workContext: "UNKNOWN" as const }, { text: "Night shift 18:00–06:00", basis: "schedule" })).toBe("Sun, Dec 13 · Night shift 18:00–06:00 (schedule)");
   expect(describeNightStrip(null, { text: "No day started", basis: null })).toBe("No day started");
+});
+
+it("says the weight change over the card's two weeks, or since the weigh-in it measures from", () => {
+  const now = new Date(2026, 11, 25, 20, 0);
+  expect(describeWeightSpan({ days: 14, since: at(11, 19, 0) }, now)).toBe("in 2 weeks");
+  expect(describeWeightSpan({ days: 13, since: at(12, 19, 0) }, now)).toBe("in 2 weeks");
+  expect(describeWeightSpan({ days: 16, since: at(9, 19, 0) }, now)).toBe("since Wed, Dec 9");
+  expect(describeWeightSpan({ days: 9, since: at(16, 19, 0) }, now)).toBe("since Wed, Dec 16");
 });
