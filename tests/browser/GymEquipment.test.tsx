@@ -43,5 +43,4 @@ it("SWAP's 'Not at my gym' line marks Barbell and the suggestions refresh withou
   }
   const r = await axe.run(gym, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  console.log(`GYMSHOT gym-equipment-360 ${await page.screenshot({ save: false } as never)}`);
 });
