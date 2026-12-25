@@ -30,6 +30,7 @@ export function EncryptedBackupRow({ disabled }: { disabled: boolean }) {
       }
       markEncryptedBackupSaved();
     } catch (e) {
+      if (e instanceof Error && e.message === "BACKUP_KEY_NOT_SET_UP") { setHasKey(false); return; }
       if ((e as { name?: string } | null)?.name !== "AbortError") setSaid(describeError(e, "Couldn't make the encrypted backup. Try again."));
     } finally { setBusy(false); }
   }

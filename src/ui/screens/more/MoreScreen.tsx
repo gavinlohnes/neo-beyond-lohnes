@@ -833,7 +833,8 @@ export function MoreScreen({
             SHARE BACKUP
           </button>
         </div>
-        <EncryptedBackupRow disabled={busy} />
+        {/* Remounts when Drive backup is set up or turned off, so it checks for the key again. */}
+        <EncryptedBackupRow key={String(backup.drive.on)} disabled={busy} />
         {!backup.drive.on && <p className="meta" style={{ marginTop: 8, marginBottom: 0 }}>{describeLastBackup(daysSinceBackup)}</p>}
         </div>
 
@@ -894,7 +895,7 @@ export function MoreScreen({
           disabled={busy}
           onChange={(e) => void handleFileChosen(e.target.files?.[0])}
         />
-        {lockedFile && <LocalBackupUnlock file={lockedFile} disabled={busy} onFile={(file) => { setLockedFile(null); void handleFileChosen(file); }} onCancel={() => setLockedFile(null)} />}
+        {lockedFile && <LocalBackupUnlock file={lockedFile} disabled={busy} onFile={(file) => { setLockedFile(null); void handleFileChosen(file); }} onCancel={() => { setLockedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} />}
         <DriveRestorePicker disabled={busy} onFile={(file) => void handleFileChosen(file)} />
         {preview && (
             <div className="card card--warning restore-preview">

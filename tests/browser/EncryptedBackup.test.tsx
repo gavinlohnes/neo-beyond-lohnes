@@ -61,3 +61,14 @@ it("unlocks a chosen encrypted file with the passphrase, after a wrong one says 
   expect(await onFile.mock.calls[0]![0].text()).toContain("Placeholder locked note");
   expect(day.id).toBeTruthy();
 });
+
+it("if the key is gone by the time he taps, it explains instead of offering a retry that can't work", async () => {
+  await setUpBackupKey("placeholder pass phrase", 1_000);
+  const screen = await render(<EncryptedBackupRow disabled={false} />);
+  const button = screen.getByRole("button", { name: "BACKUP WITH INSIDE, ENCRYPTED", exact: true });
+  await expect.element(button).toBeVisible();
+  await forgetBackupKey();
+  await button.click();
+  await expect.element(screen.getByText(/Set up Google Drive backup to also save them/)).toBeVisible();
+  expect(screen.getByRole("button").elements()).toHaveLength(0);
+});
