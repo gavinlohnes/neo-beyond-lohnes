@@ -24,7 +24,7 @@ const candidate = (exerciseId: string, equipment = "Machine", mine = false): Swa
   ({ exerciseId, name: exerciseId, muscleGroup: "Legs", equipment, repRangeLow: 8, repRangeHigh: 12, incrementLbs: 5, mine });
 
 describe("the joint map", () => {
-  it("names only library moves, maps template ids, and every id is a real library move", () => {
+  it("names library and HOME moves, maps template ids, and every id is a real move", () => {
     expect(jointsLoadedBy("leg-press")).toEqual(["Knees"]);
     expect(jointsLoadedBy("lib-leg-curl")).toEqual([]);
     expect(jointsLoadedBy("custom-123")).toEqual([]);
@@ -74,12 +74,15 @@ describe("SWAP and the block review", () => {
     setEasyOnJoints(["Knees"]);
     const swap = await getSwapSuggestions(session.id, "leg-press");
     expect(swap.suggestions.length).toBeGreaterThan(0);
-    // Leg Press's list is all knee-heavy or not: whatever shows, no untagged move comes after a tagged one.
-    const tagged = swap.suggestions.map((s) => Boolean(s.easyOn?.length));
-    expect(tagged.slice(tagged.indexOf(true) === -1 ? tagged.length : tagged.indexOf(true)).every(Boolean)).toBe(true);
-    // With every move on the list asking a lot of the knees but Leg Curl, Leg Curl ranks first among the library moves.
-    const legs = await getRoutineSwapOptions("leg-press", new Set(), new Date());
-    expect(legs.findIndex((s) => s.easyOn?.length)).not.toBe(0);
+    // Knees marked: the knee-heavy moves fall behind the rest, so SWAP's three are all knee-friendly.
+    expect(swap.suggestions.every((s) => !s.easyOn?.length)).toBe(true);
+    // With nothing marked, a knee-heavy move is among the block review's options; with Knees marked it falls to the end.
+    setEasyOnJoints([]);
+    const unmarked = await getRoutineSwapOptions("leg-press", new Set(), new Date());
+    expect(unmarked.some((s) => jointsLoadedBy(s.exerciseId).includes("Knees"))).toBe(true);
+    setEasyOnJoints(["Knees"]);
+    const marked = await getRoutineSwapOptions("leg-press", new Set(), new Date());
+    expect(marked.some((s) => s.easyOn?.length)).toBe(false);
     const options = await getRoutineSwapOptions("leg-press", new Set(), new Date());
     expect(options.find((s) => s.exerciseId === mine.id)?.easyOn).toBeUndefined();
     expect(options[0]?.easyOn).toBeUndefined();
