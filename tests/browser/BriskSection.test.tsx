@@ -165,7 +165,7 @@ it("keeps \"Brisk 12m\" to one line, so YOU's tiles grow by that one short line 
     expect(stayInside(line)).toBe(true);
     expect(lines).toBe(1);
     // The line itself (13px at 1.3) and the tile's 4px gap; at 320 px it once wrapped to two 16px lines (41 px).
-    expect(rowHeight() - without[width]!).toBeLessThanOrEqual(Math.ceil(parseFloat(getComputedStyle(line).lineHeight)) + 4);
+    expect(rowHeight() - without[width]!).toBeLessThanOrEqual(Math.ceil(parseFloat(getComputedStyle(line).lineHeight)) + 4 + 1); // 1 px for font rounding
     await cleanup();
   }
 });

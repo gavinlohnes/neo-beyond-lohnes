@@ -903,7 +903,8 @@ export function MoreScreen({
             <p className="meta" style={{ marginBottom: 8 }}>
               In the backup you're about to restore:
             </p>
-            {preview.tables.map((t) => (
+            {/* Wellbeing export guard: a table the restore keeps as it is here isn't something it brings in. */}
+            {preview.tables.filter((t) => preview.format !== "NATIVE" || !preview.innerKept.includes(t.name)).map((t) => (
               <p key={t.name} className="meta" style={{ paddingLeft: 8 }}>{t.name}: {t.rowCount} rows</p>
             ))}
             {/* GRAYSON C8.1: say what happens to this phone's preferences; keys and sign-ins never travel. */}
