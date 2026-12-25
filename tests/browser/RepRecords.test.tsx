@@ -53,6 +53,5 @@ describe("GRAYSON-REP-RECORDS-001", () => {
     }
     const r = await axe.run(document.querySelector(".train-lift-history")!, { runOnly: ["wcag2a", "wcag2aa"] });
     expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-    console.log(`REPSHOT rep-records-360 ${await page.screenshot({ save: false } as never)}`);
   });
 });
