@@ -124,7 +124,7 @@ export function LogNavButton({ onOpen, onWeighIn, onDelta, onSaved, children }: 
       <button type="button" className="quick-log-scrim" aria-label="Close quick buttons" onClick={() => setRow(false)} />
       <div className="quick-log-row" role="group" aria-label="Quick log" style={{ bottom }}>
         <button type="button" className="quick-log-row__btn" disabled={!water} onClick={(e) => void logQuickWater(e.currentTarget)}>
-          Water{water ? <span className="quick-log-row__amount"> +{water.oz} oz</span> : <span className="quick-log-row__amount"> Start the night first</span>}
+          Water{water ? <span className="quick-log-row__amount"> +{water.oz} oz</span> : <span className="quick-log-row__amount"> Start your day first</span>}
         </button>
         <button type="button" className="quick-log-row__btn" onClick={() => { setRow(false); onWeighIn(); }}>Weigh-in</button>
         <button type="button" className="quick-log-row__btn" onClick={() => { setRow(false); onDelta(); }}>Delta</button>
