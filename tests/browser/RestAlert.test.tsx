@@ -223,8 +223,13 @@ describe("GRAYSON-REST-ALERT-001 rest alert with the phone locked", { timeout: 9
 
     await screen.getByRole("combobox", { name: "What you hear" }).selectOptions("Buzz only");
     await screen.getByRole("combobox", { name: "Heads-up buzz" }).selectOptions("10 seconds before");
+    // Both picks are saved before the next rest starts, and the next rest's own start has reached the Bridge
+    // before its payload is read (reading at once could catch the first rest's payload on a slow runner).
+    await expect.poll(() => JSON.parse(localStorage.getItem(REST_ALERT_KEY) ?? "{}")).toMatchObject({ voice: "NONE", headsUp: 10 });
+    const startsBefore = ops(open).filter((o) => o === "start").length;
     await screen.getByRole("button", { name: "SKIP REST" }).click();
     await doneSet(screen);
+    await expect.poll(() => ops(open).filter((o) => o === "start").length).toBe(startsBefore + 1);
     const quiet = lastPayload(open);
     expect(quiet.cues.map((c) => [c.kind, c.speak, c.buzz])).toEqual([["SOON", false, true], ["REST", false, true]]);
     expect(quiet.cues[0]!.at).toBe(endAtOf(quiet) - 10);
