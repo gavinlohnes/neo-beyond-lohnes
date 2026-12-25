@@ -11,9 +11,9 @@ const UNDO_MS = 8000;
 const photoDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 const PHOTO_FALLBACK = "That photo couldn't be saved. Nothing changed.";
 /** Our own PHOTO_ messages read as plain words; anything else (storage full, a browser error) gets the plain fallback. */
-const plainError = (e: unknown) => {
+const plainError = (e: unknown, fallback = PHOTO_FALLBACK) => {
   const message = e instanceof Error ? e.message : "";
-  return /^PHOTO_[A-Z_]+: /.test(message) ? message.replace(/^PHOTO_[A-Z_]+: /, "") : PHOTO_FALLBACK;
+  return /^PHOTO_[A-Z_]+: /.test(message) ? message.replace(/^PHOTO_[A-Z_]+: /, "") : fallback;
 };
 
 /**
@@ -40,7 +40,12 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
   }, [photo]);
   useEffect(() => {
     if (!removed) return;
-    const timer = window.setTimeout(() => setRemoved(null), UNDO_MS);
+    const timer = window.setTimeout(() => {
+      // UNDO leaves with its 8 seconds: if he was on it, keep focus in the sheet, on ADD PHOTO.
+      const onUndo = document.activeElement instanceof HTMLElement && document.activeElement.dataset.photoUndo !== undefined;
+      setRemoved(null);
+      if (onUndo) setRefocus((n) => n + 1);
+    }, UNDO_MS);
     return () => window.clearTimeout(timer);
   }, [removed]);
 
@@ -54,7 +59,7 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
   const remove = async () => {
     setBusy(true); setNote(null);
     try { const gone = await removeExercisePhoto(exerciseId); setPhoto(null); setRemoved(gone); setRefocus((n) => n + 1); }
-    catch (e) { setNote(plainError(e)); }
+    catch (e) { setNote(plainError(e, "That photo couldn't be removed. It's still here.")); }
     finally { setBusy(false); }
   };
   const undo = async () => {
@@ -65,7 +70,7 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
       if (back) setPhoto(removed); else setPhoto(await getExercisePhoto(exerciseId));
       setRemoved(null); setNote(back ? "Photo back." : "A newer photo is already here, so it stays."); setRefocus((n) => n + 1);
     }
-    catch (e) { setNote(plainError(e)); }
+    catch (e) { setNote(plainError(e, "That photo couldn't be put back.")); }
     finally { setBusy(false); }
   };
 
@@ -85,7 +90,7 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
       {photo && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void remove()}>REMOVE</button>}
     </div>
     {removed && <p className="meta" role="status">Photo removed.{" "}
-      <button type="button" className="btn-secondary howto-photo__undo" disabled={busy} onClick={() => void undo()}>UNDO</button></p>}
+      <button type="button" className="btn-secondary howto-photo__undo" data-photo-undo disabled={busy} onClick={() => void undo()}>UNDO</button></p>}
     {note && !removed && <p className="meta" role="status">{note}</p>}
   </section>;
 }
