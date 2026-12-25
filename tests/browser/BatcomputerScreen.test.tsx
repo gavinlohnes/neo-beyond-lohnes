@@ -31,7 +31,7 @@ describe("BATCOMPUTER-001 Rotation Command", () => {
     await openRotationCommand(screen);
     await expect.element(screen.getByRole("heading", { name: "ROTATION COMMAND", exact: true })).toBeVisible();
     await expect.element(screen.getByText("BEYOND / ENGINE", { exact: true })).toBeVisible();
-    await expect.element(screen.getByRole("region", { name: "ROTATION COMMAND", exact: true }).getByText("DELTA / COACH", { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("region", { name: "ROTATION COMMAND", exact: true }).getByText("ALFRED / COACH", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "YOUR ROTATION", exact: true })).toBeVisible();
     await expect.element(screen.getByText("NO SCORE", { exact: true })).toBeVisible();
     for (const name of ["EXPLAIN", "DRAFT THE WEEK", "INSPECT SOURCES", "RETURN TO FIELD"]) await expect.element(screen.getByRole("button", { name: new RegExp(name) })).toBeVisible();
