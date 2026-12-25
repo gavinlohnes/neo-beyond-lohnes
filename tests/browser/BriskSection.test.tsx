@@ -120,3 +120,26 @@ it("shows no Brisk line on the STEPS card before Health Bridge sends brisk minut
   await expect.element(screen.getByRole("button", { name: "Open steps history" })).toBeVisible();
   expect(document.querySelector('[data-dash="steps"] [data-dash-extra]')).toBeNull();
 });
+
+it("keeps \"Brisk 12 min\" to one line, so YOU's three tiles don't grow, at 320 and 360 px", async () => {
+  const rowHeight = () => Math.round(document.querySelector<HTMLElement>(".you-tiles")!.getBoundingClientRect().height);
+  const openYou = async () => {
+    const screen = await render(<App />); await todaySettled();
+    await screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "Open steps history" })).toBeVisible();
+  };
+  const without: Record<number, number> = {};
+  for (const width of [320, 360]) { await page.viewport(width, 900); await openYou(); without[width] = rowHeight(); await cleanup(); }
+  await importBrisk();
+  for (const width of [320, 360]) {
+    await page.viewport(width, 900);
+    await openYou();
+    await expect.poll(() => document.querySelector('[data-dash="steps"] [data-dash-extra]')?.textContent).toBe("Brisk 12 min");
+    const line = document.querySelector<HTMLElement>('[data-dash="steps"] [data-dash-extra]')!;
+    const lines = line.getClientRects().length > 1 ? line.getClientRects().length : Math.round(line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight));
+    console.log(`BRISK-320 width=${width} lines=${lines} rowWithout=${without[width]} rowWith=${rowHeight()}`);
+    expect(lines).toBe(1);
+    expect(rowHeight()).toBe(without[width]);
+    await cleanup();
+  }
+});
