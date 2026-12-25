@@ -30,7 +30,7 @@ export function SessionSummary({ active }: { active: boolean }) {
   const toggle = (id: SummaryPart) => { const next = new Set(parts); if (next.has(id)) next.delete(id); else next.add(id); setParts(next); setSaid(""); };
   const share = async () => {
     try {
-      if (typeof navigator.share === "function") { await navigator.share({ title: "Summary", text }); setSaid("Shared from your phone."); }
+      if (typeof navigator.share === "function") { await navigator.share({ text }); setSaid("Shared from your phone."); }
       else { await navigator.clipboard.writeText(text); setSaid("Copied. Paste it where you like."); }
     } catch (e) { if ((e as { name?: string } | null)?.name !== "AbortError") setSaid("That didn't go. You can copy the preview instead."); }
   };
@@ -55,7 +55,8 @@ export function SessionSummary({ active }: { active: boolean }) {
       {error && <p role="alert" className="meta">{error}</p>}
       <h3 className="section-label" id="session-summary-preview">PREVIEW</h3>
       {!sources && !error && <p className="meta">Reading…</p>}
-      {sources && !text && <p className="meta">{parts.size === 0 ? "Tick something to include." : badRange ? "" : "Nothing you ticked falls in these dates."}</p>}
+      {sources && !text && parts.size === 0 && <p className="meta">Tick something to include.</p>}
+      {sources && !text && parts.size > 0 && !badRange && <p className="meta">Nothing you ticked falls in these dates.</p>}
       {text && <pre className="session-summary__preview" role="region" aria-labelledby="session-summary-preview" tabIndex={0}>{text}</pre>}
       <div role="status" className="meta">{said}</div>
       <div className="tool-card__acts">

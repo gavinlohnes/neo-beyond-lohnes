@@ -12,7 +12,7 @@ export const SUMMARY_PARTS: readonly { id: SummaryPart; label: string; freeText:
   { id: "lines", label: "Lines added with feeling words", freeText: true },
   { id: "goodMoments", label: "Good moments", freeText: true },
   { id: "notes", label: "Notes between sessions", freeText: true },
-  { id: "tools", label: "Tool cards you used", freeText: false },
+  { id: "tools", label: "Tool cards you used", freeText: true },
 ];
 export const SUMMARY_DEFAULT_DAYS = 14;
 
