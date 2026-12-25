@@ -27,4 +27,9 @@
   is kept). KEY-MOMENT ALERTS lists the kinds in that order, since it says "the earlier kinds in this list win".
 - ROUTE's caffeine card says whether the next buzz reaches the phone: "Buzz: on, next at 00:00 Tue · reaches your phone at
   the next SYNC GARMIN.", or off, in quiet hours, or the day's 4 alerts full.
+- "Behind" for the cutoff: the cutoff follows a 28-day mean of his Garmin sleep starts, which drifts by minutes. For the
+  phone-plan check, a cutoff counts by its hour and its words without clock times, so drift inside the hour doesn't make
+  the plan "behind"; a move to another hour (his cutoff hours, or his sleep really moving) does. The trade: until the next
+  hand-off (each SYNC GARMIN hands the plan over), the phone can buzz up to 59 minutes off the cutoff ROUTE shows, and a
+  mean that sits right at the top of an hour can still flip "behind" now and then.
 - No Health Bridge change: the Bridge shows any kind with its title and text and doesn't enforce the cap.

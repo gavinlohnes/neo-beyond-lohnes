@@ -122,6 +122,19 @@ describe("Part B · the plan", () => {
     expect(planBehind(plan(b), sentStateOf(plan(a), MON_9.getTime()), MON_9.getTime())).toBe(false);
     const later = caffeineMoment(at(26, 18), at(27, 6), rhythm, 8); // 23:10: his hours moved it
     expect(planBehind(plan(later), sentStateOf(plan(a), MON_9.getTime()), MON_9.getTime())).toBe(true);
+    // #980 re-review F1: the fingerprints differ (a task gone by), and now sits inside the cutoff's hour.
+    const task0: BridgeMoment = { at: at(26, 9).getTime(), kind: "TASK_DUE", title: "Reminder", text: "Call", go: "" };
+    const sentPlan = { home: HOME, brief: "", moments: [task0, a] };
+    const sentAt = at(26, 8).getTime();
+    for (const t of [at(27, 0, 50), at(27, 1, 5), at(27, 1, 20)]) expect(planBehind(plan(b), sentStateOf(sentPlan, sentAt), t.getTime())).toBe(false);
+    // The 28-day edge: handed over at 01:05 with a cutoff just past the window's far end, two days on with nothing changed.
+    const edgeSent = at(27, 1, 5).getTime();
+    const reachEnd = edgeSent + 28 * 86_400_000; // cutoff 01:10, 5 min past the reach; its key's hour, 01:00, is inside
+    const edge = caffeineMoment(new Date(reachEnd - 6 * 3_600_000), new Date(reachEnd + 6 * 3_600_000 + 5 * 60_000), null, 6);
+    expect(Math.floor(edge.at / 3_600_000) * 3_600_000).toBeLessThanOrEqual(reachEnd);
+    expect(edge.at).toBeGreaterThan(reachEnd);
+    const fresh = { home: HOME, brief: "", moments: [edge] }; // two days on: the task has gone by, the cutoff is still planned
+    expect(planBehind(fresh, sentStateOf({ home: HOME, brief: "", moments: [task0, edge] }, edgeSent), edgeSent + 2 * 86_400_000)).toBe(false);
     // Other kinds still count every minute.
     const task = (min: number): BridgeMoment => ({ at: at(27, 9, min).getTime(), kind: "TASK_DUE", title: "Reminder", text: "Call", go: "" });
     expect(planMomentKey(task(0))).not.toBe(planMomentKey(task(5)));

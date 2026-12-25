@@ -515,9 +515,10 @@ export function planBehind(plan: BridgePlan, sent: BridgePlanSent | null, now = 
   if (sent.hash === planFingerprint(plan)) return false;
   if (sent.brief !== fnv(plan.brief)) return true;
   const reach = sent.at + HORIZON_DAYS * 24 * 60 * MIN;
-  const inBoth = (at: number) => at > now && at <= reach;
-  const current = plan.moments.filter((m) => inBoth(m.at)).map(planMomentKey).sort();
-  const before = sent.moments.filter((k) => inBoth(Number(k.slice(0, k.indexOf("|"))))).sort();
+  // Both sides are filtered on the key's own time (a caffeine cutoff's is its hour), so the two match (#980 review F1).
+  const inBoth = (k: string) => { const at = Number(k.slice(0, k.indexOf("|"))); return at > now && at <= reach; };
+  const current = plan.moments.map(planMomentKey).filter(inBoth).sort();
+  const before = sent.moments.filter(inBoth).sort();
   return current.length !== before.length || current.some((k, i) => k !== before[i]);
 }
 
