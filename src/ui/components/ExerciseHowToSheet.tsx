@@ -9,7 +9,12 @@ import { removeExercisePhoto, setExercisePhoto, undoRemoveExercisePhoto } from "
 
 const UNDO_MS = 8000;
 const photoDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-const plainError = (e: unknown) => (e instanceof Error ? e.message.replace(/^[A-Z_]+: /, "") : "That photo couldn't be saved. Nothing changed.");
+const PHOTO_FALLBACK = "That photo couldn't be saved. Nothing changed.";
+/** Our own PHOTO_ messages read as plain words; anything else (storage full, a browser error) gets the plain fallback. */
+const plainError = (e: unknown) => {
+  const message = e instanceof Error ? e.message : "";
+  return /^PHOTO_[A-Z_]+: /.test(message) ? message.replace(/^PHOTO_[A-Z_]+: /, "") : PHOTO_FALLBACK;
+};
 
 /**
  * GRAYSON-EXERCISE-PHOTO-001 (Gavin, 2026-12-25): YOUR PHOTO, his own picture of how he sets this up (seat, pin, grip).
@@ -22,6 +27,10 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const main = useRef<HTMLButtonElement>(null);
+  // After REMOVE or UNDO the pressed button is gone: keep focus inside the sheet, on ADD PHOTO or REPLACE.
+  const [refocus, setRefocus] = useState(0);
+  useEffect(() => { if (refocus) main.current?.focus(); }, [refocus]);
   useEffect(() => { let live = true; void getExercisePhoto(exerciseId).then((p) => { if (live) setPhoto(p); }, () => { if (live) setPhoto(null); }); return () => { live = false; }; }, [exerciseId]);
   useEffect(() => {
     if (!photo) { setUrl(null); return; }
@@ -44,14 +53,18 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
   };
   const remove = async () => {
     setBusy(true); setNote(null);
-    try { const gone = await removeExercisePhoto(exerciseId); setPhoto(null); setRemoved(gone); }
+    try { const gone = await removeExercisePhoto(exerciseId); setPhoto(null); setRemoved(gone); setRefocus((n) => n + 1); }
     catch (e) { setNote(plainError(e)); }
     finally { setBusy(false); }
   };
   const undo = async () => {
     if (!removed) return;
     setBusy(true);
-    try { if (await undoRemoveExercisePhoto(removed)) setPhoto(removed); setRemoved(null); setNote("Photo back."); }
+    try {
+      const back = await undoRemoveExercisePhoto(removed);
+      if (back) setPhoto(removed); else setPhoto(await getExercisePhoto(exerciseId));
+      setRemoved(null); setNote(back ? "Photo back." : "A newer photo is already here, so it stays."); setRefocus((n) => n + 1);
+    }
     catch (e) { setNote(plainError(e)); }
     finally { setBusy(false); }
   };
@@ -64,11 +77,11 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
           <img src={url} width={photo.width} height={photo.height} alt={`Your photo of ${name}`} />
           <figcaption className="meta">Added {photoDate(photo.addedAt)}</figcaption>
         </figure>
-      : <p className="meta">Your seat, pin or grip, kept on this phone and in your backups.</p>}
-    <input ref={input} type="file" accept="image/*" capture="environment" className="visually-hidden" tabIndex={-1}
+      : <p className="meta">Your seat, pin or grip: take one or pick one from your photos. Kept on this phone and in your backups.</p>}
+    <input ref={input} type="file" accept="image/*" className="visually-hidden" tabIndex={-1}
       aria-hidden="true" onChange={(e) => void choose(e.target.files?.[0])} data-exercise-photo-input />
     <div className="howto-sheet__acts">
-      <button type="button" className="btn-secondary" disabled={busy} onClick={() => input.current?.click()}>{photo ? "REPLACE" : "ADD PHOTO"}</button>
+      <button ref={main} type="button" className="btn-secondary" disabled={busy} onClick={() => input.current?.click()}>{photo ? "REPLACE" : "ADD PHOTO"}</button>
       {photo && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void remove()}>REMOVE</button>}
     </div>
     {removed && <p className="meta" role="status">Photo removed.{" "}

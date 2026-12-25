@@ -94,6 +94,8 @@ it("HOW TO at 360 px: ADD PHOTO shows the picture, its date, REPLACE and REMOVE;
   // The hidden file input sits above the guide; choose a synthetic picture the way the phone's picker would.
   const input = sheet.querySelector<HTMLInputElement>("[data-exercise-photo-input]")!;
   expect(input.accept).toBe("image/*");
+  // No capture attribute, so the phone offers both the camera and the gallery.
+  expect(input.hasAttribute("capture")).toBe(false);
   const transfer = new DataTransfer();
   transfer.items.add(new File([await canvasJpeg(1200, 900)], "seat.jpg", { type: "image/jpeg" }));
   input.files = transfer.files;
@@ -118,11 +120,14 @@ it("HOW TO at 360 px: ADD PHOTO shows the picture, its date, REPLACE and REMOVE;
 
   await screen.getByRole("button", { name: "REMOVE" }).click();
   await expect.element(screen.getByRole("button", { name: "UNDO" })).toBeVisible();
+  // Focus stays in the sheet, on ADD PHOTO, after the pressed REMOVE is gone.
+  await expect.poll(() => document.activeElement?.textContent).toBe("ADD PHOTO");
   expect(await getExercisePhoto("leg-press")).toBeNull();
   const undo = sheet.querySelector<HTMLElement>("[data-exercise-photo] [role=status] button")!;
   expect(parseFloat(getComputedStyle(undo).fontSize)).toBeGreaterThanOrEqual(16);
   await screen.getByRole("button", { name: "UNDO" }).click();
   await expect.element(screen.getByRole("img", { name: "Your photo of Leg Press" })).toBeVisible();
+  await expect.poll(() => document.activeElement?.textContent).toBe("REPLACE");
   expect((await getExercisePhoto("leg-press"))?.width).toBe(1200);
 });
 
