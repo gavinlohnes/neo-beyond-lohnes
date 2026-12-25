@@ -38,7 +38,7 @@ for (const width of [320, 390]) it(`shows the next points and opens the full rou
   await expect.element(cave.getByText("Work day, 16:30 to 16:30. Solid points are fixed. Hollow points are your usual, not orders.", { exact: true })).toBeVisible();
   await expect.element(cave.getByText("SHIFT · passed", { exact: true })).toBeVisible();
   await expect.element(cave.getByText("SHIFT ENDS · next", { exact: true })).toBeVisible();
-  await expect.element(cave.getByText("From your schedule. Food not confirmed, bottle not confirmed.", { exact: true })).toBeVisible();
+  await expect.element(cave.getByText("From your schedule. Work food not marked ready, bottle not marked ready.", { exact: true })).toBeVisible();
   await expect.element(cave.getByText("Usual sleep and wake times appear after 3 Garmin-timed work days; 0 so far.", { exact: true })).toBeVisible();
 
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);

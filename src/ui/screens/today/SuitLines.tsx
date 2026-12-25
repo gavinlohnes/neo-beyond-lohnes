@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { commsOff, describeComms, getCaveTonight } from "../../../application/caveTonight";
 import { describeIn, getCaveRoute, nextWaypoints, routeCallout, type CaveRoute } from "../../../application/caveRoute";
 import { describeBrief, getCaveBrief } from "../../../application/caveBrief";
-import { prepPendingLine } from "./plainShiftWords";
 import "../systems/systems.css";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -70,9 +69,7 @@ export function SuitLines({ refreshKey, now, onOpen, onShift = false }: { refres
   // OWNER-GO-001: on shift the header already counts down to the end; the route line would repeat it.
   // The comms line stays (it answers "am I on pace?"); the full route is one tap away in the cave.
   const showRoute = !onShift && next.some((w) => w.kind !== "DAY_END");
-  const rawCallout = route ? routeCallout(route, now) : null;
-  // Dry-run sweep #6: the shift-start callout names READY FOR TONIGHT's work food and bottle, so dinner isn't read as uncounted.
-  const callout = route && rawCallout && route.prepPending.length > 0 && rawCallout.startsWith("On shift. ") ? prepPendingLine(route.prepPending) : rawCallout;
+  const callout = route ? routeCallout(route, now) : null;
   const spokenRoute = next.map((w, i) => `${clock(w.at)} ${w.label.toLowerCase()}${w.fixed ? "" : ", usual"}${i === 0 ? `, ${describeIn(w.at, now)}` : ""}`).join("; ");
   // T4 (polish audit): TODAY asks for the check-in once, on the next-action card, so COMMS keeps only its own read.
   const text = (callout ?? comms?.text)?.replace(/ Log sleep or check in\.$/, " Log sleep to start.");

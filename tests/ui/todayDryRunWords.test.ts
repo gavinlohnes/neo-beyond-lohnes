@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { flipLineText } from "../../src/ui/screens/today/FlipPlanLine";
-import { prepPendingLine } from "../../src/ui/screens/today/plainShiftWords";
+import { prepPendingLine } from "../../src/application/caveRoute";
 import type { FlipPlan } from "../../src/application/flipPlan";
 
 /** Dry-run sweep of 2026-12-25, TODAY items #4 and #6 (pure). */
