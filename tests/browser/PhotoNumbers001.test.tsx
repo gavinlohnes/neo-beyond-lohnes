@@ -8,6 +8,7 @@ import { logMeasurement } from "../../src/application/measurementCommands";
 import { addProgressPhoto } from "../../src/application/progressPhotoCommands";
 import { App } from "../../src/app/App";
 import { elementShot } from "./helpers/elementShot";
+import { openYouProgressView } from "./helpers/youProgress";
 
 /**
  * GRAYSON-BODY-DATA-001 L17c: in YOU / Photos' comparison, each caption adds that day's trend weight and waist, and one
@@ -37,7 +38,7 @@ async function seedWeights(days = 50) {
 async function openComparison() {
   const screen = await render(<App />);
   await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("button", { name: /^photos$/i }).click();
+  await openYouProgressView("photos");
   await screen.getByRole("button", { name: "COMPARE PHOTOS", exact: true }).click();
   const region = screen.getByRole("region", { name: "Same-pose photo comparison", exact: true });
   await expect.element(region).toBeVisible();

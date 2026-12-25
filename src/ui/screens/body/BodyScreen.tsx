@@ -2730,8 +2730,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   }
 
 
+  /** YOU's one Progress row: the progress screen on its weight trend, titled PROGRESS (the card's Trend › is WEIGHT). */
+  function openProgressHome() { showProgress("weight"); setProgressForWeight(false); }
   function openComposition(view: "photos" | "measurements") { rememberOrigin(); setProgressVisited(true); setProgressForWeight(false); setProgressOpen(true); setCompositionRequest((old) => ({ key: (old?.key ?? 0) + 1, view })); }
-  function openRotation() { setCaveView({ key: ++caveViewKey.current, tab: "file", section: "rotation" }); }
   // YOU Layout A: the last weigh-in named by its night, with its clock time ("Day off Sat, Dec 12 · 16:05").
   const lastWeighInRow = weightHistory.length ? weighInEvidence?.rows.find((row) => row.recordedAt === weightHistory.at(-1)!.recordedAt) : undefined;
   const lastWeighInLabel = lastWeighInRow ? `${describeNightOf(livedDayStartFor(lastWeighInRow.recordedAt), lastWeighInRow.kind)} · ${clock24(lastWeighInRow.recordedAt)}` : undefined;
@@ -2812,13 +2813,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {onReturnToToday && !(progressOpen && returnLabel === "BACK TO FUEL") && <button type="button" className="btn-secondary" onClick={onReturnToToday}>{returnLabel}</button>}
     {/* Spec items 1-6: the night, the top row, weight, the three tiles and lifestyle. */}
     <div hidden={progressOpen || pictureOpen}>{dashboard("health")}</div>
-    {/* Spec item 7: the eleven views under three headings. "Health metrics" was six ways into Health progress, whose own
-        picker already holds every one of them, so it folds into that row. */}
+    {/* Spec item 7, folded to seven (Gavin, 2026-12-25, his pick and "Merge with out me"): Weight, Photos, Measurements
+        and Health progress were four ways into one progress screen, which has its own TRENDS, MEASUREMENTS and PHOTOS
+        buttons and a picker with every measure, so they are one Progress row that opens on the weight trend. Your
+        rotation was Whole picture's Rotation tab (and the cave's FILE still holds it), so it folds into Whole picture.
+        Nothing is removed: the weight card's Trend › still opens WEIGHT. */}
     <div hidden={progressOpen || pictureOpen}><DataHome compact busy={busy || foodSearchBusy} onLogWeight={onLogWeight} onSleep={() => setSleepMetricOpen(true)} shortcuts={[]} groups={[
       { heading: "PROGRESS", shortcuts: [
-        { label: "Weight", onOpen: () => showProgress("weight") },
-        ...(([["photos", "Photos"], ["measurements", "Measurements"]] as const).map(([view, label]) => ({ label, onOpen: () => openComposition(view) }))),
-        { label: "Health progress", onOpen: () => showProgress() },
+        { label: "Progress", onOpen: openProgressHome },
       ] },
       { heading: "RECORDS", shortcuts: [
         { label: "Health history", onOpen: openHealthDays },
@@ -2829,7 +2831,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       { heading: "CHECK-INS AND PLANS", shortcuts: [
         ...(onOpenWeekly ? [{ label: "Weekly check-in", onOpen: onOpenWeekly }] : []),
         ...(onOpenLife ? [{ label: "Life", onOpen: onOpenLife }] : []),
-        { label: "Your rotation", onOpen: openRotation },
       ] },
     ]} /></div>
     {/* Spec item 8: the cave is one row of views, closed until one is picked; YOU itself is the numbers. LOG stays: it is

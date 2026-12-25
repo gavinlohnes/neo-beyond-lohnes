@@ -9,6 +9,7 @@ import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { db } from "../../src/persistence/db";
 import { auditPath, captureDesignSurface } from "./helpers/designAudit";
 import { openTrainRow } from "./helpers/trainLayout";
+import { openYouProgressView } from "./helpers/youProgress";
 
 type Screen = Awaited<ReturnType<typeof render>>;
 type Control = ReturnType<typeof page.getByRole>;
@@ -137,9 +138,9 @@ it("opens the weight trend with two taps from TODAY", async () => {
   await logBodyweight(day.id, 180);
   const screen = await render(<App />);
   await tap("YOU", primary(screen, "YOU"));
-  await tap("Weight", screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: "Weight", exact: true }));
+  await tap("Progress", screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: "Progress", exact: true }));
   await expect.element(screen.getByRole("region", { name: "Weight progress", exact: true })).toBeVisible();
-  expect(taps).toEqual(["YOU", "Weight"]);
+  expect(taps).toEqual(["YOU", "Progress"]);
   await captureDesignSurface("YOU · weight trend");
 }, auditPath ? 90_000 : undefined);
 
@@ -166,7 +167,7 @@ snapshot("captures the photo framing guide with no camera permission", async () 
   try {
     const screen = await render(<App />);
     await primary(screen, "YOU").click();
-    await screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: "Photos", exact: true }).click();
+    await openYouProgressView("photos");
     await screen.getByRole("button", { name: "USE FRAMING GUIDE", exact: true }).click();
     const dialog = screen.getByRole("dialog", { name: /framing guide$/ });
     await expect.element(dialog.getByRole("alert")).toHaveTextContent("Camera unavailable here.");
