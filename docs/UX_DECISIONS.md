@@ -1761,6 +1761,20 @@ USER_DECIDES remaining authoritative.
   then building back."); never applied, never pre-fills an input. Pure rule in
   `engine/progression.ts` (`DELOAD_FRACTION`) and `engine/stall.ts` (`deloadStall`, shared with the
   stall finding); the history comes from `application/trainQueries.ts`'s `getProgressionSuggestion`.
+- **His own progression rule per lift: a third amendment to the locked progression rule
+  (GRAYSON-PROGRESSION-RULE-001; owner picks 2026-12-25: "All your picks", meaning the suggestion only, the live
+  exercise's ⋯ sheet, and yes to the engine change).** On the live exercise's ⋯ sheet he can set a lift's **step**
+  (its default, 2.5, 5 or 10 lb, or his own 0.5 to 50 lb) and **when** it goes up: after one session at the top
+  (the default) or after two sessions in a row at the top at one weight.
+  - His step changes only what the rule suggests (INCREASE, REDUCE, and the rounding of RE-ENTRY and DELOAD). The
+    live ± buttons, drop sets, Delta's in-set proposal and the block's first-week weight keep the exercise's own step.
+  - With "two in a row", the first session at the top reads as a HOLD ("One more session at the top, then up 5lb.").
+    That HOLD never becomes DELOAD, though RE-ENTRY still wins after 14 days off.
+  - The WHY ends "(your rule for Bench press)". With no rule saved, every result is exactly the locked rule's.
+  - The rule is kept in `beyond.progressionRule.v1`, keyed by the library id, and travels in backups. It's read
+    inside `getProgressionSuggestion`, so TRAIN, TODAY's coach cards and the advisory agree, and the strength
+    guardrail (`comparableLiftSessions`) uses the same rule.
+  - Timed lifts keep their own +5 s rule.
 - HOLD has three distinct sub-paths in the engine (clean hold, incomplete
   evidence, mixed weights in recent history) and only the clean-hold path
   sets a numeric `lastWeight`. UI copy must fall back to the engine's own
