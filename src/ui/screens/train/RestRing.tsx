@@ -52,7 +52,7 @@ export function RestRing({ restKey, remainingMs, clock, totalSec, complete, just
         <button type="button" className="btn-secondary" onClick={onSkip}>SKIP REST</button>
       </div>
       <button type="button" className="btn-secondary train-rest-buzz" aria-pressed={buzz.enabled} onClick={buzz.onToggle}>
-        Buzz when rest ends: {buzz.enabled ? "On" : "Off"}
+        Buzz on this screen: {buzz.enabled ? "On" : "Off"}
       </button>
     </section>
   );
