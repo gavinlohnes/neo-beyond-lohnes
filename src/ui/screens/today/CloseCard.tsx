@@ -6,7 +6,7 @@ import { askAlfred } from "../../components/AlfredSheet";
 import { closeDone, markCloseDone, readCloseCarryOn, readCloseGapSettings, readClosePrompts, writeCloseCarryOn, writeCloseGapSettings, writeClosePrompts } from "./closeStore";
 import { readLogNudgeSettings } from "./logNudgeStore";
 import { InsideRows } from "../../components/InsideRows";
-import { INSIDE_ROWS, type InsideRatings } from "../../../domain/inside";
+import { INSIDE_ROWS, NOTE_MAX, type InsideRatings } from "../../../domain/inside";
 import { getInsideRowsOn } from "../../../application/insideSettings";
 import { recordInside } from "../../../application/insideCommands";
 
@@ -29,6 +29,8 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
   // INSIDE-001: Looking back, optional rows about the day just lived. Saved with SAVE TO NOTE as their own record
   // (never in the note); SKIP saves nothing.
   const [inside, setInside] = useState<InsideRatings>({});
+  // INSIDE-004: one good moment, one line, only if one comes to mind. Saved with the rows; never in the note.
+  const [goodMoment, setGoodMoment] = useState("");
   const saveFlight = useRef(false);
   const [insideRows] = useState(() => INSIDE_ROWS.filter((r) => r.moment === "CLOSE" && getInsideRowsOn().has(r.id)));
 
@@ -49,10 +51,11 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
     if (saving || saveFlight.current) return;
     saveFlight.current = true;
     const block = closeNoteText(view?.label ?? "", prompts.map((id) => ({ prompt: CLOSE_PROMPTS[id], answer: answers[id] ?? "" })));
-    if (!block && Object.keys(inside).length === 0) { saveFlight.current = false; finish(); return; }
+    const hasInside = Object.keys(inside).length > 0 || goodMoment.trim() !== "";
+    if (!block && !hasInside) { saveFlight.current = false; finish(); return; }
     setSaving(true); setError(null);
     try {
-      if (Object.keys(inside).length) { await recordInside("CLOSE", inside, dayId); setInside({}); }
+      if (hasInside) { await recordInside("CLOSE", inside, dayId, { goodMoment }); setInside({}); setGoodMoment(""); }
       if (block) await saveCloseNote(dayId, block);
       finish();
     }
@@ -77,9 +80,14 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
       {gapSettings.enabled && gaps && gapText && <button type="button" className="today-close__gaps" aria-label={`${gapText} Tell Delta`}
         onClick={() => askAlfred(gaps.ask)}>{gapText} <span aria-hidden="true">TELL DELTA</span></button>}
       {view?.next && <p className="today-close__next">{view.next}</p>}
-      {!choosing && insideRows.length > 0 && <details className="today-close__inside">
+      {!choosing && <details className="today-close__inside">
         <summary>LOOKING BACK <span className="today-close__hint">optional</span></summary>
         <InsideRows rows={insideRows} value={inside} onChange={setInside} disabled={busy || saving} />
+        <label className="today-close__field">
+          <span>One good moment, if one comes to mind</span>
+          <input className="input" maxLength={NOTE_MAX} value={goodMoment} disabled={busy || saving} aria-describedby="close-good-moment-hint" onChange={(e) => setGoodMoment(e.target.value)} />
+        </label>
+        <p id="close-good-moment-hint" className="today-close__hint">Kept on YOU · INSIDE. Delta doesn't read it.</p>
       </details>}
       {carryOn && !choosing && <CarryBlock dayId={dayId} busy={busy || saving} />}
       {choosing ? (

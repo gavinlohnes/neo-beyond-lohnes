@@ -41,6 +41,7 @@ export function InsideScreen({ active }: { active: boolean }) {
         {(Object.keys(e.ratings) as InsideRowId[]).map((id) => <p key={id}>{INSIDE_ROWS.find((r) => r.id === id)?.label}: {answerWords(id, e.ratings[id]!)}</p>)}
         {e.words?.length ? <p>Words: {e.words.join(", ")}</p> : null}
         {e.note ? <p>Note: {e.note}</p> : null}
+        {e.goodMoment ? <p>Good moment: {e.goodMoment}</p> : null}
         <button type="button" className="btn-secondary" aria-label={`Take out the entry from ${when(e.recordedAt)}`} onClick={() => void takeOut(e.id)}>TAKE OUT</button>
       </div>)}
     </details>
