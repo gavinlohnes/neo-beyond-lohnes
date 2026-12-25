@@ -44,7 +44,6 @@ export function SleepEvidence({ revision, unfiled, night, onChanged }: {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-/** An instant as a datetime-local value on this device. */
 /**
  * P-TIME FP-T1: a day box and the shared 24-hour time box he types four digits into, in place of the phone's
  * date-and-AM/PM wheel. `value` is "YYYY-MM-DDTHH:MM"; while the time isn't a time yet it reads "YYYY-MM-DDT", which
@@ -52,7 +51,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
  */
 function DayAndTime({ label, dayLabel, value, onChange }: { label: string; dayLabel: string; value: string; onChange: (next: string) => void }) {
   const day = value.slice(0, 10), time = value.slice(11);
-  return <div role="group" aria-label={label} style={{ display: "grid", gap: 4 }}>
+  // No group name: the time box carries the label, so "Woke up" finds exactly one field (review of #976).
+  return <div style={{ display: "grid", gap: 4 }}>
     <span>{label}</span>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
       <input className="input" type="date" aria-label={dayLabel} value={day} onChange={(e) => { if (e.target.value) onChange(`${e.target.value}T${time}`); }} />
@@ -61,6 +61,7 @@ function DayAndTime({ label, dayLabel, value, onChange }: { label: string; dayLa
   </div>;
 }
 
+/** An instant as a datetime-local value on this device. */
 function localInput(at: string): string {
   const d = new Date(at);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
