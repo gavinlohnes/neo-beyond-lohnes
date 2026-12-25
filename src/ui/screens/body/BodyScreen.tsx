@@ -21,6 +21,7 @@ import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type ReactN
 import { TickNumber } from "../../feel/TickNumber";
 import { ConfirmBanner } from "../../components/ConfirmBanner";
 import { HoldButton } from "../../components/HoldButton";
+import { TimeBox } from "../../components/TimeBox";
 import { FIX_UNDO_MS, useUndoOpen, useUndoWindow } from "../../hooks/useUndoWindow";
 import "../../components/savedMealChanges.css";
 import { useDayRolloverRefresh } from "../../hooks/useDayRolloverRefresh";
@@ -2075,7 +2076,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                             {entry.kind === "PRIMARY" ? "Main sleep" : "Nap"} — {formatDuration(entry.effectiveDurationMinutes)}{entry.fromGarmin ? " · Garmin" : ""}
                           </p>
                           <p className="meta">
-                            {new Date(entry.recordedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+                            {clock24(entry.recordedAt)}
                             {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
                           </p>
                         </div>
@@ -2166,7 +2167,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                         <div>
                           <p className="card-title" id={`weigh-in-tonight-${entry.rootEventId}`} style={{ marginBottom: 2, fontSize: 16 }}>{entry.effectiveWeightLbs} lbs</p>
                           <p className="meta">
-                            {new Date(entry.recordedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
+                            {clock24(entry.recordedAt)}
                             {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
                           </p>
                           {source && <p className="meta">{tagsFor(source)}</p>}
@@ -2217,8 +2218,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             <button type="button" className="chip" aria-pressed={weighInWhen.kind === "NOW"} disabled={busy} onClick={() => pickWeighInWhen({ kind: "NOW" })}>NOW</button>
             {[30, 60, 120].map((m) => <button type="button" key={m} className="chip" aria-pressed={weighInWhen.kind === "AGO" && weighInWhen.minutes === m} disabled={busy}
               onClick={() => pickWeighInWhen({ kind: "AGO", minutes: m })}>{m < 60 ? `${m} MIN` : `${m / 60} H`} AGO</button>)}
-            <input type="time" className="input log-when__at" aria-label="Pick a time" disabled={busy} value={weighInWhen.kind === "AT" ? weighInWhen.hhmm : ""}
-              onChange={(e) => pickWeighInWhen(e.target.value ? { kind: "AT", hhmm: e.target.value } : { kind: "NOW" })} />
+            {/* P-TIME FP-T1: the shared 24-hour box he types four digits into, as the water and meal sheets' WHEN rows. */}
+            <TimeBox className="input log-when__at" aria-label="Pick a time" disabled={busy} value={weighInWhen.kind === "AT" ? weighInWhen.hhmm : ""}
+              onChange={(hhmm) => pickWeighInWhen(hhmm ? { kind: "AT", hhmm } : { kind: "NOW" })} />
           </div>
           {weighInWhenError && <p className="meta" role="alert" style={{ color: "var(--warning)" }}>{weighInWhenError}</p>}
           <div className="field weigh-in__field">
@@ -2270,7 +2272,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
           </div>
           {lastSleepEntry && (
             <p className="meta" style={{ marginBottom: 12 }}>
-              {`${lastSleepEntry.kind === "PRIMARY" ? "Main sleep" : "Nap"} · ${new Date(lastSleepEntry.recordedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`}
+              {`${lastSleepEntry.kind === "PRIMARY" ? "Main sleep" : "Nap"} · ${clock24(lastSleepEntry.recordedAt)}`}
             </p>
           )}
           <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -2467,6 +2469,19 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {dayTargetWhyOpen && <p className="meta">Weekly target {dayCalorieTarget.base} · {dayCalorieTarget.parts.map((part) => `${part.label} ${part.kcal >= 0 ? "+" : ""}${part.kcal}`).join(" · ")}{dayCalorieTarget.floorHeld ? " · held at your floor" : ""}</p>}
   </> : null;
   const mealFieldPrefix = fuelOnly ? "fuel-" : "";
+  // Dec 28 dry-run sweep (Gavin, 2026-12-25): "Your saved meals" with its Log buttons sits right under the totals, so a
+  // saved meal logs without a scroll at 360 px. Today's meals, water and the window follow; the rest of Layout A holds.
+  const fuelSavedMeals = (
+          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={`${refreshKey}:${fuelChanges}`}
+            onLog={(mealId) => void fuelLog(`row:${mealId}`, mealId)}
+            askMealId={repeatAsk.pending?.key.startsWith("row:") ? repeatAsk.pending.key.slice(4) : null}
+            rowExtra={(mealId) => fuelAskLine(`row:${mealId}`)}
+            onOpenMeal={(mealId) => onOpenSavedMeal?.(mealId)}
+            onOpenAll={() => onOpenRecord?.("myMeals")}
+            onSearchAllFoods={(words) => onSearchAllFoods?.(words)}
+            confirmationFor={mealConfirmation && mealConfirmation.anchor !== "REPEAT" ? mealConfirmation.anchor.savedMealId : null}
+            confirmation={mealBanner} />
+  );
   const mealSheetContent = (<div hidden={!mealsVisible || (!fuelOnly && progressOpen)} className="equipment-row" id={fuelOnly ? "fuel-food" : SHORTCUT_ANCHOR_IDS.meal}>
         {mealsVisible && <div className="meal-summary" role="group" aria-label="Nutrition recorded today">
           {!fuelOnly && <p className="card-title">{dayCalorieTarget?.kcal
@@ -2505,15 +2520,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             onOpen={(entry) => { if (day) setFuelEdit({ beyondDayId: day.id, rootEventId: entry.rootEventId }); }} />
           {/* L18d: Protein only stays one tap, as a row under the meals it adds to. */}
           <ul className="fuel-rows" aria-label="Protein"><li><button type="button" className="fuel-row" onClick={() => onOpenRecord?.("protein")}>Protein only<span className="meta"> A shake or bar without a meal</span></button></li></ul>
-          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={`${refreshKey}:${fuelChanges}`}
-            onLog={(mealId) => void fuelLog(`row:${mealId}`, mealId)}
-            askMealId={repeatAsk.pending?.key.startsWith("row:") ? repeatAsk.pending.key.slice(4) : null}
-            rowExtra={(mealId) => fuelAskLine(`row:${mealId}`)}
-            onOpenMeal={(mealId) => onOpenSavedMeal?.(mealId)}
-            onOpenAll={() => onOpenRecord?.("myMeals")}
-            onSearchAllFoods={(words) => onSearchAllFoods?.(words)}
-            confirmationFor={mealConfirmation && mealConfirmation.anchor !== "REPEAT" ? mealConfirmation.anchor.savedMealId : null}
-            confirmation={mealBanner} />
           {fuelTools}
         </>}
         {!fuelOnly && <>
@@ -2760,6 +2766,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {whyThisTarget && <div className="fuel-why" role="group" aria-label="Why this target">{whyThisTarget}</div>}
     {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
     {onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
+    {fuelSavedMeals}
     {/* P-FUEL Layout A item 2: water and the eating window side by side; the window takes the row while its form is open. */}
     <div className="fuel-pair">
       {dashboard("water")}
