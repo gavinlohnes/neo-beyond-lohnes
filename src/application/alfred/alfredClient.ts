@@ -203,7 +203,8 @@ export async function writeAlfredBrief(apiKey: string, context: string, ask = BR
   return { text, costUsd: cost(response.usage, "everyday") };
 }
 
-function cost(u: Anthropic.Beta.BetaUsage, depth: AlfredDepth): number {
+/** What a reply cost by list price (also the label reader's, GRAYSON-LABEL-SCAN-001). */
+export function cost(u: Anthropic.Beta.BetaUsage, depth: AlfredDepth): number {
   const p = PRICE[depth];
   return (u.input_tokens ?? 0) * p.input + (u.output_tokens ?? 0) * p.output
     + (u.cache_read_input_tokens ?? 0) * p.cacheRead + (u.cache_creation_input_tokens ?? 0) * p.cacheWrite;
