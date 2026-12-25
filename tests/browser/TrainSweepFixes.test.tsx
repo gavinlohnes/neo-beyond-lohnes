@@ -14,7 +14,7 @@ import "../../src/ui/styles/global.css";
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const t = (day: number, h: number, m = 0) => new Date(2026, 9, day, h, m);
 const settle = (ms = 300) => new Promise((r) => setTimeout(r, ms));
-async function shot(name: string) { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); else console.log(`SWEEPFIX-SHOT ${name} ${await page.screenshot({ save: false })}`); }
+async function shot(name: string) { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); }
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
