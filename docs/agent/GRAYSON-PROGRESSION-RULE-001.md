@@ -16,9 +16,14 @@
   `application/trainQueries.ts` (`getProgressionSuggestion` reads the choice, so every caller, TODAY's coach cards and
   the advisory included, shows the same advice with no export's signature changed), `engine/strengthGuardrail.ts` and
   `application/strengthGuardrailQueries.ts` (the guardrail re-runs the rule and must use the same choice), a new
-  preference module in `persistence/`, `settingsTransfer.ts` (one key), `docs/UX_DECISIONS.md` (the amendment line,
+  preference module in `application/` beside `dropStep.ts`, `persistence/settingsTransfer.ts` (one key), `docs/UX_DECISIONS.md` (the amendment line,
   as for RE-ENTRY and DELOAD) and tests. Nothing in TODAY, FUEL, YOU, MORE or +LOG: TRAIN › Library is
   `more/ExerciseLibraryScreen.tsx`, which TRAIN's builder doesn't edit (rule S3), so the row lives on the ⋯ sheet only.
+- **Files outside F1's lane, a bounded exception for Gavin:** F1's lane line keeps it out of `src/engine/**`, and the
+  strength guardrail (`engine/strengthGuardrail.ts`, `application/strengthGuardrailQueries.ts`) is F2's. This build
+  needs one optional input in `engine/progression.ts` and the same choice passed through the guardrail, and nothing
+  else in those files. **F1 builds it only after Gavin says yes to that exception**, and edits F2's two files only while
+  F2 has no PR open on them (none is open at `957954e`); otherwise F2 takes the guardrail half.
 
 ## 1. What he has today (checked in code at `957954e`)
 
@@ -35,10 +40,11 @@
    "Up 5 lb after one session at the top of 8-12". One tap opens it. It doesn't show for timed exercises or for a lift
    whose step is 0 (bodyweight and HOME forms), where there's no load to step.
 2. **Two choices, one screen:**
-   - **Step up by:** the exercise's default step, or 2.5, 5, 10 lb, or his own number (0.5 to 50 lb).
+   - **Step up by:** the exercise's default step, or 2.5, 5, 10 lb, or his own number (0.5 to 50 lb). Saved per
+     exercise, so it follows the lift into every routine and slot.
    - **When:** **After one session at the top** (today's rule, the default) or **After two sessions in a row at the
-     top**: the last matching session and the next older one in the same list `getProgressionSuggestion` already
-     reads both qualify at the same weight. No new read.
+     top**: the last matching session and the next older session in the same list `getProgressionSuggestion` already
+     reads that has sets for this lift both qualify at the same weight. No new read.
 3. **Lower it:** unchanged (every set below the range steps down by the same step). DELOAD and RE-ENTRY keep their
    rules and round to his step, so a custom step can change which round number they land on.
 4. **Waiting for the second session is not a stall:** with "two in a row", a first qualifying session reads "Hold:
@@ -54,10 +60,14 @@
 
 ## 3. Gavin's picks (the defaults above stand unless he says otherwise when he merges the build)
 
-1. **His step everywhere:** a) the suggestion only (recommended: smallest change, and the ± buttons stay the
-   equipment's real step) b) also the ± buttons, drop sets, Delta's in-set proposal and the block's first-week weight.
+1. **His step everywhere:** a) the suggestion only (recommended: smallest change). Its cost: with a 2.5 lb step the
+   suggestion can say 187.5 lb while the ± buttons go 185 → 190, and RE-ENTRY and DELOAD round to his step rather
+   than the equipment's. b) also the ± buttons, drop sets, Delta's in-set proposal and the block's first-week weight.
 2. **Library row:** a) ⋯ sheet only (recommended, inside TRAIN's files) b) also TRAIN › Library, which needs the MORE
    file's owner.
+
+3. **The engine exception:** yes or no to F1 editing `engine/progression.ts` and the guardrail for this one input (see
+   Files). The build doesn't start without it.
 
 ## 4. Acceptance
 
