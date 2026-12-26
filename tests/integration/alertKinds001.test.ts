@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyAlertContract, buildBridgePlan, comingUpMoments, KIND_PRIORITY, MAX_PER_DAY, roomFor } from "../../src/application/bridgePlan";
 import { createObligation } from "../../src/application/intentCommands";
 import { addHomeItem } from "../../src/application/homeCommands";
+import { saveShotPlan } from "../../src/application/shotLogCommands";
+import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { keyMomentAlertSettingsSchema, KEY_MOMENT_KINDS, customTextAllowed } from "../../src/persistence/keyMomentAlertsValidation";
 import type { KeyMomentKind } from "../../src/domain/common/types";
 
@@ -102,13 +104,26 @@ describe("ALERT-KINDS-001: end to end, from saved items to the phone's plan", ()
     const counted = plan.moments.filter((m) => m.kind === "COMING_UP").reduce((n, m) => n + (m.title === "Coming up" ? 1 : Number(m.title.split(" ")[0])), 0);
     expect(counted).toBe(20);
   });
+
+  it("a shot day counts too: whichever weekday his shot is on, all 20 still reach the phone (review note #1056)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    for (let i = 10; i < 30; i++) await createObligation({ title: `Item ${i}`, dueAt: `2026-12-${String(i).padStart(2, "0")}`, leadDays: 7 });
+    for (let weekday = 0; weekday < 7; weekday++) {
+      await saveShotPlan({ ...defaultShotPlan(), on: true, reminderOn: true, usualWeekday: weekday });
+      const plan = await buildBridgePlan("https://example.test/", "", NOW);
+      expect(plan.moments.some((m) => m.kind === "SHOT_DAY")).toBe(true);
+      const counted = plan.moments.filter((m) => m.kind === "COMING_UP").reduce((n, m) => n + (m.title === "Coming up" ? 1 : Number(m.title.split(" ")[0])), 0);
+      expect(counted, `shot on weekday ${weekday}`).toBe(20);
+    }
+  });
 });
 
 describe("ALERT-KINDS-001: rebuilds keep the same day (review note #1056)", () => {
   it("rebuilt every 3 hours for a month, no Coming up alert moves or vanishes before it fires, and none comes twice", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
-    for (let i = 10; i < 30; i++) await createObligation({ title: `Item ${i}`, dueAt: `2026-12-${String(i).padStart(2, "0")}`, leadDays: 5 });
+    for (let i = 10; i < 30; i++) await createObligation({ title: `Item ${i}`, dueAt: `2026-12-${String(i).padStart(2, "0")}`, leadDays: 7 });
     const key = (m: { at: number; title: string; text: string }) => `${m.at}|${m.title}|${m.text}`;
     const first = (await buildBridgePlan("x", "", NOW)).moments.filter((m) => m.kind === "COMING_UP").map(key);
     expect(first.length).toBeGreaterThan(10);
@@ -125,7 +140,7 @@ describe("ALERT-KINDS-001: rebuilds keep the same day (review note #1056)", () =
     const times = [...seen].map((k) => k.split("|")[0]);
     expect(new Set(times).size).toBe(times.length); // one alert per time, never re-worded or split
     const items = [...seen].reduce((n, k) => n + (k.split("|")[1] === "Coming up" ? 1 : Number(k.split("|")[1]!.split(" ")[0])), 0);
-    expect(items).toBeLessThanOrEqual(20); // no item counted in two alerts
+    expect(items).toBe(20); // every item alerts, and none in two alerts
   });
 });
 

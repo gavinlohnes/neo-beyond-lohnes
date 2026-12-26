@@ -10,8 +10,8 @@ import { formatLocalDate as localDateOf } from "../engine/scheduledContext";
 import { deriveLifeState, lifeStateInput } from "./lifeState";
 import { getConfirmedKinds } from "./scheduleExceptions";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
-import { shotDayAlertTimes } from "./shotLogQueries";
-import { SHOT_DAY_ALERT_TEXT, SHOT_DAY_ALERT_TITLE } from "../domain/body/shotLog";
+import { getShotPlan, shotDayAlertTimes } from "./shotLogQueries";
+import { atPlanTime, SHOT_DAY_ALERT_TEXT, SHOT_DAY_ALERT_TITLE } from "../domain/body/shotLog";
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../domain/common/types";
 import { customMinutesOf, customTextAllowed, lockScreenTimerOn, taskClockOf, windowLeadOf } from "../persistence/keyMomentAlertsValidation";
 import { opensLine } from "./proteinFloor";
@@ -271,14 +271,33 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
   }
   // GRAYSON-ALERT-KINDS-001: Coming up goes on the first day of its lead time with room under the contract. The room
   // is read from that day's own shifts (from the pattern) and every open task's alert, never from now, so each
-  // rebuild picks the same day (review note #1056). The shot day alert moves with now, so it isn't counted.
+  // rebuild picks the same day (review note #1056). The shot day counts from his saved plan (his usual weekday at his
+  // time, and a moved day), not from the next shot, which moves with now; a usual day he moved away from still counts,
+  // which only ever moves Coming up a day later.
+  const shotPlan = await getShotPlan().catch(() => null);
+  const shotSlots = (day: Date): BridgeMoment[] => {
+    if (!shotPlan?.on || !shotPlan.reminderOn) return [];
+    const out: BridgeMoment[] = [];
+    for (let k = -1; k <= 1; k++) {
+      const d = new Date(day.getFullYear(), day.getMonth(), day.getDate() + k, 12), ymd = localDateOf(d);
+      const time = ymd === shotPlan.nextShotOn ? shotPlan.nextShotTime ?? shotPlan.time : d.getDay() === shotPlan.usualWeekday ? shotPlan.time : null;
+      if (time) out.push({ at: atPlanTime(ymd, time).getTime(), kind: "SHOT_DAY", title: "", text: "", go: "" });
+    }
+    return out;
+  };
+  const roomCache = new Map<number, boolean>();
   const fits = (at: number) => {
+    const known = roomCache.get(at);
+    if (known !== undefined) return known;
     const day = new Date(at), near = new Map<number, { start: Date; end: Date; lastOfRun: boolean }>();
     for (let k = -2; k <= 1; k++) {
       const shift = livedDayShiftWindow(new Date(day.getFullYear(), day.getMonth(), day.getDate() + k, 16, 30), pattern);
       if (shift) near.set(shift.start.getTime(), { ...shift, lastOfRun: false });
     }
-    return roomFor("COMING_UP", [...[...near.values()].flatMap(shiftMoments), ...dueMoments], settings, [...near.values()])(at);
+    const around = dueMoments.filter((m) => Math.abs(m.at - at) < 2 * 24 * 60 * MIN);
+    const room = roomFor("COMING_UP", [...[...near.values()].flatMap(shiftMoments), ...around, ...shotSlots(day)], settings, [...near.values()])(at);
+    roomCache.set(at, room);
+    return room;
   };
   moments.push(...comingUpMoments(tasks, now, taskClockOf(settings), fits));
   return { settings, shifts: [...shifts.values()], moments: moments.filter((m) => m.at > now.getTime()).map((m) => withHisWords(m, settings)) };
