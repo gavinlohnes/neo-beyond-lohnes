@@ -31,14 +31,14 @@ it("TODAY's plan link, week and why folds, the brief and Delta's folds are at le
   const screen = await render(<App />);
   await todaySettled();
   // The brief sits in a closed fold on TODAY: open it and wait for the free brief before measuring its button.
-  const fold = document.querySelector<HTMLDetailsElement>("details.support-disclosure")!;
+  const fold = document.querySelector<HTMLDetailsElement>("details.alfred-support")!;
   expect(fold).not.toBeNull();
   if (!fold.open) fold.querySelector("summary")!.click();
   await expect.poll(() => fold.querySelector<HTMLElement>("button.alfred-brief__open")?.getClientRects().length ?? 0).toBeGreaterThan(0);
-  for (const selector of [".cc-tl-plan-link", ".today-life-state__week", ".today-life-state__why summary", ".support-disclosure > summary", "button.alfred-brief__open"]) {
+  for (const selector of [".cc-tl-plan-link", ".today-life-state__week", ".today-life-state__why summary", ".alfred-support > summary", ".alfred-support button.alfred-brief__open"]) {
     expect(heightOf(document, selector), selector).toBeGreaterThanOrEqual(44);
   }
-  expect(getComputedStyle(document.querySelector(".support-disclosure > summary")!).display).toBe("list-item");
+  expect(getComputedStyle(document.querySelector(".alfred-support > summary")!).display).toBe("list-item");
   await screen.getByRole("button", { name: "Ask Delta" }).first().click();
   const sheet = screen.getByRole("dialog", { name: "DELTA" });
   await expect.element(sheet).toBeVisible();
