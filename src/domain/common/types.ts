@@ -668,6 +668,11 @@ export interface SavedMeal {
   source?: MealSource;
   /** GRAYSON-MEAL-LOOKUP-001: the record's id when there is one (a USDA FDC id or a barcode). */
   sourceId?: string;
+  /**
+   * GRAYSON-LABEL-SCAN-001 slice B: the product's barcode (digits only), so a later scan finds his own copy first,
+   * offline. Indexed (Dexie v34). Absent: none known. His to add, change or remove in the saved-meal editor.
+   */
+  barcode?: string;
   createdAt: string;
   archivedAt?: string;
 }

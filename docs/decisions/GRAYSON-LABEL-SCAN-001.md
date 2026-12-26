@@ -42,3 +42,43 @@ settings.
 
 The barcode memory on saved meals (slice B, the next free Dexie version after L3a merges), ingredient lists, allergens,
 micronutrients beyond fiber and sodium, keeping photos, and anything sent to Open Food Facts.
+
+## Slice B: the barcode memory (built 2026-12-26)
+
+Gavin's approval of the brief covered a `barcode` index on saved meals, written as Dexie v30. INSIDE-001 took v30, so
+slice B uses v34, the next free version, as the build order's row 5 said.
+
+1. **Schema.** Dexie v34 adds a `barcode` index to `savedMeals`. It is an index only, with no upgrade callback: no
+   existing row is touched, and a meal with no barcode just isn't in the index. `SavedMeal.barcode` is optional and
+   digits only (6 to 14, which covers UPC-E's 6 up to GTIN-14).
+2. **His copy keeps it.**
+   - After a barcode miss, the meal he saves next from PHOTO OF LABEL or NEW MEAL keeps that barcode. A food he logs
+     from Open Food Facts after a scan keeps its barcode too.
+   - The "not found" line offers PHOTO OF LABEL and NEW MEAL right there, and says "The meal you save next keeps this
+     barcode, so the next scan finds it."
+   - A kept food reused from before slice B gains its barcode the next time it's logged from a scan.
+   - The barcode belongs to the saved meal, never the log. Leaving the scan, label and new-meal pages forgets it, so it
+     can't land on an unrelated meal.
+3. **His copy comes first** (default 6).
+   - A scan checks his saved meals before Open Food Facts, offline: first the barcode index, then a meal kept from Open
+     Food Facts before slice B, whose record id is the barcode.
+   - That fallback counts any record id but USDA's (an FDC id is digits too), so a label meal saved from a logged entry
+     is found by its carried barcode as well.
+   - UPC-A (12 digits) and its EAN-13 form (the same with a leading 0) are one barcode.
+   - Only active meals count, most recent first. A put-away meal is never offered.
+   - A match opens its SERVINGS page with "Your saved meal for this barcode." and makes no network call.
+4. **The editor.** EDIT SAVED MEAL has "Barcode (optional)": add it, change it, or empty it to remove it. A barcode that
+   isn't 6 to 14 digits says so and holds SAVE CHANGES. Changing only the numbers keeps the barcode (the numbers become
+   his own, as default 11 says). For a meal kept before slice B, the field starts with its record id, so saving writes
+   it as the barcode. A known limit: emptying that prefilled field doesn't stop a scan from finding the meal by its
+   record id. Putting the meal away does.
+5. **CSV and backups.**
+   - A log from a saved meal that has a barcode and no other record id carries the barcode as its `sourceId`, so the
+     meals CSV's `record_id` shows it.
+   - Backups dump whole tables, so the barcode travels with its saved meal. A backup made before slice B loads as it
+     stands: no barcode.
+6. **Settings** (FOOD LOOKUP card, with RESET):
+   - "Saved meals keep the barcode they came from" (on).
+   - "A barcode scan finds your saved meal before Open Food Facts" (on).
+7. **The #975 note.** A thousands group never starts with 0, so a label's "0,125 g" is left blank to fill in, not read as
+   125. "1,580 mg" and "2,5 g" read as before.

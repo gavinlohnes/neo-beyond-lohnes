@@ -41,6 +41,33 @@ export async function getSavedMeals(options: { includeArchived?: boolean } = {})
   return filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/**
+ * GRAYSON-LABEL-SCAN-001 slice B: his own saved meal for a scanned barcode, found offline before Open Food Facts. The
+ * barcode index first; then a meal he kept from Open Food Facts before slice B, whose record id is the barcode. Active
+ * meals only, his most recent first. Null when he has none.
+ */
+export async function findSavedMealByBarcode(code: string): Promise<SavedMeal | null> {
+  const forms = barcodeForms(code);
+  if (forms.length === 0) return null;
+  const indexed = (await db.savedMeals.where("barcode").anyOf(forms).toArray()).map(parseSavedMeal);
+  // Any record id but USDA's (an FDC id is digits too): Open Food Facts' barcode, or a label meal's carried barcode.
+  const kept = (await getSavedMeals()).filter((m) => m.source !== undefined && m.source !== "usda" && m.sourceId !== undefined && forms.includes(m.sourceId));
+  const all = [...indexed, ...kept].filter((m): m is SavedMeal => m !== null && !m.archivedAt);
+  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+}
+
+/**
+ * Slice B review note 3: the same product printed as UPC-A (12 digits) and as EAN-13 (the same with a leading 0) is one
+ * barcode, so either form finds the other. Empty when it isn't 6 to 14 digits.
+ */
+export function barcodeForms(code: string): string[] {
+  const digits = code.replace(/\D/g, "");
+  if (!/^\d{6,14}$/.test(digits)) return [];
+  if (digits.length === 12) return [digits, `0${digits}`];
+  if (digits.length === 13 && digits.startsWith("0")) return [digits, digits.slice(1)];
+  return [digits];
+}
+
 /** GRAYSON-SAVED-MEALS-001 L18c: the meals he put away, most recently put away first, for "Put away (n)". */
 export async function getPutAwaySavedMeals(): Promise<SavedMeal[]> {
   const all = await getSavedMeals({ includeArchived: true });

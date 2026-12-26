@@ -49,6 +49,7 @@ export async function createSavedMeal(input: SavedMealInput): Promise<SavedMeal>
     // GRAYSON-MEAL-LOOKUP-001: a looked-up food he keeps remembers where its numbers came from.
     ...(parsed.source !== undefined ? { source: parsed.source } : {}),
     ...(parsed.sourceId !== undefined ? { sourceId: parsed.sourceId } : {}),
+    ...(parsed.barcode !== undefined ? { barcode: parsed.barcode } : {}),
     createdAt: new Date().toISOString(),
   };
   await db.savedMeals.add(meal);
@@ -67,8 +68,11 @@ export async function updateSavedMeal(id: string, changes: SavedMealModifyInput)
   // GRAYSON-MEAL-LOOKUP-001 default 11: once he changes a kept food's numbers, they are his own ("saved").
   const numbersChanged = (["calories", "proteinG", "carbsG", "fatG"] as const).some((k) => parsed[k] !== undefined && parsed[k] !== existing[k]);
   const { source: _source, sourceId: _sourceId, ...own } = existing;
+  // Slice B: the barcode is his to add, change or remove; it stays when only the numbers change.
+  const { barcode: _barcode, ...withoutBarcode } = numbersChanged ? own : existing;
+  const base: SavedMeal = parsed.barcode === null ? withoutBarcode : parsed.barcode !== undefined ? { ...withoutBarcode, barcode: parsed.barcode } : numbersChanged ? own : existing;
   const updated: SavedMeal = {
-    ...(numbersChanged ? own : existing),
+    ...base,
     ...(parsed.name !== undefined ? { name: parsed.name } : {}),
     ...(parsed.calories !== undefined ? { calories: parsed.calories } : {}),
     ...(parsed.proteinG !== undefined ? { proteinG: parsed.proteinG } : {}),
@@ -194,7 +198,9 @@ export async function logMeal(beyondDayId: string, savedMealId: string, servings
       // GRAYSON-MEAL-LOOKUP-001 default 7: where these numbers came from. A food kept from a lookup (MEAL's recent
       // foods) still carries its USDA or Open Food Facts source; one he made or edited himself is "saved" (default 11).
       source: meal.source ?? ("saved" as const),
-      ...(meal.source && meal.sourceId ? { sourceId: meal.sourceId } : {}),
+      ...(meal.source && meal.sourceId ? { sourceId: meal.sourceId }
+        // GRAYSON-LABEL-SCAN-001 slice B: a meal with no other record id carries its barcode, so the CSV's record_id has it.
+        : meal.barcode ? { sourceId: meal.barcode } : {}),
     };
     const eventId = await logEvent(
       beyondDayId,
@@ -214,10 +220,11 @@ export async function logMeal(beyondDayId: string, savedMealId: string, servings
  * Existing MEAL_LOGGED correction/void chains and backup formats are unchanged.
  */
 export async function logManualMeal(beyondDayId: string, input: SavedMealInput, saveForNextTime = false, at?: string): Promise<MealLogResult> {
-  const parsed = savedMealInputSchema.parse(input);
+  // GRAYSON-LABEL-SCAN-001 slice B: a barcode belongs to the saved meal, never to the log.
+  const { barcode, ...parsed } = savedMealInputSchema.parse(input);
   const occurredAt = at === undefined ? undefined : await placeInDay(beyondDayId, at);
   return writeAtomically(["savedMeals"], async () => {
-    const preset = saveForNextTime ? await createSavedMeal(parsed) : null;
+    const preset = saveForNextTime ? await createSavedMeal({ ...parsed, ...(barcode !== undefined ? { barcode } : {}) }) : null;
     const commandId = newId();
     const eventId = await logEvent(beyondDayId, "MEAL_LOGGED", { commandId, savedMealId: preset?.id ?? null, ...parsed }, "USER", commandId, undefined, occurredAt);
     return { eventId, ...parsed };
