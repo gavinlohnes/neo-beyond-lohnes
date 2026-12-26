@@ -388,16 +388,18 @@ export const REGISTRY: Registry = {
   },
   check_in: {
     autonomy: "confirm",
-    tool: { description: "Propose BEYOND's check-in from how he says he feels. Use all five scales from his words; if he hasn't said enough to place one, ask instead of guessing. BEYOND's Engine reads the check-in and makes its own recommendation.",
-      input_schema: obj(["energy", "stress", "mood", "soreness", "alcohol_urge"], { energy: scale("1 drained … 5 sharp", 1), stress: scale("1 calm … 5 maxed", 1), mood: scale("1 low … 5 good", 1), soreness: scale("0 none … 5 very sore", 0), alcohol_urge: scale("0 none … 5 strong", 0) }) },
+    tool: { description: "Propose BEYOND's check-in from how he says he feels. Use the scales from his words; if he hasn't said enough to place energy, stress, soreness or alcohol urge, ask instead of guessing. Mood is optional: leave it out unless he gives one, and never ask him to rate it. BEYOND's Engine reads the check-in and makes its own recommendation.",
+      input_schema: obj(["energy", "stress", "soreness", "alcohol_urge"], { energy: scale("1 drained … 5 sharp", 1), stress: scale("1 calm … 5 maxed", 1), mood: scale("1 low … 5 good", 1), soreness: scale("0 none … 5 very sore", 0), alcohol_urge: scale("0 none … 5 strong", 0) }) },
     parse: (i) => {
       const v = (x: unknown, min: number) => (typeof x === "number" && Number.isInteger(x) && x >= min && x <= 5 ? x : undefined);
       const energy = v(i.energy, 1), stress = v(i.stress, 1), mood = v(i.mood, 1), soreness = v(i.soreness, 0), urge = v(i.alcohol_urge, 0);
-      return energy && stress && mood && soreness !== undefined && urge !== undefined
-        ? { kind: "check_in", energy: energy as Scale, stress: stress as Scale, mood: mood as Scale, soreness: soreness as Zero, alcohol_urge: urge as Zero } : null;
+      // INSIDE-015: a missing mood is fine; a mood that is given must still be 1–5.
+      const moodOk = i.mood === undefined || i.mood === null || mood !== undefined;
+      return energy && stress && moodOk && soreness !== undefined && urge !== undefined
+        ? { kind: "check_in", energy: energy as Scale, stress: stress as Scale, ...(mood !== undefined ? { mood: mood as Scale } : {}), soreness: soreness as Zero, alcohol_urge: urge as Zero } : null;
     },
-    describe: (p) => `Check in · energy ${p.energy} · stress ${p.stress} · mood ${p.mood} · soreness ${p.soreness} · urge ${p.alcohol_urge}`,
-    confirm: async (p) => { const day = await ensureActiveDay(); await submitCheckIn(day.id, { energy: p.energy, stress: p.stress, mood: p.mood, soreness: p.soreness, alcoholUrge: p.alcohol_urge }); return {}; },
+    describe: (p) => `Check in · energy ${p.energy} · stress ${p.stress}${p.mood !== undefined ? ` · mood ${p.mood}` : ""} · soreness ${p.soreness} · urge ${p.alcohol_urge}`,
+    confirm: async (p) => { const day = await ensureActiveDay(); await submitCheckIn(day.id, { energy: p.energy, stress: p.stress, ...(p.mood !== undefined ? { mood: p.mood } : {}), soreness: p.soreness, alcoholUrge: p.alcohol_urge }); return {}; },
   },
   work_started: {
     autonomy: "confirm",

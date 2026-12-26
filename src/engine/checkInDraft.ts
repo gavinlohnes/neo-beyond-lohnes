@@ -77,7 +77,8 @@ export function draftCheckIn(
     value: {
       energy: latest.energy,
       stress: latest.stress,
-      mood: latest.mood,
+      // INSIDE-015: SAME AS LAST carries mood only if the last check-in had one.
+      ...(latest.mood !== undefined ? { mood: latest.mood } : {}),
       soreness: latest.soreness,
       alcoholUrge: latest.alcoholUrge,
     },

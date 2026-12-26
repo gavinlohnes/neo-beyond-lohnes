@@ -171,7 +171,7 @@ export function RecommendationCard({
           {checkIn && (
             <>
               <p className="why-group-label">State input</p>
-              {CHECK_IN_FIELDS.map((f) => (
+              {CHECK_IN_FIELDS.filter((f) => checkIn[f.key] !== undefined).map((f) => (
                 <div key={f.key} className="why-rule">
                   <span>{f.label}</span>
                   <span>{checkIn[f.key]}</span>

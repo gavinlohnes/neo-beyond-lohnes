@@ -142,8 +142,9 @@ function checkIn(c: string): AlfredProposal | null | "unclear" {
   const { energy, stress, mood, soreness, urge: u } = found;
   const scale = (v: number | undefined) => v !== undefined && v >= 1 && v <= 5;
   const zero = (v: number | undefined) => v !== undefined && v >= 0 && v <= 5;
-  if (scale(energy) && scale(stress) && scale(mood) && zero(soreness) && zero(u)) {
-    return { kind: "check_in", energy: energy as 1, stress: stress as 1, mood: mood as 1, soreness: soreness as 0, alcohol_urge: u as 0 };
+  // INSIDE-015: mood may be left out; one that is said must be 1–5.
+  if (scale(energy) && scale(stress) && (mood === undefined || scale(mood)) && zero(soreness) && zero(u)) {
+    return { kind: "check_in", energy: energy as 1, stress: stress as 1, ...(mood !== undefined ? { mood: mood as 1 } : {}), soreness: soreness as 0, alcohol_urge: u as 0 };
   }
   return keys.length >= 2 ? "unclear" : null;
 }
