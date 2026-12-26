@@ -7,6 +7,7 @@ import { getUndoneSetIds } from "./trainQueries";
 import { getTrainingProgramme } from "./trainingProgramme";
 import { getSequenceNextTemplateId } from "./trainingProgrammeQueries";
 import { logWindow, resolveWhen } from "./logTimes";
+import { clock24 } from "../domain/time/clock24";
 import { effectiveSession, findSessionFix, newestStandingSessionFix } from "../domain/workout/sessionFixes";
 import { trainingProgrammeSchema } from "../persistence/trainingProgrammeValidation";
 import type { SequenceTrainingProgramme } from "../domain/workout/trainingProgramme";
@@ -175,7 +176,7 @@ export async function retimeWorkout(sessionId: string, after: WorkoutTimes, now 
     const sets = ((await db.performedSets.where("sessionId").equals(sessionId).toArray()) as unknown as PerformedSet[]).filter((s) => !undone.has(s.id));
     const lastSet = Math.max(Number.NEGATIVE_INFINITY, ...sets.map((s) => Date.parse(s.recordedAt) + offset));
     if (Number.isFinite(lastSet) && lastSet > end) {
-      throw fail("WORKOUT_CUTS_SETS", `Your last set was at ${new Date(lastSet).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. Set the end at or after it.`);
+      throw fail("WORKOUT_CUTS_SETS", `Your last set was at ${clock24(lastSet)}. Set the end at or after it.`);
     }
     const before: WorkoutTimes = { beyondDayId: current.beyondDayId, startedAt: current.startedAt, endedAt: current.endedAt ?? current.startedAt };
     const next: WorkoutTimes = { beyondDayId: after.beyondDayId, startedAt: new Date(start).toISOString(), endedAt: new Date(end).toISOString() };
