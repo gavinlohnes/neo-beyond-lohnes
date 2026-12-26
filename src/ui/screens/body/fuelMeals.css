@@ -66,7 +66,9 @@
 .body-meals .fuel-pair > .bd { margin: 0; }
 .body-meals .fuel-pair .bd-grid, .body-meals .fuel-pair .bf-panel { height: 100%; }
 .body-meals .fuel-pair .bd-split--compact { grid-template-columns: minmax(0, 1fr); }
-.body-meals .fuel-pair .bd-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+/* 360 px sweep, Dec 25: each water button is at least 44 px wide (they were 43). Three fit across at 360 px with a 2 px gap;
+   on a narrower phone they wrap rather than shrink. */
+.body-meals .fuel-pair .bd-quick { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 2px; }
 .body-meals .fuel-pair .bd-quick button { min-height: 44px; padding: 0 1px; font-size: 11px; white-space: nowrap; }
 .body-meals .fuel-pair .eating-head { margin: 0; padding: 12px; border: 1px solid var(--p-line-2, #3a3a3a); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
 .body-meals .fuel-pair:has(.eating-setup[open]) .eating-head { border: 0; padding: 0; }
