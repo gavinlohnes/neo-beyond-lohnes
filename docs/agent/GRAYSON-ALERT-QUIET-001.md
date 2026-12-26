@@ -84,3 +84,8 @@ nap window. Changing the cap.
 ## Risks
 - **Missed alert:** a quiet window from a rhythm that's wrong. SLEEP-WRONG-001 lets him set aside a wrong night, and
   the screen shows the window so he can see it.
+
+## As built (PR 1075)
+
+- **Follow my sleep** is built as specified. Quiet hours keeps its ON/OFF switch, and when it's on, he picks Set hours or Follow my sleep. His sleep for each lived day comes from the eating plan's `getSleepBlocks`, which the eating window already uses (the same Garmin nights by kind of day: WORK, RECOVERY, OFF, FLIP). That replaces the sleepRhythm groups. Sleep that runs past 16:30 is covered by the neighbouring lived day, so the stop-and-ask case doesn't arise.
+- **One buzz at a time is split out, not built here.** Two independent reviews showed that merging alerts on BEYOND's side, in the plan handed to the phone, can lose or repeat an alert. A rebuild between the members of a merged buzz regroups them, and chains of alerts 10 minutes apart regroup differently from build to build. A member that drops out after the buzz (a shot logged, a task done) brings the others back under a new key. A safe version needs the sent plan to remember which alerts were folded into a buzz that already went out, or a Health Bridge change that replaces a showing notification. That is its own row, next to this one, before it's built.
