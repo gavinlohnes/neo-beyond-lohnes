@@ -152,19 +152,33 @@ const BRIDGE_TEXT_MAX = 160;
  * Reminder, call the vet"). Pure.
  */
 export function oneBuzzAtATime(kept: readonly BridgeMoment[]): BridgeMoment[] {
-  const sorted = [...kept].sort((a, b) => a.at - b.at);
+  return buzzRuns(kept).map(mergeRun);
+}
+
+/**
+ * The runs one buzz at a time makes: each moment within ONE_BUZZ_MINUTES of its run's first. The wake prompt is never
+ * folded in, so "Up for the shift?" always comes as itself (review note #1075). Pure.
+ */
+export function buzzRuns(kept: readonly BridgeMoment[]): BridgeMoment[][] {
   const runs: BridgeMoment[][] = [];
-  for (const m of sorted) {
-    const run = runs.at(-1);
-    if (run && m.at - run[0]!.at <= ONE_BUZZ_MINUTES * MIN) run.push(m);
-    else runs.push([m]);
+  let open: BridgeMoment[] | null = null;
+  for (const m of [...kept].sort((a, b) => a.at - b.at)) {
+    if (m.kind === "WAKE") { runs.push([m]); continue; }
+    if (open && m.at - open[0]!.at <= ONE_BUZZ_MINUTES * MIN) open.push(m);
+    else { open = [m]; runs.push(open); }
   }
-  return runs.map((run) => {
-    if (run.length === 1) return run[0]!;
-    const [head, ...others] = [...run].sort((a, b) => KIND_PRIORITY.indexOf(a.kind) - KIND_PRIORITY.indexOf(b.kind) || a.at - b.at);
-    const text = `${head!.text} · also: ${others.sort((a, b) => a.at - b.at).map((o) => `${o.title}, ${o.text}`).join("; ")}`;
-    return { ...head!, at: run[0]!.at, text: text.length > BRIDGE_TEXT_MAX ? `${text.slice(0, BRIDGE_TEXT_MAX - 1)}…` : text };
-  });
+  return runs.sort((a, b) => a[0]!.at - b[0]!.at);
+}
+
+/** Kinds whose line moves with small changes (a cutoff's clock, the protein to go): named by title alone in a merged line. */
+const SHIFTING_TEXT: readonly KeyMomentKind[] = ["CAFFEINE_CUTOFF", "WINDOW_OPEN", "WINDOW_CLOSE"];
+
+function mergeRun(run: BridgeMoment[]): BridgeMoment {
+  if (run.length === 1) return run[0]!;
+  const [head, ...others] = [...run].sort((a, b) => KIND_PRIORITY.indexOf(a.kind) - KIND_PRIORITY.indexOf(b.kind) || a.at - b.at);
+  const named = others.sort((a, b) => a.at - b.at).map((o) => (SHIFTING_TEXT.includes(o.kind) ? o.title : `${o.title}, ${o.text}`));
+  const text = `${head!.text} · also: ${named.join("; ")}`;
+  return { ...head!, at: run[0]!.at, text: text.length > BRIDGE_TEXT_MAX ? `${text.slice(0, BRIDGE_TEXT_MAX - 1)}…` : text };
 }
 
 /** L4b: "30 minutes", "1 h", "1 h 30 min": the default BEFORE_SHIFT title follows his time. */
@@ -341,7 +355,7 @@ export async function getQuietView(now = new Date()): Promise<QuietView> {
   return { lines, next };
 }
 
-async function planCandidates(now: Date, tasks: PlanTask[]) {
+async function planCandidates(now: Date, tasks: PlanTask[], since = now.getTime()) {
   const [pattern, settings] = await Promise.all([getSchedulePattern(), getKeyMomentAlerts()]);
   const sleep = await sleepQuietOf(settings, pattern, now);
   const cutoff = await getCaffeineCutoffInputs(now).catch(() => null);
@@ -385,7 +399,7 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
     const text = titles.length === 1 ? titles[0]!.slice(0, 120) : `${titles[0]!.slice(0, 100)} + ${titles.length - 1} more`;
     return { at, kind: "TASK_DUE" as const, title: timed ? "Reminder" : "Due today", text, go: "" };
   });
-  moments.push(...dueMoments.filter((m) => m.at > now.getTime() && m.at - now.getTime() < (HORIZON_DAYS + 1) * 24 * 60 * MIN));
+  moments.push(...dueMoments.filter((m) => m.at > since && m.at - now.getTime() < (HORIZON_DAYS + 1) * 24 * 60 * MIN));
   moments.push(...await windowMoments(now, pattern, windowLeadOf(settings), settings.windowCloseMinutes));
   // GRAYSON-SHOT-LOG-001 L15a: his time on the next shot day while Shot log and its reminder are on; it moves on once
   // a shot is logged. The tap opens GRAYSON.
@@ -425,8 +439,9 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
     roomCache.set(at, room);
     return room;
   };
-  moments.push(...comingUpMoments(tasks, now, taskClockOf(settings), fits));
-  return { settings, sleep, shifts: [...shifts.values()], moments: moments.filter((m) => m.at > now.getTime()).map((m) => withHisWords(m, settings)) };
+  // ALERT-QUIET-001: from `since`, so one that just went out in a merged buzz still counts in its run.
+  moments.push(...comingUpMoments(tasks, new Date(since), taskClockOf(settings), fits));
+  return { settings, sleep, shifts: [...shifts.values()], moments: moments.filter((m) => m.at > since).map((m) => withHisWords(m, settings)) };
 }
 
 
@@ -575,15 +590,17 @@ async function headsUpProtein(now: Date): Promise<{ targetG: number; todayLeftG:
 }
 
 export async function buildBridgePlan(home: string, brief: string, now = new Date()): Promise<BridgePlan> {
-  const { settings, kept } = await keptAlerts(now);
+  // Review note #1075: the runs are made from the last ONE_BUZZ_MINUTES too, so a rebuild between a merged buzz and its
+  // later member finds the run already sent, instead of that member coming back as a buzz of its own.
+  const { settings, kept } = await keptAlerts(now, now.getTime() - ONE_BUZZ_MINUTES * MIN);
   const timer = await bridgeTimer(now, await getSchedulePattern(), lockScreenTimerOn(settings)).catch(() => undefined);
-  return { home, brief: brief.slice(0, 400), moments: oneBuzzAtATime(kept), ...(timer ? { timer } : {}) };
+  return { home, brief: brief.slice(0, 400), moments: oneBuzzAtATime(kept).filter((m) => m.at > now.getTime()), ...(timer ? { timer } : {}) };
 }
 
 /** ALERT-QUIET-001: every alert the contract keeps, before one buzz at a time merges those that land together. */
-export async function keptAlerts(now = new Date()): Promise<{ settings: KeyMomentAlertSettings; kept: BridgeMoment[] }> {
+export async function keptAlerts(now = new Date(), since = now.getTime()): Promise<{ settings: KeyMomentAlertSettings; kept: BridgeMoment[] }> {
   const tasks = await getUnresolvedObligations().catch(() => []);
-  const { settings, sleep, shifts, moments } = await planCandidates(now, tasks);
+  const { settings, sleep, shifts, moments } = await planCandidates(now, tasks, since);
   return { settings, kept: applyAlertContract(moments, settings, shifts, sleep) };
 }
 
@@ -673,16 +690,19 @@ export async function nextAlertOf(kind: KeyMomentKind, now = new Date()): Promis
 /** L4b: every kind's next alert from one plan build (the screen asks for all of them at once). */
 export async function nextAlerts(now = new Date()): Promise<Partial<Record<KeyMomentKind, NextAlert>>> {
   const tasks = await getUnresolvedObligations().catch(() => []);
-  const { settings, sleep, shifts, moments } = await planCandidates(now, tasks);
+  const { settings, sleep, shifts, moments } = await planCandidates(now, tasks, now.getTime() - ONE_BUZZ_MINUTES * MIN);
   const kept = applyAlertContract(moments, settings, shifts, sleep);
   const onTheClock = (at: number) => shifts.some((s) => at > s.start.getTime() && at < s.end.getTime());
+  // ALERT-QUIET-001: an alert folded into one buzz is said at that buzz's time, as the phone gets it.
+  const buzzAt = new Map<string, number>();
+  for (const run of buzzRuns(kept)) for (const m of run) buzzAt.set(`${m.at}|${m.kind}`, run[0]!.at);
   const out: Partial<Record<KeyMomentKind, NextAlert>> = {};
   for (const m of [...moments].sort((a, b) => a.at - b.at)) {
-    if (out[m.kind]) continue;
+    if (out[m.kind] || m.at <= now.getTime()) continue;
     out[m.kind] = settings.off.includes(m.kind) ? { state: "SILENT", at: m.at, reason: "KIND_OFF" }
       : isQuiet(m.at, m.kind, settings, sleep) ? { state: "SILENT", at: m.at, reason: "QUIET_HOURS" }
       : m.kind !== "CAFFEINE_CUTOFF" && onTheClock(m.at) ? { state: "SILENT", at: m.at, reason: "ON_THE_CLOCK" }
-      : kept.some((k) => k.at === m.at && k.kind === m.kind) ? { state: "ALERTS", at: m.at }
+      : kept.some((k) => k.at === m.at && k.kind === m.kind) ? { state: "ALERTS", at: (buzzAt.get(`${m.at}|${m.kind}`) ?? m.at) > now.getTime() ? buzzAt.get(`${m.at}|${m.kind}`)! : m.at }
       : { state: "SILENT", at: m.at, reason: "CAP_FULL" };
   }
   return out;

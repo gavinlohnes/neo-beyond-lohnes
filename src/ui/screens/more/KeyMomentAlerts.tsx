@@ -229,7 +229,7 @@ export function KeyMomentAlerts() {
         {mode === "SLEEP" && (
           <div style={{ marginTop: 8 }} data-quiet-sleep>
             {quiet?.lines.map((line) => <p className="meta" key={line}>{line}</p>)}
-            <p className="meta">Up for the shift still comes, since it's meant to wake you.</p>
+            <p className="meta">On days that follow your sleep, Up for the shift still comes, since it's meant to wake you.</p>
             {quiet?.next && <p className="meta" data-quiet-next>{quiet.next}</p>}
             <fieldset style={{ border: 0, padding: 0, margin: "8px 0 0" }}>
               <legend className="meta">Margin each side of your sleep</legend>
