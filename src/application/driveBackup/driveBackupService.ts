@@ -48,7 +48,8 @@ export async function backUpToDrive({ interactive, now = new Date() }: { interac
     await uploadBackup(token, folderId, backupFileName(now), encrypted);
     const at = new Date().toISOString();
     updateDriveBackupState({ folderId, lastSuccessAt: at, failure: null });
-    recordBackupExported();
+    // EVOLUTION R6: the encrypted backup carries Inside's records, so Inside's own clock moves too.
+    recordBackupExported(true);
     void pruneOldBackups(token, folderId);
     return { kind: "OK", at };
   } catch (e) {
