@@ -136,4 +136,11 @@ describe("C6.1 Alfred's context", () => {
     const off2 = deltaFacts(k, false, new Map(life([w], [wordsOnly]).map((i) => [i.learningId, i] as const)));
     expect(off2[0]!.text).toMatch(/APPLIES ONLY SOMETIMES \(his words are private\)\.$/);
   });
+
+  it("GRAYSON-YOUR-NUMBERS-001: his own out-of-date days", () => {
+    const old = tag("caffeine", 360, 420, 40), kept = answer(old, "KEEP", null);
+    const at = (outdatedDays?: number) => deriveLifecycle({ learnings: [old], responses: projectResponses([kept]), runningTags: new Set(), now: NOW, outdatedDays });
+    expect(stateOf(at(), old.id).state).toBe("CONFIRMED");
+    expect(stateOf(at(35), old.id)).toMatchObject({ state: "OUTDATED", by: "EVIDENCE" });
+  });
 });

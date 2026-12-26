@@ -139,4 +139,12 @@ describe("C4.1 body clock on night runs", () => {
     expect(curve.basis.lowMinutes).not.toBe(hm(9));
     expect(curve.basis.lowMinutes).toBe(hm(7));
   });
+
+describe("GRAYSON-YOUR-NUMBERS-001: his drive home", () => {
+  it("the drive line is his own length after the shift; an hour without one", () => {
+    const base = { from: at(18, 16, 30), to: at(19, 16, 30), sleeps: nights, planned: [{ start: at(19, 7), end: at(19, 14) }], nights, shiftEnd: at(19, 6) };
+    expect(energyCurve(base)!.drive).toEqual({ start: at(19, 6), end: at(19, 7) });
+    expect(energyCurve({ ...base, driveMinutes: 30 })!.drive).toEqual({ start: at(19, 6), end: at(19, 6, 30) });
+  });
+});
 });

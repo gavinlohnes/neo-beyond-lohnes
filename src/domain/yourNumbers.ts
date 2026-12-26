@@ -16,7 +16,7 @@ export interface YourNumberDef {
   /** Singular and plural unit words ("check-in", "check-ins"). Unused for the duration and percent formats. */
   unit: readonly [string, string];
   /** How the value reads: a count with its unit (default), minutes as "6 h" or "5 h 45 min", "90%", or "90 s". */
-  format?: "count" | "hoursFromMinutes" | "percent" | "seconds";
+  format?: "count" | "hoursFromMinutes" | "percent" | "seconds" | "weeksFromDays";
   default: number;
   min: number;
   max: number;
@@ -29,7 +29,8 @@ export type YourNumberId =
   | "shortSleepNights" | "sleepFindingUnder" | "statusAmberSleepUnder" | "statusRedSleepUnder"
   | "hardSessionsForAmber" | "hardSessionsWindowDays"
   | "stallSessions" | "deloadPercent" | "reEntryDays" | "reEntryPercent" | "startingRestSeconds"
-  | "checkInsBeforeLearning" | "workoutsBeforeLearning";
+  | "landingMinutes" | "preflightMinutes" | "afterShiftLogMinutes" | "driveMinutes" | "trainWindowMinMinutes" | "lateTrainingHours"
+  | "checkInsBeforeLearning" | "workoutsBeforeLearning" | "learningOutdatedDays";
 
 export const YOUR_NUMBERS: readonly YourNumberDef[] = [
   // Part 2 (build order row 8, the brief's slice A): Sleep.
@@ -89,6 +90,38 @@ export const YOUR_NUMBERS: readonly YourNumberDef[] = [
     what: "A new exercise starts with this rest; once you change its rest, it keeps yours.",
     unit: ["second", "seconds"], format: "seconds", default: 90, min: 30, max: 300, step: 15, readBy: ["application/restMemory.ts"],
   },
+  // Part 3 (build order row 12, the brief's slice B): Shift and timing. TRAIN's "done 2 h before your shift" line and
+  // the weekly calorie step wait on their lanes' files (F1's TrainWindowLine.tsx, F2's targetProposal.ts).
+  {
+    id: "preflightMinutes", group: "Shift and timing", label: "Preflight, before a shift starts",
+    what: "In this stretch before a shift starts, TODAY gives the shift the whole screen and says what's still to do.",
+    unit: ["minute", "minutes"], format: "hoursFromMinutes", default: 90, min: 30, max: 180, step: 15, readBy: ["application/shiftChange.ts"],
+  },
+  {
+    id: "landingMinutes", group: "Shift and timing", label: "Landing, before a shift ends",
+    what: "In this last stretch of a shift, TODAY shows LANDING: the time left and what's still open.",
+    unit: ["minute", "minutes"], format: "hoursFromMinutes", default: 45, min: 15, max: 120, step: 15, readBy: ["application/shiftChange.ts"],
+  },
+  {
+    id: "afterShiftLogMinutes", group: "Shift and timing", label: "What AFTER SHIFT means when you log",
+    what: "Picking AFTER for a log's time puts it this long after the shift ends.",
+    unit: ["minute", "minutes"], format: "hoursFromMinutes", default: 60, min: 15, max: 180, step: 15, readBy: ["application/logTimes.ts"],
+  },
+  {
+    id: "driveMinutes", group: "Shift and timing", label: "Your drive home",
+    what: "Your energy line marks this long after a shift ends as the drive home, for extra care when it falls in your low stretch.",
+    unit: ["minute", "minutes"], format: "hoursFromMinutes", default: 60, min: 10, max: 120, step: 5, readBy: ["application/alertness.ts"],
+  },
+  {
+    id: "trainWindowMinMinutes", group: "Shift and timing", label: "Shortest training window before a shift",
+    what: "The sleep plan offers a training window before a shift only when there's at least this much room.",
+    unit: ["minute", "minutes"], format: "hoursFromMinutes", default: 45, min: 20, max: 120, step: 5, readBy: ["application/shiftSleepPlan.ts"],
+  },
+  {
+    id: "lateTrainingHours", group: "Shift and timing", label: "Training this close to sleep counts as late",
+    what: "A session that ends this close to your usual sleep gets a \"Protect sleep tonight\" card.",
+    unit: ["hour", "hours"], default: 3, min: 1, max: 6, step: 1, readBy: ["application/shiftSleepPlan.ts"],
+  },
   {
     id: "checkInsBeforeLearning", group: "Delta", label: "Check-ins before Delta learns your energy and mood",
     what: "Until you have this many check-ins, Delta says it's still learning your energy and mood.",
@@ -98,6 +131,11 @@ export const YOUR_NUMBERS: readonly YourNumberDef[] = [
     id: "workoutsBeforeLearning", group: "Delta", label: "Workouts before Delta learns how you train",
     what: "Until you have this many workouts, Delta says it's still learning how you train.",
     unit: ["workout", "workouts"], default: 3, min: 2, max: 12, step: 1, readBy: ["application/delta.ts"],
+  },
+  {
+    id: "learningOutdatedDays", group: "Delta", label: "Weeks before a kept learning goes out of date",
+    what: "A learning you kept, with no fresh evidence for this long, is marked out of date.",
+    unit: ["day", "days"], format: "weeksFromDays", default: 56, min: 28, max: 182, step: 7, readBy: ["application/learningLifecycle.ts"],
   },
 ];
 
@@ -120,6 +158,7 @@ export function yourNumberWords(id: YourNumberId, value: number): string {
   }
   if (d.format === "percent") return `${value}%`;
   if (d.format === "seconds") return `${value} s`;
+  if (d.format === "weeksFromDays") return weeksOrDays(value);
   const [one, many] = d.unit;
   return `${value} ${value === 1 ? one : many}`;
 }
@@ -174,4 +213,10 @@ export function lastMainSleeps(n: number): string {
 /** "Two short main sleeps" (with `inARow`, "… in a row"), or "A short main sleep" for one. */
 export function shortMainSleeps(n: number, inARow = false): string {
   return n === 1 ? "A short main sleep" : `${capital(countWord(n))} short main sleeps${inARow ? " in a row" : ""}`;
+}
+
+/** 56 → "8 weeks", 7 → "1 week", 10 → "10 days": how a span of days reads in a sentence. */
+export function weeksOrDays(days: number): string {
+  if (days % 7 === 0) { const w = days / 7; return `${w} ${w === 1 ? "week" : "weeks"}`; }
+  return `${days} ${days === 1 ? "day" : "days"}`;
 }

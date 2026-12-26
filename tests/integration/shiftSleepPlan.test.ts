@@ -144,6 +144,18 @@ describe("C4.4: training feeds the night, and a train window", () => {
     expect(card.detail).toBe("It ended 0 h 50 min before your usual sleep at 07:30. Keep your sleep window, 07:30–14:15.");
   });
 
+  it("GRAYSON-YOUR-NUMBERS-001: his shortest train window and his late-training hours", () => {
+    // 15:30: 30 minutes left before the 16:00 prep time. Not offered at 45 min; offered at his 30.
+    expect(plan(new Date(2026, 9, 26, 15, 30), { numbers: { trainWindowMinMinutes: 30 } })!.trainWindow).toMatchObject({ start: iso(26, 15, 30), end: iso(26, 16) });
+    // A light 04:00 session, 3 h 30 min before the 07:30 sleep: not late at 3 h; late, said so, at his 4 h.
+    const light = { training: history(iso(27, 4), 1000) };
+    expect(plan(new Date(2026, 9, 27, 5), light)!.cards.some((c) => c.kind === "TRAINING")).toBe(false);
+    const card = plan(new Date(2026, 9, 27, 5), { ...light, numbers: { lateTrainingHours: 4 } })!.cards.find((c) => c.kind === "TRAINING")!;
+    expect(card.detail).toContain("It ended 3 h 30 min before your usual sleep at 07:30.");
+    expect(card.basis).toContain('"late" is within 4 h of sleep.');
+    expect(plan(new Date(2026, 9, 27, 7), { training: history(iso(27, 6, 40), 1000) })!.cards.find((c) => c.kind === "TRAINING")!.basis).toContain('"late" is within 3 h of sleep.');
+  });
+
   it("stays out when the session was ordinary and early, too old, too few to compare, or its sleep is behind you", () => {
     expect(plan(new Date(2026, 9, 26, 15), { training: history(iso(26, 13), 1000) })!.cards.some((c) => c.kind === "TRAINING")).toBe(false);
     expect(plan(new Date(2026, 9, 26, 15), { training: history(iso(25, 13), 6000) })!.cards.some((c) => c.kind === "TRAINING")).toBe(false);

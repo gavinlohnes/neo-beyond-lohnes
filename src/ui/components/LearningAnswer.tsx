@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { respondToLearning } from "../../application/learningCommands";
 import { evidenceOf, type LifecycleItem } from "../../application/learningLifecycle";
+import { readYourNumbers, weeksOrDays } from "../../application/yourNumbers";
 import { LEARNING_STATE_LABELS, NARROW_LABELS, NARROW_PRESETS, type LearningAction, type NarrowPreset } from "../../domain/learningLifecycle";
 import { describeError } from "../errorMessage";
 import { WhyTraceDisclosure } from "./WhyTrace";
@@ -18,7 +19,7 @@ export function describeState(item: LifecycleItem): string {
     if (now?.kind === "TAG" && item.verdict?.evidence.measure && now.measure !== item.verdict.evidence.measure) return `${label}: you kept this, but Delta now compares something different.`;
     return `${label}: you kept this, but newer records point the other way.`;
   }
-  if (item.by === "EVIDENCE" && item.state === "OUTDATED") return `${label}: you kept this, but there's been no fresh evidence for 8 weeks.`;
+  if (item.by === "EVIDENCE" && item.state === "OUTDATED") return `${label}: you kept this, but there's been no fresh evidence for ${weeksOrDays(readYourNumbers().learningOutdatedDays)}.`;
   if (item.state === "CONTEXT_SPECIFIC" && item.verdict?.context) {
     const c = item.verdict.context;
     return `${label}: ${[c.preset ? NARROW_LABELS[c.preset].toLowerCase() : "", c.words ?? ""].filter(Boolean).join(" — ")}.`;
