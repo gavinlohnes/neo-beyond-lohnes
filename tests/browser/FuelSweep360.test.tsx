@@ -16,6 +16,16 @@ const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() 
  * fade moved a button between measuring it and hit-testing around it ("Log food at 188: expected null"). Finish the
  * page's animations, then wait until every panel button's box has held still for 10 frames in a row (5 s at most).
  */
+/** What a tap at (x, y) lands on, in words, so a miss names what took the tap. */
+function hitAt(x: number, y: number): string {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return "nothing";
+  const path: string[] = [];
+  for (let n: Element | null = el; n && path.length < 4; n = n.parentElement) {
+    path.push(`${n.tagName.toLowerCase()}${n.className && typeof n.className === "string" ? "." + n.className.trim().split(/\s+/).join(".") : ""}`);
+  }
+  return path.join(" < ");
+}
 async function fuelSettled() {
   const layout = () => [...document.querySelectorAll<HTMLElement>(".bf-panel__act, .bf-panel__open")]
     .map((b) => { const r = b.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`; }).join("|");
@@ -59,10 +69,10 @@ for (const width of [320, 360]) {
       const stackedBelow = b.matches(".bf-panel:not(.bf-panel--wide) .bf-panel__open");
       const stackedAbove = Boolean(b.closest(".bf-panel__srcline"));
       for (const y of [...(stackedAbove ? [] : [r.top - 5]), ...(stackedBelow ? [] : [r.bottom + 5])]) {
-        expect(document.elementFromPoint(x, y)?.closest("button"), `${b.getAttribute("aria-label")} at ${y}`).toBe(b);
+        expect(document.elementFromPoint(x, y)?.closest("button"), `${b.getAttribute("aria-label")} at ${y} hit ${hitAt(x, y)}`).toBe(b);
       }
       // Its own drawn box is always its own.
-      for (const y of [r.top + 2, r.bottom - 2]) expect(document.elementFromPoint(x, y)?.closest("button"), `${b.getAttribute("aria-label")} inside at ${y}`).toBe(b);
+      for (const y of [r.top + 2, r.bottom - 2]) expect(document.elementFromPoint(x, y)?.closest("button"), `${b.getAttribute("aria-label")} inside at ${y} hit ${hitAt(x, y)}`).toBe(b);
     }
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   }, 60_000);
