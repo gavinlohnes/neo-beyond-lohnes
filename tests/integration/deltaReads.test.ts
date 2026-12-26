@@ -64,9 +64,10 @@ describe("the registry", () => {
 describe("his choices", () => {
   it("stores only changed rows, returns the old state for UNDO, refuses states a row doesn't offer, and travels", () => {
     expect(getDeltaReads()).toEqual({});
-    expect(setDeltaRead("check_in", "NEVER")).toBe("ALWAYS");
+    // EVOLUTION pick B3: Check-ins default to "When I include personal".
+    expect(setDeltaRead("check_in", "NEVER")).toBe("PERSONAL");
     expect(getDeltaReads()).toEqual({ check_in: "NEVER" });
-    expect(setDeltaRead("check_in", "ALWAYS")).toBe("NEVER");
+    expect(setDeltaRead("check_in", "PERSONAL")).toBe("NEVER");
     expect(localStorage.getItem(DELTA_READS_KEY)).toBeNull();
     expect(() => setDeltaRead("shot_log", "ALWAYS")).toThrow("DELTA_READ_STATE_NOT_OFFERED");
     expect(() => setDeltaRead("nope", "NEVER")).toThrow("DELTA_READ_UNKNOWN");
@@ -82,7 +83,10 @@ describe("what Delta gets", () => {
   it("Never: the read isn't made, the catalog says he kept it out, and tools can't reach it either", async () => {
     const day = await seed();
     const spy = vi.spyOn(queries, "getLatestCheckIn");
-    expect(await conversation(false)).toContain("CHECK-IN TODAY");
+    // EVOLUTION pick B3: by default the check-in reaches Delta only with personal on, never in automatic runs.
+    expect(await conversation(false)).not.toContain("CHECK-IN TODAY");
+    expect(await buildAlfredContext()).not.toContain("CHECK-IN TODAY");
+    expect(await conversation(true)).toContain("CHECK-IN TODAY");
     expect(spy).toHaveBeenCalled(); spy.mockClear();
     setDeltaRead("check_in", "NEVER");
     const context = await readOperatorContext({ purpose: "conversation", includePersonal: true });

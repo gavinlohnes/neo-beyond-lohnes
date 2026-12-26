@@ -1,5 +1,6 @@
 import type { Mission, Obligation } from "../domain/intent/types";
 import { formatLocalDate } from "../engine/scheduledContext";
+import { isComingUp } from "../domain/intent/leadDays";
 import { getCurrentlyEligibleUnresolvedObligations, getMissions } from "./intentQueries";
 
 export interface TodayPlan {
@@ -20,6 +21,11 @@ export interface TaskSmartLists {
   noDate: Obligation[];
   /** WAITING-FOR-001 (APPS-PICKS-003 pick 7, after GTD): open tasks you marked Waiting on someone else. */
   waiting: Obligation[];
+  /**
+   * GRAYSON-COMING-UP-001 part 2: open items inside their own lead time ("Show it early") and more than two days out,
+   * soonest first. Tasks, home jobs and people's dates alike. Display only; nothing moves.
+   */
+  comingUp: Obligation[];
   missions: Mission[];
 }
 
@@ -47,6 +53,7 @@ export async function getTaskSmartLists(now = new Date()): Promise<TaskSmartList
     plannedEarlier: obligations.filter((item) => pastPlanned(item) && item.plannedAt! >= weekBack),
     noDate: obligations.filter((item) => (item.plannedAt === undefined && item.dueAt === undefined) || (pastPlanned(item) && item.plannedAt! < weekBack)),
     waiting: obligations.filter((item) => item.status === "WAITING"),
+    comingUp: obligations.filter((item) => isComingUp(item, date)).sort((a, b) => a.dueAt!.localeCompare(b.dueAt!)),
   };
 }
 
