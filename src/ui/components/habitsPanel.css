@@ -25,8 +25,8 @@
 .habits-panel .habits-away__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .habits-panel .habits-away__list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 /* GRAYSON-STARTER-HABITS-001: one-tap starters above Add a habit's name field, and their switch. */
-.habits-panel .habit-starters { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.habits-panel .habit-starter { display: grid; justify-items: start; gap: 2px; min-width: 0; max-width: 100%; min-height: 44px; padding: 6px 10px;
+.habits-panel .habit-starters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.habits-panel .habit-starter { display: grid; align-content: center; justify-items: start; gap: 2px; width: 100%; min-width: 0; min-height: 44px; padding: 6px 10px;
   border: 1px solid var(--bf-line); background: var(--bf-s1); color: var(--p-t1, #f2f2f2); text-align: left; cursor: pointer; }
 .habits-panel .habit-starter__name { overflow-wrap: anywhere; }
 .habits-panel .habit-starter__when { font-size: 14px; color: var(--bf-quiet); }

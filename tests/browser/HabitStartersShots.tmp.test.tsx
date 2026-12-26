@@ -17,10 +17,8 @@ it("temporary: 360 px shots of Add a habit's starters", async () => {
   await startDay(new Date(2026, 10, 18, 17).toISOString());
   const screen = await render(<HabitsPanel active />);
   await expect.element(screen.getByRole("group", { name: "Habit starters" })).toBeVisible();
-  document.querySelector(".habits-create")!.scrollIntoView({ block: "start" });
-  shout("habit-starters-360x800", await page.screenshot({ save: false }));
+  shout("habit-starters-360", await page.screenshot({ save: false, element: document.querySelector<HTMLElement>(".habits-create")! }));
   await screen.getByRole("button", { name: /^Drink-free day/ }).click();
   await expect.element(screen.getByText("The NHS suggests at least 3 days off drinking a week.", { exact: true })).toBeVisible();
-  document.querySelector(".habits-create")!.scrollIntoView({ block: "start" });
-  shout("habit-starters-drink-free-360x800", await page.screenshot({ save: false }));
+  shout("habit-starters-drink-free-360", await page.screenshot({ save: false, element: document.querySelector<HTMLElement>(".habits-create")! }));
 });
