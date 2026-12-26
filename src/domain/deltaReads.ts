@@ -49,13 +49,17 @@ export const DELTA_READS: readonly DeltaReadRow[] = [
   // GRAYSON-SHIFT-PLAN-001 Part A: ROUTE's plan for the next shift, the same numbers ROUTE and TODAY show.
   row("shift_plan", "Tonight's shift plan", "The caffeine cutoff, nap, sleep, light and train times ROUTE works out for your next shift.", "Shift and schedule", "ALWAYS"),
   row("week_ahead", "Next seven days", "Work or off for each of the next seven days.", "Shift and schedule", "ALWAYS"),
+  // EVOLUTION pick B3: his notes for the next shift, from work, reach Delta only when he includes personal.
+  row("handoff_notes", "Shift handoff notes", "Your notes for the next shift, when Delta searches your records.", "Shift and schedule", "PERSONAL"),
   row("food", "Food", "What you logged today, and meals and water when Delta searches.", "Food and body", "ALWAYS"),
   row("saved_meals", "Saved meals", "Your saved meals with calories and protein.", "Food and body", "ALWAYS"),
   row("targets_weight", "Targets and weight", "Your calorie and protein targets, goal weight and latest weight.", "Food and body", "ALWAYS"),
   row("garmin", "Garmin measurements", "Last night's Garmin sleep, steps today and resting heart rate.", "Sleep and Garmin", "ALWAYS"),
   row("sleep_comparison", "Sleep comparison", "Sleep owed against your own usual sleep.", "Sleep and Garmin", "ALWAYS"),
-  row("check_in", "Check-ins", "Your check-in numbers: energy, stress, mood, soreness, alcohol urge.", "Check-ins", "ALWAYS"),
-  row("quit", "Quit tracker", "Clean days and urges from your quit tracker.", "Quit tracker", "ALWAYS"),
+  // EVOLUTION pick B3 (Gavin, 2026-12-26: "all 5 yes"): his most sensitive numbers reach Delta only when he includes
+  // personal, so never in automatic runs. He can set either back to Always on What Delta reads.
+  row("check_in", "Check-ins", "Your check-in numbers: energy, stress, mood, soreness, alcohol urge.", "Check-ins", "PERSONAL"),
+  row("quit", "Quit tracker", "Clean days and urges from your quit tracker.", "Quit tracker", "PERSONAL"),
   row("memories", "What you asked Delta to remember", "The facts you asked Delta to remember.", "What you told Delta", "ALWAYS"),
   row("statements", "Your statements", "Your missions and the memories you recorded in BEYOND.", "What you told Delta", "PERSONAL"),
   row("daily_notes", "Daily notes", "Your last seven daily notes.", "Notes and calendar", "PERSONAL"),
@@ -147,6 +151,6 @@ export const EVENT_ROWS: Readonly<Record<string, string>> = {
   OBLIGATION_SATISFIED: "tasks", OBLIGATION_RELEASED: "tasks", OBLIGATION_PROJECT_SET: "tasks", OBLIGATION_REOPENED: "tasks",
   PROJECT_CREATED: "projects", PROJECT_MODIFIED: "projects", PROJECT_STATUS_CHANGED: "projects", PROJECT_NEXT_SET: "projects",
   ROUTINE_CREATED: "routines", ROUTINE_MODIFIED: "routines", ROUTINE_ARCHIVED: "routines", ROUTINE_RESTORED: "routines",
-  // RELIABILITY-001 (EVOLUTION-BACKLOG R2): shift handoff notes are notes; his Notes row decides whether search reads them.
-  SHIFT_HANDOFF_NOTED: "open_notes", SHIFT_HANDOFF_READ: "open_notes",
+  // RELIABILITY-001 (EVOLUTION-BACKLOG R2) and pick B3: his Shift handoff notes row decides whether search reads them.
+  SHIFT_HANDOFF_NOTED: "handoff_notes", SHIFT_HANDOFF_READ: "handoff_notes",
 };

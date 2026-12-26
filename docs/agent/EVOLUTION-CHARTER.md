@@ -31,8 +31,8 @@
    a proposal that can't show meaningful value is not built.
 5. **Expected vs demonstrated value.** A row's benefit is a hypothesis until Gavin's own keep / refine / rethink word
    (DEV-FLOW-002's outcome loop) or a practical test shows it. Frequent use is never proof of benefit, above all in
-   wellbeing features. Until Gavin picks otherwise (backlog pick B5), BEYOND records **no automatic usage data** to
-   judge value.
+   wellbeing features. BEYOND records **no automatic usage data** to judge value (pick B5, his "all 5 yes",
+   2026-12-26).
 6. **The cycle.** Observe, discover, score, prioritize, design, build in small slices, test and review, record,
    validate, re-score. During an authorized development session a builder takes the next ready row without waiting
    to be told (the DEV-FLOW-002 amendment of 2026-12-26 says exactly what it may take on its own).
@@ -81,11 +81,12 @@ recommendation; the outcome loop's keep / refine / rethink; preview before a big
 - *Digitizing Field Notes.* Not done: the notebook stays paper and private (backlog §Paper fit). Any future capture of
   notebook pages is an experiment that needs his yes first (EXPERIMENTS X4).
 
-**Open for Gavin's pick.** Listed with recommendations in the backlog's
-[Picks for Gavin](EVOLUTION-BACKLOG.md#picks-for-gavin): B1, how far builders go alone on Protected work (until he
-picks, the stricter of today's rules holds: his 2026-12-25 "Merge with out me" for rows he already approved, and his
-approval for any new Protected objective); B2, personal content in the public repository; B3, which records Delta may
-send automatically; B4, the scope of relationship support; B5, whether BEYOND may keep any local usage counts.
+**Decided by Gavin.** Gavin, 2026-12-26, 03:10 CT, in his main chat, to the five picks: **"Merge both, all 5 yes"**. The five picks, as recorded in the backlog's
+[Picks for Gavin](EVOLUTION-BACKLOG.md#picks-for-gavin): B1, builders build and merge reversible Protected rows alone
+and still ask first for DEV-FLOW-002's ask-first list; B2, personal content in this public repository is replaced with
+invented stand-ins; B3, check-ins, the quit tracker and shift handoff notes reach Delta only when he includes personal;
+B4, relationship support stays inside Inside as his own words and tools, storing nothing about anyone else; B5, no
+usage data.
 
 ## Part C: Gavin's three directives, word for word
 
