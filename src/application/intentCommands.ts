@@ -441,3 +441,34 @@ export async function releaseObligation(obligationId: string, resolutionNote?: s
     return true;
   });
 }
+
+/** GRAYSON-HOME-PEOPLE-EDIT-001: the release notes Home and People write; only these releases can be reopened. */
+export const REOPENABLE_RELEASE_NOTES = ["Removed in Home", "Removed in People"] as const;
+export interface ObligationReopenedPayload { commandId: string; obligationId: string; releasedEventId: string }
+
+/**
+ * GRAYSON-HOME-PEOPLE-EDIT-001: UNDO after REMOVE on Home or People. Puts a released reminder back to OPEN with its old
+ * due date, alert time and repeat, and writes OBLIGATION_REOPENED naming the release, so its trail shows both. Narrow
+ * on purpose, so "there is no reopen action" still holds everywhere else: only a release one of those pages made (its
+ * note), and only while that release is the reminder's latest change. Release makes no next occurrence, so there is
+ * nothing to take back.
+ */
+export async function reopenReleasedObligation(obligationId: string): Promise<boolean> {
+  return writeAtomically(INTENT_WRITE_TABLES, async () => {
+    const existing = await db.obligations.get(obligationId);
+    assertObligationExists(existing, obligationId);
+    if (existing.status !== "RELEASED") throw new Error(`INVALID_OBLIGATION_TRANSITION: only a removed reminder can be put back (this one is ${existing.status}).`);
+    if (!(REOPENABLE_RELEASE_NOTES as readonly string[]).includes(existing.resolutionNote ?? "")) {
+      throw new Error("REOPEN_NOT_ALLOWED: only a reminder removed in Home or People can be put back.");
+    }
+    const trail = (await db.events.where("obligationId").equals(obligationId).toArray()).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.occurredAt.localeCompare(b.occurredAt));
+    const latest = trail.at(-1);
+    if (!latest || latest.type !== "OBLIGATION_RELEASED") throw new Error("REOPEN_NOT_ALLOWED: it changed again since it was removed, so it can't be put back.");
+    const { resolvedAt: _resolvedAt, resolutionNote: _note, ...rest } = existing;
+    await db.obligations.put({ ...rest, status: "OPEN", updatedAt: new Date().toISOString() });
+    const correlationId = newId();
+    const payload: ObligationReopenedPayload = { commandId: correlationId, obligationId, releasedEventId: latest.id };
+    await logIntentEvent("OBLIGATION_REOPENED", payload, "USER", correlationId, { obligationId }, latest.id);
+    return true;
+  });
+}

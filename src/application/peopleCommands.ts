@@ -1,7 +1,7 @@
 import { RRule } from "rrule";
 import { INTENT_WRITE_TABLES, writeAtomically } from "./atomicWrite";
-import { createObligation } from "./intentCommands";
-import { getUnresolvedObligations } from "./intentQueries";
+import { createObligation, modifyObligation, releaseObligation, reopenReleasedObligation } from "./intentCommands";
+import { getObligation, getUnresolvedObligations } from "./intentQueries";
 import { rememberFact, getMemories } from "./alfred/alfredMemory";
 import { formatLocalDate } from "../engine/scheduledContext";
 import type { AlfredMemory } from "../domain/alfred/types";
@@ -99,4 +99,71 @@ export async function getPeopleView(now = new Date()): Promise<PeopleView> {
       .sort((a, b) => a.reminder.dueAt!.localeCompare(b.reminder.dueAt!)),
     facts: memories.filter((m) => m.topic === "PERSON").reverse(),
   };
+}
+
+/**
+ * GRAYSON-HOME-PEOPLE-EDIT-001: what a person's date reads back as, for the EDIT form: "Sam's birthday" on its due
+ * date, with its note. Null when the title isn't one People writes ("Name's occasion") or there's no due date.
+ */
+export function personDateOf(reminder: Obligation): (PersonDateInput & { note?: string }) | null {
+  const at = reminder.title.lastIndexOf("'s ");
+  if (at <= 0 || !reminder.dueAt || !isPlainYearly(reminder.recurrence?.rrule)) return null;
+  const person = reminder.title.slice(0, at).trim(), said = reminder.title.slice(at + 3).trim();
+  if (!person || !said) return null;
+  const occasion = OCCASIONS.find((o) => o.toLowerCase() === said.toLowerCase()) ?? (said.charAt(0).toUpperCase() + said.slice(1));
+  return { person, occasion, month: Number(reminder.dueAt.slice(5, 7)), day: Number(reminder.dueAt.slice(8, 10)), ...(reminder.description ? { note: reminder.description } : {}) };
+}
+
+/** Only every year, no other parts: the rule People writes, so EDIT can rebuild it without simplifying another one. */
+function isPlainYearly(rrule: string | undefined): boolean {
+  if (!rrule) return false;
+  try {
+    const o = RRule.fromString(rrule).origOptions;
+    return o.freq === RRule.YEARLY && (o.interval ?? 1) === 1 && o.count === undefined && o.until === undefined && o.byweekday === undefined && o.bysetpos === undefined;
+  } catch { return false; }
+}
+
+/** What EDIT changed, so UNDO can put the date back exactly. */
+export interface PersonDateUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; rrule?: string } }
+
+async function openPersonDate(obligationId: string) {
+  const date = await getObligation(obligationId);
+  if (!date || !isYearly(date)) throw new Error("PERSON_DATE_NOT_FOUND: that date could not be found.");
+  if (date.status !== "OPEN" && date.status !== "WAITING") throw new Error("PERSON_DATE_RESOLVED: that date is already done or removed.");
+  return date;
+}
+
+/**
+ * GRAYSON-HOME-PEOPLE-EDIT-001: EDIT a person's yearly date. Changes the open reminder itself (never adds a second):
+ * the title, the note, the next date and its yearly rule. Renaming the person changes this date only.
+ */
+export async function editPersonDate(obligationId: string, input: PersonDateInput, now = new Date()): Promise<PersonDateUndo> {
+  const { person, occasion, note } = validate(input);
+  const due = nextAnnualDate(input.month, input.day, formatLocalDate(now));
+  const date = await openPersonDate(obligationId);
+  if (!personDateOf(date)) throw new Error("PERSON_DATE_NOT_EDITABLE: this date's repeat isn't a plain yearly one, so it can't be edited here. Nothing changed.");
+  if (!note && date.description) throw new Error("NOTE_CANNOT_BE_EMPTIED: the note can be changed here, not emptied. Nothing changed.");
+  const before: PersonDateUndo["before"] = { title: date.title, ...(date.description ? { description: date.description } : {}),
+    ...(date.dueAt ? { dueAt: date.dueAt } : {}), ...(date.recurrence ? { rrule: date.recurrence.rrule } : {}) };
+  const after = await modifyObligation(obligationId, { title: `${person}'s ${occasion.toLowerCase()}`, dueAt: due, recurrence: { rrule: yearlyRule(due) }, ...(note ? { description: note } : {}) });
+  return { obligationId, afterUpdatedAt: after.updatedAt, before };
+}
+
+/** UNDO after EDIT: the date as it was. */
+export async function undoPersonDateEdit(undo: PersonDateUndo): Promise<void> {
+  const date = await openPersonDate(undo.obligationId);
+  if (date.updatedAt !== undo.afterUpdatedAt) throw new Error("CHANGED_SINCE: it changed again since, so nothing was undone.");
+  const b = undo.before;
+  await modifyObligation(undo.obligationId, { title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}), ...(b.rrule ? { recurrence: { rrule: b.rrule } } : {}) });
+}
+
+/** GRAYSON-HOME-PEOPLE-EDIT-001: REMOVE a person's date. A release ("Removed in People"), so no next one is made. */
+export async function removePersonDate(obligationId: string): Promise<void> {
+  await openPersonDate(obligationId);
+  await releaseObligation(obligationId, "Removed in People");
+}
+
+/** UNDO after REMOVE: the date is back with its day and yearly repeat. */
+export async function undoPersonDateRemove(obligationId: string): Promise<void> {
+  await reopenReleasedObligation(obligationId);
 }

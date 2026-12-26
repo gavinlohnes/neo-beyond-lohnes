@@ -6,6 +6,7 @@ import { describeError } from "../errorMessage";
 import { askAlfred } from "./AlfredSheet";
 import { getPeopleNames } from "../../application/personQueries";
 import { PersonPage } from "./PersonPage";
+import { PersonDateEdits, PlaceFactList, PlaceUndoLine, type PlaceUndo } from "./PlaceEdits";
 
 /**
  * RELATIONSHIPS-001: the people who matter, from records BEYOND already keeps — yearly dates as
@@ -31,6 +32,8 @@ export function PeoplePanel({ active, focusPerson = null }: { active: boolean; f
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const sequence = useRef(0);
+  // GRAYSON-HOME-PEOPLE-EDIT-001: the last EDIT or REMOVE of a date, with its UNDO.
+  const [dateStatus, setDateStatus] = useState<{ message: string; undo?: PlaceUndo["undo"] } | null>(null);
   useSessionDraft("people-add-date", [person, month, day, note].some((v) => v.length > 0));
 
   async function load() {
@@ -65,15 +68,16 @@ export function PeoplePanel({ active, focusPerson = null }: { active: boolean; f
     {view && <>
       <h3 className="tool-label">COMING UP</h3>
       {view.upcoming.length === 0 && <p className="meta">No yearly dates yet.</p>}
+      <PlaceUndoLine state={dateStatus} onUndone={(message) => { setDateStatus({ message }); void load(); }} />
       {view.upcoming.slice(0, 12).map(({ reminder, daysAway }) => <div key={reminder.id} className="understanding-item">
         <p><strong>{reminder.title}</strong> · {shortDate(reminder.dueAt!)} · {when(daysAway)}</p>
         {reminder.description && <p className="understanding-words">{reminder.description}</p>}
         <button type="button" className="btn-secondary" onClick={() => askAlfred(`Help me plan for ${reminder.title} on ${shortDate(reminder.dueAt!)}. Use what I've told you about them and my schedule, and offer a few ideas I can choose from.`)}>ASK DELTA</button>
+        <PersonDateEdits key={`${reminder.id}-${reminder.updatedAt}`} date={reminder} busy={busy} onDone={(next, message) => { setDateStatus(next ?? (message ? { message } : null)); void load(); }} />
       </div>)}
       <h3 className="tool-label">WHAT YOU'VE TOLD DELTA</h3>
-      {view.facts.length === 0 && <p className="meta">Nothing about people yet.</p>}
-      <ul>{view.facts.map((f) => <li key={f.id} className="understanding-words">{f.text}</li>)}</ul>
-      <p className="meta">Change or forget these in YOU → Life → Memory.</p>
+      <PlaceFactList facts={view.facts} onChanged={load} empty={<p className="meta">Nothing about people yet.</p>} />
+      <p className="meta">Change or remove these here, or in YOU → Life → Memory.</p>
     </>}
     <h3 className="tool-label">ADD A DATE</h3>
     <label className="field">Who<input className="input" value={person} maxLength={80} disabled={busy} onChange={(e) => setPerson(e.target.value)} /></label>

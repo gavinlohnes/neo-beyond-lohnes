@@ -4,6 +4,9 @@ import type { EditedValue } from "../../domain/editedMark";
 import { clock24 } from "../formatTime";
 import "./editedMark.css";
 
+/** GRAYSON-EDITED-MARK-001: the one word after any value he fixed, where a row can't hold a button of its own. */
+export const EDITED = " · edited";
+
 /**
  * GRAYSON-EDITED-MARK-001: "· edited" after a value he fixed. A tap shows what it was and each change, oldest first,
  * in the words the list already uses for each entry (`describe`).

@@ -10,6 +10,7 @@ import { askAlfred } from "./AlfredSheet";
 import { ReminderAlertLine } from "./ReminderAlertLine";
 import { CommitmentQuickActions } from "../screens/today/CommitmentQuickActions";
 import { SeasonPacks } from "./SeasonPacks";
+import { HomeJobEdits, PlaceFactList, PlaceUndoLine, type PlaceUndo } from "./PlaceEdits";
 
 /**
  * HOME-001: the house, from records BEYOND already keeps: "Home: " repeating commitments and the
@@ -48,6 +49,8 @@ export function HomePanel({ active }: { active: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const sequence = useRef(0);
+  // GRAYSON-HOME-PEOPLE-EDIT-001: the last EDIT or REMOVE of a job, with its UNDO.
+  const [jobStatus, setJobStatus] = useState<{ message: string; undo?: PlaceUndo["undo"] } | null>(null);
   useSessionDraft("home-add-item", [item, details, every, firstDue, remindAt].some((v) => v.length > 0));
 
   async function load() {
@@ -82,6 +85,7 @@ export function HomePanel({ active }: { active: boolean }) {
     {view && <>
       <h3 className="tool-label">COMING ROUND</h3>
       {view.due.length === 0 && <p className="meta">No repeating home jobs yet.</p>}
+      <PlaceUndoLine state={jobStatus} onUndone={(message) => { setJobStatus({ message }); void load(); }} />
       {view.due.slice(0, 12).map(({ reminder, daysAway, lastDone, history, doneCount }) => <div key={reminder.id} className="understanding-item" data-home-job={reminder.title.slice(HOME_PREFIX.length)}>
         <p><strong>{reminder.title.slice(HOME_PREFIX.length)}</strong>{reminder.dueAt ? ` · ${shortDate(reminder.dueAt)}` : ""}{reminder.remindAt ? ` at ${reminder.remindAt}` : ""} · {when(daysAway)}</p>
         {reminder.description && <p className="understanding-words">{reminder.description}</p>}
@@ -92,11 +96,11 @@ export function HomePanel({ active }: { active: boolean }) {
           {doneCount > history.length && <p className="meta">The {history.length} most recent.</p>}
         </details>}
         <CommitmentQuickActions obligation={reminder} today={formatLocalDate(new Date())} withNote showRelease={false} label={reminder.title.slice(HOME_PREFIX.length)} onChanged={() => load()} />
+        <HomeJobEdits key={`${reminder.id}-${reminder.updatedAt}`} job={reminder} busy={busy} onDone={(next, message) => { setJobStatus(next ?? (message ? { message } : null)); void load(); }} />
       </div>)}
       <h3 className="tool-label">WHAT BEYOND KNOWS ABOUT THE HOUSE</h3>
-      {view.facts.length === 0 && <p className="meta">Nothing about the house yet.</p>}
-      <ul>{view.facts.map((f) => <li key={f.id} className="understanding-words">{f.text}</li>)}</ul>
-      <p className="meta">Change or forget these in YOU → Life → Memory. Mark a job done here or in MISSIONS & OBLIGATIONS; the next one is created from its due date.</p>
+      <PlaceFactList facts={view.facts} onChanged={load} empty={<p className="meta">Nothing about the house yet.</p>} />
+      <p className="meta">Change or remove these here, or in YOU → Life → Memory. Mark a job done here or in MISSIONS & OBLIGATIONS; the next one is created from its due date.</p>
       <button type="button" className="btn-secondary" onClick={() => askAlfred("Help me with the house. Use what I've told you about it and what's coming round, and tell me what you don't know.")}>ASK DELTA</button>
     </>}
     <h3 className="tool-label">ADD SOMETHING</h3>

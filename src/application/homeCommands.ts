@@ -1,7 +1,7 @@
 import { RRule } from "rrule";
 import { INTENT_WRITE_TABLES, writeAtomically } from "./atomicWrite";
-import { createObligation } from "./intentCommands";
-import { getObligations } from "./intentQueries";
+import { createObligation, modifyObligation, releaseObligation, reopenReleasedObligation } from "./intentCommands";
+import { getObligation, getObligations } from "./intentQueries";
 import { isClockTime } from "./bridgePlan";
 import { getMemories, rememberFact } from "./alfred/alfredMemory";
 import { formatLocalDate } from "../engine/scheduledContext";
@@ -141,4 +141,76 @@ export async function getHomeView(now = new Date()): Promise<HomeView> {
       .sort((a, b) => (a.reminder.dueAt ?? "9999").localeCompare(b.reminder.dueAt ?? "9999")),
     facts: memories.filter((m) => m.topic === "HOME").reverse(),
   };
+}
+
+/**
+ * GRAYSON-HOME-PEOPLE-EDIT-001: the repeat a home job's rule says, for the EDIT form. Null when the rule isn't one the
+ * existing helpers write (every N weeks, months or years), so the form can't rebuild it and EDIT says so instead.
+ */
+export function repeatOf(rrule: string | undefined): { every: number; unit: RepeatUnit } | null {
+  if (!rrule) return null;
+  try {
+    const o = RRule.fromString(rrule).origOptions;
+    const unit: RepeatUnit | null = o.freq === RRule.WEEKLY ? "WEEKS" : o.freq === RRule.MONTHLY ? "MONTHS" : o.freq === RRule.YEARLY ? "YEARS" : null;
+    const every = o.interval ?? 1;
+    const extra = o.byweekday !== undefined || o.bymonthday !== undefined || o.bymonth !== undefined || o.count !== undefined || o.until !== undefined || o.bysetpos !== undefined;
+    return unit && !extra && Number.isInteger(every) && every >= 1 && every <= 60 ? { every, unit } : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface HomeJobEdit { item: string; details?: string | undefined; every: number; unit: RepeatUnit; nextDue: string; remindAt?: string | undefined }
+/** What EDIT changed, so UNDO can put the job back exactly. */
+export interface HomeJobUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; remindAt?: string; rrule?: string } }
+
+async function openHomeJob(obligationId: string) {
+  const job = await getObligation(obligationId);
+  if (!job || !job.title.startsWith(HOME_PREFIX)) throw new Error("HOME_JOB_NOT_FOUND: that home job could not be found.");
+  if (job.status !== "OPEN" && job.status !== "WAITING") throw new Error("HOME_JOB_RESOLVED: that home job is already done or removed.");
+  return job;
+}
+
+/**
+ * GRAYSON-HOME-PEOPLE-EDIT-001: EDIT a home job. Changes the open reminder itself (never adds a second), through
+ * modifyObligation: the "Home: " title, its details, the next due date, the alert time, and the repeat rebuilt from
+ * the new repeat and next due date. Past done ones stay as they were; the next one is made from the new rule.
+ */
+export async function editHomeItem(obligationId: string, input: HomeJobEdit): Promise<HomeJobUndo> {
+  const valid = validate({ item: input.item, details: input.details, repeat: { every: input.every, unit: input.unit, firstDue: input.nextDue }, remindAt: input.remindAt });
+  const job = await openHomeJob(obligationId);
+  // modifyObligation can't clear a description, so emptied details would silently keep the old ones.
+  if (!valid.details && job.description) throw new Error("DETAILS_CANNOT_BE_EMPTIED: details can be changed here, not emptied. Nothing changed.");
+  const before: HomeJobUndo["before"] = { title: job.title, ...(job.description ? { description: job.description } : {}),
+    ...(job.dueAt ? { dueAt: job.dueAt } : {}), ...(job.remindAt ? { remindAt: job.remindAt } : {}), ...(job.recurrence ? { rrule: job.recurrence.rrule } : {}) };
+  const after = await modifyObligation(obligationId, {
+    title: `${HOME_PREFIX}${valid.item}`,
+    ...(valid.details ? { description: valid.details } : {}),
+    dueAt: valid.repeat!.firstDue,
+    recurrence: { rrule: repeatRule(valid.repeat!.every, valid.repeat!.unit, valid.repeat!.firstDue) },
+    remindAt: valid.remindAt ?? null,
+  });
+  return { obligationId, afterUpdatedAt: after.updatedAt, before };
+}
+
+/** UNDO after EDIT: the job as it was before the change. */
+export async function undoHomeItemEdit(undo: HomeJobUndo): Promise<void> {
+  const job = await openHomeJob(undo.obligationId);
+  if (job.updatedAt !== undo.afterUpdatedAt) throw new Error("CHANGED_SINCE: it changed again since, so nothing was undone.");
+  const b = undo.before;
+  await modifyObligation(undo.obligationId, {
+    title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}),
+    ...(b.rrule ? { recurrence: { rrule: b.rrule } } : {}), remindAt: b.remindAt ?? null,
+  });
+}
+
+/** GRAYSON-HOME-PEOPLE-EDIT-001: REMOVE a home job. A release ("Removed in Home"), so no next one is made; UNDO reopens it. */
+export async function removeHomeItem(obligationId: string): Promise<void> {
+  await openHomeJob(obligationId);
+  await releaseObligation(obligationId, "Removed in Home");
+}
+
+/** UNDO after REMOVE: the job is back with its date and repeat. */
+export async function undoHomeItemRemove(obligationId: string): Promise<void> {
+  await reopenReleasedObligation(obligationId);
 }

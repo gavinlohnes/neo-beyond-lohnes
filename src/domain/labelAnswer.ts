@@ -42,7 +42,8 @@ const MAX_SERVING_GRAMS = 2000;
  * blank rather than guessed (#975 review).
  */
 function numberOf(s: string, unit: "kcal" | "g" | "mg"): number | null {
-  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ""));
+  // L3a review note: a thousands group never starts with 0, so "0,125" is ambiguous (left blank), not 125.
+  if (/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(s)) return Number(s.replace(/,/g, ""));
   if (/^\d+,\d{1,2}$/.test(s)) return Number(s.replace(",", "."));
   if (/^\d+\.\d{3}$/.test(s) && unit !== "g") return null;
   if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
