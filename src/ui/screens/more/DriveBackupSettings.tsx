@@ -63,6 +63,7 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
   async function backUp() {
     if (busy) return;
     setBusy(true);
+    setDrill(null);
     try {
       const result = await backUpToDrive({ interactive: true });
       setMessage(result.kind === "OK" ? "Backed up to Drive." : "message" in result ? result.message : null);
@@ -84,6 +85,7 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
       setMessage(describeError(e, "Couldn't check the Drive backup."));
     } finally {
       setBusy(false);
+      onChanged?.();
     }
   }
 
@@ -109,6 +111,7 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
 
   async function disconnect() {
     setBusy(true);
+    setDrill(null);
     try {
       const { revoked } = await disconnectDriveBackup();
       setMode("IDLE");

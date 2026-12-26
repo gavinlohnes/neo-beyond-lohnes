@@ -6,7 +6,7 @@ import { exportNativeBackup } from "../../src/persistence/backup";
 import { RESTORE_DRILL_DB_NAME, restoreDrillCopyExists, runRestoreDrillOnFile, type RestoreDrillResult } from "../../src/persistence/restoreDrill";
 import { runRestoreDrill } from "../../src/application/autoBackupQueries";
 import { logBodyweight, logWater, startDay } from "../../src/application/commands";
-import { describeRestoreDrill, describeRestoreDrillDetails } from "../../src/ui/components/restoreCheckCopy";
+import { describeRestoreDrill, describeRestoreDrillDetails, tableLabel } from "../../src/ui/components/restoreCheckCopy";
 import { GARMIN_WORKOUT_SYNC_KEY } from "../../src/persistence/settingsTransfer";
 
 /**
@@ -259,6 +259,22 @@ describe("safety", () => {
     expect(await restoreDrillCopyExists()).toBe(false);
   });
 
+  it("clears a leftover copy before the room check, so it can't take the room the drill needs", async () => {
+    await someData();
+    const leftover = new BeyondDB(RESTORE_DRILL_DB_NAME);
+    await leftover.beyondDays.add({ id: "left-behind" } as never);
+    leftover.close();
+    const file = asFile(await backupJson());
+    const result = await runRestoreDrillOnFile(file, { freeBytes: async () => file.size });
+    expect(result).toMatchObject({ kind: "FAILED", step: "STORAGE", copyDeleted: true });
+    expect(await restoreDrillCopyExists()).toBe(false);
+    // Stopped before importing: Details says what the backup holds, without the code word, and no empty areas.
+    const details = describeRestoreDrillDetails(result);
+    expect(details[0]).toMatch(/^This phone has .* MB free/);
+    expect(details).toContain("Days: 1 in the backup");
+    expect(details.some((line) => / 0 in the backup$/.test(line))).toBe(false);
+  });
+
   it("an unknown amount of room doesn't stop the drill", async () => {
     await someData();
     expect((await runRestoreDrillOnFile(asFile(await backupJson()), { freeBytes: async () => null })).kind).toBe("PASSED");
@@ -266,6 +282,13 @@ describe("safety", () => {
 });
 
 describe("the monthly check and the result line", () => {
+  it("names areas in his words", () => {
+    expect(tableLabel("checkIns")).toBe("check-ins");
+    expect(tableLabel("alfredMemories")).toBe("Delta memories");
+    expect(tableLabel("performedSets")).toBe("performed sets");
+    expect(tableLabel("beyondDays")).toBe("days");
+  });
+
   it("a drill counts as this month's restore check, but a file it couldn't read doesn't", async () => {
     await someData();
     const now = new Date("2026-12-26T12:00:00Z");

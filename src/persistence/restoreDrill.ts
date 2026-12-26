@@ -57,6 +57,7 @@ async function browserFreeBytes(): Promise<number | null> {
   }
 }
 
+const records = (n: number) => `${n.toLocaleString()} ${n === 1 ? "record" : "records"}`;
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 1 })} MB`;
 
 function message(error: unknown): string {
@@ -104,8 +105,10 @@ let running: Promise<unknown> = Promise.resolve();
 export function runRestoreDrillOnFile(file: File, options: DrillOptions = {}): Promise<RestoreDrillResult> {
   const once = () => drillOnce(file, options);
   const locks = typeof navigator === "undefined" ? undefined : (navigator as Navigator & { locks?: LockManager }).locks;
-  const next: Promise<RestoreDrillResult> = running.then(() =>
-    (locks ? locks.request(RESTORE_DRILL_DB_NAME, once) as unknown as Promise<RestoreDrillResult> : once()));
+  // A browser that has Web Locks but refuses them here (an insecure or sandboxed page) falls back to this tab's queue.
+  const locked = () => (locks!.request(RESTORE_DRILL_DB_NAME, once) as unknown as Promise<RestoreDrillResult>)
+    .catch((error: unknown) => (error instanceof Error && error.name === "SecurityError" ? once() : Promise.reject(error)));
+  const next: Promise<RestoreDrillResult> = running.then(() => (locks ? locked() : once()));
   running = next.catch(() => undefined);
   return next;
 }
@@ -114,7 +117,7 @@ async function drillOnce(file: File, options: DrillOptions): Promise<RestoreDril
   const tables: DrillTable[] = [];
   let copyDeleted = true;
   const fail = (step: DrillStep, area: string | null, detail: string): RestoreDrillResult =>
-    ({ kind: "FAILED", step, area, detail, tables: [...tables], copyDeleted: true });
+    ({ kind: "FAILED", step, area, detail, tables: [...tables], copyDeleted });
 
   // 1. The real restore's own validation; nothing is written.
   let preview: RestorePreview;
@@ -132,6 +135,9 @@ async function drillOnce(file: File, options: DrillOptions): Promise<RestoreDril
   const innerKept = preview.format === "NATIVE" ? preview.innerKept : [];
   const skip = new Set(innerKept);
   for (const t of preview.tables) if (!skip.has(t.name)) tables.push({ name: t.name, inBackup: t.rowCount, restored: 0 });
+
+  // A copy a crash left behind goes first, before the room check, so it never takes the room the drill needs.
+  copyDeleted = await Dexie.delete(RESTORE_DRILL_DB_NAME).then(() => true, () => false);
 
   // 2. Room for the scratch copy, before anything is imported.
   const free = await (options.freeBytes ?? browserFreeBytes)();
@@ -154,8 +160,8 @@ async function drillOnce(file: File, options: DrillOptions): Promise<RestoreDril
   return { ...result, copyDeleted };
 
   async function drillIntoScratch(): Promise<RestoreDrillResult> {
-    // A copy a crash left behind goes first, so the drill always starts empty.
-    await Dexie.delete(RESTORE_DRILL_DB_NAME);
+    // Started empty by the delete above; if that delete failed, this one says so before anything is imported.
+    if (!copyDeleted) await Dexie.delete(RESTORE_DRILL_DB_NAME);
 
     // 3. The real import, into the scratch copy.
     scratch = new BeyondDB(RESTORE_DRILL_DB_NAME);
@@ -193,12 +199,17 @@ async function drillOnce(file: File, options: DrillOptions): Promise<RestoreDril
       else if (restored > 0) tables.push({ name: table.name, inBackup: 0, restored });
     }
     for (const t of tables) {
-      if (t.restored < t.inBackup) return fail("RECORDS", t.name, `${t.inBackup - t.restored} of ${t.inBackup} records didn't restore.`);
+      if (t.restored < t.inBackup) return fail("RECORDS", t.name, `${t.inBackup - t.restored} of ${records(t.inBackup)} didn't restore.`);
     }
     for (const [name, list] of keys) {
-      const found = await reopened.table(name).bulkGet(list as never[]);
+      let found: unknown[];
+      try {
+        found = await reopened.table(name).bulkGet(list as never[]);
+      } catch (error) {
+        return fail("RECORDS", name, message(error));
+      }
       const missing = found.filter((value) => value === undefined).length;
-      if (missing > 0) return fail("RECORDS", name, `${missing} of ${list.length} records are missing after the restore.`);
+      if (missing > 0) return fail("RECORDS", name, `${missing} of ${records(list.length)} are missing after the restore.`);
     }
 
     // 6. The preferences block, read and checked only: this phone's own are never changed.

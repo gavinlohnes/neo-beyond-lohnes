@@ -16,7 +16,10 @@ export function describeRestoreCheck(result: RestoreCheckResult, file: File): st
 /** Table names as words: "performedSets" reads "performed sets"; "beyondDays" reads "days". */
 export function tableLabel(name: string): string {
   if (name === "beyondDays") return "days";
-  return name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  if (name === "checkIns") return "check-ins";
+  // Delta is the app's own name for what these older tables still call alfred.
+  if (name.startsWith("alfred")) name = `Delta${name.slice("alfred".length)}`;
+  return name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/^delta\b/, "Delta");
 }
 
 /** GRAYSON-RESTORE-DRILL-001: an area's name in a drill line, as words ("performed sets"), or a fallback. */
@@ -52,9 +55,16 @@ export function describeRestoreDrill(result: RestoreDrillResult): string {
 
 /** The drill's Details: what failed, if anything, then each area's records in the backup and restored. */
 export function describeRestoreDrillDetails(result: RestoreDrillResult): string[] {
-  const lines = result.kind === "FAILED" ? [result.detail] : [];
-  for (const t of result.tables) lines.push(`${opening(tableLabel(t.name))}: ${t.restored.toLocaleString()} of ${t.inBackup.toLocaleString()}`);
+  // The technical reason, without its code word ("INVALID_BACKUP_FILE: not valid JSON." reads "Not valid JSON.").
+  const lines = result.kind === "FAILED" ? [opening(result.detail.replace(/^[A-Z_]+: /, ""))] : [];
+  // Stopped before anything was imported: what the backup holds, not a restored count of nothing.
+  const imported = result.kind === "PASSED" || (result.step !== "FILE" && result.step !== "STORAGE");
+  for (const t of result.tables) {
+    if (t.inBackup === 0 && t.restored === 0) continue;
+    const area = opening(tableLabel(t.name));
+    lines.push(imported ? `${area}: ${t.restored.toLocaleString()} of ${t.inBackup.toLocaleString()}` : `${area}: ${t.inBackup.toLocaleString()} in the backup`);
+  }
   if (result.kind === "PASSED" && result.innerKept.length > 0) lines.push("Inner records were left out of this file, so a restore keeps this phone's.");
-  if (result.kind === "PASSED" && result.settingsCount !== null) lines.push(`Preferences: ${result.settingsCount}`);
+  if (result.kind === "PASSED" && result.settingsCount !== null) lines.push(`Preferences: ${result.settingsCount} in this backup`);
   return lines;
 }

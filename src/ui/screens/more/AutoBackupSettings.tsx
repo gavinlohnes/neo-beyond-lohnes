@@ -153,7 +153,8 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
 }
 
 function formatCheckDate(at: number): string {
-  return new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  // The same day-month form as the Drive row's "Last backup" beside it.
+  return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
 function describeInterval(days: number): string {
