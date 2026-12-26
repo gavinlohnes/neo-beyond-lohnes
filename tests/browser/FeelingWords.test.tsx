@@ -38,3 +38,18 @@ it("picks up to three words in two steps, saves them with a line, and UNDO takes
   await expect.poll(async () => (await getInsideEntries()).length).toBe(0);
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("each kind of feeling shows its word whole on one line at 320, 360 and 412 px; the chips wrap instead", async () => {
+  const screen = await render(<InsideScreen active />);
+  const kinds = screen.getByRole("group", { name: "Kinds of feeling" });
+  await expect.element(kinds.getByRole("button", { name: "Anxious", exact: true })).toBeVisible();
+  const lines = (el: Element) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; };
+  for (const width of [320, 360, 412]) {
+    await page.viewport(width, 800);
+    await new Promise((r) => setTimeout(r, 50));
+    const chips = kinds.getByRole("button").elements();
+    expect(chips.length).toBeGreaterThan(4);
+    expect(chips.filter((c) => lines(c) > 1).map((c) => c.textContent)).toEqual([]);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  }
+});
