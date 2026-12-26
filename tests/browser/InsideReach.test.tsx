@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import { App } from "../../src/app/App";
-import { updateSchedulePattern } from "../../src/application/commands";
+import { startDay, updateSchedulePattern } from "../../src/application/commands";
+import { logSet, startWorkout } from "../../src/application/trainCommands";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 
 /** INSIDE-010: YOU · INSIDE from YOU, and the app icon's FEEL and MY TOOLS shortcuts. Nothing is recorded by opening. */
@@ -45,4 +46,18 @@ it("the FEEL shortcut opens at NAME IT, with focus there", async () => {
   const heading = screen.getByRole("heading", { name: "NAME IT", exact: true });
   await expect.element(heading).toHaveFocus();
   await expect.element(heading).toBeInViewport();
+});
+
+it("a workout under way doesn't pull the MY TOOLS shortcut over to TRAIN", async () => {
+  const day = await startDay();
+  const workout = await startWorkout(day.id, "A", "STANDARD");
+  await logSet(day.id, workout.id, "machine-chest-press", 1, 110, 10);
+  arriveFrom("tools");
+  const screen = await render(<App />);
+  const heading = screen.getByRole("heading", { name: "MY TOOLS", exact: true });
+  await expect.element(heading).toHaveFocus();
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  await expect.element(heading).toBeVisible();
+  expect(document.querySelector('.shell-nav [aria-current="page"]')?.textContent ?? "").not.toContain("TRAIN");
+  expect(screen.getByRole("dialog", { name: "Workout", exact: true }).elements().filter((d) => (d as HTMLDialogElement).open)).toHaveLength(0);
 });

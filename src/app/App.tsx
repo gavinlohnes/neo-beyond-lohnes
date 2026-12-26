@@ -430,7 +430,7 @@ function AppWorkspaces() {
           .then(async (activeWorkout) => {
             // An explicit shortcut wins over workout continuity; the workout
             // stays active and TRAIN still resumes it when opened.
-            if (!current || !activeWorkout || shortcut) return;
+            if (!current || !activeWorkout || shortcut || insideShortcut) return;
             // REAL-DATA-001: only a workout in use takes the launch (the same 2-hour idle rule as the
             // 16:30 roll). An older one stays resumable from TRAIN and shows on TODAY as WORKOUT
             // STILL OPEN; it no longer opens BEYOND on TRAIN two days later.
