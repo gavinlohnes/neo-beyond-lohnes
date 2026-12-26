@@ -27,6 +27,8 @@
 .whole-life { container-type: inline-size; }
 .wl-area-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--border-strong); gap:0 20px; }
 .wl-area-nav button { justify-content:space-between; font-size:14px; min-width:0; overflow-wrap:break-word; hyphens:manual; }
+/* Accessibility sweep, Dec 26: at a large system font an area's arrow drops under its word instead of out of the cell. */
+.wl-area-nav button { flex-wrap:wrap; }
 @container (max-width: 299px) { .wl-area-nav { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @container (min-width: 1000px) { .wl-area-nav { grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; } }
 .wl-main,.wl-side { min-width:0; }

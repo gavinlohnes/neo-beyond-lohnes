@@ -27,21 +27,26 @@ beforeEach(async () => {
 });
 afterEach(async () => { await cleanup(); vi.useRealTimers(); localStorage.removeItem("beyond.orientation.v1"); });
 
-/** Doubles every element's text size, as the large-text audit does, and returns how wide the page became. */
-async function widthAtDoubleText(): Promise<number> {
+/**
+ * Doubles every element's text size, as the large-text audit does, and returns how far right the screen's own content
+ * reaches (outside sideways scrollers). Settings rows of other screens shown on the same page are not this screen's.
+ */
+async function widthAtDoubleText(rootSelector: string): Promise<number> {
   await document.fonts.ready;
   for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
   const els = [...document.querySelectorAll<HTMLElement>("main *")].filter(shown).map((el) => ({ el, size: Number.parseFloat(getComputedStyle(el).fontSize) }));
   for (const { el, size } of els) el.style.setProperty("font-size", `${size * 2}px`, "important");
   await frames();
-  const width = document.documentElement.scrollWidth;
+  const root = document.querySelector(rootSelector);
+  expect(root, rootSelector).not.toBeNull();
   // What spills, for the failure message: the deepest elements past the edge, outside any sideways scroller.
   const scrolls = (el: Element) => { for (let a = el.parentElement; a; a = a.parentElement) if (["auto", "scroll"].includes(getComputedStyle(a).overflowX)) return true; return false; };
-  const past = [...document.querySelectorAll<HTMLElement>("main *")].filter((el) => shown(el) && el.getBoundingClientRect().right > 361 && !scrolls(el));
+  const past = [...root!.querySelectorAll<HTMLElement>("*")].filter((el) => shown(el) && el.getBoundingClientRect().right > 361 && !scrolls(el));
   // The source of a spill is an element that sticks out past its own parent's right edge, or is wider than it.
   spill = past.filter((el) => { const p = el.parentElement; if (!p) return false; const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
     return r.right > pr.right + 1 || (r.width > p.clientWidth + 1 && getComputedStyle(p).display !== "inline"); }).slice(0, 10)
     .map((el) => `${Math.round(el.getBoundingClientRect().left)}-${Math.round(el.getBoundingClientRect().right)} ${el.tagName.toLowerCase()}.${el.getAttribute("class")?.split(" ")[0] ?? ""} (${getComputedStyle(el).display} ${getComputedStyle(el).whiteSpace} minw=${getComputedStyle(el).minWidth}) in ${el.parentElement?.tagName.toLowerCase()}.${el.parentElement?.getAttribute("class")?.split(" ")[0] ?? ""} (${el.parentElement ? getComputedStyle(el.parentElement).display : ""} ${el.parentElement?.clientWidth}) "${(el.textContent ?? "").trim().slice(0, 30)}"`).join(" | ");
+  const width = Math.max(0, ...[...root!.querySelectorAll<HTMLElement>("*")].filter((el) => shown(el) && !scrolls(el)).map((el) => el.getBoundingClientRect().right));
   for (const { el } of els) el.style.removeProperty("font-size");
   return width;
 }
@@ -57,7 +62,7 @@ it("keeps YOU's page within 360 px at double text size", async () => {
   const screen = await render(<App />);
   await openYou(screen);
   await expect.element(screen.getByRole("group", { name: "Quick links" })).toBeVisible();
-  { const width = await widthAtDoubleText(); expect(width, spill).toBeLessThanOrEqual(360); }
+  { const width = await widthAtDoubleText(".you-home"); expect(width, spill).toBeLessThanOrEqual(360); }
 }, 90_000);
 
 it("keeps Whole picture within 360 px at double text size, with 44 px view tabs", async () => {
@@ -66,14 +71,14 @@ it("keeps Whole picture within 360 px at double text size, with 44 px view tabs"
   const tabs = screen.getByRole("tablist", { name: "Whole picture views" });
   await expect.element(tabs).toBeVisible();
   for (const tab of tabs.getByRole("tab").elements()) expect(tab.getBoundingClientRect().width, tab.textContent ?? "").toBeGreaterThanOrEqual(44);
-  { const width = await widthAtDoubleText(); expect(width, spill).toBeLessThanOrEqual(360); }
+  { const width = await widthAtDoubleText(".whole-picture"); expect(width, spill).toBeLessThanOrEqual(360); }
 }, 90_000);
 
 it("keeps Life within 360 px at double text size", async () => {
   const screen = await render(<App />);
   await openYou(screen, "Life");
   await expect.poll(() => document.querySelector(".whole-life .wl-section-head")).not.toBeNull();
-  { const width = await widthAtDoubleText(); expect(width, spill).toBeLessThanOrEqual(360); }
+  { const width = await widthAtDoubleText(".whole-life"); expect(width, spill).toBeLessThanOrEqual(360); }
 }, 90_000);
 
 it("gives the shot log a heading one level under the page's", async () => {
