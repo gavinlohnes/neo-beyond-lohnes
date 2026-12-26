@@ -23,7 +23,8 @@ export function CoachCard({ active, refreshKey, variant = "STANDARD", onOpen }: 
   return <section className="cc-panel" aria-label="One coach suggestion">
     <p className="tool-label">OPTIONAL COACH SUGGESTION</p><h3>{card.title}</h3><p>{card.evidence}</p>
     {/* GRAYSON C6.4: the rule and the dated facts; REVIEW SUGGESTION below is the way to the records. */}
-    <WhyTraceDisclosure why={card.why} correct={{ surface: "COACH", key: card.key }} />
+    {/* GRAYSON-NOT-RIGHT-001: the card's id (kind and subject) stays the same as new sets are logged; its skip key doesn't. */}
+    <WhyTraceDisclosure why={card.why} correct={{ surface: "COACH", key: card.id }} />
     {skipError && <p role="alert">Could not keep this skip on this phone. Try again.</p>}
     <p className="meta">Review first. Nothing is changed here.</p>
     <button type="button" className="btn-secondary" onClick={() => onOpen(card.destination)}>REVIEW SUGGESTION</button>{" "}

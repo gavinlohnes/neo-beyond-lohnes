@@ -33,8 +33,9 @@ export function correctionStatement(input: Pick<CorrectionInput, "chip" | "fact"
 export async function saveCorrection(input: CorrectionInput): Promise<MemoryFact> {
   const day = await getActiveDay();
   if (!day) throw new Error("Start your day to keep a correction. Nothing was saved.");
+  if (!input.key.trim() || !input.rule.trim()) throw new Error("This Why can't keep a correction. Nothing was saved.");
   const about: CorrectionAbout = {
-    surface: input.surface, key: input.key.slice(0, 200), rule: input.rule.slice(0, 600), chip: input.chip,
+    surface: input.surface, key: correctionKey(input.key), rule: input.rule.slice(0, 600), chip: input.chip,
     ...(input.chip === "FACT_WRONG" && input.fact ? { fact: input.fact.slice(0, 120) } : {}),
   };
   const saved = await recordMemory({
@@ -45,11 +46,21 @@ export async function saveCorrection(input: CorrectionInput): Promise<MemoryFact
   return saved;
 }
 
-/** Pure: the latest active correction for one panel and key, or null. A stopped correction says nothing. */
-export function latestCorrectionFor(facts: readonly MemoryFact[], surface: CorrectionSurface, key: string): MemoryFact | null {
+/** The one form a key is kept and compared in, at save and at lookup alike. */
+export function correctionKey(key: string): string {
+  return key.slice(0, 200);
+}
+
+/**
+ * Pure: the latest active correction for one panel and key, or null. A stopped correction says nothing. A wrong fact
+ * on Delta's line is about that day's facts, so its line shows only on the lived day it was saved (dayId).
+ */
+export function latestCorrectionFor(facts: readonly MemoryFact[], surface: CorrectionSurface, key: string, dayId: string | null = null): MemoryFact | null {
   let latest: MemoryFact | null = null;
+  const wanted = correctionKey(key);
   for (const fact of facts) {
-    if (fact.kind !== "CORRECTION" || fact.status !== "ACTIVE" || fact.about?.surface !== surface || fact.about.key !== key) continue;
+    if (fact.kind !== "CORRECTION" || fact.status !== "ACTIVE" || fact.about?.surface !== surface || fact.about.key !== wanted) continue;
+    if (surface === "DELTA_LINE" && fact.about.chip === "FACT_WRONG" && fact.beyondDayId !== dayId) continue;
     if (!latest || fact.createdAt > latest.createdAt) latest = fact;
   }
   return latest;
@@ -58,7 +69,8 @@ export function latestCorrectionFor(facts: readonly MemoryFact[], surface: Corre
 /** The latest active correction for one panel and key. A memory store that can't be read shows no line, never a guess. */
 export async function getCorrectionFor(surface: CorrectionSurface, key: string): Promise<MemoryFact | null> {
   try {
-    return latestCorrectionFor(await getMemoryFacts(), surface, key);
+    const [facts, day] = await Promise.all([getMemoryFacts(), getActiveDay()]);
+    return latestCorrectionFor(facts, surface, key, day?.id ?? null);
   } catch {
     return null;
   }

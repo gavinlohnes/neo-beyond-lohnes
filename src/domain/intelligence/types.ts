@@ -126,6 +126,4 @@ export type DraftDecision = "CONFIRMED" | "ADJUSTED";
 export interface WhyTrace {
   rule: string;
   facts: { label: string; value: string }[];
-  /** GRAYSON-NOT-RIGHT-001: a stable key for this Why, so his correction comes back on the same one. */
-  key?: string | undefined;
 }

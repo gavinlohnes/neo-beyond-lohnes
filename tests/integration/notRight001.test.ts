@@ -84,6 +84,32 @@ describe("the You said line", () => {
   });
 });
 
+describe("keys and days", () => {
+  it("finds a correction again by a long key, as it was saved", async () => {
+    await startDay();
+    const long = JSON.stringify(["TRAIN", { sets: Array.from({ length: 16 }, (_, i) => ({ id: `set-${i}-0000-0000-0000`, weight: 135 })) }]);
+    expect(long.length).toBeGreaterThan(200);
+    const saved = await saveCorrection({ surface: "COACH", key: long, rule: RULE, chip: "DOESNT_FIT" });
+    expect((await getCorrectionFor("COACH", long))?.factId).toBe(saved.factId);
+  });
+
+  it("shows a wrong fact on Delta's line only on the day he saved it; other answers stay", async () => {
+    const day = await startDay();
+    const fact = await saveCorrection({ surface: "DELTA_LINE", key: RULE, rule: RULE, chip: "FACT_WRONG", fact: "Sleep" });
+    const facts = await getMemoryFacts();
+    expect(latestCorrectionFor(facts, "DELTA_LINE", RULE, day.id)?.factId).toBe(fact.factId);
+    expect(latestCorrectionFor(facts, "DELTA_LINE", RULE, "another-day")).toBeNull();
+    const fits = await saveCorrection({ surface: "DELTA_LINE", key: RULE, rule: RULE, chip: "DOESNT_FIT" });
+    expect(latestCorrectionFor(await getMemoryFacts(), "DELTA_LINE", RULE, "another-day")?.factId).toBe(fits.factId);
+  });
+
+  it("refuses a Why with no key or rule, saving nothing", async () => {
+    await startDay();
+    await expect(saveCorrection({ surface: "COACH", key: " ", rule: RULE, chip: "OTHER" })).rejects.toThrow(/can't keep a correction/);
+    expect(await db.events.where("type").equals("MEMORY_RECORDED").count()).toBe(0);
+  });
+});
+
 describe("Delta", () => {
   it("reads a correction only with the personal opt-in, as his correction, never as a rule", async () => {
     await startDay();
@@ -91,7 +117,8 @@ describe("Delta", () => {
     const sources = await readPersonalSources();
     const text = sources.map((s) => s.text).join("\n");
     expect(text).toContain(`HIS CORRECTION (on a Why, saved`);
-    expect(text).toContain(`about "${RULE}", the fact "Sleep", he said: The watch missed half the night.`);
+    expect(text).toContain(`about "${RULE}", the fact "Sleep", he said: The watch missed half the night. Context`);
+    expect(text).not.toContain("night..");
     expect(text).toContain("not a new rule");
     expect((await readOperatorContext({ purpose: "conversation", includePersonal: false })).text).not.toContain("The watch missed half the night.");
     expect((await readOperatorContext({ purpose: "automatic", includePersonal: false })).text).not.toContain("The watch missed half the night.");

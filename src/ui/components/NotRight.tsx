@@ -13,7 +13,7 @@ export interface WhyCorrectable {
   factRecords?: Record<string, () => void> | undefined;
 }
 
-const day = (at: string) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const day = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 /** "Doesn't fit me" reads "doesn't fit me" after "You said:"; his own words are quoted as he wrote them. */
 const said = (fact: MemoryFact) => (Object.values(CORRECTION_CHIP_LABELS) as string[]).some((label) => fact.statement === label || fact.statement.startsWith(`${label}: `))
   ? fact.statement.charAt(0).toLowerCase() + fact.statement.slice(1)
@@ -84,7 +84,7 @@ export function NotRight({ why, correct }: { why: WhyTrace; correct: WhyCorrecta
       )}
       {on && open && (
         <form className="not-right__form" aria-label="What isn't right" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-          <div className="not-right__chips" role="group" aria-label="What isn't right">
+          <div className="not-right__chips" role="group" aria-label="Pick one">
             {CORRECTION_CHIPS.map((c) => (
               <button key={c} type="button" className="chip not-right__chip" aria-pressed={chip === c} disabled={busy}
                 onClick={() => { setChip(c); if (c !== "FACT_WRONG") setFact(null); }}>{CORRECTION_CHIP_LABELS[c]}</button>

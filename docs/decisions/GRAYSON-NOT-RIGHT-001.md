@@ -8,7 +8,7 @@ built and where it differs, so a reviewer or Gavin can change any of it.
    recommendation card's decline stays C6.5's.
 2. **What it asks:** THAT'S NOT RIGHT (44 px), then four chips: A fact is wrong · Doesn't fit me · Already handled ·
    Something else. A fact is wrong lists the Why's facts; a fact whose record the panel can open opens it ("Sleep ·
-   open to fix" on Delta's line opens the sleep page; Check-in opens the check-in), and the fact he picks is kept.
+   open to fix" on Delta's line opens the sleep page), and the fact he picks is kept when he then taps SAVE.
    Optional words, 280 characters. SAVE writes; a chip alone saves nothing; CANCEL saves nothing.
 3. **How it's kept:** a memory of kind `CORRECTION`, saved through `recordMemory` on the active lived day with
    `via: "WHY"` and `about: { surface, key, rule, chip, fact? }`. `about` is optional on the payload, so every older
@@ -16,6 +16,8 @@ built and where it differs, so a reviewer or Gavin can change any of it.
    his, or the chip's ("Doesn't fit me", "A fact is wrong: Sleep").
 4. **What changes after:** the next Why with the same panel and key adds "You said: doesn't fit me (Dec 26)" with
    OPEN, which opens the correction in MORE · Memory. Nothing is hidden, re-ranked or suppressed, and no advice changes.
+   Keys: a coach card's id (its kind and subject, which stays the same as new sets are logged), Delta's rule text, a
+   learning's id, an advisory note's source. A key is kept and compared in the same form.
 5. **In MORE · Memory:** each correction shows what it was about ("On Delta's line on TODAY: "…" · A fact is wrong:
    Sleep"). Correct, STOP and restore work as for any memory; STOP removes the "You said" line and shows the usual undo.
    The switch "Show THAT'S NOT RIGHT on every Why" sits under MANAGE MEMORY, on by default (`beyond.notRight.v1`,
@@ -28,8 +30,16 @@ built and where it differs, so a reviewer or Gavin can change any of it.
 - **TRAIN's "Why this suggestion" has no THAT'S NOT RIGHT yet.** `TrainScreen.tsx` is F1's, with F1's PR open on it;
   the `correct` prop is ready for F1 to pass `{ surface: "TRAIN_SUGGESTION", key }`.
 - **No TALK button.** The words box takes typing only; voice can join it where DICTATE's hook is used.
-- **Delta's line uses its rule text as its key**, since the line has no other stable key. A rule whose wording changes
-  starts with no "You said" line.
+- **Delta's line uses its rule text as its key**, since the line has no other stable key (the brief says to ask
+  Gavin when a Why has none; the rule texts are fixed strings, so this is offered for his yes at merge). A rule whose
+  wording changes starts with no "You said" line. Because one rule comes up on many days, a **wrong fact** on Delta's
+  line shows its "You said" line only on the lived day he saved it; Delta still reads it, with the opt-in, until he
+  stops it. Only the Sleep fact opens a record there: a check-in has no record view to fix from TODAY.
 - **The habit ladder's Why is left as it is**, as habit work waits on Gavin's later pick.
 - **Corrections are listed among his memories** with their "about" line, not under a separate Corrections heading.
 - **The switch hides only THAT'S NOT RIGHT**; a "You said" line he saved still shows until he stops that correction.
+
+## Note for a revert
+Once a correction exists, a build without this change reads the memory list as incomplete (it doesn't know the
+kind), so Memory shows as unavailable and Delta's personal read fails closed until this build is back. Nothing is
+lost. ONE-MEMORY's `via` set the same precedent.
