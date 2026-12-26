@@ -11,6 +11,8 @@ import { captureCommitFeedback } from "../../feel/feedback";
 import { activeVoids, voidedRootId } from "../../../domain/logVoids";
 import { undoLogVoid } from "../../../application/logVoidCommands";
 import { CheckInFixSheet, FixUndoBanner } from "../today/CheckInFix";
+import { editedValues } from "../../../domain/editedMark";
+import { EditedMark } from "../../components/EditedMark";
 
 /** GRAYSON-CHECKIN-EDIT-001: FIX's name says which check-in it fixes; the fix row's FIX says "again". */
 function fixLabel(event: DomainEvent): string {
@@ -158,6 +160,8 @@ export function HistoryScreen({ focusDayId = null, focusEventId = null, active =
       {shown.map(({ day, events }) => {
         const isOpen = expanded[day.id] ?? false;
         const editedCheckIns = new Set(checkInChains(events).filter((c) => c.fixes.length > 0).map((c) => c.originalCheckInId));
+        // GRAYSON-EDITED-MARK-001: a logged value he fixed says "edited", with what it was a tap away.
+        const edited = editedValues(events);
         return (
           <div className="card" key={day.id} id={`history-day-${day.id}`} tabIndex={-1}>
             <div
@@ -202,6 +206,7 @@ export function HistoryScreen({ focusDayId = null, focusEventId = null, active =
                     <span className="card-body" style={{ margin: 0, minWidth: 0, overflowWrap: "anywhere" }}>
                       {event.type === "CHECK_IN_CORRECTED" ? describeCheckInFix(event, events) : describeEvent(event, exerciseNames)}
                       {event.type === "STATE_CHECKED_IN" && editedCheckIns.has((event.payload as StateCheckIn).id) ? " · edited" : ""}
+                      {edited.has(event.id) && <EditedMark edited={edited.get(event.id)!} describe={(e) => describeEvent(e, exerciseNames)} />}
                     </span>
                     <span className="history-event-end">
                       <span className="meta" style={{ whiteSpace: "nowrap" }}>
