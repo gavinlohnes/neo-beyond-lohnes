@@ -5,6 +5,7 @@ import type { KeyMomentAlertSettings, KeyMomentKind } from "../../../domain/comm
 import { describeError } from "../../errorMessage";
 import { PhoneAlertsCurrency } from "./PhoneAlertsCurrency";
 import { handPlanToPhone } from "../../bridgeHandoff";
+import { MAX_PER_DAY } from "../../../application/bridgePlan";
 
 /**
  * BRIDGE-NOTIFY-001 (Gavin, 2026-11-15; BEYOND-4.0 decision 5): each key-moment kind easy to turn off, and quiet
@@ -19,16 +20,18 @@ import { handPlanToPhone } from "../../bridgeHandoff";
 const KINDS: { kind: KeyMomentKind; label: string; when: string }[] = [
   { kind: "BEFORE_SHIFT", label: "Before the shift", when: "30 minutes before it starts" },
   { kind: "SHIFT_DONE", label: "Shift's done", when: "At its end; the last of a run says days off start" },
+  // GRAYSON-SHIFT-PLAN-001 Part B: the CAFFEINE card's cutoff; allowed during a shift.
+  { kind: "CAFFEINE_CUTOFF", label: "Caffeine cutoff", when: "At your caffeine cutoff on work days, once. Its time follows your hours in ROUTE's caffeine card. It can come during a shift; quiet hours still apply" },
+  // GRAYSON-SHOT-LOG-001 L15a: only fires once Shot log and its reminder are on.
+  { kind: "SHOT_DAY", label: "Shot day", when: "At your shot time on shot day, if Shot log and its reminder are on, until you log the shot" },
   { kind: "TASK_DUE", label: "Task due", when: "16:00 on its day" },
   { kind: "WAKE", label: "Up for the shift", when: "3 hours before it starts" },
   // GRAYSON-WINDOW-ALERT-001: only fires once the Eating Window is on.
   // L16e: a heads-up before it opens, with the protein to go; the lead time is his (below).
-  { kind: "WINDOW_OPEN", label: "Eating window opens", when: "Before your eating window opens, with the protein you have to go, if the Eating Window is on. Tap it for meals that fit. Never in your planned sleep. Lowest priority: on a day with three other alerts, this one waits." },
-  // GRAYSON-SHOT-LOG-001 L15a: only fires once Shot log and its reminder are on.
-  { kind: "SHOT_DAY", label: "Shot day", when: "At your shot time on shot day, if Shot log and its reminder are on, until you log the shot" },
+  { kind: "WINDOW_OPEN", label: "Eating window opens", when: "Before your eating window opens, with the protein you have to go, if the Eating Window is on. Tap it for meals that fit. Never in your planned sleep. Lowest priority: on a day already holding four alerts, this one waits." },
 ];
 /** L16e (review N3): the description when he picks "When it opens". */
-const WINDOW_AT_OPENING = "When your eating window opens, if the Eating Window is on. Never in your planned sleep. Lowest priority: on a day with three other alerts, this one waits.";
+const WINDOW_AT_OPENING = "When your eating window opens, if the Eating Window is on. Never in your planned sleep. Lowest priority: on a day already holding four alerts, this one waits.";
 /** L16e: the eating window alert's lead time, 0 to 120 minutes (0 is at the opening). */
 const LEADS = [0, 15, 30, 45, 60, 90, 120] as const;
 /** L16f: the window-closing alert's lead times; off until he turns it on, then 30 minutes. */
@@ -85,9 +88,9 @@ export function KeyMomentAlerts() {
     <section aria-label="Key-moment alerts" style={{ marginTop: 24 }}>
       <p className="section-label">Key-moment alerts</p>
       <p className="meta" style={{ marginBottom: 8 }}>
-        Health Bridge notifications, at most 3 a day. When a day has more, the earlier kinds in this list win.
-        Nothing sounds during a shift of your standing rotation (swaps, overtime and corrected shift times aren't
-        counted yet).
+        Health Bridge notifications, at most {MAX_PER_DAY} a day. When a day has more, the earlier kinds in this list win.
+        Nothing sounds during a shift of your standing rotation, except the caffeine cutoff (swaps, overtime and
+        corrected shift times aren't counted yet).
       </p>
       {KINDS.map(({ kind, label, when }) => {
         const on = !settings.off.includes(kind);
@@ -122,7 +125,7 @@ export function KeyMomentAlerts() {
       <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <div>
           <h2 className="card-title">Eating window closes</h2>
-          <p className="meta">Before your eating window closes, if the Eating Window is on. Never in your planned sleep or during a shift. It comes last: on a day already holding three alerts, it waits.</p>
+          <p className="meta">Before your eating window closes, if the Eating Window is on. Never in your planned sleep or during a shift. It comes last: on a day already holding four alerts, it waits.</p>
           {settings.windowCloseMinutes !== undefined && (
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
               <span className="meta">Alert me</span>
