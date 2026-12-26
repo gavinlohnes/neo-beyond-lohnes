@@ -374,6 +374,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
       ...(found.source === "OFF" && found.code && /^\d{6,14}$/.test(found.code) && readFoodLookupSettings().barcodeKeep ? { barcode: found.code } : {}) };
     const existing = meals.find((m) => m.name === input.name && m.calories === input.calories && m.proteinG === input.proteinG);
     const meal = existing ?? await createSavedMeal(input);
+    // Slice B review note 2: a kept food reused from before slice B learns its barcode now.
+    if (existing && !existing.barcode && input.barcode) await updateSavedMeal(existing.id, { barcode: input.barcode });
     const result = await logMeal(day.id, meal.id, servingsOfFood, day.at); resetWhen();
     return mealReceipt(day, result.eventId, found.description);
   }
@@ -515,6 +517,9 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {scanNote && <p role="status">{scanNote}</p>}
           {/* Default 1: after a barcode miss, the label is the next way in. */}
           {scanNote?.startsWith("Not found") && readFoodLookupSettings().labelScan && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPage("label")}>PHOTO OF LABEL</button>}
+          {/* Slice B review B1: NEW MEAL right here, so the meal he types keeps this barcode. */}
+          {scanNote?.startsWith("Not found") && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPage("new")}>NEW MEAL</button>}
+          {scanNote?.startsWith("Not found") && missedCode && readFoodLookupSettings().barcodeKeep && <p className="meta" data-barcode-kept>The meal you save next keeps this barcode, so the next scan finds it.</p>}
           <p className="meta">{SOURCE_CREDIT.OFF}</p>
         </>}
         {page === "label" && <LabelPhotoPage busy={busy} needsTime={needsTime} timeLine={needsTimeLine} maxServings={MAX_SERVINGS}
@@ -538,7 +543,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {needsTimeLine}
           <button type="button" className="btn-primary" disabled={busy || needsTime || !(servings > 0 && servings <= MAX_SERVINGS)} onClick={() => void guardMealLog(`servings:${selected.id}`, selected.id, () => commit(async () => { const day = await place(); const result = await logMeal(day.id, selected.id, servings, day.at); resetWhen(); return mealReceipt(day, result.eventId, result.name); }))}>LOG</button>
           {askLine(`servings:${selected.id}`)}
-          <button type="button" className="btn-secondary" onClick={() => { setEdit({ name: selected.name, calories: String(selected.calories), proteinG: String(selected.proteinG), carbsG: String(selected.carbsG), fatG: String(selected.fatG) }); setEditBarcode(selected.barcode ?? ""); setPage("edit"); }}>EDIT SAVED MEAL</button>
+          <button type="button" className="btn-secondary" onClick={() => { setEdit({ name: selected.name, calories: String(selected.calories), proteinG: String(selected.proteinG), carbsG: String(selected.carbsG), fatG: String(selected.fatG) }); setEditBarcode(selected.barcode ?? (selected.source && selected.source !== "usda" && selected.sourceId && /^\d{6,14}$/.test(selected.sourceId) ? selected.sourceId : "")); setPage("edit"); }}>EDIT SAVED MEAL</button>
         </>}
         {page === "edit" && selected && <>
           {formFields(edit, setEdit, "Saved meal")}

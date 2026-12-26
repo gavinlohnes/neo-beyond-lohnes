@@ -96,6 +96,21 @@ describe("GRAYSON-LABEL-SCAN-001 slice B: the barcode memory", () => {
     await expect.poll(async () => (await db.savedMeals.toArray()).find((m) => m.name.startsWith("Seed Crackers"))).not.toHaveProperty("barcode");
   });
 
+  it("review B1: a miss, then NEW MEAL right on the scan page: the meal he types keeps the barcode", async () => {
+    await startDay();
+    const screen = await openMeal();
+    await scan(screen, "012345678905");
+    await expect.element(screen.getByText("The meal you save next keeps this barcode, so the next scan finds it.")).toBeVisible();
+    await screen.getByRole("dialog").getByRole("button", { name: "NEW MEAL", exact: true }).click();
+    await screen.getByRole("textbox", { name: "New meal name" }).fill("Rye crispbread");
+    await screen.getByRole("spinbutton", { name: "New meal Calories" }).fill("70");
+    await screen.getByRole("spinbutton", { name: "New meal Protein (g)" }).fill("2");
+    await screen.getByRole("button", { name: "LOG", exact: true }).click();
+    await expect.poll(async () => (await db.savedMeals.toArray()).find((m) => m.name === "Rye crispbread")?.barcode).toBe("012345678905");
+    const logged = (await db.events.where("type").equals("MEAL_LOGGED").toArray()).find((e) => (e.payload as { name?: string }).name === "Rye crispbread");
+    expect((logged?.payload as Record<string, unknown>).barcode).toBeUndefined();
+  });
+
   it("with saved meals first turned off, a scan asks Open Food Facts", async () => {
     const day = await startDay();
     void day;

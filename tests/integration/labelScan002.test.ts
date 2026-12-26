@@ -4,7 +4,7 @@ import "dexie-export-import";
 import { db } from "../../src/persistence/db";
 import { startDay } from "../../src/application/commands";
 import { createSavedMeal, logManualMeal, logMeal, updateSavedMeal } from "../../src/application/nutritionCommands";
-import { findSavedMealByBarcode, getSavedMeals } from "../../src/application/nutritionQueries";
+import { barcodeForms, findSavedMealByBarcode, getSavedMeals } from "../../src/application/nutritionQueries";
 import { getRecordsExport, toCsv } from "../../src/application/recordsExport";
 import { FOOD_LOOKUP_DEFAULTS, readFoodLookupSettings, resetFoodLookupSettings, writeFoodLookupSettings } from "../../src/application/foodLookup";
 import { readLabelAnswer } from "../../src/domain/labelAnswer";
@@ -55,6 +55,18 @@ describe("his copy comes first", () => {
     expect(await findSavedMealByBarcode("12")).toBeNull();
     await db.savedMeals.update(first.id, { archivedAt: "2026-12-20T00:00:00.000Z" });
     expect(await findSavedMealByBarcode("012345678905")).toBeNull();
+  });
+
+  it("review notes: UPC-A and its EAN-13 form are one barcode; a label meal's carried id counts; a USDA id never does", async () => {
+    expect(barcodeForms("012345678905")).toEqual(["012345678905", "0012345678905"]);
+    expect(barcodeForms("0012345678905")).toEqual(["0012345678905", "012345678905"]);
+    expect(barcodeForms("abc")).toEqual([]);
+    const upc = await createSavedMeal({ ...OAT, barcode: "012345678905" });
+    expect((await findSavedMealByBarcode("0012345678905"))?.id).toBe(upc.id);
+    const label = await createSavedMeal({ ...OAT, name: "Saved from a log", sourceId: "96385074" });
+    expect((await findSavedMealByBarcode("96385074"))?.id).toBe(label.id);
+    await createSavedMeal({ ...OAT, name: "USDA egg", source: "usda", sourceId: "171287" });
+    expect(await findSavedMealByBarcode("171287")).toBeNull();
   });
 
   it("refuses a barcode that isn't 6 to 14 digits", async () => {
