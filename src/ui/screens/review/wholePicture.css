@@ -111,4 +111,4 @@
 /* Accessibility sweep, Dec 26: at a large system font size nothing spills past the screen. The title and the section
    heads wrap, the three readouts share the width, and every view tab is at least 44 px wide (Ask was 25). */
 .whole-picture .tabs button{min-width:44px}
-@media(max-width:600px){.whole-picture .intro{grid-template-columns:minmax(0,1fr)}.whole-picture h1,.whole-picture h2,.whole-picture .big{overflow-wrap:anywhere}.whole-picture .section-head{flex-wrap:wrap}.whole-picture .readout{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.whole-picture .intro{grid-template-columns:minmax(0,1fr)}.whole-picture h1,.whole-picture h2{overflow-wrap:anywhere}.whole-picture .section-head{flex-wrap:wrap}.whole-picture .readout{grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5em),1fr))}.whole-picture .top .wrap,.whole-picture .demo-strip .wrap{flex-wrap:wrap}}
