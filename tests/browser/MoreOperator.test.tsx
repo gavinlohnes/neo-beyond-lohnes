@@ -354,6 +354,7 @@ describe("MORE-OPERATOR-001", () => {
   });
 
   it("restore confirmation keeps backup-before-replace and reports either failure without pretending success", async () => {
+    await page.viewport(360, 800);
     await startDay();
     const before = await db.events.toArray();
     const file = new File([await exportDB(db)], "confirmed-backup.json");
@@ -378,12 +379,20 @@ describe("MORE-OPERATOR-001", () => {
     // EVOLUTION R7: the safety copy is downloaded, and nothing is replaced until he taps I HAVE THE COPY.
     const have = screen.getByRole("button", { name: "I HAVE THE COPY" });
     await expect.element(have).toBeVisible();
+    // It waits a moment, so a second tap on the same spot can't replace before he's looked.
+    expect(have.element()).toHaveProperty("disabled", true);
+    await expect.element(have).toBeEnabled();
     await expect.element(screen.getByRole("link", { name: "DOWNLOAD IT AGAIN" })).toHaveAttribute("download", expect.stringMatching(/^beyond-backup-.*\.json$/));
     expect(applyAnyRestore).not.toHaveBeenCalled();
     const safety = document.querySelector("[data-restore-safety]")!.closest(".restore-preview") as HTMLElement;
     for (const control of [have.element(), screen.getByRole("link", { name: "DOWNLOAD IT AGAIN" }).element()]) expect(control.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
     expect((await axe.run(safety, { runOnly: ["wcag2a", "wcag2aa"] })).violations).toEqual([]);
     await captureDesignSurface("YOU · restore waits for the safety copy", safety);
+    // The file name (one long run with no break) wraps inside the card at 320 px.
+    await page.viewport(320, 800);
+    await expect.poll(() => document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+    const named = safety.querySelector("[data-restore-safety] p")!;
+    expect(named.getBoundingClientRect().right).toBeLessThanOrEqual(safety.getBoundingClientRect().right);
     await have.click();
     await expect.element(screen.getByRole("status")).toHaveTextContent("Restore failed: Replacement interrupted");
     expect(exportBackup).toHaveBeenCalledTimes(2);

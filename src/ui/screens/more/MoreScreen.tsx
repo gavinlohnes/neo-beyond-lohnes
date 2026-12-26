@@ -441,7 +441,16 @@ export function MoreScreen({
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   // EVOLUTION R7: the safety copy downloaded before a restore; nothing is replaced until he says he has it.
   const [safetyCopy, setSafetyCopy] = useState<SavedCopy | null>(null);
-  const dropSafetyCopy = () => { setSafetyCopy((copy) => { if (copy) URL.revokeObjectURL(copy.url); return null; }); };
+  // I HAVE THE COPY sits where CONFIRM REPLACE was, so it waits a moment: a second tap can't replace before he's looked.
+  const [copyArmed, setCopyArmed] = useState(false);
+  const keptCopy = useRef<SavedCopy | null>(null);
+  const dropSafetyCopy = () => { if (keptCopy.current) URL.revokeObjectURL(keptCopy.current.url); keptCopy.current = null; setSafetyCopy(null); setCopyArmed(false); };
+  useEffect(() => () => { if (keptCopy.current) URL.revokeObjectURL(keptCopy.current.url); }, []);
+  useEffect(() => {
+    if (!safetyCopy) return;
+    const t = window.setTimeout(() => setCopyArmed(true), 1000);
+    return () => window.clearTimeout(t);
+  }, [safetyCopy]);
   const [lockedFile, setLockedFile] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [archiveStatus, setArchiveStatus] = useState<string | null>(null);
@@ -628,6 +637,7 @@ export function MoreScreen({
       // EVOLUTION R7: a blocked download says nothing, so the restore waits for his I HAVE THE COPY.
       const copy = await exportBackup({ inner: safetyBackupInner(preview?.format === "NATIVE" ? preview.innerKept : null), keep: true });
       dropSafetyCopy();
+      keptCopy.current = copy;
       setSafetyCopy(copy);
       setStatus(null);
     } catch (e) {
@@ -894,8 +904,8 @@ export function MoreScreen({
           </summary>
           <div className="fade-in restore-disclosure__body">
             <p className="card-body" style={{ marginBottom: 12 }}>
-              Replace-only restoration. Your current data is automatically backed up right before anything is
-              replaced, so a mistaken restore is recoverable. BEYOND validates the file and shows a preview
+              Replace-only restoration. A copy of your current data downloads first, and nothing is replaced until you
+              say you have it, so a mistaken restore is recoverable. BEYOND validates the file and shows a preview
               before any data can be replaced. Accepts this app's backup export, its encrypted backup, or a historical BEYOND_BACKUP export.
             </p>
         <input
@@ -954,7 +964,7 @@ export function MoreScreen({
               Inside records: this backup leaves them out, so this phone keeps its own.
             </p>}
             {safetyCopy ? <div data-restore-safety>
-              <p className="meta" style={{ marginTop: 8, marginBottom: 8 }}>
+              <p className="meta" style={{ marginTop: 8, marginBottom: 8, overflowWrap: "anywhere" }}>
                 A copy of what's here now was saved as {safetyCopy.name}. Check that it's in your downloads, then tap I HAVE THE COPY. Nothing is replaced until you do.
               </p>
               <a className="btn-secondary" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, marginBottom: 8, textDecoration: "none" }}
@@ -964,7 +974,7 @@ export function MoreScreen({
             </p>}
             <div style={{ display: "flex", gap: 8 }}>
               {safetyCopy
-                ? <button className="btn-danger" style={{ flex: 1 }} disabled={busy} onClick={() => void handleApplyRestore()}>I HAVE THE COPY</button>
+                ? <button className="btn-danger" style={{ flex: 1 }} disabled={busy || !copyArmed} onClick={() => void handleApplyRestore()}>I HAVE THE COPY</button>
                 : <button className="btn-danger" style={{ flex: 1 }} disabled={busy} onClick={() => void handleConfirmRestore()}>
                 CONFIRM REPLACE
               </button>}
