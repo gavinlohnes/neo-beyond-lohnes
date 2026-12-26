@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { DomainEvent } from "../domain/common/types";
 import { LEARNING_ACTIONS, NARROW_PRESETS, type LearningAction, type LearningEvidence, type LearningResponsePayload, type LearningState } from "../domain/learningLifecycle";
 import type { Learning } from "./delta";
+import { YOUR_NUMBER_DEFAULTS } from "../domain/yourNumbers";
 
 /**
  * GRAYSON C6.1: the learning lifecycle, derived. Delta's learnings come from records (delta.ts); his answers come
@@ -12,7 +13,7 @@ import type { Learning } from "./delta";
  * Not true, or evidence that reversed after he kept it), OUTDATED (kept, but no fresh evidence for OUTDATED_DAYS or
  * no longer derivable), RETIRED (his Drop: never in Alfred's context or Delta's lines again).
  */
-export const OUTDATED_DAYS = 56;
+export const OUTDATED_DAYS = YOUR_NUMBER_DEFAULTS.learningOutdatedDays;
 /** A kept TAG learning counts as reversed only past these gaps (the other way); smaller reads as about the same. */
 export const SAME_BAND: Record<string, number> = { NEXT_SLEEP: 15, NEXT_ENERGY: 0.25, NEXT_MOOD: 0.25, TRAINED: 0.1 };
 /** A kept sleep window counts as moved once its typical midpoint shifts this far (minutes). */
@@ -116,7 +117,9 @@ const lastEvidence = (l: Learning): string => {
 };
 
 /** Pure. Every learning Delta derives, plus any he answered that can no longer be derived. */
-export function deriveLifecycle(input: { learnings: readonly Learning[]; responses: ReadonlyMap<string, readonly LearningResponse[]>; runningTags: ReadonlySet<string>; now: Date }): LifecycleItem[] {
+export function deriveLifecycle(input: { learnings: readonly Learning[]; responses: ReadonlyMap<string, readonly LearningResponse[]>; runningTags: ReadonlySet<string>; now: Date;
+  /** GRAYSON-YOUR-NUMBERS-001: his `learningOutdatedDays`; OUTDATED_DAYS when left out. */
+  outdatedDays?: number | undefined }): LifecycleItem[] {
   const items: LifecycleItem[] = [];
   const seen = new Set<string>();
   for (const l of input.learnings) {
@@ -128,7 +131,7 @@ export function deriveLifecycle(input: { learnings: readonly Learning[]; respons
     if (verdict?.action === "NOT_TRUE") { items.push({ ...base, state: "CONTESTED", by: "YOU" }); continue; }
     if (verdict?.action === "KEEP" || verdict?.action === "NARROW") {
       if (reversed(verdict.evidence, evidenceOf(l))) items.push({ ...base, state: "CONTESTED", by: "EVIDENCE" });
-      else if (input.now.getTime() - Date.parse(base.lastEvidenceAt) > OUTDATED_DAYS * DAY) items.push({ ...base, state: "OUTDATED", by: "EVIDENCE" });
+      else if (input.now.getTime() - Date.parse(base.lastEvidenceAt) > (input.outdatedDays ?? OUTDATED_DAYS) * DAY) items.push({ ...base, state: "OUTDATED", by: "EVIDENCE" });
       else items.push({ ...base, state: verdict.action === "KEEP" ? "CONFIRMED" : "CONTEXT_SPECIFIC", by: "YOU" });
       continue;
     }

@@ -1,6 +1,7 @@
 import { ADVICE_KIND_LABEL, type DeltaKnowledge, type Learning } from "./delta";
 import type { LifecycleItem } from "./learningLifecycle";
 import { NARROW_LABELS } from "../domain/learningLifecycle";
+import { readYourNumbers, weeksOrDays } from "./yourNumbers";
 
 /**
  * SUPERCHARGE-001 (item 2): DELTA's learnings as plain, counted facts for Alfred's context, so Alfred uses
@@ -51,7 +52,7 @@ export function stance(item: LifecycleItem | undefined, includeWords = true): st
       return when ? ` HE SAYS IT APPLIES ONLY: ${when}.` : " HE SAYS IT APPLIES ONLY SOMETIMES (his words are private).";
     }
     case "CONTESTED": return item.by === "YOU" ? " HE SAYS THIS IS NOT TRUE; do not rely on it." : " He confirmed this earlier, but newer records point the other way; treat as uncertain.";
-    case "OUTDATED": return " He confirmed this earlier; no fresh evidence for 8 weeks, so it may be out of date.";
+    case "OUTDATED": return ` He confirmed this earlier; no fresh evidence for ${weeksOrDays(readYourNumbers().learningOutdatedDays)}, so it may be out of date.`;
     case "PROVISIONAL": return " Being tested in a running experiment.";
     default: return "";
   }

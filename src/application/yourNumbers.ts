@@ -9,7 +9,7 @@ import { readYourNumbersStore, writeYourNumbersStore } from "../persistence/your
  * readYourNumbers()'s values into the functions that use them; the Engine takes each as a parameter whose default is
  * the registry's, so it stays pure.
  */
-export { YOUR_NUMBERS, YOUR_NUMBER_DEFAULTS, YOUR_NUMBER_GROUPS, yourNumberDef, yourNumberWords, isValidYourNumber, yourNumberConflict } from "../domain/yourNumbers";
+export { YOUR_NUMBERS, YOUR_NUMBER_DEFAULTS, YOUR_NUMBER_GROUPS, yourNumberDef, yourNumberWords, isValidYourNumber, yourNumberConflict, weeksOrDays } from "../domain/yourNumbers";
 export type { YourNumberChange, YourNumberDef, YourNumberGroup, YourNumberId, YourNumbers } from "../domain/yourNumbers";
 
 /** His value for every number: his own where he set one, else the default. */

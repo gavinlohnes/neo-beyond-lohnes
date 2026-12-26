@@ -3,13 +3,14 @@ import { getDeltaKnowledge, type DeltaKnowledge } from "./delta";
 import { activeExperiments, getExperiments } from "./tryExperiment";
 import { noteTags } from "./noteTags";
 import { deriveLifecycle, projectResponses, weeklyLearnings, type LifecycleItem } from "./learningLifecycle";
+import { readYourNumbers } from "./yourNumbers";
 
 /** GRAYSON C6.1: every learning with its lifecycle state. Read only. */
 export async function getLearningLifecycle(now = new Date(), knowledge?: DeltaKnowledge): Promise<LifecycleItem[]> {
   const [k, events, experiments] = await Promise.all([knowledge ? Promise.resolve(knowledge) : getDeltaKnowledge(now), db.events.where("type").equals("LEARNING_RESPONDED").toArray(), getExperiments()]);
   // An experiment "running on" a tag names it, e.g. "Skip #caffeine" (delta.ts's own suggestion wording).
   const runningTags = new Set(activeExperiments(experiments, now).flatMap((e) => noteTags(e.what)));
-  return deriveLifecycle({ learnings: k.learnings, responses: projectResponses(events), runningTags, now });
+  return deriveLifecycle({ learnings: k.learnings, responses: projectResponses(events), runningTags, now, outdatedDays: readYourNumbers().learningOutdatedDays });
 }
 
 /** GRAYSON C6.2: this week's "What I think I'm learning" (at most three). */

@@ -11,6 +11,7 @@ import { getWholePicture } from "./wholePictureQueries";
 import type { PictureRow } from "./wholePictureProjection";
 import { getSleepPlanSettings } from "./sleepPlanSettings";
 import { getTrainingHistory } from "./trainHistoryQueries";
+import { readYourNumbers, YOUR_NUMBER_DEFAULTS } from "./yourNumbers";
 
 /**
  * CIRCADIAN-SPIKE-001's first slice (BIG-IDEAS-001 item 3, Protected; Gavin, 2026-11-11 "Approved"). For the next
@@ -63,12 +64,12 @@ export interface ShiftSleepPlan {
 /** C4.4: leave this long between the train window's end and the shift (eat, shower, nap, PREFLIGHT). */
 export const TRAIN_PREP_MINUTES = 120;
 /** C4.4: a window shorter than this isn't offered. */
-export const TRAIN_WINDOW_MIN_MINUTES = 45;
+export const TRAIN_WINDOW_MIN_MINUTES = YOUR_NUMBER_DEFAULTS.trainWindowMinMinutes;
 /** C4.4: "hard" is your own top third by volume among this many recent finished sessions (at least HARD_MIN_SESSIONS). */
 export const HARD_LOOKBACK_SESSIONS = 12;
 export const HARD_MIN_SESSIONS = 6;
 /** C4.4: "late" is a session ending this close before your usual sleep. */
-export const LATE_TRAINING_HOURS = 3;
+export const LATE_TRAINING_HOURS = YOUR_NUMBER_DEFAULTS.lateTrainingHours;
 /** C4.4: a session counts for tonight when it ended within this many hours. */
 export const TRAINING_RECENT_HOURS = 20;
 export interface FinishedTraining { endedAt: string; volumeLbs: number }
@@ -147,7 +148,11 @@ export interface ShiftSleepPlanInput {
   caffeineCutoff?: { hours: number; setBy: "OWNER" } | undefined;
   /** C4.4: finished strength sessions (COMPLETED or PARTIAL, with recorded volume), any order. */
   training?: readonly FinishedTraining[] | undefined;
+  /** GRAYSON-YOUR-NUMBERS-001: his shortest train window and late-training hours; today's 45 min and 3 h when left out. */
+  numbers?: Partial<PlanTimingNumbers> | undefined;
 }
+
+export interface PlanTimingNumbers { trainWindowMinMinutes: number; lateTrainingHours: number }
 
 /** C4.2a: where the cut-off's number comes from, said on the card. */
 function cutoffWords(hours: number, setBy: CutoffSetBy): string {
@@ -162,7 +167,7 @@ function cutoffWords(hours: number, setBy: CutoffSetBy): string {
  * least HARD_MIN_SESSIONS to compare) or ended within LATE_TRAINING_HOURS of your usual sleep. Facts from your records
  * only; no length or rule is prescribed, and nothing reaches the Engine or workout choice.
  */
-export function deriveTrainingCard(now: Date, training: readonly FinishedTraining[], usualSleep: { start: number; end: number } | null): PlanCard | null {
+export function deriveTrainingCard(now: Date, training: readonly FinishedTraining[], usualSleep: { start: number; end: number } | null, lateHours: number = LATE_TRAINING_HOURS): PlanCard | null {
   const done = training.filter((t) => t.volumeLbs > 0 && Date.parse(t.endedAt) <= now.getTime()).sort((a, b) => a.endedAt.localeCompare(b.endedAt));
   const last = done.at(-1);
   if (!last || now.getTime() - Date.parse(last.endedAt) > TRAINING_RECENT_HOURS * 60 * MIN) return null;
@@ -175,9 +180,9 @@ export function deriveTrainingCard(now: Date, training: readonly FinishedTrainin
   if (usualSleep) {
     const lastStart = lastAtClock(ended, usualSleep.start);
     const lastEnd = nextAtClock(lastStart, usualSleep.end);
-    // "Inside" only shortly after the usual start (within LATE_TRAINING_HOURS): later than that, the clock says he
+    // "Inside" only shortly after the usual start (within lateHours): later than that, the clock says he
     // didn't sleep at the usual time that day, so the sleep it leads into is the next one.
-    if (ended.getTime() < lastEnd.getTime() && ended.getTime() - lastStart.getTime() <= LATE_TRAINING_HOURS * 60 * MIN) { sleep = { start: lastStart, end: lastEnd }; inside = true; }
+    if (ended.getTime() < lastEnd.getTime() && ended.getTime() - lastStart.getTime() <= lateHours * 60 * MIN) { sleep = { start: lastStart, end: lastEnd }; inside = true; }
     else { const next = nextAtClock(ended, usualSleep.start); sleep = { start: next, end: nextAtClock(next, usualSleep.end) }; }
   }
   if (sleep && sleep.end.getTime() <= now.getTime()) return null; // that sleep is already behind you
@@ -186,7 +191,7 @@ export function deriveTrainingCard(now: Date, training: readonly FinishedTrainin
   const threshold = sorted[Math.floor(sorted.length * 2 / 3)] ?? Infinity;
   const hard = pool.length >= HARD_MIN_SESSIONS && last.volumeLbs >= threshold;
   const gapMin = sleep && !inside ? Math.round((sleep.start.getTime() - ended.getTime()) / MIN) : null;
-  const late = inside || (gapMin !== null && gapMin <= LATE_TRAINING_HOURS * 60);
+  const late = inside || (gapMin !== null && gapMin <= lateHours * 60);
   if (!hard && !late) return null;
   const facts = [
     hard ? `Your ${clock(ended)} session was one of your hardest: ${Math.round(last.volumeLbs).toLocaleString("en-US")} lb, in the top third of your last ${pool.length}.` : null,
@@ -196,7 +201,7 @@ export function deriveTrainingCard(now: Date, training: readonly FinishedTrainin
   return {
     kind: "TRAINING", title: "Protect sleep tonight",
     detail: `${facts}${keep}`,
-    basis: `Your workout records${sleep ? " and your usual sleep (Garmin)" : ""}. "Hard" is your own top third by volume; "late" is within ${LATE_TRAINING_HOURS} h of sleep. No length is prescribed, and your workout advice is unchanged.`,
+    basis: `Your workout records${sleep ? " and your usual sleep (Garmin)" : ""}. "Hard" is your own top third by volume; "late" is within ${lateHours} h of sleep. No length is prescribed, and your workout advice is unchanged.`,
     source: null,
     plan: { title: "Protect sleep after today's training", plannedAt: formatLocalDate(sleep?.start ?? now) },
   };
@@ -228,7 +233,8 @@ export async function getCaffeineCutoffInputs(now: Date = new Date()): Promise<{
   return { rhythm: deriveSleepRhythm(records.map((r) => r.evidence), summaries, now), hours: settings.caffeineCutoff?.hours ?? CAFFEINE_CUTOFF_HOURS };
 }
 
-export function deriveShiftSleepPlan({ now, pattern, rhythm, rows, caffeineCutoff, training }: ShiftSleepPlanInput): ShiftSleepPlan | null {
+export function deriveShiftSleepPlan({ now, pattern, rhythm, rows, caffeineCutoff, training, numbers }: ShiftSleepPlanInput): ShiftSleepPlan | null {
+  const lateHours = numbers?.lateTrainingHours ?? LATE_TRAINING_HOURS, windowMin = numbers?.trainWindowMinMinutes ?? TRAIN_WINDOW_MIN_MINUTES;
   const cutoffHours = caffeineCutoff?.hours ?? CAFFEINE_CUTOFF_HOURS;
   const cutoffSetBy: CutoffSetBy = caffeineCutoff?.setBy ?? "DEFAULT";
   if (!isOperatorSavedSchedule(pattern)) return null;
@@ -305,7 +311,7 @@ export function deriveShiftSleepPlan({ now, pattern, rhythm, rows, caffeineCutof
 
   // 5. C4.4: training feeds the night (a hard or late session), then the train window before this shift.
   const usual = rhythm?.groups.find((g) => g.kind === "WORK") ?? rhythm?.groups.find((g) => g.kind === "OFF") ?? null;
-  const trainingCard = deriveTrainingCard(now, training ?? [], usual ? { start: usual.start, end: usual.end } : null);
+  const trainingCard = deriveTrainingCard(now, training ?? [], usual ? { start: usual.start, end: usual.end } : null, lateHours);
   let trainWindow: ShiftSleepPlan["trainWindow"] = null;
   if (!started) {
     const dayBefore = rhythm?.groups.find((g) => g.kind === (firstOfRun ? "OFF" : "WORK"));
@@ -313,7 +319,7 @@ export function deriveShiftSleepPlan({ now, pattern, rhythm, rows, caffeineCutof
     const wakeAt = dayBefore ? lastAtClock(prepBy, dayBefore.end) : null;
     if (wakeAt && start.getTime() - wakeAt.getTime() <= 16 * 60 * MIN) {
       const from = new Date(Math.max(wakeAt.getTime() + WAKE_MARGIN_MINUTES * MIN, now.getTime()));
-      if (prepBy.getTime() - from.getTime() >= TRAIN_WINDOW_MIN_MINUTES * MIN) trainWindow = { start: from.toISOString(), end: prepBy.toISOString(), wake: wakeAt.toISOString() };
+      if (prepBy.getTime() - from.getTime() >= windowMin * MIN) trainWindow = { start: from.toISOString(), end: prepBy.toISOString(), wake: wakeAt.toISOString() };
     }
   }
 
@@ -337,7 +343,7 @@ export async function getShiftSleepPlan(now: Date = new Date()): Promise<ShiftSl
   // C4.4: finished strength sessions with a known end (start + duration) and recorded volume.
   const training = history.filter((h) => (h.status === "COMPLETED" || h.status === "PARTIAL") && h.durationMinutes !== null && h.volumeLbs > 0)
     .map((h) => ({ endedAt: new Date(Date.parse(h.startedAt) + h.durationMinutes! * MIN).toISOString(), volumeLbs: h.volumeLbs }));
-  return deriveShiftSleepPlan({ now, pattern, rhythm: deriveSleepRhythm(records.map((r) => r.evidence), summaries, now), rows: picture.rows, caffeineCutoff: settings.caffeineCutoff, training });
+  return deriveShiftSleepPlan({ now, pattern, rhythm: deriveSleepRhythm(records.map((r) => r.evidence), summaries, now), rows: picture.rows, caffeineCutoff: settings.caffeineCutoff, training, numbers: readYourNumbers() });
 }
 
 /** C4.2a: owner-controlled cutoff configuration. No sleep-outcome inference or proposal. */

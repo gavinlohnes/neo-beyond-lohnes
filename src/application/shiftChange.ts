@@ -2,6 +2,7 @@ import { getCaveBrief, type CaveBrief } from "./caveBrief";
 import { getActiveDay, getHydrationEntries, getProteinEntries, getWorkPeriodEnded, getWorkPeriodStarted } from "./queries";
 import { getMealEntries } from "./nutritionQueries";
 import { describeIn, getCaveRoute, type CaveRoute } from "./caveRoute";
+import { readYourNumbers, YOUR_NUMBER_DEFAULTS } from "./yourNumbers";
 
 /**
  * SHIFT-CHANGE-001 (owner go 2026-10-28, 04:18 on shift: "Am."): the moment the suit gives the end of a
@@ -10,9 +11,9 @@ import { describeIn, getCaveRoute, type CaveRoute } from "./caveRoute";
  * after-action, the landing plan and at most one signal. Read from the BRIEF and ROUTE already
  * computed; nothing is scored, stored or sent to the Engine.
  */
-export const LANDING_MINUTES = 45;
+export const LANDING_MINUTES = YOUR_NUMBER_DEFAULTS.landingMinutes;
 /** PREFLIGHT: how long before the scheduled start the suit gives the shift the whole screen. */
-export const PREFLIGHT_MINUTES = 90;
+export const PREFLIGHT_MINUTES = YOUR_NUMBER_DEFAULTS.preflightMinutes;
 export const SECURED_HOURS = 3;
 export const REAL_END_SLACK_HOURS = 2;
 
@@ -51,7 +52,10 @@ export function describeStillToDo(brief: CaveBrief): string {
   return `Still to do: ${list}.`;
 }
 
-export function buildShiftChange(brief: CaveBrief | null, route: CaveRoute | null, now: Date, marks: ShiftMarks = { water: [], food: [] }): ShiftChange | null {
+/** GRAYSON-YOUR-NUMBERS-001: his preflight and landing lengths; today's 90 and 45 minutes when left out. */
+export interface ShiftEdgeNumbers { preflightMinutes: number; landingMinutes: number }
+export function buildShiftChange(brief: CaveBrief | null, route: CaveRoute | null, now: Date, marks: ShiftMarks = { water: [], food: [] },
+  numbers: ShiftEdgeNumbers = { preflightMinutes: PREFLIGHT_MINUTES, landingMinutes: LANDING_MINUTES }): ShiftChange | null {
   if (!brief?.shift || !route) return null;
   // A tap within 2 hours of the scheduled end is the real end; a later one is a late record, not a longer shift.
   const scheduledEnd = Date.parse(brief.shift.end), marked = brief.endedAt ? Date.parse(brief.endedAt) : NaN;
@@ -63,7 +67,7 @@ export function buildShiftChange(brief: CaveBrief | null, route: CaveRoute | nul
   // STARTED WORK. Every system polled GO or HOLD; the verdict in plain words.
   if (brief.phase === "BEFORE") {
     const s0 = Date.parse(brief.shift.start);
-    if (t >= s0 || s0 - t > PREFLIGHT_MINUTES * 60_000) return null;
+    if (t >= s0 || s0 - t > numbers.preflightMinutes * 60_000) return null;
     const m = Math.max(0, Math.round((s0 - t) / 60000));
     // OWNER-GO-001 (Gavin: "Go"): one line of what's still to do, in plain words, instead of six
     // HOLD rows and a verdict that repeated them. The cave's BRIEF keeps the full system list.
@@ -72,7 +76,7 @@ export function buildShiftChange(brief: CaveBrief | null, route: CaveRoute | nul
   const end = Number.isFinite(marked) && marked <= scheduledEnd + REAL_END_SLACK_HOURS * 3600_000 ? marked : scheduledEnd;
   const ended = brief.phase === "AFTER";
   const phase = ended ? (t - end <= SECURED_HOURS * 3600_000 ? "SECURED" : null)
-    : brief.phase === "ON" && end - t <= LANDING_MINUTES * 60_000 ? "LANDING" : null;
+    : brief.phase === "ON" && end - t <= numbers.landingMinutes * 60_000 ? "LANDING" : null;
   if (!phase) return null;
 
   const lineEnd = Math.min(t, end);
@@ -99,7 +103,7 @@ export async function getShiftChange(now: Date = new Date()): Promise<ShiftChang
   const [brief, route] = await Promise.all([getCaveBrief(now), getCaveRoute(now)]);
   if (!brief?.shift) return null;
   const [water, meals, protein] = await Promise.all([getHydrationEntries(brief.dayId), getMealEntries(brief.dayId), getProteinEntries(brief.dayId)]);
-  return buildShiftChange(brief, route, now, { water: water.map((w) => w.at), food: [...meals.map((m) => m.at), ...protein.map((p) => p.at)] });
+  return buildShiftChange(brief, route, now, { water: water.map((w) => w.at), food: [...meals.map((m) => m.at), ...protein.map((p) => p.at)] }, readYourNumbers());
 }
 
 /** How long around the scheduled start TODAY offers the one-tap STARTED WORK. */

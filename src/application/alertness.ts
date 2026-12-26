@@ -1,3 +1,4 @@
+import { YOUR_NUMBER_DEFAULTS } from "../domain/yourNumbers";
 /**
  * ENERGY-CURVE-001 (Gavin, 2026-11-19: HARVEST-003 part 1, Protected TODAY panel "All are approved"): an estimate of
  * how alert you'll feel across the lived day (16:30 to 16:30), from your own sleep timing. The idea is from Rise's
@@ -58,8 +59,8 @@ export const CIRCADIAN_AMPLITUDE = 0.12;
 export const MIN_NIGHTS = 3;
 /** The lowest stretch shown is the lowest third of the day's waking values. */
 export const LOW_FRACTION = 1 / 3;
-/** The drive home is taken as the hour after the shift ends. */
-export const DRIVE_MINUTES = 60;
+/** The drive home is taken as the hour after the shift ends, or his own `driveMinutes`. */
+export const DRIVE_MINUTES = YOUR_NUMBER_DEFAULTS.driveMinutes;
 
 const HOUR = 3_600_000, STEP = 15 * 60_000;
 export interface SleepSpan { start: number; end: number }
@@ -121,6 +122,8 @@ export function bodyClockLow(history: readonly SleepSpan[]): number | null {
 export function energyCurve(input: {
   from: number; to: number; sleeps: readonly SleepSpan[]; planned?: readonly SleepSpan[]; nights: readonly SleepSpan[];
   shiftEnd?: number | null | undefined; history?: readonly SleepSpan[];
+  /** GRAYSON-YOUR-NUMBERS-001: his drive home (`driveMinutes`); DRIVE_MINUTES when left out. */
+  driveMinutes?: number | undefined;
 }): EnergyCurve | null {
   const wake = habitualWake(input.nights);
   if (wake === null) return null;
@@ -151,8 +154,9 @@ export function energyCurve(input: {
     if (run && (!best || run.end - run.start > best.end - best.start)) best = { ...run };
   }
   const shiftEnd = input.shiftEnd ?? null;
-  const drive = shiftEnd !== null && best && shiftEnd < best.end && shiftEnd + DRIVE_MINUTES * 60_000 > best.start
-    ? { start: shiftEnd, end: shiftEnd + DRIVE_MINUTES * 60_000 } : null;
+  const driveMs = (input.driveMinutes ?? DRIVE_MINUTES) * 60_000;
+  const drive = shiftEnd !== null && best && shiftEnd < best.end && shiftEnd + driveMs > best.start
+    ? { start: shiftEnd, end: shiftEnd + driveMs } : null;
   return { from: input.from, to: input.to, points, low: best, drive, basis: { wakeMinutes: wake, nights: input.nights.length, lowMinutes } };
 }
 
