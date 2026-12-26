@@ -94,5 +94,28 @@ it("GRAYSON-NOT-RIGHT-001: a re-read on return keeps an open THAT'S NOT RIGHT fo
   await expect.poll(() => vi.mocked(getCoachCards).mock.calls.length).toBeGreaterThan(reads);
   await new Promise((r) => setTimeout(r, 200));
   await expect.element(screen.getByLabelText("In your words (optional)")).toHaveValue("Placeholder words");
+  // TODAY's own refresh on return bumps refreshKey: the card and the form stay too.
+  const before = vi.mocked(getCoachCards).mock.calls.length;
+  await screen.rerender(<CoachCard active refreshKey={1} onOpen={vi.fn()} />);
+  await expect.poll(() => vi.mocked(getCoachCards).mock.calls.length).toBeGreaterThan(before);
+  await new Promise((r) => setTimeout(r, 200));
+  await expect.element(screen.getByLabelText("In your words (optional)")).toHaveValue("Placeholder words");
   await expect.element(screen.getByRole("button", { name: "Doesn't fit me" })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("GRAYSON-NOT-RIGHT-001: when a re-read brings a different card, the open form doesn't move to it", async () => {
+  try { localStorage.clear(); } catch { /* ignore */ }
+  const { db } = await import("../../src/persistence/db");
+  vi.mocked(getCoachCards).mockImplementation(async () => cards.map((c) => ({ ...c, why: { ...c.why } })));
+  const screen = await render(<CoachCard active refreshKey={0} onOpen={vi.fn()} />);
+  await screen.getByText("WHY THIS?", { exact: true }).click();
+  await screen.getByRole("button", { name: "THAT'S NOT RIGHT" }).click();
+  await screen.getByRole("button", { name: "Doesn't fit me" }).click();
+  await screen.getByLabelText("In your words (optional)").fill("Placeholder words");
+  vi.mocked(getCoachCards).mockImplementation(async () => [{ ...cards[1]!, why: { ...cards[1]!.why } }]);
+  document.dispatchEvent(new Event("visibilitychange"));
+  await expect.element(screen.getByRole("heading", { name: cards[1]!.title })).toBeVisible();
+  await expect.element(screen.getByLabelText("In your words (optional)")).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("form", { name: "What isn't right" })).not.toBeInTheDocument();
+  expect(await db.events.where("type").equals("MEMORY_RECORDED").count()).toBe(0);
 });

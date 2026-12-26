@@ -34,7 +34,8 @@ export function WhyTraceBody({ why, records, correct }: { why: WhyTrace; records
         </dl>
       )}
       {records && <button type="button" className="btn-secondary why-trace__records" onClick={records.onOpen}>{records.label}</button>}
-      {correct && <NotRight why={why} correct={correct} />}
+      {/* Keyed to its Why, so an open form never carries over to another Why that takes its place. */}
+      {correct && <NotRight key={`${correct.surface}:${correct.key}`} why={why} correct={correct} />}
     </div>
   );
 }

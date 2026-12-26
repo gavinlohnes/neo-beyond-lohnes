@@ -135,6 +135,16 @@ describe("Delta", () => {
     expect((await readOperatorContext({ purpose: "conversation", includePersonal: false })).text).not.toContain("The watch missed half the night.");
     expect((await readOperatorContext({ purpose: "automatic", includePersonal: false })).text).not.toContain("The watch missed half the night.");
   });
+
+  it("keeps a question or exclamation he typed, and gives a plain statement exactly one full stop", async () => {
+    await startDay();
+    await saveCorrection({ surface: "ADVISORY", key: "a", rule: RULE, chip: "OTHER", words: "Is this counting naps?" });
+    await saveCorrection({ surface: "ADVISORY", key: "b", rule: RULE, chip: "OTHER", words: "Placeholder plain words" });
+    const text = (await readPersonalSources()).map((s) => s.text).join("\n");
+    expect(text).toContain("he said: Is this counting naps? His feedback");
+    expect(text).toContain("he said: Placeholder plain words. His feedback");
+    expect(text).not.toContain("?.");
+  });
 });
 
 describe("backup and the switch", () => {
