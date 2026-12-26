@@ -64,6 +64,8 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 4. The TODAY and YOU Duet lanes: any fixes left on their own tabs, then P-LOG and P-SHARED (rule S7).
 5. F2: NOT RIGHT? on the sleep page (#899) for Gavin's merge, then #886's two review follow-ups; its next feature
    row is Gavin's pick.
+6. F3, the third Duet feature lane (from 2026-12-26): approved rows no other lane owns, one small PR at a time. First
+   [GRAYSON-STARTER-HABITS-001](GRAYSON-STARTER-HABITS-001.md), one-tap starters in Add a habit (FEATURE).
 
 ## Phone checks waiting (Mon Dec 14)
 
