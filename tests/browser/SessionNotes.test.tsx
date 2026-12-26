@@ -6,7 +6,7 @@ import "../../src/ui/styles/global.css";
 import { InsideScreen } from "../../src/ui/screens/more/InsideScreen";
 import { getSessionNotes } from "../../src/application/sessionNoteCommands";
 
-/** INSIDE-005: YOU · INSIDE › BETWEEN SESSIONS. Write, add a photo, edit, take out and UNDO. 320/412 px with axe. Invented words. */
+/** INSIDE-005, INSIDE-011: YOU · INSIDE › NOTES. Write, add a photo, edit, take out and UNDO. 320/412 px with axe. Invented words. */
 beforeEach(async () => { localStorage.clear(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 10, 3, 17)); await page.viewport(360, 800); });
 afterEach(async () => { await cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
@@ -20,9 +20,9 @@ async function pngFile(): Promise<File> {
 it("writes a dated note with a photo, edits it, takes it out and brings it back; nothing leaves the phone", async () => {
   const fetch = vi.spyOn(window, "fetch");
   const screen = await render(<InsideScreen active />);
-  const section = screen.getByRole("region", { name: "BETWEEN SESSIONS" });
+  const section = screen.getByRole("region", { name: "NOTES", exact: true });
   await section.getByRole("button", { name: "NEW NOTE", exact: true }).click();
-  const date = section.getByLabelText("Session date");
+  const date = section.getByLabelText("Date", { exact: true });
   await expect.element(date).toHaveValue("2026-11-03");
   await expect.element(section.getByRole("textbox", { name: "Note", exact: true })).toHaveFocus();
   await date.fill("2026-11-02");
@@ -58,9 +58,47 @@ it("writes a dated note with a photo, edits it, takes it out and brings it back;
 
 it("an empty note doesn't save and says why", async () => {
   const screen = await render(<InsideScreen active />);
-  const section = screen.getByRole("region", { name: "BETWEEN SESSIONS" });
+  const section = screen.getByRole("region", { name: "NOTES", exact: true });
   await section.getByRole("button", { name: "NEW NOTE", exact: true }).click();
   await section.getByRole("button", { name: "SAVE NOTE", exact: true }).click();
-  await expect.element(section.getByRole("alert")).toHaveTextContent("Write something or add a photo first.");
+  await expect.element(section.getByRole("alert")).toHaveTextContent("Write something, pick a word, add a Field Notes page or a photo first.");
   expect(await getSessionNotes()).toEqual([]);
+});
+
+it("INSIDE-011: a Field Notes page with two words saves without a line, search finds it, and topics fold with UNDO", async () => {
+  const screen = await render(<InsideScreen active />);
+  const section = screen.getByRole("region", { name: "NOTES", exact: true });
+  await section.getByRole("button", { name: "NEW NOTE", exact: true }).click();
+  const words = section.getByRole("group", { name: "Kinds of words" });
+  await words.getByRole("button").first().click();
+  const picks = section.getByRole("button", { pressed: false }).elements().filter((b) => b.closest('[aria-label$=" words"]') && !b.closest('[aria-label="Kinds of words"]'));
+  (picks[0] as HTMLButtonElement).click(); (picks[1] as HTMLButtonElement).click();
+  await expect.poll(() => section.element().textContent ?? "").toMatch(/Picked: [^.]+, [^.]+\./);
+  const picked = /Picked: ([^,]+), ([^.]+)\./.exec(section.element().textContent ?? "")!;
+  await section.getByRole("checkbox", { name: "From Field Notes" }).click();
+  await section.getByLabelText("Book", { exact: true }).fill("1");
+  await section.getByLabelText("Page or pages", { exact: true }).fill("14");
+  for (const width of [320, 412]) {
+    await page.viewport(width, 800);
+    expect((await axe.run(screen.container)).violations).toEqual([]);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  }
+  await section.getByRole("button", { name: "SAVE NOTE", exact: true }).click();
+  await expect.poll(async () => (await getSessionNotes()).map((n) => [n.text, n.words?.length, n.marks?.fieldNotes])).toEqual([["", 2, { book: "1", pages: "14" }]]);
+  await section.getByText("YOUR NOTES", { exact: true }).click();
+  const search = section.getByRole("searchbox", { name: "Search your notes" });
+  await search.fill(picked[2]!.toLowerCase());
+  await expect.element(section.getByText("Field Notes, book 1, p. 14", { exact: false })).toBeVisible();
+  await search.fill("nothing-like-this");
+  await expect.element(section.getByText("No note has all of those words.")).toBeVisible();
+
+  await section.getByRole("textbox", { name: "Topic", exact: true }).fill("Placeholder topic");
+  await section.getByRole("button", { name: "ADD TOPIC", exact: true }).click();
+  const talked = section.getByRole("button", { name: "Talked about: Placeholder topic" });
+  await expect.element(talked).toBeVisible();
+  await talked.click();
+  await expect.element(talked).not.toBeInTheDocument();
+  await section.getByRole("button", { name: "UNDO", exact: true }).click();
+  await expect.element(section.getByRole("button", { name: "Talked about: Placeholder topic" })).toBeVisible();
+  expect(section.element().textContent ?? "").not.toMatch(/\b\d+ (topics?|notes?)\b/i);
 });
