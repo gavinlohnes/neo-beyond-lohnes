@@ -10,8 +10,7 @@ import { projectPersonalBaselines } from "../engine/personalBaselines";
 import { formatLocalDate, isOperatorSavedSchedule, livedDayShiftWindow } from "../engine/scheduledContext";
 import { say, type DeltaLineKey, type DeltaVoice } from "./deltaVoice";
 import { getActiveDay, getLatestCheckIn, getLatestRecommendation, getMinimumDayStatus, getSchedulePattern, getWorkContextSource, getEffectiveCheckIns } from "./queries";
-import { RECOVERY_CONTRACT } from "./recoveryContract";
-import { hasPlanItem, livedDayDates } from "./lifeTransition";
+import { plannedContractTitles } from "./recoveryContract";
 import { getDaySummaries } from "./dayLedgerQueries";
 import { getRecommendationDraft } from "./recommendationDraftQueries";
 import { getPreparation } from "./preparation";
@@ -408,10 +407,8 @@ export async function getOrientation(now: Date = new Date(), voice: DeltaVoice =
 
 /** C1.2: the recovery-contract items he planned for this lived day (LIFE-STATE-003), by title. */
 async function plannedRecovery(at: Date): Promise<string[]> {
-  const dates = livedDayDates(at);
-  const planned: string[] = [];
-  for (const item of RECOVERY_CONTRACT) if (await hasPlanItem(item.title, dates)) planned.push(item.title);
-  return planned;
+  // GRAYSON-DAY-OFF-SHAPE-001: the same rule as the contract offer, so items Shape today?'s UNDO let go aren't listed.
+  return plannedContractTitles(at);
 }
 
 /** C1.2: the latest submitted mood for each of the recent lived days (7), oldest first. Read only. */

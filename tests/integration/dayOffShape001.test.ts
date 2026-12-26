@@ -3,7 +3,7 @@ import { db } from "../../src/persistence/db";
 import { addHomeItem } from "../../src/application/homeCommands";
 import { createObligation, satisfyObligation } from "../../src/application/intentCommands";
 import { hasObligationRequiringArbitration, hasObligationRequiringAttention } from "../../src/engine/obligationRelevance";
-import { hasRecoveryContract } from "../../src/application/recoveryContract";
+import { hasRecoveryContract, plannedContractTitles } from "../../src/application/recoveryContract";
 import { getObligations } from "../../src/application/intentQueries";
 import {
   DEFAULT_WAKING_MINUTES, SHAPE_MINUTES, deriveDayOffShape, describeOpenTime, getDayOffShape, keepDayOffShape, openMinutesOf,
@@ -93,8 +93,10 @@ describe("DAY-OFF-SHAPE-001: KEEP THIS and UNDO", () => {
   it("after KEEP THIS the recovery contract counts as planned; after UNDO it's offered again (review note #1078)", async () => {
     const kept = await keepDayOffShape((await getDayOffShape(NOW, true, null)).rows, NOW);
     expect(await hasRecoveryContract(NOW)).toBe(true);
+    expect(await plannedContractTitles(NOW)).toEqual(["Sleep first", "Easy training or rest", "Keep the day light"]);
     await undoDayOffShape(kept);
     expect(await hasRecoveryContract(NOW)).toBe(false);
+    expect(await plannedContractTitles(NOW)).toEqual([]); // the orientation reads the same rule
     // A contract item he let go himself still counts, as before.
     const own = await createObligation({ title: "Sleep first", plannedAt: "2026-12-05" });
     const { releaseObligation } = await import("../../src/application/intentCommands");

@@ -31,7 +31,13 @@ export const SHAPE_UNDONE_NOTE = "Undone from Shape today";
  * contract is offered again (review note #1078).
  */
 export async function hasRecoveryContract(now: Date): Promise<boolean> {
-  const dates = livedDayDates(now), titles = new Set(RECOVERY_CONTRACT.map((i) => i.title));
-  return (await db.obligations.toArray()).some((o) => titles.has(o.title) && !!o.plannedAt && dates.includes(o.plannedAt)
+  return (await plannedContractTitles(now)).length > 0;
+}
+
+/** The contract items planned for this lived day, by title, in the contract's order (same rule as above). */
+export async function plannedContractTitles(now: Date): Promise<string[]> {
+  const dates = livedDayDates(now);
+  const rows = (await db.obligations.toArray()).filter((o) => !!o.plannedAt && dates.includes(o.plannedAt)
     && !(o.status === "RELEASED" && o.resolutionNote === SHAPE_UNDONE_NOTE));
+  return RECOVERY_CONTRACT.filter((i) => rows.some((o) => o.title === i.title)).map((i) => i.title);
 }

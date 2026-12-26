@@ -74,6 +74,8 @@ export function DayOffShapeCard({ now, firstDayOffAfterRun, contractPlanned, per
         <button type="button" className="btn-secondary today-life-state__follow" disabled={saving || busy} onClick={() => { const next = { state: "NOT_TODAY" as const }; writeShapeToday(now, next); setToday(next); }}>NOT TODAY</button>
       </div>
       {error && <p className="meta" role="alert">{error}</p>}
+      {/* Mounted before KEEP THIS, so the kept line is announced when it appears. */}
+      <p className="meta" role="status" style={{ margin: 0 }} />
     </section>
   );
 }
