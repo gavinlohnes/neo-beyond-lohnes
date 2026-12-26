@@ -85,6 +85,8 @@ const LAST_BACKUP_AT_KEY = "beyond:lastBackupAt";
  * this one too. Device bookkeeping, like the clock above; not in the backup.
  */
 const LAST_INNER_BACKUP_AT_KEY = "beyond:lastInnerBackupAt";
+/** EVOLUTION R6: fired when any backup is recorded, so MORE's Inside line re-reads. */
+export const BACKUP_RECORDED_EVENT = "beyond:backup-recorded";
 
 /**
  * Also called when an encrypted Drive backup is confirmed (DRIVE-BACKUP-001): one "last backup" clock. `inner`: the
@@ -98,7 +100,6 @@ export function recordBackupExported(inner = false): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(BACKUP_RECORDED_EVENT));
 }
 
-export const BACKUP_RECORDED_EVENT = "beyond:backup-recorded";
 
 function daysSince(key: string): number | null {
   const raw = localStorage.getItem(key);

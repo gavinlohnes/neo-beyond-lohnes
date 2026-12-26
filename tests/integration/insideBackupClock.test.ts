@@ -5,6 +5,7 @@ import { recordInside } from "../../src/application/insideCommands";
 import { countInnerRecords, getDaysSinceInnerBackup, getDaysSinceLastBackup, recordBackupExported, shareBackup } from "../../src/persistence/backup";
 import { markEncryptedBackupSaved } from "../../src/application/driveBackup/backupKeys";
 import { BACKUP_RECORDED_EVENT, describeInsideBackup, getInsideBackupLine } from "../../src/application/autoBackupQueries";
+import { updateDriveBackupState } from "../../src/persistence/driveBackupState";
 
 /**
  * EVOLUTION R6: Inside has its own backup clock. A plain export or share leaves Inside's records out, so it moves only
@@ -59,4 +60,14 @@ it("shows again only after 7 full days, and a share in between doesn't clear it"
   await shareBackup();
   expect(getDaysSinceLastBackup()).toBe(0);
   expect(await getInsideBackupLine()).toEqual({ days: 8 });
+});
+
+it("a Drive backup made before Inside had its own clock still counts, since Drive always carried Inside", async () => {
+  await startDay();
+  await recordInside("START", { anxiety: 2 });
+  updateDriveBackupState({ lastSuccessAt: new Date(2026, 10, 29, 17).toISOString(), failure: null });
+  expect(getDaysSinceInnerBackup()).toBeNull();
+  expect(await getInsideBackupLine()).toBeNull();
+  vi.setSystemTime(new Date(2026, 11, 8, 17));
+  expect(await getInsideBackupLine()).toEqual({ days: 9 });
 });

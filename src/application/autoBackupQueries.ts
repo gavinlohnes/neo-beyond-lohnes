@@ -78,8 +78,12 @@ export const INSIDE_BACKUP_DAYS = 7;
  * carries it (encrypted, on Drive or as a file) is 7 days old or newer; otherwise the days since one did (null days:
  * never on this device). A plain export leaves Inside out, so it never counts.
  */
-export async function getInsideBackupLine(): Promise<{ days: number | null } | null> {
-  const days = getDaysSinceInnerBackup();
+export async function getInsideBackupLine(now = new Date()): Promise<{ days: number | null } | null> {
+  // Every Drive backup has always carried Inside, so one made before Inside had its own clock counts too.
+  const drive = getDriveBackupState().lastSuccessAt;
+  const driveDays = drive === null || Number.isNaN(Date.parse(drive)) ? null : Math.max(0, Math.floor((now.getTime() - Date.parse(drive)) / DAY_MS));
+  const inner = getDaysSinceInnerBackup();
+  const days = inner === null ? driveDays : driveDays === null ? inner : Math.min(inner, driveDays);
   if (days !== null && days <= INSIDE_BACKUP_DAYS) return null;
   if ((await countInnerRecords()) === 0) return null;
   return { days };
