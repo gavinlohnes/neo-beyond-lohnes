@@ -28,6 +28,7 @@ import { getWeeklyShots, type WeeklyShots } from "./shotLogInsights";
 import { weeklyLogging } from "./weeklyLogging";
 import { projectPlateau, type PlateauCheck } from "./plateauQueries";
 import { plateauSettings } from "../engine/plateau";
+import { findingNumbers } from "./yourNumbers";
 export { weeklyLogging } from "./weeklyLogging";
 
 /**
@@ -210,7 +211,7 @@ export async function getWeeklySummary(now: Date = new Date()): Promise<WeeklySu
   // Read-only findings: the same ledger, plus every logged set (undone ones removed).
   // GRAYSON-BLOCK-CYCLE-001: a light week's sets (fewer by plan) aren't evidence of a stall.
   const lightIds = await lightWeekSessionIds();
-  const findings = projectFindings({ summaries: daySummaries, sets: allSets.filter((s) => !lightIds.has(s.sessionId)), schedule: await getSchedulePattern(), now });
+  const findings = projectFindings({ ...findingNumbers(), summaries: daySummaries, sets: allSets.filter((s) => !lightIds.has(s.sessionId)), schedule: await getSchedulePattern(), now });
   const exerciseNames: Record<string, string> = {};
   for (const f of findings.findings) {
     if (f.kind === "STALL" || f.kind === "EXERCISE_STORY") exerciseNames[f.exerciseId] = names.get(f.exerciseId) ?? f.exerciseId;

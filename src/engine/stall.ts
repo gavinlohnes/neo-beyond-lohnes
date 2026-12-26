@@ -1,4 +1,5 @@
 import { countsTowardBest } from "../domain/workout/types";
+import { YOUR_NUMBER_DEFAULTS } from "../domain/yourNumbers";
 import { isWorkingSet } from "../domain/workout/types";
 import type { PerformedSet } from "../domain/workout/types";
 import { findSessionRecords } from "./personalRecords";
@@ -9,7 +10,7 @@ import { findSessionRecords } from "./personalRecords";
  */
 
 /** A stall: this many sessions in a row of one exercise with no new record. */
-export const STALL_SESSIONS = 4;
+export const STALL_SESSIONS = YOUR_NUMBER_DEFAULTS.stallSessions;
 /** Stall and story only cover exercises done within this many days. */
 export const RECENT_EXERCISE_DAYS = 28;
 /** DELOAD: a stall counts only when every session in it was within this share of the run's heaviest top set. */
@@ -70,10 +71,13 @@ export function buildExerciseHistories(
   return history;
 }
 
-/** The stall finding's test: the last STALL_SESSIONS sessions set no record (the first session can't, so one more is needed). */
-export function isStalled(history: readonly ExerciseSession[]): boolean {
-  if (history.length < STALL_SESSIONS + 1) return false;
-  return !history.slice(-STALL_SESSIONS).some((s) => s.record);
+/**
+ * The stall finding's test: the last `sessions` sessions set no record (the first session can't, so one more is needed).
+ * `sessions` is his number (GRAYSON-YOUR-NUMBERS-001, `stallSessions`); the default is today's 4.
+ */
+export function isStalled(history: readonly ExerciseSession[], sessions = STALL_SESSIONS): boolean {
+  if (history.length < sessions + 1) return false;
+  return !history.slice(-sessions).some((s) => s.record);
 }
 
 export interface DeloadStall {
@@ -88,11 +92,11 @@ export interface DeloadStall {
  * session in the run (a deload already done, or a build back) means it isn't a plain stall, so DELOAD can only
  * come back after STALL_SESSIONS new sessions without a record.
  */
-export function deloadStall(history: readonly ExerciseSession[], now: Date): DeloadStall | undefined {
-  if (!isStalled(history)) return undefined;
+export function deloadStall(history: readonly ExerciseSession[], now: Date, sessions = STALL_SESSIONS): DeloadStall | undefined {
+  if (!isStalled(history, sessions)) return undefined;
   if (history[history.length - 1]!.t <= now.getTime() - RECENT_EXERCISE_DAYS * DAY_MS) return undefined;
-  const tops = history.slice(-STALL_SESSIONS).map((s) => s.topWeight);
+  const tops = history.slice(-sessions).map((s) => s.topWeight);
   const max = Math.max(...tops);
   if (max <= 0 || tops.some((w) => w < max * STEADY_FRACTION)) return undefined;
-  return { sessions: STALL_SESSIONS, topWeights: tops };
+  return { sessions, topWeights: tops };
 }

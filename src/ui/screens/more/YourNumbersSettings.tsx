@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  getYourNumbersView, resetYourNumbers, setYourNumber, YOUR_NUMBER_GROUPS, YOUR_NUMBERS, yourNumberWords,
+  getYourNumbersView, resetYourNumbers, setYourNumber, yourNumberConflict, YOUR_NUMBER_GROUPS, YOUR_NUMBERS, yourNumberWords,
   type YourNumberDef, type YourNumberId, type YourNumbersView,
 } from "../../../application/yourNumbers";
 import { MAX_ABOVE_KCAL, MAX_BELOW_KCAL } from "../../../application/targetProposal";
@@ -10,7 +10,7 @@ import { BASELINE_DAYS } from "../../../engine/personalBaselines";
 import "./yourNumbers.css";
 
 /**
- * GRAYSON-YOUR-NUMBERS-001 part 1 (build order row 6): MORE › Settings › Your numbers. Each number GRAYSON uses about
+ * GRAYSON-YOUR-NUMBERS-001 parts 1 and 2 (build order rows 6 and 8): MORE › Settings › Your numbers. Each number GRAYSON uses about
  * him, in plain words, with its default, his value and RESET; RESET ALL asks once. A change saves on tap; UNDO shows
  * only after a reset (his Nov 24 pick). Changing a number never sends an alert and changes nothing on TODAY.
  */
@@ -73,15 +73,19 @@ export function YourNumbersSettings() {
               const value = view.values[d.id];
               const changed = view.changed.has(d.id);
               const last = view.lastChange[d.id];
+              // A paired number (red sleep below amber) stops at the other one and says why.
+              const lessWhy = value - d.step >= d.min ? yourNumberConflict(d.id, value - d.step, view.values) : null;
+              const moreWhy = value + d.step <= d.max ? yourNumberConflict(d.id, value + d.step, view.values) : null;
               return (
                 <div key={d.id} className="your-number" data-your-number={d.id}>
                   <p className="card-title">{d.label}</p>
                   <p className="meta">{d.what}</p>
                   <div className="your-number-stepper">
-                    <button type="button" className="chip" aria-label={`Less: ${d.label}`} disabled={value - d.step < d.min} onClick={() => step(d, -1)}>−</button>
+                    <button type="button" className="chip" aria-label={`Less: ${d.label}`} disabled={value - d.step < d.min || !!lessWhy} onClick={() => step(d, -1)}>−</button>
                     <output aria-live="polite" aria-label={d.label}>{yourNumberWords(d.id, value)}</output>
-                    <button type="button" className="chip" aria-label={`More: ${d.label}`} disabled={value + d.step > d.max} onClick={() => step(d, 1)}>+</button>
+                    <button type="button" className="chip" aria-label={`More: ${d.label}`} disabled={value + d.step > d.max || !!moreWhy} onClick={() => step(d, 1)}>+</button>
                   </div>
+                  {(lessWhy ?? moreWhy) && <p className="meta" data-your-number-stop>{lessWhy ?? moreWhy}</p>}
                   <p className="meta">Default {yourNumberWords(d.id, d.default)}{changed ? " · yours" : ""}</p>
                   {changed && last && <p className="meta" data-your-number-changed>Changed {shortDate(last.at)} from {yourNumberWords(d.id, last.from)}</p>}
                   {changed && <button type="button" className="btn-secondary" aria-label={`Reset ${d.label}`} onClick={() => reset([d.id], `${d.label}: back to ${yourNumberWords(d.id, d.default)}.`)}>RESET</button>}

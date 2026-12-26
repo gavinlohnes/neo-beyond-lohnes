@@ -12,8 +12,7 @@ import { db } from "../persistence/db";
 import type { PerformedSet } from "../domain/workout/types";
 import { countsTowardBest } from "../domain/workout/types";
 import type { WhyTrace } from "../domain/intelligence/types";
-import { DELOAD_FRACTION, RE_ENTRY_DAYS, RE_ENTRY_FRACTION } from "../engine/progression";
-import { STALL_SESSIONS } from "../engine/stall";
+import { readYourNumbers, YOUR_NUMBER_DEFAULTS, type YourNumberId, type YourNumbers } from "./yourNumbers";
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 
 export type CoachDestination = "TRAIN" | "JOURNAL" | "WEEKLY" | "DELTA";
@@ -21,17 +20,29 @@ export type CoachDestination = "TRAIN" | "JOURNAL" | "WEEKLY" | "DELTA";
 export interface CoachCard { id: string; key: string; title: string; evidence: string; destination: CoachDestination; why: WhyTrace }
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const shortDate = (iso: string | Date) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-export const TRAIN_RULE: Record<string, string> = {
-  REDUCE: "Progression (locked): every required set came in under the rep range, so the next increment down.",
-  RE_ENTRY: `Re-entry: ${RE_ENTRY_DAYS} or more days since this lift, so about ${pct(RE_ENTRY_FRACTION)} of the last load.`,
-  EASE_BACK: `Ease back: you chose EASE BACK for your rough week, so about ${pct(RE_ENTRY_FRACTION)} of the last load on the first session back.`,
-  DELOAD: `Deload: ${STALL_SESSIONS} sessions in a row without a record, so about ${pct(DELOAD_FRACTION)} of the stalled load, once.`,
-};
+/**
+ * The rule each TRAIN card names. GRAYSON-YOUR-NUMBERS-001: built from his numbers; a number he changed says
+ * "your number" (with the defaults, the words are exactly today's).
+ */
+export function trainRule(values: Readonly<YourNumbers> = YOUR_NUMBER_DEFAULTS): Record<string, string> {
+  const mine = (id: YourNumberId) => (values[id] !== YOUR_NUMBER_DEFAULTS[id] ? ", your number" : "");
+  const share = (id: "reEntryPercent" | "deloadPercent") => `${pct(values[id] / 100)}${mine(id) ? " (your number)" : ""}`;
+  const reEntry = share("reEntryPercent");
+  return {
+    REDUCE: "Progression (locked): every required set came in under the rep range, so the next increment down.",
+    RE_ENTRY: `Re-entry: ${values.reEntryDays} or more days since this lift${mine("reEntryDays")}, so about ${reEntry} of the last load.`,
+    EASE_BACK: `Ease back: you chose EASE BACK for your rough week, so about ${reEntry} of the last load on the first session back.`,
+    DELOAD: `Deload: ${values.stallSessions} sessions in a row without a record${mine("stallSessions")}, so about ${share("deloadPercent")} of the stalled load, once.`,
+  };
+}
+/** The defaults' words (today's). */
+export const TRAIN_RULE: Record<string, string> = trainRule();
 const key = (kind: string, evidence: unknown) => JSON.stringify([kind, evidence]);
 
 /** Approved 4.0-b order; reads only. Existing feature screens own confirmation and writes. */
 export async function getCoachCards(now = new Date(), suggestedVariant: "STANDARD" | "REDUCED" | "RESET" = "STANDARD"): Promise<CoachCard[]> {
   const cards: CoachCard[] = [];
+  const rules = trainRule(readYourNumbers());
   const [day, active, programme] = await Promise.all([getActiveDay(), getActiveWorkoutSession(), getProgrammeView(now)]);
   const declared = day ? await hasActivePlannedWork(day.id) : false;
   const template = active?.templateId ?? programme.planned.templateId ?? (declared ? suggestNextTemplate(await getLastAdvancingTemplate()) : null);
@@ -49,7 +60,7 @@ export async function getCoachCards(now = new Date(), suggestedVariant: "STANDAR
       const last = sets.slice(-3).reverse();
       cards.push({ id: `TRAIN:${template}:${variant}:${ex.exerciseId}`, key: key("TRAIN", [template, variant, ex.exerciseId, advice, sets.slice(-16).map((s) => [s.id, s.weight, s.reps])]), title: ex.name, evidence: advice.reason, destination: "TRAIN",
         // L12: EASE BACK after a rough week is its own reason, not a 14-day gap.
-        why: { rule: advice.reason.startsWith("Easing back after your rough week") ? TRAIN_RULE.EASE_BACK! : TRAIN_RULE[advice.recommendation] ?? advice.reason, facts: [
+        why: { rule: advice.reason.startsWith("Easing back after your rough week") ? rules.EASE_BACK! : rules[advice.recommendation] ?? advice.reason, facts: [
           { label: "Lift", value: `${ex.name} · ${variant === "REDUCED" ? "reduced" : "standard"} session` },
           ...(last.length ? [{ label: "Last sets", value: last.map((s) => `${s.weight} lb × ${s.reps} (${shortDate(s.recordedAt)})`).join(", ") }] : []),
         ] } });

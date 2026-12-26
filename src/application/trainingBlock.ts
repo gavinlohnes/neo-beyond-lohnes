@@ -49,6 +49,7 @@ import {
 import { getEffectiveWorkoutSessions, shiftMovedSets } from "./effectiveSessions";
 import { listRoughWeeks, roughWeekDates, roughWeekSessionIds } from "./roughWeekQueries";
 import { lastCoveredDay, roughDaysBetween, ROUGH_KEEP_LABEL, type RoughWeek } from "../domain/workout/roughWeek";
+import { readYourNumbers } from "./yourNumbers";
 
 /**
  * GRAYSON-BLOCK-CYCLE-001 (Gavin, 2026-11-25). A block he starts, its lighter last week, and the block review. Every
@@ -391,9 +392,10 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
   // Stalls: deloadStall on every exercise of those routines (light-week sessions left out).
   const histories = buildExerciseHistories(finished.filter((s) => !light.has(s.id) && !rough.has(s.id)).map((s) => ({ sessionId: s.id, startedAt: s.startedAt })), sets);
   const stalls: Parameters<typeof buildBlockReview>[0]["stalls"][number][] = [];
+  const stallSessions = readYourNumbers().stallSessions;
   for (const r of routines) for (const ex of r.exercises) {
     const history = histories.get(ex.exerciseId);
-    if (!history || !deloadStall(history, now) || stalls.some((s) => s.exerciseId === ex.exerciseId)) continue;
+    if (!history || !deloadStall(history, now, stallSessions) || stalls.some((s) => s.exerciseId === ex.exerciseId)) continue;
     const moves = await getRoutineSwapOptions(ex.exerciseId, new Set(r.exercises.map((e) => e.exerciseId)), now);
     stalls.push({ routineId: r.id, routineName: r.name, exerciseId: ex.exerciseId, name: ex.name, swapTo: moves[0] ?? null, moves });
   }

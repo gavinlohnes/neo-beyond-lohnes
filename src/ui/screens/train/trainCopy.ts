@@ -8,6 +8,8 @@ import type { LastStrengthSessionSummary, RecentStrengthSessionEntry } from "../
 import type { SessionRecordSet, TrainingHistoryEntry } from "../../../application/trainHistoryQueries";
 import type { BeyondDay } from "../../../domain/common/types";
 import { formatDate } from "../../formatDate";
+// GRAYSON-YOUR-NUMBERS-001: RE-ENTRY and DELOAD say his share of the load.
+import { readYourNumbers } from "../../../application/yourNumbers";
 
 /**
  * Phase 6 (TRAIN redesign): pure copy/derivation helpers, kept separate
@@ -214,10 +216,10 @@ export function describeProgressionAdvisory(suggestion: ProgressionSuggestion): 
     suggestion.lastWeight !== undefined &&
     suggestion.daysSinceLastPerformed !== undefined
   ) {
-    return `${suggestion.daysSinceLastPerformed} days since you last did this — suggests easing back in at ${suggestion.suggestedNextWeight}lb (about 90% of ${suggestion.lastWeight}lb).`;
+    return `${suggestion.daysSinceLastPerformed} days since you last did this — suggests easing back in at ${suggestion.suggestedNextWeight}lb (about ${readYourNumbers().reEntryPercent}% of ${suggestion.lastWeight}lb).`;
   }
   if (suggestion.recommendation === "DELOAD" && suggestion.suggestedNextWeight !== undefined && suggestion.lastWeight !== undefined) {
-    return `No new record in your last ${suggestion.stallTopWeights?.length ?? 4} sessions — suggests one lighter session at ${suggestion.suggestedNextWeight}lb (about 90% of ${suggestion.lastWeight}lb), then building back.`;
+    return `No new record in your last ${suggestion.stallTopWeights?.length ?? 4} sessions — suggests one lighter session at ${suggestion.suggestedNextWeight}lb (about ${readYourNumbers().deloadPercent}% of ${suggestion.lastWeight}lb), then building back.`;
   }
   // GRAYSON-PROGRESSION-RULE-001: advice his own rule shaped says so; without a rule these lines are unchanged.
   const yours = suggestion.ownRule ? " (your rule)" : "";

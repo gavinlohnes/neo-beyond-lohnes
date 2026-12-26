@@ -1,5 +1,5 @@
 import {
-  isValidYourNumber, YOUR_NUMBER_CHANGES_KEPT, YOUR_NUMBER_DEFAULTS, YOUR_NUMBERS,
+  isValidYourNumber, yourNumberConflict, YOUR_NUMBER_CHANGES_KEPT, YOUR_NUMBER_DEFAULTS, YOUR_NUMBERS,
   type YourNumberChange, type YourNumberId, type YourNumbers, type YourNumbersStore,
 } from "../domain/yourNumbers";
 import { readYourNumbersStore, writeYourNumbersStore } from "../persistence/yourNumbersValidation";
@@ -9,7 +9,7 @@ import { readYourNumbersStore, writeYourNumbersStore } from "../persistence/your
  * readYourNumbers()'s values into the functions that use them; the Engine takes each as a parameter whose default is
  * the registry's, so it stays pure.
  */
-export { YOUR_NUMBERS, YOUR_NUMBER_DEFAULTS, YOUR_NUMBER_GROUPS, yourNumberDef, yourNumberWords, isValidYourNumber } from "../domain/yourNumbers";
+export { YOUR_NUMBERS, YOUR_NUMBER_DEFAULTS, YOUR_NUMBER_GROUPS, yourNumberDef, yourNumberWords, isValidYourNumber, yourNumberConflict } from "../domain/yourNumbers";
 export type { YourNumberChange, YourNumberDef, YourNumberGroup, YourNumberId, YourNumbers } from "../domain/yourNumbers";
 
 /** His value for every number: his own where he set one, else the default. */
@@ -44,10 +44,14 @@ export function getYourNumbersView(): YourNumbersView {
 
 const record = (store: YourNumbersStore, change: YourNumberChange): YourNumberChange[] => [...store.changes, change].slice(-YOUR_NUMBER_CHANGES_KEPT);
 
-/** Sets one number. Its default clears his override. False when the value isn't allowed or storage is blocked. */
+/**
+ * Sets one number. Its default clears his override. False when the value isn't allowed, would put a pair out of order
+ * (red sleep at or above amber), or storage is blocked.
+ */
 export function setYourNumber(id: YourNumberId, value: number, now = new Date()): boolean {
   if (!isValidYourNumber(id, value)) return false;
   const store = readYourNumbersStore();
+  if (yourNumberConflict(id, value, { ...YOUR_NUMBER_DEFAULTS, ...store.values })) return false;
   const from = store.values[id] ?? YOUR_NUMBER_DEFAULTS[id];
   if (from === value) return true;
   const values = { ...store.values };
@@ -68,4 +72,22 @@ export function resetYourNumbers(ids: readonly YourNumberId[] = YOUR_NUMBERS.map
   }
   if (!writeYourNumbersStore({ values, changes })) return null;
   return () => writeYourNumbersStore(before);
+}
+
+/** "your number" on a Why line: his value differs from the default. */
+export const isYourNumber = (id: YourNumberId, values: Readonly<YourNumbers> = readYourNumbers()) => values[id] !== YOUR_NUMBER_DEFAULTS[id];
+
+/** His numbers in the shape the training Engine takes (percent as a share of the load). */
+export function trainingNumbersOf(values: Readonly<YourNumbers> = readYourNumbers()) {
+  return {
+    stallSessions: values.stallSessions,
+    reEntryDays: values.reEntryDays,
+    reEntryFraction: values.reEntryPercent / 100,
+    deloadFraction: values.deloadPercent / 100,
+  };
+}
+
+/** His numbers for Findings (engine/findings.ts): the short-sleep line and the stall count. */
+export function findingNumbers(values: Readonly<YourNumbers> = readYourNumbers()) {
+  return { shortSleepMinutes: values.sleepFindingUnder, stallSessions: values.stallSessions };
 }
