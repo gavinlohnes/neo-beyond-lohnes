@@ -7,7 +7,11 @@ import "./showEarly.css";
  * own whole number of days in Other (3 to 60). `onChange` gets the lead time (null for None) and whether it can be
  * saved, so a half-typed Other never saves. Calm: no colour beyond the chosen chip's outline.
  */
-export function ShowEarly({ value, disabled, onChange }: { value: number | null; disabled?: boolean; onChange: (days: number | null, valid: boolean) => void }) {
+export function ShowEarly({ value, disabled, onChange, legend = "Show it early", hint }: {
+  value: number | null; disabled?: boolean; onChange: (days: number | null, valid: boolean) => void;
+  /** Part 2: the People starting value reuses the chips under its own name and line. */
+  legend?: string; hint?: (days: number | null) => string;
+}) {
   const id = useId();
   const preset = value === null || LEAD_CHOICES.some((c) => c.days === value);
   const [other, setOther] = useState(!preset);
@@ -15,7 +19,7 @@ export function ShowEarly({ value, disabled, onChange }: { value: number | null;
   const typedDays = Number(typed);
   const typedOk = /^\d+$/.test(typed.trim()) && isValidLeadDays(typedDays);
   return <fieldset className="show-early">
-    <legend>Show it early</legend>
+    <legend>{legend}</legend>
     <div className="show-early__chips">
       {LEAD_CHOICES.map((choice) => <button type="button" key={choice.label} className="chip" disabled={disabled}
         aria-pressed={!other && value === choice.days} onClick={() => { setOther(false); onChange(choice.days, true); }}>{choice.label}</button>)}
@@ -26,7 +30,7 @@ export function ShowEarly({ value, disabled, onChange }: { value: number | null;
       <input id={`${id}-days`} className="input" type="number" inputMode="numeric" min={LEAD_DAYS_MIN} max={LEAD_DAYS_MAX} value={typed} disabled={disabled}
         onChange={(e) => { const next = e.target.value; setTyped(next); const n = Number(next); const ok = /^\d+$/.test(next.trim()) && isValidLeadDays(n); onChange(ok ? n : null, ok); }} /></label>}
     {other && typed.trim() !== "" && !typedOk && <p className="meta" role="status">Use a whole number of days, {LEAD_DAYS_MIN} to {LEAD_DAYS_MAX}.</p>}
-    <p className="meta">{value !== null && (!other || typedOk)
+    <p className="meta">{hint ? hint(value !== null && (!other || typedOk) ? value : null) : value !== null && (!other || typedOk)
       ? `It shows on TODAY ${describeLead(value)}, reading “Coming up”. The due date stays the same.`
       : "It shows on TODAY two days before it's due."}</p>
   </fieldset>;

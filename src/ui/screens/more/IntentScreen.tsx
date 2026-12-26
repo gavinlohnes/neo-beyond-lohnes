@@ -27,6 +27,8 @@ import {
 import { FieldDisclosure } from "../../components/FieldDisclosure";
 import { ReminderAlertLine } from "../../components/ReminderAlertLine";
 import { EstimateFields } from "../../components/EstimateFields";
+import { ShowEarly } from "../../components/ShowEarly";
+import { describeLead } from "../../../domain/intent/leadDays";
 import { EMPTY_ESTIMATE, estimateFormFor, formatEstimate, readEstimateForm, type EstimateForm } from "../../../domain/intent/estimate";
 import { ProjectsSection } from "./ProjectsSection";
 import { saveObligationEdits } from "../../../application/projectCommands";
@@ -288,6 +290,8 @@ export function IntentScreen({ initialFocus, navigationFocus, active = true, onD
   const [newObligationRemindAt, setNewObligationRemindAt] = useState("");
   const [newObligationRecurrence, setNewObligationRecurrence] = useState<RecurrenceFormState>(EMPTY_RECURRENCE);
   const [newObligationEstimate, setNewObligationEstimate] = useState<EstimateForm>(EMPTY_ESTIMATE);
+  // GRAYSON-COMING-UP-001 part 2: Show it early, with a due date only; none by default for tasks.
+  const [newObligationLead, setNewObligationLead] = useState<{ days: number | null; ok: boolean }>({ days: null, ok: true });
 
   const missionCreateDirty = newMissionTitle.length > 0;
   const obligationCreateDirty = [newObligationTitle, newObligationMissionId, newObligationDueAt, newObligationPlannedAt, newObligationRemindAt, newObligationEstimate.hours, newObligationEstimate.minutes].some((value) => value.length > 0)
@@ -384,6 +388,7 @@ export function IntentScreen({ initialFocus, navigationFocus, active = true, onD
     if (!newObligationTitle.trim()) return;
     const estimate = readEstimateForm(newObligationEstimate);
     if (!estimate.ok) return;
+    if (newObligationDueAt && !newObligationLead.ok) return;
     await withBusy(async () => {
     const acknowledge = captureCommitFeedback();
       const anchor = newObligationDueAt || formatLocalDate(new Date());
@@ -395,6 +400,7 @@ export function IntentScreen({ initialFocus, navigationFocus, active = true, onD
         ...(newObligationPlannedAt ? { plannedAt: newObligationPlannedAt } : {}),
         ...(newObligationDueAt && newObligationRemindAt ? { remindAt: newObligationRemindAt } : {}),
         ...(estimate.minutes !== null ? { estimateMinutes: estimate.minutes } : {}),
+        ...(newObligationDueAt && newObligationLead.days !== null ? { leadDays: newObligationLead.days } : {}),
         ...(recurrence ? { recurrence } : {}),
       });
       acknowledge("LIGHT");
@@ -405,6 +411,7 @@ export function IntentScreen({ initialFocus, navigationFocus, active = true, onD
       setNewObligationRemindAt("");
       setNewObligationRecurrence(EMPTY_RECURRENCE);
       setNewObligationEstimate(EMPTY_ESTIMATE);
+      setNewObligationLead({ days: null, ok: true });
       setObligationCreateOpen(false);
       await refreshList();
     });
@@ -564,8 +571,9 @@ export function IntentScreen({ initialFocus, navigationFocus, active = true, onD
         {!newObligationDueAt && newObligationRemindAt && <p className="meta">A reminder time needs a due date.</p>}
         <ReminderAlertLine dueAt={newObligationDueAt} remindAt={newObligationRemindAt} title={newObligationTitle.trim()} />
         <EstimateFields idPrefix={`${uid}-new`} form={newObligationEstimate} onChange={setNewObligationEstimate} disabled={busy} />
+        {newObligationDueAt && <ShowEarly value={newObligationLead.days} disabled={busy} onChange={(days, ok) => setNewObligationLead({ days, ok })} />}
         <RecurrencePicker form={newObligationRecurrence} onChange={setNewObligationRecurrence} idPrefix={`${uid}-recurrence`} disabled={busy} />
-        <button className="btn-primary" disabled={busy || !newObligationTitle.trim() || !readEstimateForm(newObligationEstimate).ok} onClick={() => void handleCreateObligation()}>
+        <button className="btn-primary" disabled={busy || !newObligationTitle.trim() || !readEstimateForm(newObligationEstimate).ok || (!!newObligationDueAt && !newObligationLead.ok)} onClick={() => void handleCreateObligation()}>
           CREATE OBLIGATION
         </button>
       </FieldDisclosure>
@@ -755,6 +763,7 @@ function ObligationDetail({
   const [plannedAt, setPlannedAt] = useState("");
   const [remindAt, setRemindAt] = useState("");
   const [estimateForm, setEstimateForm] = useState<EstimateForm>(EMPTY_ESTIMATE);
+  const [lead, setLead] = useState<{ days: number | null; ok: boolean }>({ days: null, ok: true });
   const [recurrenceForm, setRecurrenceForm] = useState<RecurrenceFormState>(EMPTY_RECURRENCE);
   const [projectId, setProjectId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -764,7 +773,7 @@ function ObligationDetail({
   useSessionDraft(`intent-obligation-edit-${obligationId}`, editing && obligation !== null
     && (title !== obligation.title || description !== (obligation.description ?? "") || dueAt !== (obligation.dueAt ?? "")
       || plannedAt !== (obligation.plannedAt ?? "") || remindAt !== (obligation.remindAt ?? "")
-      || JSON.stringify(estimateForm) !== JSON.stringify(estimateFormFor(obligation.estimateMinutes)) || !sameRecurrence(recurrenceForm, recurrenceFormFor(obligation.recurrence))
+      || JSON.stringify(estimateForm) !== JSON.stringify(estimateFormFor(obligation.estimateMinutes)) || lead.days !== (obligation.leadDays ?? null) || !sameRecurrence(recurrenceForm, recurrenceFormFor(obligation.recurrence))
       || projectId !== (obligation.projectId ?? "")));
 
   const loadSequence = useRef(0);
@@ -781,7 +790,7 @@ function ObligationDetail({
     setObligation(found);
     if (found && !keepInput) {
       setTitle(found.title); setDescription(found.description ?? ""); setDueAt(found.dueAt ?? "");
-      setPlannedAt(found.plannedAt ?? ""); setRemindAt(found.remindAt ?? ""); setEstimateForm(estimateFormFor(found.estimateMinutes)); setRecurrenceForm(recurrenceFormFor(found.recurrence)); setProjectId(found.projectId ?? "");
+      setPlannedAt(found.plannedAt ?? ""); setRemindAt(found.remindAt ?? ""); setEstimateForm(estimateFormFor(found.estimateMinutes)); setLead({ days: found.leadDays ?? null, ok: true }); setRecurrenceForm(recurrenceFormFor(found.recurrence)); setProjectId(found.projectId ?? "");
     }
     setHistory(trail);
   }
@@ -791,6 +800,7 @@ function ObligationDetail({
     if (busy) return;
     const estimate = readEstimateForm(estimateForm);
     if (!estimate.ok) { setError(estimate.message); return; }
+    if (!lead.ok) { setError("Show it early takes a whole number of days, 3 to 60."); return; }
     setBusy(true);
     setError(null);
     try {
@@ -814,6 +824,8 @@ function ObligationDetail({
         ...(remindAt ? (remindAt !== obligation?.remindAt ? { remindAt } : {}) : obligation?.remindAt ? { remindAt: null } : {}),
         // TIMEBOX-001: clearing both boxes removes the estimate; an unchanged one is not rewritten.
         ...(estimate.minutes !== (obligation?.estimateMinutes ?? null) ? { estimateMinutes: estimate.minutes } : {}),
+        // GRAYSON-COMING-UP-001: None takes it off; an unchanged one is not rewritten.
+        ...(lead.days !== (obligation?.leadDays ?? null) ? { leadDays: lead.days } : {}),
         ...(recurrence ? { recurrence } : {}),
       }, projectId || null);
       acknowledge("LIGHT");
@@ -863,7 +875,7 @@ function ObligationDetail({
                 {mission && <p className="meta">Mission: {mission.title}</p>}
                 {project && <p className="meta">Project: {project.title}</p>}
                 {obligation.projectId && !project && <p className="meta">Project: unavailable</p>}
-                {obligation.dueAt && <p className="meta">Due: {obligation.dueAt}{obligation.remindAt ? ` · reminder ${obligation.remindAt}` : ""}</p>}
+                {obligation.dueAt && <p className="meta">Due: {obligation.dueAt}{obligation.remindAt ? ` · reminder ${obligation.remindAt}` : ""}{obligation.leadDays !== undefined ? ` · shows ${describeLead(obligation.leadDays)}` : ""}</p>}
                 {obligation.dueAt && obligation.remindAt && obligation.status !== "SATISFIED" && obligation.status !== "RELEASED"
                   && <ReminderAlertLine dueAt={obligation.dueAt} remindAt={obligation.remindAt} title={obligation.title} obligationId={obligation.id} />}
                 {obligation.plannedAt && <p className="meta">Planned: {obligation.plannedAt}</p>}
@@ -935,6 +947,7 @@ function ObligationDetail({
                 {!dueAt && remindAt && <p className="meta">A reminder time needs a due date.</p>}
                 <ReminderAlertLine dueAt={dueAt} remindAt={remindAt} title={title.trim()} obligationId={obligationId} />
                 <EstimateFields idPrefix={`obligation-${obligationId}`} form={estimateForm} onChange={setEstimateForm} disabled={busy} />
+                {(dueAt || obligation.dueAt) && <ShowEarly key={`${obligationId}-${obligation.updatedAt}`} value={lead.days} disabled={busy} onChange={(days, ok) => setLead({ days, ok })} />}
                 <RecurrencePicker form={recurrenceForm} onChange={setRecurrenceForm} idPrefix={`obligation-recurrence-${obligationId}`} disabled={busy} />
                 {obligation.recurrence && !recurrenceForm.freq && (
                   <p className="meta">Keeps its repeat: {describeRecurrence(obligation.recurrence.rrule)}. Pick a new repeat to replace it.</p>

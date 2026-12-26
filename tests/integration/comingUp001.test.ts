@@ -147,3 +147,30 @@ describe("COMING-UP-001: home jobs and people's dates", () => {
     expect((await getObligations()).find((o) => o.id === reminder.id)?.leadDays).toBeUndefined();
   });
 });
+
+describe("COMING-UP-001 part 2: PLANS's Coming up list", () => {
+  it("isComingUp is true only inside the lead time and more than two days out", async () => {
+    const { isComingUp } = await import("../../src/domain/intent/leadDays");
+    expect(isComingUp({ dueAt: plus(10), leadDays: 14 }, TODAY)).toBe(true);
+    expect(isComingUp({ dueAt: plus(14), leadDays: 14 }, TODAY)).toBe(true);
+    expect(isComingUp({ dueAt: plus(15), leadDays: 14 }, TODAY)).toBe(false);
+    expect(isComingUp({ dueAt: plus(3), leadDays: 3 }, TODAY)).toBe(true);
+    expect(isComingUp({ dueAt: plus(2), leadDays: 14 }, TODAY)).toBe(false);
+    expect(isComingUp({ dueAt: plus(10) }, TODAY)).toBe(false);
+    expect(isComingUp({ dueAt: plus(10), leadDays: 99 }, TODAY)).toBe(false);
+    expect(isComingUp({ leadDays: 14 }, TODAY)).toBe(false);
+  });
+
+  it("lists open items inside their lead time, soonest first, tasks, home jobs and dates alike", async () => {
+    const { getTaskSmartLists } = await import("../../src/application/planTodayQueries");
+    const now = new Date(2026, 11, 1, 12);
+    await createObligation({ title: "Later gift", dueAt: "2026-12-12", leadDays: 14 });
+    await createObligation({ title: "Registration", dueAt: "2026-12-06", leadDays: 7 });
+    await createObligation({ title: "Too far", dueAt: "2026-12-20", leadDays: 7 });
+    await createObligation({ title: "Plain", dueAt: "2026-12-06" });
+    await createObligation({ title: "Close", dueAt: "2026-12-02", leadDays: 7 });
+    await addHomeItem({ item: "Gutters", repeat: { every: 6, unit: "MONTHS", firstDue: "2026-12-08" }, leadDays: 14 });
+    const lists = await getTaskSmartLists(now);
+    expect(lists.comingUp.map((o) => o.title)).toEqual(["Registration", "Home: Gutters", "Later gift"]);
+  });
+});
