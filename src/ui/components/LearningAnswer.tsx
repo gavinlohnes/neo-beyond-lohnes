@@ -58,7 +58,7 @@ export function LearningAnswer({ item, statement, onAnswered, via }: { item: Lif
       <p className="learning-answer__state">{describeState(item)}</p>
       <WhyTraceDisclosure why={{ rule: learning.kind === "TAG" ? "A #tag pattern: tagged days compared with other noted days. A pattern, not proof of a cause."
         : learning.kind === "OVERRIDE" ? "The same reason, 3 or more times in 30 days, when you declined this kind of advice. It never changes the advice."
-        : "Your usual sleep window from measured nights.", facts }} />
+        : "Your usual sleep window from measured nights.", facts }} correct={{ surface: "LEARNING", key: item.learningId }} />
       {answerable && !narrowing && (
         <div className="learning-answer__actions" role="group" aria-label="Your answer">
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => void send("KEEP")}>KEEP</button>

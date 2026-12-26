@@ -214,10 +214,12 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.bridgeTaps.line": "this visit only (session)", "beyond.bridgeTaps.handled.v1": "device state (taps this phone's Health Bridge sent)",
       // GRAYSON-WORK-BOUNDARY-001: the end of the last shift the on-shift note was seen on (per device, not in backup).
       "beyond.workBoundarySeen": "seen",
+      // GRAYSON-POLISH-001 P-LOG b: the +LOG hold was used once on this phone, so the LOG sheet drops its foot line.
+      "beyond.logHoldSeen": "seen",
     };
     const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:open-inside", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
       "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
-      "beyond:bridge-taps"]);
+      "beyond:bridge-taps", "beyond:not-right-changed"]);
     const files: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(p)) files.push(p); } };
     walk("src");

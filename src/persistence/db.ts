@@ -36,7 +36,7 @@ import type { Collection, CollectionItem } from "../domain/collections";
 import type { Highlight } from "../domain/highlights";
 import type { ScheduleException } from "../domain/scheduleExceptions";
 import type { WorkRecord } from "../domain/workRecords";
-import type { InsideEntry, SessionNote, ToolCard } from "../domain/inside";
+import type { InsideEntry, InsideSession, SessionNote, ToolCard } from "../domain/inside";
 
 export class BeyondDB extends Dexie {
   externalSleepRecords!: Table<ExternalSleepRecord, string>;
@@ -46,6 +46,7 @@ export class BeyondDB extends Dexie {
   insideEntries!: Table<InsideEntry, string>;
   toolCards!: Table<ToolCard, string>;
   sessionNotes!: Table<SessionNote, string>;
+  insideSessions!: Table<InsideSession, string>;
   externalActivityHours!: Table<ExternalActivityHour, string>;
   externalRestingHeartRates!: Table<ExternalRestingHeartRate, string>;
   beyondDays!: Table<BeyondDay, string>;
@@ -454,6 +455,9 @@ export class BeyondDB extends Dexie {
     // version, as the build order's row says): a barcode index on saved meals, so a scan finds his own copy first.
     // Index only, no upgrade callback: no existing row is touched; a meal with no barcode is simply not in the index.
     this.version(34).stores({ savedMeals: "id, archivedAt, createdAt, barcode" });
+    // INSIDE-012 (Gavin, 2026-12-25, "Go with your picks"): the dates of the sessions he records with SESSION DONE.
+    // Additive only, no upgrade callback; nothing prior to migrate. Older backups restore with none.
+    this.version(35).stores({ insideSessions: "id, on, createdAt" });
   }
 }
 

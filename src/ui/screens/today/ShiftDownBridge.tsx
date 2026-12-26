@@ -150,7 +150,7 @@ function BridgeSettingsPanel({ settings, onChange }: { settings: BridgeSettings;
 }
 
 /**
- * GRAYSON-SHIFTDOWN-TAPS-001: the quiet TODAY line after COMPLETE SHIFT DOWN (FIRST_AT_HOME): "First at home: Elle."
+ * GRAYSON-SHIFTDOWN-TAPS-001: the quiet TODAY line after COMPLETE SHIFT DOWN (FIRST_AT_HOME): "First at home: Family."
  * CHANGE reopens the choices in place; CLEAR removes it. One lived day's note, never a record or an input.
  */
 export function FirstAtHomeLine({ dayId, pick }: { dayId: string; pick: string }) {

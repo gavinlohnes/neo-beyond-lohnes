@@ -1,4 +1,4 @@
-import { getDaysSinceLastBackup, shareBackup } from "../persistence/backup";
+import { countInnerEvents, getDaysSinceLastBackup, shareBackup } from "../persistence/backup";
 import { clock24 } from "../domain/time/clock24";
 import { previewAnyRestore } from "../persistence/restore";
 import { runRestoreDrillOnFile, type DrillOptions, type RestoreDrillResult } from "../persistence/restoreDrill";
@@ -188,7 +188,10 @@ export async function checkBackupFile(file: File, now: Date = new Date()): Promi
   if (preview.format === "LEGACY") return { kind: "OLD_FORMAT" };
   // A plain file left inner records out on purpose, and a restore keeps the phone's, so they aren't a difference.
   const kept = new Set(preview.innerKept);
-  return compareTableCounts(preview.tables.filter((t) => !kept.has(t.name)), (await countLiveRows()).filter((t) => !kept.has(t.name)));
+  // INSIDE-012: such a file also left the inner events out (its events count says so), and a restore keeps them too.
+  const innerEvents = kept.size ? await countInnerEvents() : 0;
+  const live = (await countLiveRows()).filter((t) => !kept.has(t.name)).map((t) => (t.name === "events" ? { ...t, rowCount: t.rowCount - innerEvents } : t));
+  return compareTableCounts(preview.tables.filter((t) => !kept.has(t.name)), live);
 }
 
 /**

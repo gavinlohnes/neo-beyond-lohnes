@@ -22,9 +22,10 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 - **Sprint lanes**, [#883](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/883) (beyond-research, docs, **Gavin merges**): Next up for tonight's lanes, the Sprint
   rules S1 to S8, and the F1, F2 and P-SHARED lane lines. Refreshed on 2026-12-23 from master `710d57c`.
-- **P-LOG-2**, [#918](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/918) (Claude Code, FEATURE): the MEAL sheet's rows (one NOW chip with EARLIER
-  behind it, LOG grey on an earlier day until a time, the receipt's time and night, LOG pinned, save ticked, TALK beside search).
-  Waits for its exact-head review and green CI; its builder merges.
+- **P-LOG**, [#924](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/924) (Claude Code, FEATURE, **held to Dec 29**): +LOG's sheet in his Layout B (night line,
+  Tell Delta, the 3 by 3 grid with Shot greyed while off, JUST LOGGED with Fix) and the +LOG hold row (Water at his last amount,
+  Weigh-in, Delta; 5 s UNDO). Gets its exact-head review and green CI, then waits for the Dec 28 dry run. Set ✓ waits on a TRAIN
+  query (Codex's lane).
 - **Last trained, by muscle**, [#894](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/894) (Codex, FEATURE): TRAIN's home shows when he last trained each of the
   eight muscle groups. Merged 2026-12-23.
 - **Watch-test brief**, [#898](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/898) (F1, docs, PROTECTED, **Gavin merges**): GRAYSON-WATCH-TEST-001, the one-night
@@ -68,7 +69,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 5. F2: two ready PRs held unmerged until after the Dec 28 dry run, merged on the coordinator's word from Dec 29:
    RESTORE-DRILL-001 [#1031](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1031) and NOT-RIGHT-001
    [#1038](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1038), each with two exact-head PASSes and green CI. F2 has no
-   other unbuilt row; YOUR-NUMBERS's weekly calorie step in `targetProposal.ts` waits for F2's yes or moves to F2 (Next up row 8, after Dec 29).
+   other unbuilt row; YOUR-NUMBERS's weekly calorie step in `targetProposal.ts` waits for F2's yes or moves to F2 (Next up row 12, after Dec 29).
 6. F3, the third Duet feature lane (from 2026-12-26): approved rows no other lane owns, one small PR at a time.
    Merged: [GRAYSON-STARTER-HABITS-001](GRAYSON-STARTER-HABITS-001.md), one-tap habit starters
    ([#991](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/991)), and [GRAYSON-HOME-PEOPLE-EDIT-001](GRAYSON-HOME-PEOPLE-EDIT-001.md), EDIT and REMOVE with

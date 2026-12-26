@@ -24,3 +24,7 @@
 .legacy-review textarea, .legacy-review select { max-width: 100%; }
 .legacy-review__list button { max-width: 100%; white-space: normal; overflow-wrap: normal; }
 .legacy-review .confirm-banner button { overflow-wrap: normal; white-space: nowrap; }
+/* GRAYSON-NOT-RIGHT-001: what a correction was about, and the switch for THAT'S NOT RIGHT. */
+.memory-about { overflow-wrap: anywhere; }
+.memory-not-right { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; }
+.memory-not-right input { width: 22px; height: 22px; }

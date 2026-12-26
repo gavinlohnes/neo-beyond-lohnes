@@ -10,3 +10,18 @@
 @container (max-width: 300px) { .why-trace__fact { grid-template-columns: 1fr; } }
 /* #638 review: WHY THIS? is a 44 px target, like TODAY's other disclosures. */
 .why--trace > summary { min-height: 44px; display: flex; align-items: center; }
+/* GRAYSON-NOT-RIGHT-001: THAT'S NOT RIGHT at the end of the Why. Every control 44 px, text 16 px, no red. */
+.not-right { display: grid; gap: 8px; padding-top: 6px; border-top: 1px solid var(--bf-line, var(--border-subtle)); }
+.not-right > * { margin: 0; }
+.not-right__start, .not-right__open { justify-self: start; min-height: 44px; }
+.why-trace__said { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 16px; line-height: 1.35; color: var(--p-t1, var(--text-1)); }
+.why-trace__said > span { flex: 1 1 12em; overflow-wrap: anywhere; }
+.not-right__form { display: grid; gap: 8px; }
+.not-right__form > * { margin: 0; }
+.not-right__chips, .not-right__facts, .not-right__acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.not-right__chip { min-height: 44px; padding-inline: 12px; font-size: 16px; }
+/* The picked chip reads as picked: a light frame and bold words, as in the other answer rows. No red. */
+.not-right__chip[aria-pressed="true"] { border-color: var(--p-t1, var(--text-1)); color: var(--p-t1, var(--text-1)); font-weight: 700; box-shadow: inset 0 0 0 1px var(--p-t1, var(--text-1)); }
+.not-right__acts > button { min-height: 44px; width: auto; }
+.not-right__label { font-size: 16px; }
+.not-right__words { width: 100%; font-size: 16px; }

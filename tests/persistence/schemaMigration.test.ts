@@ -18,7 +18,8 @@ const DB_NAME = "beyond";
 // GRAYSON-TRAIN-RUN-001 (#666, brief-approved): v27 adds the additive runningSessions table.
 // GRAYSON-WORK-RECORD-001 (brief-approved): v28 adds the additive workRecords table.
 // GRAYSON-LABEL-SCAN-001 slice B: v34 adds a barcode index on savedMeals (index only).
-const CURRENT_SCHEMA_VERSION = 34;
+// INSIDE-012: v35 adds insideSessions (additive only).
+const CURRENT_SCHEMA_VERSION = 35;
 
 afterEach(async () => {
   await Dexie.delete(DB_NAME);
