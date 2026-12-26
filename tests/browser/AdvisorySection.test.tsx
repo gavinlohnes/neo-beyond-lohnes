@@ -105,3 +105,18 @@ describe("AdvisorySection (real browser) — PROTECT quick actions", () => {
     expect(screen.getByRole("button", { name: "LOG PROTEIN" }).elements()).toHaveLength(0);
   });
 });
+
+describe("GRAYSON-NOT-RIGHT-001", () => {
+  it("an open THAT'S NOT RIGHT form survives a re-read that gives the same note a new id", async () => {
+    try { localStorage.clear(); } catch { /* ignore */ }
+    const screen = await render(<AdvisorySection notes={[protectNote]} />);
+    await screen.getByText("WHY", { exact: true }).click();
+    await screen.getByRole("button", { name: "THAT'S NOT RIGHT" }).click();
+    await screen.getByRole("button", { name: "Doesn't fit me" }).click();
+    await screen.getByLabelText("In your words (optional)").fill("Placeholder words");
+    // TODAY's refresh composes every note again, each with a fresh id.
+    await screen.rerender(<AdvisorySection notes={[composeAdvisoryNoteFromShiftProtection({ unmetItems: ["HYDRATE", "PROTEIN"] })]} />);
+    await expect.element(screen.getByLabelText("In your words (optional)")).toHaveValue("Placeholder words");
+    await expect.element(screen.getByRole("button", { name: "Doesn't fit me" })).toHaveAttribute("aria-pressed", "true");
+  });
+});
