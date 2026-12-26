@@ -13,9 +13,9 @@
 
 ## 1. Best set and best session volume as records (engine, no pick)
 
-- **Today:** `src/engine/personalRecords.ts` knows HEAVIEST, REPS and TIME. Volume shows only as a whole-workout
-  total (`workoutVolumeLbs` in `trainHistoryQueries.ts`, on the recap, the history line and the finish card), never per
-  lift and never as a record. A lift's page shows its sets, EST. MAX and best at each rep count.
+- **Today:** `src/engine/personalRecords.ts` knows HEAVIEST, REPS and TIME. Volume shows as a workout total (the
+  history line and the finish card), on the recap for lifts done this time and last, and per lift over 28 days in
+  REVIEW's "Am I getting stronger?" (`engine/strengthReview.ts`). It is never a record. A lift's page shows its sets, EST. MAX and best at each rep count.
 - **Build:** add `VOLUME_SET` (weight × reps beats every earlier working set of that lift) and `VOLUME_SESSION` (the
   session's working-set volume for that lift beats every earlier session). They show on the lift page's records and in
   RECORDS, in words ("Best set volume: 160 × 12"). No new alert or toast mid-workout.
@@ -42,10 +42,12 @@
 
 ## 4. Home-screen widget (native, and a pick)
 
-- **Today:** lock-screen set control exists; there is no home-screen widget.
+- **Today:** lock-screen set control exists, and Health Bridge has one home-screen widget (`BriefWidget`) with the
+  brief and the next key moment (shift, eating window, caffeine, tasks). There is no training widget.
 - **Pick for Gavin:** which one widget, if any (a. this week's workouts done; b. next workout and its time window;
   c. none)?
-- **Build if a or b:** an Android widget in the Health Bridge app that reads one small summary BEYOND hands it. It needs
+- **Build if a or b:** add the training line to `BriefWidget`, or a second widget if he wants it separate (part of
+  the pick), reading one small summary BEYOND hands it. It needs
   a Health Bridge release and his phone check.
 - **Lane:** PROTECTED (native app, release). Size M.
 
