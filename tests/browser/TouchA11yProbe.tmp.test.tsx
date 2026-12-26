@@ -65,6 +65,11 @@ async function probe(scenario: string, root: Element, width: number, scale: numb
       if (!ring) say(tag, "NO_RING", desc(a));
     }
   }
+  if (scenario.startsWith("CAVE") || scenario === "MORE") {
+    const off = [...root.querySelectorAll<HTMLElement>("*")].find((el) => visible(el) && el.children.length === 0 && el.textContent?.trim() && el.getBoundingClientRect().right > width + 1);
+    if (off) { const chain: string[] = []; for (let e: HTMLElement | null = off; e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e); chain.push(`${desc(e).slice(0, 40)} w=${Math.round(e.getBoundingClientRect().width)} sw=${e.scrollWidth} ox=${s.overflowX} d=${s.display}`); } say(tag, "CHAIN", chain.join(" <- ")); }
+    if (scenario === "CAVE-vitals" || scenario === "CAVE-tonight" || scenario === "MORE") { const b64 = await page.screenshot({ save: false }); for (let i = 0; i * 60000 < b64.length; i++) console.log(`PSHOT|${tag}|${i}|${b64.slice(i * 60000, (i + 1) * 60000)}`); console.log(`PSHOT|${tag}|END|${b64.length}`); }
+  }
   for (const { el, fs } of scaled) el.style.fontSize = fs;
 }
 
