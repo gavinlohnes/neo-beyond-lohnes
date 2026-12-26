@@ -31,7 +31,8 @@
 @container (min-width: 1000px) { .wl-area-nav { grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; } }
 .wl-main,.wl-side { min-width:0; }
 .wl-section { padding:34px 0; border-bottom:1px solid var(--border-strong); }
-.wl-section-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:20px; }
+/* Accessibility sweep, Dec 26: the head wraps, so a large system font moves its button under the title, not off the screen. */
+.wl-section-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:20px; }
 .wl-section-head > button { flex:none; font-size:14px; }
 .whole-life .wl-section-head .wl-eyebrow { margin-bottom:9px; }
 .wl-period { display:flex; gap:24px; border-bottom:1px solid var(--border-subtle); }

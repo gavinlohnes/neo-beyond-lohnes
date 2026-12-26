@@ -1,0 +1,77 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import axe from "axe-core";
+import { App } from "../../src/app/App";
+import { startDay, logBodyweight } from "../../src/application/commands";
+import { saveShotPlan } from "../../src/application/shotLogCommands";
+import { defaultShotPlan } from "../../src/domain/body/shotLog";
+
+/**
+ * Accessibility sweep, Dec 26: YOU, Whole picture and Life don't spill past a 360 px screen at double text size (a large
+ * system font), Whole picture's view tabs are 44 px wide, and the shot log's heading follows the page's.
+ */
+type Screen = Awaited<ReturnType<typeof render>>;
+const nav = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name, exact: true });
+const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))));
+const shown = (el: Element) => el.getClientRects().length > 0 && !el.closest("[hidden]");
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 5, 20));
+  await page.viewport(360, 800);
+  localStorage.setItem("beyond.orientation.v1", "seen-elsewhere");
+  const day = await startDay();
+  await logBodyweight(day.id, 182.4);
+  await saveShotPlan({ ...defaultShotPlan(), on: true });
+});
+afterEach(async () => { await cleanup(); vi.useRealTimers(); localStorage.removeItem("beyond.orientation.v1"); });
+
+/** Doubles every element's text size, as the large-text audit does, and returns how wide the page became. */
+async function widthAtDoubleText(): Promise<number> {
+  await document.fonts.ready;
+  for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+  const els = [...document.querySelectorAll<HTMLElement>("main *")].filter(shown).map((el) => ({ el, size: Number.parseFloat(getComputedStyle(el).fontSize) }));
+  for (const { el, size } of els) el.style.setProperty("font-size", `${size * 2}px`, "important");
+  await frames();
+  const width = document.documentElement.scrollWidth;
+  for (const { el } of els) el.style.removeProperty("font-size");
+  return width;
+}
+
+async function openYou(screen: Screen, row?: string) {
+  await nav(screen, "YOU").click();
+  await expect.element(nav(screen, "YOU")).toHaveAttribute("aria-current", "page");
+  if (row) await screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: new RegExp(`^${row}`) }).first().click();
+}
+
+it("keeps YOU's page within 360 px at double text size", async () => {
+  const screen = await render(<App />);
+  await openYou(screen);
+  await expect.element(screen.getByRole("group", { name: "Quick links" })).toBeVisible();
+  expect(await widthAtDoubleText()).toBeLessThanOrEqual(360);
+}, 90_000);
+
+it("keeps Whole picture within 360 px at double text size, with 44 px view tabs", async () => {
+  const screen = await render(<App />);
+  await openYou(screen, "Whole picture");
+  const tabs = screen.getByRole("tablist", { name: "Whole picture views" });
+  await expect.element(tabs).toBeVisible();
+  for (const tab of tabs.getByRole("tab").elements()) expect(tab.getBoundingClientRect().width, tab.textContent ?? "").toBeGreaterThanOrEqual(44);
+  expect(await widthAtDoubleText()).toBeLessThanOrEqual(360);
+}, 90_000);
+
+it("keeps Life within 360 px at double text size", async () => {
+  const screen = await render(<App />);
+  await openYou(screen, "Life");
+  await expect.poll(() => document.querySelector(".whole-life .wl-section-head")).not.toBeNull();
+  expect(await widthAtDoubleText()).toBeLessThanOrEqual(360);
+}, 90_000);
+
+it("gives the shot log a heading one level under the page's", async () => {
+  const screen = await render(<App />);
+  await openYou(screen, "Shot log");
+  await expect.element(screen.getByRole("heading", { name: /^SHOT LOG/, level: 2 })).toBeVisible();
+  const result = await axe.run(document.querySelector("main")!, { runOnly: ["heading-order"] });
+  expect(result.violations).toEqual([]);
+}, 90_000);

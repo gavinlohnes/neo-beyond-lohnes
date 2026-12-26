@@ -1,7 +1,9 @@
 /* YOU Layout A (Gavin, 2026-12-13, "option 1": trim the scroll). One page, each thing once, weight on top. Red only on
    the Delta mark, the active tab and the one main action here, LOG WEIGH-IN; amber only for warnings. Tokens only. */
 .you-strip { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-family: var(--font-mono, monospace); font-size: 16px; letter-spacing: .04em; color: var(--bf-quiet); }
-.you-home .you-top-shortcuts { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+/* Large text (Dec 26 sweep): the quick links wrap to fewer per row rather than spill past the screen. Three still fit
+   across at 320 px with the usual text size. */
+.you-home .you-top-shortcuts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr)); }
 .you-home .you-top-shortcuts button { padding-inline: 4px; }
 
 .you-health { display: grid; gap: 10px; }
