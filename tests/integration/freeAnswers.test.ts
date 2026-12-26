@@ -79,3 +79,11 @@ describe("SUPERCHARGE-001 item 5: more answered free", () => {
     expect(await answerQuestion("Compare this week vs last week?")).toBe("No days recorded in the last two weeks.");
   });
 });
+
+it("answers what Delta has cost this month, by its new name or the old one, for free", async () => {
+  localStorage.setItem("beyond.alfredSpend", JSON.stringify({ month: "2026-11", usd: 1.234 }));
+  const line = "Delta this month: about $1.23 (BEYOND's estimate; the Anthropic console has the real bill).";
+  expect(await answerQuestion("how much has delta cost this month?")).toBe(line);
+  expect(await answerQuestion("what did I spend on Delta")).toBe(line);
+  expect(await answerQuestion("how much did alfred cost")).toBe(line);
+});
