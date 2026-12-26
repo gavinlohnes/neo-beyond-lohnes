@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
 import "../../src/ui/styles/fonts";
+import "../../src/ui/screens/more/operator.css";
+import "../../src/ui/cc/skin.css";
 import { PlanTodayScreen } from "../../src/ui/screens/more/PlanTodayScreen";
 import { PeoplePanel } from "../../src/ui/components/PeoplePanel";
 import { createObligation } from "../../src/application/intentCommands";
