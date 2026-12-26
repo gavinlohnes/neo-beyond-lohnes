@@ -35,7 +35,7 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | R1 | Deploys finish; each one tagged; deploy any commit | 73.5 | P0 (broken delivery) | S | High | Merged (#1059); deploys finish again (first: 0188cde2); a superseded waiting run shows cancelled by design |
 | R2 | Sealed letters never in Delta's search; handoff notes follow their own row | 75 | P0 (privacy) | S | High | Merged (#1059) |
 | R3 | Ask the browser to keep BEYOND's storage at every start | 83.5 | P0 (data integrity) | S | High | Merged (#1059) |
-| R4 | Personal content out of the public repository | 69.5 | P0 (privacy) | M | High | Docs (#1062) and test backups (#1064) done; the shift-down chip default left (Claude Code, the dry run is done) |
+| R4 | Personal content out of the public repository | 69.5 | P0 (privacy) | M | High | Docs (#1062) and test backups (#1064) done; the shift-down chip default now a neutral "Family" (Claude Code, 2026-12-26) |
 | R5 | Check-ins, quit tracker and handoff notes reach Delta only with personal on | 76.5 | P0 (privacy) | S | Med | Done in EVOLUTION-002 |
 | R6 | Inside's own "last backed up" clock | 71.5 | P0 (data integrity) | S | Med | Ready after #1031 merges (F2) |
 | R7 | Restore waits until the safety copy is saved | 68 | P0 (data integrity) | S | High | Ready after #1031 merges (F2) |
