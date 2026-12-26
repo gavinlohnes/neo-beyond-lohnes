@@ -2176,7 +2176,7 @@ export function TrainScreen({
               <button type="button" className="btn-secondary" onClick={() => { rememberListRow(); setRoughSaved(null); setRoughOpen({ existing: roughPlan?.today?.roughWeek ?? null }); }}>Rough week</button>
             </>}
           </div>}
-          {!session && trainHome && <MuscleHistory muscles={trainHome.muscles} muscleSets={trainHome.muscleSets} />}
+          {!session && trainHome && <MuscleHistory muscles={trainHome.muscles} muscleSets={trainHome.muscleSets} muscleParts={trainHome.muscleParts} />}
           <div id="train-options-list" hidden={!optionsOpen}>
             <TrainList groups={[
               { label: "PLAN", rows: [
