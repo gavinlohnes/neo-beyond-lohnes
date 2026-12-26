@@ -69,6 +69,10 @@ const gramsOf = (serving: string) => { const m = /^(\d+(?:\.\d+)?)\s*g$/i.exec(s
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const TITLE = { protein: "PROTEIN ONLY", water: "WATER", meal: "MEAL", log: "LOG", sleep: "SLEEP", weight: "BODYWEIGHT", note: "NOTE", urge: "URGE", myMeals: "MY MEALS", foodLookup: "FOOD LOOKUP", record: "CORRECT RECORD", shot: "SHOT" } as const;
 const FIELDS = { calories: "Calories", proteinG: "Protein (g)", carbsG: "Carbs (g), optional", fatG: "Fat (g), optional" } as const;
+/** Slice B: an older kept meal's record id that is a barcode (any source but USDA, whose FDC ids are digits too). */
+function recordBarcode(meal: SavedMeal): string | undefined {
+  return meal.source && meal.source !== "usda" && meal.sourceId && /^\d{6,14}$/.test(meal.sourceId) ? meal.sourceId : undefined;
+}
 function parse(form: MealForm) {
   if (!form.name.trim() || !form.calories.trim() || !form.proteinG.trim()) throw new Error("Enter a name, calories and protein.");
   const macros = { name: form.name.trim(), calories: Number(form.calories), proteinG: Number(form.proteinG), carbsG: Number(form.carbsG || 0), fatG: Number(form.fatG || 0) };
@@ -375,7 +379,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     const existing = meals.find((m) => m.name === input.name && m.calories === input.calories && m.proteinG === input.proteinG);
     const meal = existing ?? await createSavedMeal(input);
     // Slice B review note 2: a kept food reused from before slice B learns its barcode now.
-    if (existing && !existing.barcode && input.barcode) await updateSavedMeal(existing.id, { barcode: input.barcode });
+    // #1024 review note 3: only when that meal came from this same barcode, so a same-named product never takes it.
+    if (existing && !existing.barcode && input.barcode && existing.source === "off" && existing.sourceId === input.barcode) await updateSavedMeal(existing.id, { barcode: input.barcode });
     const result = await logMeal(day.id, meal.id, servingsOfFood, day.at); resetWhen();
     return mealReceipt(day, result.eventId, found.description);
   }
@@ -518,7 +523,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {/* Default 1: after a barcode miss, the label is the next way in. */}
           {scanNote?.startsWith("Not found") && readFoodLookupSettings().labelScan && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPage("label")}>PHOTO OF LABEL</button>}
           {/* Slice B review B1: NEW MEAL right here, so the meal he types keeps this barcode. */}
-          {scanNote?.startsWith("Not found") && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPage("new")}>NEW MEAL</button>}
+          {scanNote?.startsWith("Not found") && <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setForm(EMPTY); setSaveNext(true); setPage("new"); }}>NEW MEAL</button>}
           {scanNote?.startsWith("Not found") && missedCode && readFoodLookupSettings().barcodeKeep && <p className="meta" data-barcode-kept>The meal you save next keeps this barcode, so the next scan finds it.</p>}
           <p className="meta">{SOURCE_CREDIT.OFF}</p>
         </>}
@@ -543,7 +548,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {needsTimeLine}
           <button type="button" className="btn-primary" disabled={busy || needsTime || !(servings > 0 && servings <= MAX_SERVINGS)} onClick={() => void guardMealLog(`servings:${selected.id}`, selected.id, () => commit(async () => { const day = await place(); const result = await logMeal(day.id, selected.id, servings, day.at); resetWhen(); return mealReceipt(day, result.eventId, result.name); }))}>LOG</button>
           {askLine(`servings:${selected.id}`)}
-          <button type="button" className="btn-secondary" onClick={() => { setEdit({ name: selected.name, calories: String(selected.calories), proteinG: String(selected.proteinG), carbsG: String(selected.carbsG), fatG: String(selected.fatG) }); setEditBarcode(selected.barcode ?? (selected.source && selected.source !== "usda" && selected.sourceId && /^\d{6,14}$/.test(selected.sourceId) ? selected.sourceId : "")); setPage("edit"); }}>EDIT SAVED MEAL</button>
+          <button type="button" className="btn-secondary" onClick={() => { setEdit({ name: selected.name, calories: String(selected.calories), proteinG: String(selected.proteinG), carbsG: String(selected.carbsG), fatG: String(selected.fatG) }); setEditBarcode(selected.barcode ?? recordBarcode(selected) ?? ""); setPage("edit"); }}>EDIT SAVED MEAL</button>
         </>}
         {page === "edit" && selected && <>
           {formFields(edit, setEdit, "Saved meal")}
@@ -552,7 +557,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
             aria-invalid={!editBarcodeOk} onChange={(event) => setEditBarcode(event.target.value)} /></label>
           {!editBarcodeOk && <p role="alert">A barcode is 6 to 14 digits. Leave it empty for none.</p>}
           <button type="button" className="btn-primary" disabled={busy || !editBarcodeOk} onClick={() => { const before = selected; void changeSavedMeal(async () => {
-            const code = editBarcodeDigits === "" ? (before.barcode ? null : undefined) : editBarcodeDigits === before.barcode ? undefined : editBarcodeDigits;
+            // #1024 review note 1: emptying the field removes the barcode, also one shown from an older meal's record id.
+            const code = editBarcodeDigits === "" ? (before.barcode || recordBarcode(before) ? null : undefined) : editBarcodeDigits === before.barcode ? undefined : editBarcodeDigits;
             const after = await updateSavedMeal(before.id, { ...parse(edit), ...(code !== undefined ? { barcode: code } : {}) }); setPage("portion");
             return { message: endSentence(`Saved ${after.name}`), undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` };
           }, "Meal not updated.", "LIGHT"); }}>SAVE CHANGES</button>
