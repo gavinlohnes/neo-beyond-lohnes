@@ -5,8 +5,8 @@ import type { KeyMomentAlertSettings, KeyMomentKind } from "../../../domain/comm
 import { describeError } from "../../errorMessage";
 import { PhoneAlertsCurrency } from "./PhoneAlertsCurrency";
 import { handPlanToPhone } from "../../bridgeHandoff";
-import { MAX_PER_DAY, nextAlerts, spanWords, type NextAlert } from "../../../application/bridgePlan";
-import { customMinutesOf, taskClockOf } from "../../../application/keyMomentAlerts";
+import { getQuietView, MAX_PER_DAY, nextAlerts, spanWords, type NextAlert, type QuietView } from "../../../application/bridgePlan";
+import { customMinutesOf, quietModeOf, sleepMarginOf, taskClockOf } from "../../../application/keyMomentAlerts";
 import { KeyMomentAlertEdit, NextLine } from "./KeyMomentAlertEdit";
 
 /**
@@ -43,6 +43,9 @@ const CLOSE_LEADS = [15, 30, 45, 60, 90, 120] as const;
 const CLOSE_DEFAULT = 30;
 const withoutClose = ({ windowCloseMinutes: _drop, ...rest }: KeyMomentAlertSettings): KeyMomentAlertSettings => rest;
 const DEFAULT_QUIET = { quietFrom: "08:00", quietTo: "14:00" };
+/** GRAYSON-ALERT-QUIET-001: Follow my sleep's margin choices, each side of his sleep. */
+const MARGINS = [0, 15, 30, 45, 60, 90] as const;
+const withoutSleep = ({ quietMode: _drop, ...rest }: KeyMomentAlertSettings): KeyMomentAlertSettings => rest;
 type Update = (current: KeyMomentAlertSettings) => KeyMomentAlertSettings;
 
 /** L4b: the row's "when", following his own time where he set one. */
@@ -65,10 +68,12 @@ export function KeyMomentAlerts() {
   const [status, setStatus] = useState<string | null>(null);
   const [savedTick, setSavedTick] = useState(0);
   const [next, setNext] = useState<Partial<Record<KeyMomentKind, NextAlert>>>({});
+  const [quiet, setQuiet] = useState<QuietView | null>(null);
   // L4b: each row's next real time, from the same plan the phone gets; refreshed after each save.
   useEffect(() => {
     let live = true;
     void nextAlerts().then((n) => { if (live) setNext(n); }).catch(() => undefined);
+    void getQuietView().then((q) => { if (live) setQuiet(q); }).catch(() => undefined);
     return () => { live = false; };
   }, [savedTick]);
   const latest = useRef<KeyMomentAlertSettings | null>(null);
@@ -108,7 +113,10 @@ export function KeyMomentAlerts() {
   }
   const setKind = (kind: KeyMomentKind, on: boolean): Update => (s) =>
     on ? { ...s, off: s.off.filter((k) => k !== kind) } : s.off.includes(kind) ? s : { ...s, off: [...s.off, kind] };
-  const quietOn = settings.quietFrom !== null && settings.quietTo !== null;
+  // ALERT-QUIET-001: Off, Set hours or Follow my sleep. The switch is Off or on; on, he picks how.
+  const mode = quietModeOf(settings);
+  const quietOn = mode !== "OFF";
+  const setHours = settings.quietFrom !== null && settings.quietTo !== null;
 
   return (
     <section aria-label="Key-moment alerts" style={{ marginTop: 24 }}>
@@ -190,7 +198,7 @@ export function KeyMomentAlerts() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <div>
             <h2 className="card-title">Quiet hours</h2>
-            <p className="meta">No alerts in this window, every day.</p>
+            <p className="meta">{mode === "SLEEP" ? "No alerts while you usually sleep, after shifts and on days off." : "No alerts in this window, every day."}</p>
           </div>
           <button
             type="button"
@@ -200,14 +208,46 @@ export function KeyMomentAlerts() {
             onClick={() => {
               const cur = latest.current;
               if (!cur) return;
-              const turnOff = cur.quietFrom !== null && cur.quietTo !== null;
-              change((s) => (turnOff ? { ...s, quietFrom: null, quietTo: null } : { ...s, ...DEFAULT_QUIET }));
+              const turnOff = quietModeOf(cur) !== "OFF";
+              change((s) => (turnOff ? { ...withoutSleep(s), quietFrom: null, quietTo: null } : { ...s, ...DEFAULT_QUIET }));
             }}
           >
             {quietOn ? "ON" : "OFF"}
           </button>
         </div>
         {quietOn && (
+          <fieldset className="quiet-mode" style={{ border: 0, padding: 0, margin: "8px 0 0" }}>
+            <legend className="meta">How</legend>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className={`chip ${mode === "SET" ? "chip--selected" : ""}`} aria-pressed={mode === "SET"} style={{ minHeight: 44 }}
+                onClick={() => change((s) => ({ ...withoutSleep(s), ...(s.quietFrom === null ? DEFAULT_QUIET : {}) }))}>Set hours</button>
+              <button type="button" className={`chip ${mode === "SLEEP" ? "chip--selected" : ""}`} aria-pressed={mode === "SLEEP"} style={{ minHeight: 44 }}
+                onClick={() => change((s) => ({ ...s, quietMode: "SLEEP" }))}>Follow my sleep</button>
+            </div>
+          </fieldset>
+        )}
+        {mode === "SLEEP" && (
+          <div style={{ marginTop: 8 }} data-quiet-sleep>
+            {quiet?.lines.map((line) => <p className="meta" key={line}>{line}</p>)}
+            <p className="meta">Up for the shift still comes, since it's meant to wake you.</p>
+            {quiet?.next && <p className="meta" data-quiet-next>{quiet.next}</p>}
+            <fieldset style={{ border: 0, padding: 0, margin: "8px 0 0" }}>
+              <legend className="meta">Margin each side of your sleep</legend>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {MARGINS.map((m) => (
+                  <button key={m} type="button" className={`chip ${sleepMarginOf(settings) === m ? "chip--selected" : ""}`} aria-pressed={sleepMarginOf(settings) === m} style={{ minHeight: 44 }}
+                    onClick={() => change((s) => ({ ...s, sleepMarginMinutes: m }))}>{m === 0 ? "None" : `${m} min`}</button>
+                ))}
+              </div>
+            </fieldset>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 8 }}>
+              <p className="meta" style={{ margin: 0 }}>On days Garmin hasn't seen enough nights yet, use set hours.</p>
+              <button type="button" className={`chip ${setHours ? "chip--selected" : ""}`} aria-pressed={setHours} aria-label="Set hours on those days"
+                onClick={() => change((s) => (s.quietFrom !== null ? { ...s, quietFrom: null, quietTo: null } : { ...s, ...DEFAULT_QUIET }))}>{setHours ? "ON" : "OFF"}</button>
+            </div>
+          </div>
+        )}
+        {quietOn && setHours && (
           <div style={{ display: "flex", gap: 12, marginTop: 8, flexWrap: "wrap" }}>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span className="meta">From</span>

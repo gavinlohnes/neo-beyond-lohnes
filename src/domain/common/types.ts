@@ -1199,6 +1199,14 @@ export interface KeyMomentAlertSettings {
    * malformed, reads as BEYOND's default for that kind. Validated in keyMomentAlertsValidation.ts.
    */
   custom?: Partial<Record<KeyMomentKind, KeyMomentCustom>>;
+  /**
+   * GRAYSON-ALERT-QUIET-001: "SLEEP" is Follow my sleep: quiet during his usual sleep for each kind of lived day (from
+   * his Garmin nights), with quietFrom/quietTo as the set hours for a kind of day without enough nights. Absent reads
+   * as before: Set hours when quietFrom/quietTo are set, otherwise Off.
+   */
+  quietMode?: "SLEEP";
+  /** ALERT-QUIET-001: the margin each side of his sleep, 0 to 90 minutes. Absent reads as 30. */
+  sleepMarginMinutes?: number;
 }
 
 /**

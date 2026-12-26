@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { applyAlertContract, buildBridgePlan, comingUpMoments, KIND_PRIORITY, MAX_PER_DAY, roomFor } from "../../src/application/bridgePlan";
+import { applyAlertContract, buildBridgePlan, comingUpMoments, keptAlerts, KIND_PRIORITY, MAX_PER_DAY, roomFor } from "../../src/application/bridgePlan";
 import { createObligation } from "../../src/application/intentCommands";
 import { addHomeItem } from "../../src/application/homeCommands";
 import { saveShotPlan } from "../../src/application/shotLogCommands";
@@ -100,7 +100,7 @@ describe("ALERT-KINDS-001: end to end, from saved items to the phone's plan", ()
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
     for (let i = 10; i < 30; i++) await createObligation({ title: `Item ${i}`, dueAt: `2026-12-${String(i).padStart(2, "0")}`, leadDays: 7 });
-    const plan = await buildBridgePlan("https://example.test/", "", NOW);
+    const plan = { moments: (await keptAlerts(NOW)).kept };
     const counted = plan.moments.filter((m) => m.kind === "COMING_UP").reduce((n, m) => n + (m.title === "Coming up" ? 1 : Number(m.title.split(" ")[0])), 0);
     expect(counted).toBe(20);
   });
@@ -111,7 +111,7 @@ describe("ALERT-KINDS-001: end to end, from saved items to the phone's plan", ()
     for (let i = 10; i < 30; i++) await createObligation({ title: `Item ${i}`, dueAt: `2026-12-${String(i).padStart(2, "0")}`, leadDays: 7 });
     for (let weekday = 0; weekday < 7; weekday++) {
       await saveShotPlan({ ...defaultShotPlan(), on: true, reminderOn: true, usualWeekday: weekday });
-      const plan = await buildBridgePlan("https://example.test/", "", NOW);
+      const plan = { moments: (await keptAlerts(NOW)).kept };
       expect(plan.moments.some((m) => m.kind === "SHOT_DAY")).toBe(true);
       const counted = plan.moments.filter((m) => m.kind === "COMING_UP").reduce((n, m) => n + (m.title === "Coming up" ? 1 : Number(m.title.split(" ")[0])), 0);
       expect(counted, `shot on weekday ${weekday}`).toBe(20);
@@ -125,13 +125,13 @@ describe("ALERT-KINDS-001: rebuilds keep the same day (review note #1056)", () =
     vi.setSystemTime(NOW);
     for (let i = 10; i < 30; i++) await createObligation({ title: `Item ${i}`, dueAt: `2026-12-${String(i).padStart(2, "0")}`, leadDays: 7 });
     const key = (m: { at: number; title: string; text: string }) => `${m.at}|${m.title}|${m.text}`;
-    const first = (await buildBridgePlan("x", "", NOW)).moments.filter((m) => m.kind === "COMING_UP").map(key);
+    const first = (await keptAlerts(NOW)).kept.filter((m) => m.kind === "COMING_UP").map(key);
     expect(first.length).toBeGreaterThan(10);
     const seen = new Set(first);
     for (let h = 3; h <= 31 * 24; h += 3) {
       const t = new Date(NOW.getTime() + h * 3_600_000);
       vi.setSystemTime(t);
-      const again = (await buildBridgePlan("x", "", t)).moments.filter((m) => m.kind === "COMING_UP").map(key);
+      const again = (await keptAlerts(t)).kept.filter((m) => m.kind === "COMING_UP").map(key);
       // Nothing planned at first goes missing before its time. (One the cap dropped at first may still come once at
       // its own fixed time, when the day's earlier alerts have passed: the contract counts what's still ahead.)
       for (const k of first) if (Number(k.split("|")[0]) > t.getTime()) expect(again, t.toString()).toContain(k);
