@@ -5,7 +5,7 @@
   Dec 28 dry run (coordinator, 2026-12-26), so each item here waits until after Dec 29.
 - **Why they wait:** each item below either changes `src/engine/**` (outside F1's files) or needs a pick from Gavin.
   F1 built the audit's no-pick, no-engine items: the finer groups for Arms and Legs (#1046, in review), plus the earlier
-  weekly sets, rep records, gym equipment, photo and "Go easy on" lines (row 11).
+  weekly sets, rep records, gym equipment and "Go easy on" lines (row 11).
 - **Checked first:** "change all remaining sets in one tap" was closed with no build on 2026-12-14 (`suggestedInputFor`
   already carries the weight to later sets; build order row 8). The TRAIN one-app research file named in the request
   isn't in the repo; of the build order's gap ranks from it, rank 3 (workout cards) is done, rank 6 is closed, and rank 2, the
@@ -24,22 +24,24 @@
 - **Risk:** records already shown keep their kind. Tests cover ties (a tie is not a record), warm-ups, drop sets and
   free-text substitutes, the same as HEAVIEST.
 
-## 2. Max effort check-in (a pick)
+## 2. Max effort check-in (engine, and a pick)
 
-- **Today:** standard tests (`StandardTestSheet.tsx`) and EST. MAX from his logs, with no set time to re-test.
-- **Pick for Gavin:** should the last week of each block offer one standard test (a. yes, offered on that week's day
-  line; b. no, EST. MAX from logs is enough)? My pick is b, because his logs already re-estimate each lift and a cut is a
-  poor time for max tests.
-- **Build if a:** one quiet line on the block's last week that opens the existing test sheet. No plan change.
-- **Lane:** FEATURE if it only opens the sheet; PROTECTED if it changes the plan. Size S.
+- **Today:** each lift's EST. MAX comes from his logged sets, with no set time to re-test a lift. The standard tests
+  (`StandardTestSheet.tsx`) are sit-ups, sit-and-reach and the 1.5-mile run, not lift tests.
+- **Pick for Gavin:** should the last week of each block offer one heavy check set on a main lift (a. yes, one top set
+  of 3 to 5 reps on that week's day; b. no, EST. MAX from logs is enough)? My pick is b, because his logs already
+  re-estimate each lift every session and a cut is a poor time for heavy check sets.
+- **Build if a:** the block's last week adds one marked top set to a main lift; its result feeds EST. MAX like any set.
+- **Lane:** PROTECTED (changes the plan the engine builds). Size S to M.
 
 ## 3. Strong or Hevy CSV import (a pick)
 
 - **Pick for Gavin:** does he have old workouts in Strong or Hevy he wants in BEYOND? If not, skip it.
 - **Build if yes:** a one-time import that reads the CSV, shows a count by month and lift before anything is saved,
-  and writes past workouts through the past-workout command (so records and charts see them). Undo removes the whole
-  import.
-- **Lane:** PROTECTED (writes history; touches records). Size M.
+  and writes past workouts so records and charts see them. The past-workout command can't take them as it stands: it
+  needs a day BEYOND already has, at most 30 days back, and no drop sets. So the import needs its own write path (or a
+  widened command) that tags every session with one import id, so one undo removes the whole import.
+- **Lane:** PROTECTED (writes history; touches records). Size M to L; the builder sizes it after reading the command.
 
 ## 4. Home-screen widget (native, and a pick)
 
