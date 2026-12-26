@@ -203,7 +203,8 @@ export interface LegacyImportResult {
 export async function importLegacyBackup(
   db: BeyondDB,
   backup: LegacyBackup,
-  options: { clearTablesBeforeImport?: boolean } = {},
+  /** settings "leave": the restore drill's scratch import, which changes nothing of this phone's preferences. */
+  options: { clearTablesBeforeImport?: boolean; settings?: "apply" | "leave" } = {},
 ): Promise<LegacyImportResult> {
   const clear = options.clearTablesBeforeImport ?? true;
   const p = backup.payload;
@@ -251,7 +252,7 @@ export async function importLegacyBackup(
     },
   );
 
-  clearGarminWorkoutSync();
+  if (options.settings !== "leave") clearGarminWorkoutSync();
   return {
     beyondDays: p.beyondDays.length,
     events: p.events.length,

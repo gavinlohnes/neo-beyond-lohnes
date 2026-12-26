@@ -1,6 +1,7 @@
 import { countInnerEvents, getDaysSinceLastBackup, shareBackup } from "../persistence/backup";
 import { clock24 } from "../domain/time/clock24";
 import { previewAnyRestore } from "../persistence/restore";
+import { runRestoreDrillOnFile, type DrillOptions, type RestoreDrillResult } from "../persistence/restoreDrill";
 import { getDriveBackupState, type DriveBackupState, type DriveFailure } from "../persistence/driveBackupState";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import {
@@ -29,8 +30,10 @@ export {
   AUTO_BACKUP_INTERVALS,
   getAutoBackupPreference,
   getDaysSinceLastBackup,
+  getLastRestoreCheckAt,
   type AutoBackupPreference,
 };
+export type { DrillStep, DrillTable, RestoreDrillResult } from "../persistence/restoreDrill";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const RESTORE_CHECK_EVERY_DAYS = 30;
@@ -189,4 +192,15 @@ export async function checkBackupFile(file: File, now: Date = new Date()): Promi
   const innerEvents = kept.size ? await countInnerEvents() : 0;
   const live = (await countLiveRows()).filter((t) => !kept.has(t.name)).map((t) => (t.name === "events" ? { ...t, rowCount: t.rowCount - innerEvents } : t));
   return compareTableCounts(preview.tables.filter((t) => !kept.has(t.name)), live);
+}
+
+/**
+ * GRAYSON-RESTORE-DRILL-001 (C8.2): TRY A FULL RESTORE. The backup is imported into a scratch copy with the real
+ * restore's import, opened again, read back in full and deleted; his own data is only counted, never written. A drill
+ * that got past reading the file counts as this month's restore check, passed or not, as CHECK A BACKUP does.
+ */
+export async function runRestoreDrill(file: File, now: Date = new Date(), options: DrillOptions = {}): Promise<RestoreDrillResult> {
+  const result = await runRestoreDrillOnFile(file, options);
+  if (result.kind === "PASSED" || (result.step !== "FILE" && result.step !== "STORAGE")) recordRestoreCheck(now);
+  return result;
 }

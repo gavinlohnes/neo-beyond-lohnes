@@ -8,6 +8,7 @@ import { readSummarySources, localDayOf } from "../../src/application/sessionSum
 import { buildSessionSummary } from "../../src/domain/sessionSummary";
 import { applyRestore, exportNativeBackup } from "../../src/persistence/backup";
 import { checkBackupFile } from "../../src/application/autoBackupQueries";
+import { runRestoreDrillOnFile } from "../../src/persistence/restoreDrill";
 import { readOperatorContext } from "../../src/application/operatorContext";
 import { buildAlfredContext } from "../../src/application/alfred/alfredContext";
 import { searchRecords } from "../../src/application/alfred/alfredSearch";
@@ -103,6 +104,8 @@ it("sessions travel only in the whole backup, an older backup without the table 
   expect(ev.rowCount).toBe(plain.data.data.find((t: { tableName: string }) => t.tableName === "events").rows.length);
   const plainFile = new File([JSON.stringify(plain)], "p.json");
   expect((await checkBackupFile(plainFile)).kind).toBe("MATCH");
+  // RESTORE-DRILL-001's trial restore counts the same rows and passes.
+  expect((await runRestoreDrillOnFile(plainFile, { freeBytes: async () => 1e12 })).kind).toBe("PASSED");
   // The plain file still restores, and the phone keeps its sessions and their events.
   const sessionEvents = () => db.events.where("type").anyOf(["INSIDE_SESSION_RECORDED", "INSIDE_SESSION_VOIDED"]).count();
   expect(await sessionEvents()).toBe(1);

@@ -1,4 +1,4 @@
-import { db } from "./db";
+import { db, type BeyondDB } from "./db";
 // Side-effect import: extends Dexie/Dexie.prototype with export()/import().
 import { importInto } from "dexie-export-import";
 import { applySettingsBlock, clearGarminWorkoutSync, parseSettingsBlock, withSettingsBlock } from "./settingsTransfer";
@@ -208,6 +208,36 @@ export async function previewRestore(file: File): Promise<RestorePreview> {
 }
 
 /**
+ * The one native import: the real restore writes into his database with it, and the restore drill (RESTORE-DRILL-001)
+ * into its scratch copy, so the drill can't pass a backup the real restore would fail. Replace-only; the caller has
+ * already validated the file with previewRestore.
+ */
+export async function importNativeBackupInto(
+  target: BeyondDB, result: unknown, databaseVersion: number, innerKept: readonly string[],
+): Promise<void> {
+  // The library clears before opening its own transaction. Preload its public
+  // JsonStream input BEFORE opening ours: file I/O inside an IndexedDB transaction
+  // can make it inactive in Chromium. The library still handles TSON/blob revival;
+  // every clear/insert now runs within one live transaction, with no file reads.
+  const stream = {
+    result, eof: () => true, done: () => true,
+    pullAsync: async () => result, pullSync: () => result,
+  };
+  await target.transaction("rw", target.tables, async () => {
+    // INSIDE-012: a plain file left the inner events out too, so the target's own are kept through the restore.
+    const keptEvents = innerKept.length ? await target.events.where("type").anyOf([...INNER_EVENT_TYPES]).toArray() : [];
+    await importInto(target, stream as Parameters<typeof importInto>[1], {
+      clearTablesBeforeImport: true, acceptVersionDiff: databaseVersion < target.verno, noTransaction: true,
+      // The restore drill's scratch copy has its own name; a file the real restore would refuse for its name still fails.
+      acceptNameDiff: target.name !== db.name && (result as { data?: { databaseName?: unknown } }).data?.databaseName === db.name,
+      // Wellbeing export guard: a plain file left his inner records out, so restoring it neither clears nor fills them.
+      skipTables: [...innerKept],
+    });
+    if (keptEvents.length) await target.events.bulkPut(keptEvents);
+  });
+}
+
+/**
  * RESTORE-COMPAT (REVIEW-001 Phase 1a prerequisite, 2026-10-17): a backup
  * records the schema version it was exported from, and dexie-export-import
  * refuses any version other than the live one unless told otherwise — so
@@ -223,25 +253,8 @@ export async function previewRestore(file: File): Promise<RestorePreview> {
 export async function applyRestore(file: File): Promise<void> {
   // previewRestore refuses a newer backup, so this never clears anything for one.
   const { databaseVersion, innerKept } = await previewRestore(file);
-  // The library clears before opening its own transaction. Preload its public
-  // JsonStream input BEFORE opening ours: file I/O inside an IndexedDB transaction
-  // can make it inactive in Chromium. The library still handles TSON/blob revival;
-  // every clear/insert now runs within one live transaction, with no file reads.
   const result = JSON.parse(await file.text());
-  const stream = {
-    result, eof: () => true, done: () => true,
-    pullAsync: async () => result, pullSync: () => result,
-  };
-  await db.transaction("rw", db.tables, async () => {
-    // INSIDE-012: a plain file left the inner events out too, so the phone's own are kept through the restore.
-    const keptEvents = innerKept.length ? await db.events.where("type").anyOf([...INNER_EVENT_TYPES]).toArray() : [];
-    await importInto(db, stream, {
-      clearTablesBeforeImport: true, acceptVersionDiff: databaseVersion < db.verno, noTransaction: true,
-      // Wellbeing export guard: a plain file left his inner records out, so restoring it neither clears nor fills them.
-      skipTables: innerKept,
-    });
-    if (keptEvents.length) await db.events.bulkPut(keptEvents);
-  });
+  await importNativeBackupInto(db, result, databaseVersion, innerKept);
   // GRAYSON C8.1: preferences only after the data is safely in; a backup from before C8.1 leaves them as they are.
   clearGarminWorkoutSync();
   applySettingsBlock(parseSettingsBlock((result as { beyondSettings?: unknown }).beyondSettings));

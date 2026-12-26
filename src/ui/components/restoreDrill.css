@@ -1,0 +1,9 @@
+/* GRAYSON-RESTORE-DRILL-001: TRY A FULL RESTORE's line, with Details a 44 px target that opens each area's count. */
+.restore-drill { margin-top: 8px; }
+.restore-drill__line { margin: 0; }
+.restore-drill__details summary { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; font-size: 16px; }
+/* The row is a flex box, so draw the disclosure cue it loses: + closed, − open. */
+.restore-drill__details summary::before { content: "+"; width: 1ch; }
+.restore-drill__details[open] summary::before { content: "−"; }
+.restore-drill__details summary:focus-visible { outline: 2px solid var(--bf-red, #e5484d); outline-offset: 2px; }
+.restore-drill__details ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--bf-quiet, #a8a8a8); overflow-wrap: anywhere; }
