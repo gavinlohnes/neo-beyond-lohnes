@@ -5,8 +5,9 @@
   the Autonomous Evolution Directive and User-Value Prioritization Framework into BEYOND's permanent development
   governance. Preserve these directives within the repository and ensure future development sessions can access and
   follow them." His three texts are copied word for word in [Part C](#part-c-gavins-three-directives-word-for-word).
-- **Risk lane:** PROTECTED (governance). Merged under his 2026-12-25 "Merge with out me" after an independent
-  exact-head PASS and green CI.
+- **Risk lane:** PROTECTED (governance). Merged under his 2026-12-25 "Merge with out me" and "merge everything",
+  while those words stand, after an independent exact-head PASS and green CI; he can revert it like any PR.
+- **Note on the copy:** headings in his first two texts are shown in bold; the words are his.
 - **What this file is:** the one home for *how BEYOND chooses and validates its own improvements*. It does not repeat
   the workflow ([DEV-FLOW-002](DEV-FLOW-002.md)), the doctrine ([OPERATOR_INTERFACE_DOCTRINE](../OPERATOR_INTERFACE_DOCTRINE.md))
   or the destination ([PROJECT_GRAYSON_VISION](../PROJECT_GRAYSON_VISION.md)); it points to them.
@@ -14,7 +15,7 @@
   [EVOLUTION-BACKLOG](EVOLUTION-BACKLOG.md); experiments are in [EVOLUTION-EXPERIMENTS](EVOLUTION-EXPERIMENTS.md); the
   short work queue each builder takes rows from stays **Next up** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md).
 
-## Part A — the rules every session follows
+## Part A: the rules every session follows
 
 1. **The governing principle.** Maximize meaningful value to Gavin while minimizing cognitive load, complexity and
    maintenance. BEYOND should become more useful, not larger. Removing, merging and simplifying count as progress.
@@ -53,7 +54,7 @@
 12. **Public repo.** This repository is public. Rows and briefs never carry his personal mental health, relationship
     or medication details, or his work-night dates; those go in a private Claude Doc and the row points to it by name.
 
-## Part B — how the directives fit the rules already here
+## Part B: how the directives fit the rules already here
 
 Checked against AGENTS.md, DEV-FLOW-002, the doctrine, the build order, the checkpoint and the locks (NAV-001,
 FIELD-AUTHORITY-001, BRAND-MARK-003) on 2026-12-26.
@@ -67,8 +68,9 @@ recommendation; the outcome loop's keep / refine / rethink; preview before a big
 - *Unattended chains.* DEV-FLOW-002 said "do not start an unattended chain of objectives". The directive asks for a
   continuous cycle. Resolved by the DEV-FLOW-002 amendment of 2026-12-26: inside an authorized session, a builder
   takes the next ready backlog row that the amendment lets it take alone.
-- *Feature approval.* DEV-FLOW-002 said feature work needs an owner-approved objective. A backlog row scored P0 to P2,
-  reversible, and outside the ask-first list now counts as approved; the backlog row is its brief.
+- *Feature approval.* DEV-FLOW-002 said feature work needs an owner-approved objective. A backlog row classed P0 to P2,
+  Ready (through a reviewed PR or his word), reversible, in files no other lane owns or has open, and outside the
+  ask-first list now counts as approved; the backlog row is its brief.
 - *Planning home.* beyond-research stays Gavin's planning home (operating plan pick 1) and keeps the backlog as it
   keeps the build order. The backlog is the one scored list; Next up is the short queue taken from it.
 - *Start pointers.* AGENTS.md pointed new sessions to ROADMAP_1.0's Queue (last refreshed 2026-11-19), while the build
@@ -85,7 +87,7 @@ picks, the stricter of today's rules holds: his 2026-12-25 "Merge with out me" f
 approval for any new Protected objective); B2, personal content in the public repository; B3, which records Delta may
 send automatically; B4, the scope of relationship support; B5, whether BEYOND may keep any local usage counts.
 
-## Part C — Gavin's three directives, word for word
+## Part C: Gavin's three directives, word for word
 
 ### BEYOND — Autonomous Evolution Directive
 

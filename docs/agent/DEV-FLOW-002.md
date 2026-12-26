@@ -321,20 +321,26 @@ merge, Gavin asked for "a better way to run this process ... while keeping usage
 Evolution Directive and User-Value Prioritization Framework into BEYOND's permanent development governance" and
 "Repeat this cycle during authorized development sessions without waiting for me to identify every next step." His
 texts and how they fit are in [EVOLUTION-CHARTER](EVOLUTION-CHARTER.md); the scored list is
-[EVOLUTION-BACKLOG](EVOLUTION-BACKLOG.md). This amends "New scope still waits for approval; do not start an unattended
-chain of objectives" above, and only as far as this list says:
+[EVOLUTION-BACKLOG](EVOLUTION-BACKLOG.md). This amends three lines above, and only as far as this list says: "New scope
+still waits for approval; do not start an unattended chain of objectives" (Advance BEYOND), "Feature work needs an
+owner-approved capability/objective" and "A Queue entry ... does not itself supply approval" (One concise durable
+brief), and the FEATURE lane's "Owner-approved capabilities":
 1. **What a builder may take alone.** A backlog row classed P0, P1 or P2 whose status is Ready, that is reversible,
    whose files no other lane owns or has open, and that is not on the ask-first list below. The backlog row is its
-   brief (scope, exclusions, admission answers, validation). The builder claims it on Next up first, one builder per
-   row, and keeps one PR open at a time. FEATURE and ROUTINE rows merge under the owner merge delegation above.
+   brief (scope, exclusions, admission answers, validation). A row reaches Ready only through a PR with an independent
+   review, or Gavin's own word, so no builder approves its own scope. The builder claims it on Next up first, one
+   builder per row, and keeps one PR open at a time. FEATURE and ROUTINE rows merge under the owner merge delegation above.
 2. **Ask Gavin first** (one question, with a recommended answer): a destructive change or a migration that could lose
    records; a substantial privacy change (new data leaving his phone, a new provider or account, more records reaching
    Delta, personal content in this public repository); removing a capability he uses (moving it behind a fold or into
    another home while it stays reachable is not removing); a change to primary navigation or information architecture
    (a preview first); loosening any safeguard or this charter; spending money; changing a locked decision.
 3. **Protected rows.** Until he picks backlog pick B1, a builder builds a Protected row alone only when Gavin already
-   approved that objective; it then merges as his 2026-12-25 "Merge with out me" allows (fresh exact-head PASS, green
-   CI). Any other Protected row waits for his yes.
+   approved that objective; P0 rows count as approved by his framework's own words ("P0 — Critical: Security
+   vulnerabilities, data integrity issues and broken essential functionality"). While his 2026-12-25 "Merge with out
+   me" stands, such a row merges after a fresh exact-head PASS and green CI; that word is what lifts the owner merge
+   delegation's "Protected PRs ... still wait for Gavin" for these rows, and when he withdraws it, they wait for him
+   again. Any other Protected row waits for his yes.
 4. **Gates stay.** The Dec 28 dry run, every held merge, Next up's lane and file rules, independent exact-head review,
    green CI, 360 px screenshots and the phone check all still apply. "Authorized development session" means a session
    started for BEYOND work from his main chat, a lane line or this charter; a scheduled run with no one there takes no
