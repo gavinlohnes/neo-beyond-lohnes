@@ -36,7 +36,8 @@
 .whole-life .wl-section-head .wl-eyebrow { margin-bottom:9px; }
 .wl-period { display:flex; gap:24px; border-bottom:1px solid var(--border-subtle); }
 .wl-period button { border-bottom:3px solid transparent; }
-.wl-period button[aria-pressed=true] { border-color:var(--red); }
+/* 360 px sweep, Dec 25: the chosen period is underlined in ink, as the app marks a choice; red is kept for the Delta mark, the active tab, LOG WEIGH-IN and the start-workout buttons (Design 1). */
+.wl-period button[aria-pressed=true] { border-color:var(--text-1); }
 .wl-agenda,.wl-routines { list-style:none; padding:0; margin:0; }
 .wl-agenda li,.wl-routines li { border-bottom:1px solid var(--border-subtle); }
 .wl-agenda button,.wl-routines button { width:100%; padding:19px 0; gap:14px; }
