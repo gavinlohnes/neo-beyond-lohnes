@@ -49,6 +49,10 @@
    narrow panel's header keeps its room. */
 .bf-panel__act, .bf-panel__open { position: relative; }
 .bf-panel__act::after, .bf-panel__open::after { content: ""; position: absolute; inset: -6px; }
+/* In a narrow panel the › sits right above the srcline's +, so neither reaches into the other (review of #996): the ›
+   stops at its own bottom, the + at its own top. */
+.bf-panel:not(.bf-panel--wide) .bf-panel__open::after { bottom: 0; }
+.bf-panel__srcline .bf-panel__act::after { top: 0; }
 .bf-panel__srcline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin: -4px 0 -2px; line-height: 1; }
 
 /* Source tag: where a number came from. Grey for your own logs, Garmin blue for the watch. */

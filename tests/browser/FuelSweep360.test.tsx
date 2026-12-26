@@ -36,7 +36,14 @@ for (const width of [320, 360]) {
     for (const b of panelButtons) {
       const r = b.getBoundingClientRect();
       const x = r.left + r.width / 2;
-      for (const y of [r.top - 5, r.bottom + 5]) expect(document.elementFromPoint(x, y)?.closest("button"), `${b.getAttribute("aria-label")} at ${y}`).toBe(b);
+      // A narrow panel stacks › over the srcline's +: each reaches out on its other sides only, so a tap never lands on the other.
+      const stackedBelow = b.matches(".bf-panel:not(.bf-panel--wide) .bf-panel__open");
+      const stackedAbove = Boolean(b.closest(".bf-panel__srcline"));
+      for (const y of [...(stackedAbove ? [] : [r.top - 5]), ...(stackedBelow ? [] : [r.bottom + 5])]) {
+        expect(document.elementFromPoint(x, y)?.closest("button"), `${b.getAttribute("aria-label")} at ${y}`).toBe(b);
+      }
+      // Its own drawn box is always its own.
+      for (const y of [r.top + 2, r.bottom - 2]) expect(document.elementFromPoint(x, y)?.closest("button"), `${b.getAttribute("aria-label")} inside at ${y}`).toBe(b);
     }
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   }, 60_000);
