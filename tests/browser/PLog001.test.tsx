@@ -11,7 +11,7 @@ import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { db } from "../../src/persistence/db";
 
 /**
- * GRAYSON-POLISH-001 P-LOG, his Layout B (first PR): the LOG sheet's night line, one red Tell Delta, the 3 by 3 grid in
+ * GRAYSON-POLISH-001 P-LOG, his Layout B (first PR): the LOG sheet's night line, one red SAY IT TO DELTA, the 3 by 3 grid in
  * order of use with Shot greyed while off, the workout link, and JUST LOGGED, whose rows open the existing fix sheet.
  * VITE_WALKTHROUGH_SHOTS=<dir> saves 360 px screenshots.
  */
@@ -45,7 +45,7 @@ async function openLog(width = 360) {
 }
 
 for (const width of [320, 360, 412]) {
-  it(`at ${width}px: the night line, one red Tell Delta, the grid in order, Shot greyed while off`, async () => {
+  it(`at ${width}px: the night line, one red SAY IT TO DELTA, the grid in order, Shot greyed while off`, async () => {
     const { sheet } = await openLog(width);
     // 04:22 on Wednesday still belongs to Tuesday's work night, and the shift runs to 06:00.
     await expect.element(sheet.getByText("Work night Tue, Oct 13 · 04:22 · on shift", { exact: true })).toBeVisible();
@@ -54,8 +54,8 @@ for (const width of [320, 360, 412]) {
     const shot = sheet.element().querySelector<HTMLButtonElement>('[data-log-tile="shot"]')!;
     expect(shot.disabled).toBe(true);
     expect(shot.textContent).toContain("Turn on in YOU");
-    // Red only on Tell Delta: it is the sheet's one primary button.
-    expect([...sheet.element().querySelectorAll<HTMLElement>(".btn-primary")].filter((el) => el.checkVisibility()).map((el) => el.textContent)).toEqual(["Tell Delta"]);
+    // Red only on SAY IT TO DELTA: it is the sheet's one primary button.
+    expect([...sheet.element().querySelectorAll<HTMLElement>(".btn-primary")].filter((el) => el.checkVisibility()).map((el) => el.textContent)).toEqual(["SAY IT TO DELTA"]);
     await expect.element(sheet.getByRole("button", { name: "Log a workout in TRAIN ›", exact: true })).toBeVisible();
     // Tiles stay 44 px or more, and the sheet never scrolls sideways.
     for (const tile of sheet.element().querySelectorAll<HTMLElement>(".log-tile")) expect(tile.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);

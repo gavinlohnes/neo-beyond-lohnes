@@ -1,4 +1,4 @@
-/* P-LOG, his Layout B: the LOG sheet. Red only on Tell Delta; the tiles are plain outlines. */
+/* P-LOG, his Layout B: the LOG sheet. Red only on SAY IT TO DELTA; the tiles are plain outlines. */
 .log-home { display: grid; gap: 10px; padding: 4px 14px 8px; min-width: 0; }
 .log-home__night span { white-space: nowrap; }
 .log-home__night { margin: 0; font-family: var(--font-mono); font-size: 14px; letter-spacing: .04em; color: var(--p-t2); }

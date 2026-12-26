@@ -141,9 +141,9 @@ it("Weigh-in and Delta open their sheets; the LOG sheet's foot line shows until 
 
   await press(LOG_HOLD_MS + 150);
   await screen.getByRole("button", { name: "Delta", exact: true }).click();
-  await expect.element(screen.getByRole("dialog", { name: "ALFRED", exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("dialog", { name: "DELTA", exact: true })).toBeVisible();
   await userEvent.keyboard("{Escape}");
-  await expect.poll(() => screen.getByRole("dialog", { name: "ALFRED" }).elements().length).toBe(0);
+  await expect.poll(() => screen.getByRole("dialog", { name: "DELTA" }).elements().length).toBe(0);
 
   await press(30);
   await expect.element(screen.getByRole("dialog", { name: "LOG", exact: true })).toBeVisible();
