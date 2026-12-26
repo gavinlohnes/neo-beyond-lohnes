@@ -20,11 +20,20 @@ import { db } from "../../src/persistence/db";
  */
 beforeEach(async () => { await page.viewport(360, 800); });
 afterEach(async () => { await cleanup(); });
-const chipsFit = () => {
-  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
-  const chips = document.querySelectorAll<HTMLElement>(".show-early__chips .chip");
-  expect(chips.length).toBe(5);
-  for (const chip of chips) expect(chip.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+// The brief asks for 320 px with Show it early open; 360 is the usual phone width. Both are checked.
+const chipsFit = async () => {
+  for (const width of [320, 360]) {
+    await page.viewport(width, 800);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    expect(document.documentElement.scrollWidth, `width ${width}`).toBeLessThanOrEqual(width);
+    const chips = document.querySelectorAll<HTMLElement>(".show-early__chips .chip");
+    expect(chips.length).toBe(5);
+    for (const chip of chips) {
+      const r = chip.getBoundingClientRect();
+      expect(r.height).toBeGreaterThanOrEqual(44);
+      expect(r.right, `width ${width}`).toBeLessThanOrEqual(width);
+    }
+  }
 };
 const noAxe = async (el: Element) => expect((await axe.run(el, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
 
@@ -33,7 +42,7 @@ it("People: a new date starts at 2 weeks early; picking 1 week saves it and the 
   const early = screen.getByRole("group", { name: "Show it early" });
   await expect.element(early.getByRole("button", { name: "2 weeks" })).toHaveAttribute("aria-pressed", "true");
   await expect.element(early.getByRole("button", { name: "None" })).toHaveAttribute("aria-pressed", "false");
-  chipsFit();
+  await chipsFit();
   await noAxe(early.element());
   await screen.getByRole("textbox", { name: "Who" }).fill("Sam");
   await screen.getByRole("combobox", { name: "Month" }).selectOptions("3");
@@ -58,7 +67,7 @@ it("Home: Show it early appears with a repeat, starts at None, and Other takes 3
   await screen.getByLabelText("Next due").fill(formatLocalDate(next));
   const early = screen.getByRole("group", { name: "Show it early" });
   await expect.element(early.getByRole("button", { name: "None" })).toHaveAttribute("aria-pressed", "true");
-  chipsFit();
+  await chipsFit();
   await early.getByRole("button", { name: "Other" }).click();
   await early.getByRole("spinbutton", { name: "Days early (3 to 60)" }).fill("2");
   await expect.element(early.getByText("Use a whole number of days, 3 to 60.")).toBeVisible();

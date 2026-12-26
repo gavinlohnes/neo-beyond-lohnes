@@ -1018,6 +1018,8 @@ export interface ObligationModifiedPayload {
     remindAt?: string | null;
     /** TIMEBOX-001: his estimate in whole minutes; null removed it. */
     estimateMinutes?: number | null;
+    /** GRAYSON-COMING-UP-001: Show it early in whole days; null took it off. */
+    leadDays?: number | null;
   };
 }
 
