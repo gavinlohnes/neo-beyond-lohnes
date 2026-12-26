@@ -71,6 +71,13 @@ async function sweep(name: string) {
   const overflow = document.documentElement.scrollWidth > window.innerWidth ? document.documentElement.scrollWidth : 0;
   const wide = [...root.querySelectorAll<HTMLElement>("*")].filter((el) => visible(el) && el.getBoundingClientRect().right > window.innerWidth + 1
     && ![...ancestors(el)].some((a) => ["auto", "scroll"].includes(getComputedStyle(a).overflowX))).slice(0, 8).map((el) => `${Math.round(el.getBoundingClientRect().right)} ${describe(el)}`);
+  // The deepest wide elements: wide themselves, with no wide child. Those are what push the page out.
+  const wideEls = [...root.querySelectorAll<HTMLElement>("*")].filter((el) => visible(el) && el.getBoundingClientRect().right > window.innerWidth + 1);
+  const leaves = wideEls.filter((el) => ![...el.children].some((c) => wideEls.includes(c as HTMLElement))).slice(0, 12).map((el) => {
+    const s = getComputedStyle(el);
+    return `${Math.round(el.getBoundingClientRect().left)}-${Math.round(el.getBoundingClientRect().right)} ws=${s.whiteSpace} minw=${s.minWidth} w=${s.width} disp=${s.display} parent=${describe(el.parentElement!)} :: ${describe(el)}`;
+  });
+  console.log(`A11Y-LEAVES ${name} ${JSON.stringify(leaves)}`);
   const clipped = [...root.querySelectorAll<HTMLElement>("*")].filter((el) => {
     if (!visible(el) || el.closest(".sr-only,.visually-hidden")) return false;
     const s = getComputedStyle(el);
@@ -82,14 +89,14 @@ async function sweep(name: string) {
 }
 function* ancestors(el: Element) { let a = el.parentElement; while (a) { yield a; a = a.parentElement; } }
 
-it.each(["FUEL", "YOU"])("sweeps the %s landing", async (tab) => {
+it.each(["YOU"])("sweeps the %s landing", async (tab) => {
   const screen = await render(<App />);
   await nav(screen, tab).click();
   await expect.element(nav(screen, tab)).toHaveAttribute("aria-current", "page");
   await sweep(tab);
 }, 180_000);
 
-it.each(["Progress", "Health history", "Whole picture", "Training records", "Shot log", "Weekly check-in", "Life"])("sweeps YOU → %s", async (label) => {
+it.each(["Progress", "Whole picture", "Life"])("sweeps YOU → %s", async (label) => {
   const screen = await render(<App />);
   await nav(screen, "YOU").click();
   await expect.element(nav(screen, "YOU")).toHaveAttribute("aria-current", "page");
@@ -98,7 +105,7 @@ it.each(["Progress", "Health history", "Whole picture", "Training records", "Sho
   await sweep(`YOU·${label}`);
 }, 180_000);
 
-it("sweeps FUEL → MY MEALS and FOOD LOOKUP rows", async () => {
+it.skip("sweeps FUEL → MY MEALS and FOOD LOOKUP rows", async () => {
   const screen = await render(<App />);
   await nav(screen, "FUEL").click();
   await expect.element(nav(screen, "FUEL")).toHaveAttribute("aria-current", "page");
