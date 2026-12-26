@@ -7,3 +7,4 @@
 .place-facts__item { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .place-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 .place-undo button { width: auto; min-height: 44px; padding: 8px 14px; }
+.place-edits { margin-bottom: 14px; }
