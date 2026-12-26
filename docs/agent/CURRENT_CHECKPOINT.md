@@ -12,7 +12,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   ("Project GRAYSON TRAIN builder") has FUEL: P-FUEL, then P-TIME and P-LOG-2. F1 has TRAIN again
   (Gavin, 2026-12-24 20:55 CT: "We will just use Claude code" and "Give TRAIN to F1"; Codex is off): its TRAIN list from
   item 2 (Feature lanes row 11), beside the watch-app test, whose build waits for his computer; F2 has
-  the sleep page's NOT RIGHT? and brisk minutes' follow-ups. The TODAY and YOU Duet lanes finish their tabs, then take P-LOG and P-SHARED. Where lanes
+  RESTORE-DRILL-001 (#1031) and NOT-RIGHT-001 (#1038) ready and held to Dec 29. The TODAY and YOU Duet lanes finish their tabs, then take P-LOG and P-SHARED. Where lanes
   meet is in the build order's **Sprint rules** (S1 to S8).
 - **Merging:** non-Protected PRs merge under DEV-FLOW-002's delegation (independent exact-head PASS, green CI); Gavin,
   2026-12-12: "You may merge everything you can from now on." Docs PRs that only record his pick merge after green CI.
@@ -68,7 +68,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 5. F2: two ready PRs held unmerged until after the Dec 28 dry run, merged on the coordinator's word from Dec 29:
    RESTORE-DRILL-001 [#1031](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1031) and NOT-RIGHT-001
    [#1038](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1038), each with two exact-head PASSes and green CI. F2 has no
-   other unbuilt row; YOUR-NUMBERS's weekly calorie step in `targetProposal.ts` waits for F2 after Dec 29 (Delta-track row 8).
+   other unbuilt row; YOUR-NUMBERS's weekly calorie step in `targetProposal.ts` waits for F2's yes or moves to F2 (Next up row 8, after Dec 29).
 6. F3, the third Duet feature lane (from 2026-12-26): approved rows no other lane owns, one small PR at a time.
    Merged: [GRAYSON-STARTER-HABITS-001](GRAYSON-STARTER-HABITS-001.md), one-tap habit starters
    ([#991](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/991)), and [GRAYSON-HOME-PEOPLE-EDIT-001](GRAYSON-HOME-PEOPLE-EDIT-001.md), EDIT and REMOVE with
