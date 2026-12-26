@@ -55,9 +55,10 @@ async function measure(state: string, root: ParentNode = document) {
 /** Android's large system font scales every text size, so emulate it by scaling each element's computed size. */
 function scaleText(factor: number) {
   if (factor === 1) return;
-  const els = [...document.body.querySelectorAll<HTMLElement>("*")];
+  // Only elements not scaled yet: a sheet opened later gets scaled once, and nothing is scaled twice.
+  const els = [...document.body.querySelectorAll<HTMLElement>("*")].filter((el) => el.dataset.textScaled === undefined);
   const sizes = els.map((el) => parseFloat(getComputedStyle(el).fontSize));
-  els.forEach((el, i) => { el.style.fontSize = `${sizes[i]! * factor}px`; });
+  els.forEach((el, i) => { el.style.fontSize = `${sizes[i]! * factor}px`; el.dataset.textScaled = ""; });
 }
 async function run(fontPct: number) {
   const factor = fontPct / 100;
