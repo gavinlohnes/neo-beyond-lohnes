@@ -25,7 +25,8 @@ it("one tap keeps check-ins out of Delta's context, UNDO brings them back, nothi
   await screen.getByText("WHAT DELTA READS", { exact: true }).click();
   await expect.element(screen.getByText("Delta reads these when you talk to it. Nothing here leaves your phone unless you send a message.")).toBeVisible();
   const checkIns = screen.getByRole("radiogroup", { name: "Check-ins: when Delta may read it" });
-  await expect.element(checkIns.getByRole("radio", { name: "Always" })).toHaveAttribute("aria-checked", "true");
+  // EVOLUTION pick B3: Check-ins default to "When I include personal".
+  await expect.element(checkIns.getByRole("radio", { name: "When I include personal" })).toHaveAttribute("aria-checked", "true");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/01-what-delta-reads.png` });
   await checkIns.getByRole("radio", { name: "Never" }).click();
   await expect.element(checkIns.getByRole("radio", { name: "Never" })).toHaveAttribute("aria-checked", "true");
@@ -41,9 +42,10 @@ it("one tap keeps check-ins out of Delta's context, UNDO brings them back, nothi
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   }
   await screen.getByRole("button", { name: "UNDO", exact: true }).click();
-  await expect.element(checkIns.getByRole("radio", { name: "Always" })).toHaveAttribute("aria-checked", "true");
+  await expect.element(checkIns.getByRole("radio", { name: "When I include personal" })).toHaveAttribute("aria-checked", "true");
   expect(getDeltaReads()).toEqual({});
-  expect((await readOperatorContext({ purpose: "conversation", includePersonal: false })).text).toContain("CHECK-IN TODAY");
+  expect((await readOperatorContext({ purpose: "conversation", includePersonal: false })).text).not.toContain("CHECK-IN TODAY");
+  expect((await readOperatorContext({ purpose: "conversation", includePersonal: true })).text).toContain("CHECK-IN TODAY");
   // The local list marks what he kept out.
   await screen.getByRole("radiogroup", { name: "Quit tracker: when Delta may read it" }).getByRole("radio", { name: "Never" }).click();
   await screen.getByText("WHAT BEYOND KNOWS", { exact: true }).click();

@@ -56,6 +56,12 @@ approval; the adoption's historical brief is not the current objective.
   remaining risks, and next action. No mandatory closure PR or Factory lifecycle for new work.
 - Governance changes are Protected and require bounded owner authorization, regardless of provider.
 
+## Evolution charter
+
+Gavin's directives of 2026-12-26 ([`EVOLUTION-CHARTER.md`](docs/agent/EVOLUTION-CHARTER.md)) govern how every
+session chooses, scores, admits, validates and retires improvements, and DEV-FLOW-002's "Autonomous evolution"
+amendment says which backlog rows a builder may take without asking. They add no exception to the safeguards below.
+
 ## Operating quality standard
 
 Every approved improvement follows the [product operating quality standard](docs/PRODUCT_DIRECTION.md#operating-quality-standard)
@@ -216,7 +222,11 @@ Stop on unresolved conflicts.
 - `docs/agent/PROJECT_GRAYSON_HANDOFF.md` — provider-neutral onboarding for Claude, Duet, Codex and future agents.
 - `docs/agent/DEV-FLOW-002.md` — current workflow authority; risk lanes, review, and owner control.
 - `docs/agent/CURRENT_CHECKPOINT.md` — the handoff note; read first, update last.
-- `docs/ROADMAP_1.0.md` — the build plan and the **Queue**; start here on "let's work".
+- `docs/agent/EVOLUTION-CHARTER.md` — Gavin's evolution directives (2026-12-26): how proposals are scored, admitted,
+  validated and retired. Scores rate proposals, never Gavin.
+- `docs/agent/EVOLUTION-BACKLOG.md` — the one scored backlog, the three horizons and the open picks; Next up in
+  `docs/agent/GRAYSON-BUILD-ORDER.md` is the short queue taken from it. Start there on "let's work".
+- `docs/ROADMAP_1.0.md` — the 1.0 build plan and its Queue (history since 2026-11-19; the backlog replaces the Queue).
 - `docs/OPERATOR_INTERFACE_DOCTRINE.md` — constitutional product/interface doctrine; constrains
   future work but never authorizes implementation by itself.
 - `docs/UX_DECISIONS.md` — BEYOND UX Decision Register, the canonical locked-decision log.

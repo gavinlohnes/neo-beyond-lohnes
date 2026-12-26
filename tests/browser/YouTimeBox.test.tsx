@@ -41,6 +41,10 @@ it("the weigh-in's WHEN row takes four typed digits", async () => {
   await expect.poll(() => db.events.where("type").equals("BODYWEIGHT_LOGGED").count()).toBe(1);
   const [event] = await db.events.where("type").equals("BODYWEIGHT_LOGGED").toArray();
   expect([new Date(event!.occurredAt).getHours(), new Date(event!.occurredAt).getMinutes()]).toEqual([18, 40]);
+  // GRAYSON-EVOLUTION R10: the event lands before BODY's re-read after the save finishes. Its receipt shows only once that
+  // re-read is done; left running, the re-read hit the next test's db.delete() ("DatabaseClosedError: Database has been
+  // closed", unhandled, from getMostRecentBodyweight, on #1031's and four other runs' tests 2/4).
+  await expect.element(screen.getByText("182.4 lbs logged.", { exact: true }).first()).toBeVisible();
 });
 
 it("a shot's time is a typed 24-hour box beside its own day box", async () => {
