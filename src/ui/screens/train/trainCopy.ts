@@ -387,8 +387,9 @@ export function describeHistoryFacts(entry: TrainingHistoryEntry): string {
   parts.push(`${entry.workingSetCount} working ${entry.workingSetCount === 1 ? "set" : "sets"}`);
   if (entry.volumeLbs > 0) parts.push(`total lifted ${entry.volumeLbs.toLocaleString("en-US")} lb`);
   if (entry.recordCount > 0) parts.push(`${entry.recordCount} ${entry.recordCount === 1 ? "record" : "records"}`);
-  // GRAYSON-OLD-RECORDS-001 L9b: its time or day was changed.
-  if (entry.moved) parts.push("moved");
+  // GRAYSON-OLD-RECORDS-001 L9b: its time or day was changed. GRAYSON-EDITED-MARK-001: one word for every fixed value;
+  // the workout's record says what changed, with PUT IT BACK.
+  if (entry.moved) parts.push("edited");
   // GRAYSON-OLD-RECORDS-001 L9c.
   if (entry.loggedLater) parts.push("logged later");
   return parts.join(" · ");

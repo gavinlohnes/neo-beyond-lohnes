@@ -9,8 +9,8 @@
   version, Engine or Delta change. Green CI and a fresh-context reviewer's PASS; self-merge allowed under the Nov 19
   charter.
 - **Starting commit:** `origin/master` `135e7b9e` or later. Re-fetch before starting.
-- **Builder:** Claude Code. Branch `claude/grayson-edited-mark-001`. **Reviewer:** a fresh-context reviewer.
-- **Order:** Claude Code **#19** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25). It shares no files with
+- **Builder:** F2 (moved from Claude Code on 2026-12-26 by the coordinator, on the picks Gavin handed it on 2026-12-25), in slices: History first; BODY's lists once no open PR changes `BodyScreen.tsx`; TRAIN's history by F1 in its own files. Branch `claude/grayson-edited-mark-001`. **Reviewer:** a fresh-context reviewer.
+- **Order:** queue row **#19** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25), built by F2 since 2026-12-26. It shares no files with
   the rows before it except `historyCopy.ts`, so it can go whenever the next one waits on a merge.
 
 ## Objective and benefit
@@ -67,6 +67,8 @@ Undoing a fix from the story (fix it again where it lives). Editing History rows
 ## Decision record
 - One word everywhere, because "corrected 2x" and "edited" read as two different things.
 - Only his own fixes count, since Garmin following its newer data isn't an edit of his.
+
+- **As built (F2, 2026-12-26):** History's "edited" is a button whose story lists the entry and each fix in History's own words ("Bodyweight logged: 204 lbs. · 17:10", "Bodyweight corrected to 203.4 lbs. · 17:40") rather than "Logged … / Changed to …", so the story reads like the rows around it. BODY's rows (and the day record's) say "· edited" as words only, because several rows are themselves buttons that open the entry: the entry's own sheet, Health sources (which now says "Edited. Original: …") and FULL HISTORY show what it was.
 
 ## Stop and ask Gavin if
 - A kind of fix has no chain the helper can read without a new stored field.

@@ -446,6 +446,10 @@ export class BeyondDB extends Dexie {
     // photo of his own per exercise, keyed by the exercise (a library id or an open id). Additive only, no upgrade
     // callback, as v13 did for progressPhotos; nothing prior to migrate. Older backups restore with none.
     this.version(33).stores({ exercisePhotos: "id, addedAt" });
+    // GRAYSON-LABEL-SCAN-001 slice B (approved with the brief; written as v30, which INSIDE-001 took, so the next free
+    // version, as the build order's row says): a barcode index on saved meals, so a scan finds his own copy first.
+    // Index only, no upgrade callback: no existing row is touched; a meal with no barcode is simply not in the index.
+    this.version(34).stores({ savedMeals: "id, archivedAt, createdAt, barcode" });
   }
 }
 

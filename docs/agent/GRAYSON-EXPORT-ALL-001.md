@@ -9,7 +9,7 @@
   builder's PASS; self-merge allowed under the Nov 19 charter.
 - **Starting commit:** `origin/master` `a226fd62` or later. Re-fetch before starting.
 - **Builder:** F2 (moved from Claude Code on 2026-12-25 by the coordinator, on the picks Gavin handed it that day). Branch `claude/grayson-export-all-001`. **Reviewer:** a fresh-context reviewer.
-- **Order:** Claude Code **#15** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25). It shares no files
+- **Order:** queue row **#15** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25), built by F2 since 2026-12-25. It shares no files
   with the briefs before it, so it can go first whenever the next one is waiting on a merge.
 - **Builds on:** EXPORT-001 (`application/recordsExport.ts`, `ui/screens/more/RecordsExportPanel.tsx`), which already
   exports daily totals, weight, meals, workouts and measurements.

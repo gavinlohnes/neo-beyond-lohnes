@@ -40,6 +40,9 @@ export function FoodLookupSettingsCard() {
           {LABEL_SANITY_CHOICES.map((pct) => <option key={pct} value={pct}>{pct === 0 ? "Off" : `Off by ${pct}%`}</option>)}
         </select>
       </label>}
+      {/* GRAYSON-LABEL-SCAN-001 slice B: the barcode memory, both on by default. */}
+      {toggle("barcodeKeep", "Saved meals keep the barcode they came from")}
+      {toggle("barcodeSavedFirst", "A barcode scan finds your saved meal before Open Food Facts")}
       <button type="button" className="btn-secondary" onClick={() => { setS(resetFoodLookupSettings()); setNote("Food lookup is back to its defaults."); }}>RESET</button>
       {note && <p className="meta" role="status">{note}</p>}
     </fieldset>

@@ -31,6 +31,7 @@ import { deltaFacts } from "./deltaFacts";
 import { getShotLogDeltaFact } from "./shotLogInsights";
 import { findRow, keptOut, mayRead, stateOf, type ReadGate } from "../domain/deltaReads";
 import { getDeltaReads } from "./deltaReadsSettings";
+import { getShiftSleepPlan, WAKE_MARGIN_MINUTES, type ShiftSleepPlan } from "./shiftSleepPlan";
 
 export const CONTEXT_SOURCE_LIMIT = 60;
 export const CONTEXT_TEXT_LIMIT = 20_000;
@@ -42,6 +43,29 @@ export function contextSource(kind: ContextKind, id: string, revision: string, t
   classification: ContextClassification = "Derived from records", meta: Partial<Pick<ContextSource, "at" | "confirmedAt" | "lifecycle" | "freshness">> = {}): ContextSource {
   return { key: `${kind}:${encodeURIComponent(id)}`, kind, id, revision, title, text, classification,
     lifecycle: "Current record", freshness: "Source date applies; current availability is unknown", ...meta };
+}
+
+/**
+ * GRAYSON-SHIFT-PLAN-001 Part A: one SHIFT PLAN source for the plan's frame (the shift, the cut-off's hours and whose
+ * number it is, the windows, how to use it), then one per card in the card's own words, basis and source label.
+ */
+export function shiftPlanSources(p: ShiftSleepPlan): ContextSource[] {
+  const t = (iso: string) => date(iso);
+  const span = (a: string, b: string) => `${t(a)} → ${hhmm(new Date(b))}`;
+  const hours = p.caffeine.setBy === "OWNER" ? `${p.caffeine.hours} h, his setting` : `${p.caffeine.hours} h, BEYOND's default`;
+  const windows = [
+    ...p.windows.map((w) => `${w.kind === "NAP" ? "nap window" : w.basis === "RHYTHM" ? "his usual post-shift sleep (Garmin rhythm)" : "his usual first sleep after a run (past runs)"} ${span(w.start, w.end)}`),
+    // The train window's start is clamped to now once he's past his wake time, so it's named from his usual wake instead:
+    // a value that moved every read would change the context's version mid-conversation (#980 review B1).
+    ...(p.trainWindow ? [`train window ${span(new Date(Date.parse(p.trainWindow.wake) + WAKE_MARGIN_MINUTES * 60_000).toISOString(), p.trainWindow.end)} (from his usual wake at ${hhmm(new Date(p.trainWindow.wake))}, up to 2 h before the shift)`] : []),
+  ];
+  const id = `${p.shift.date}:${p.shift.start}`;
+  const frame = contextSource("FORECAST", `shift-plan:${id}`, JSON.stringify([p.shift, p.caffeine, p.caffeineAt, p.windows, p.trainWindow ? { wake: p.trainWindow.wake, end: p.trainWindow.end } : null]), "Tonight's shift plan",
+    `SHIFT PLAN for the shift ${span(p.shift.start, p.shift.end)}${p.shift.firstOfRun ? " (first of the run)" : ""}${p.shift.lastOfRun ? " (last of the run)" : ""}: caffeine cutoff ${t(p.caffeineAt)} (${hours}). ${windows.length ? `Windows: ${windows.join("; ")}.` : "No nap, sleep or train window yet."} ` +
+    "These are BEYOND's guidance for him to change, not medical advice. Answer caffeine, nap, sleep, light and training-time questions with these times rather than generic hours, and say which numbers are his own settings. " +
+    "His cutoff hours are changed in ROUTE's caffeine card. BEYOND records no light and no caffeine, so never say he did or didn't follow a card.", "Derived from records");
+  return [frame, ...p.cards.map((c) => contextSource("FORECAST", `shift-plan:${id}:${c.kind}`, JSON.stringify(c), c.title,
+    `SHIFT PLAN: ${c.title}: ${c.detail} Basis: ${c.basis}${c.source ? ` Source: ${c.source.label}.` : ""}`, "Derived from records"))];
 }
 
 /** GRAYSON-DELTA-READS-001: he set this row to Never. */
@@ -124,6 +148,9 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
         const shift = livedDayShiftWindow(new Date(active.startedAt), pattern);
         await read("shift_forecast", "Today's shift forecast", async () => shift, (w) => w ? [s("FORECAST", active.id, JSON.stringify(w), "Scheduled shift",
           `Scheduled shift ${date(w.start.toISOString())} → ${date(w.end.toISOString())}. Forecast, not a recorded work interval or proof of free time.`, "Configured forecast")] : []);
+        // GRAYSON-SHIFT-PLAN-001 Part A: ROUTE's plan for the next shift, derived on read from the same plan TODAY and
+        // ROUTE show, so they can't disagree. Nothing without a saved schedule or a shift within 24 h.
+        await read("shift_plan", "Tonight's shift plan", () => getShiftSleepPlan(now), (p) => p ? shiftPlanSources(p) : []);
       }
       // OPERATOR-EXPERIENCE-001 slice 2: what TODAY's band shows (NOW, NEXT) and why, so Alfred explains it from the
       // same reading instead of re-deriving it.

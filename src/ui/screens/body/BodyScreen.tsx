@@ -157,6 +157,7 @@ import {
 import { describeError, NO_CHANGES_MESSAGE } from "../../errorMessage";
 import { endSentence } from "../../sentence";
 import { entrySourceLabel } from "../../../application/mealSourceCopy";
+import { EDITED } from "../../components/EditedMark";
 
 /** A just-logged entry: UNDO for the first UNDO_WINDOW_MS (voids it), then CORRECT. */
 type Confirmation = { message: string; headEventId: string; dayId: string } | null;
@@ -289,7 +290,7 @@ function MealSection({ direct, summary, open, onToggle, children }: {
   );
 }
 
-export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenNutritionTargets, onOpenShotLog, onOpenDailyChecks, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, onOpenSavedMeal, onSearchAllFoods, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
+export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenNutritionTargets, onOpenShotLog, onOpenDailyChecks, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, onOpenSavedMeal, onSearchAllFoods, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, onOpenInside, caveRequest }: {
   overviewOnly?: boolean;
   fuelOnly?: boolean;
   /** FRICTION-001: BODY home's WEIGHT card opens the weight log directly. */
@@ -305,6 +306,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   onSearchAllFoods?: ((query: string) => void) | undefined;
   /** BODY-DASH-001: Lifestyle's HABITS opens YOUR LIFE, where Habits live. */
   onOpenLife?: (() => void) | undefined;
+  /** INSIDE-010: YOU · INSIDE, from CHECK-INS AND PLANS. */
+  onOpenInside?: (() => void) | undefined;
   foodLookupEnabled?: boolean;
   onOpenShotLog?: (() => void) | undefined;
   /** L16b: YOU › Daily checks (a top shortcut), and the link from FUEL › Eating window. */
@@ -1870,7 +1873,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                           <p className="card-title" style={{ marginBottom: 2, fontSize: 16 }}>{entry.effectiveGrams} g</p>
                           <p className="meta">
                             {day ? <LogTimeEditor dayId={day.id} dayStartedAt={day.startedAt} rootEventId={entry.rootEventId} at={entry.at} label="this protein log" onSaved={refresh} /> : null}
-                            {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                            {entry.correctionCount > 0 ? EDITED : ""}
                           </p>
                         </div>
                         <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={() => beginCorrectProtein(entry)}>
@@ -1958,7 +1961,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                         </span>
                         <span className="meta" style={{ display: "block" }}>
                           {new Date(entry.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
-                          {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                          {entry.correctionCount > 0 ? EDITED : ""}
                           {entrySourceLabel(entry.source) ? ` · ${entrySourceLabel(entry.source)}` : ""}
                         </span>
                       </span>
@@ -2023,7 +2026,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                         <p className="card-title" style={{ marginBottom: 2, fontSize: 16 }}>{entry.effectiveAmountOz} oz</p>
                         <p className="meta">
                           {day ? <LogTimeEditor dayId={day.id} dayStartedAt={day.startedAt} rootEventId={entry.rootEventId} at={entry.at} label="this water log" onSaved={refresh} /> : null}
-                          {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                          {entry.correctionCount > 0 ? EDITED : ""}
                         </p>
                       </div>
                       <button
@@ -2086,7 +2089,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                           </p>
                           <p className="meta">
                             {clock24(entry.recordedAt)}
-                            {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                            {entry.correctionCount > 0 ? EDITED : ""}
                           </p>
                         </div>
                         <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={() => beginCorrectSleep(entry)}>
@@ -2177,7 +2180,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                           <p className="card-title" id={`weigh-in-tonight-${entry.rootEventId}`} style={{ marginBottom: 2, fontSize: 16 }}>{entry.effectiveWeightLbs} lbs</p>
                           <p className="meta">
                             {clock24(entry.recordedAt)}
-                            {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                            {entry.correctionCount > 0 ? EDITED : ""}
                           </p>
                           {source && <p className="meta">{tagsFor(source)}</p>}
                         </div>
@@ -2843,6 +2846,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       ] },
       { heading: "CHECK-INS AND PLANS", shortcuts: [
         ...(onOpenWeekly ? [{ label: "Weekly check-in", onOpen: onOpenWeekly }] : []),
+        ...(onOpenInside ? [{ label: "Inside", onOpen: onOpenInside }] : []),
         ...(onOpenLife ? [{ label: "Life", onOpen: onOpenLife }] : []),
       ] },
     ]} /></div>

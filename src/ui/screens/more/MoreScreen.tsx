@@ -825,7 +825,8 @@ export function MoreScreen({
         </p>
         {/* CLEANUP-003 (walk-through finding 12): one backup row — download here, or send it
             through the phone's share menu (the old ARCHIVE row's job). */}
-        <div style={{ display: "flex", gap: 8 }}>
+        {/* Accessibility sweep, Dec 26: the two buttons wrap under each other at a large system font instead of spilling. */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button className="btn-secondary" style={{ flex: 1 }} disabled={busy} onClick={() => void handleExportBackup()}>
             EXPORT BACKUP
           </button>

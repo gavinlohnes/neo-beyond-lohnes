@@ -60,6 +60,8 @@ const CHECKED_EVENT_TYPES = [
   "OBLIGATION_CREATED",
   "OBLIGATION_SATISFIED",
   "OBLIGATION_RELEASED",
+  // GRAYSON-HOME-PEOPLE-EDIT-001: a release that UNDO took back no longer says the reminder is released.
+  "OBLIGATION_REOPENED",
   "DECISION_JOURNAL_CREATED",
   "DECISION_JOURNAL_REVIEWED",
 ] as const satisfies readonly DomainEvent["type"][];
@@ -102,6 +104,12 @@ function scopedId(event: DomainEvent, scopeKey: "missionId" | "obligationId" | "
  * One lifecycle pairing: a row in `status` must have a `type` event, and a
  * `type` event must point at a row now in `status`.
  */
+/** GRAYSON-HOME-PEOPLE-EDIT-001: events without the releases an OBLIGATION_REOPENED took back. */
+function standingReleases(events: readonly DomainEvent[]): DomainEvent[] {
+  const reopened = new Set(events.filter((e) => e.type === "OBLIGATION_REOPENED").map((e) => (e.payload as { releasedEventId?: string } | null)?.releasedEventId));
+  return events.filter((e) => e.type !== "OBLIGATION_RELEASED" || !reopened.has(e.id));
+}
+
 function pairStatus<T extends { id: string; status: string }>(params: {
   area: RecordArea;
   rows: readonly T[];
@@ -221,7 +229,7 @@ export function findRecordMismatches(snapshot: RecordSnapshot): RecordMismatch[]
     ...pairStatus({ area: "INTENT", rows: missions, events, type: "MISSION_ARCHIVED", status: "ARCHIVED", idOf: (e) => scopedId(e, "missionId"), label: missionLabel, verb: "archived" }),
     ...pairCreated({ area: "INTENT", rows: obligations, events, type: "OBLIGATION_CREATED", idOf: (e) => scopedId(e, "obligationId"), label: obligationLabel }),
     ...pairStatus({ area: "INTENT", rows: obligations, events, type: "OBLIGATION_SATISFIED", status: "SATISFIED", idOf: (e) => scopedId(e, "obligationId"), label: obligationLabel, verb: "satisfied" }),
-    ...pairStatus({ area: "INTENT", rows: obligations, events, type: "OBLIGATION_RELEASED", status: "RELEASED", idOf: (e) => scopedId(e, "obligationId"), label: obligationLabel, verb: "released" }),
+    ...pairStatus({ area: "INTENT", rows: obligations, events: standingReleases(events), type: "OBLIGATION_RELEASED", status: "RELEASED", idOf: (e) => scopedId(e, "obligationId"), label: obligationLabel, verb: "released" }),
   );
 
   const entryLabel = (j: DecisionJournalEntry | undefined) => (j ? `Decision “${j.title}”` : "A decision");

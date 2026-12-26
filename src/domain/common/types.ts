@@ -398,7 +398,11 @@ export type DomainEventType =
   | "SHOT_PLAN_SET"
   // GRAYSON-SLEEP-WRONG-001 (Gavin, 2026-11-24): a Garmin night he sets aside, uses his own times for, or gives back to
   // Garmin. Global (no beyondDayId), USER, append-only; the latest per record key wins. Payload in domain/health/sleepImport.ts.
-  | "GARMIN_SLEEP_OVERRIDE_SET";
+  | "GARMIN_SLEEP_OVERRIDE_SET"
+  // GRAYSON-HOME-PEOPLE-EDIT-001: UNDO after REMOVE on Home or People puts a released reminder back to OPEN, with its old
+  // due date and repeat. Allowed only for a release those pages made, while it is the reminder's latest change.
+  // Payload ObligationReopenedPayload in application/intentCommands.ts.
+  | "OBLIGATION_REOPENED";
 
 /**
  * DERIVED, not stored. Computed by walking a WATER_LOGGED event and any
@@ -668,6 +672,11 @@ export interface SavedMeal {
   source?: MealSource;
   /** GRAYSON-MEAL-LOOKUP-001: the record's id when there is one (a USDA FDC id or a barcode). */
   sourceId?: string;
+  /**
+   * GRAYSON-LABEL-SCAN-001 slice B: the product's barcode (digits only), so a later scan finds his own copy first,
+   * offline. Indexed (Dexie v34). Absent: none known. His to add, change or remove in the saved-meal editor.
+   */
+  barcode?: string;
   createdAt: string;
   archivedAt?: string;
 }
@@ -1009,6 +1018,8 @@ export interface ObligationModifiedPayload {
     remindAt?: string | null;
     /** TIMEBOX-001: his estimate in whole minutes; null removed it. */
     estimateMinutes?: number | null;
+    /** GRAYSON-COMING-UP-001: Show it early in whole days; null took it off. */
+    leadDays?: number | null;
   };
 }
 
@@ -1161,7 +1172,7 @@ export interface SleepPlanSettings {
  * WINDOW_OPEN and GRAYSON-SHOT-LOG-001 L15a SHOT_DAY, each with its own switch. GRAYSON-DAILY-CHECKS-001 L16f added
  * WINDOW_CLOSE, which is off until he picks its lead time (`windowCloseMinutes`), so it has no switch in `off`. No others.
  */
-export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY" | "WINDOW_CLOSE";
+export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY" | "WINDOW_CLOSE" | "CAFFEINE_CUTOFF";
 
 /** BRIDGE-NOTIFY-001: which kinds are off, and the owner's quiet hours ("HH:MM" local, may cross midnight). */
 export interface KeyMomentAlertSettings {
@@ -1180,7 +1191,18 @@ export interface KeyMomentAlertSettings {
   windowCloseMinutes?: number;
   /** L16f: Health Bridge's lock screen timer for a fast or an open window. Absent reads as on; false turns it off. */
   lockScreenTimer?: boolean;
+  /**
+   * GRAYSON-SHIFT-PLAN-001 Part C (L4b): his own name, line and time for each alert. Absent, or any field missing or
+   * malformed, reads as BEYOND's default for that kind. Validated in keyMomentAlertsValidation.ts.
+   */
+  custom?: Partial<Record<KeyMomentKind, KeyMomentCustom>>;
 }
+
+/**
+ * L4b: one alert's own words and time. `minutes` means what that kind's time already means (before the shift starts,
+ * after it ends, before the cutoff); `clock` is the task alert's default time of day.
+ */
+export interface KeyMomentCustom { title?: string; text?: string; minutes?: number; clock?: string }
 
 /**
  * MINIMUM DAY (Decision Register, RESET/CAPACITY — locked six-item

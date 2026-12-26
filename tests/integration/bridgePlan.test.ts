@@ -9,11 +9,14 @@ describe("BRIDGE-MOMENTS-001", () => {
     const plan = await buildBridgePlan("https://example.test/beyond/", "Sleep first.", now);
     expect(plan.home).toBe("https://example.test/beyond/");
     expect(plan.moments.length).toBeGreaterThan(0);
-    expect(plan.moments.length % 3).toBe(0); // three per shift; no tasks yet
+    expect(plan.moments.length % 4).toBe(0); // four per shift (GRAYSON-SHIFT-PLAN-001 adds the caffeine cutoff); no tasks yet
     expect(plan.moments.every((m) => m.at > now.getTime())).toBe(true);
-    const [wake, before, done] = plan.moments;
-    expect([wake!.title, before!.title, done!.title]).toEqual(["Up for the shift?", "Shift in 30 minutes", "Shift's done"]);
+    const [wake, before, caffeine, done] = plan.moments;
+    expect([wake!.title, before!.title, caffeine!.title, done!.title]).toEqual(["Up for the shift?", "Shift in 30 minutes", "Caffeine cutoff", "Shift's done"]);
     expect(before!.at - wake!.at).toBe(150 * 60_000);
+    // No Garmin sleep yet: BEYOND's 6 h before the shift's end, and it comes on the clock.
+    expect(done!.at - caffeine!.at).toBe(6 * 60 * 60_000);
+    expect(caffeine!.text).toMatch(/^No more caffeine (tonight|today), 6 h before the shift ends at \d\d:\d\d\.$/);
     expect(done!.go).toBe("?alfred=debrief");
     const url = helperSyncUrl(plan);
     expect(url.startsWith("intent://sync?plan=")).toBe(true);
