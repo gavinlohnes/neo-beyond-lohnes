@@ -228,3 +228,6 @@
 .train-operator dialog.log-sheet { scroll-padding-top: 9rem; }
 /* The reps-left picker always shows a ring while it has focus (Chromium may not count a focused select as :focus-visible). */
 .train-set-details select:focus, .train-set-details select:focus-visible { outline: 2px solid var(--focus, var(--text-1, #f2f2f2)); outline-offset: 2px; }
+/* At the largest system font, PARTIAL and STOP keep their words inside the button: less side padding, never less
+   than the 52 px height. */
+.live-finish__row > button { padding-inline: 6px; }
