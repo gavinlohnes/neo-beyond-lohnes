@@ -32,16 +32,20 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 
 | ID | Row | Score | Class | Effort | Confidence | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R1 | Deploys finish; each one tagged; deploy any commit | 73.5 | P0 (broken delivery) | S | High | Merged (#1059); validate on the next five deploys |
+| R1 | Deploys finish; each one tagged; deploy any commit | 73.5 | P0 (broken delivery) | S | High | Merged (#1059); deploys finish again (first: 0188cde2); a superseded waiting run shows cancelled by design |
 | R2 | Sealed letters never in Delta's search; handoff notes follow their own row | 75 | P0 (privacy) | S | High | Merged (#1059) |
 | R3 | Ask the browser to keep BEYOND's storage at every start | 83.5 | P0 (data integrity) | S | High | Merged (#1059) |
-| R4 | Personal content out of the public repository | 69.5 | P0 (privacy) | M | High | In progress: docs done (EVOLUTION-002); test backups next; shipped default after Dec 29 |
+| R4 | Personal content out of the public repository | 69.5 | P0 (privacy) | M | High | Docs (#1062) and test backups (#1064) done; the shift-down chip default left (Claude Code, the dry run is done) |
 | R5 | Check-ins, quit tracker and handoff notes reach Delta only with personal on | 76.5 | P0 (privacy) | S | Med | Done in EVOLUTION-002 |
 | R6 | Inside's own "last backed up" clock | 71.5 | P0 (data integrity) | S | Med | Ready after #1031 merges (F2) |
 | R7 | Restore waits until the safety copy is saved | 68 | P0 (data integrity) | S | High | Ready after #1031 merges (F2) |
 | R8 | A plain screen when his data can't open (older code over newer data) | 70.5 | P0 (data integrity) | M | Med | Ready after Dec 29 |
 | R9 | Content-Security-Policy and BEYOND's own origin | 62.5 | P2 (hardening) | M | Med | Ready after Dec 29 |
 | R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | In progress: YouTimeBox [#1061](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1061) (F2); the rest Ready (any lane, tests only) |
+| D1 | One check-in answer, two numbers on screen (MESSAGES vs the check-in card) | 71.5 | P0 (data integrity) | S | Med | Ready (trace first) |
+| D2 | TODAY's NEXT card names a private health item on the glance screen | 74 | P0 (privacy) | S | High | Ready |
+| D3 | The fast timer doesn't reach the lock screen | 77 | P0 (broken essential) | M | Med | In progress (F2) |
+| D4 | Check-in answer as plain facts against his usual, one line, one optional step | 82.5 | P1 | M | Med | Preview first; checks the locked recommendation rules |
 | N5 | The night plan at 16:30 (L7: talk the night through, approve, timeline) | 88 | P1 | L | Med | On the Launch 1.0 plan; Jan 2-3 review |
 | U3 | Inside as the one wellbeing home; safety line at the top | 85 | P1 | M | Med | After Inside merges (Dec 29, Dec 31) |
 | U2 | TODAY shows one "next" block | 84.5 | P1 | M | Med | Preview, then after Dec 29 (PROTECTED) |
@@ -152,7 +156,8 @@ anything it leaves out is out of scope.
 - Validation: every feature that calls out still works in a browser test with the policy on.
 
 **R10 · Flaky tests.**
-- Problem: new flakes fail deploys and PRs: TapFixes001's welcome check and YouTimeBox's unawaited write
+- Problem: new flakes fail deploys and PRs: Alfred006's "writes last week's review once" (failed once on #1064,
+  passed on re-run), TapFixes001's welcome check and YouTimeBox's unawaited write
   (`DatabaseClosedError`), BodyDash001's DATA test, TrainOneHanded's 160% case; three tests still tap CHECK IN
   without `todaySettled()`.
 - Solution: fix each named race; record them in the flake file.
@@ -160,6 +165,52 @@ anything it leaves out is out of scope.
 - Marks: 4, 5, 5, 8, 9, 8, 8 → 60.5. P2.
 - Build: S; tests only; never weaken an assertion.
 - Validation: ten CI runs without these failures.
+
+
+### From his phone dry run (2026-12-26, 04:07 CT)
+
+His results, his words: "Garmen sync button works great"; the check-in suggestion is "on the main page. It honestly
+not very helpful yet"; two other steps "are working and easy to use"; "The fast starts a timer in my app. No timer on
+lock screen"; "Inside and you. It looks good and sounds good." What works is recorded so it isn't redesigned away:
+SYNC GARMIN, the two easy steps, Inside and YOU.
+
+**D1 · Two numbers for one check-in.**
+- Problem: after one check-in, MESSAGES showed energy 3 while the check-in card showed energy 4.
+- Solution: trace which record each reads (a correction, a draft or the latest event), make both read the same one,
+  and add a test that the two always agree.
+- Benefit: what BEYOND shows him can be trusted.
+- Marks: 6, 5, 8, 8, 9, 9, 9 → 71.5. P0 (data integrity: two values for one answer).
+- Build: S; read paths only unless the trace finds a write bug, which then gets its own row.
+- Validation: the test; his next check-in shows one number everywhere.
+
+**D2 · A private item on the glance screen.**
+- Problem: TODAY's NEXT card names a private health item, where anyone glancing at his phone at work can read it.
+- Solution: the card says a neutral "Shot due"; the detail is one tap away.
+- Benefit: privacy at a glance, nothing lost.
+- Marks: 7, 4, 10, 8, 8, 9, 9 → 74. P0 (privacy).
+- Build: S; copy on TODAY's card only; nothing about the record changes.
+- Validation: a test that the card never shows the item's name; his word.
+
+**D3 · Fast timer on the lock screen.**
+- Problem: START FAST runs a timer in the app but none on the lock screen (dry run M3).
+- Solution: F2's fix.
+- Marks: 7, 7, 8, 8, 8, 9, 9 → 77. P0 (broken essential).
+- Build: M; F2, Health Bridge one PR at a time.
+- Validation: the M3 step on his phone.
+
+**D4 · The check-in's answer.**
+- Problem: after a check-in, three cards (Delta, the recommendation and MESSAGES) react with verdict words
+  ("Protect recovery", "Capacity is constrained", "a lighter evening"); he finds it "not very helpful yet".
+- Solution: one line of plain facts against his own usual ("Stress 1, lower than usual. Energy near your usual."),
+  and one optional step only when something is clearly off (for example short sleep with hours of shift left).
+- Benefit: a check-in that tells him something, in one glance, without a grade.
+- Wider problem (rule 15): every surface that answers a record (Close, weekly review) has the same pattern; fix the
+  check-in first and reuse its line.
+- Marks: 8, 8, 9, 8, 9, 8, 8 → 82.5. P1.
+- Build: M; the Engine's recommendation stays the single authority (locked capacity rule and doctrine), so this
+  changes how its result is said and merges surfaces, not what it decides; a preview first; checks UX_DECISIONS for
+  the locked wording.
+- Validation: his keep / refine / rethink after a week of check-ins.
 
 ### Calm and one home per job
 
@@ -378,4 +429,5 @@ Validation: after four weeks, one keep / refine / rethink on N3 and N4; retire w
 ## Status log
 
 - 2026-12-26: first evaluation; EVOLUTION-001 (#1057) and RELIABILITY-001 (#1059, R1–R3) merged on Gavin's "Merge
-  both, all 5 yes". EVOLUTION-002 records the five picks and does R5 and R4's docs part.
+  both, all 5 yes". EVOLUTION-002 (#1062) recorded the five picks and did R5 and R4's docs; #1064 did R4's test
+  backups. EVOLUTION-003 adds Part D to the charter and rows D1 to D4 from his phone dry run.
