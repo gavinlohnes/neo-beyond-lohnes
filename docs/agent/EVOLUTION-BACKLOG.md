@@ -41,7 +41,7 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | R7 | Restore waits until the safety copy is saved | 68 | P0 (data integrity) | S | High | Ready after #1031 merges (F2) |
 | R8 | A plain screen when his data can't open (older code over newer data) | 70.5 | P0 (data integrity) | M | Med | Ready after Dec 29 |
 | R9 | Content-Security-Policy and BEYOND's own origin | 62.5 | P2 (hardening) | M | Med | Ready after Dec 29 |
-| R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | Ready (any lane, tests only) |
+| R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | In progress: YouTimeBox [#1061](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1061) (F2); the rest Ready (any lane, tests only) |
 | N5 | The night plan at 16:30 (L7: talk the night through, approve, timeline) | 88 | P1 | L | Med | On the Launch 1.0 plan; Jan 2-3 review |
 | U3 | Inside as the one wellbeing home; safety line at the top | 85 | P1 | M | Med | After Inside merges (Dec 29, Dec 31) |
 | U2 | TODAY shows one "next" block | 84.5 | P1 | M | Med | Preview, then after Dec 29 (PROTECTED) |
