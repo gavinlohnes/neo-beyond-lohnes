@@ -49,11 +49,11 @@ in them, each one tap to start and one tap to skip, so work stays at work and ho
    again"), then shrinks slowly ("out, slowly"), about 2 s + 1 s in, 6 s out, repeated for the length. A countdown
    shows the seconds left. **STOP** ends it any time. When it ends: "Done." No sound, no buzz, no record kept.
    **Reduced motion:** no animation; the words change in place with the same timing.
-4. **Row 3, FIRST AT HOME:** "What's first at home?" Chips: **Elle**, **The dogs**, **Food**, **Shower**, **Sleep**,
+4. **Row 3, FIRST AT HOME:** "What's first at home?" Chips: **Partner**, **The dogs**, **Food**, **Shower**, **Sleep**,
    **Something else** (a short text, 40 characters max). One tap picks it. Picking again changes it; tapping the
    picked chip clears it.
 5. **After COMPLETE SHIFT DOWN:** if he picked one, TODAY shows one muted line directly under the next-step section and
-   above the shift catch-up: "First at home: Elle." with **CHANGE** (reopens the chips in place) and **CLEAR**. It
+   above the shift catch-up: "First at home: Partner." with **CHANGE** (reopens the chips in place) and **CLEAR**. It
    stays until the lived day ends (16:30), then it's gone. It's never written to the day's records, never read by the
    Engine, recommendations, Delta or the close. (C2.3, the home moment, can read it later in its own brief.)
 6. **Skipping is the default:** none of the rows needs a tap. COMPLETE SHIFT DOWN works the same whether he touched
@@ -110,7 +110,7 @@ state, like the close's done marker).
   ending at 16:30.
 - `tests/settingsTransfer.test.ts`: `beyond.shiftDownBridge.v1` travels; `beyond.shiftDownHomeFirst.v1` doesn't.
 - Browser tests: start SHIFT DOWN, park two items and find both in Capture with their times; BREATHE runs and STOP
-  ends it; reduced-motion shows words without animation; pick Elle, complete SHIFT DOWN, see "First at home: Elle."
+  ends it; reduced-motion shows words without animation; pick Partner, complete SHIFT DOWN, see "First at home: Partner."
   on TODAY; CHANGE and CLEAR work; the line is gone after the lived day ends (clock moved to 16:31); turning the
   section off hides it; each row's switch hides only that row; keyboard only; axe clean; 320/360/412 px no overflow;
   all three done in under 2 minutes with the default length.
