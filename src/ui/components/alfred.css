@@ -51,5 +51,6 @@
 .alfred-coach__grid button:disabled { opacity: .55; cursor: default; }
 
 /* GRAYSON-TOUCH-001: one-handed on a night shift, every fold and the brief's open button is a full 44 px target. */
-.support-disclosure > summary, .alfred-coach__more > summary, .alfred-context > details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+/* They stay list items, so each keeps its open marker; the padding, not flex, makes the height. */
+.support-disclosure > summary, .alfred-coach__more > summary, .alfred-context > details > summary { box-sizing: border-box; min-height: 44px; padding-block: 11px; cursor: pointer; }
 button.alfred-brief__open { min-height: 44px; }

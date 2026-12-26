@@ -33,12 +33,15 @@ it("TODAY's plan link, week and why folds, the brief and Delta's folds are at le
   for (const selector of [".cc-tl-plan-link", ".today-life-state__week", ".today-life-state__why summary", ".support-disclosure > summary", "button.alfred-brief__open"]) {
     expect(heightOf(document, selector), selector).toBeGreaterThanOrEqual(44);
   }
+  expect(getComputedStyle(document.querySelector(".support-disclosure > summary")!).display).toBe("list-item");
   await screen.getByRole("button", { name: "Ask Delta" }).first().click();
   const sheet = screen.getByRole("dialog", { name: "DELTA" });
   await expect.element(sheet).toBeVisible();
   await frames();
   for (const selector of [".alfred-coach__more > summary", ".alfred-context > details > summary"]) {
     expect(heightOf(sheet.element(), selector), selector).toBeGreaterThanOrEqual(44);
+    // The folds keep their open marker: they stay list items.
+    expect(getComputedStyle(sheet.element().querySelector(selector)!).display, selector).toBe("list-item");
   }
 });
 
