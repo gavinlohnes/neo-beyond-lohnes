@@ -26,7 +26,7 @@ it("temporary: 360 px shots of the gentler wording (INSIDE-014)", async () => {
   await expect.element(app.getByText(/^Today's plan keeps to the basics because you said mood is very low/).first()).toBeVisible();
   const plain = document.querySelector<HTMLElement>("[data-why-plain]")!;
   plain.scrollIntoView({ block: "center" });
-  shout("today-why-mood-1-360", await page.screenshot({ save: false, element: plain.closest("details") ?? plain }));
+  shout("today-why-mood-1-360", await page.screenshot({ save: false, element: plain }));
   await cleanup();
 
   await db.dailyNotes.clear();
@@ -34,8 +34,7 @@ it("temporary: 360 px shots of the gentler wording (INSIDE-014)", async () => {
   await note.getByRole("button", { name: "WORK DAY PROMPTS" }).click();
   const link = note.getByRole("button", { name: "Feelings go in INSIDE", exact: true });
   await expect.element(link).toBeVisible();
-  link.element().scrollIntoView({ block: "center" });
-  shout("daily-note-work-prompts-360", await page.screenshot({ save: false }));
+  shout("daily-note-work-prompts-360", await page.screenshot({ save: false, element: document.querySelector<HTMLElement>(".daily-note-screen")! }));
   await cleanup();
 
   await seedRotation();
