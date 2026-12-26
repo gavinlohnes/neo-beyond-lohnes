@@ -15,17 +15,18 @@ it("never puts a time-capsule letter in Delta's search, sealed or with personal 
   expect(await searchRecords("lighthouse", 30, true)).toContain("No records match");
 });
 
-it("lets his Notes row decide whether Delta's search reads a shift handoff note", async () => {
+it("lets his Shift handoff notes row decide whether Delta's search reads a handoff note", async () => {
   const day = await startDay();
   await setWorkContext(day.id, "WORK", "MANUAL");
   await markWorkEnded(day.id);
   await noteShiftHandoff(day.id, "Placeholder handoff about the blue binder");
-  expect(await searchRecords("binder", 30, false)).toContain("SHIFT_HANDOFF_NOTED");
-  setDeltaRead("open_notes", "NEVER");
-  expect(await searchRecords("binder", 30, true)).toContain("No records match");
-  setDeltaRead("open_notes", "PERSONAL");
+  // Pick B3: by default only with personal on.
   expect(await searchRecords("binder", 30, false)).toContain("No records match");
   expect(await searchRecords("binder", 30, true)).toContain("SHIFT_HANDOFF_NOTED");
+  setDeltaRead("handoff_notes", "NEVER");
+  expect(await searchRecords("binder", 30, true)).toContain("No records match");
+  setDeltaRead("handoff_notes", "ALWAYS");
+  expect(await searchRecords("binder", 30, false)).toContain("SHIFT_HANDOFF_NOTED");
 });
 
 it("asks the browser to keep storage, skips the ask once kept, and never throws", async () => {

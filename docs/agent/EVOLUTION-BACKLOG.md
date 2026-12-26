@@ -32,16 +32,16 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 
 | ID | Row | Score | Class | Effort | Confidence | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R1 | Deploys finish; each one tagged; deploy any commit | 73.5 | P0 (broken delivery) | S | High | In progress (RELIABILITY-001) |
-| R2 | Sealed letters never in Delta's search; handoff notes follow his Notes setting | 75 | P0 (privacy) | S | High | In progress (RELIABILITY-001) |
-| R3 | Ask the browser to keep BEYOND's storage at every start | 83.5 | P0 (data integrity) | S | High | In progress (RELIABILITY-001) |
-| R4 | Personal content out of the public repository | 69.5 | P0 (privacy) | M | High | Waits for pick B2 |
-| R5 | Check-ins, quit tracker and handoff notes reach Delta only with personal on | 76.5 | P0 (privacy) | S | Med | Waits for pick B3 |
+| R1 | Deploys finish; each one tagged; deploy any commit | 73.5 | P0 (broken delivery) | S | High | Merged (#1059); validate on the next five deploys |
+| R2 | Sealed letters never in Delta's search; handoff notes follow their own row | 75 | P0 (privacy) | S | High | Merged (#1059) |
+| R3 | Ask the browser to keep BEYOND's storage at every start | 83.5 | P0 (data integrity) | S | High | Merged (#1059) |
+| R4 | Personal content out of the public repository | 69.5 | P0 (privacy) | M | High | In progress: docs done (EVOLUTION-002); test backups next; shipped default after Dec 29 |
+| R5 | Check-ins, quit tracker and handoff notes reach Delta only with personal on | 76.5 | P0 (privacy) | S | Med | Done in EVOLUTION-002 |
 | R6 | Inside's own "last backed up" clock | 71.5 | P0 (data integrity) | S | Med | Ready after #1031 merges (F2) |
 | R7 | Restore waits until the safety copy is saved | 68 | P0 (data integrity) | S | High | Ready after #1031 merges (F2) |
 | R8 | A plain screen when his data can't open (older code over newer data) | 70.5 | P0 (data integrity) | M | Med | Ready after Dec 29 |
 | R9 | Content-Security-Policy and BEYOND's own origin | 62.5 | P2 (hardening) | M | Med | Ready after Dec 29 |
-| R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | Ready (any lane, tests only) |
+| R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | In progress: YouTimeBox [#1061](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1061) (F2); the rest Ready (any lane, tests only) |
 | N5 | The night plan at 16:30 (L7: talk the night through, approve, timeline) | 88 | P1 | L | Med | On the Launch 1.0 plan; Jan 2-3 review |
 | U3 | Inside as the one wellbeing home; safety line at the top | 85 | P1 | M | Med | After Inside merges (Dec 29, Dec 31) |
 | U2 | TODAY shows one "next" block | 84.5 | P1 | M | Med | Preview, then after Dec 29 (PROTECTED) |
@@ -100,7 +100,9 @@ anything it leaves out is out of scope.
 
 **R4 · Personal content in this public repository.**
 - Problem: some files hold personal content; details are in a private note, not here.
-- Solution: pick B2.
+- Solution (pick B2): invented stand-ins. Docs: done in EVOLUTION-002. Test backups: rebuilt with invented check-ins
+  and their derived records in their own PR, keeping every compatibility test. A shipped default chip: after Dec 29
+  (it shows on the dry-run's shift down). Old content stays in git history; rewriting history needs his separate yes.
 - Benefit: what's his stays his.
 - Marks: 7, 4, 10, 9, 3, 8, 9 → 69.5. P0 (privacy).
 - Build: M; touches protected files; needs his yes; must keep the tests those files support.
@@ -109,10 +111,11 @@ anything it leaves out is out of scope.
 **R5 · What Delta sends without "personal".**
 - Problem: check-in numbers, quit-tracker urges and handoff notes go to Delta in ordinary chats and automatic runs
   by default.
-- Solution: pick B3 (recommended: "When I include personal", never automatic).
+- Solution (pick B3): Check-ins and the quit tracker default to "When I include personal"; a new "Shift handoff
+  notes" row does too. Automatic runs never include personal, so none of these reach them.
 - Benefit: the most sensitive records leave his phone only when he chooses.
 - Marks: 7, 5, 10, 9, 7, 9, 9 → 76.5. P0 (privacy).
-- Build: S; registry defaults; reversible on What Delta reads. Waits for his pick.
+- Build: S; registry defaults; reversible on What Delta reads; a choice he saved stays as he saved it.
 - Validation: tests that automatic runs never carry those rows; his word that Delta still helps enough.
 
 **R6 · Inside's own backup clock.**
@@ -325,6 +328,8 @@ anything it leaves out is out of scope.
 
 ## Picks for Gavin
 
+Decided: Gavin, 2026-12-26, 03:10 CT, in his main chat, to the five picks: **"Merge both, all 5 yes"**. Each pick below was taken as recommended.
+
 - **B1 · How far builders go alone on Protected work.** Today: his 2026-12-25 "Merge with out me" lets builders merge
   Protected PRs he already approved; new Protected objectives need his yes. **Recommended:** builders may also build
   and merge reversible Protected backlog rows (P0 fixes that only tighten privacy or protect data, additive schema,
@@ -372,5 +377,5 @@ Validation: after four weeks, one keep / refine / rethink on N3 and N4; retire w
 
 ## Status log
 
-- 2026-12-26: first evaluation; EVOLUTION-001 (this file, the charter, the DEV-FLOW-002 amendment) and RELIABILITY-001
-  (R1–R3) opened.
+- 2026-12-26: first evaluation; EVOLUTION-001 (#1057) and RELIABILITY-001 (#1059, R1–R3) merged on Gavin's "Merge
+  both, all 5 yes". EVOLUTION-002 records the five picks and does R5 and R4's docs part.

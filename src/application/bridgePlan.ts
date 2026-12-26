@@ -125,10 +125,6 @@ export function taskAlertAt(dueAt: string, remindAt?: string, fallback = "16:00"
 }
 
 /**
- * GRAYSON-SHIFT-PLAN-001 Part C (L4b): his own name and line on a moment, where he set them. A task alert's line stays
- * the task's name. An empty line is his choice: the notification shows the name alone.
- */
-/**
  * #1017 review note 1: BEYOND's own name for an alert as the phone would get it with his times, so the screen's
  * placeholder and "Yours:" line say what arrives ("Shift in 1 h" when Before the shift is 1 h).
  */
@@ -145,6 +141,10 @@ export function defaultTitleOf(kind: KeyMomentKind, s: Pick<KeyMomentAlertSettin
   }
 }
 
+/**
+ * GRAYSON-SHIFT-PLAN-001 Part C (L4b): his own name and line on a moment, where he set them. A task alert's line stays
+ * the task's name. An empty name or line falls back to BEYOND's words.
+ */
 export function withHisWords(m: BridgeMoment, settings: Pick<KeyMomentAlertSettings, "custom">): BridgeMoment {
   const own = settings.custom?.[m.kind];
   if (!own) return m;
