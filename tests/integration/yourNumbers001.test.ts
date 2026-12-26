@@ -18,7 +18,8 @@ describe("the registry", () => {
   it("defaults are the constants Delta used before, and every default is a value he could set", () => {
     expect(CHECK_INS_NEEDED).toBe(7);
     expect(WORKOUTS_NEEDED).toBe(3);
-    expect(YOUR_NUMBER_DEFAULTS).toEqual({ checkInsBeforeLearning: 7, workoutsBeforeLearning: 3 });
+    // Part 2 (row 8) added Sleep and Training; Delta's two stay as they were.
+    expect(YOUR_NUMBER_DEFAULTS).toMatchObject({ checkInsBeforeLearning: 7, workoutsBeforeLearning: 3 });
     for (const d of YOUR_NUMBERS) {
       expect(isValidYourNumber(d.id, d.default)).toBe(true);
       expect(d.min).toBeLessThan(d.max);
@@ -55,14 +56,14 @@ describe("the store", () => {
     setYourNumber("checkInsBeforeLearning", 12);
     setYourNumber("workoutsBeforeLearning", 6);
     const undoOne = resetYourNumbers(["checkInsBeforeLearning"])!;
-    expect(readYourNumbers()).toEqual({ checkInsBeforeLearning: 7, workoutsBeforeLearning: 6 });
+    expect(readYourNumbers()).toEqual({ ...YOUR_NUMBER_DEFAULTS, checkInsBeforeLearning: 7, workoutsBeforeLearning: 6 });
     expect(undoOne()).toBe(true);
-    expect(readYourNumbers()).toEqual({ checkInsBeforeLearning: 12, workoutsBeforeLearning: 6 });
+    expect(readYourNumbers()).toEqual({ ...YOUR_NUMBER_DEFAULTS, checkInsBeforeLearning: 12, workoutsBeforeLearning: 6 });
     const undoAll = resetYourNumbers()!;
     expect(readYourNumbers()).toEqual(YOUR_NUMBER_DEFAULTS);
     expect(resetYourNumbers()).toBeNull();
     expect(undoAll()).toBe(true);
-    expect(readYourNumbers()).toEqual({ checkInsBeforeLearning: 12, workoutsBeforeLearning: 6 });
+    expect(readYourNumbers()).toEqual({ ...YOUR_NUMBER_DEFAULTS, checkInsBeforeLearning: 12, workoutsBeforeLearning: 6 });
   });
 });
 

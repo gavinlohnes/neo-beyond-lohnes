@@ -12,6 +12,7 @@ import {
   type CheckInAnswers,
   type CheckInChain,
 } from "../domain/checkInCorrections";
+import { readYourNumbers } from "./yourNumbers";
 import type {
   CheckInCorrectedPayload,
   CheckInCorrectionUndonePayload,
@@ -55,7 +56,7 @@ export function assertCheckInAnswers(values: CheckInAnswers): void {
 async function sleepForActiveDay(beyondDayId: string) {
   const active = await getActiveDay();
   if (active?.id !== beyondDayId) return undefined;
-  return deriveShortSleepStreak(await getDaySummaries(), beyondDayId, new Date());
+  return deriveShortSleepStreak(await getDaySummaries(), beyondDayId, new Date(), readYourNumbers().shortSleepNights);
 }
 
 async function chainsFor(beyondDayId: string): Promise<CheckInChain[]> {

@@ -2,6 +2,7 @@ import { getActiveDay, getLatestCheckIn, getLatestRecommendation, hasUnresolvedP
 import { getDaySummaries } from "./dayLedgerQueries";
 import { deriveShortSleepStreak } from "../engine/sleepStreak";
 import { deriveRecommendationDraft, type RecommendationDraft } from "../engine/recommendationDraft";
+import { readYourNumbers } from "./yourNumbers";
 
 /** Read only. Current-day check-in/recommendation always supersedes a provisional draft. */
 export async function getRecommendationDraft(dayId: string, now = new Date()): Promise<RecommendationDraft | null> {
@@ -11,6 +12,6 @@ export async function getRecommendationDraft(dayId: string, now = new Date()): P
     getLatestCheckIn(dayId), getLatestRecommendation(dayId), hasUnresolvedPostShift(dayId),
   ]);
   if (checkIn || recommendation) return null;
-  const sleep = postShift ? { streak: false, nights: [] } : deriveShortSleepStreak(await getDaySummaries(), dayId, now);
-  return deriveRecommendationDraft({ hasCheckIn: false, hasRecommendation: false, hasUnresolvedPostShift: postShift, shortSleep: sleep });
+  const sleep = postShift ? { streak: false, nights: [] } : deriveShortSleepStreak(await getDaySummaries(), dayId, now, readYourNumbers().shortSleepNights);
+  return deriveRecommendationDraft({ hasCheckIn: false, hasRecommendation: false, hasUnresolvedPostShift: postShift, shortSleep: sleep, nightsNeeded: readYourNumbers().shortSleepNights });
 }

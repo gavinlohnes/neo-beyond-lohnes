@@ -1,4 +1,5 @@
 import type { SchedulePattern } from "../domain/common/types";
+import { YOUR_NUMBER_DEFAULTS } from "../domain/yourNumbers";
 import type { PerformedSet } from "../domain/workout/types";
 import type { DaySummary, LedgerWorkout } from "./dayLedger";
 import { livedDayShiftWindow, type SchedulePhase } from "./scheduledContext";
@@ -28,7 +29,7 @@ export const MIN_PER_ARM = 6;
 /** Urge timing needs at least this many urges in the window. */
 export const MIN_URGES = 6;
 /** "Short" main sleep: under this many minutes. */
-export const SHORT_SLEEP_MINUTES = 6 * 60;
+export const SHORT_SLEEP_MINUTES = YOUR_NUMBER_DEFAULTS.sleepFindingUnder;
 /** A main-sleep log counts as "before" a workout when logged within this long before it started. */
 export const SLEEP_LOOKBACK_HOURS = 24;
 /** An exercise story needs at least this many sessions… */
@@ -74,6 +75,9 @@ export interface FindingsInput {
   sets: readonly PerformedSet[];
   schedule: SchedulePattern;
   now: Date;
+  /** GRAYSON-YOUR-NUMBERS-001: his short-sleep line (`sleepFindingUnder`) and stall count (`stallSessions`). */
+  shortSleepMinutes?: number | undefined;
+  stallSessions?: number | undefined;
 }
 
 const HOUR_MS = 3_600_000;
@@ -103,6 +107,8 @@ export function projectFindings(input: FindingsInput): FindingsResult {
   };
   const findings: Finding[] = [];
   const waiting: WaitingFinding[] = [];
+  const shortUnder = input.shortSleepMinutes ?? SHORT_SLEEP_MINUTES;
+  const stallRun = input.stallSessions ?? STALL_SESSIONS;
 
   const recentWorkouts = input.summaries.flatMap((day) =>
     day.workouts.filter((w) => isFinished(w) && inWindow(w.startedAt)).map((w) => ({ day, w })),
@@ -123,10 +129,10 @@ export function projectFindings(input: FindingsInput): FindingsResult {
       if (log.t >= start - SLEEP_LOOKBACK_HOURS * HOUR_MS) before = log;
     }
     if (!before) continue;
-    addTo(before.minutes < SHORT_SLEEP_MINUTES ? shortSleep : longerSleep, w);
+    addTo(before.minutes < shortUnder ? shortSleep : longerSleep, w);
   }
   if (Math.min(shortSleep.workouts, longerSleep.workouts) >= MIN_PER_ARM) {
-    findings.push({ kind: "SLEEP_BEFORE_WORKOUT", windowDays: FINDINGS_WINDOW_DAYS, shortSleepMinutes: SHORT_SLEEP_MINUTES, shortSleep, longerSleep });
+    findings.push({ kind: "SLEEP_BEFORE_WORKOUT", windowDays: FINDINGS_WINDOW_DAYS, shortSleepMinutes: shortUnder, shortSleep, longerSleep });
   } else {
     waiting.push({ kind: "SLEEP_BEFORE_WORKOUT", have: Math.min(shortSleep.workouts, longerSleep.workouts), need: MIN_PER_ARM });
   }
@@ -178,10 +184,10 @@ export function projectFindings(input: FindingsInput): FindingsResult {
   for (const [exerciseId, sessions] of active) {
     if (stalls >= MAX_PER_EXERCISE_TEMPLATE) break;
     // The first session can never set a record (nothing to beat), so a stall needs one more before the run.
-    if (!isStalled(sessions)) continue;
-    const run = sessions.slice(-STALL_SESSIONS);
+    if (!isStalled(sessions, stallRun)) continue;
+    const run = sessions.slice(-stallRun);
     const tops = run.map((s) => s.topWeight);
-    findings.push({ kind: "STALL", exerciseId, sessions: STALL_SESSIONS, topWeights: { min: Math.min(...tops), max: Math.max(...tops) } });
+    findings.push({ kind: "STALL", exerciseId, sessions: stallRun, topWeights: { min: Math.min(...tops), max: Math.max(...tops) } });
     stalls += 1;
   }
 

@@ -11,6 +11,7 @@ import { buildExerciseHistories } from "../engine/stall";
 import { estimatedMax } from "../engine/strengthReview";
 import { finishedLivedDays } from "../engine/livedDaySeries";
 import { progressionRuleFor } from "./progressionRule";
+import { trainingNumbersOf } from "./yourNumbers";
 import { comparableLiftSessions, DEFAULT_STRENGTH_GUARDRAIL, isComparableLiftVariant, strengthGuardrail, type MainLiftSession } from "../engine/strengthGuardrail";
 
 export { DEFAULT_STRENGTH_GUARDRAIL };
@@ -56,6 +57,7 @@ export async function getStrengthGuardrail(now: Date, history: readonly WeighIn[
     if (top.weight > 0 && top.reps <= 30) list.push({ ...row, session: byId.get(session)!, estimatedMax: estimatedMax(top.weight, top.reps) });
     lifts.set(id, list);
   });
+  const numbers = trainingNumbersOf();
   const comparable = await Promise.all(prescriptions.map(async (lift) => {
     const exerciseSets = liftSets.filter((set) => set.exerciseId === lift.exerciseId);
     const history: MainLiftSession[] = [];
@@ -63,7 +65,7 @@ export async function getStrengthGuardrail(now: Date, history: readonly WeighIn[
       if (!isComparableLiftVariant(row.session)) continue;
       if (!history.length && row.t < from) break;
       const prescription = await getGuardrailSessionPrescription(row.session, lift.exerciseId);
-      if (!prescription || comparableLiftSessions(prescription, [row], previousSessions, exerciseSets, light, progressionRuleFor(lift.exerciseId)).length) history.unshift(row);
+      if (!prescription || comparableLiftSessions(prescription, [row], previousSessions, exerciseSets, light, progressionRuleFor(lift.exerciseId), numbers).length) history.unshift(row);
       if (history.length > settings.fallingSessions) break;
     }
     return { name: lift.name, history };

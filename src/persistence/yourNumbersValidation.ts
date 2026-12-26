@@ -1,10 +1,11 @@
-import { isValidYourNumber, YOUR_NUMBER_CHANGES_KEPT, YOUR_NUMBERS, type YourNumberChange, type YourNumberId, type YourNumbersStore } from "../domain/yourNumbers";
+import { isValidYourNumber, YOUR_NUMBER_CHANGES_KEPT, YOUR_NUMBER_DEFAULTS, YOUR_NUMBER_PAIRS, YOUR_NUMBERS, type YourNumberChange, type YourNumberId, type YourNumbersStore } from "../domain/yourNumbers";
 
 /**
  * GRAYSON-YOUR-NUMBERS-001: the Your numbers store, `localStorage` `beyond.yourNumbers.v1`. Only his overrides are
  * saved, with his last 20 changes. Configuration, not history, so no event (the same choice as the caffeine cut-off).
  * It travels in the backup's settings block (settingsTransfer.ts). An unknown id is dropped; a value out of range or
- * off its step is dropped back to the default, never clamped. Never throws.
+ * off its step is dropped back to the default, never clamped. A pair out of order (red sleep at or above amber) drops
+ * the lower one back to its default. Never throws.
  */
 export const YOUR_NUMBERS_KEY = "beyond.yourNumbers.v1";
 const IDS = new Set<string>(YOUR_NUMBERS.map((d) => d.id));
@@ -18,6 +19,13 @@ export function parseYourNumbersStore(raw: unknown): YourNumbersStore {
   if (r.values && typeof r.values === "object") {
     for (const [id, value] of Object.entries(r.values as Record<string, unknown>)) {
       if (isId(id) && isValidYourNumber(id, value)) out.values[id] = value;
+    }
+    for (const [low, high] of YOUR_NUMBER_PAIRS) {
+      const values = { ...YOUR_NUMBER_DEFAULTS, ...out.values };
+      if (values[low] >= values[high]) {
+        delete out.values[low];
+        if ({ ...YOUR_NUMBER_DEFAULTS, ...out.values }[low] >= values[high]) delete out.values[high];
+      }
     }
   }
   if (Array.isArray(r.changes)) {

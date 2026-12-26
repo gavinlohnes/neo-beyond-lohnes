@@ -1,7 +1,7 @@
 import type { NutritionTargets, WorkoutSession } from "../domain/common/types";
 import { isWorkingSet, type ExercisePrescription, type PerformedSet } from "../domain/workout/types";
 import { buildExerciseHistories, deloadStall, type ExerciseSession } from "./stall";
-import { evaluateProgression, type ProgressionRule } from "./progression";
+import { evaluateProgression, type ProgressionRule, type TrainingNumbers } from "./progression";
 
 export const DEFAULT_STRENGTH_GUARDRAIL = {
   strengthGuardrailOn: true, fallingSessions: 2, slowByPoints: 0.25, minimumPacePercent: 0.5,
@@ -20,6 +20,8 @@ export function comparableLiftSessions(
   exerciseSets: readonly PerformedSet[], lightWeek: ReadonlySet<string>,
   /** GRAYSON-PROGRESSION-RULE-001: his rule for this lift, so the guardrail leaves out the same sessions TRAIN eased. */
   rule?: ProgressionRule,
+  /** GRAYSON-YOUR-NUMBERS-001: his stall, re-entry and deload numbers, so this leaves out the same sessions TRAIN eased. */
+  numbers?: Partial<TrainingNumbers> & { stallSessions?: number | undefined },
 ) {
   const usable = exerciseSets.filter((set) => set.setKind !== "WARMUP" && set.setKind !== "DROP");
   const bySession = new Map<string, PerformedSet[]>();
@@ -50,8 +52,9 @@ export function comparableLiftSessions(
       .get(prescription.exerciseId) ?? [];
     const verdict = evaluateProgression(prescription, bySession.get(previous.id)!, {
       daysSinceLastPerformed: lastSet === undefined ? undefined : Math.floor((t - lastSet) / 86_400_000),
-      stall: deloadStall(stallHistory, new Date(t)),
+      stall: deloadStall(stallHistory, new Date(t), numbers?.stallSessions),
       rule,
+      numbers,
       priorSessionSets: rule?.sessionsAtTop === 2 && olderStill ? bySession.get(olderStill.id) : undefined,
     }).recommendation;
     return verdict !== "DELOAD" && verdict !== "RE_ENTRY";

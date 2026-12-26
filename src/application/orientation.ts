@@ -21,6 +21,7 @@ import { getLastMainSleep } from "./systemStatus";
 import { getTodayPicture, type TodayPicture } from "./todayPicture";
 import { shiftRun } from "./shiftRun";
 import { livedReadAt } from "./earlyDayStart";
+import { countWord } from "../domain/yourNumbers";
 
 
 /**
@@ -189,7 +190,7 @@ export function deltaRead(input: {
   // Hard days drop the act: plain words in every voice.
   if (input.minimumDay) return out(say("PLAIN", "MINIMUM") + sustained, "Minimum Day is on, so Delta keeps to the essentials.");
   if (checkIn.state === "DONE" && rec?.source === "ENGINE") {
-    if (rec.kind === "EXECUTE_PLANNED_WORK") return out(v(input.shortNights >= 2 ? "EXEC_SHORT" : "EXEC_OK"), input.shortNights >= 2 ? "The Engine says do the planned work; two or more short nights in a row, so Delta says so." : "The Engine says do the planned work, after your check-in.");
+    if (rec.kind === "EXECUTE_PLANNED_WORK") return out(v(input.shortNights > 0 ? "EXEC_SHORT" : "EXEC_OK"), input.shortNights > 0 ? `The Engine says do the planned work; ${input.shortNights === 1 ? "a short night" : `${countWord(input.shortNights)} or more short nights in a row`}, so Delta says so.` : "The Engine says do the planned work, after your check-in.");
     // A fact, not advice: a short night stays visible even when the Engine asks for nothing more.
     if (rec.kind === "NO_ACTION_REQUIRED") return out(v("NO_ACTION", { where: work ? "before the shift" : "today" }) + short, "The Engine asks for nothing more after your check-in; a short night, if there was one, is still named.");
     // Kept short: on a sustained drop, that sentence replaces the sleep fact (YOU still shows the sleep).
@@ -201,7 +202,7 @@ export function deltaRead(input: {
   const askCheckIn = checkIn.state === "NONE" ? v("ASK_CHECKIN") : "";
   if (sleep.state === "ERROR") return out(v("SLEEP_ERROR") + askCheckIn, "Sleep couldn\u2019t be read, so Delta says nothing about rest.");
   if (sleep.state === "NONE") return out(v("SLEEP_NONE", { since: work || purpose === "RECOVERY" ? "since the shift" : "recently" }) + askCheckIn, "No main sleep is recorded, so Delta doesn\u2019t read your rest.");
-  if (rec?.source === "DRAFT" && rec.kind === "RECOVER") return out(v("DRAFT_RECOVER", { night: work ? night : "" }), "A recover draft from your recent nights, before your check-in; the Engine decides after it.");
+  if (rec?.source === "DRAFT" && rec.kind === "RECOVER") return out(v("DRAFT_RECOVER", { night: work ? night : "", n: input.shortNights || 2 }), "A recover draft from your recent nights, before your check-in; the Engine decides after it.");
   if (rec?.source === "DRAFT" && rec.kind === "POST_SHIFT_TRANSITION") return out(v("DRAFT_POST_SHIFT") + askCheckIn, "A post-shift draft, before your check-in; the Engine decides after it.");
   const due = input.dueCount ?? 0;
   if (purpose === "RECOVERY") return out(v("RECOVERY") + short + askCheckIn, "The first day after a run of shifts: a recovery day.");
@@ -297,7 +298,7 @@ export function deriveOrientation(input: OrientationInput): Orientation {
   if (input.minimumDay === "ERROR") unread.push("Minimum Day");
   const hard = minimumDay || (checkIn.state === "DONE" && recommendation?.source === "ENGINE" && recommendation.kind === "STABILIZE");
   const shortNights = input.draft !== "ERROR" && input.draft?.kind === "RECOVER" ? input.draft.nights.length
-    : input.recommendation !== "ERROR" && input.recommendation?.kind === "EXECUTE_PLANNED_WORK" && /two main sleeps/.test(input.recommendation.rationale) ? 2 : 0;
+    : input.recommendation !== "ERROR" && input.recommendation?.kind === "EXECUTE_PLANNED_WORK" ? shortNightsIn(input.recommendation.rationale) : 0;
   const deltaInputs = { sleep, checkIn, recommendation, shortNights, run: mode === "WORK" ? input.run : null, purpose, minimumDay, trend: !!trend && hard, dueCount: due.length, voice: input.voice };
   const read = mode === "UNKNOWN" && sleep.state === "NONE" && checkIn.state !== "DONE" ? null : deltaRead(deltaInputs);
   const delta = read?.text ?? null;
@@ -425,4 +426,16 @@ async function latestMoods(at: Date): Promise<number[]> {
     if (!prev || c.recordedAt > prev.at) byDay.set(key, { at: c.recordedAt, mood: c.mood });
   }
   return [...byDay.values()].sort((a, b) => a.at.localeCompare(b.at)).map((v) => v.mood);
+}
+
+/**
+ * How many short nights an EXECUTE_PLANNED_WORK rationale counted: "Your last two main sleeps were below…" (any count,
+ * GRAYSON-YOUR-NUMBERS-001), "Your last main sleep was below…" for one; 0 when it names none.
+ */
+export function shortNightsIn(rationale: string): number {
+  if (/Your last main sleep was below/.test(rationale)) return 1;
+  const word = /Your last (\w+) main sleeps were below/.exec(rationale)?.[1];
+  if (!word) return 0;
+  const n = Array.from({ length: 11 }, (_, i) => countWord(i)).indexOf(word);
+  return n > 0 ? n : Number(word) || 0;
 }
