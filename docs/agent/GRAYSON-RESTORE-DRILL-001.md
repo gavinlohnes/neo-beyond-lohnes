@@ -8,7 +8,9 @@
   backup integrity). It never writes to his live database: a test proves it. No new
   table in his database, no Dexie version. Independent exact-head review, green CI; Gavin merges.
 - **Starting commit:** `origin/master` `f70a4a65` or later. Re-fetch before starting.
-- **Builder:** Claude Code. Branch `claude/grayson-restore-drill-001`. **Reviewer:** a fresh-context reviewer.
+- **Builder:** F2 (2026-12-26, coordinator, on the picks Gavin handed it on Dec 25; was Claude Code). Branch
+  `claude/f2-restore-drill-001`. **Reviewers:** two fresh-context reviewers at the exact head. **Merge:** after the Dec 28
+  dry run, so backup code doesn't change before he rehearses.
 - **Order:** Claude Code **#23** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25). It shares no files with
   the rows before it, so it can go whenever the next one waits on a merge.
 
