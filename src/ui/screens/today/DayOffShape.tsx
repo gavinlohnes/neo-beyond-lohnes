@@ -37,8 +37,8 @@ export function DayOffShapeCard({ now, firstDayOffAfterRun, contractPlanned, per
   }, [firstDayOffAfterRun, person, today?.state, dayKey]);
   if (today?.state === "NOT_TODAY") return null;
   if (today?.state === "KEPT") return (
-    <section className="today-life-state__contract day-off-shape" aria-label="Shape today" role="status">
-      <p className="meta">Kept for {dayLabel}: {today.kept.titles.join(", ")}.</p>
+    <section className="today-life-state__contract day-off-shape" aria-label="Shape today">
+      <p className="meta" role="status">Kept for {dayLabel}: {today.kept.titles.join(", ")}.</p>
       {today.kept.failed && <p className="meta" role="alert">The rest couldn't be saved. Add them in MORE → PLAN TODAY if you still want them.</p>}
       {error && <p className="meta" role="alert">{error}</p>}
       <p className="meta">Change or remove any of them in MORE → PLAN TODAY.</p>
