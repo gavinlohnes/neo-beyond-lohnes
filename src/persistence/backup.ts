@@ -11,6 +11,9 @@ import { applySettingsBlock, clearGarminWorkoutSync, parseSettingsBlock, withSet
  */
 export const INNER_TABLES: readonly string[] = ["insideEntries", "toolCards", "sessionNotes", "insideSessions"];
 const INNER_MARK = "beyondInnerLeftOut";
+/** INSIDE-012: events left out of a plain export along with the inner tables. */
+export const INNER_EVENT_TYPES: readonly string[] = ["INSIDE_SESSION_RECORDED", "INSIDE_SESSION_VOIDED"];
+const isInnerEvent = (table: string, value: unknown) => table === "events" && INNER_EVENT_TYPES.includes((value as { type?: unknown } | null)?.type as string);
 const innerTablesHere = () => INNER_TABLES.filter((name) => db.tables.some((t) => t.name === name));
 
 /**
@@ -20,7 +23,8 @@ const innerTablesHere = () => INNER_TABLES.filter((name) => db.tables.some((t) =
 export async function exportNativeBackup(prettyJson: boolean, options: { inner?: "include" | "leave-out" } = {}): Promise<Blob> {
   if (options.inner !== "leave-out") return withSettingsBlock(await db.export({ prettyJson }));
   const leftOut = innerTablesHere();
-  const withSettings = withSettingsBlock(await db.export({ prettyJson, skipTables: [...leftOut] }));
+  // INSIDE-012: a session's two events would show when he tapped SESSION DONE, so they stay with the inner tables.
+  const withSettings = withSettingsBlock(await db.export({ prettyJson, skipTables: [...leftOut], filter: (table, value) => !isInnerEvent(table, value) }));
   // The same single JSON object, with the list of tables it left out in front, so a restore knows to keep them.
   return new Blob([`{"${INNER_MARK}":${JSON.stringify(leftOut)},`, withSettings.slice(1)], { type: withSettings.type });
 }

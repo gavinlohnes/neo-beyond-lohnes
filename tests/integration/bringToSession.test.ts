@@ -92,8 +92,14 @@ it("sessions travel only in the whole backup, an older backup without the table 
   const whole = await exportNativeBackup(false);
   const plain = JSON.parse(await (await exportNativeBackup(true, { inner: "leave-out" })).text());
   expect(plain.data.data.find((t: { tableName: string }) => t.tableName === "insideSessions")?.rows ?? []).toEqual([]);
-  // The session's date stays out. Its events stay in, as every Inside event does: ids only, with the time of the tap.
+  // The session's date stays out, and so do its two events (their time would show when he tapped SESSION DONE).
   expect(JSON.stringify(plain)).not.toContain("2026-10-21");
+  expect(JSON.stringify(plain)).not.toMatch(/INSIDE_SESSION_/);
+  expect(JSON.stringify(plain)).toContain("INSIDE_NOTE_SAVED");
+  expect(JSON.parse(await whole.text()).data.data.find((t: { tableName: string }) => t.tableName === "events").rows.some((e: { type: string }) => e.type === "INSIDE_SESSION_RECORDED")).toBe(true);
+  // The plain file still restores.
+  await applyRestore(new File([JSON.stringify(plain)], "p.json"));
+  expect((await getInsideSessions()).map((s) => s.on)).toEqual(["2026-10-21"]);
   expect(plain.beyondInnerLeftOut).toContain("insideSessions");
   await db.insideSessions.clear();
   await applyRestore(new File([whole], "w.json"));
