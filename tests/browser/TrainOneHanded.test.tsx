@@ -58,7 +58,13 @@ function scaleText(factor: number) {
   // Only elements not scaled yet: a sheet opened later gets scaled once, and nothing is scaled twice.
   const els = [...document.body.querySelectorAll<HTMLElement>("*")].filter((el) => el.dataset.textScaled === undefined);
   const sizes = els.map((el) => parseFloat(getComputedStyle(el).fontSize));
-  els.forEach((el, i) => { el.style.fontSize = `${sizes[i]! * factor}px`; el.dataset.textScaled = ""; });
+  els.forEach((el, i) => {
+    // A new element that only inherits a scaled parent's size is already at the large size.
+    const parent = el.parentElement;
+    const inherits = parent?.dataset.textScaled !== undefined && Math.abs(parseFloat(getComputedStyle(parent).fontSize) - sizes[i]!) < 0.01;
+    if (!inherits) el.style.fontSize = `${sizes[i]! * factor}px`;
+    el.dataset.textScaled = "";
+  });
 }
 async function run(fontPct: number) {
   const factor = fontPct / 100;
