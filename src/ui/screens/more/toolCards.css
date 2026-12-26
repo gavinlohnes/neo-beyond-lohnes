@@ -45,3 +45,11 @@
 .session-notes__add-topic button { min-height: 44px; }
 .session-notes .session-notes__search { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
 .session-notes .chip { min-height: 44px; }
+
+/* INSIDE-012: BRING TO SESSION. Rows open their note; the date and SESSION DONE share a row that wraps at 320 px. */
+.bring-session__list, .bring-session__sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bring-session__list button { width: 100%; min-height: 44px; text-align: left; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.bring-session__done { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.bring-session__done label { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.bring-session .bring-session__done button, .bring-session .bring-session__sessions button { width: auto; flex: none; min-height: 44px; }
+.bring-session__sessions li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

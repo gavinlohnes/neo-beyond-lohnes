@@ -38,7 +38,7 @@ describe("Dexie v33 -> v34: the barcode index", () => {
     v33.close();
 
     await db.open();
-    expect(db.verno).toBe(34);
+    expect(db.verno).toBeGreaterThanOrEqual(34);
     expect(await db.savedMeals.get("m-own")).toEqual(mine);
     expect(await db.savedMeals.get("m-off")).toEqual(kept);
     expect(await db.savedMeals.where("barcode").equals("0850015717023").count()).toBe(0); // no row was touched

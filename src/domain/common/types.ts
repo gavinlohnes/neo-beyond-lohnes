@@ -340,6 +340,8 @@ export type DomainEventType =
   | "INSIDE_NOTE_SAVED"
   | "INSIDE_NOTE_VOIDED"
   | "INSIDE_NOTE_VOID_UNDONE"
+  | "INSIDE_SESSION_RECORDED"
+  | "INSIDE_SESSION_VOIDED"
   // GRAYSON-TRAIN-RUN-001 (Gavin, 2026-11-24): running sessions and his editable run/walk plan. "RUNNING", never
   // "RUN": a run is a work run in this codebase. Session events are day-scoped to the session's lived day; plan
   // edits and position jumps are global configuration (like TRAIN_PROGRAM_SET). Payloads in the block at the end.

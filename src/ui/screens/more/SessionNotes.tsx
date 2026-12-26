@@ -14,7 +14,7 @@ type Draft = {
 const blankDraft = (): Draft => ({ sessionOn: today(), text: "", photos: [], words: [], fromFieldNotes: false, book: "", pages: "", bringUp: false, aboutUs: false, talk: false });
 const draftFrom = (n: SessionNote): Draft => ({ id: n.id, sessionOn: n.sessionOn, text: n.text, photos: n.photos, words: n.words ?? [],
   fromFieldNotes: !!n.marks?.fieldNotes, book: n.marks?.fieldNotes?.book ?? "", pages: n.marks?.fieldNotes?.pages ?? "",
-  bringUp: !!n.marks?.bringUp, aboutUs: !!n.marks?.aboutUs, talk: !!n.marks?.talk });
+  bringUp: !!n.marks?.bringUp && !n.marks.bringUp.clearedAt, aboutUs: !!n.marks?.aboutUs, talk: !!n.marks?.talk });
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const dayWords = (key: string) => { const [y, m, d] = key.split("-").map(Number) as [number, number, number]; return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }); };
 
@@ -44,12 +44,15 @@ function NoteWords({ value, onChange }: { value: string[]; onChange: (update: (w
   </fieldset>;
 }
 
+/** A topic's words, or (for a note marked TO TALK ABOUT with no line) its Field Notes page, words or date. */
+const topicName = (n: SessionNote) => n.text || (n.marks?.fieldNotes ? fieldNotesLine(n.marks.fieldNotes) : n.words?.length ? n.words.join(", ") : `Note for ${dayWords(n.sessionOn)}`);
+
 /** What a saved note shows under its date: the Field Notes page, its words and its marks, in plain words. */
 function NoteMarksLine({ note }: { note: SessionNote }) {
   const parts = [
     note.marks?.fieldNotes ? fieldNotesLine(note.marks.fieldNotes) : "",
     note.words?.length ? `Words: ${note.words.join(", ")}` : "",
-    note.marks?.bringUp ? "Bring to session" : "",
+    note.marks?.bringUp && !note.marks.bringUp.clearedAt ? "Bring to session" : "",
     note.marks?.aboutUs ? "About us" : "",
     note.marks?.talk ? (note.marks.talk.doneAt ? "Talked about" : "To talk about") : "",
   ].filter(Boolean);
@@ -62,7 +65,9 @@ function NoteMarksLine({ note }: { note: SessionNote }) {
  * feeling words and up to four photos. No prompts, no templates, nothing counted, scored or summarised. The list stays
  * closed until he opens it; a search finds a note by its words or its Field Notes page.
  */
-export function SessionNotes({ active }: { active: boolean }) {
+export function SessionNotes({ active, refresh = 0, onChanged, openNote, onOpened }: {
+  active: boolean; refresh?: number; onChanged?: () => void; openNote?: string | null; onOpened?: () => void;
+}) {
   const [notes, setNotes] = useState<SessionNote[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +82,22 @@ export function SessionNotes({ active }: { active: boolean }) {
   const textRef = useRef<HTMLTextAreaElement>(null);
   const newRef = useRef<HTMLButtonElement>(null);
   const load = async () => { try { setNotes(await getSessionNotes()); } catch { setError("Your notes couldn't be read. Try again."); } };
-  useEffect(() => { if (active) void load(); }, [active]);
+  useEffect(() => { if (active) void load(); }, [active, refresh]);
+  // INSIDE-012: BRING TO SESSION opens a note here: YOUR NOTES opens, the search clears and focus goes to the note.
+  const listRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!openNote || !notes) return;
+    // An open form keeps his words: the note opens once he saves or cancels.
+    if (draft) { setSaid("Save or cancel this note first, and that note opens."); return; }
+    setQuery(""); setSaid("");
+    if (listRef.current) listRef.current.open = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (listRef.current) listRef.current.open = true;
+      const el = document.getElementById(`session-note-${openNote}`);
+      if (el) { el.scrollIntoView({ block: "start" }); el.focus({ preventScroll: true }); }
+      onOpened?.();
+    }));
+  }, [openNote, notes, !!draft]);
   // Focus follows the work: the note field when a form opens, NEW NOTE when it closes or a note is taken out.
   const [focusTo, setFocusTo] = useState<"text" | "new" | "add" | "topic" | null>(null);
   const topicRef = useRef<HTMLInputElement>(null);
@@ -91,7 +111,7 @@ export function SessionNotes({ active }: { active: boolean }) {
   const run = async (fn: () => Promise<void>) => {
     if (busy.current) return;
     busy.current = true;
-    try { await fn(); setError(null); await load(); }
+    try { await fn(); setError(null); await load(); onChanged?.(); }
     catch (e) { const m = e instanceof Error ? e.message : ""; setError(/^SESSION_NOTE_(INVALID|EMPTY): /.test(m) ? m.replace(/^[A-Z_]+: /, "") : "That didn't save. Try again."); }
     finally { busy.current = false; }
   };
@@ -123,25 +143,25 @@ export function SessionNotes({ active }: { active: boolean }) {
       <h3 id="session-notes-talk-heading" className="section-label">TO TALK ABOUT</h3>
       <p className="meta">Your words only. Nothing about anyone else is rated or kept.</p>
       {open.length > 0 && <ul className="session-notes__topics">{open.map((n) => <li key={n.id}>
-        <span className="session-notes__text">{n.text}</span>
-        <button type="button" className="btn-secondary" aria-label={`Talked about: ${n.text}`} onClick={() => void run(async () => { await setTopicTalked(n.id, true); setUndo(null); setUndoTalked(n.id); setSaid("Folded away."); setFocusTo("topic"); })}>TALKED</button>
+        <span className="session-notes__text">{topicName(n)}</span>
+        <button type="button" className="btn-secondary" aria-label={`Talked about: ${topicName(n)}`} onClick={() => void run(async () => { await setTopicTalked(n.id, true); setUndo(null); setUndoTalked(n.id); setSaid("Folded away."); setFocusTo("topic"); })}>TALKED</button>
       </li>)}</ul>}
       <form className="session-notes__add-topic" aria-label="Add a topic" onSubmit={(e) => { e.preventDefault(); void run(async () => { await addTalkTopic(topic, today()); setTopic(""); setUndo(null); setUndoTalked(null); setSaid("Topic added."); setFocusTo("topic"); }); }}>
         <label>Topic<input ref={topicRef} className="input" maxLength={SESSION_NOTE_MAX} value={topic} onChange={(e) => setTopic(e.target.value)} /></label>
         <button type="submit" className="btn-secondary" disabled={!topic.trim()}>ADD TOPIC</button>
       </form>
       {talked.length > 0 && <details className="session-notes__list"><summary>TALKED ABOUT</summary>
-        {talked.map((n) => <p key={n.id}>{n.text} <button type="button" className="btn-secondary" aria-label={`Put back: ${n.text}`} onClick={() => void run(async () => { await setTopicTalked(n.id, false); setUndoTalked(null); setSaid("Back on the list."); setFocusTo("topic"); })}>PUT BACK</button></p>)}
+        {talked.map((n) => <p key={n.id}>{topicName(n)} <button type="button" className="btn-secondary" aria-label={`Put back: ${topicName(n)}`} onClick={() => void run(async () => { await setTopicTalked(n.id, false); setUndoTalked(null); setSaid("Back on the list."); setFocusTo("topic"); })}>PUT BACK</button></p>)}
       </details>}
     </section>}
 
     {!draft && <>
       <button type="button" className="btn-secondary" ref={newRef} onClick={() => { setDraft(blankDraft()); setSaid(""); setUndo(null); setUndoTalked(null); setError(null); setFocusTo("text"); }}>NEW NOTE</button>
-      {notes && notes.length > 0 && <details className="session-notes__list">
+      {notes && notes.length > 0 && <details className="session-notes__list" ref={listRef}>
         <summary>YOUR NOTES</summary>
         <label className="session-notes__search">Search your notes<input className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
         {shown.length === 0 && <p className="meta">No note has all of those words.</p>}
-        {shown.map((n) => <article key={n.id} className="inside-screen__entry" aria-label={`Note for ${dayWords(n.sessionOn)}`}>
+        {shown.map((n) => <article key={n.id} id={`session-note-${n.id}`} tabIndex={-1} className="inside-screen__entry" aria-label={`Note for ${dayWords(n.sessionOn)}`}>
           <p className="section-label">{dayWords(n.sessionOn)}</p>
           {n.text && <p className="session-notes__text">{n.text}</p>}
           <NoteMarksLine note={n} />
