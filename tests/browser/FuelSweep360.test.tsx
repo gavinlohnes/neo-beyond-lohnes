@@ -12,9 +12,11 @@ type Screen = Awaited<ReturnType<typeof render>>;
 const nav = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name, exact: true });
 const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 /**
- * Flaky-test hunt, Dec 26 (#1015): FUEL's panels read their own data after the water row shows, and their arrival or a
- * fade moved a button between measuring it and hit-testing around it ("Log food at 188: expected null"). Finish the
- * page's animations, then wait until every panel button's box has held still for 10 frames in a row (5 s at most).
+ * Flaky-test hunt, Dec 26 (#1015, "Log food at 188: expected null"): the check ran while FUEL was still loading and
+ * fading in, so it passed or failed on where a fractional pixel fell. Hit-tested once FUEL settled, it missed every time:
+ * the + reached 5 px past its border, not 6 (fixed in foundation.css). Finish the page's animations, then wait until
+ * every panel button's box has held still for 10 frames in a row (300 frames at most), so the check reads the layout
+ * he taps.
  */
 /** What a tap at (x, y) lands on, in words, so a miss names what took the tap. */
 function hitAt(x: number, y: number): string {
@@ -31,7 +33,7 @@ async function fuelSettled() {
     .map((b) => { const r = b.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`; }).join("|");
   let last = "", still = 0;
   for (let frame = 0; still < 10; frame += 1) {
-    if (frame >= 300) throw new Error(`fuelSettled: FUEL was still moving after 300 frames (${last}).`);
+    if (frame >= 300) throw new Error(last === "" ? "fuelSettled: FUEL showed no panel buttons." : `fuelSettled: FUEL was still moving after 300 frames (${last}).`);
     for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
     await nextFrame();
     const now = layout();

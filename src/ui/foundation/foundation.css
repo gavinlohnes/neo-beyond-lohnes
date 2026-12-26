@@ -49,6 +49,9 @@
    narrow panel's header keeps its room. */
 .bf-panel__act, .bf-panel__open { position: relative; }
 .bf-panel__act::after, .bf-panel__open::after { content: ""; position: absolute; inset: -6px; }
+/* Flaky-test hunt, Dec 26: the + has a 1 px border and an absolute box is placed from inside it, so -6 px reached only
+   5 px past the drawn edge (42 px). -7 px gives it the same 44 px as the ›. */
+.bf-panel__act::after { inset: -7px; }
 /* In a narrow panel the › sits right above the srcline's +, so neither reaches into the other (review of #996): the ›
    stops at its own bottom, the + at its own top. */
 .bf-panel:not(.bf-panel--wide) .bf-panel__open::after { bottom: 0; }
