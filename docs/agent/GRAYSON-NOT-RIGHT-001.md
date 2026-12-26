@@ -21,7 +21,7 @@
   times, Delta offers to change the default) reads the corrections this saves.
 
 - **As built (2026-12-26):** [docs/decisions/GRAYSON-NOT-RIGHT-001.md](../decisions/GRAYSON-NOT-RIGHT-001.md),
-  including six places it differs from the defaults below.
+  including seven places it differs from the defaults below.
 
 ## Objective and benefit
 Every Delta line, coach card, learning and advisory note has **WHY THIS?** (C6.4): the rule and the facts it read.

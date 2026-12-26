@@ -85,7 +85,7 @@ export async function readPersonalSources(): Promise<ContextSource[]> {
     ...facts.filter((f) => f.status === "ACTIVE" && f.kind !== "PERSONAL_FACT").map((f) => contextSource("MEMORY", f.factId, f.id, f.statement,
       f.about
         // GRAYSON-NOT-RIGHT-001: what he said was wrong in one of BEYOND's Whys. A correction to keep in mind, not a rule.
-        ? `HIS CORRECTION (on a Why, saved ${date(f.createdAt)}): about "${f.about.rule}"${f.about.fact ? `, the fact "${f.about.fact}"` : ""}, he said: ${f.statement.replace(/[.!?]$/, "")}. Context BEYOND got wrong, not a new rule.`
+        ? `HIS CORRECTION (on a Why, saved ${date(f.createdAt)}): about "${f.about.rule}"${f.about.fact ? `, the fact "${f.about.fact}"` : ""}, he said: ${f.statement.replace(/[.!?]$/, "")}. His feedback on BEYOND's reasoning, not a new rule.`
         : `${MEMORY_LABELS[f.kind]}: ${f.statement} Source: OPERATOR; last confirmed ${date(f.lastConfirmedAt)}.`, "Operator statement",
       { at: f.recordedAt, confirmedAt: f.lastConfirmedAt, lifecycle: "BEYOND memory — revision history available" })),
   ];

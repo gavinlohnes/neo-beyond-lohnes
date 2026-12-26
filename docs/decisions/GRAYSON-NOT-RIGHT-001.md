@@ -23,11 +23,14 @@ built and where it differs, so a reviewer or Gavin can change any of it.
    The switch "Show THAT'S NOT RIGHT on every Why" sits under MANAGE MEMORY, on by default (`beyond.notRight.v1`,
    carried in the backup's settings block).
 6. **Delta:** a correction reaches Delta through the same personal sources and the same gate as every memory he writes
-   (the personal opt-in, and his "Your statements" setting), worded as "HIS CORRECTION … Context BEYOND got wrong, not a
-   new rule." With the default settings, automatic uses don't read it.
+   (the personal opt-in, and his "Your statements" setting), worded as "HIS CORRECTION … His feedback on BEYOND's
+   reasoning, not a new rule." With the default settings, automatic uses don't read it.
 
 ## Where the build differs from the brief
 
+- **The key travels in a `correct` prop, not `WhyTrace.key`**, and a coach card passes its `card.id`, not
+  `CoachCard.key`: the skip key holds the card's evidence and changes with every set. A weekly calorie card's id is the
+  same every week, so its "You said" line stays on later weeks' proposals until he stops it.
 - **TRAIN's "Why this suggestion" has no THAT'S NOT RIGHT yet.** `TrainScreen.tsx` is F1's, with F1's PR open on it;
   the `correct` prop is ready for F1 to pass `{ surface: "TRAIN_SUGGESTION", key }`.
 - **No TALK button.** The words box takes typing only; voice can join it where DICTATE's hook is used.
@@ -35,12 +38,15 @@ built and where it differs, so a reviewer or Gavin can change any of it.
   Gavin when a Why has none; the rule texts are fixed strings, so this is offered for his yes at merge). A rule whose
   wording changes starts with no "You said" line. Because one rule comes up on many days, a **wrong fact** on Delta's
   line shows its "You said" line only on the lived day he saved it (a later confirm or correct doesn't move it); Delta still reads it, with the opt-in, until he
-  stops it. Only the Sleep fact opens a record there: a check-in has no record view to fix from TODAY.
+  stops it. Only the Sleep fact opens a record there: a check-in has no record view to fix from TODAY, and a coach
+  card's facts have none either, so those facts are kept as flagged (the brief's other "ask Gavin" case, offered for his
+  yes at merge with the key).
 - **The habit ladder's Why is left as it is**, as habit work waits on Gavin's later pick.
 - **Corrections are listed among his memories** with their "about" line, not under a separate Corrections heading.
 - **The switch hides only THAT'S NOT RIGHT**; a "You said" line he saved still shows until he stops that correction.
 
 ## Note for a revert
 Once a correction exists, a build without this change reads the memory list as incomplete (it doesn't know the
-kind), so Memory shows as unavailable and Delta's personal read fails closed until this build is back. Nothing is
-lost. ONE-MEMORY's `via` set the same precedent.
+kind), so until this build is back: Memory shows as unavailable, Delta's personal read and its automatic prep-memory
+read fail closed, Teach Delta's overview, the Home and People fact edits and the old-entry conversion stop with an
+error, and the cave brief's memory line is empty. Nothing is lost. ONE-MEMORY's `via` set the same precedent.

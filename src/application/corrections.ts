@@ -79,6 +79,7 @@ export async function getCorrectionFor(surface: CorrectionSurface, key: string):
 
 /** E8 switch: whether THAT'S NOT RIGHT shows at all. On by default; carried in the backup's settings block. */
 export const NOT_RIGHT_PREFS_KEY = "beyond.notRight.v1";
+export const NOT_RIGHT_CHANGED = "beyond:not-right-changed";
 
 export function readNotRightOn(): boolean {
   try {
@@ -93,6 +94,6 @@ export function readNotRightOn(): boolean {
 export function writeNotRightOn(on: boolean): void {
   if (on) localStorage.removeItem(NOT_RIGHT_PREFS_KEY);
   else localStorage.setItem(NOT_RIGHT_PREFS_KEY, JSON.stringify({ on: false }));
-  // The switch lives in MORE · Memory, so it uses Memory's own change event, which every Why already listens to.
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("beyond:memory-changed"));
+  // Its own event: Memory's change event would make MORE · Memory reload and close the section the switch sits in.
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(NOT_RIGHT_CHANGED));
 }

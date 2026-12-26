@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CORRECTION_CHIPS, CORRECTION_CHIP_LABELS, MEMORY_MAX, type CorrectionChip, type CorrectionSurface, type MemoryFact } from "../../domain/memory";
 import type { WhyTrace } from "../../domain/intelligence/types";
-import { getCorrectionFor, readNotRightOn, saveCorrection } from "../../application/corrections";
+import { getCorrectionFor, NOT_RIGHT_CHANGED, readNotRightOn, saveCorrection } from "../../application/corrections";
 import { openRecord } from "../openRecordEvent";
 import { describeError } from "../errorMessage";
 
@@ -41,15 +41,24 @@ export function NotRight({ why, correct }: { why: WhyTrace; correct: WhyCorrecta
   useEffect(() => {
     let live = true;
     const load = () => { void getCorrectionFor(surface, key).then((fact) => { if (live) setSaved(fact); }); };
-    const changed = () => { setOn(readNotRightOn()); load(); };
+    const toggled = () => setOn(readNotRightOn());
     load();
-    window.addEventListener("beyond:memory-changed", changed);
-    return () => { live = false; window.removeEventListener("beyond:memory-changed", changed); };
+    window.addEventListener("beyond:memory-changed", load);
+    window.addEventListener(NOT_RIGHT_CHANGED, toggled);
+    return () => { live = false; window.removeEventListener("beyond:memory-changed", load); window.removeEventListener(NOT_RIGHT_CHANGED, toggled); };
   }, [surface, key]);
+
+  const firstChip = useRef<HTMLButtonElement>(null);
+  // Focus follows the form: into its first chip when it opens, back to THAT'S NOT RIGHT when it closes.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) firstChip.current?.focus();
+    else if (wasOpen.current) opener.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   function close() {
     setOpen(false); setChip(null); setFact(null); setWords(""); setError(null);
-    requestAnimationFrame(() => opener.current?.focus());
   }
 
   async function save() {
@@ -58,7 +67,7 @@ export function NotRight({ why, correct }: { why: WhyTrace; correct: WhyCorrecta
     try {
       const fact_ = chip === "FACT_WRONG" ? fact ?? undefined : undefined;
       setSaved(await saveCorrection({ surface, key, rule: why.rule, chip, fact: fact_, words }));
-      setNotice("Kept. Next time this shows, it says what you told it.");
+      setNotice("Kept in Memory.");
       close();
     } catch (e) {
       setError(describeError(e, "Couldn't keep that. Nothing was saved."));
@@ -88,7 +97,7 @@ export function NotRight({ why, correct }: { why: WhyTrace; correct: WhyCorrecta
         <form className="not-right__form" aria-label="What isn't right" onSubmit={(e) => { e.preventDefault(); void save(); }}>
           <div className="not-right__chips" role="group" aria-label="Pick one">
             {CORRECTION_CHIPS.map((c) => (
-              <button key={c} type="button" className="chip not-right__chip" aria-pressed={chip === c} disabled={busy}
+              <button key={c} ref={c === CORRECTION_CHIPS[0] ? firstChip : undefined} type="button" className="chip not-right__chip" aria-pressed={chip === c} disabled={busy}
                 onClick={() => { setChip(c); if (c !== "FACT_WRONG") setFact(null); }}>{CORRECTION_CHIP_LABELS[c]}</button>
             ))}
           </div>

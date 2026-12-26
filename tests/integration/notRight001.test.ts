@@ -129,7 +129,7 @@ describe("Delta", () => {
     const sources = await readPersonalSources();
     const text = sources.map((s) => s.text).join("\n");
     expect(text).toContain(`HIS CORRECTION (on a Why, saved`);
-    expect(text).toContain(`about "${RULE}", the fact "Sleep", he said: The watch missed half the night. Context`);
+    expect(text).toContain(`about "${RULE}", the fact "Sleep", he said: The watch missed half the night. His feedback`);
     expect(text).not.toContain("night..");
     expect(text).toContain("not a new rule");
     expect((await readOperatorContext({ purpose: "conversation", includePersonal: false })).text).not.toContain("The watch missed half the night.");

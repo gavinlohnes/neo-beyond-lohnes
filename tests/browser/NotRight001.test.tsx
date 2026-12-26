@@ -8,6 +8,8 @@ import { db } from "../../src/persistence/db";
 import { writeNotRightOn } from "../../src/application/corrections";
 import { OPEN_RECORD_EVENT, type OpenRecordTarget } from "../../src/ui/openRecordEvent";
 import { captureDesignSurface } from "./helpers/designAudit";
+import { MemoryPanel } from "../../src/ui/components/MemoryPanel";
+import { readNotRightOn } from "../../src/application/corrections";
 
 /**
  * GRAYSON-NOT-RIGHT-001 (E8): WHY THIS? ends with THAT'S NOT RIGHT. A chip alone saves nothing; SAVE keeps the
@@ -32,6 +34,7 @@ describe("THAT'S NOT RIGHT", () => {
       await startDay();
       const screen = await openWhy();
       await screen.getByRole("button", { name: "THAT'S NOT RIGHT" }).click();
+      await expect.element(screen.getByRole("button", { name: "A fact is wrong" })).toHaveFocus();
       const save = screen.getByRole("button", { name: "SAVE", exact: true });
       await expect.element(save).toBeDisabled();
       await screen.getByRole("button", { name: "Doesn't fit me" }).click();
@@ -39,7 +42,7 @@ describe("THAT'S NOT RIGHT", () => {
       // The picked chip looks picked, and SAVE is never a filled red action inside TODAY's panels.
       const picked = getComputedStyle(screen.getByRole("button", { name: "Doesn't fit me" }).element());
       const other = getComputedStyle(screen.getByRole("button", { name: "Already handled" }).element());
-      expect(picked.outlineStyle).not.toBe(other.outlineStyle);
+      expect(picked.boxShadow).not.toBe(other.boxShadow);
       expect(save.element().className).toContain("btn-secondary");
       expect(await memoryEvents()).toBe(0);
       const form = screen.getByRole("form", { name: "What isn't right" }).element() as HTMLElement;
@@ -49,7 +52,8 @@ describe("THAT'S NOT RIGHT", () => {
       if (width === 360) await captureDesignSurface("TODAY · Delta's Why, that's not right", form);
 
       await save.click();
-      await expect.element(screen.getByText("Kept. Next time this shows, it says what you told it.")).toBeVisible();
+      await expect.element(screen.getByText("Kept in Memory.")).toBeVisible();
+      await expect.element(screen.getByRole("button", { name: "THAT'S NOT RIGHT" })).toHaveFocus();
       await expect.element(screen.getByText(/^You said: doesn't fit me \(/)).toBeVisible();
       expect(await memoryEvents()).toBe(1);
       const open = screen.getByRole("button", { name: /^Open your correction from/ });
@@ -86,5 +90,20 @@ describe("THAT'S NOT RIGHT", () => {
     await expect.element(screen.getByRole("button", { name: "THAT'S NOT RIGHT" })).toHaveFocus();
     writeNotRightOn(false);
     await expect.poll(() => document.querySelector(".not-right__start")).toBeNull();
+  });
+
+  it("the switch in MORE · Memory turns it off without closing its own section", async () => {
+    await page.viewport(360, 800);
+    await startDay();
+    const screen = await render(<MemoryPanel />);
+    await screen.getByText("MANAGE MEMORY", { exact: true }).click();
+    const box = screen.getByRole("checkbox", { name: "Show THAT'S NOT RIGHT on every Why" });
+    await expect.element(box).toBeChecked();
+    await box.click();
+    expect(readNotRightOn()).toBe(false);
+    await new Promise((r) => setTimeout(r, 300));
+    await expect.element(box).toBeVisible();
+    await expect.element(box).not.toBeChecked();
+    await expect.element(box).toHaveFocus();
   });
 });
