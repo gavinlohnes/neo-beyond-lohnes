@@ -94,7 +94,7 @@ describe("GRAYSON-WEEKLY-SETS-001", () => {
   });
 
   it("Arms and Legs split this week's sets by part once two parts were worked; last week and one part show no split", async () => {
-    // Last week: legs only on the press (one part), so no split from last week.
+    // Last week: two leg parts (press and curl); last week never counts toward the split.
     await workout(at(6, 18), [set("leg-press", 1, 90, 10), set("leg-curl", 1, 40, 10)]);
     // This week: two arm parts and one leg part.
     await workout(at(13, 18), [set("preacher-curl", 1, 30, 10), set("preacher-curl", 2, 30, 10), set("triceps-pressdown", 1, 40, 10), set("leg-press", 1, 95, 10)]);

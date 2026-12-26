@@ -21,7 +21,7 @@ export interface TrainHome {
   muscles: Map<MuscleGroup, number> | null;
   /** GRAYSON-WEEKLY-SETS-001: working sets per muscle group, this lived week and last. */
   muscleSets: Map<MuscleGroup, MuscleWeekSets> | null;
-  /** TRAIN audit item 1's finer groups: this week's working sets by part of Arms and Legs ("other" for sets with no part). */
+  /** TRAIN audit item 1's finer groups: this week's working sets by part of Arms and Legs; sets with no part are left out. */
   muscleParts: Map<MuscleGroup, { part: string; sets: number }[]> | null;
   weeks: TrainWeek[] | null;
   /** True when any finished strength session with a working set exists, in any week. */
@@ -39,7 +39,8 @@ export async function getTrainHome(now: Date = new Date()): Promise<TrainHome> {
   const history = data?.history;
   const muscles = data ? await lastTrained(data, now).catch(() => null) : null;
   const muscleSets = data ? await weeklySetsByMuscle(data, now).catch(() => null) : null;
-  const muscleParts = data ? weeklySetsByPart(data, now) : null;
+  let muscleParts: Map<MuscleGroup, { part: string; sets: number }[]> | null = null;
+  try { muscleParts = data ? weeklySetsByPart(data, now) : null; } catch { muscleParts = null; }
   return {
     muscles,
     muscleSets,
@@ -85,12 +86,6 @@ export async function lastTrained({ history, setsBySession }: Awaited<ReturnType
 
 export interface MuscleWeekSets { thisWeek: number; lastWeek: number }
 
-/**
- * GRAYSON-WEEKLY-SETS-001: working sets per muscle group, this week and last. Weeks run Monday to Sunday by lived day,
- * and each set counts in the week its workout started (as `trainingWeeks` counts the week bar). Finished sessions
- * only, none that starts after now; working sets as `isWorkingSet` counts them (drop, failure and timed sets count,
- * warm-ups and skipped sets don't); free-text substitutes are left out. Read only.
- */
 /** TRAIN audit item 1: this week's working sets (same rules as weeklySetsByMuscle) by part of Arms and Legs. */
 export function weeklySetsByPart({ history, setsBySession }: Awaited<ReturnType<typeof getHistoryWithSets>>, now: Date): Map<MuscleGroup, { part: string; sets: number }[]> {
   const thisKey = weekKey(mondayOf(mostRecentBoundaryAtOrBefore(now)));
@@ -114,6 +109,12 @@ export function weeklySetsByPart({ history, setsBySession }: Awaited<ReturnType<
   return result;
 }
 
+/**
+ * GRAYSON-WEEKLY-SETS-001: working sets per muscle group, this week and last. Weeks run Monday to Sunday by lived day,
+ * and each set counts in the week its workout started (as `trainingWeeks` counts the week bar). Finished sessions
+ * only, none that starts after now; working sets as `isWorkingSet` counts them (drop, failure and timed sets count,
+ * warm-ups and skipped sets don't); free-text substitutes are left out. Read only.
+ */
 export async function weeklySetsByMuscle({ history, setsBySession }: Awaited<ReturnType<typeof getHistoryWithSets>>, now: Date) {
   const thisMonday = mondayOf(mostRecentBoundaryAtOrBefore(now));
   const lastMonday = new Date(thisMonday);
