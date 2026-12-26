@@ -96,9 +96,9 @@ Plan to confirm. A coming-up alert more than once per item. Changing the 3-a-day
 ## As built (PR 1056)
 
 - The tap opens TODAY (`go: ""`), not PLANS · Coming up. A PLANS deep link needs App.tsx routing, which is outside the TODAY lane.
-- **A day with no room.** On a full day the cap would drop Coming up. That happens on a mid-run work day with four higher alerts, on a shot day with three, in quiet hours, or on the clock. On such a day the alert moves to the next day of the lead time that has room, and it stays more than two days before the due date. The room is read from:
+- **A day with no room.** On a full day the cap would drop Coming up. That happens on a mid-run work day with four higher alerts, on a shot day with three, in quiet hours, or on the clock. On such a day the alert moves to the next day of the lead time that has room. Coming up days come first. Only when none of them has room does it go into the due-soon days, and never later than the day before the due date. This means a 3-day lead on a full work day still arrives. The room is read from:
   - the schedule pattern's shifts,
   - every open task's alert, and
   - his saved shot plan (usual weekday and a moved day).
-  It is never read from now, so every rebuild picks the same day. If no day in the lead time has room, the alert stays on its first day and the cap may drop it.
+  It is never read from now, so every rebuild picks the same day. If no day up to the day before has room, the alert stays on its first day and the cap may drop it.
 - **Known limit.** A later change to saved data can move the chosen day. Examples are resolving an overdue task, turning a higher kind off, or changing Task due's time or the caffeine inputs. If the new day has already passed, that item's alert is skipped. Changing Task due's time after the alert fired can send it once more.

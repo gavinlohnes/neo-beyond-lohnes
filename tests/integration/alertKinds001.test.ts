@@ -146,11 +146,14 @@ describe("ALERT-KINDS-001: rebuilds keep the same day (review note #1056)", () =
 
 describe("ALERT-KINDS-001: a day with no room", () => {
   const task = { id: "a", title: "Elle's birthday", dueAt: "2026-12-12", leadDays: 7 };
-  it("moves to the next day of the lead time with room, and stays out of the due-soon days", () => {
+  it("moves to the next day of the lead time with room; only when none has room, into the due-soon days", () => {
     const fullDec5 = (a: number) => a !== at(2026, 12, 5);
     expect(comingUpMoments([task], NOW, "16:00", fullDec5)[0]!.at).toBe(at(2026, 12, 6));
-    const fullUntil10 = (a: number) => a >= at(2026, 12, 10);
-    expect(comingUpMoments([task], NOW, "16:00", fullUntil10)[0]!.at).toBe(at(2026, 12, 5)); // Dec 10 is due-soon: keeps its own day
+    const roomFrom10 = (a: number) => a >= at(2026, 12, 10);
+    expect(comingUpMoments([task], NOW, "16:00", roomFrom10)[0]!.at).toBe(at(2026, 12, 10)); // a due-soon day, as a last resort
+    expect(comingUpMoments([task], NOW, "16:00", (a) => a === at(2026, 12, 12))[0]!.at).toBe(at(2026, 12, 5)); // never the due day: keeps its first day
+    const three = { ...task, leadDays: 3 };
+    expect(comingUpMoments([three], NOW, "16:00", (a) => a !== at(2026, 12, 9))[0]!.at).toBe(at(2026, 12, 10)); // a 3-day lead on a full day still arrives
   });
 
   it("a chosen day that has passed counts as sent, wherever it landed", () => {

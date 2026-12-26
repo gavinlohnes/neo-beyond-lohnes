@@ -173,8 +173,8 @@ export function caffeineMoment(start: Date, end: Date, rhythm: Parameters<typeof
  * share one moment, the soonest due named first. Items without a lead time, or whose day has passed, make none. The
  * tap opens TODAY, where the item reads "Coming up: due …". Pure.
  * Review note (#1056): where `fits` says that day has no room (four higher alerts on a mid-run work day, quiet hours,
- * on the clock), it moves to the next day with room while the item still reads "Coming up" (more than two days out),
- * so a full work day doesn't swallow it. `fits` is built from the schedule and the saved tasks alone, never from now,
+ * on the clock), it moves to the next day with room, Coming up days first, then the due-soon days up to the day
+ * before, so a full work day doesn't swallow it. `fits` is built from the schedule and the saved tasks alone, never from now,
  * so the chosen day holds across rebuilds and an alert neither vanishes before it fires nor comes twice.
  */
 export function comingUpMoments(tasks: readonly PlanTask[], now: Date, clock = "16:00", fits: (at: number) => boolean = () => true): BridgeMoment[] {
@@ -186,7 +186,8 @@ export function comingUpMoments(tasks: readonly PlanTask[], now: Date, clock = "
     // rebuild picks the same day; a chosen day that has passed means it was sent. With no day free (rare: a whole lead
     // time of full days), it stays on its first day, where the cap may drop it.
     let at: number | null = null;
-    for (let back = t.leadDays; back > DEFAULT_SOON_DAYS; back--) {
+    // Coming up days first; only when none has room, the due-soon days, so a 3-day lead on a work day still arrives.
+    for (let back = t.leadDays; back >= 1; back--) {
       const day = taskAlertAt(localDateOf(new Date(y, m - 1, d - back, 12)), undefined, clock);
       if (day !== null && fits(day)) { at = day; break; }
     }
@@ -280,8 +281,11 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
     const out: BridgeMoment[] = [];
     for (let k = -1; k <= 1; k++) {
       const d = new Date(day.getFullYear(), day.getMonth(), day.getDate() + k, 12), ymd = localDateOf(d);
-      const time = ymd === shotPlan.nextShotOn ? shotPlan.nextShotTime ?? shotPlan.time : d.getDay() === shotPlan.usualWeekday ? shotPlan.time : null;
-      if (time) out.push({ at: atPlanTime(ymd, time).getTime(), kind: "SHOT_DAY", title: "", text: "", go: "" });
+      // A moved day and the usual weekday both count (a later shot can cancel the move, and the usual time returns).
+      const times = new Set<string>();
+      if (ymd === shotPlan.nextShotOn) times.add(shotPlan.nextShotTime ?? shotPlan.time);
+      if (d.getDay() === shotPlan.usualWeekday) times.add(shotPlan.time);
+      for (const time of times) out.push({ at: atPlanTime(ymd, time).getTime(), kind: "SHOT_DAY", title: "", text: "", go: "" });
     }
     return out;
   };
