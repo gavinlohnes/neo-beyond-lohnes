@@ -140,13 +140,13 @@ describe("GRAYSON-OLD-RECORDS-001 L9b edit or remove a workout", () => {
     await screen.getByLabelText("End").fill("19:40");
     await screen.getByRole("button", { name: "SAVE" }).click();
     await expect.element(screen.getByText("Workout now Tue, Nov 17, 19:00 to 19:40.")).toBeVisible();
-    await expect.element(screen.getByText(/· moved$/)).toBeVisible();
+    await expect.element(screen.getByText(/· edited$/)).toBeVisible();
     await shot("360-workout-moved", record());
     await axeClean("moved record", record());
 
     // After the window: PUT IT BACK.
     await screen.getByRole("button", { name: "Put this workout's time and day back" }).click();
-    await expect.poll(() => record()?.textContent?.includes("moved")).toBe(false);
+    await expect.poll(() => [...(record()?.querySelectorAll("p") ?? [])].some((p) => /· edited$/.test(p.textContent ?? ""))).toBe(false);
     await screen.getByRole("button", { name: "BACK TO HISTORY" }).click();
     // History labels a workout by his lived day with its clock time (Gavin, 2026-12-13), back on Monday at 18:00.
     await expect.element(screen.getByText(/Mon, Nov 16 · 18:00$/)).toBeVisible();
