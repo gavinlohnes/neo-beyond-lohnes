@@ -22,9 +22,10 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 
 - **Sprint lanes**, [#883](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/883) (beyond-research, docs, **Gavin merges**): Next up for tonight's lanes, the Sprint
   rules S1 to S8, and the F1, F2 and P-SHARED lane lines. Refreshed on 2026-12-23 from master `710d57c`.
-- **P-LOG-2**, [#918](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/918) (Claude Code, FEATURE): the MEAL sheet's rows (one NOW chip with EARLIER
-  behind it, LOG grey on an earlier day until a time, the receipt's time and night, LOG pinned, save ticked, TALK beside search).
-  Waits for its exact-head review and green CI; its builder merges.
+- **P-LOG**, [#924](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/924) (Claude Code, FEATURE, **held to Dec 29**): +LOG's sheet in his Layout B (night line,
+  Tell Delta, the 3 by 3 grid with Shot greyed while off, JUST LOGGED with Fix) and the +LOG hold row (Water at his last amount,
+  Weigh-in, Delta; 5 s UNDO). Gets its exact-head review and green CI, then waits for the Dec 28 dry run. Set ✓ waits on a TRAIN
+  query (Codex's lane).
 - **Last trained, by muscle**, [#894](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/894) (Codex, FEATURE): TRAIN's home shows when he last trained each of the
   eight muscle groups. Merged 2026-12-23.
 - **Watch-test brief**, [#898](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/898) (F1, docs, PROTECTED, **Gavin merges**): GRAYSON-WATCH-TEST-001, the one-night
