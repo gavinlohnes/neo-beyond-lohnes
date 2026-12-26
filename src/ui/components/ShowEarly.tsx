@@ -30,7 +30,8 @@ export function ShowEarly({ value, disabled, onChange, legend = "Show it early",
       <input id={`${id}-days`} className="input" type="number" inputMode="numeric" min={LEAD_DAYS_MIN} max={LEAD_DAYS_MAX} value={typed} disabled={disabled}
         onChange={(e) => { const next = e.target.value; setTyped(next); const n = Number(next); const ok = /^\d+$/.test(next.trim()) && isValidLeadDays(n); onChange(ok ? n : null, ok); }} /></label>}
     {other && typed.trim() !== "" && !typedOk && <p className="meta" role="status">Use a whole number of days, {LEAD_DAYS_MIN} to {LEAD_DAYS_MAX}.</p>}
-    <p className="meta">{hint ? hint(value !== null && (!other || typedOk) ? value : null) : value !== null && (!other || typedOk)
+    {/* While Other is half-typed, the hint keeps saying what's saved now (the parent keeps its last good value). */}
+    <p className="meta">{hint ? hint(other && !typedOk ? value : value !== null && (!other || typedOk) ? value : null) : value !== null && (!other || typedOk)
       ? `It shows on TODAY ${describeLead(value)}, reading “Coming up”. The due date stays the same.`
       : "It shows on TODAY two days before it's due."}</p>
   </fieldset>;

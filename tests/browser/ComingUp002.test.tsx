@@ -47,8 +47,17 @@ it("PLANS: a new task with a due date can show early; without a due date the cho
   await screen.getByLabelText("Due date (optional)").fill("2026-12-20");
   const early = screen.getByRole("group", { name: "Show it early" });
   await expect.element(early.getByRole("button", { name: "None" })).toHaveAttribute("aria-pressed", "true");
-  await early.getByRole("button", { name: "2 weeks" }).click();
-  await noAxe(early.element());
+  // A half-typed Other blocks ADD; clearing the due date takes the choice away and ADD is free again.
+  await early.getByRole("button", { name: "Other" }).click();
+  await early.getByRole("spinbutton", { name: "Days early (3 to 60)" }).fill("2");
+  await expect.element(screen.getByRole("button", { name: "ADD TO TODAY" })).toBeDisabled();
+  await screen.getByLabelText("Due date (optional)").fill("");
+  await expect.element(screen.getByRole("button", { name: "ADD TO TODAY" })).toBeEnabled();
+  await screen.getByLabelText("Due date (optional)").fill("2026-12-20");
+  const again = screen.getByRole("group", { name: "Show it early" });
+  await expect.element(again.getByRole("button", { name: "None" })).toHaveAttribute("aria-pressed", "true");
+  await again.getByRole("button", { name: "2 weeks" }).click();
+  await noAxe(again.element());
   await screen.getByRole("button", { name: "ADD TO TODAY" }).click();
   await expect.element(screen.getByText("Added “Order Sam's present” to your plan; it shows 2 weeks early.")).toBeVisible();
   await expect.poll(async () => (await getObligations()).find((o) => o.title === "Order Sam's present")?.leadDays).toBe(14);

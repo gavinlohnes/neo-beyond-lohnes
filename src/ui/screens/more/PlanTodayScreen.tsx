@@ -179,7 +179,7 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
         <input ref={titleInput} id="plan-task-title" className="input" value={title} disabled={busy} onChange={(event) => { setTitle(event.target.value); setAsTyped(false); }} placeholder="e.g. dentist Tue 3pm" />
         {quick && <p className="meta" role="status" aria-live="polite">Understood: “{quick.title}” on {planDate(quick.date)}{quick.time ? ` at ${quick.time}` : ""}. Choose a date below to override. <button type="button" className="text-button" onClick={() => setAsTyped(true)}>Keep as typed, today</button></p>}
         <details className="more-inspection"><summary>Date, Mission, repeat & estimate</summary>
-          <label htmlFor="plan-due">Due date (optional)</label><input id="plan-due" className="input" type="date" value={due} disabled={busy} onChange={(event) => setDue(event.target.value)} />
+          <label htmlFor="plan-due">Due date (optional)</label><input id="plan-due" className="input" type="date" value={due} disabled={busy} onChange={(event) => { setDue(event.target.value); if (!event.target.value) setLead({ days: null, ok: true }); }} />
           <label htmlFor="plan-mission">Mission (optional)</label><select id="plan-mission" className="input" value={mission} disabled={busy} onChange={(event) => setMission(event.target.value)}>
             <option value="">No Mission</option>{plan?.missions.filter((item) => item.status === "ACTIVE").map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select>

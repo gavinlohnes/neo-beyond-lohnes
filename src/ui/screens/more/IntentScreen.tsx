@@ -557,7 +557,7 @@ export function IntentScreen({ initialFocus, navigationFocus, active = true, onD
         <div className="intent-dates">
           <div>
             <label htmlFor={`${uid}-due`} className="meta" style={{ display: "block", marginBottom: 4 }}>Due</label>
-            <input id={`${uid}-due`} type="date" className="input" value={newObligationDueAt} disabled={busy} onChange={(e) => setNewObligationDueAt(e.target.value)} />
+            <input id={`${uid}-due`} type="date" className="input" value={newObligationDueAt} disabled={busy} onChange={(e) => { setNewObligationDueAt(e.target.value); if (!e.target.value) setNewObligationLead({ days: null, ok: true }); }} />
           </div>
           <div>
             <label htmlFor={`${uid}-planned`} className="meta" style={{ display: "block", marginBottom: 4 }}>Planned</label>
