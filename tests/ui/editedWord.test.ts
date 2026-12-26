@@ -14,7 +14,8 @@ function files(dir: string): string[] {
 }
 
 it("no screen outside TRAIN says \"corrected Nx\" or \"Corrected N×\" for a fixed value", () => {
-  const old = /corrected \$\{[^}]*correctionCount[^}]*\}|Corrected \{[^}]*correctionCount[^}]*\}|\$\{[^}]*correctionCount[^}]*\} corrections/;
+  // Template and JSX forms alike: `corrected ${n}x`, {n} corrections, Corrected {n}×.
+  const old = /corrected \$?\{[^}]*correctionCount[^}]*\}|Corrected \$?\{[^}]*correctionCount[^}]*\}|\$?\{[^}]*correctionCount[^}]*\} corrections/;
   const offenders = files("src/ui").filter((f) => !f.includes(`${join("screens", "train")}`)).filter((f) => old.test(readFileSync(f, "utf8")));
   expect(offenders).toEqual([]);
 });
