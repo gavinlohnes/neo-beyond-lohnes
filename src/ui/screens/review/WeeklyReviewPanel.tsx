@@ -108,11 +108,17 @@ export function WeeklyReviewPanel({ active = true, showFacts = true, openRequest
   }
   if (!data && !error) return <p role="status">Reading the latest completed week…</p>;
   const differentWeek = data && draftWeek?.start !== data.week.start;
-  const options = new Map((data?.options ?? []).map((focus) => [focusValue(focus), focus.text]));
-  // A stepped or suggested choice is its own entry, so the select always shows what will be saved.
+  let options = new Map((data?.options ?? []).map((focus) => [focusValue(focus), focus.text]));
+  // A stepped or suggested choice is its own entry, so the select always shows what will be saved. A suggested one
+  // takes its plain twin's place rather than sitting beside it.
   if (choice !== "NONE" && choice !== "CUSTOM" && !options.has(choice)) {
     const f = JSON.parse(choice) as WeeklyCountFocus;
-    options.set(choice, f.suggested ? `${f.text} · suggested` : f.text);
+    const label = f.suggested ? `${f.text} · suggested` : f.text;
+    const { suggested: _marker, ...plain } = f;
+    const twin = focusValue(plain as WeeklyCountFocus);
+    options = f.suggested && options.has(twin)
+      ? new Map([...options].map(([key, text]) => key === twin ? [choice, label] : [key, text]))
+      : options.set(choice, label);
   }
   const chosen = choice !== "NONE" && choice !== "CUSTOM" ? JSON.parse(choice) as WeeklyCountFocus : null;
   const suggestion = suggestOn ? data?.suggestion ?? null : null;
@@ -160,7 +166,8 @@ export function WeeklyReviewPanel({ active = true, showFacts = true, openRequest
         </select>
         {chosen && (() => {
           const { min, max } = focusRange(chosen.kind);
-          return <div className="weekly-focus-number" role="group" aria-label="Your number">
+          return <div className="weekly-focus-number" role="group" aria-labelledby="weekly-focus-number-label">
+            <span id="weekly-focus-number-label" className="tool-label">YOUR NUMBER</span>
             <button type="button" className="chip" aria-label="One fewer" disabled={busy || chosen.target <= min} onClick={() => pick(withTarget(chosen, chosen.target - 1))}>−</button>
             <output aria-live="polite">{chosen.target}</output>
             <button type="button" className="chip" aria-label="One more" disabled={busy || chosen.target >= max} onClick={() => pick(withTarget(chosen, chosen.target + 1))}>+</button>
