@@ -31,4 +31,4 @@
 .habits-panel .habit-starter__name { overflow-wrap: anywhere; }
 .habits-panel .habit-starter__when { font-size: 14px; color: var(--bf-quiet); }
 .habits-panel .habit-starters-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; color: var(--bf-quiet); }
-.habits-panel .habit-starters-switch input { min-height: 0; width: 22px; height: 22px; margin: 0; }
+.habits-panel .habit-starters-switch input { width: 22px; margin: 0; }

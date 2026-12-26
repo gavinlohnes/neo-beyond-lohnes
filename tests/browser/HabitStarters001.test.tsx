@@ -76,7 +76,7 @@ it("STARTER-HABITS-001: an active habit of the same name hides its starter; a pu
   await expect.poll(starterNames).toEqual(["Drink-free day", "Stretch", "Lights out on time"]);
 });
 
-it("STARTER-HABITS-001: the switch hides the row, stays off, and travels in the backup's settings", async () => {
+it("STARTER-HABITS-001: the switch hides the row and travels in the backup's settings", async () => {
   const screen = await render(<HabitsPanel active />);
   await expect.element(screen.getByRole("group", { name: "Habit starters" })).toBeVisible();
   const toggle = screen.getByRole("checkbox", { name: "Show habit starters", exact: true });
@@ -85,13 +85,17 @@ it("STARTER-HABITS-001: the switch hides the row, stays off, and travels in the 
   await expect.element(toggle).not.toBeChecked();
   expect(document.querySelector(".habit-starters")).toBeNull();
   expect(readTravellingSettings().values[HABIT_STARTERS_KEY]).toBe("off");
+  await toggle.click();
+  await expect.element(screen.getByRole("group", { name: "Habit starters" })).toBeVisible();
+  expect(readTravellingSettings().values[HABIT_STARTERS_KEY]).toBe("on");
+});
 
-  cleanup();
-  const again = await render(<HabitsPanel active />);
-  await expect.element(again.getByRole("checkbox", { name: "Show habit starters", exact: true })).not.toBeChecked();
+it("STARTER-HABITS-001: switched off, the form opens without the row", async () => {
+  localStorage.setItem(HABIT_STARTERS_KEY, "off");
+  const screen = await render(<HabitsPanel active />);
+  await expect.element(screen.getByRole("checkbox", { name: "Show habit starters", exact: true })).not.toBeChecked();
+  await expect.element(screen.getByRole("button", { name: "SAVE HABIT", exact: true })).toBeVisible();
   expect(document.querySelector(".habit-starters")).toBeNull();
-  await again.getByRole("checkbox", { name: "Show habit starters", exact: true }).click();
-  await expect.element(again.getByRole("group", { name: "Habit starters" })).toBeVisible();
 });
 
 it("STARTER-HABITS-001: the form with the row showing fits 320 px, keeps 44 px targets and passes axe", async () => {
