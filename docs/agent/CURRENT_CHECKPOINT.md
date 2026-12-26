@@ -64,10 +64,12 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 4. The TODAY and YOU Duet lanes: any fixes left on their own tabs, then P-LOG and P-SHARED (rule S7).
 5. F2: NOT RIGHT? on the sleep page (#899) for Gavin's merge, then #886's two review follow-ups; its next feature
    row is Gavin's pick.
-6. F3, the third Duet feature lane (from 2026-12-26): approved rows no other lane owns, one small PR at a time. First
-   [GRAYSON-STARTER-HABITS-001](GRAYSON-STARTER-HABITS-001.md), one-tap starters in Add a habit (FEATURE), is
-   [#991](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/991); then [GRAYSON-QUIT-BREATHE-001](GRAYSON-QUIT-BREATHE-001.md), BREATHE in the quit tracker (PROTECTED, merged
-   under Gavin's 2026-12-25 "Merge with out me").
+6. F3, the third Duet feature lane (from 2026-12-26): approved rows no other lane owns, one small PR at a time.
+   [GRAYSON-STARTER-HABITS-001](GRAYSON-STARTER-HABITS-001.md), one-tap habit starters, merged as
+   [#991](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/991). [GRAYSON-QUIT-BREATHE-001](GRAYSON-QUIT-BREATHE-001.md) is on hold as draft
+   [#1013](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1013) (habits and quitting wait for the mental health side). Now
+   [GRAYSON-HOME-PEOPLE-EDIT-001](GRAYSON-HOME-PEOPLE-EDIT-001.md), EDIT and REMOVE with UNDO on Home and People (PROTECTED, merged under
+   Gavin's 2026-12-25 "Merge with out me").
 
 ## Phone checks waiting (Mon Dec 14)
 
