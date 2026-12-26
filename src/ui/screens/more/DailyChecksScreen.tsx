@@ -16,7 +16,7 @@ import {
 import type { HabitAnswer } from "../../../domain/habits";
 import { EMPTY_FORM, HabitFields, inputOf, type Form } from "../../components/HabitsPanel";
 import { describeError } from "../../errorMessage";
-import { handPlanToPhone } from "../../bridgeHandoff";
+import { useTimerHandoff } from "../../components/TimerHandoffLine";
 import "./dailyChecks.css";
 import { TimeBox } from "../../components/TimeBox";
 import { DecimalBox } from "../../components/DecimalBox";
@@ -64,6 +64,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
   /** L16h: open on this BEYOND day's lived day, 1d (TODAY's "Log the night"); a new key repeats the request. */
   focusDay?: { dayId: string; key: number } | null;
 }) {
+  const timerHandoff = useTimerHandoff();
   const [data, setData] = useState<DailyChecksView | null>(null);
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<View>("1d");
@@ -113,7 +114,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
     try {
       const undo = (await write()) ?? null;
       // G1: a fast started, ended, marked on a past day or undone here reaches the phone's timer, as TODAY's card does.
-      if (handOff || undo?.kind === "EATING_MARK" || undo?.kind === "EATING_DAY") void handPlanToPhone(undefined, { onlyIfSentBefore: true });
+      if (handOff || undo?.kind === "EATING_MARK" || undo?.kind === "EATING_DAY") timerHandoff.handOff();
       if (mounted.current) setStatus({ text: typeof text === "string" ? text : text(undo), undo });
       await load();
     } catch (e) {
@@ -365,6 +366,7 @@ export function DailyChecksScreen({ active, onOpenEatingWindow, onOpenHabits, on
       through={data.dates.at(-1)?.date ?? null} withShot={view === "12w"} refreshKey={data} />}
 
     {status && <p role="status" className="dc-status"><span>{status.text}</span>{status.undo && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void undoLast()}>UNDO</button>}</p>}
+    {timerHandoff.line}
     {error && <p role="alert">{error}</p>}
 
     <details className="dc-edit">

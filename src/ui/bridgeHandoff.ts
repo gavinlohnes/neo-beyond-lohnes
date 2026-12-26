@@ -59,6 +59,46 @@ export async function handPlanToPhone(open?: (url: string) => void, options: { o
   } catch { return false; }
 }
 
+/**
+ * Whether the page went to the background (the Bridge opened over it) within `ms`. Chrome on Android may hold an app
+ * launch that no recent tap started, and says nothing when it does, so a hand-off made after a save's awaits can stay
+ * on this page.
+ */
+export function leftPageWithin(ms = 1500): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (document.visibilityState === "hidden") { resolve(true); return; }
+    let timer = 0;
+    const done = (left: boolean) => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", changed);
+      window.removeEventListener("pagehide", hidden);
+      resolve(left);
+    };
+    const changed = () => { if (document.visibilityState === "hidden") done(true); };
+    const hidden = () => done(true);
+    document.addEventListener("visibilitychange", changed);
+    window.addEventListener("pagehide", hidden);
+    timer = window.setTimeout(() => done(document.visibilityState === "hidden"), ms);
+  });
+}
+
+/**
+ * After a fast or window mark (TODAY's Eating Window card, Daily checks): hand the new timer to the phone, as
+ * handPlanToPhone does once this phone has had a plan, and resolve to that plan when the Bridge didn't open, so the
+ * screen can offer the same link as a tap of its own (a tap always opens it). Null when nothing was held back.
+ */
+export async function handTimerToPhone(open?: (url: string) => void): Promise<BridgePlan | null> {
+  try {
+    if (!isAndroidDevice() || !readBridgePlanSettings().updateOnSave) return null;
+    const sent = readPlanSent();
+    if (!sent) return null;
+    const plan = await currentBridgePlan();
+    if (!planBehind(plan, sent) && !timerBehind(plan, sent)) return null;
+    sendPlanToPhone(plan, open);
+    return (await leftPageWithin()) ? null : plan;
+  } catch { return null; }
+}
+
 /** The Bridge sent him back here because it's too old for the plan link. Kept for this visit only. */
 const OUTDATED = "beyond.bridgePlan.outdated";
 export function markBridgeOutdated(): void { try { sessionStorage.setItem(OUTDATED, "1"); } catch { /* the screen just won't say it */ } }

@@ -8,7 +8,7 @@ import { oneLength, opensFor } from "../../../domain/body/eatingPlan";
 import { describeError } from "../../errorMessage";
 import { TimeBox } from "../../components/TimeBox";
 import { timeInLivedDay } from "../../../domain/body/drinks";
-import { handPlanToPhone } from "../../bridgeHandoff";
+import { useTimerHandoff } from "../../components/TimerHandoffLine";
 import { BRIDGE_TAPS_EVENT, bridgeTapsNotice, clearBridgeTapsNotice } from "../../bridgeTaps";
 import { getProteinFloor, type ProteinFloorView } from "../../../application/proteinFloor";
 import { getFitsNow } from "../../../application/fitsNowQueries";
@@ -42,6 +42,7 @@ function markError(e: unknown): string {
 export function EatingWindowCard({ active, refreshKey, busy, onChanged }: { active: boolean; refreshKey: number; busy: boolean; onChanged?: (() => void) | undefined }) {
   const [view, setView] = useState<EatingWindowView | null>(null);
   const [reload, setReload] = useState(0);
+  const timerHandoff = useTimerHandoff();
   // Each of the card's own saves bumps reload; TODAY's WHAT'S NEXT TONIGHT re-reads the window's times on it.
   useEffect(() => { if (reload > 0) onChanged?.(); }, [reload]);
   const [undo, setUndo] = useState<{ id: string; label: string } | { pause: PauseUndo; label: string } | { plan: PlanUndo; label: string } | { mark: PastMarkUndo; label: string } | null>(null);
@@ -87,7 +88,7 @@ export function EatingWindowCard({ active, refreshKey, busy, onChanged }: { acti
     if (saving) return;
     setSaving(true); setError(null);
     if (tapsLine) setTapsLine(null);
-    try { const id = await run(); setUndo(label && typeof id === "string" ? { id, label } : null); setReload((n) => n + 1); void handPlanToPhone(undefined, { onlyIfSentBefore: true }); }
+    try { const id = await run(); setUndo(label && typeof id === "string" ? { id, label } : null); setReload((n) => n + 1); timerHandoff.handOff(); }
     catch (e) { setError(describeError(e, "That didn't save. Nothing changed; try again.")); }
     finally { setSaving(false); }
   };
@@ -98,7 +99,7 @@ export function EatingWindowCard({ active, refreshKey, busy, onChanged }: { acti
       if ("id" in undo) await voidEatingWindowEvent(undo.id);
       else if ("mark" in undo) await undoDayMark(undo.mark);
       else if (!("plan" in undo ? await undoPlanChange(undo.plan) : await undoPauseChange(undo.pause))) throw new Error("It changed again since, so nothing was undone.");
-      setUndo(null); setReload((n) => n + 1); void handPlanToPhone(undefined, { onlyIfSentBefore: true });
+      setUndo(null); setReload((n) => n + 1); timerHandoff.handOff();
     } catch (e) { setError(describeError(e, "That didn't undo. Try again.")); }
     finally { setSaving(false); }
   };
@@ -216,7 +217,7 @@ export function EatingWindowCard({ active, refreshKey, busy, onChanged }: { acti
                   await undoDayMark(mark); setTiming(null); setReload((n) => n + 1); throw new Error("EATING_MARK_ORDER");
                 }
                 setUndo({ mark, label: `${word(timing.boundary)} at ${timing.time}.` }); setTiming(null); setReload((n) => n + 1);
-                void handPlanToPhone(undefined, { onlyIfSentBefore: true });
+                timerHandoff.handOff();
               } catch (e) { setError(markError(e)); }
               finally { setSaving(false); }
             })()}>SAVE TIME</button>
@@ -239,6 +240,7 @@ export function EatingWindowCard({ active, refreshKey, busy, onChanged }: { acti
           onClick={() => void (async () => { setSaving(true); setError(null); try { const pause = await resumeEatingWindow(); setUndo({ pause, label: "Resumed. Your plan is back exactly as it was." }); setReload((n) => n + 1); } catch (e) { setError(describeError(e, "That didn't save. Nothing changed.")); } finally { setSaving(false); } })()}>RESUME</button>}
       </div>
       {undo && undo.label && <p className="today-eating__undo" role="status">{undo.label} <button type="button" className="btn-secondary" disabled={saving} onClick={() => void undoLast()}>UNDO</button></p>}
+      {timerHandoff.line}
       {tapsLine && <p className="meta today-eating__taps" role="status">{tapsLine}</p>}
       {error && <p className="meta" role="alert">{error}</p>}
     </section>
