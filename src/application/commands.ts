@@ -528,7 +528,7 @@ export async function issueRecommendationForCheckIn(
         eligibleObligations,
         formatLocalDate(new Date()),
       ),
-      shortSleep: { streak: sleep.streak, evidence: sleep.nights.length ? JSON.stringify(sleep.nights) : "" },
+      shortSleep: { streak: sleep.streak, evidence: sleep.nights.length ? JSON.stringify(sleep.nights) : "", nights: readYourNumbers().shortSleepNights },
     }),
     seq: await nextSeq(),
   };

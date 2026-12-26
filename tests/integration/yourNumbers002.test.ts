@@ -12,6 +12,14 @@ import { DEFAULT_REST_SECONDS, restSecondsFor } from "../../src/application/rest
 import { TRAIN_RULE, trainRule } from "../../src/application/coachCards";
 import { describeProgressionAdvisory } from "../../src/ui/screens/train/trainCopy";
 import type { ExercisePrescription, PerformedSet } from "../../src/domain/workout/types";
+import { shortNightsIn } from "../../src/application/orientation";
+import { say } from "../../src/application/deltaVoice";
+import { describeRedraftReason } from "../../src/application/workRunRedraft";
+import { buildBlockReview, type BlockReviewInput } from "../../src/engine/blockReview";
+import { DEFAULT_BLOCK_SETTINGS } from "../../src/domain/workout/trainingBlock";
+import { suggestSessionVariant } from "../../src/engine/trainSuggestion";
+import { describeTraceLabel } from "../../src/ui/screens/today/recommendationCopy";
+import { describeVariantSuggestion } from "../../src/ui/screens/train/trainCopy";
 
 /** GRAYSON-YOUR-NUMBERS-001 part 2 (build order row 8): Sleep and Training. Invented data. */
 afterEach(() => localStorage.clear());
@@ -120,5 +128,35 @@ describe("the red/amber pair", () => {
     applySettingsBlock(block);
     expect(readYourNumbers()).toMatchObject({ stallSessions: 6, statusAmberSleepUnder: 300 });
     expect(JSON.parse(localStorage.getItem(YOUR_NUMBERS_KEY)!).values).toEqual({ stallSessions: 6, statusAmberSleepUnder: 300 });
+  });
+});
+
+describe("the words follow his numbers", () => {
+  it("short nights: three in a row, in every line that names the count", () => {
+    expect(describeTraceLabel("shortSleepStreak")).toBe("Two short main sleeps");
+    setYourNumber("shortSleepNights", 3);
+    expect(describeTraceLabel("shortSleepStreak")).toBe("Three short main sleeps");
+    expect(shortNightsIn("Capacity is good. Your last three main sleeps were below your usual range, so…")).toBe(3);
+    expect(shortNightsIn("Capacity is good. Your last two main sleeps were below your usual range, so…")).toBe(2);
+    expect(shortNightsIn("Capacity is good and there is planned work for today.")).toBe(0);
+    expect(say("PLAIN", "DRAFT_RECOVER", { night: "", n: 3 })).toMatch(/^Three short sleeps\./);
+    expect(say("PLAIN", "DRAFT_RECOVER", { night: "" })).toMatch(/^Two short sleeps\./);
+    expect(describeRedraftReason({ kind: "SHORT_SLEEP", evidence: JSON.stringify([1, 2, 3]), firstIssuedAt: "" }))
+      .toBe("Three short main sleeps in a row were counted in BEYOND's guidance after this note was saved.");
+    expect(suggestSessionVariant("GREEN", true, 3).reason).toBe("GREEN capacity; your last three main sleeps were below your usual range.");
+    expect(suggestSessionVariant("GREEN", true).reason).toBe("GREEN capacity; your last two main sleeps were below your usual range.");
+    expect(describeVariantSuggestion(suggestSessionVariant("GREEN", true, 3))).toContain("your last three main sleeps were below");
+  });
+
+  it("stall count in the block review; hard-session days on the status line", () => {
+    const base: BlockReviewInput = {
+      settings: DEFAULT_BLOCK_SETTINGS, focus: [], sessions: { done: 12, planned: 15, skippedByWeekday: {}, weeksRun: 5 },
+      mainLifts: [], weight: null, focusSets: [],
+      stalls: [{ routineId: "r", routineName: "Workout A", exerciseId: "leg-press", name: "Leg Press", swapTo: null }],
+    };
+    const stallLine = (r: ReturnType<typeof buildBlockReview>) => r.lines.find((l) => l.kind === "STALLS")!.text;
+    expect(stallLine(buildBlockReview(base))).toBe("Stalls: Leg Press (4 sessions without a record).");
+    expect(stallLine(buildBlockReview({ ...base, stallSessions: 6 }))).toBe("Stalls: Leg Press (6 sessions without a record).");
+    expect(buildBlockReview({ ...base, stallSessions: 6 }).suggestions[0]!.why).toContain("6 sessions without a record");
   });
 });

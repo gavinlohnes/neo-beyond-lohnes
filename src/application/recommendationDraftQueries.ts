@@ -13,5 +13,5 @@ export async function getRecommendationDraft(dayId: string, now = new Date()): P
   ]);
   if (checkIn || recommendation) return null;
   const sleep = postShift ? { streak: false, nights: [] } : deriveShortSleepStreak(await getDaySummaries(), dayId, now, readYourNumbers().shortSleepNights);
-  return deriveRecommendationDraft({ hasCheckIn: false, hasRecommendation: false, hasUnresolvedPostShift: postShift, shortSleep: sleep });
+  return deriveRecommendationDraft({ hasCheckIn: false, hasRecommendation: false, hasUnresolvedPostShift: postShift, shortSleep: sleep, nightsNeeded: readYourNumbers().shortSleepNights });
 }

@@ -190,7 +190,7 @@ export function deltaRead(input: {
   // Hard days drop the act: plain words in every voice.
   if (input.minimumDay) return out(say("PLAIN", "MINIMUM") + sustained, "Minimum Day is on, so Delta keeps to the essentials.");
   if (checkIn.state === "DONE" && rec?.source === "ENGINE") {
-    if (rec.kind === "EXECUTE_PLANNED_WORK") return out(v(input.shortNights > 0 ? "EXEC_SHORT" : "EXEC_OK"), input.shortNights > 0 ? `The Engine says do the planned work; ${input.shortNights === 1 ? "a short night" : `${countWord(input.shortNights)} short nights in a row`}, so Delta says so.` : "The Engine says do the planned work, after your check-in.");
+    if (rec.kind === "EXECUTE_PLANNED_WORK") return out(v(input.shortNights > 0 ? "EXEC_SHORT" : "EXEC_OK"), input.shortNights > 0 ? `The Engine says do the planned work; ${input.shortNights === 1 ? "a short night" : `${countWord(input.shortNights)} or more short nights in a row`}, so Delta says so.` : "The Engine says do the planned work, after your check-in.");
     // A fact, not advice: a short night stays visible even when the Engine asks for nothing more.
     if (rec.kind === "NO_ACTION_REQUIRED") return out(v("NO_ACTION", { where: work ? "before the shift" : "today" }) + short, "The Engine asks for nothing more after your check-in; a short night, if there was one, is still named.");
     // Kept short: on a sustained drop, that sentence replaces the sleep fact (YOU still shows the sleep).

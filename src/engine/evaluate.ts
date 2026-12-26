@@ -5,7 +5,7 @@ import type {
   StateCheckIn,
 } from "../domain/common/types";
 import { deriveCapacity } from "./capacity";
-import { countWord, lastMainSleeps, nightsInEvidence } from "../domain/yourNumbers";
+import { countWord, lastMainSleeps } from "../domain/yourNumbers";
 
 // FIELD ALPHA Phase 4 truth-hygiene fix: exported so MoreScreen's SYSTEM
 // diagnostics can display the real value the Engine actually stamps onto
@@ -56,7 +56,11 @@ export interface EvaluateInput {
    * suggests the reduced session. `evidence` is the nights it judged, kept in
    * the trace so "Why this?" can show them. Absent means false.
    */
-  shortSleep?: { streak: boolean; evidence: string };
+  shortSleep?: {
+    streak: boolean; evidence: string;
+    /** GRAYSON-YOUR-NUMBERS-001: how many nights his streak needs (`shortSleepNights`); 2, today's count, when left out. */
+    nights?: number | undefined;
+  };
 }
 
 /** SLEEP-ENGINE-001: read back from a stored trace; older recommendations have no entry and read false. */
@@ -205,7 +209,7 @@ export function evaluate(input: EvaluateInput): Recommendation {
 
   if (capacity === "GREEN" && input.hasPlannedWork) {
     // GRAYSON-YOUR-NUMBERS-001: the words count the nights his number judged (two by default, today's words).
-    const nights = nightsInEvidence(input.shortSleep?.evidence);
+    const nights = input.shortSleep?.nights ?? 2;
     return {
       ...base,
       kind: "EXECUTE_PLANNED_WORK",

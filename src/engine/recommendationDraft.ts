@@ -13,6 +13,8 @@ export interface RecommendationDraft {
 /** Reuse the existing post-shift precedence and personal two-night evidence; never infer subjective check-in values. */
 export function deriveRecommendationDraft(input: {
   hasCheckIn: boolean; hasRecommendation: boolean; hasUnresolvedPostShift: boolean; shortSleep: ShortSleepStreak;
+  /** GRAYSON-YOUR-NUMBERS-001: the nights his streak needs (`shortSleepNights`); today's 2 when left out. */
+  nightsNeeded?: number | undefined;
 }): RecommendationDraft | null {
   if (input.hasCheckIn || input.hasRecommendation) return null;
   if (input.hasUnresolvedPostShift) return {
@@ -21,7 +23,7 @@ export function deriveRecommendationDraft(input: {
     trace: { rule: "UNRESOLVED_POST_SHIFT", capacity: "UNKNOWN" },
   };
   // GRAYSON-YOUR-NUMBERS-001: the streak holds his number of nights (two by default), and the words say how many.
-  if (input.shortSleep.streak && input.shortSleep.nights.length > 0) return {
+  if (input.shortSleep.streak && input.shortSleep.nights.length === (input.nightsNeeded ?? 2)) return {
     kind: "RECOVER", title: "Protect recovery",
     reason: `${lastMainSleeps(input.shortSleep.nights.length)} below your usual range for those kinds of day.`,
     nights: input.shortSleep.nights.map(night => ({ ...night })),
