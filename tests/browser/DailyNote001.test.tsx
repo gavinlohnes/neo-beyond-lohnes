@@ -74,6 +74,7 @@ it("INSIDE-014: the work-day prompts leave feelings out, one quiet link opens IN
   const link = screen.getByRole("button", { name: "Feelings go in INSIDE", exact: true }).element();
   expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   await cleanup();
+  sessionStorage.clear(); // drop the unsaved prompt draft, so the saved note is what opens
   // An old note that used the former prompt keeps every word.
   const old = "How the shift went: long\nOne thing to hand off: keys\nHow I'm feeling: tired\n";
   await saveDailyNote(day.id, old);
