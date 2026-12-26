@@ -79,18 +79,50 @@ export function safetyBackupInner(innerKept: readonly string[] | null): "include
  */
 const LAST_BACKUP_AT_KEY = "beyond:lastBackupAt";
 
-/** Also called when an encrypted Drive backup is confirmed (DRIVE-BACKUP-001): one "last backup" clock. */
-export function recordBackupExported(): void {
-  localStorage.setItem(LAST_BACKUP_AT_KEY, new Date().toISOString());
+/**
+ * EVOLUTION R6: Inside's own clock. A plain export or share leaves Inside's records out, so it moves only the clock
+ * above; a backup that carries them (the encrypted Drive backup, or the safety copy a restore downloads whole) moves
+ * this one too. Device bookkeeping, like the clock above; not in the backup.
+ */
+const LAST_INNER_BACKUP_AT_KEY = "beyond:lastInnerBackupAt";
+/** EVOLUTION R6: fired when any backup is recorded, so MORE's Inside line re-reads. */
+export const BACKUP_RECORDED_EVENT = "beyond:backup-recorded";
+
+/**
+ * Also called when an encrypted Drive backup is confirmed (DRIVE-BACKUP-001): one "last backup" clock. `inner`: the
+ * backup carried Inside's records, so Inside's own clock moves too.
+ */
+export function recordBackupExported(inner = false): void {
+  const at = new Date().toISOString();
+  localStorage.setItem(LAST_BACKUP_AT_KEY, at);
+  if (inner) localStorage.setItem(LAST_INNER_BACKUP_AT_KEY, at);
+  // EVOLUTION R6: MORE's Inside backup line re-reads, whichever row made the backup.
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(BACKUP_RECORDED_EVENT));
+}
+
+
+function daysSince(key: string): number | null {
+  const raw = localStorage.getItem(key);
+  if (!raw) return null;
+  const at = new Date(raw).getTime();
+  if (Number.isNaN(at)) return null;
+  return Math.floor((Date.now() - at) / (1000 * 60 * 60 * 24));
+}
+
+/** EVOLUTION R6: days since a backup last carried Inside's records; null if none has on this device. */
+export function getDaysSinceInnerBackup(): number | null {
+  return daysSince(LAST_INNER_BACKUP_AT_KEY);
+}
+
+/** EVOLUTION R6: how many Inside records this phone holds (its tables and its session events). */
+export async function countInnerRecords(): Promise<number> {
+  const counts = await Promise.all(innerTablesHere().map((name) => db.table(name).count()));
+  return counts.reduce((a, b) => a + b, 0) + await countInnerEvents();
 }
 
 /** Null if a backup has never been exported on this device — treat as "due." */
 export function getDaysSinceLastBackup(): number | null {
-  const raw = localStorage.getItem(LAST_BACKUP_AT_KEY);
-  if (!raw) return null;
-  const lastBackupAt = new Date(raw).getTime();
-  if (Number.isNaN(lastBackupAt)) return null;
-  return Math.floor((Date.now() - lastBackupAt) / (1000 * 60 * 60 * 24));
+  return daysSince(LAST_BACKUP_AT_KEY);
 }
 
 function backupFilename(): string {
@@ -115,8 +147,16 @@ function backupFilename(): string {
  * filter alone (see MoreScreen.tsx's accept list for the picker-side
  * hardening, which is a separate, complementary fix).
  */
-export async function exportBackup(options: { inner?: "include" | "leave-out" } = {}): Promise<void> {
-  const blob = await exportNativeBackup(true, { inner: options.inner ?? "leave-out" });
+/** EVOLUTION R7: a downloaded backup, with its link kept so it can be downloaded again. */
+export interface SavedCopy { name: string; url: string }
+
+/**
+ * Downloads a backup file. EVOLUTION R7: the link isn't revoked at once, which can cut a download short; it lives a
+ * minute, or, with `keep`, until the caller revokes it (the restore's safety copy offers DOWNLOAD IT AGAIN).
+ */
+export async function exportBackup(options: { inner?: "include" | "leave-out"; keep?: boolean } = {}): Promise<SavedCopy> {
+  const inner = options.inner ?? "leave-out";
+  const blob = await exportNativeBackup(true, { inner });
   const file = new File([blob], backupFilename(), { type: "application/json" });
   const url = URL.createObjectURL(file);
   const a = document.createElement("a");
@@ -125,8 +165,9 @@ export async function exportBackup(options: { inner?: "include" | "leave-out" } 
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
-  recordBackupExported();
+  if (!options.keep) setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  recordBackupExported(inner === "include");
+  return { name: file.name, url };
 }
 
 /**

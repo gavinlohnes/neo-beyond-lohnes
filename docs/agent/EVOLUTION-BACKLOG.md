@@ -37,8 +37,8 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | R3 | Ask the browser to keep BEYOND's storage at every start | 83.5 | P0 (data integrity) | S | High | Merged (#1059) |
 | R4 | Personal content out of the public repository | 69.5 | P0 (privacy) | M | High | Docs (#1062) and test backups (#1064) done; the shift-down chip default now a neutral "Family" (Claude Code, 2026-12-26) |
 | R5 | Check-ins, quit tracker and handoff notes reach Delta only with personal on | 76.5 | P0 (privacy) | S | Med | Done in EVOLUTION-002 |
-| R6 | Inside's own "last backed up" clock | 71.5 | P0 (data integrity) | S | Med | Ready after #1031 merges (F2) |
-| R7 | Restore waits until the safety copy is saved | 68 | P0 (data integrity) | S | High | Ready after #1031 merges (F2) |
+| R6 | Inside's own "last backed up" clock | 71.5 | P0 (data integrity) | S | Med | Done: [#1074](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1074) (F2) |
+| R7 | Restore waits until the safety copy is saved | 68 | P0 (data integrity) | S | High | In progress (F2, [#1077](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1077)) |
 | R8 | A plain screen when his data can't open (older code over newer data) | 70.5 | P0 (data integrity) | M | Med | Ready after Dec 29 |
 | R9 | Content-Security-Policy and BEYOND's own origin | 62.5 | P2 (hardening) | M | Med | Ready after Dec 29 |
 | R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | In progress: YouTimeBox [#1061](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1061) (F2); the rest Ready (any lane, tests only) |

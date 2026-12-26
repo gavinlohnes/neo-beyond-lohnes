@@ -5,7 +5,7 @@ import { getKeyMomentAlerts } from "./keyMomentAlerts";
 import { livedDayShiftWindow } from "../engine/scheduledContext";
 import { getEatingWindowSettings, getEatingWindowView, getRecentMarks, plannedOpening, windowKindFor } from "./eatingWindow";
 import { getSleepBlocks } from "./eatingPlanQueries";
-import { hoursFor, isPausedOn, opensFor, overlapsSleep, type SleepBlock } from "../domain/body/eatingPlan";
+import { hoursFor, isPausedOn, opensFor, overlapsSleep, type SleepBlock, type WindowKind } from "../domain/body/eatingPlan";
 import { formatLocalDate as localDateOf } from "../engine/scheduledContext";
 import { deriveLifeState, lifeStateInput } from "./lifeState";
 import { getConfirmedKinds } from "./scheduleExceptions";
@@ -13,7 +13,7 @@ import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import { getShotPlan, shotDayAlertTimes } from "./shotLogQueries";
 import { atPlanTime, SHOT_DAY_ALERT_TEXT, SHOT_DAY_ALERT_TITLE } from "../domain/body/shotLog";
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../domain/common/types";
-import { customMinutesOf, customTextAllowed, lockScreenTimerOn, taskClockOf, windowLeadOf } from "../persistence/keyMomentAlertsValidation";
+import { customMinutesOf, customTextAllowed, lockScreenTimerOn, quietModeOf, sleepMarginOf, taskClockOf, windowLeadOf } from "../persistence/keyMomentAlertsValidation";
 import { opensLine } from "./proteinFloor";
 import { handledTaps, TIMER_MARKS_MS } from "./bridgeMarks";
 import { clock24 } from "../domain/time/clock24";
@@ -81,6 +81,42 @@ export function inQuietHours(at: number, settings: KeyMomentAlertSettings): bool
 }
 
 /**
+ * GRAYSON-ALERT-QUIET-001: Follow my sleep. Whether a time falls in his usual sleep for its lived day's kind (with the
+ * margin), or null when that lived day's kind has too few nights for a reading. Built from data, never from now.
+ */
+export type SleepQuiet = (at: number) => boolean | null;
+
+/** Pure. A SleepQuiet from each lived day's sleep block (lived-day minutes from 16:30) and his margin. */
+export function sleepQuietFrom(blockOf: (livedStart: Date) => SleepBlock | null, margin: number): SleepQuiet {
+  return (at) => {
+    const own = mostRecentBoundaryAtOrBefore(new Date(at));
+    let covered = false, ownKnown = false;
+    for (const k of [-1, 0, 1]) {
+      const livedStart = new Date(own.getFullYear(), own.getMonth(), own.getDate() + k, own.getHours(), own.getMinutes());
+      const block = blockOf(livedStart);
+      if (k === 0) ownKnown = block !== null;
+      if (!block) continue;
+      const p = (at - livedStart.getTime()) / MIN;
+      if (p >= block.start - margin && p < block.end + margin) covered = true;
+    }
+    return covered ? true : ownKnown ? false : null;
+  };
+}
+
+/**
+ * ALERT-QUIET-001: whether a moment is silenced by his quiet hours. Off: never. Set hours: the clock window, as before.
+ * Follow my sleep: his sleep for that lived day; a day without a reading uses his set hours if he has them, otherwise
+ * isn't quiet. The wake prompt is never silenced by his sleep (it's meant to wake him); set hours still silence it.
+ */
+export function isQuiet(at: number, kind: KeyMomentKind, settings: KeyMomentAlertSettings, sleep?: SleepQuiet | null): boolean {
+  if (quietModeOf(settings) === "SLEEP") {
+    const asleep = sleep ? sleep(at) : null;
+    if (asleep !== null) return asleep && kind !== "WAKE";
+  }
+  return inQuietHours(at, settings);
+}
+
+/**
  * Applies the notification contract: kinds off, quiet hours, quiet on the clock, then the daily cap. Pure.
  * GRAYSON-SHIFT-PLAN-001 Part B: the caffeine cutoff alone is exempt from quiet on the clock (it nearly always falls
  * inside the shift; his Nov 24 pick: phone allowed on shift). His quiet hours still apply to it.
@@ -89,9 +125,10 @@ export function applyAlertContract(
   moments: BridgeMoment[],
   settings: KeyMomentAlertSettings,
   shifts: { start: Date; end: Date }[] = [],
+  sleep?: SleepQuiet | null,
 ): BridgeMoment[] {
   const onTheClock = (at: number) => shifts.some((s) => at > s.start.getTime() && at < s.end.getTime());
-  const allowed = moments.filter((m) => !settings.off.includes(m.kind) && !inQuietHours(m.at, settings) && (m.kind === "CAFFEINE_CUTOFF" || !onTheClock(m.at)));
+  const allowed = moments.filter((m) => !settings.off.includes(m.kind) && !isQuiet(m.at, m.kind, settings, sleep) && (m.kind === "CAFFEINE_CUTOFF" || !onTheClock(m.at)));
   const byDay = new Map<number, BridgeMoment[]>();
   for (const m of allowed) {
     const day = mostRecentBoundaryAtOrBefore(new Date(m.at)).getTime();
@@ -103,6 +140,7 @@ export function applyAlertContract(
   }
   return kept.sort((a, b) => a.at - b.at);
 }
+
 
 /** L4b: "30 minutes", "1 h", "1 h 30 min": the default BEFORE_SHIFT title follows his time. */
 export function spanWords(min: number): string {
@@ -209,19 +247,79 @@ export function comingUpMoments(tasks: readonly PlanTask[], now: Date, clock = "
  * GRAYSON-ALERT-KINDS-001 (review note #1056): whether a moment of `kind` at a time would survive the contract given
  * the moments already planned: not in quiet hours, not on the clock, and under the cap after higher kinds. Pure.
  */
-export function roomFor(kind: KeyMomentKind, planned: readonly BridgeMoment[], settings: KeyMomentAlertSettings, shifts: { start: Date; end: Date }[] = []): (at: number) => boolean {
+export function roomFor(kind: KeyMomentKind, planned: readonly BridgeMoment[], settings: KeyMomentAlertSettings, shifts: { start: Date; end: Date }[] = [], sleep?: SleepQuiet | null): (at: number) => boolean {
   const rank = KIND_PRIORITY.indexOf(kind);
-  const higher = applyAlertContract(planned.filter((m) => KIND_PRIORITY.indexOf(m.kind) < rank), settings, shifts);
+  const higher = applyAlertContract(planned.filter((m) => KIND_PRIORITY.indexOf(m.kind) < rank), settings, shifts, sleep);
   return (at) => {
-    if (inQuietHours(at, settings) || shifts.some((s) => at > s.start.getTime() && at < s.end.getTime())) return false;
+    if (isQuiet(at, kind, settings, sleep) || shifts.some((s) => at > s.start.getTime() && at < s.end.getTime())) return false;
     const day = mostRecentBoundaryAtOrBefore(new Date(at)).getTime();
     return higher.filter((m) => mostRecentBoundaryAtOrBefore(new Date(m.at)).getTime() === day).length < MAX_PER_DAY;
   };
 }
 
+/**
+ * ALERT-QUIET-001: his sleep by lived day for Follow my sleep, or null when he hasn't chosen it. Each lived day's kind
+ * is named the way the eating window names it (WORK after a shift, RECOVERY, OFF, FLIP), and its block is his usual
+ * Garmin sleep on that kind of day (the eating plan's planned sleep), shown only with enough nights behind it.
+ */
+async function sleepQuietOf(settings: KeyMomentAlertSettings, pattern: Awaited<ReturnType<typeof getSchedulePattern>>, now: Date): Promise<SleepQuiet | null> {
+  if (quietModeOf(settings) !== "SLEEP") return null;
+  const { blockOf } = await sleepByLivedDay(pattern, now);
+  return sleepQuietFrom((d) => blockOf(d).block, sleepMarginOf(settings));
+}
+
+/** ALERT-QUIET-001: each lived day's kind and his usual sleep on that kind of day (null below the floor). Cached. */
+async function sleepByLivedDay(pattern: Awaited<ReturnType<typeof getSchedulePattern>>, now: Date) {
+  const blocks = await getSleepBlocks(now).catch(() => null);
+  const confirmed = await getConfirmedKinds().catch(() => new Map<string, "WORK" | "OFF">());
+  const cache = new Map<number, { kind: WindowKind | null; block: SleepBlock | null }>();
+  const blockOf = (livedStart: Date) => {
+    const key = livedStart.getTime();
+    if (!cache.has(key)) {
+      const kind = windowKindFor(deriveLifeState(lifeStateInput(livedStart, pattern, null, null, undefined, confirmed))?.state) ?? null;
+      cache.set(key, { kind, block: kind ? blocks?.[kind] ?? null : null });
+    }
+    return cache.get(key)!;
+  };
+  return { blocks, blockOf };
+}
+
+/** ALERT-QUIET-001: what Key-moment alerts says about Follow my sleep: each kind of day's quiet time, and the next one. */
+export interface QuietView { lines: string[]; next: string | null }
+const LIVED_START_MIN = 16 * 60 + 30;
+const clockOfLivedMinute = (m: number) => { const t = (((LIVED_START_MIN + Math.round(m)) % 1440) + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
+
+export async function getQuietView(now = new Date()): Promise<QuietView> {
+  const [pattern, settings] = await Promise.all([getSchedulePattern(), getKeyMomentAlerts()]);
+  const margin = sleepMarginOf(settings);
+  const { blocks, blockOf } = await sleepByLivedDay(pattern, now);
+  const set = settings.quietFrom !== null && settings.quietTo !== null;
+  const labels = [["WORK", "After shifts"], ["RECOVERY", "First day off after a run"], ["OFF", "Days off"]] as const;
+  const lines = labels.map(([kind, label]) => {
+    const b = blocks?.[kind];
+    if (b) return `${label}: ${clockOfLivedMinute(b.start - margin)} to ${clockOfLivedMinute(b.end + margin)}, from your sleep.`;
+    return set ? `${label}: your set hours, until Garmin has more nights.` : `${label}: not quiet, until Garmin has more nights.`;
+  });
+  let next: string | null = null;
+  const today = mostRecentBoundaryAtOrBefore(now);
+  // From yesterday's lived day, so a sleep that runs past 16:30 still reads as "Quiet now".
+  for (let d = -1; d <= 14 && !next; d++) {
+    const livedStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, today.getHours(), today.getMinutes());
+    const { kind, block } = blockOf(livedStart);
+    if (!block) continue;
+    const from = livedStart.getTime() + (block.start - margin) * MIN, to = livedStart.getTime() + (block.end + margin) * MIN;
+    if (to <= now.getTime()) continue;
+    const why = kind === "WORK" ? "after the shift" : "on a day off";
+    const day = new Date(from).toLocaleDateString("en-US", { weekday: "long" });
+    next = from <= now.getTime() ? `Quiet now, until ${clock24(new Date(to))}, ${why}.` : `Quiet next: ${day} ${clock24(new Date(from))} to ${clock24(new Date(to))}, ${why}.`;
+  }
+  return { lines, next };
+}
+
 /** Every candidate moment for the horizon (before the contract), with the shifts it was built from. */
 async function planCandidates(now: Date, tasks: PlanTask[]) {
   const [pattern, settings] = await Promise.all([getSchedulePattern(), getKeyMomentAlerts()]);
+  const sleep = await sleepQuietOf(settings, pattern, now);
   const cutoff = await getCaffeineCutoffInputs(now).catch(() => null);
   const shiftOf = (d: number) => livedDayShiftWindow(new Date(now.getFullYear(), now.getMonth(), now.getDate() + d - 1, 16, 30), pattern);
   const shifts = new Map<number, { start: Date; end: Date; lastOfRun: boolean }>();
@@ -299,12 +397,12 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
       if (shift) near.set(shift.start.getTime(), { ...shift, lastOfRun: false });
     }
     const around = dueMoments.filter((m) => Math.abs(m.at - at) < 2 * 24 * 60 * MIN);
-    const room = roomFor("COMING_UP", [...[...near.values()].flatMap(shiftMoments), ...around, ...shotSlots(day)], settings, [...near.values()])(at);
+    const room = roomFor("COMING_UP", [...[...near.values()].flatMap(shiftMoments), ...around, ...shotSlots(day)], settings, [...near.values()], sleep)(at);
     roomCache.set(at, room);
     return room;
   };
   moments.push(...comingUpMoments(tasks, now, taskClockOf(settings), fits));
-  return { settings, shifts: [...shifts.values()], moments: moments.filter((m) => m.at > now.getTime()).map((m) => withHisWords(m, settings)) };
+  return { settings, sleep, shifts: [...shifts.values()], moments: moments.filter((m) => m.at > now.getTime()).map((m) => withHisWords(m, settings)) };
 }
 
 
@@ -453,10 +551,16 @@ async function headsUpProtein(now: Date): Promise<{ targetG: number; todayLeftG:
 }
 
 export async function buildBridgePlan(home: string, brief: string, now = new Date()): Promise<BridgePlan> {
-  const tasks = await getUnresolvedObligations().catch(() => []);
-  const { settings, shifts, moments } = await planCandidates(now, tasks);
+  const { settings, kept } = await keptAlerts(now);
   const timer = await bridgeTimer(now, await getSchedulePattern(), lockScreenTimerOn(settings)).catch(() => undefined);
-  return { home, brief: brief.slice(0, 400), moments: applyAlertContract(moments, settings, shifts), ...(timer ? { timer } : {}) };
+  return { home, brief: brief.slice(0, 400), moments: kept, ...(timer ? { timer } : {}) };
+}
+
+/** Every alert the contract keeps, as the phone gets them. */
+export async function keptAlerts(now = new Date()): Promise<{ settings: KeyMomentAlertSettings; kept: BridgeMoment[] }> {
+  const tasks = await getUnresolvedObligations().catch(() => []);
+  const { settings, sleep, shifts, moments } = await planCandidates(now, tasks);
+  return { settings, kept: applyAlertContract(moments, settings, shifts, sleep) };
 }
 
 /**
@@ -474,13 +578,13 @@ export async function reminderAlert(input: { dueAt: string; remindAt: string; ti
   if (at === null || at <= now.getTime()) return { state: "SILENT", at, reason: "PAST" };
   const saved = (await getUnresolvedObligations().catch(() => [])).filter((t) => t.id !== input.obligationId);
   const self: PlanTask = { id: input.obligationId ?? "new", title: input.title ?? "Reminder", dueAt: input.dueAt, remindAt: input.remindAt };
-  const { settings, shifts, moments } = await planCandidates(now, [...saved, self]);
+  const { settings, sleep, shifts, moments } = await planCandidates(now, [...saved, self]);
   if (settings.off.includes("TASK_DUE")) return { state: "SILENT", at, reason: "KIND_OFF" };
-  if (inQuietHours(at, settings)) return { state: "SILENT", at, reason: "QUIET_HOURS" };
+  if (isQuiet(at, "TASK_DUE", settings, sleep)) return { state: "SILENT", at, reason: "QUIET_HOURS" };
   const onTheClock = (t: number, list: { start: Date; end: Date }[]) => list.some((s) => t > s.start.getTime() && t < s.end.getTime());
   if (onTheClock(at, shifts)) return { state: "SILENT", at, reason: "ON_THE_CLOCK" };
   if (at - now.getTime() >= (HORIZON_DAYS + 1) * 24 * 60 * MIN) return { state: "LATER", at };
-  const kept = applyAlertContract(moments, settings, shifts);
+  const kept = applyAlertContract(moments, settings, shifts, sleep);
   return kept.some((m) => m.at === at && m.kind === "TASK_DUE") ? { state: "ALERTS", at } : { state: "SILENT", at, reason: "CAP_FULL" };
 }
 
@@ -502,7 +606,9 @@ export function describeReminderAlert(alert: ReminderAlert, settings?: KeyMoment
       switch (alert.reason) {
         case "PAST": return "Won't alert: that time has already passed.";
         case "KIND_OFF": return "Won't alert: task alerts are off (MORE → Work Schedule → KEY-MOMENT ALERTS).";
-        case "QUIET_HOURS": return `Won't alert: ${clockOf(alert.at!)} is in your quiet hours${settings?.quietFrom && settings.quietTo ? ` (${settings.quietFrom} to ${settings.quietTo})` : ""}.`;
+        case "QUIET_HOURS": return settings?.quietMode === "SLEEP"
+          ? `Won't alert: ${clockOf(alert.at!)} is in your quiet hours.`
+          : `Won't alert: ${clockOf(alert.at!)} is in your quiet hours${settings?.quietFrom && settings.quietTo ? ` (${settings.quietFrom} to ${settings.quietTo})` : ""}.`;
         case "ON_THE_CLOCK": return `Won't alert: ${clockOf(alert.at!)} falls during a shift of your standing rotation.`;
         case "CAP_FULL": {
           // The cap counts BEYOND's lived day (16:30 to 16:30), so name that day, not the calendar date.
@@ -543,14 +649,14 @@ export async function nextAlertOf(kind: KeyMomentKind, now = new Date()): Promis
 /** L4b: every kind's next alert from one plan build (the screen asks for all of them at once). */
 export async function nextAlerts(now = new Date()): Promise<Partial<Record<KeyMomentKind, NextAlert>>> {
   const tasks = await getUnresolvedObligations().catch(() => []);
-  const { settings, shifts, moments } = await planCandidates(now, tasks);
-  const kept = applyAlertContract(moments, settings, shifts);
+  const { settings, sleep, shifts, moments } = await planCandidates(now, tasks);
+  const kept = applyAlertContract(moments, settings, shifts, sleep);
   const onTheClock = (at: number) => shifts.some((s) => at > s.start.getTime() && at < s.end.getTime());
   const out: Partial<Record<KeyMomentKind, NextAlert>> = {};
   for (const m of [...moments].sort((a, b) => a.at - b.at)) {
     if (out[m.kind]) continue;
     out[m.kind] = settings.off.includes(m.kind) ? { state: "SILENT", at: m.at, reason: "KIND_OFF" }
-      : inQuietHours(m.at, settings) ? { state: "SILENT", at: m.at, reason: "QUIET_HOURS" }
+      : isQuiet(m.at, m.kind, settings, sleep) ? { state: "SILENT", at: m.at, reason: "QUIET_HOURS" }
       : m.kind !== "CAFFEINE_CUTOFF" && onTheClock(m.at) ? { state: "SILENT", at: m.at, reason: "ON_THE_CLOCK" }
       : kept.some((k) => k.at === m.at && k.kind === m.kind) ? { state: "ALERTS", at: m.at }
       : { state: "SILENT", at: m.at, reason: "CAP_FULL" };

@@ -31,6 +31,15 @@ export const windowLeadOf = (s: Pick<KeyMomentAlertSettings, "windowLeadMinutes"
 export const WINDOW_CLOSE_MIN = 15;
 export const WINDOW_CLOSE_MAX = 120;
 export const windowCloseSchema = z.number().int().min(WINDOW_CLOSE_MIN).max(WINDOW_CLOSE_MAX);
+/** GRAYSON-ALERT-QUIET-001: Follow my sleep's margin each side, and which quiet hours he chose. */
+export const SLEEP_MARGIN_MAX = 90;
+export const SLEEP_MARGIN_DEFAULT = 30;
+export const sleepMarginSchema = z.number().int().min(0).max(SLEEP_MARGIN_MAX);
+export const sleepMarginOf = (s: Pick<KeyMomentAlertSettings, "sleepMarginMinutes">): number => s.sleepMarginMinutes ?? SLEEP_MARGIN_DEFAULT;
+export type QuietMode = "OFF" | "SET" | "SLEEP";
+export const quietModeOf = (s: Pick<KeyMomentAlertSettings, "quietMode" | "quietFrom" | "quietTo">): QuietMode =>
+  s.quietMode === "SLEEP" ? "SLEEP" : s.quietFrom !== null && s.quietTo !== null ? "SET" : "OFF";
+
 /** L16f: the lock screen timer is on unless he turned it off. */
 export const lockScreenTimerOn = (s: Pick<KeyMomentAlertSettings, "lockScreenTimer">): boolean => s.lockScreenTimer !== false;
 
@@ -97,7 +106,7 @@ export const taskClockOf = (s: Pick<KeyMomentAlertSettings, "custom">): string =
 /** Never throws: anything missing or malformed reads as the defaults. */
 export function parseKeyMomentAlerts(raw: unknown): KeyMomentAlertSettings {
   const obj = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
-  const { windowLeadMinutes: leadRaw, windowCloseMinutes: closeRaw, lockScreenTimer: timerRaw, custom: customRaw, ...rest } = obj ?? {};
+  const { windowLeadMinutes: leadRaw, windowCloseMinutes: closeRaw, lockScreenTimer: timerRaw, custom: customRaw, quietMode: modeRaw, sleepMarginMinutes: marginRaw, ...rest } = obj ?? {};
   const result = keyMomentAlertSettingsSchema.safeParse(obj ? rest : raw);
   const lead = windowLeadSchema.safeParse(leadRaw);
   const close = windowCloseSchema.safeParse(closeRaw);
@@ -105,6 +114,10 @@ export function parseKeyMomentAlerts(raw: unknown): KeyMomentAlertSettings {
   if (lead.success) base.windowLeadMinutes = lead.data;
   if (close.success) base.windowCloseMinutes = close.data;
   if (timerRaw === false) base.lockScreenTimer = false;
+  // ALERT-QUIET-001: each drops alone when malformed (an older row has neither and reads as it was).
+  if (modeRaw === "SLEEP") base.quietMode = "SLEEP";
+  const margin = sleepMarginSchema.safeParse(marginRaw);
+  if (margin.success) base.sleepMarginMinutes = margin.data;
   const custom = parseCustom(customRaw);
   if (custom) base.custom = custom;
   return base;
