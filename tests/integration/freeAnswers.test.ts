@@ -79,3 +79,19 @@ describe("SUPERCHARGE-001 item 5: more answered free", () => {
     expect(await answerQuestion("Compare this week vs last week?")).toBe("No days recorded in the last two weeks.");
   });
 });
+
+it("answers what Delta has cost this month, by its new name or the old one, for free", async () => {
+  localStorage.setItem("beyond.alfredSpend", JSON.stringify({ month: "2026-11", usd: 1.234 }));
+  const line = "Delta this month: about $1.23 (BEYOND's estimate; the Anthropic console has the real bill).";
+  expect(await answerQuestion("how much has delta cost this month?")).toBe(line);
+  expect(await answerQuestion("what did I spend on Delta")).toBe(line);
+  expect(await answerQuestion("how much did alfred cost")).toBe(line);
+  expect(await answerQuestion("delta's spend this month")).toBe(line);
+  expect(await answerQuestion("delta’s spend this month")).toBe(line);
+  expect(await answerQuestion("what's the cost of claude")).toBe(line);
+  expect(await answerQuestion("how much have I spent on the ai")).toBe(line);
+  // Delta is also an airline and a plain word: these aren't about the assistant, so they get no spend line.
+  for (const other of ["how much did my Delta flight cost", "Delta, what did I spend on groceries", "the delta in what I spent vs last month"]) {
+    expect(await answerQuestion(other)).not.toBe(line);
+  }
+});

@@ -8,6 +8,7 @@ import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import { FIX_UNDO_MS, useUndoWindow } from "../../hooks/useUndoWindow";
 import { formatDate } from "../../formatDate";
+import { clock24 } from "../../formatTime";
 import { describeSetFix, describeSetValues } from "./trainCopy";
 
 /**
@@ -127,7 +128,7 @@ export function SetFixHistory({ fixes, newestFixEventId, onPutBack }: { fixes: S
     <summary>edited</summary>
     <ul>
       {fixes.map((f) => <li key={f.eventId} className="meta">
-        {describeSetFix(f)} · {formatDate(f.at, "en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}{f.undone ? (f.kind === "REMOVED" ? " · put back" : " · undone") : ""}
+        {describeSetFix(f)} · {formatDate(f.at, "en-US", { month: "short", day: "numeric" })}, {clock24(f.at)}{f.undone ? (f.kind === "REMOVED" ? " · put back" : " · undone") : ""}
       </li>)}
     </ul>
     {newestFixEventId && <button type="button" className="btn-secondary set-fix-history__back" onClick={() => onPutBack(newestFixEventId)}>

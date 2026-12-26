@@ -79,7 +79,10 @@ export default defineConfig({
           { name: "+WATER", short_name: "+WATER", url: "./?go=water", icons: [{ src: "icons/beyond-v3-192.png", sizes: "192x192", type: "image/png" }] },
           { name: "LOG MEAL", short_name: "LOG MEAL", url: "./?go=meal", icons: [{ src: "icons/beyond-v3-192.png", sizes: "192x192", type: "image/png" }] },
           // SYNC-002: long-press BEYOND → SYNC GARMIN opens the Health Bridge, which sends and closes itself.
-          { name: "SYNC GARMIN", short_name: "SYNC GARMIN", url: "./?go=sync", icons: [{ src: "icons/beyond-v3-192.png", sizes: "192x192", type: "image/png" }] }
+          { name: "SYNC GARMIN", short_name: "SYNC GARMIN", url: "./?go=sync", icons: [{ src: "icons/beyond-v3-192.png", sizes: "192x192", type: "image/png" }] },
+          // INSIDE-010: long-press BEYOND → FEEL opens NAME IT, MY TOOLS opens his own cards (src/ui/insideNav.ts).
+          { name: "FEEL", short_name: "FEEL", url: "./?go=feel", icons: [{ src: "icons/beyond-v3-192.png", sizes: "192x192", type: "image/png" }] },
+          { name: "MY TOOLS", short_name: "MY TOOLS", url: "./?go=tools", icons: [{ src: "icons/beyond-v3-192.png", sizes: "192x192", type: "image/png" }] }
         ]
       }
     })

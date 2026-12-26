@@ -1,4 +1,5 @@
 import { readDeltaDateContext, setCalendarTomorrow, usesCalendarTomorrow } from "../../application/alfred/deltaDateContext";
+import { TimeBox } from "./TimeBox";
 import { resolveDeltaDate } from "../../domain/deltaDates";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useDictation } from "../speech/useDictation";
@@ -522,9 +523,9 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
                 <label className="field">Reminder date<input className="input" type="date" value={p.proposal.due_date ?? ""} disabled={busy}
                   onChange={(e) => editReminder(i, p.id, e.target.value
                     ? { due_date: e.target.value } : { due_date: undefined, when_note: undefined })} /></label>
-                <label className="field">Reminder time (optional)<input className="input" type="time" disabled={busy || !p.proposal.due_date}
+                <label className="field">Reminder time (optional)<TimeBox disabled={busy || !p.proposal.due_date}
                   value={/^\d{2}:\d{2}$/.test(p.proposal.when_note ?? "") ? p.proposal.when_note ?? "" : ""}
-                  onChange={(e) => editReminder(i, p.id, { when_note: e.target.value || undefined })} /></label>
+                  onChange={(hhmm) => editReminder(i, p.id, { when_note: hhmm || undefined })} /></label>
               </div>}
             </>}
             {p.state === "pending" ? <div className="alfred-card__row">

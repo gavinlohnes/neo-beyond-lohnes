@@ -4,7 +4,9 @@ import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
 import { startDay, submitCheckIn } from "../../src/application/commands";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
-import { getEasyOnJoints } from "../../src/application/easyOn";
+import { getEasyOnJoints, setEasyOnJoints } from "../../src/application/easyOn";
+import { ExercisePicker } from "../../src/ui/screens/train/RoutineEditor";
+import { createCustomExercise } from "../../src/application/exerciseLibraryCommands";
 import { setMissingEquipment } from "../../src/application/gymEquipment";
 import { openExerciseList, openExerciseSheet } from "./helpers/trainLayout";
 import "../../src/ui/styles/global.css";
@@ -50,4 +52,23 @@ it("marking ELBOWS puts elbow-heavy moves last with a plain tag, and fits at 360
   }
   const r = await axe.run(sheet, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+});
+
+it("SEARCH and ADD EXERCISE's picker mark a move that asks a lot of a marked joint; his own are never marked", async () => {
+  setEasyOnJoints(["Knees"]);
+  // His own knee exercise: never marked, whatever it is.
+  await createCustomExercise({ name: "Leg Press Machine Two", muscleGroup: "Legs", equipment: "Machine", repRangeLow: 8, repRangeHigh: 12 });
+  const screen = await render(<ExercisePicker title="Add an exercise" taken={new Set()} onPick={() => {}} onCancel={() => {}} />);
+  const picker = document.querySelector<HTMLElement>("[data-routine-picker]")!;
+  await screen.getByRole("searchbox").fill("leg");
+  await expect.element(screen.getByRole("button", { name: /^Leg Press/ }).first()).toBeVisible();
+  const row = (name: RegExp) => [...picker.querySelectorAll<HTMLElement>(".routine-picker__choice")].find((b) => name.test(b.textContent ?? ""))!;
+  // A/B/C's Leg Press (not his own "Leg Press Machine Two", which sorts first as his).
+  expect(row(/^Leg PressIn Workout/).querySelector(".routine-picker__easy")?.textContent).toBe("Asks a lot of your knees");
+  expect(row(/^Leg Curl/).querySelector(".routine-picker__easy")).toBeNull();
+  await expect.poll(() => row(/^Leg Press Machine Two/) !== undefined).toBe(true);
+  expect(row(/^Leg Press Machine Two/).querySelector(".routine-picker__easy")).toBeNull();
+  const tag = picker.querySelector<HTMLElement>(".routine-picker__easy")!;
+  expect(parseFloat(getComputedStyle(tag).fontSize)).toBeGreaterThanOrEqual(16);
+  expect(tag.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth + 0.5);
 });

@@ -658,6 +658,11 @@ a { color: var(--text-1); text-underline-offset: 2px; }
   font-size: 16px;
   color: var(--text-2);
   cursor: pointer;
+  /* 360 px sweep, Dec 25: a 44 px target ("Diagnostic detail", "Exercise detail" were 21 px). TODAY's next-action card
+     sets its own. */
+  min-height: 44px;
+  padding-block: 10px;
+  box-sizing: border-box;
 }
 
 /* Suit Layer 01 — Visual System Hardening (2026-08-22): color changed
@@ -1280,8 +1285,10 @@ a { color: var(--text-1); text-underline-offset: 2px; }
   overflow-wrap: anywhere;
 }
 
+/* 360 px sweep, Dec 25: RESTORE replaces all data, a warning, so its edge is amber (Design 1: amber for warnings; red is
+   kept for the Delta mark, the active tab, LOG WEIGH-IN and the start-workout buttons). */
 .restore-disclosure {
-  border-left: 2px solid var(--danger);
+  border-left: 2px solid var(--warning);
   padding-left: var(--space-3);
 }
 
@@ -1307,7 +1314,7 @@ a { color: var(--text-1); text-underline-offset: 2px; }
 }
 
 .restore-disclosure__label {
-  /* HUD-001: white text; .restore-disclosure's red left edge carries it. */
+  /* HUD-001: white text; .restore-disclosure's amber left edge carries it. */
   color: var(--red-text);
   margin-bottom: var(--space-1);
 }

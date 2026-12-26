@@ -156,7 +156,7 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await screen.getByLabelText("End").fill("19:00");
     fillWeights();
     await screen.getByRole("button", { name: "SAVE" }).click();
-    await expect.element(screen.getByRole("alert")).toHaveTextContent("It overlaps your workout from 6:00 PM to 6:30 PM. Choose other times.");
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("It overlaps your workout from 18:00 to 18:30. Choose other times.");
     expect((await getTrainingHistory()).length).toBe(1);
   });
 

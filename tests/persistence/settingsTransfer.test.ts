@@ -215,7 +215,7 @@ describe("C8.1 settings travel with the backup", () => {
       // GRAYSON-WORK-BOUNDARY-001: the end of the last shift the on-shift note was seen on (per device, not in backup).
       "beyond.workBoundarySeen": "seen",
     };
-    const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
+    const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:open-inside", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
       "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
       "beyond:bridge-taps"]);
     const files: string[] = [];

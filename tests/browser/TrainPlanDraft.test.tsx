@@ -54,6 +54,8 @@ describe("GRAYSON-TRAIN-PLAN-DRAFT-001", () => {
     expect(save).toHaveBeenCalledOnce();
     await expect.element(screen.getByRole("heading", { name: "Three templates are ready" })).toBeVisible();
     await expect.element(screen.getByText(/No programme was activated or assigned/i)).toBeVisible();
+    // P-TIME A5: the saved time is on the one 24-hour clock ("Sat, Dec 12, 19:42"), never "7:42:00 PM".
+    await expect.element(screen.getByText(/^Saved on this phone on [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}(?: \d{4})?, \d{2}:\d{2}, and included/)).toBeVisible();
   });
 
   it("keeps the review available and reports an atomic save failure", async () => {
