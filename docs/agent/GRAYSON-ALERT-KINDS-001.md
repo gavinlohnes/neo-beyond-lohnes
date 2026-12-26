@@ -37,7 +37,7 @@ confirm, so there's nothing for it to alert about. It can be its own brief once 
      default time a task alert uses (`taskAlertAt`).
    - At most one a lived day. Two or more items entering on the same day make one alert: "2 things coming up" with the
      soonest named. Tapping it opens PLANS · Coming up.
-   - Text: "Coming up: Elle's birthday on Dec 9." Items without a lead time never make one.
+   - Text: "Coming up: a birthday on Mar 3 (invented example)." Items without a lead time never make one.
    - **On by default,** since he chose each lead time himself. Off with its own switch.
 2. **CAFFEINE_CUTOFF:**
    - Fires at the cut-off instant for each shift in the 28-day plan, computed by the same rule as the CAFFEINE card

@@ -13,6 +13,8 @@ import type { MissedReason } from "../domain/journal/types";
 import type { ExternalSleep } from "../domain/health/sleepImport";
 import { activeExperiments, getExperiments, type Experiment } from "./tryExperiment";
 import { getMeasuredSnapshot } from "./measuredQueries";
+import { readYourNumbers } from "./yourNumbers";
+import { YOUR_NUMBER_DEFAULTS } from "../domain/yourNumbers";
 import { whatMovesTheNeedle, type Needle } from "./needle";
 import type { UnusualReading } from "../domain/health/unusual";
 
@@ -42,8 +44,9 @@ export interface DeltaKnowledge { topics: Topic[]; learnings: Learning[]; sugges
 export const SUGGEST_SLEEP_GAP_MINUTES = 30;
 export const SUGGESTED_EXPERIMENT_DAYS = 14;
 
-export const CHECK_INS_NEEDED = 7;
-export const WORKOUTS_NEEDED = 3;
+/** GRAYSON-YOUR-NUMBERS-001: the defaults; his own values come from MORE › Settings › Your numbers. */
+export const CHECK_INS_NEEDED = YOUR_NUMBER_DEFAULTS.checkInsBeforeLearning;
+export const WORKOUTS_NEEDED = YOUR_NUMBER_DEFAULTS.workoutsBeforeLearning;
 
 /** GRAYSON C6.5: a declined recommendation's "What did I miss?" tap, with the kind of advice it declined. */
 export interface MissedDecline { journalId: string; at: string; recommendationKind: RecommendationKind; missed: MissedReason }
@@ -56,7 +59,9 @@ export const ADVICE_KIND_LABEL: Record<RecommendationKind, string> = {
 };
 export const OVERRIDE_DAYS = 30;
 
-interface Inputs { sleeps: readonly ExternalSleep[]; summaries: readonly DaySummary[]; notes: readonly { dayId: string; text: string }[]; checkIns: readonly StateCheckIn[]; experiments?: readonly Experiment[]; unusual?: Partial<Record<UnusualMetric, UnusualReading | null>>; declines?: readonly MissedDecline[]; now: Date }
+interface Inputs { sleeps: readonly ExternalSleep[]; summaries: readonly DaySummary[]; notes: readonly { dayId: string; text: string }[]; checkIns: readonly StateCheckIn[]; experiments?: readonly Experiment[]; unusual?: Partial<Record<UnusualMetric, UnusualReading | null>>; declines?: readonly MissedDecline[]; now: Date;
+  /** GRAYSON-YOUR-NUMBERS-001: his own learning numbers (MORE › Settings › Your numbers); the defaults otherwise. */
+  checkInsNeeded?: number; workoutsNeeded?: number }
 
 /**
  * GRAYSON C6.5 (Gavin, 2026-11-25): what BEYOND's data keeps missing when he declines. Pure. For each kind of advice
@@ -83,7 +88,7 @@ export function overrideLearnings(declines: readonly MissedDecline[], now: Date)
 }
 
 /** Pure. */
-export function deriveDelta({ sleeps, summaries, notes, checkIns, experiments = [], unusual = {}, declines = [], now }: Inputs): DeltaKnowledge {
+export function deriveDelta({ sleeps, summaries, notes, checkIns, experiments = [], unusual = {}, declines = [], now, checkInsNeeded = CHECK_INS_NEEDED, workoutsNeeded = WORKOUTS_NEEDED }: Inputs): DeltaKnowledge {
   const all = deriveSleepRhythm(sleeps, summaries, now, 100_000);
   const idsFor = (starts: Set<string>) => summaries.filter((d) => starts.has(d.livedDayStart)).sort((a, b) => b.startedAt.localeCompare(a.startedAt)).map((d) => ({ id: d.beyondDayId, at: d.startedAt }));
   const recent = deriveSleepRhythm(sleeps, summaries, now);
@@ -113,9 +118,9 @@ export function deriveDelta({ sleeps, summaries, notes, checkIns, experiments = 
   for (const l of learning) topics.push({ id: `tag-${l.tag}`, label: `What #${l.tag} lines up with`, state: "LEARNING", have: l.taggedDays, need: MIN_TAGGED_DAYS, unit: "tagged days" });
   if (!ready.length && !learning.length) topics.push({ id: "tags", label: "What your tags line up with", state: "NOT_STARTED", have: 0, need: MIN_TAGGED_DAYS, unit: "tagged days" });
 
-  topics.push({ id: "check-ins", label: "Your energy and mood", state: checkIns.length >= CHECK_INS_NEEDED ? "KNOWN" : checkIns.length ? "LEARNING" : "NOT_STARTED", have: checkIns.length, need: CHECK_INS_NEEDED, unit: "check-ins" });
+  topics.push({ id: "check-ins", label: "Your energy and mood", state: checkIns.length >= checkInsNeeded ? "KNOWN" : checkIns.length ? "LEARNING" : "NOT_STARTED", have: checkIns.length, need: checkInsNeeded, unit: "check-ins" });
   const workouts = summaries.reduce((n, s) => n + s.workouts.length, 0);
-  topics.push({ id: "training", label: "How you train", state: workouts >= WORKOUTS_NEEDED ? "KNOWN" : workouts ? "LEARNING" : "NOT_STARTED", have: workouts, need: WORKOUTS_NEEDED, unit: "workouts" });
+  topics.push({ id: "training", label: "How you train", state: workouts >= workoutsNeeded ? "KNOWN" : workouts ? "LEARNING" : "NOT_STARTED", have: workouts, need: workoutsNeeded, unit: "workouts" });
 
   // DELTA-EXPERIMENTS: a finished experiment is something learned, in your own words (the outcome you chose).
   const finished = experiments.filter((e) => e.entry.status === "REVIEWED" && e.entry.outcome);
@@ -177,7 +182,9 @@ function tagLearnedOn(notes: Inputs["notes"], summaries: readonly DaySummary[], 
 
 export async function getDeltaKnowledge(now = new Date()): Promise<DeltaKnowledge> {
   const [records, summaries, notes, checkIns, experiments, snapshot, declines] = await Promise.all([getImportedSleep(), getDaySummaries(), db.dailyNotes.toArray(), getEffectiveCheckIns(), getExperiments(), getMeasuredSnapshot(now.getTime()).catch(() => null), getMissedDeclines()]);
-  return deriveDelta({ sleeps: records.map((r) => r.evidence), summaries, notes, checkIns, experiments, unusual: snapshot?.unusual ?? {}, declines, now });
+  const mine = readYourNumbers();
+  return deriveDelta({ sleeps: records.map((r) => r.evidence), summaries, notes, checkIns, experiments, unusual: snapshot?.unusual ?? {}, declines, now,
+    checkInsNeeded: mine.checkInsBeforeLearning, workoutsNeeded: mine.workoutsBeforeLearning });
 }
 
 /**

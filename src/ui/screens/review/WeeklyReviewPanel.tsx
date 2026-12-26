@@ -1,7 +1,9 @@
+import "./review.css";
 import { captureCommitFeedback } from "../../feel/feedback";
 import { useEffect, useRef, useState } from "react";
-import { latestReviewWeek } from "../../../engine/weeklyReview";
-import type { WeeklyFocus } from "../../../domain/review/types";
+import { focusRange, latestReviewWeek, withTarget } from "../../../engine/weeklyReview";
+import type { WeeklyCountFocus, WeeklyFocus } from "../../../domain/review/types";
+import { readWeeklySuggestOn, writeWeeklySuggestOn } from "../../../application/weeklyFocusPrefs";
 import { getWeeklyReviewState, type WeeklyReviewState } from "../../../application/weeklyReviewQueries";
 import { saveWeeklyReview } from "../../../application/weeklyReviewCommands";
 import { useSessionDraft } from "../../sessionDrafts";
@@ -54,6 +56,8 @@ export function WeeklyReviewPanel({ active = true, showFacts = true, openRequest
   const inFlight = useRef(false);
   const [receipt, setReceipt] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  // GRAYSON-WEEKLY-ACTION-001: the suggestion's switch (on by default).
+  const [suggestOn, setSuggestOn] = useState(readWeeklySuggestOn);
   const dirty = note !== baseline.current.note || choice !== baseline.current.choice || writtenFocus !== baseline.current.written;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -86,7 +90,9 @@ export function WeeklyReviewPanel({ active = true, showFacts = true, openRequest
       const id = await saveWeeklyReview({ weekStart: draftWeek.start, weekEnd: draftWeek.end, note, focus, expectedPreviousId: baseline.current.id }, receipt);
       if (receipt.changed) acknowledge("LIGHT");
       baseline.current = { id, note: note.trim(), choice, written: writtenFocus };
-      setNote(note.trim()); setReceipt("Weekly review saved on this device. Your focus is your choice, not a recommendation.");
+      // GRAYSON-WEEKLY-ACTION-001: the record is honest about where the focus came from.
+      const wasSuggested = focus !== null && focus.kind !== "CUSTOM" && focus.suggested === true;
+      setNote(note.trim()); setReceipt(`Weekly review saved on this device. Your focus is your choice, not a recommendation.${wasSuggested ? " This one was suggested for your goal." : ""}`);
       window.dispatchEvent(new Event("beyond:weekly-review-saved"));
       if (activeRef.current) {
         const request = ++readVersion.current;
@@ -103,7 +109,14 @@ export function WeeklyReviewPanel({ active = true, showFacts = true, openRequest
   if (!data && !error) return <p role="status">Reading the latest completed week…</p>;
   const differentWeek = data && draftWeek?.start !== data.week.start;
   const options = new Map((data?.options ?? []).map((focus) => [focusValue(focus), focus.text]));
-  if (choice !== "NONE" && choice !== "CUSTOM" && !options.has(choice)) options.set(choice, (JSON.parse(choice) as WeeklyFocus).text);
+  // A stepped or suggested choice is its own entry, so the select always shows what will be saved.
+  if (choice !== "NONE" && choice !== "CUSTOM" && !options.has(choice)) {
+    const f = JSON.parse(choice) as WeeklyCountFocus;
+    options.set(choice, f.suggested ? `${f.text} · suggested` : f.text);
+  }
+  const chosen = choice !== "NONE" && choice !== "CUSTOM" ? JSON.parse(choice) as WeeklyCountFocus : null;
+  const suggestion = suggestOn ? data?.suggestion ?? null : null;
+  const pick = (focus: WeeklyCountFocus) => { setChoice(focusValue(focus)); setReceipt(null); };
   const summary = data?.summary;
   return <section className="weekly-review" aria-label={showFacts ? "Weekly review" : "Carry forward"}>
     {showFacts && <h2 className="tool-label">WEEKLY REVIEW</h2>}
@@ -122,7 +135,7 @@ export function WeeklyReviewPanel({ active = true, showFacts = true, openRequest
       </dl>
       <p className="meta">{summary!.recordedDays} of 7 days have completed records. Food figures describe logged amounts, not verified total intake. Missing stays missing. Use the question hub below for source-day records.</p></>}
       {data.previousFocus && <div className="equipment-row"><h3>Your previous focus</h3><p className="card-body">{data.previousFocus.text}</p>
-        <p className="card-body">{data.previousFocusCount === undefined ? "Written focus: reflect using the recorded evidence; no automatic verdict." : `${data.previousFocusCount} recorded in this week; your chosen count was ${"target" in data.previousFocus ? data.previousFocus.target : "not set"}.`}</p>
+        <p className="card-body">{data.previousFocus.kind === "BRISK_DAYS" && data.previousFocusCount === undefined ? "No brisk minutes were counted that week, so there is no count." : data.previousFocusCount === undefined ? "Written focus: reflect using the recorded evidence; no automatic verdict." : `${data.previousFocusCount} recorded; you chose ${"target" in data.previousFocus ? data.previousFocus.target : "no number"}.`}</p>
         <p className="meta">Counts cover the entire named week, including days before a late review.</p>
       </div>}
       {highlight && <details className="equipment-row"><summary>One highlight</summary><blockquote>{highlight.text}</blockquote><p className="meta">{highlight.sourceTitle} · optional reading, not a prompt or recommendation.</p></details>}
@@ -134,12 +147,27 @@ export function WeeklyReviewPanel({ active = true, showFacts = true, openRequest
         <label htmlFor="weekly-review-note">What stood out? (optional)</label>
         <textarea id="weekly-review-note" className="input" value={note} maxLength={4000} onChange={(event) => { setNote(event.target.value); setReceipt(null); }} disabled={busy} />
         <label htmlFor="weekly-review-focus">Your focus for the week starting {label(draftWeek.end)}</label>
-        <p className="meta">Your choice, not a recommendation. Suggested choices repeat this week’s counts.</p>
+        <p className="meta">Your choice, not a recommendation. Each is a count tied to your own targets; set its number before saving.</p>
+        {suggestion && <div className="weekly-suggestion" data-weekly-suggestion>
+          <p className="tool-label">SUGGESTED FOR YOUR GOAL</p>
+          <p className="card-body">{suggestion.focus.text}. {suggestion.why}</p>
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => pick(suggestion.focus)}>USE THIS</button>
+        </div>}
         <select id="weekly-review-focus" className="input" value={choice} onChange={(event) => { setChoice(event.target.value); setReceipt(null); }} disabled={busy}>
           <option value="NONE">No focus chosen</option>
           {[...options].map(([key, text]) => <option key={key} value={key}>{text}</option>)}
           <option value="CUSTOM">Write my own focus</option>
         </select>
+        {chosen && (() => {
+          const { min, max } = focusRange(chosen.kind);
+          return <div className="weekly-focus-number" role="group" aria-label="Your number">
+            <button type="button" className="chip" aria-label="One fewer" disabled={busy || chosen.target <= min} onClick={() => pick(withTarget(chosen, chosen.target - 1))}>−</button>
+            <output aria-live="polite">{chosen.target}</output>
+            <button type="button" className="chip" aria-label="One more" disabled={busy || chosen.target >= max} onClick={() => pick(withTarget(chosen, chosen.target + 1))}>+</button>
+            {chosen.suggested && <span className="meta">Suggested for your goal</span>}
+          </div>;
+        })()}
+        <label className="weekly-suggest-switch"><input type="checkbox" checked={suggestOn} onChange={(event) => { const on = event.target.checked; if (writeWeeklySuggestOn(on)) setSuggestOn(on); }} disabled={busy} />Suggest a focus for my goal</label>
         {choice === "CUSTOM" && <><label htmlFor="weekly-review-written">Written focus</label><textarea id="weekly-review-written" className="input" value={writtenFocus} maxLength={1000} onChange={(event) => { setWrittenFocus(event.target.value); setReceipt(null); }} disabled={busy} /></>}
         <button type="submit" className="btn-primary" disabled={busy || Boolean(differentWeek) || Boolean(baseline.current.id && !dirty) || (choice === "CUSTOM" && !writtenFocus.trim())}>{busy ? "SAVING…" : baseline.current.id ? "SAVE REVIEW CHANGES" : "SAVE WEEKLY REVIEW"}</button>
         <p className="meta">Changes append a new version; prior notes and choices remain in History and normal backups. Unsaved drafts stay in this session and clear on reload.</p>

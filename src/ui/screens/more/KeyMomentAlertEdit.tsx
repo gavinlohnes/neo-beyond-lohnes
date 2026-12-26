@@ -27,7 +27,7 @@ function timingWords(kind: KeyMomentKind, m: number): string {
 
 /** Where an alert's time is set when it isn't set here. */
 const TIME_ELSEWHERE: Partial<Record<KeyMomentKind, string>> = {
-  WINDOW_OPEN: "Its time is the lead time above; the window itself is set in the Eating Window.",
+  WINDOW_OPEN: "Its time is the lead time above; the window itself is set in the Eating Window. A heads-up that would land in your planned sleep comes at the opening instead, as \"Eating window open\".",
   WINDOW_CLOSE: "Its time is the lead time above; the window itself is set in the Eating Window.",
   SHOT_DAY: "Its time is your shot time in Shot log.",
   CAFFEINE_CUTOFF: "The cutoff itself follows your hours in ROUTE's caffeine card.",
