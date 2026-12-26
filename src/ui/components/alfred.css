@@ -49,3 +49,7 @@
 .alfred-coach__grid button > small { font-size: 16px; line-height: 1.35; color: var(--p-t2, #a8a8a8); }
 .alfred-coach__grid button:focus-visible { outline: 2px solid var(--p-t1, #f2f2f2); outline-offset: 2px; }
 .alfred-coach__grid button:disabled { opacity: .55; cursor: default; }
+
+/* GRAYSON-TOUCH-001: one-handed on a night shift, every fold and the brief's open button is a full 44 px target. */
+.support-disclosure > summary, .alfred-coach__more > summary, .alfred-context > details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+button.alfred-brief__open { min-height: 44px; }

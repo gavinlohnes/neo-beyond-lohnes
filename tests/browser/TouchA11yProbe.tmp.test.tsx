@@ -3,6 +3,8 @@ import { cleanup, render } from "vitest-browser-react";
 import { page, userEvent } from "vitest/browser";
 import axe from "axe-core";
 import "../../src/ui/styles/fonts";
+import "../../src/ui/screens/systems/systems.css";
+import "../../src/ui/screens/systems/caveFoundation.css";
 import { App } from "../../src/app/App";
 import { resetBootSequenceForTests } from "../../src/ui/components/BootSequence";
 import { markWorkStarted, setWorkContext, startDay, submitCheckIn, logWater } from "../../src/application/commands";
@@ -34,12 +36,13 @@ async function probe(scenario: string, root: Element, width: number, scale: numb
   if (document.documentElement.scrollWidth > width) say(tag, "PAGE_WIDE", String(document.documentElement.scrollWidth));
   for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
     if (!visible(el) || (el as HTMLButtonElement).disabled) continue;
-    const r = el.getBoundingClientRect();
+    const label = el.tagName === "INPUT" ? el.closest("label") : null;
+    const r = (label ?? el).getBoundingClientRect();
     const inline = el.tagName === "A" && getComputedStyle(el).display === "inline";
     if (scale === 1 && !inline && (r.height < 43.5 || r.width < 43.5)) say(tag, "SMALL", `${Math.round(r.width)}x${Math.round(r.height)} ${desc(el)}`);
   }
   for (const el of root.querySelectorAll<HTMLElement>("*")) {
-    if (!visible(el)) continue;
+    if (!visible(el) || el.closest(".visually-hidden,svg")) continue;
     const s = getComputedStyle(el);
     const clips = s.overflowX === "hidden" || s.overflowX === "clip" || s.textOverflow === "ellipsis" || s.whiteSpace === "nowrap";
     if (clips && el.scrollWidth > el.clientWidth + 1 && el.textContent?.trim() && el.children.length < 4) say(tag, "CLIPPED", `${el.scrollWidth}>${el.clientWidth} ${desc(el)}`);
