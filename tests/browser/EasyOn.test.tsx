@@ -63,7 +63,8 @@ it("SEARCH and ADD EXERCISE's picker mark a move that asks a lot of a marked joi
   await screen.getByRole("searchbox").fill("leg");
   await expect.element(screen.getByRole("button", { name: /^Leg Press/ }).first()).toBeVisible();
   const row = (name: RegExp) => [...picker.querySelectorAll<HTMLElement>(".routine-picker__choice")].find((b) => name.test(b.textContent ?? ""))!;
-  expect(row(/^Leg Press/).querySelector(".routine-picker__easy")?.textContent).toBe("Asks a lot of your knees");
+  // A/B/C's Leg Press (not his own "Leg Press Machine Two", which sorts first as his).
+  expect(row(/^Leg PressIn Workout/).querySelector(".routine-picker__easy")?.textContent).toBe("Asks a lot of your knees");
   expect(row(/^Leg Curl/).querySelector(".routine-picker__easy")).toBeNull();
   await expect.poll(() => row(/^Leg Press Machine Two/) !== undefined).toBe(true);
   expect(row(/^Leg Press Machine Two/).querySelector(".routine-picker__easy")).toBeNull();
