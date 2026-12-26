@@ -475,7 +475,8 @@ export async function submitCheckIn(
       seq: await nextSeq(),
       energy: values.energy,
       stress: values.stress,
-      mood: values.mood,
+      // INSIDE-015: mood is stored only when it was given.
+      ...(values.mood !== undefined ? { mood: values.mood } : {}),
       soreness: values.soreness,
       alcoholUrge: values.alcoholUrge,
       ...(draft ? { draft } : {}),

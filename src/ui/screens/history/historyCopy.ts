@@ -159,7 +159,7 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
     case "RECOVER_CONNECT_COMPLETED":
       return p.activity ? `${p.activity === "RECOVER" ? "Recover" : "Connect"} marked done.` : "Recover/Connect marked done.";
     case "STATE_CHECKED_IN":
-      return `Check-in: energy ${p.energy}, stress ${p.stress}, mood ${p.mood}, soreness ${p.soreness}, urge ${p.alcoholUrge}${
+      return `Check-in: energy ${p.energy}, stress ${p.stress}${p.mood !== undefined ? `, mood ${p.mood}` : ""}, soreness ${p.soreness}, urge ${p.alcoholUrge}${
         p.draft === "CONFIRMED" ? " (BEYOND's draft, as proposed)" : p.draft === "ADJUSTED" ? " (BEYOND's draft, adjusted)" : ""
       }.`;
     // GRAYSON-CHECKIN-EDIT-001: HistoryScreen adds the before and after from the day's events (describeCheckInFix).
@@ -325,7 +325,11 @@ export function describeCheckInFix(event: DomainEvent, dayEvents: readonly Domai
     if (e.type === "STATE_CHECKED_IN" && (e.payload as StateCheckIn).id === supersedesCheckInId) before = e.payload as StateCheckIn;
     if (e.type === "CHECK_IN_CORRECTED" && (e.payload as CheckInCorrectedPayload).checkIn.id === supersedesCheckInId) before = (e.payload as CheckInCorrectedPayload).checkIn;
   }
-  if (!before) return `Check-in fixed: ${CHECK_IN_LABELS.map(([key, label]) => `${label} ${after[key]}`).join(", ")}.`;
-  const changed = CHECK_IN_LABELS.filter(([key]) => before[key] !== after[key]).map(([key, label]) => `${label} ${before[key]} → ${after[key]}`);
+  // INSIDE-015: a mood that wasn't given is left out, never shown as a value.
+  const shown = (v: unknown) => v !== undefined;
+  if (!before) return `Check-in fixed: ${CHECK_IN_LABELS.filter(([key]) => shown(after[key])).map(([key, label]) => `${label} ${after[key]}`).join(", ")}.`;
+  const b = before;
+  const changed = CHECK_IN_LABELS.filter(([key]) => b[key] !== after[key]).map(([key, label]) =>
+    shown(b[key]) && shown(after[key]) ? `${label} ${b[key]} → ${after[key]}` : shown(after[key]) ? `${label} ${after[key]}` : `${label} cleared`);
   return changed.length ? `Check-in fixed: ${changed.join(", ")}.` : "Check-in fixed.";
 }

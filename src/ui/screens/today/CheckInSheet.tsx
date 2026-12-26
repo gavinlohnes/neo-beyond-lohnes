@@ -59,9 +59,11 @@ export function CheckInSheet({ open, close, values, setValues, busy, isInFlight,
       <p className="meta">{describeCheckInValues(previous.value)}. Submits now, as how you feel now.</p>
     </div>}
     {CHECK_IN_FIELDS.map((field) => <section className="check-in-scale" key={field.key} aria-label={field.label}>
-      <h3>{field.key === "alcoholUrge" ? "Urge" : field.label}</h3>
+      {/* INSIDE-015: mood is optional; NOT NOW clears it, and SUBMIT needs only the other four. */}
+      <h3>{field.key === "alcoholUrge" ? "Urge" : field.label}{field.optional && <span className="check-in-scale__optional"> · optional</span>}</h3>
       <div className="meta"><span>{ANCHORS[field.key][0]}</span><span>{ANCHORS[field.key][1]}</span></div>
       <div role="group" aria-label={field.label}>{rangeForField(field).map((n) => <button type="button" className={`chip${values[field.key] === n ? " chip--selected" : ""}`} aria-pressed={values[field.key] === n} disabled={busy} key={n} onClick={() => setValues((old) => ({ ...old, [field.key]: n }))}>{n}</button>)}</div>
+      {field.optional && <button type="button" className="btn-secondary check-in-scale__not-now" disabled={busy} onClick={() => setValues(({ [field.key]: _cleared, ...rest }) => rest)}>NOT NOW</button>}
     </section>)}
     <InsideRows rows={insideRows} value={inside} onChange={(next) => { setInside(next); setInsideError(null); }} disabled={busy || saving} />
     {insideError && <p role="alert" className="meta">{insideError}</p>}

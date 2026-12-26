@@ -116,7 +116,7 @@ export function Orientation({ active, busy, refreshKey, routes }: { active: bool
           {o.trend && <p className="bf-meta orientation__trend">{o.trend}</p>}
           <div className="orientation__row orientation__row--rule">
             <span className="orientation__key">CHECK-IN</span>
-            {o.checkIn.state === "DONE" ? <span className="orientation__value">Energy {o.checkIn.energy} · Stress {o.checkIn.stress} · Mood {o.checkIn.mood}</span>
+            {o.checkIn.state === "DONE" ? <span className="orientation__value">Energy {o.checkIn.energy} · Stress {o.checkIn.stress}{o.checkIn.mood !== undefined ? ` · Mood ${o.checkIn.mood}` : ""}</span>
               : o.checkIn.state === "ERROR" ? <span className="orientation__value" role="alert">Couldn't be read</span>
               : <button type="button" className="btn-primary" disabled={busy} onClick={routes.onCheckIn}>CHECK IN</button>}
           </div>

@@ -43,8 +43,10 @@ const RANGES: Record<(typeof CHECK_IN_VALUE_KEYS)[number], readonly [number, num
 export function assertCheckInAnswers(values: CheckInAnswers): void {
   for (const key of CHECK_IN_VALUE_KEYS) {
     const value = values[key];
+    // INSIDE-015: mood may be left out; a mood that is given still must be 1–5.
+    if (key === "mood" && value === undefined) continue;
     const [min, max] = RANGES[key];
-    if (!Number.isInteger(value) || value < min || value > max) throw new Error(`Check-in ${key} must be ${min}–${max}.`);
+    if (value === undefined || !Number.isInteger(value) || value < min || value > max) throw new Error(`Check-in ${key} must be ${min}–${max}.`);
   }
 }
 
@@ -95,7 +97,7 @@ export async function correctCheckIn(checkInId: string, values: CheckInAnswers):
       seq: await nextSeq(),
       energy: values.energy,
       stress: values.stress,
-      mood: values.mood,
+      ...(values.mood !== undefined ? { mood: values.mood } : {}),
       soreness: values.soreness,
       alcoholUrge: values.alcoholUrge,
       correctsCheckInId: chain.current.id,

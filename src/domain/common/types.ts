@@ -38,7 +38,8 @@ export interface StateCheckIn {
   recordedAt: string; // ISO
   energy: 1 | 2 | 3 | 4 | 5;
   stress: 1 | 2 | 3 | 4 | 5;
-  mood: 1 | 2 | 3 | 4 | 5;
+  /** INSIDE-015 (owner pick 5b, Dec 25): optional. Absent means mood wasn't given; nothing guesses a value. */
+  mood?: 1 | 2 | 3 | 4 | 5;
   soreness: 0 | 1 | 2 | 3 | 4 | 5;
   alcoholUrge: 0 | 1 | 2 | 3 | 4 | 5;
   /**

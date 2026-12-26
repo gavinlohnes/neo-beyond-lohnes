@@ -69,7 +69,8 @@ export function dayFacts(notes: readonly { dayId: string; text: string }[], summ
       dayId: day.beyondDayId,
       tags: noteTags(text),
       ...(nextSleep !== undefined ? { nextSleep } : {}),
-      ...(checkIn ? { nextEnergy: checkIn.energy, nextMood: checkIn.mood } : {}),
+      // INSIDE-015: a check-in without mood gives no next-day mood.
+      ...(checkIn ? { nextEnergy: checkIn.energy, ...(checkIn.mood !== undefined ? { nextMood: checkIn.mood } : {}) } : {}),
       trained: day.workouts.length > 0,
     }];
   });

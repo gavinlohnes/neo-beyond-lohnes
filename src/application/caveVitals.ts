@@ -128,7 +128,7 @@ export function buildCaveVital(id: CaveVitalId, input: CaveInputs): CaveVital {
     const prev = rows.slice(-3).flatMap((r) => r.sleepHours !== undefined ? [formatCaveValue("sleep", r.sleepHours)] : []);
     if (prev.length) facts.push(`Last ${prev.length === 1 ? "night" : `${prev.length} nights`}: ${prev.join(", ")}.`);
   } else if (id === "energy") {
-    if (checkIn) facts.push(`Check-in ${clock(checkIn.recordedAt)}: energy ${checkIn.energy}, stress ${checkIn.stress}, mood ${checkIn.mood}, soreness ${checkIn.soreness}.`);
+    if (checkIn) facts.push(`Check-in ${clock(checkIn.recordedAt)}: energy ${checkIn.energy}, stress ${checkIn.stress}${checkIn.mood !== undefined ? `, mood ${checkIn.mood}` : ""}, soreness ${checkIn.soreness}.`);
     else facts.push("No check-in today yet.");
     if (readout.checkIn) facts.push(`Capacity from it: ${readout.checkIn.capacity}.`);
     if (last?.energy !== undefined) facts.push(`Last finished day: energy ${last.energy}.`);

@@ -77,7 +77,7 @@ export type SleepLine =
   | { state: "NONE" }
   | { state: "ERROR" };
 
-export type CheckInLine = { state: "DONE"; energy: number; stress: number; mood: number } | { state: "NONE" } | { state: "ERROR" };
+export type CheckInLine = { state: "DONE"; energy: number; stress: number; /** INSIDE-015: absent when mood wasn't given. */ mood?: number } | { state: "NONE" } | { state: "ERROR" };
 
 export interface OrientationRecommendation {
   source: "ENGINE" | "DRAFT";
@@ -223,7 +223,7 @@ export function deltaFacts(date: string, input: Parameters<typeof deltaRead>[0])
   const facts: WhyTrace["facts"] = [{ label: "Day", value: `${date} · ${({ WORK: "work day", RECOVERY: "recovery day", OFF: "day off", FLIP: "flip day", UNKNOWN: "not confirmed" } as const)[input.purpose ?? "WORK"]}` }];
   facts.push({ label: "Sleep", value: sleep.state === "KNOWN" ? `${hm(sleep.minutes)} main sleep · ${sleep.source === "GARMIN" ? "Garmin" : "logged by you"}` : sleep.state === "NONE" ? `none recorded ${input.purpose === "WORK" || input.purpose === "RECOVERY" || !input.purpose ? "since the shift" : "recently"}` : "couldn\u2019t be read" });
   if (sleep.state === "KNOWN") facts.push({ label: "Usual range", value: sleep.band ? `${hm(sleep.band.low)}–${hm(sleep.band.high)} on a ${sleep.band.kind === "WORK" ? "work day" : "day off"}` : "not learned yet" });
-  facts.push({ label: "Check-in", value: checkIn.state === "DONE" ? `Energy ${checkIn.energy} · Stress ${checkIn.stress} · Mood ${checkIn.mood}` : checkIn.state === "NONE" ? "not yet" : "couldn\u2019t be read" });
+  facts.push({ label: "Check-in", value: checkIn.state === "DONE" ? `Energy ${checkIn.energy} · Stress ${checkIn.stress}${checkIn.mood !== undefined ? ` · Mood ${checkIn.mood}` : ""}` : checkIn.state === "NONE" ? "not yet" : "couldn\u2019t be read" });
   facts.push({ label: "Guidance", value: rec ? `${rec.source === "ENGINE" ? "Engine" : "Draft before check-in"}: ${rec.title}` : "none yet" });
   if (input.shortNights > 0) facts.push({ label: "Short nights", value: `${input.shortNights} in a row` });
   if (run && run.length > 1) facts.push({ label: "Shift run", value: `night ${run.position} of ${run.length}` });
@@ -277,7 +277,7 @@ export function deriveOrientation(input: OrientationInput): Orientation {
   const sleep = sleepLine(input.sleep);
   if (sleep.state === "ERROR") unread.push("sleep");
   const checkIn: CheckInLine = input.checkIn === "ERROR" ? { state: "ERROR" } : input.checkIn
-    ? { state: "DONE", energy: input.checkIn.energy, stress: input.checkIn.stress, mood: input.checkIn.mood } : { state: "NONE" };
+    ? { state: "DONE", energy: input.checkIn.energy, stress: input.checkIn.stress, ...(input.checkIn.mood !== undefined ? { mood: input.checkIn.mood } : {}) } : { state: "NONE" };
   if (checkIn.state === "ERROR") unread.push("check-in");
   const guidanceUnread = input.recommendation === "ERROR" || (input.recommendation === null && input.draft === "ERROR");
   if (guidanceUnread) unread.push("advice");
@@ -414,10 +414,10 @@ async function plannedRecovery(at: Date): Promise<string[]> {
   return planned;
 }
 
-/** C1.2: the latest submitted mood for each of the recent lived days (7), oldest first. Read only. */
+/** C1.2: the latest submitted mood for each of the recent lived days (7), oldest first. Read only. INSIDE-015: check-ins without a mood are skipped, so a day with none has no entry. */
 async function latestMoods(at: Date): Promise<number[]> {
   const since = new Date(mostRecentBoundaryAtOrBefore(at).getTime() - 7 * 24 * 3_600_000).toISOString();
-  const rows = (await getEffectiveCheckIns()).filter((c) => c.recordedAt >= since);
+  const rows = (await getEffectiveCheckIns()).filter((c): c is typeof c & { mood: NonNullable<typeof c.mood> } => c.recordedAt >= since && c.mood !== undefined);
   const byDay = new Map<string, { at: string; mood: number }>();
   for (const c of rows) {
     const key = c.beyondDayId;

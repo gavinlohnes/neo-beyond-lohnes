@@ -159,7 +159,7 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
       await read("work_marks", "Work marks", async () => ({ started: await getWorkPeriodStarted(active.id), ended: await getWorkPeriodEnded(active.id) }), (w) => [s("WORK", active.id, JSON.stringify(w), "Recorded work marks",
         `WORK TODAY: started ${w.started ? date(w.started.occurredAt) : "not recorded"}; ended ${w.ended ? date(w.ended.occurredAt) : "not recorded"}.`, "Recorded event")]);
       await read("check_in", "Check-in", () => getLatestCheckIn(active.id), (c) => c ? [s("CHECK_IN", c.id, JSON.stringify(c), "Latest check-in",
-        `CHECK-IN TODAY: ${date(c.recordedAt)} energy ${c.energy}, stress ${c.stress}, mood ${c.mood}, soreness ${c.soreness}, alcohol urge ${c.alcoholUrge}.`, "Recorded event", { at: c.recordedAt })] : []);
+        `CHECK-IN TODAY: ${date(c.recordedAt)} energy ${c.energy}, stress ${c.stress}, ${c.mood !== undefined ? `mood ${c.mood}` : "mood not given"}, soreness ${c.soreness}, alcohol urge ${c.alcoholUrge}.`, "Recorded event", { at: c.recordedAt })] : []);
       await read("recommendation", "Current Engine recommendation", async () => {
         const recommendation = await getLatestRecommendation(active.id);
         return { recommendation, decision: recommendation ? await getRecommendationDecision(active.id, recommendation.id) : undefined };
