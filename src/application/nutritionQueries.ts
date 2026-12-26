@@ -41,6 +41,20 @@ export async function getSavedMeals(options: { includeArchived?: boolean } = {})
   return filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/**
+ * GRAYSON-LABEL-SCAN-001 slice B: his own saved meal for a scanned barcode, found offline before Open Food Facts. The
+ * barcode index first; then a meal he kept from Open Food Facts before slice B, whose record id is the barcode. Active
+ * meals only, his most recent first. Null when he has none.
+ */
+export async function findSavedMealByBarcode(code: string): Promise<SavedMeal | null> {
+  const digits = code.replace(/\D/g, "");
+  if (!/^\d{6,14}$/.test(digits)) return null;
+  const indexed = (await db.savedMeals.where("barcode").equals(digits).toArray()).map(parseSavedMeal);
+  const kept = (await getSavedMeals()).filter((m) => m.source === "off" && m.sourceId === digits);
+  const all = [...indexed, ...kept].filter((m): m is SavedMeal => m !== null && !m.archivedAt);
+  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
+}
+
 /** GRAYSON-SAVED-MEALS-001 L18c: the meals he put away, most recently put away first, for "Put away (n)". */
 export async function getPutAwaySavedMeals(): Promise<SavedMeal[]> {
   const all = await getSavedMeals({ includeArchived: true });
