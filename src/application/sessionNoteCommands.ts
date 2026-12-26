@@ -24,7 +24,8 @@ function marksFrom(input: NoteMarksInput | undefined, kept: NoteMarks | undefine
   const was = kept ?? {};
   return cleanNoteMarks({
     ...(input?.fieldNotes ? { fieldNotes: { book: input.fieldNotes.book.slice(0, FIELD_NOTES_REF_MAX), pages: input.fieldNotes.pages.slice(0, FIELD_NOTES_REF_MAX) } } : {}),
-    ...(input?.bringUp ? { bringUp: was.bringUp ?? { at: now } } : {}),
+    // A mark SESSION DONE cleared stays as a record (its UNDO needs it); ticking it again starts a new one.
+    ...(input?.bringUp ? { bringUp: was.bringUp && !was.bringUp.clearedAt ? was.bringUp : { at: now } } : was.bringUp?.clearedAt ? { bringUp: was.bringUp } : {}),
     ...(input?.aboutUs ? { aboutUs: was.aboutUs ?? { at: now } } : {}),
     ...(input?.talk ? { talk: was.talk ?? { at: now } } : {}),
   });

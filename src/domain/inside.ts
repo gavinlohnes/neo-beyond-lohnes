@@ -200,7 +200,8 @@ export interface SessionNote {
  */
 export interface NoteMarks {
   fieldNotes?: { book: string; pages: string };
-  bringUp?: { at: string };
+  /** INSIDE-012: clearedAt is set by SESSION DONE (the session's createdAt); its UNDO clears it again. */
+  bringUp?: { at: string; clearedAt?: string };
   aboutUs?: { at: string };
   talk?: { at: string; doneAt?: string };
 }
@@ -218,7 +219,11 @@ export function cleanNoteMarks(input: unknown): NoteMarks {
     const pages = typeof fn.pages === "string" ? fn.pages.trim().slice(0, FIELD_NOTES_REF_MAX) : "";
     if (book || pages) out.fieldNotes = { book, pages };
   }
-  const bring = at(m.bringUp); if (bring) out.bringUp = { at: bring };
+  const bring = at(m.bringUp);
+  if (bring) {
+    const clearedAt = (m.bringUp as { clearedAt?: unknown }).clearedAt;
+    out.bringUp = typeof clearedAt === "string" ? { at: bring, clearedAt } : { at: bring };
+  }
   const us = at(m.aboutUs); if (us) out.aboutUs = { at: us };
   const talk = at(m.talk);
   if (talk) {
@@ -227,6 +232,15 @@ export function cleanNoteMarks(input: unknown): NoteMarks {
   }
   return out;
 }
+
+/** INSIDE-012: a note still on his BRING TO SESSION list. */
+export const isBringOpen = (n: SessionNote) => !n.voidedAt && !!n.marks?.bringUp && !n.marks.bringUp.clearedAt;
+
+/**
+ * INSIDE-012: a session he says happened, by its date. Append-only: TAKE OUT sets voidedAt and UNDO clears it.
+ * clearedNoteIds are the BRING TO SESSION marks it cleared, so its UNDO can put them back. Nothing counts sessions.
+ */
+export interface InsideSession { id: string; on: string; createdAt: string; clearedNoteIds: string[]; voidedAt?: string }
 
 /** "Field Notes, book 1, p. 14-15", or only the parts he gave. */
 export function fieldNotesLine(ref: { book: string; pages: string }): string {

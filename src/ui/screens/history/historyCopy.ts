@@ -290,6 +290,11 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return "Session note taken out.";
     case "INSIDE_NOTE_VOID_UNDONE":
       return "Session note put back.";
+    // INSIDE-012: never the date's notes.
+    case "INSIDE_SESSION_RECORDED":
+      return "Session recorded.";
+    case "INSIDE_SESSION_VOIDED":
+      return "Session taken out.";
     // GRAYSON-SLEEP-WRONG-001: what he did to a Garmin night, and which night.
     case "GARMIN_SLEEP_OVERRIDE_SET": {
       const night = typeof p.nightStartTime === "string" ? ` of ${formatDate(p.nightStartTime, "en-US", { weekday: "short", month: "short", day: "numeric" }).replace(",", "")}` : "";

@@ -36,7 +36,7 @@ it("leaves inner records out of a plain export, names what it left out, and keep
   expect(tableRows(plain, "toolCards")).toEqual({ listed: undefined, rows: [] });
   expect(JSON.stringify(plain)).not.toContain("Card A");
   expect(plain.beyondInnerLeftOut).toEqual(innerHere());
-  expect(plain.beyondInnerLeftOut).toEqual(["insideEntries", "toolCards", "sessionNotes"]);
+  expect(plain.beyondInnerLeftOut).toEqual(["insideEntries", "toolCards", "sessionNotes", "insideSessions"]);
   expect(tableRows(plain, "insideEntries")).toEqual({ listed: undefined, rows: [] });
   expect(JSON.stringify(plain)).not.toContain("anxiety");
   expect(tableRows(plain, "beyondDays").rows).toHaveLength(1);

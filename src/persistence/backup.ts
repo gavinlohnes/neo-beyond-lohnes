@@ -9,7 +9,7 @@ import { applySettingsBlock, clearGarminWorkoutSync, parseSettingsBlock, withSet
  * phone leaves them out and says so, and restoring such a file keeps the ones on this phone. A table this build
  * doesn't have yet is ignored.
  */
-export const INNER_TABLES: readonly string[] = ["insideEntries", "toolCards", "sessionNotes"];
+export const INNER_TABLES: readonly string[] = ["insideEntries", "toolCards", "sessionNotes", "insideSessions"];
 const INNER_MARK = "beyondInnerLeftOut";
 const innerTablesHere = () => INNER_TABLES.filter((name) => db.tables.some((t) => t.name === name));
 

@@ -1,12 +1,14 @@
-import { INSIDE_ROWS, answerWords, fieldNotesLine, type InsideEntry, type InsideRowId, type SessionNote } from "./inside";
+import { INSIDE_ROWS, answerWords, fieldNotesLine, isBringOpen, type InsideEntry, type InsideRowId, type SessionNote } from "./inside";
 
 /**
  * INSIDE-006 (same approval): a summary he builds for his own sessions. Every part is off until he ticks it, the
  * preview is exactly what he shares, and BEYOND never sends it anywhere or keeps a copy. Each item is listed on its
  * own date in his own words: no totals, averages, scores, trends or comparisons, and no line BEYOND wrote about him.
  */
-export type SummaryPart = "rows" | "words" | "lines" | "goodMoments" | "notes" | "aboutUs" | "tools";
+export type SummaryPart = "bring" | "rows" | "words" | "lines" | "goodMoments" | "notes" | "aboutUs" | "tools";
 export const SUMMARY_PARTS: readonly { id: SummaryPart; label: string; freeText: boolean }[] = [
+  // INSIDE-012: the notes still on his BRING TO SESSION list, whatever their date. Ticked to start when there are any.
+  { id: "bring", label: "Notes you marked to bring", freeText: true },
   { id: "rows", label: "Optional row answers", freeText: false },
   { id: "words", label: "Feeling words", freeText: false },
   { id: "lines", label: "Lines added with feeling words", freeText: true },
@@ -31,6 +33,15 @@ export interface SummaryInput {
 }
 
 const words = (key: string) => { const [y, m, d] = key.split("-").map(Number) as [number, number, number]; return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); };
+/** A note's own lines: his words, its Field Notes page, its words, and that photos exist (never the photos). */
+function noteLines(n: SessionNote): string[] {
+  return [
+    n.text ? `- Note: ${n.text}` : "",
+    n.marks?.fieldNotes ? `- ${fieldNotesLine(n.marks.fieldNotes)}` : "",
+    n.words?.length ? `- Words with this note: ${n.words.join(", ")}` : "",
+    n.photos.length ? `- ${n.photos.length === 1 ? "A photo" : `${n.photos.length} photos`} with this note (not included here)` : "",
+  ].filter(Boolean);
+}
 const MOMENT: Record<InsideEntry["moment"], string> = { START: "start of day", CLOSE: "looking back", ANYTIME: "anytime" };
 
 /** Plain text, day by day, oldest first. Empty string when nothing he ticked falls in the dates. */
@@ -53,20 +64,26 @@ export function buildSessionSummary(input: SummaryInput): string {
   }
   // INSIDE-011: notes he marked ABOUT US or TO TALK ABOUT go in only with "Notes marked about us"; the rest with "Notes".
   const notePart = (n: SessionNote): SummaryPart => (n.marks?.aboutUs || n.marks?.talk ? "aboutUs" : "notes");
-  for (const n of [...input.notes].filter((x) => !x.voidedAt && parts.has(notePart(x))).sort((a, b) => a.sessionOn.localeCompare(b.sessionOn) || a.updatedAt.localeCompare(b.updatedAt))) {
-    if (n.text) add(n.sessionOn, `- Note: ${n.text}`);
-    if (n.marks?.fieldNotes) add(n.sessionOn, `- ${fieldNotesLine(n.marks.fieldNotes)}`);
-    if (n.words?.length) add(n.sessionOn, `- Words with this note: ${n.words.join(", ")}`);
-    if (n.photos.length) add(n.sessionOn, `- ${n.photos.length === 1 ? "A photo" : `${n.photos.length} photos`} with this note (not included here)`);
+  const byDate = (a: SessionNote, b: SessionNote) => a.sessionOn.localeCompare(b.sessionOn) || a.updatedAt.localeCompare(b.updatedAt);
+  // INSIDE-012: notes still marked to bring go in their own block (an about-us note only with that part ticked too).
+  const bring = parts.has("bring") ? [...input.notes].filter((n) => isBringOpen(n) && (notePart(n) === "notes" || parts.has("aboutUs"))).sort(byDate) : [];
+  const brought = new Set(bring.map((n) => n.id));
+  for (const n of [...input.notes].filter((x) => !x.voidedAt && !brought.has(x.id) && parts.has(notePart(x))).sort(byDate)) {
+    for (const line of noteLines(n)) add(n.sessionOn, line);
   }
   if (parts.has("tools")) {
     const byDay = new Map<string, string[]>();
     for (const u of input.toolUses) { const l = byDay.get(u.day) ?? []; if (!l.includes(u.name)) l.push(u.name); byDay.set(u.day, l); }
     for (const [day, names] of byDay) add(day, `- Used: ${names.join(", ")}`);
   }
-  if (days.size === 0) return "";
+  if (days.size === 0 && bring.length === 0) return "";
   const withYear = (key: string) => `${words(key)}, ${key.slice(0, 4)}`;
   const out = [`${withYear(from)} to ${withYear(to)}`, ""];
+  if (bring.length) {
+    out.push("Marked to bring");
+    for (const n of bring) out.push(withYear(n.sessionOn), ...noteLines(n));
+    out.push("");
+  }
   for (const day of [...days.keys()].sort()) out.push(words(day), ...days.get(day)!, "");
   return out.join("\n").trimEnd();
 }
