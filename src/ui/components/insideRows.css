@@ -3,7 +3,10 @@
 .inside-row { min-width: 0; }
 .inside-row__q { margin: 0 0 6px; font-size: 1rem; overflow-wrap: anywhere; }
 .inside-row__chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.inside-row__chips .chip { min-height: 44px; }
+/* Dec 26 sweep: each chip keeps its word whole. The section's overflow-wrap: anywhere made every word's minimum width one
+   letter, so at 360 px the eight NAME IT kinds shrank onto one line and broke mid-word ("Anx iou s"). break-word only
+   breaks a word too long for the whole row, so the chips wrap onto the next line instead. */
+.inside-row__chips .chip { min-height: 44px; max-width: 100%; overflow-wrap: break-word; }
 .inside-screen__entry { margin: 8px 0; overflow-wrap: anywhere; }
 .inside-screen__entry p { margin: 2px 0; }
 .inside-screen__safety { margin-top: 16px; }
