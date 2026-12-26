@@ -30,6 +30,11 @@ it("TODAY's plan link, week and why folds, the brief and Delta's folds are at le
   vi.setSystemTime(new Date(2026, 9, 16, 17, 10));
   const screen = await render(<App />);
   await todaySettled();
+  // The brief sits in a closed fold on TODAY: open it and wait for the free brief before measuring its button.
+  const fold = document.querySelector<HTMLDetailsElement>("details.support-disclosure")!;
+  expect(fold).not.toBeNull();
+  if (!fold.open) fold.querySelector("summary")!.click();
+  await expect.poll(() => fold.querySelector<HTMLElement>("button.alfred-brief__open")?.getClientRects().length ?? 0).toBeGreaterThan(0);
   for (const selector of [".cc-tl-plan-link", ".today-life-state__week", ".today-life-state__why summary", ".support-disclosure > summary", "button.alfred-brief__open"]) {
     expect(heightOf(document, selector), selector).toBeGreaterThanOrEqual(44);
   }
