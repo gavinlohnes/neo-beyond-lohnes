@@ -36,6 +36,11 @@ describe("THAT'S NOT RIGHT", () => {
       await expect.element(save).toBeDisabled();
       await screen.getByRole("button", { name: "Doesn't fit me" }).click();
       await expect.element(screen.getByRole("button", { name: "Doesn't fit me" })).toHaveAttribute("aria-pressed", "true");
+      // The picked chip looks picked, and SAVE is never a filled red action inside TODAY's panels.
+      const picked = getComputedStyle(screen.getByRole("button", { name: "Doesn't fit me" }).element());
+      const other = getComputedStyle(screen.getByRole("button", { name: "Already handled" }).element());
+      expect(picked.outlineStyle).not.toBe(other.outlineStyle);
+      expect(save.element().className).toContain("btn-secondary");
       expect(await memoryEvents()).toBe(0);
       const form = screen.getByRole("form", { name: "What isn't right" }).element() as HTMLElement;
       for (const b of form.querySelectorAll("button")) expect(b.getBoundingClientRect().height, b.textContent ?? "").toBeGreaterThanOrEqual(44);

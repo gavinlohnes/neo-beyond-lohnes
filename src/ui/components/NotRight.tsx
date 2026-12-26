@@ -67,6 +67,8 @@ export function NotRight({ why, correct }: { why: WhyTrace; correct: WhyCorrecta
     }
   }
 
+  // With the switch off and nothing said yet, nothing shows, not even the divider.
+  if (!on && !saved && !notice) return null;
   return (
     <div className="not-right" data-not-right>
       {saved && (
@@ -104,12 +106,13 @@ export function NotRight({ why, correct }: { why: WhyTrace; correct: WhyCorrecta
             </div>
           ) : <p className="meta">This Why lists no facts; say what's wrong below.</p>)}
           <label className="not-right__label" htmlFor={`${uid}-words`}>In your words (optional)</label>
-          <textarea id={`${uid}-words`} className="input not-right__words" maxLength={MEMORY_MAX} rows={2} value={words} disabled={busy}
+          <textarea id={`${uid}-words`} aria-describedby={`${uid}-count`} className="input not-right__words" maxLength={MEMORY_MAX} rows={2} value={words} disabled={busy}
             onChange={(e) => setWords(e.target.value)} />
-          <p className="meta not-right__count">{words.length}/{MEMORY_MAX}. Kept in Memory as your correction; nothing here changes your plan.</p>
+          <p className="meta not-right__count" id={`${uid}-count`}>{words.length}/{MEMORY_MAX}. Kept in Memory as your correction; nothing here changes your plan.</p>
           {error && <p role="alert">{error}</p>}
           <div className="not-right__acts">
-            <button type="submit" className="btn-primary" disabled={busy || !chip}>{busy ? "SAVING…" : "SAVE"}</button>
+            {/* Secondary, like C6.5's SAVE TO JOURNAL: TODAY keeps its one filled red action. */}
+            <button type="submit" className="btn-secondary" disabled={busy || !chip}>{busy ? "SAVING…" : "SAVE"}</button>
             <button type="button" className="btn-secondary" disabled={busy} onClick={close}>CANCEL</button>
           </div>
         </form>

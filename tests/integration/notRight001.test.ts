@@ -4,7 +4,7 @@ import { db } from "../../src/persistence/db";
 import { getMemoryFacts, projectMemory, recordMemory } from "../../src/application/memory";
 import { correctionStatement, getCorrectionFor, latestCorrectionFor, NOT_RIGHT_PREFS_KEY, readNotRightOn, saveCorrection, writeNotRightOn } from "../../src/application/corrections";
 import { readOperatorContext, readPersonalSources } from "../../src/application/operatorContext";
-import { startDay } from "../../src/application/commands";
+import { endDay, startDay } from "../../src/application/commands";
 import { exportNativeBackup } from "../../src/persistence/backup";
 import { applyAnyRestore } from "../../src/persistence/restore";
 import { TRAVELLING_SETTINGS } from "../../src/persistence/settingsTransfer";
@@ -101,6 +101,18 @@ describe("keys and days", () => {
     expect(latestCorrectionFor(facts, "DELTA_LINE", RULE, "another-day")).toBeNull();
     const fits = await saveCorrection({ surface: "DELTA_LINE", key: RULE, rule: RULE, chip: "DOESNT_FIT" });
     expect(latestCorrectionFor(await getMemoryFacts(), "DELTA_LINE", RULE, "another-day")?.factId).toBe(fits.factId);
+  });
+
+  it("keeps a wrong fact on the day he saved it, even after he confirms it on a later day", async () => {
+    const dayA = await startDay();
+    const fact = await saveCorrection({ surface: "DELTA_LINE", key: RULE, rule: RULE, chip: "FACT_WRONG", fact: "Sleep" });
+    await endDay(dayA.id);
+    const dayB = await startDay();
+    const confirmed = await recordMemory({ dayId: dayB.id, factId: fact.factId, expectedPreviousId: fact.id, action: "CONFIRMED" });
+    expect(confirmed.beyondDayId).toBe(dayB.id);
+    const facts = await getMemoryFacts();
+    expect(latestCorrectionFor(facts, "DELTA_LINE", RULE, dayA.id)?.factId).toBe(fact.factId);
+    expect(latestCorrectionFor(facts, "DELTA_LINE", RULE, dayB.id)).toBeNull();
   });
 
   it("refuses a Why with no key or rule, saving nothing", async () => {

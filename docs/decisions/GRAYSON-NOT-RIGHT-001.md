@@ -22,8 +22,9 @@ built and where it differs, so a reviewer or Gavin can change any of it.
    Sleep"). Correct, STOP and restore work as for any memory; STOP removes the "You said" line and shows the usual undo.
    The switch "Show THAT'S NOT RIGHT on every Why" sits under MANAGE MEMORY, on by default (`beyond.notRight.v1`,
    carried in the backup's settings block).
-6. **Delta:** a correction reaches Delta only with the personal opt-in, through the same personal sources as every
-   memory he writes, worded as "HIS CORRECTION … Context BEYOND got wrong, not a new rule." Automatic uses never read it.
+6. **Delta:** a correction reaches Delta through the same personal sources and the same gate as every memory he writes
+   (the personal opt-in, and his "Your statements" setting), worded as "HIS CORRECTION … Context BEYOND got wrong, not a
+   new rule." With the default settings, automatic uses don't read it.
 
 ## Where the build differs from the brief
 
@@ -33,7 +34,7 @@ built and where it differs, so a reviewer or Gavin can change any of it.
 - **Delta's line uses its rule text as its key**, since the line has no other stable key (the brief says to ask
   Gavin when a Why has none; the rule texts are fixed strings, so this is offered for his yes at merge). A rule whose
   wording changes starts with no "You said" line. Because one rule comes up on many days, a **wrong fact** on Delta's
-  line shows its "You said" line only on the lived day he saved it; Delta still reads it, with the opt-in, until he
+  line shows its "You said" line only on the lived day he saved it (a later confirm or correct doesn't move it); Delta still reads it, with the opt-in, until he
   stops it. Only the Sleep fact opens a record there: a check-in has no record view to fix from TODAY.
 - **The habit ladder's Why is left as it is**, as habit work waits on Gavin's later pick.
 - **Corrections are listed among his memories** with their "about" line, not under a separate Corrections heading.

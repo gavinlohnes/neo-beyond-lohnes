@@ -26,7 +26,7 @@ export function correctionStatement(input: Pick<CorrectionInput, "chip" | "fact"
   const words = input.words?.trim();
   if (words) return words.slice(0, MEMORY_MAX);
   const chip = CORRECTION_CHIP_LABELS[input.chip];
-  return input.chip === "FACT_WRONG" && input.fact ? `${chip}: ${input.fact}` : chip;
+  return input.chip === "FACT_WRONG" && input.fact ? `${chip}: ${input.fact.slice(0, 120)}` : chip;
 }
 
 /** Saves one correction from SAVE on a Why panel. Nothing is saved by a chip alone; this is the only way in. */
@@ -60,7 +60,8 @@ export function latestCorrectionFor(facts: readonly MemoryFact[], surface: Corre
   const wanted = correctionKey(key);
   for (const fact of facts) {
     if (fact.kind !== "CORRECTION" || fact.status !== "ACTIVE" || fact.about?.surface !== surface || fact.about.key !== wanted) continue;
-    if (surface === "DELTA_LINE" && fact.about.chip === "FACT_WRONG" && fact.beyondDayId !== dayId) continue;
+    // The day he saved it, not the day of a later confirm, correct or restore.
+    if (surface === "DELTA_LINE" && fact.about.chip === "FACT_WRONG" && (fact.history[0]?.beyondDayId ?? fact.beyondDayId) !== dayId) continue;
     if (!latest || fact.createdAt > latest.createdAt) latest = fact;
   }
   return latest;
