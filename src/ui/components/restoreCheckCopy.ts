@@ -1,4 +1,4 @@
-import type { RestoreCheckResult } from "../../application/autoBackupQueries";
+import type { RestoreCheckResult, RestoreDrillResult } from "../../application/autoBackupQueries";
 
 /** BACKUP-AUTO-001: the restore check's result in plain words. */
 export function describeRestoreCheck(result: RestoreCheckResult, file: File): string {
@@ -17,4 +17,38 @@ export function describeRestoreCheck(result: RestoreCheckResult, file: File): st
 export function tableLabel(name: string): string {
   if (name === "beyondDays") return "days";
   return name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+}
+
+/** GRAYSON-RESTORE-DRILL-001: an area's name in a drill line, capitalised to open a sentence. */
+function areaWords(name: string | null, fallback: string): string {
+  return name ? tableLabel(name) : fallback;
+}
+const opening = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+const DELETED = "The trial copy was deleted, and nothing on this phone changed.";
+
+/** GRAYSON-RESTORE-DRILL-001: the drill's one line, passed or the step and area that failed, in plain words. */
+export function describeRestoreDrill(result: RestoreDrillResult): string {
+  if (result.kind === "PASSED") {
+    const records = `${result.totalRecords.toLocaleString()} ${result.totalRecords === 1 ? "record" : "records"}`;
+    const areas = `${result.areas} ${result.areas === 1 ? "area" : "areas"}`;
+    return `Full restore passed: ${records} in ${areas} opened in this version. ${DELETED}`;
+  }
+  switch (result.step) {
+    case "FILE": return `Full restore didn't start: this file couldn't be read as a backup. Nothing was imported.`;
+    case "STORAGE": return "Full restore didn't start: this phone hasn't room for a trial copy of this backup. Nothing was imported.";
+    case "IMPORT": return `Full restore didn't pass: ${areaWords(result.area, "the records")} couldn't be imported from this backup. ${DELETED}`;
+    case "OPEN": return `Full restore didn't pass: the restored copy couldn't be opened in this version. ${DELETED}`;
+    case "READ": return `Full restore didn't pass: ${opening(areaWords(result.area, "the records"))} couldn't be read from this backup. ${DELETED}`;
+    case "RECORDS": return `Full restore didn't pass: some ${areaWords(result.area, "backed-up")} records were missing after the restore. ${DELETED}`;
+    case "SETTINGS": return `Full restore didn't pass: the records restored, but the preferences in this backup couldn't be read. ${DELETED}`;
+  }
+}
+
+/** The drill's Details: what failed, if anything, then each area's records in the backup and restored. */
+export function describeRestoreDrillDetails(result: RestoreDrillResult): string[] {
+  const lines = result.kind === "FAILED" ? [result.detail] : [];
+  for (const t of result.tables) lines.push(`${opening(tableLabel(t.name))}: ${t.restored.toLocaleString()} of ${t.inBackup.toLocaleString()}`);
+  if (result.kind === "PASSED" && result.innerKept.length > 0) lines.push("Inner records were left out of this file, so a restore keeps this phone's.");
+  if (result.kind === "PASSED" && result.settingsCount !== null) lines.push(`Preferences: ${result.settingsCount}`);
+  return lines;
 }

@@ -14,6 +14,9 @@
 - **Order:** queue row **#23** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25), built by F2 since 2026-12-26.
   It shares no files with the rows before it, so it can go whenever the next one waits on a merge.
 
+- **As built (2026-12-26):** [docs/decisions/GRAYSON-RESTORE-DRILL-001.md](../decisions/GRAYSON-RESTORE-DRILL-001.md),
+  including four places it differs from the defaults below.
+
 ## Objective and benefit
 Once a month, MORE · Backup asks him to check a backup. `checkBackupFile` (`application/autoBackupQueries.ts`) reads the
 file through the same preview a real restore uses and compares row counts per table with this phone

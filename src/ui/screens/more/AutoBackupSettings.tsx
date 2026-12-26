@@ -3,10 +3,14 @@ import {
   AUTO_BACKUP_INTERVALS,
   checkBackupFile,
   getAutoBackupPreference,
+  getLastRestoreCheckAt,
+  runRestoreDrill,
   setAutoBackupPreferenceAndReset,
   setDriveBackupWarningInterval,
   type AutoBackupPreference,
+  type RestoreDrillResult,
 } from "../../../application/autoBackupQueries";
+import { RestoreDrillResultView } from "../../components/RestoreDrillResult";
 import { describeError } from "../../errorMessage";
 import { describeRestoreCheck } from "../../components/restoreCheckCopy";
 import { DriveBackupSettings } from "./DriveBackupSettings";
@@ -24,7 +28,11 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
   const [driveOn, setDriveOn] = useState(() => getDriveBackupState().on);
   const [checkMessage, setCheckMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [drill, setDrill] = useState<RestoreDrillResult | null>(null);
+  const [drilling, setDrilling] = useState(false);
+  const [lastCheckAt, setLastCheckAt] = useState(() => getLastRestoreCheckAt());
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const drillInputRef = useRef<HTMLInputElement>(null);
   const driveIntervalId = useId();
 
   function save(next: AutoBackupPreference) {
@@ -37,12 +45,33 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
     if (busy || !file) return;
     setBusy(true);
     try {
+      setDrill(null);
       setCheckMessage(describeRestoreCheck(await checkBackupFile(file), file));
     } catch (e) {
       setCheckMessage(describeError(e, "Could not read that file."));
     } finally {
       setBusy(false);
+      setLastCheckAt(getLastRestoreCheckAt());
       if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  /** GRAYSON-RESTORE-DRILL-001: a full trial restore into a scratch copy that is deleted afterwards. */
+  async function handleDrill(file: File | undefined) {
+    if (busy || !file) return;
+    setBusy(true);
+    setDrilling(true);
+    setCheckMessage(null);
+    setDrill(null);
+    try {
+      setDrill(await runRestoreDrill(file));
+    } catch (e) {
+      setCheckMessage(describeError(e, "Could not try that backup."));
+    } finally {
+      setBusy(false);
+      setDrilling(false);
+      setLastCheckAt(getLastRestoreCheckAt());
+      if (drillInputRef.current) drillInputRef.current.value = "";
     }
   }
 
@@ -87,11 +116,17 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
         </select>
       </div>}
       <p className="meta" style={{ marginTop: 12, marginBottom: 8 }}>
-        Check a backup file reads back correctly. Nothing on this device changes.
+        Check a backup file reads back correctly, or try a full restore into a trial copy that is deleted afterwards.
+        Nothing on this device changes.{lastCheckAt !== null && ` Last checked ${formatCheckDate(lastCheckAt)}.`}
       </p>
-      <button className="btn-secondary" style={{ width: "auto" }} disabled={busy} onClick={() => fileInputRef.current?.click()}>
-        CHECK A BACKUP
-      </button>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button className="btn-secondary" style={{ width: "auto" }} disabled={busy} onClick={() => fileInputRef.current?.click()}>
+          CHECK A BACKUP
+        </button>
+        <button className="btn-secondary" style={{ width: "auto" }} disabled={busy} onClick={() => drillInputRef.current?.click()}>
+          {drilling ? "TRYING…" : "TRY A FULL RESTORE"}
+        </button>
+      </div>
       <input
         ref={fileInputRef}
         type="file"
@@ -99,6 +134,14 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
         aria-label="Choose a backup file to check"
         onChange={(e) => void handleCheck(e.target.files?.[0])}
       />
+      <input
+        ref={drillInputRef}
+        type="file"
+        hidden
+        aria-label="Choose a backup file to try a full restore with"
+        onChange={(e) => void handleDrill(e.target.files?.[0])}
+      />
+      {drill && <RestoreDrillResultView result={drill} />}
       {checkMessage && (
         <p className="meta" role="status" style={{ marginTop: 8, marginBottom: 0 }}>
           {checkMessage}
@@ -107,6 +150,10 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
       <DriveBackupSettings onChanged={() => { setPreference(getAutoBackupPreference()); setDriveOn(getDriveBackupState().on); onChanged?.(); }} />
     </div>
   );
+}
+
+function formatCheckDate(at: number): string {
+  return new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
 function describeInterval(days: number): string {

@@ -4,12 +4,15 @@ import {
   checkLatestDriveBackup,
   connectDriveBackup,
   disconnectDriveBackup,
+  drillLatestDriveBackup,
   getDriveBackupState,
   type DriveBackupState,
 } from "../../../application/driveBackup/driveBackupService";
 import { loadGoogleIdentity } from "../../../application/driveBackup/googleAuth";
 import { describeError } from "../../errorMessage";
 import { describeRestoreCheck } from "../../components/restoreCheckCopy";
+import { RestoreDrillResultView } from "../../components/RestoreDrillResult";
+import type { RestoreDrillResult } from "../../../application/autoBackupQueries";
 
 /**
  * DRIVE-BACKUP-001: MORE → Data safety → Automatic backups, the GOOGLE DRIVE row. Off until set up.
@@ -24,6 +27,8 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [drill, setDrill] = useState<RestoreDrillResult | null>(null);
+  const [drilling, setDrilling] = useState(false);
 
   function refresh() {
     setState(getDriveBackupState());
@@ -71,6 +76,7 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
   async function check() {
     if (busy) return;
     setBusy(true);
+    setDrill(null);
     try {
       const checked = await checkLatestDriveBackup();
       setMessage(checked ? describeRestoreCheck(checked.result, new File([], checked.file.name, { lastModified: Date.parse(checked.file.createdTime) })) : "No Drive backup to check yet.");
@@ -78,6 +84,25 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
       setMessage(describeError(e, "Couldn't check the Drive backup."));
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** GRAYSON-RESTORE-DRILL-001: the newest Drive backup, decrypted with this phone's key, tried into a scratch copy. */
+  async function tryFullRestore() {
+    if (busy) return;
+    setBusy(true);
+    setDrilling(true);
+    setMessage(null);
+    setDrill(null);
+    try {
+      const drilled = await drillLatestDriveBackup();
+      if (drilled) setDrill(drilled.result);
+      else setMessage("No Drive backup to try yet.");
+    } catch (e) {
+      setMessage(describeError(e, "Couldn't try the Drive backup."));
+    } finally {
+      setBusy(false);
+      setDrilling(false);
     }
   }
 
@@ -146,6 +171,9 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
             {busy ? "BACKING UP…" : state.failure === "PAUSED" ? "RECONNECT" : "BACK UP NOW"}
           </button>
           <button className="btn-secondary" style={{ width: "auto" }} disabled={busy} onClick={() => void check()}>CHECK LATEST</button>
+          <button className="btn-secondary" style={{ width: "auto" }} disabled={busy} onClick={() => void tryFullRestore()}>
+            {drilling ? "TRYING…" : "TRY A FULL RESTORE"}
+          </button>
           <button className="backup-due__later" disabled={busy} onClick={() => setMode("DISCONNECT")}>DISCONNECT</button>
         </div>
       )}
@@ -162,6 +190,7 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
         </div>
       )}
 
+      {drill && <RestoreDrillResultView result={drill} />}
       {message && <p className="meta" role="status" style={{ marginTop: 8, marginBottom: 0 }}>{message}</p>}
     </div>
   );
