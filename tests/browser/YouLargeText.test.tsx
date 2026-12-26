@@ -93,3 +93,25 @@ it("gives the shot log a heading one level under the page's", async () => {
   const result = await axe.run(document.querySelector("main")!, { runOnly: ["heading-order"] });
   expect(result.violations).toEqual([]);
 }, 90_000);
+
+/** Normal text size: none of the large-text rules moves anything he sees today. */
+for (const width of [320, 360, 412]) {
+  it(`keeps Whole picture's three readouts in one row and Life's area arrows beside their words at ${width} px`, async () => {
+    await page.viewport(width, 800);
+    const screen = await render(<App />);
+    await openYou(screen, "Whole picture");
+    await expect.poll(() => document.querySelectorAll(".whole-picture .readout > div").length).toBe(3);
+    const tops = [...document.querySelectorAll<HTMLElement>(".whole-picture .readout > div")].map((el) => Math.round(el.getBoundingClientRect().top));
+    expect(new Set(tops).size, tops.join(",")).toBe(1);
+    await cleanup();
+    const again = await render(<App />);
+    await openYou(again, "Life");
+    await expect.poll(() => document.querySelectorAll(".wl-area-nav button").length).toBe(6);
+    for (const button of document.querySelectorAll<HTMLElement>(".wl-area-nav button")) {
+      const label = button.querySelector(".wl-area-nav__label")!.getBoundingClientRect(), arrow = button.querySelector("svg")!.getBoundingClientRect();
+      expect(arrow.left, button.textContent ?? "").toBeGreaterThanOrEqual(label.right - 1);
+      expect(arrow.right, button.textContent ?? "").toBeLessThanOrEqual(button.getBoundingClientRect().right + 1);
+    }
+  }, 90_000);
+}
+
