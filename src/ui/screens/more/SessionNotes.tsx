@@ -26,7 +26,7 @@ function Thumb({ image, label }: { image: Blob; label: string }) {
 }
 
 /** INSIDE-011: up to three words from his own list, in two steps like NAME IT. Optional. */
-function NoteWords({ value, onChange }: { value: string[]; onChange: (words: string[]) => void }) {
+function NoteWords({ value, onChange }: { value: string[]; onChange: (update: (words: string[]) => string[]) => void }) {
   const [families] = useState(() => getWordFamilies());
   const [family, setFamily] = useState<string | null>(null);
   const full = value.length >= MAX_FEELING_WORDS;
@@ -38,7 +38,7 @@ function NoteWords({ value, onChange }: { value: string[]; onChange: (words: str
     </div>
     {family && <div className="inside-row__chips" role="group" aria-label={`${family} words`}>{words.map((w) => {
       const on = value.includes(w);
-      return <button key={w} type="button" aria-pressed={on} disabled={!on && full} className={`chip${on ? " chip--selected" : ""}`} onClick={() => onChange(on ? value.filter((x) => x !== w) : [...value, w])}>{w}</button>;
+      return <button key={w} type="button" aria-pressed={on} disabled={!on && full} className={`chip${on ? " chip--selected" : ""}`} onClick={() => onChange((now) => now.includes(w) ? now.filter((x) => x !== w) : now.length >= MAX_FEELING_WORDS ? now : [...now, w])}>{w}</button>;
     })}</div>}
     <p className="meta" aria-live="polite">{value.length ? `Picked: ${value.join(", ")}.` : "No words picked."}</p>
   </fieldset>;
@@ -79,12 +79,14 @@ export function SessionNotes({ active }: { active: boolean }) {
   const load = async () => { try { setNotes(await getSessionNotes()); } catch { setError("Your notes couldn't be read. Try again."); } };
   useEffect(() => { if (active) void load(); }, [active]);
   // Focus follows the work: the note field when a form opens, NEW NOTE when it closes or a note is taken out.
-  const [focusTo, setFocusTo] = useState<"text" | "new" | "add" | null>(null);
+  const [focusTo, setFocusTo] = useState<"text" | "new" | "add" | "topic" | null>(null);
+  const topicRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (focusTo === "text" && draft) { textRef.current?.focus(); setFocusTo(null); }
     else if (focusTo === "new" && !draft) { newRef.current?.focus(); setFocusTo(null); }
     else if (focusTo === "add" && draft) { addRef.current?.focus(); setFocusTo(null); }
+    else if (focusTo === "topic" && !draft) { topicRef.current?.focus(); setFocusTo(null); }
   }, [focusTo, draft]);
   const run = async (fn: () => Promise<void>) => {
     if (busy.current) return;
@@ -106,15 +108,15 @@ export function SessionNotes({ active }: { active: boolean }) {
     setDraft(null); setUndo(null); setSaid(`Saved your note for ${dayWords(note.sessionOn)}.`); setFocusTo("new");
   }); };
 
-  const open = (notes ?? []).filter((n) => n.marks?.talk && !n.marks.talk.doneAt).sort((a, b) => a.marks!.talk!.at.localeCompare(b.marks!.talk!.at));
+  const open = (notes ?? []).filter((n) => n.marks?.talk && !n.marks.talk.doneAt).sort((a, b) => String(a.marks?.talk?.at ?? "").localeCompare(String(b.marks?.talk?.at ?? "")));
   const talked = (notes ?? []).filter((n) => n.marks?.talk?.doneAt);
   const shown = searchNotes(notes ?? [], query);
 
   return <section className="session-notes tool-cards" aria-labelledby="session-notes-heading">
     <h2 id="session-notes-heading" className="section-label">NOTES</h2>
     <p className="meta">A short note in your words, or where to find it in your Field Notes. Kept on this phone and in your encrypted Drive backup, and left out of a backup you export or share. Delta never reads them, and BEYOND doesn't count or sum them up.</p>
-    <div role="status" className="meta">{said}{undo && <> <button type="button" className="btn-secondary" onClick={() => void run(async () => { await undoVoidSessionNote(undo); setUndo(null); setSaid("Put back."); setFocusTo("new"); })}>UNDO</button></>}
-      {undoTalked && <> <button type="button" className="btn-secondary" onClick={() => void run(async () => { await setTopicTalked(undoTalked, false); setUndoTalked(null); setSaid("Back on the list."); })}>UNDO</button></>}</div>
+    <div role="status" className="meta">{said}{undo && <> <button type="button" className="btn-secondary" onClick={() => void run(async () => { await undoVoidSessionNote(undo); setUndo(null); setUndoTalked(null); setSaid("Put back."); setFocusTo("new"); })}>UNDO</button></>}
+      {undoTalked && <> <button type="button" className="btn-secondary" onClick={() => void run(async () => { await setTopicTalked(undoTalked, false); setUndoTalked(null); setSaid("Back on the list."); setFocusTo("topic"); })}>UNDO</button></>}</div>
     {error && <p role="alert" className="meta">{error}</p>}
 
     {!draft && <section className="session-notes__talk" aria-labelledby="session-notes-talk-heading">
@@ -122,14 +124,14 @@ export function SessionNotes({ active }: { active: boolean }) {
       <p className="meta">Your words only. Nothing about anyone else is rated or kept.</p>
       {open.length > 0 && <ul className="session-notes__topics">{open.map((n) => <li key={n.id}>
         <span className="session-notes__text">{n.text}</span>
-        <button type="button" className="btn-secondary" aria-label={`Talked about: ${n.text}`} onClick={() => void run(async () => { await setTopicTalked(n.id, true); setUndo(null); setUndoTalked(n.id); setSaid("Folded away."); })}>TALKED</button>
+        <button type="button" className="btn-secondary" aria-label={`Talked about: ${n.text}`} onClick={() => void run(async () => { await setTopicTalked(n.id, true); setUndo(null); setUndoTalked(n.id); setSaid("Folded away."); setFocusTo("topic"); })}>TALKED</button>
       </li>)}</ul>}
-      <form className="session-notes__add-topic" aria-label="Add a topic" onSubmit={(e) => { e.preventDefault(); void run(async () => { await addTalkTopic(topic, today()); setTopic(""); setUndo(null); setUndoTalked(null); setSaid("Topic added."); }); }}>
-        <label>Topic<input className="input" maxLength={SESSION_NOTE_MAX} value={topic} onChange={(e) => setTopic(e.target.value)} /></label>
+      <form className="session-notes__add-topic" aria-label="Add a topic" onSubmit={(e) => { e.preventDefault(); void run(async () => { await addTalkTopic(topic, today()); setTopic(""); setUndo(null); setUndoTalked(null); setSaid("Topic added."); setFocusTo("topic"); }); }}>
+        <label>Topic<input ref={topicRef} className="input" maxLength={SESSION_NOTE_MAX} value={topic} onChange={(e) => setTopic(e.target.value)} /></label>
         <button type="submit" className="btn-secondary" disabled={!topic.trim()}>ADD TOPIC</button>
       </form>
-      {talked.length > 0 && <details><summary>TALKED ABOUT</summary>
-        {talked.map((n) => <p key={n.id}>{n.text} <button type="button" className="btn-secondary" aria-label={`Put back: ${n.text}`} onClick={() => void run(async () => { await setTopicTalked(n.id, false); setSaid("Back on the list."); })}>PUT BACK</button></p>)}
+      {talked.length > 0 && <details className="session-notes__list"><summary>TALKED ABOUT</summary>
+        {talked.map((n) => <p key={n.id}>{n.text} <button type="button" className="btn-secondary" aria-label={`Put back: ${n.text}`} onClick={() => void run(async () => { await setTopicTalked(n.id, false); setUndoTalked(null); setSaid("Back on the list."); setFocusTo("topic"); })}>PUT BACK</button></p>)}
       </details>}
     </section>}
 
@@ -146,7 +148,7 @@ export function SessionNotes({ active }: { active: boolean }) {
           {n.photos.length > 0 && <div className="session-notes__photos">{n.photos.map((p, i) => <Thumb key={p.id} image={p.image} label={`Photo ${i + 1} of ${n.photos.length}`} />)}</div>}
           <div className="tool-card__acts">
             <button type="button" className="btn-secondary" aria-label={`Edit the note for ${dayWords(n.sessionOn)}`} onClick={() => { setDraft(draftFrom(n)); setSaid(""); setUndo(null); setUndoTalked(null); setError(null); setFocusTo("text"); }}>EDIT</button>
-            <button type="button" className="btn-secondary" aria-label={`Take out the note for ${dayWords(n.sessionOn)}`} onClick={() => void run(async () => { await voidSessionNote(n.id); setUndo(n.id); setSaid(`Note for ${dayWords(n.sessionOn)} taken out.`); setFocusTo("new"); })}>TAKE OUT</button>
+            <button type="button" className="btn-secondary" aria-label={`Take out the note for ${dayWords(n.sessionOn)}`} onClick={() => void run(async () => { await voidSessionNote(n.id); setUndo(n.id); setUndoTalked(null); setSaid(`Note for ${dayWords(n.sessionOn)} taken out.`); setFocusTo("new"); })}>TAKE OUT</button>
           </div>
         </article>)}
       </details>}
@@ -155,7 +157,7 @@ export function SessionNotes({ active }: { active: boolean }) {
     {draft && <form className="tool-cards__form" aria-label={draft.id ? "Edit note" : "New note"} onSubmit={(e) => { e.preventDefault(); save(); }}>
       <label>Date<input className="input" type="date" required value={draft.sessionOn} onChange={(e) => setDraft({ ...draft, sessionOn: e.target.value })} /></label>
       <label>Note<textarea ref={textRef} className="input" rows={6} maxLength={SESSION_NOTE_MAX} value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} /></label>
-      <NoteWords value={draft.words} onChange={(words) => setDraft({ ...draft, words })} />
+      <NoteWords value={draft.words} onChange={(update) => setDraft((d) => d && { ...d, words: update(d.words) })} />
       <fieldset className="session-notes__marks">
         <legend className="meta">Marks (optional)</legend>
         <label className="session-notes__mark"><input type="checkbox" checked={draft.fromFieldNotes} onChange={(e) => setDraft({ ...draft, fromFieldNotes: e.target.checked })} /> From Field Notes</label>

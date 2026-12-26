@@ -41,6 +41,7 @@ it("a note with only a Field Notes page and two words saves, and search finds it
   const notes = await getSessionNotes();
   expect(searchNotes(notes, "word2").map((x) => x.id)).toEqual([n.id]);
   expect(searchNotes(notes, "book 1 p. 14").map((x) => x.id)).toEqual([n.id]);
+  expect(searchNotes(notes, "p.14").map((x) => x.id)).toEqual([n.id]);
   expect(searchNotes(notes, "").length).toBe(2);
   expect(searchNotes(notes, "nothing-like-this")).toEqual([]);
 });

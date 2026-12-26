@@ -71,8 +71,10 @@ it("INSIDE-011: a Field Notes page with two words saves without a line, search f
   await section.getByRole("button", { name: "NEW NOTE", exact: true }).click();
   const words = section.getByRole("group", { name: "Kinds of words" });
   await words.getByRole("button").first().click();
-  const picks = section.getByRole("button", { pressed: false }).elements().filter((b) => b.closest('[aria-label$=" words"]') && !b.closest('[aria-label="Kinds of words"]'));
-  (picks[0] as HTMLButtonElement).click(); (picks[1] as HTMLButtonElement).click();
+  const wordGroup = section.getByRole("group", { name: / words$/ }).last();
+  await wordGroup.getByRole("button").nth(0).click();
+  await expect.poll(() => section.element().textContent ?? "").toMatch(/Picked: [^,.]+\./);
+  await wordGroup.getByRole("button").nth(1).click();
   await expect.poll(() => section.element().textContent ?? "").toMatch(/Picked: [^.]+, [^.]+\./);
   const picked = /Picked: ([^,]+), ([^.]+)\./.exec(section.element().textContent ?? "")!;
   await section.getByRole("checkbox", { name: "From Field Notes" }).click();
@@ -96,6 +98,13 @@ it("INSIDE-011: a Field Notes page with two words saves without a line, search f
   await section.getByRole("button", { name: "ADD TOPIC", exact: true }).click();
   const talked = section.getByRole("button", { name: "Talked about: Placeholder topic" });
   await expect.element(talked).toBeVisible();
+  await expect.element(section.getByRole("textbox", { name: "Topic", exact: true })).toHaveFocus();
+  for (const width of [320, 412]) {
+    await page.viewport(width, 800);
+    expect((await axe.run(screen.container)).violations).toEqual([]);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    expect(section.getByRole("textbox", { name: "Topic", exact: true }).element().getBoundingClientRect().width).toBeGreaterThan(120);
+  }
   await talked.click();
   await expect.element(talked).not.toBeInTheDocument();
   await section.getByRole("button", { name: "UNDO", exact: true }).click();
