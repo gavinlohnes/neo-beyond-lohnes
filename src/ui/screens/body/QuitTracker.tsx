@@ -13,6 +13,9 @@ import { logCleanDay, logUrge, removeCleanDay, respondToUrgePlan, undoCleanDayRe
 import { describeCleanDays, describePlanResponse, describeYourPlan, formatUsd, URGE_TRIGGER_LABELS } from "./quitCopy";
 import { SHORTCUT_ANCHOR_IDS } from "../../shortcuts";
 import { describeError } from "../../errorMessage";
+import { BreathingGuide } from "./BreathingGuide";
+import { readBreathingSettings } from "./breathingPace";
+import "./breathingGuide.css";
 
 /**
  * Drop 6 (quit tracker, owner approval 2026-09-30), on BODY per the owner's
@@ -39,6 +42,9 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
   const [removed, setRemoved] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // GRAYSON-QUIT-BREATHE-001: BREATHE, opened from the urge just logged (its id rides along) or on its own.
+  const [breathing, setBreathing] = useState<{ urgeEventId?: string } | null>(null);
+  const [breathingNote, setBreathingNote] = useState<string | null>(null);
   const disposedRef = useRef(false);
 
   async function refresh() {
@@ -135,6 +141,14 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
     });
 
   const lastUrgePlan = lastUrge ? summary?.habit.ifThenPlans?.[lastUrge.trigger] : undefined;
+  const openBreathing = (urgeEventId?: string) => { setBreathingNote(null); setBreathing(urgeEventId ? { urgeEventId } : {}); };
+  const closeBreathing = (saved: boolean) => {
+    setBreathing(null);
+    setBreathingNote(saved ? "Breathing noted." : null);
+    void refresh().catch(() => {});
+  };
+  // BREATHE sits first, above his plan, right after an urge (one switch under ADJUST turns that off).
+  const breatheFirst = lastUrge !== null && readBreathingSettings().showFirst;
 
   if (!loaded) return null;
 
@@ -255,6 +269,11 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
               </button>
             </div>
           )}
+          {lastUrge && breatheFirst && (
+            <div className="quit-breathe fade-in">
+              <button type="button" className="btn-secondary" disabled={busy} aria-label="BREATHE, a paced breathing guide" onClick={() => openBreathing(lastUrge.eventId)}>BREATHE</button>
+            </div>
+          )}
           {/* Drop 4: the owner's own if-then plan for this trigger, in their words. One optional tap, never asked twice. */}
           {lastUrge && lastUrgePlan && (
             <div className="fade-in" role="group" aria-label="Your plan" style={{ margin: "4px 0 10px" }}>
@@ -273,12 +292,24 @@ export function QuitTracker({ initiallyOpen = false, openRequest = 0, onBusyChan
               )}
             </div>
           )}
+          {!breatheFirst && (
+            <div className="quit-breathe">
+              <button type="button" className="btn-secondary" disabled={busy} aria-label="BREATHE, a paced breathing guide" onClick={() => openBreathing(lastUrge?.eventId)}>BREATHE</button>
+            </div>
+          )}
+          {breathingNote && <p className="meta-strong" role="status" style={{ margin: "0 0 6px" }}>{breathingNote}</p>}
           {error && <p className="meta" role="alert">{error}</p>}
           {summary.urgesToday.length > 0 && (
             <p className="meta" style={{ margin: 0 }}>
               {summary.urgesToday.length} {summary.urgesToday.length === 1 ? "urge" : "urges"} logged today
             </p>
           )}
+          {summary.breathingThisWeek > 0 && (
+            <p className="meta" style={{ margin: 0 }}>
+              Breathing used {summary.breathingThisWeek} {summary.breathingThisWeek === 1 ? "time" : "times"} this week.
+            </p>
+          )}
+          <BreathingGuide open={breathing !== null} urgeEventId={breathing?.urgeEventId} onClose={closeBreathing} />
         </>
       )}
     </div>

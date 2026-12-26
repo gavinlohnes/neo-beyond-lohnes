@@ -4,6 +4,23 @@ import { byTimeThenSeq } from "./queries";
 import { activeVoidedIds } from "../domain/logVoids";
 import type { DomainEvent, QuitHabit, UrgeLoggedPayload, UrgeTrigger, UrgeUndonePayload } from "../domain/common/types";
 
+/** GRAYSON-QUIT-BREATHE-001: a breathing run shorter than this keeps nothing. */
+export const BREATHING_MIN_SECONDS = 30;
+
+/** GRAYSON-QUIT-BREATHE-001: the breathing notes that still count (a removed one is out until LOG_VOID_UNDONE). */
+export async function getStandingBreathingEvents(): Promise<DomainEvent[]> {
+  const events = (await db.events.where("type").anyOf(["URGE_BREATHING_DONE", "URGE_BREATHING_VOIDED", "LOG_VOID_UNDONE"]).toArray()) as DomainEvent[];
+  const removed = activeVoidedIds(events, "URGE_BREATHING_VOIDED");
+  return events.filter((e) => e.type === "URGE_BREATHING_DONE" && !removed.has(e.id));
+}
+
+/** Monday 00:00, device local time, of the week holding `now` (habits count Monday to Sunday too). */
+export function weekStartOf(now: Date): Date {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  return start;
+}
+
 /** Drop 6: the habit settings row, or undefined when none is set up (or the stored row is malformed). */
 export async function getQuitHabit(): Promise<QuitHabit | undefined> {
   const raw = await db.quitHabits.get("current");
@@ -39,6 +56,8 @@ export interface QuitSummary {
   savedThisMonthUsd?: number;
   savedTotalUsd?: number;
   urgesToday: UrgeEntry[];
+  /** GRAYSON-QUIT-BREATHE-001: breathing notes this week (Monday to Sunday), counted, never judged. */
+  breathingThisWeek: number;
 }
 
 /**
@@ -82,6 +101,9 @@ export async function getQuitSummary(activeDayId: string | undefined, now: Date 
       .map((e) => ({ eventId: e.id, trigger: (e.payload as UrgeLoggedPayload).trigger, recordedAt: e.recordedAt }));
   }
 
+  const weekFrom = weekStartOf(now).getTime();
+  const breathingThisWeek = (await getStandingBreathingEvents()).filter((e) => { const at = Date.parse(e.occurredAt); return at >= weekFrom && at <= now.getTime(); }).length;
+
   const cleanTodayEventId = activeDayId === undefined ? undefined : cleanEvents.find((e) => e.beyondDayId === activeDayId)?.id;
   const cost = habit.dailyCostUsd;
   return {
@@ -93,5 +115,6 @@ export async function getQuitSummary(activeDayId: string | undefined, now: Date 
     recentCleanDays,
     ...(cost !== undefined ? { savedThisMonthUsd: cost * cleanThisMonth, savedTotalUsd: cost * cleanTotal } : {}),
     urgesToday,
+    breathingThisWeek,
   };
 }

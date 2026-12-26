@@ -84,6 +84,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.restAlert.v1": "Rest alert with the phone locked",
   // GRAYSON-BRISK-001: his brisk goal and pace, set on the STEPS page.
   "beyond.brisk.v1": "Brisk minutes goal and pace",
+  // GRAYSON-QUIT-BREATHE-001: BREATHE's pace, length, buzz and whether it shows first after an urge.
+  "beyond.breathingPace.v1": "Breathing pace",
 };
 
 const MAX_VALUE_LENGTH = 16_384;

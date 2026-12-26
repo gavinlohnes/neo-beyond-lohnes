@@ -1,0 +1,20 @@
+/* GRAYSON-QUIT-BREATHE-001: BREATHE in the quit tracker. Neutral ink only; red never decorates. */
+.breathing-guide { display: grid; gap: 12px; justify-items: center; min-width: 0; text-align: center; }
+.breathing-guide__stage { position: relative; width: 200px; height: 200px; display: grid; place-items: center; }
+.breathing-guide__circle { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--text-1, #f2f2f2); background: var(--surface-1, #111); opacity: .9; transition: transform 200ms linear; }
+.breathing-guide__count { position: relative; font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; font-size: 44px; line-height: 1; color: var(--text-1, #f2f2f2); }
+.breathing-guide__words { margin: 0; font-size: 24px; line-height: 1.2; color: var(--text-1, #f2f2f2); }
+.breathing-guide__line { margin: 0; font-size: 16px; line-height: 1.45; color: var(--text-2, #b8b8b8); overflow-wrap: anywhere; }
+.breathing-guide__left { margin: 0; }
+.breathing-guide__done { margin: 16px 0 4px; font-size: 24px; line-height: 1.2; color: var(--text-1, #f2f2f2); }
+.breathing-guide > button { width: 100%; min-height: 44px; }
+.breathing-guide .breathing-guide__adjust { width: auto; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: var(--text-2, #b8b8b8); font-size: 16px; text-decoration: underline; cursor: pointer; }
+.breathing-guide__settings { display: grid; gap: 10px; width: 100%; text-align: left; min-width: 0; }
+.breathing-guide__settings .meta { margin: 0; }
+.breathing-guide__settings button, .breathing-guide__settings select { min-height: 44px; font-size: 16px; }
+.breathing-guide__switch { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; }
+.breathing-guide__switch input { width: 22px; min-height: 44px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .breathing-guide__circle { transition: none; transform: none !important; } }
+/* The tracker's BREATHE button and its week line. */
+.quit-breathe { display: grid; gap: 6px; margin: 6px 0 10px; }
+.quit-breathe button { min-height: 44px; }

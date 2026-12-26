@@ -10,6 +10,7 @@ import { FIX_UNDO_MS, useUndoWindow } from "../../hooks/useUndoWindow";
 import { captureCommitFeedback } from "../../feel/feedback";
 import { activeVoids, voidedRootId } from "../../../domain/logVoids";
 import { undoLogVoid } from "../../../application/logVoidCommands";
+import { removeBreathing } from "../../../application/quitCommands";
 import { CheckInFixSheet, FixUndoBanner } from "../today/CheckInFix";
 
 /** GRAYSON-CHECKIN-EDIT-001: FIX's name says which check-in it fixes; the fix row's FIX says "again". */
@@ -61,6 +62,24 @@ export function HistoryScreen({ focusDayId = null, focusEventId = null, active =
         : "Nothing to put back. It already counts." });
     } catch (error) {
       setPutBackNote({ id: voidEventId, text: describeError(error, "It was not put back."), error: true });
+    } finally {
+      if (mounted.current) setPutBackBusy(null);
+    }
+  }
+
+  // GRAYSON-QUIT-BREATHE-001: a breathing note is removed here, with UNDO; the removal's row keeps PUT IT BACK.
+  const [breathRemoved, setBreathRemoved] = useState<{ id: string; voidId: string } | null>(null);
+  async function removeBreath(eventId: string) {
+    if (putBackBusy) return;
+    const acknowledge = captureCommitFeedback();
+    setPutBackBusy(eventId);
+    try {
+      const voidId = await removeBreathing(eventId);
+      acknowledge("MEDIUM");
+      await refresh();
+      setBreathRemoved({ id: eventId, voidId });
+    } catch (error) {
+      setPutBackNote({ id: eventId, text: describeError(error, "It was not removed."), error: true });
     } finally {
       if (mounted.current) setPutBackBusy(null);
     }
@@ -190,7 +209,8 @@ export function HistoryScreen({ focusDayId = null, focusEventId = null, active =
               </button>
             </div>
 
-            {isOpen && (() => { const standing = new Set(activeVoids(events).filter((e) => e.source === "USER" && voidedRootId(e)).map((e) => e.id)); return (
+            {isOpen && (() => { const standing = new Set(activeVoids(events).filter((e) => e.source === "USER" && voidedRootId(e)).map((e) => e.id));
+              const removedRoots = new Set(activeVoids(events).map((e) => voidedRootId(e))); return (
               <div style={{ marginTop: 12, borderTop: "1px solid var(--border-subtle)", paddingTop: 12 }}>
                 {events.length === 0 && <p className="meta">No events recorded.</p>}
                 {events.map((event) => (
@@ -212,9 +232,15 @@ export function HistoryScreen({ focusDayId = null, focusEventId = null, active =
                       {standing.has(event.id) && <button type="button" className="btn-secondary history-fix history-put-back" disabled={putBackBusy !== null}
                         aria-label={`Put back the entry removed at ${new Date(event.occurredAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`}
                         onClick={() => void putBack(day.id, event.id)}>PUT IT BACK</button>}
+                      {event.type === "URGE_BREATHING_DONE" && !removedRoots.has(event.id) && <button type="button" className="btn-secondary history-fix" disabled={putBackBusy !== null}
+                        aria-label={`Remove the breathing note at ${new Date(event.occurredAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`}
+                        onClick={() => void removeBreath(event.id)}>REMOVE</button>}
                     </span>
                   </div>
                   {putBackNote?.id === event.id && <p role={putBackNote.error ? "alert" : "status"} className="meta">{putBackNote.text}</p>}
+                  {breathRemoved?.id === event.id && <p role="status" className="meta">Breathing note removed.{" "}
+                    <button type="button" className="btn-secondary history-fix" disabled={putBackBusy !== null}
+                      onClick={() => { const r = breathRemoved; setBreathRemoved(null); void putBack(day.id, r.voidId); }}>UNDO</button></p>}
                   </div>
                 ))}
               </div>

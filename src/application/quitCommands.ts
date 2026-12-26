@@ -2,7 +2,7 @@ import type { WriteReceipt } from "./writeReceipt";
 import { db } from "../persistence/db";
 import { quitHabitInputSchema, type QuitHabitInput } from "../persistence/quitHabitValidation";
 import { logEvent, newId } from "./commands";
-import { getQuitHabit, getStandingCleanDayEvents } from "./quitQueries";
+import { BREATHING_MIN_SECONDS, getQuitHabit, getStandingBreathingEvents, getStandingCleanDayEvents } from "./quitQueries";
 import { getStandingDrinks } from "./drinkQueries";
 import { undoLogVoid } from "./logVoidCommands";
 import { DAY_WRITE_TABLES, writeAtomically } from "./atomicWrite";
@@ -11,6 +11,7 @@ import type {
   CleanDayLoggedPayload,
   DomainEvent,
   QuitHabit,
+  UrgeBreathingDonePayload,
   UrgeLoggedPayload,
   UrgePlanRespondedPayload,
   UrgeTrigger,
@@ -122,4 +123,27 @@ export async function respondToUrgePlan(beyondDayId: string, urgeEventId: string
   const commandId = newId();
   const payload: UrgePlanRespondedPayload = { commandId, urgeEventId, trigger, plan, used };
   return logEvent(beyondDayId, "URGE_PLAN_RESPONDED", payload, "USER", commandId, urgeEventId);
+}
+
+/**
+ * GRAYSON-QUIT-BREATHE-001: one use of BREATHE, finished or stopped after 30 seconds or more. Under 30 seconds nothing
+ * is kept (returns null), so a mis-tap isn't a record. A routine log: no UNDO here; it's removable from History.
+ */
+export async function logBreathing(beyondDayId: string, seconds: number, urgeEventId?: string): Promise<string | null> {
+  if (!Number.isFinite(seconds) || seconds < BREATHING_MIN_SECONDS) return null;
+  const commandId = newId();
+  const payload: UrgeBreathingDonePayload = { commandId, seconds: Math.round(seconds), ...(urgeEventId ? { urgeEventId } : {}) };
+  return logEvent(beyondDayId, "URGE_BREATHING_DONE", payload, "USER", commandId, urgeEventId);
+}
+
+/** GRAYSON-QUIT-BREATHE-001: remove a breathing note (appends URGE_BREATHING_VOIDED). Returns the removal's id for UNDO. */
+export async function removeBreathing(breathingEventId: string): Promise<string> {
+  return writeAtomically(DAY_WRITE_TABLES, async () => {
+    const root = await db.events.get(breathingEventId);
+    if (!root || root.type !== "URGE_BREATHING_DONE" || !root.beyondDayId) throw new Error("BREATHING_NOT_FOUND: that breathing note could not be found.");
+    if (!(await getStandingBreathingEvents()).some((e) => e.id === root.id)) throw new Error("BREATHING_REMOVED: that breathing note was already removed.");
+    const commandId = newId();
+    const payload: BodyLogVoidedPayload = { commandId, loggedEventId: root.id };
+    return logEvent(root.beyondDayId, "URGE_BREATHING_VOIDED", payload, "USER", commandId, root.id);
+  });
 }

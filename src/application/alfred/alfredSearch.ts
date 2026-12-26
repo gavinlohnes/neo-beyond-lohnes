@@ -46,6 +46,8 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
     if (isShotLogEvent(e.type)) continue;
     // GRAYSON-DAILY-CHECKS-001 (L16c): alcohol records are sensitive (design §9) and stay out of Delta's search.
     if (isDrinkEvent(e)) continue;
+    // GRAYSON-QUIT-BREATHE-001: Delta doesn't read breathing notes (the brief leaves that out).
+    if (e.type === "URGE_BREATHING_DONE" || e.type === "URGE_BREATHING_VOIDED") continue;
     // ROUTINES-001: routine ticks are for the day they're on, not a record to tally.
     if (e.type === "ROUTINE_STEP_SET") continue;
     // INSIDE-001: Delta never reads Inside entries (their events hold ids only; skipped all the same).

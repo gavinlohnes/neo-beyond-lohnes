@@ -398,7 +398,11 @@ export type DomainEventType =
   | "SHOT_PLAN_SET"
   // GRAYSON-SLEEP-WRONG-001 (Gavin, 2026-11-24): a Garmin night he sets aside, uses his own times for, or gives back to
   // Garmin. Global (no beyondDayId), USER, append-only; the latest per record key wins. Payload in domain/health/sleepImport.ts.
-  | "GARMIN_SLEEP_OVERRIDE_SET";
+  | "GARMIN_SLEEP_OVERRIDE_SET"
+  // GRAYSON-QUIT-BREATHE-001: BREATHE in the quit tracker, finished or stopped after 30 seconds or more (payload
+  // UrgeBreathingDonePayload), and its removal (BodyLogVoidedPayload, loggedEventId); LOG_VOID_UNDONE puts it back.
+  | "URGE_BREATHING_DONE"
+  | "URGE_BREATHING_VOIDED";
 
 /**
  * DERIVED, not stored. Computed by walking a WATER_LOGGED event and any
@@ -887,6 +891,13 @@ export interface UrgePlanRespondedPayload {
 export interface UrgeUndonePayload {
   commandId: string;
   urgeEventId: string;
+}
+
+/** GRAYSON-QUIT-BREATHE-001: one use of the breathing guide; `urgeEventId` when he opened it from a logged urge. */
+export interface UrgeBreathingDonePayload {
+  commandId: string;
+  seconds: number;
+  urgeEventId?: string;
 }
 
 /**
