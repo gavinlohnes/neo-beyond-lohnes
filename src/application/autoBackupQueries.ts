@@ -1,4 +1,5 @@
-import { countInnerEvents, getDaysSinceLastBackup, shareBackup } from "../persistence/backup";
+import { countInnerEvents, countInnerRecords, getDaysSinceInnerBackup, getDaysSinceLastBackup, shareBackup } from "../persistence/backup";
+export { BACKUP_RECORDED_EVENT } from "../persistence/backup";
 import { clock24 } from "../domain/time/clock24";
 import { previewAnyRestore } from "../persistence/restore";
 import { runRestoreDrillOnFile, type DrillOptions, type RestoreDrillResult } from "../persistence/restoreDrill";
@@ -67,6 +68,27 @@ export function isDriveBackupDue(state: DriveBackupState, now: Date): boolean {
 /** A successful phone export never counts toward the off-device copy. */
 export function isDriveBackupStale(state: DriveBackupState, everyDays: number, now: Date): boolean {
   return state.on && (state.lastSuccessAt === null || now.getTime() - Date.parse(state.lastSuccessAt) >= (everyDays + 1) * DAY_MS);
+}
+
+/** EVOLUTION R6: Inside's line shows once no backup has carried its records for more than this many days. */
+export const INSIDE_BACKUP_DAYS = 7;
+
+/**
+ * EVOLUTION R6: Inside's own backup age, for one calm line in MORE. Null when Inside holds nothing, or a backup that
+ * carries it (encrypted, on Drive or as a file) is 7 days old or newer; otherwise the days since one did (null days:
+ * never on this device). A plain export leaves Inside out, so it never counts.
+ */
+export async function getInsideBackupLine(): Promise<{ days: number | null } | null> {
+  const days = getDaysSinceInnerBackup();
+  if (days !== null && days <= INSIDE_BACKUP_DAYS) return null;
+  if ((await countInnerRecords()) === 0) return null;
+  return { days };
+}
+
+/** EVOLUTION R6: the line's words. */
+export function describeInsideBackup(line: { days: number | null }): string {
+  const age = line.days === null ? "Inside isn't in a backup yet." : `Inside was last backed up ${line.days} days ago.`;
+  return `${age} Only the encrypted backup carries it.`;
 }
 
 export function getBackupStatus(now = new Date()) {

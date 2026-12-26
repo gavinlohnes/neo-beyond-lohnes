@@ -52,5 +52,8 @@ export async function encryptedBackupFile(now = new Date()): Promise<File> {
   return new File([bytes], `beyond-backup-${now.toISOString().replace(/[:.]/g, "-")}-encrypted.beyond`, { type: "application/octet-stream" });
 }
 
-/** INSIDE-009: once the encrypted file has gone to the share menu or the downloads, it counts as his latest backup. */
-export const markEncryptedBackupSaved = recordBackupExported;
+/**
+ * INSIDE-009: once the encrypted file has gone to the share menu or the downloads, it counts as his latest backup.
+ * EVOLUTION R6: it carries Inside's records, so Inside's own clock moves too.
+ */
+export const markEncryptedBackupSaved = (): void => recordBackupExported(true);

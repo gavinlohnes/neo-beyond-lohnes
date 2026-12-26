@@ -183,7 +183,7 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.coach.skips.v1": "dismissal", "beyond.eating.dismissed.v1": "dismissal", "beyond.logNudge.dismissed.v1": "dismissal", "beyond.workRunRedraft.dismissed.v1": "dismissal",
       "beyond.weeklyReviewLater": "snooze", "beyond.workoutCallLater.": "snooze", "beyond.shiftSleepPlan.skip.": "dismissal",
       "beyond:sleepDraftDismissedDay": "dismissal", "beyond:outcomeDismissed:": "dismissal", "beyond:shiftHandoffSkipped:": "dismissal", "beyond:runDebriefSkipped:": "dismissal",
-      "beyond:modePin:": "temporary pin", "beyond:autoBackupSnoozedUntil": "snooze", "beyond:lastBackupAt": "clock",
+      "beyond:modePin:": "temporary pin", "beyond:autoBackupSnoozedUntil": "snooze", "beyond:lastBackupAt": "clock", "beyond:lastInnerBackupAt": "clock",
       "beyond:lastRestoreCheckAt": "clock", "beyond:checkInReminderLastSentDate": "clock", "beyond.garminSyncRequestedAt": "clock",
       "beyond.bridgePlan.sent.v1": "device state (what this phone handed Health Bridge)", "beyond.bridgePlan.lineDay.v1": "seen",
       "beyond.bridgePlan.outdated": "this visit only (session)", "beyond.dictation.privacySeen.v1": "seen",
@@ -219,7 +219,7 @@ describe("C8.1 settings travel with the backup", () => {
     };
     const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:open-inside", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
       "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
-      "beyond:bridge-taps", "beyond:not-right-changed"]);
+      "beyond:bridge-taps", "beyond:backup-recorded", "beyond:not-right-changed"]);
     const files: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(p)) files.push(p); } };
     walk("src");

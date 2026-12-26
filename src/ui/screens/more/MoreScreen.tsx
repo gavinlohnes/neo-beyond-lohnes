@@ -24,6 +24,7 @@ import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useS
 import { db } from "../../../persistence/db";
 import { exportBackup, getDaysSinceLastBackup, safetyBackupInner, shareBackup } from "../../../persistence/backup";
 import { isEncryptedBackupFile } from "../../../application/driveBackup/backupKeys";
+import { InsideBackupLine } from "./InsideBackupLine";
 import { EncryptedBackupRow } from "./EncryptedBackupRow";
 import { LocalBackupUnlock } from "./LocalBackupUnlock";
 import { previewAnyRestore, applyAnyRestore, type RestorePreview } from "../../../persistence/restore";
@@ -838,6 +839,7 @@ export function MoreScreen({
         {/* Remounts when Drive backup is set up or turned off, so it checks for the key again. */}
         <EncryptedBackupRow key={String(backup.drive.on)} disabled={busy} />
         {!backup.drive.on && <p className="meta" style={{ marginTop: 8, marginBottom: 0 }}>{describeLastBackup(daysSinceBackup)}</p>}
+        <InsideBackupLine />
         </div>
 
         {/* EXPORT-001: a readable copy of one area for a spreadsheet, beside the backup it is not. */}
