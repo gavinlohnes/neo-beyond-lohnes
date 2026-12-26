@@ -1,0 +1,6 @@
+/* INSIDE round 2, pick 5: SAY IT. Large, plain lines to read out or show; no red, nothing saved. */
+.say-it { margin: 8px 0; }
+.say-it__panel { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border-strong); background: var(--surface-1); }
+.say-it__panel p { margin: 0; }
+.say-it__line { font-family: var(--font-display, sans-serif); font-size: 26px; line-height: 1.25; color: var(--text-1); overflow-wrap: anywhere; }
+.say-it__need { display: flex; flex-direction: column; gap: 4px; font-size: 16px; }

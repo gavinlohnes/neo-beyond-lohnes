@@ -3,6 +3,7 @@ import { ensureActiveDay } from "../../../application/commands";
 import { getRecentWords, insideDayId, recordInside, voidInside } from "../../../application/insideCommands";
 import { getWordFamilies, resetWordFamilies, setWordFamilies } from "../../../application/insideSettings";
 import { MAX_FEELING_WORDS, NOTE_MAX, type WordFamily } from "../../../domain/inside";
+import { SayIt } from "./SayIt";
 
 const toText = (families: WordFamily[]) => families.map((f) => `${f.name}: ${f.words.join(", ")}`).join("\n");
 const fromText = (text: string): WordFamily[] => text.split("\n").map((line) => {
@@ -66,6 +67,8 @@ export function FeelingWords({ active, onSaved }: { active: boolean; onSaved?: (
     </div>
     {family && <div className="inside-row__chips" role="group" aria-label={`${family} words`}>{words.map(chip)}</div>}
     <p className="meta" aria-live="polite">{picked.length ? `Picked: ${picked.join(", ")}.${picked.length >= MAX_FEELING_WORDS ? ` That's ${MAX_FEELING_WORDS}; tap one to take it off.` : ""}` : "Nothing picked yet."}</p>
+    {/* INSIDE round 2, pick 5: SAY IT shapes the picked words into "I feel …" on screen; it saves and sends nothing. */}
+    <SayIt words={picked} />
     <label className="feeling-words__note">Anything to add? (optional)
       <input className="input" maxLength={NOTE_MAX} value={note} onChange={(e) => { setNote(e.target.value); setSaid(""); setUndo(null); }} /></label>
     <div className="tool-card__acts">
