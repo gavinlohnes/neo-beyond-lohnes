@@ -10,8 +10,11 @@
   Gavin merges. It counts as the one TODAY change open at a time.
 - **Starting commit:** `origin/master` `f70a4a65` or later. Re-fetch before starting. If HOME-PEOPLE-EDIT-001 is open,
   rebase on it once it merges (both edit the Home and People forms).
-- **Builder:** Claude Code, the Delta-track session `ccr-380c4225`. Branch `ccr-380c4225-coming-up`, or the branch name
-  its session allows. **Reviewer:** a fresh-context reviewer.
+- **Builder:** the TODAY Duet lane (2026-12-26; the Delta-track session `ccr-380c4225` isn't running). Two parts:
+  **part 1**, the stored lead time, the DUE_SOON rule, Show it early on the home job and person's date forms (People
+  starting at 2 weeks) and TODAY's "Coming up: due …" words; **part 2**, Show it early on the task form, PLANS's and
+  Week Ahead's Coming up group, the gift ideas line and the People starting value setting. **Reviewer:** a
+  fresh-context reviewer.
 - **Order:** Delta-track session **#12** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25), after
   HOME-PEOPLE-EDIT-001 (#10).
 
@@ -77,6 +80,14 @@ YOUR-NUMBERS-001's page if that has merged first).
   lead time behaves exactly as today; arbitration is unchanged for any lead time; a repeat keeps it; existing items are
   untouched by the People starting value; the gift ideas line shows only with a gift fact; validation 3 to 60; native backup round-trip and an older backup imports;
   320 px and axe on each form with Show it early open.
+
+## As built: Week Ahead (F2, 2026-12-26)
+Week Ahead (`weekAheadQueries.ts` `getWeekComingUp`, `WeekAheadView.tsx`) lists **COMING UP AFTER THIS WEEK**: the
+items inside their own lead time that are due after the seven days it shows, soonest first, with OPEN where the host
+can open a plan item. Two choices, both the builder's (Gavin's "Build and grow Beyond as much as you can", Dec 25):
+an item showing early that is due inside the week is left out of this list because its day already lists it as due,
+so nothing is said twice on one screen; and the gift ideas line stays on PLANS only. Same eligibility and same rule
+(`isComingUp`) as PLANS's group. Read-only.
 
 ## Excluded
 Alerts ahead of the due day (C7.3). Inferring a lead time. Lead time on Missions or Projects. Changing the two-day

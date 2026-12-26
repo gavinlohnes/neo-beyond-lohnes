@@ -55,6 +55,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.lighterNight.v1": "Lighter last night",
   "beyond.windowReview.v1": "Eating window review",
   "beyond.hiddenFeatures": "Hidden features",
+  // GRAYSON-COMING-UP-001: where new People dates start for Show it early (saved dates keep their own).
+  "beyond.peopleDateLeadDays": "New People dates show early",
   "beyond.vision": "Vision mode",
   "beyond.more.favorites.v1": "MORE favorites",
   "beyond.close.prompts.v1": "Evening close prompts",
@@ -88,6 +90,10 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.brisk.v1": "Brisk minutes goal and pace",
   // GRAYSON-STARTER-HABITS-001: whether Add a habit shows its one-tap starters.
   "beyond.habitStarters.v1": "Habit starters",
+  // GRAYSON-YOUR-NUMBERS-001: his own values for the numbers GRAYSON uses about him, and his last 20 changes.
+  "beyond.yourNumbers.v1": "Your numbers",
+  // GRAYSON-WEEKLY-ACTION-001: whether the weekly review suggests a focus for his goal.
+  "beyond.weeklySuggest.v1": "Weekly focus suggestion",
 };
 
 const MAX_VALUE_LENGTH = 16_384;

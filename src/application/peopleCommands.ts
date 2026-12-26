@@ -6,6 +6,7 @@ import { rememberFact, getMemories } from "./alfred/alfredMemory";
 import { formatLocalDate } from "../engine/scheduledContext";
 import type { AlfredMemory } from "../domain/alfred/types";
 import type { Obligation } from "../domain/intent/types";
+import { isValidLeadDays } from "../domain/intent/leadDays";
 
 /**
  * RELATIONSHIPS-001 (owner go 2026-10-31, "Go relationships"): remember the people who matter with
@@ -16,7 +17,11 @@ import type { Obligation } from "../domain/intent/types";
 
 export const OCCASIONS = ["Birthday", "Anniversary", "Other"] as const;
 export type Occasion = (typeof OCCASIONS)[number];
-export interface PersonDateInput { person: string; occasion: string; month: number; day: number; note?: string | undefined }
+/**
+ * GRAYSON-COMING-UP-001: `leadDays` is Show it early, whole days 3 to 60 (the People form starts at 2 weeks). On EDIT,
+ * null takes it off and left out keeps what the date has.
+ */
+export interface PersonDateInput { person: string; occasion: string; month: number; day: number; note?: string | undefined; leadDays?: number | null | undefined }
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS_IN = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -61,12 +66,14 @@ function validate(input: PersonDateInput) {
   if (!occasion) throw new Error("OCCASION_REQUIRED: say what the date is.");
   if (!Number.isInteger(input.month) || input.month < 1 || input.month > 12) throw new Error("INVALID_DATE: month must be 1 to 12.");
   if (!Number.isInteger(input.day) || input.day < 1 || input.day > DAYS_IN[input.month - 1]!) throw new Error("INVALID_DATE: that day isn't in that month.");
-  return { person, occasion, note: input.note?.trim() || undefined };
+  const leadDays = typeof input.leadDays === "number" ? input.leadDays : undefined;
+  if (leadDays !== undefined && !isValidLeadDays(leadDays)) throw new Error("INVALID_LEAD: show it early takes 3 to 60 days.");
+  return { person, occasion, note: input.note?.trim() || undefined, leadDays };
 }
 
 /** One fact and one yearly commitment, together or not at all. */
 export async function addPersonDate(input: PersonDateInput, now = new Date()): Promise<{ memory: AlfredMemory; reminder: Obligation }> {
-  const { person, occasion, note } = validate(input);
+  const { person, occasion, note, leadDays } = validate(input);
   const due = nextAnnualDate(input.month, input.day, formatLocalDate(now));
   return writeAtomically(["alfredMemories", "beyondDays", ...INTENT_WRITE_TABLES], async () => {
     const memory = await rememberFact(`${person}: ${occasion.toLowerCase()} ${describeMonthDay(input.month, input.day)}${note ? `. ${note}` : ""}`, "PERSON", "PEOPLE");
@@ -75,6 +82,7 @@ export async function addPersonDate(input: PersonDateInput, now = new Date()): P
       dueAt: due,
       recurrence: { rrule: yearlyRule(due) },
       ...(note ? { description: note } : {}),
+      ...(leadDays !== undefined ? { leadDays } : {}),
     });
     return { memory, reminder };
   });
@@ -111,7 +119,8 @@ export function personDateOf(reminder: Obligation): (PersonDateInput & { note?: 
   const person = reminder.title.slice(0, at).trim(), said = reminder.title.slice(at + 3).trim();
   if (!person || !said) return null;
   const occasion = OCCASIONS.find((o) => o.toLowerCase() === said.toLowerCase()) ?? (said.charAt(0).toUpperCase() + said.slice(1));
-  return { person, occasion, month: Number(reminder.dueAt.slice(5, 7)), day: Number(reminder.dueAt.slice(8, 10)), ...(reminder.description ? { note: reminder.description } : {}) };
+  return { person, occasion, month: Number(reminder.dueAt.slice(5, 7)), day: Number(reminder.dueAt.slice(8, 10)), ...(reminder.description ? { note: reminder.description } : {}),
+    ...(reminder.leadDays !== undefined ? { leadDays: reminder.leadDays } : {}) };
 }
 
 /** Only every year, no other parts: the rule People writes, so EDIT can rebuild it without simplifying another one. */
@@ -124,7 +133,7 @@ function isPlainYearly(rrule: string | undefined): boolean {
 }
 
 /** What EDIT changed, so UNDO can put the date back exactly. */
-export interface PersonDateUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; rrule?: string } }
+export interface PersonDateUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; rrule?: string; leadDays?: number } }
 
 async function openPersonDate(obligationId: string) {
   const date = await getObligation(obligationId);
@@ -138,14 +147,16 @@ async function openPersonDate(obligationId: string) {
  * the title, the note, the next date and its yearly rule. Renaming the person changes this date only.
  */
 export async function editPersonDate(obligationId: string, input: PersonDateInput, now = new Date()): Promise<PersonDateUndo> {
-  const { person, occasion, note } = validate(input);
+  const { person, occasion, note, leadDays } = validate(input);
   const due = nextAnnualDate(input.month, input.day, formatLocalDate(now));
   const date = await openPersonDate(obligationId);
   if (!personDateOf(date)) throw new Error("PERSON_DATE_NOT_EDITABLE: this date's repeat isn't a plain yearly one, so it can't be edited here. Nothing changed.");
   if (!note && date.description) throw new Error("NOTE_CANNOT_BE_EMPTIED: the note can be changed here, not emptied. Nothing changed.");
   const before: PersonDateUndo["before"] = { title: date.title, ...(date.description ? { description: date.description } : {}),
-    ...(date.dueAt ? { dueAt: date.dueAt } : {}), ...(date.recurrence ? { rrule: date.recurrence.rrule } : {}) };
-  const after = await modifyObligation(obligationId, { title: `${person}'s ${occasion.toLowerCase()}`, dueAt: due, recurrence: { rrule: yearlyRule(due) }, ...(note ? { description: note } : {}) });
+    ...(date.dueAt ? { dueAt: date.dueAt } : {}), ...(date.recurrence ? { rrule: date.recurrence.rrule } : {}),
+    ...(date.leadDays !== undefined ? { leadDays: date.leadDays } : {}) };
+  const after = await modifyObligation(obligationId, { title: `${person}'s ${occasion.toLowerCase()}`, dueAt: due, recurrence: { rrule: yearlyRule(due) }, ...(note ? { description: note } : {}),
+    ...(input.leadDays !== undefined ? { leadDays: leadDays ?? null } : {}) });
   return { obligationId, afterUpdatedAt: after.updatedAt, before };
 }
 
@@ -154,7 +165,7 @@ export async function undoPersonDateEdit(undo: PersonDateUndo): Promise<void> {
   const date = await openPersonDate(undo.obligationId);
   if (date.updatedAt !== undo.afterUpdatedAt) throw new Error("CHANGED_SINCE: it changed again since, so nothing was undone.");
   const b = undo.before;
-  await modifyObligation(undo.obligationId, { title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}), ...(b.rrule ? { recurrence: { rrule: b.rrule } } : {}) });
+  await modifyObligation(undo.obligationId, { title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}), ...(b.rrule ? { recurrence: { rrule: b.rrule } } : {}), leadDays: b.leadDays ?? null });
 }
 
 /** GRAYSON-HOME-PEOPLE-EDIT-001: REMOVE a person's date. A release ("Removed in People"), so no next one is made. */

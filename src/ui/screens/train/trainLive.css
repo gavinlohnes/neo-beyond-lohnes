@@ -219,3 +219,15 @@
 .past-workout__foot { position: sticky; bottom: calc(var(--p-nav-h, 0px) + env(safe-area-inset-bottom, 0px)); z-index: 2; display: grid; gap: 8px; padding: 10px 0; background: var(--p-bg, var(--bg)); border-top: 1px solid var(--bf-line, var(--border-subtle)); }
 .past-workout__foot .set-fix__acts { margin: 0; }
 .past-workout input::placeholder { color: var(--text-3); opacity: 1; }
+/* TRAIN one-handed pass (2026-12-26): at a large system font, DO NEXT and DO LAST wrap onto a second line rather than
+   run off a 360 px screen; each keeps its 44 px height. */
+.live-list__moves { flex-wrap: wrap; }
+.live-list__moves > button { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+/* A control moved into view inside a TRAIN sheet clears the sheet's sticky header, which grows with a large font, so
+   keyboard focus and a scrolled-to button are never hidden under it. */
+.train-operator dialog.log-sheet { scroll-padding-top: 9rem; }
+/* The reps-left picker always shows a ring while it has focus (Chromium may not count a focused select as :focus-visible). */
+.train-set-details select:focus, .train-set-details select:focus-visible { outline: 2px solid var(--focus, var(--text-1, #f2f2f2)); outline-offset: 2px; }
+/* At the largest system font, PARTIAL (a HoldButton, inside its own span) and STOP keep their words inside: less side padding, never less
+   than the 52 px height. */
+.live-finish__row > button, .live-finish__row > span > .hold-button { padding-inline: 6px; }

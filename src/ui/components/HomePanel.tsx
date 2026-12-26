@@ -11,6 +11,8 @@ import { ReminderAlertLine } from "./ReminderAlertLine";
 import { CommitmentQuickActions } from "../screens/today/CommitmentQuickActions";
 import { SeasonPacks } from "./SeasonPacks";
 import { HomeJobEdits, PlaceFactList, PlaceUndoLine, type PlaceUndo } from "./PlaceEdits";
+import { ShowEarly } from "./ShowEarly";
+import { describeLead } from "../../domain/intent/leadDays";
 import { getKeyMomentAlerts, taskClockOf } from "../../application/keyMomentAlerts";
 
 /**
@@ -46,6 +48,8 @@ export function HomePanel({ active }: { active: boolean }) {
   const [unit, setUnit] = useState<RepeatUnit>("MONTHS");
   const [firstDue, setFirstDue] = useState("");
   const [remindAt, setRemindAt] = useState("");
+  // GRAYSON-COMING-UP-001: Show it early, none by default for home jobs.
+  const [lead, setLead] = useState<{ days: number | null; ok: boolean }>({ days: null, ok: true });
   const [busy, setBusy] = useState(false);
   // #1017 review note 2: the default alert time is his Task due time (MORE › Key moment alerts), 16:00 unless changed.
   const [taskClock, setTaskClock] = useState("16:00");
@@ -65,16 +69,16 @@ export function HomePanel({ active }: { active: boolean }) {
   useEffect(() => { if (active) void load(); }, [active]);
 
   const repeats = every.trim().length > 0;
-  const canSave = item.trim() && (details.trim() || (repeats && firstDue));
+  const canSave = item.trim() && (details.trim() || (repeats && firstDue)) && (!repeats || lead.ok);
   async function save() {
     if (busy || !canSave) return;
     setBusy(true); setError(null); setSaved(null);
     const acknowledge = captureCommitFeedback();
     try {
-      await addHomeItem({ item, details, ...(repeats ? { repeat: { every: Number(every), unit, firstDue }, ...(remindAt ? { remindAt } : {}) } : {}) });
+      await addHomeItem({ item, details, ...(repeats ? { repeat: { every: Number(every), unit, firstDue }, ...(remindAt ? { remindAt } : {}), ...(lead.days !== null ? { leadDays: lead.days } : {}) } : {}) });
       acknowledge("LIGHT");
-      setSaved(`Saved: ${item.trim()}${repeats ? `, ${describeRepeat(Number(every), unit)} from ${shortDate(firstDue)}${remindAt ? `, alert at ${remindAt}` : ""}` : ""}.`);
-      setItem(""); setDetails(""); setEvery(""); setFirstDue(""); setRemindAt("");
+      setSaved(`Saved: ${item.trim()}${repeats ? `, ${describeRepeat(Number(every), unit)} from ${shortDate(firstDue)}${remindAt ? `, alert at ${remindAt}` : ""}${lead.days !== null ? `, shows ${describeLead(lead.days)}` : ""}` : ""}.`);
+      setItem(""); setDetails(""); setEvery(""); setFirstDue(""); setRemindAt(""); setLead({ days: null, ok: true });
       await load();
     } catch (cause) {
       const m = cause instanceof Error ? cause.message : "";
@@ -91,7 +95,7 @@ export function HomePanel({ active }: { active: boolean }) {
       {view.due.length === 0 && <p className="meta">No repeating home jobs yet.</p>}
       <PlaceUndoLine state={jobStatus} onUndone={(message) => { setJobStatus({ message }); void load(); }} />
       {view.due.slice(0, 12).map(({ reminder, daysAway, lastDone, history, doneCount }) => <div key={reminder.id} className="understanding-item" data-home-job={reminder.title.slice(HOME_PREFIX.length)}>
-        <p><strong>{reminder.title.slice(HOME_PREFIX.length)}</strong>{reminder.dueAt ? ` · ${shortDate(reminder.dueAt)}` : ""}{reminder.remindAt ? ` at ${reminder.remindAt}` : ""} · {when(daysAway)}</p>
+        <p><strong>{reminder.title.slice(HOME_PREFIX.length)}</strong>{reminder.dueAt ? ` · ${shortDate(reminder.dueAt)}` : ""}{reminder.remindAt ? ` at ${reminder.remindAt}` : ""} · {when(daysAway)}{reminder.leadDays !== undefined ? ` · shows ${describeLead(reminder.leadDays)}` : ""}</p>
         {reminder.description && <p className="understanding-words">{reminder.description}</p>}
         {/* GRAYSON-HOME-LASTDONE-001: when it was last done, with his note, and the past dates one tap away. */}
         <p className="meta" data-last-done>{lastDone ? <>Last done {shortDate(lastDone.on)}{lastDone.note ? ` · ${lastDone.note}` : ""}</> : "Not marked done in GRAYSON yet."}</p>
@@ -125,6 +129,7 @@ export function HomePanel({ active }: { active: boolean }) {
     {/* GRAYSON-C3.4a: optional repeat alert time (REMIND-AT-001); the default time is not a delivery guarantee. */}
     {repeats && <label className="field">Alert time (optional)<TimeBox value={remindAt} disabled={busy} onChange={setRemindAt} /></label>}
     {repeats && !remindAt && <p className="meta">No time set: default alert time {taskClock} on the due day. Phone delivery depends on notification settings, quiet hours, the daily cap and the synced alert-plan window. Use SYNC GARMIN to refresh the phone’s plan.</p>}
+    {repeats && <ShowEarly key={saved ?? "new"} value={lead.days} disabled={busy} onChange={(days, ok) => setLead({ days, ok })} />}
     {repeats && firstDue && remindAt && <ReminderAlertLine dueAt={firstDue} remindAt={remindAt} title={`Home: ${item.trim()}`} />}
     <button type="button" className="btn-primary" disabled={busy || !canSave} onClick={() => void save()}>SAVE</button>
     {saved && <p role="status" className="meta">{saved}</p>}
