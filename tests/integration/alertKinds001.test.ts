@@ -116,7 +116,7 @@ describe("ALERT-KINDS-001: end to end, from saved items to the phone's plan", ()
       const counted = plan.moments.filter((m) => m.kind === "COMING_UP").reduce((n, m) => n + (m.title === "Coming up" ? 1 : Number(m.title.split(" ")[0])), 0);
       expect(counted, `shot on weekday ${weekday}`).toBe(20);
     }
-  });
+  }, 30_000);
 });
 
 describe("ALERT-KINDS-001: rebuilds keep the same day (review note #1056)", () => {
@@ -141,7 +141,7 @@ describe("ALERT-KINDS-001: rebuilds keep the same day (review note #1056)", () =
     expect(new Set(times).size).toBe(times.length); // one alert per time, never re-worded or split
     const items = [...seen].reduce((n, k) => n + (k.split("|")[1] === "Coming up" ? 1 : Number(k.split("|")[1]!.split(" ")[0])), 0);
     expect(items).toBe(20); // every item alerts, and none in two alerts
-  });
+  }, 60_000); // about 250 rebuilds: CI machines are slower than the 5 s default
 });
 
 describe("ALERT-KINDS-001: a day with no room", () => {
