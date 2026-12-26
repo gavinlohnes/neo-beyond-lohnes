@@ -13,7 +13,24 @@ export const INNER_TABLES: readonly string[] = ["insideEntries", "toolCards", "s
 const INNER_MARK = "beyondInnerLeftOut";
 /** INSIDE-012: events left out of a plain export along with the inner tables. */
 export const INNER_EVENT_TYPES: readonly string[] = ["INSIDE_SESSION_RECORDED", "INSIDE_SESSION_VOIDED"];
-const isInnerEvent = (table: string, value: unknown) => table === "events" && INNER_EVENT_TYPES.includes((value as { type?: unknown } | null)?.type as string);
+const isInnerEventRow = (value: unknown) => INNER_EVENT_TYPES.includes((value as { type?: unknown } | null)?.type as string);
+const isInnerEvent = (table: string, value: unknown) => table === "events" && isInnerEventRow(value);
+/** How many inner events this phone holds: a plain file leaves them out, and a restore of one keeps them. */
+export const countInnerEvents = () => db.events.where("type").anyOf([...INNER_EVENT_TYPES]).count();
+
+/**
+ * The library counts a table's rows before its filter runs, so a plain file would list more events than it holds.
+ * Set the events table's rowCount to the rows written. The header is plain ASCII before the first row.
+ */
+async function withEventRowCount(blob: Blob, leftOut: number): Promise<Blob> {
+  if (leftOut === 0) return blob;
+  const head = await blob.slice(0, 65536).text();
+  const m = /("name"\s*:\s*"events"\s*,\s*"schema"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*"rowCount"\s*:\s*)(\d+)/.exec(head);
+  if (!m) throw new Error("EXPORT_FAILED: The backup couldn't be written. Try again.");
+  const end = m.index + m[0].length;
+  const fixed = head.slice(0, m.index) + m[1] + String(Math.max(0, Number(m[2]) - leftOut));
+  return new Blob([fixed, blob.slice(new TextEncoder().encode(head.slice(0, end)).length)], { type: blob.type });
+}
 const innerTablesHere = () => INNER_TABLES.filter((name) => db.tables.some((t) => t.name === name));
 
 /**
@@ -24,7 +41,11 @@ export async function exportNativeBackup(prettyJson: boolean, options: { inner?:
   if (options.inner !== "leave-out") return withSettingsBlock(await db.export({ prettyJson }));
   const leftOut = innerTablesHere();
   // INSIDE-012: a session's two events would show when he tapped SESSION DONE, so they stay with the inner tables.
-  const withSettings = withSettingsBlock(await db.export({ prettyJson, skipTables: [...leftOut], filter: (table, value) => !isInnerEvent(table, value) }));
+  const { exported, innerEvents } = await db.transaction("r", db.tables, async () => ({
+    innerEvents: await countInnerEvents(),
+    exported: await db.export({ prettyJson, skipTables: [...leftOut], filter: (table, value) => !isInnerEvent(table, value) }),
+  }));
+  const withSettings = withSettingsBlock(await withEventRowCount(exported, innerEvents));
   // The same single JSON object, with the list of tables it left out in front, so a restore knows to keep them.
   return new Blob([`{"${INNER_MARK}":${JSON.stringify(leftOut)},`, withSettings.slice(1)], { type: withSettings.type });
 }
@@ -211,11 +232,16 @@ export async function applyRestore(file: File): Promise<void> {
     result, eof: () => true, done: () => true,
     pullAsync: async () => result, pullSync: () => result,
   };
-  await db.transaction("rw", db.tables, () => importInto(db, stream, {
-    clearTablesBeforeImport: true, acceptVersionDiff: databaseVersion < db.verno, noTransaction: true,
-    // Wellbeing export guard: a plain file left his inner records out, so restoring it neither clears nor fills them.
-    skipTables: innerKept,
-  }));
+  await db.transaction("rw", db.tables, async () => {
+    // INSIDE-012: a plain file left the inner events out too, so the phone's own are kept through the restore.
+    const keptEvents = innerKept.length ? await db.events.where("type").anyOf([...INNER_EVENT_TYPES]).toArray() : [];
+    await importInto(db, stream, {
+      clearTablesBeforeImport: true, acceptVersionDiff: databaseVersion < db.verno, noTransaction: true,
+      // Wellbeing export guard: a plain file left his inner records out, so restoring it neither clears nor fills them.
+      skipTables: innerKept,
+    });
+    if (keptEvents.length) await db.events.bulkPut(keptEvents);
+  });
   // GRAYSON C8.1: preferences only after the data is safely in; a backup from before C8.1 leaves them as they are.
   clearGarminWorkoutSync();
   applySettingsBlock(parseSettingsBlock((result as { beyondSettings?: unknown }).beyondSettings));

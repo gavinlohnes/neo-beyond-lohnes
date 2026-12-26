@@ -7,6 +7,7 @@ import { getBringNotes, getInsideSessions, recordSession, undoVoidSession, voidS
 import { readSummarySources, localDayOf } from "../../src/application/sessionSummaryQueries";
 import { buildSessionSummary } from "../../src/domain/sessionSummary";
 import { applyRestore, exportNativeBackup } from "../../src/persistence/backup";
+import { checkBackupFile } from "../../src/application/autoBackupQueries";
 import { readOperatorContext } from "../../src/application/operatorContext";
 import { buildAlfredContext } from "../../src/application/alfred/alfredContext";
 import { searchRecords } from "../../src/application/alfred/alfredSearch";
@@ -97,9 +98,17 @@ it("sessions travel only in the whole backup, an older backup without the table 
   expect(JSON.stringify(plain)).not.toMatch(/INSIDE_SESSION_/);
   expect(JSON.stringify(plain)).toContain("INSIDE_NOTE_SAVED");
   expect(JSON.parse(await whole.text()).data.data.find((t: { tableName: string }) => t.tableName === "events").rows.some((e: { type: string }) => e.type === "INSIDE_SESSION_RECORDED")).toBe(true);
-  // The plain file still restores.
-  await applyRestore(new File([JSON.stringify(plain)], "p.json"));
+  // Its events count matches the rows it holds, so a restore check or drill counts it right.
+  const ev = plain.data.tables.find((t: { name: string }) => t.name === "events");
+  expect(ev.rowCount).toBe(plain.data.data.find((t: { tableName: string }) => t.tableName === "events").rows.length);
+  const plainFile = new File([JSON.stringify(plain)], "p.json");
+  expect((await checkBackupFile(plainFile)).kind).toBe("MATCH");
+  // The plain file still restores, and the phone keeps its sessions and their events.
+  const sessionEvents = () => db.events.where("type").anyOf(["INSIDE_SESSION_RECORDED", "INSIDE_SESSION_VOIDED"]).count();
+  expect(await sessionEvents()).toBe(1);
+  await applyRestore(plainFile);
   expect((await getInsideSessions()).map((s) => s.on)).toEqual(["2026-10-21"]);
+  expect(await sessionEvents()).toBe(1);
   expect(plain.beyondInnerLeftOut).toContain("insideSessions");
   await db.insideSessions.clear();
   await applyRestore(new File([whole], "w.json"));
