@@ -75,7 +75,11 @@ async function run(fontPct: number) {
   const sheet = await openExerciseSheet(screen, "Machine Chest Press");
   scaleText(factor);
   await measure(`${tag} exercise-sheet`, sheet.element());
-  await screen.getByRole("button", { name: "Swap Machine Chest Press" }).click();
+  // A thumb scrolls the button to mid-screen; Playwright's own scroll puts it at the edge, under the sticky header, which
+  // at 160% is several lines tall (keyboard focus clears it through scroll-padding-top).
+  const swap = screen.getByRole("button", { name: "Swap Machine Chest Press" });
+  (swap.element() as HTMLElement).scrollIntoView({ block: "center" });
+  await swap.click();
   await new Promise((r) => setTimeout(r, 300));
   scaleText(factor);
   await measure(`${tag} swap`, document.querySelector("[data-swap-sheet]") ?? document);
