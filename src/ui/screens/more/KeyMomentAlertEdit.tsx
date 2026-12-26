@@ -31,7 +31,7 @@ const TIME_ELSEWHERE: Partial<Record<KeyMomentKind, string>> = {
   WINDOW_CLOSE: "Its time is the lead time above; the window itself is set in the Eating Window.",
   SHOT_DAY: "Its time is your shot time in Shot log.",
   CAFFEINE_CUTOFF: "The cutoff itself follows your hours in ROUTE's caffeine card.",
-  COMING_UP: "Its time follows Task due's time. How early each item shows is set on the item.",
+  COMING_UP: "Its time follows Task due's time. How early each item shows is set on the item. Your own title replaces the count when two share a day.",
 };
 
 export function NextLine({ next }: { next: NextAlert | null | undefined }) {

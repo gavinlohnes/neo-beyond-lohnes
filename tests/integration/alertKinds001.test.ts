@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { applyAlertContract, comingUpMoments, KIND_PRIORITY, MAX_PER_DAY } from "../../src/application/bridgePlan";
+import { applyAlertContract, buildBridgePlan, comingUpMoments, KIND_PRIORITY, MAX_PER_DAY } from "../../src/application/bridgePlan";
+import { createObligation } from "../../src/application/intentCommands";
+import { addHomeItem } from "../../src/application/homeCommands";
 import { keyMomentAlertSettingsSchema, KEY_MOMENT_KINDS, customTextAllowed } from "../../src/persistence/keyMomentAlertsValidation";
 import type { KeyMomentKind } from "../../src/domain/common/types";
 
@@ -64,5 +66,26 @@ describe("ALERT-KINDS-001: the contract", () => {
     expect(keyMomentAlertSettingsSchema.safeParse({ off: ["TASK_DUE"], quietFrom: null, quietTo: null }).success).toBe(true);
     expect(keyMomentAlertSettingsSchema.safeParse({ off: ["COMING_UP"], quietFrom: null, quietTo: null }).success).toBe(true);
     expect(customTextAllowed("COMING_UP")).toBe(false);
+  });
+});
+
+describe("ALERT-KINDS-001: end to end, from saved items to the phone's plan", () => {
+  it("a saved task with Show it early reaches the plan; one without makes none", async () => {
+    await createObligation({ title: "Gift for Sam", dueAt: "2026-12-20", leadDays: 14 });
+    await createObligation({ title: "Plain task", dueAt: "2026-12-21" });
+    const plan = await buildBridgePlan("https://example.test/", "", NOW);
+    expect(plan.moments.filter((m) => m.kind === "COMING_UP")).toEqual([
+      { at: at(2026, 12, 6), kind: "COMING_UP", title: "Coming up", text: "Coming up: Gift for Sam on Dec 20.", go: "" },
+    ]);
+  });
+
+  it("a home job with Show it early reaches the plan too (dates from today, since a past first due rolls forward)", async () => {
+    const now = new Date();
+    const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 20, 12);
+    const iso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, "0")}-${String(due.getDate()).padStart(2, "0")}`;
+    await addHomeItem({ item: "Furnace filter", repeat: { every: 3, unit: "MONTHS", firstDue: iso }, leadDays: 7 });
+    const plan = await buildBridgePlan("https://example.test/", "", now);
+    const entry = new Date(due.getFullYear(), due.getMonth(), due.getDate() - 7, 16, 0).getTime();
+    expect(plan.moments.filter((m) => m.kind === "COMING_UP")).toEqual([expect.objectContaining({ at: entry, text: expect.stringMatching(/^Coming up: Furnace filter on /) })]);
   });
 });
