@@ -83,7 +83,7 @@
 .weekly-suggestion { border: 1px solid var(--border-subtle); padding: 12px; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
 .weekly-suggestion p { margin: 0; }
 .weekly-focus-number { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
-.weekly-focus-number .chip { min-width: 44px; min-height: 44px; font-size: 20px; }
+.weekly-focus-number .chip { flex: 0 0 56px; width: 56px; min-height: 44px; font-size: 20px; }
 .weekly-focus-number output { min-width: 3ch; text-align: center; font-variant-numeric: tabular-nums; }
 .weekly-suggest-switch { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .weekly-focus-so-far { margin: 0 0 16px; }

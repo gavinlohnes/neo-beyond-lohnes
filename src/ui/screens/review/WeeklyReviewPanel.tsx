@@ -112,7 +112,7 @@ export function WeeklyReviewPanel({ active = true, showFacts = true, openRequest
   // A stepped or suggested choice is its own entry, so the select always shows what will be saved.
   if (choice !== "NONE" && choice !== "CUSTOM" && !options.has(choice)) {
     const f = JSON.parse(choice) as WeeklyCountFocus;
-    options.set(choice, f.suggested ? `${f.text} (suggested for your goal)` : f.text);
+    options.set(choice, f.suggested ? `${f.text} · suggested` : f.text);
   }
   const chosen = choice !== "NONE" && choice !== "CUSTOM" ? JSON.parse(choice) as WeeklyCountFocus : null;
   const suggestion = suggestOn ? data?.suggestion ?? null : null;
