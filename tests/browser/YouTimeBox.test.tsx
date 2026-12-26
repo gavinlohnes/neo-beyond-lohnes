@@ -14,23 +14,7 @@ import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { ShotLogSection } from "../../src/ui/screens/body/ShotLog";
 import { BodyScreen } from "../../src/ui/screens/body/BodyScreen";
 import { ShotLogSettings } from "../../src/ui/screens/more/ShotLogSettings";
-import { getDayRatings, getShotLogView, getShotPlan } from "../../src/application/shotLogQueries";
-
-/**
- * GRAYSON-EVOLUTION R10: the Shot log's and Shot settings' reads are wrapped (still the real ones) so each test can wait for every read it
- * started before the next test's db.delete(). Waiting for LAST SHOT wasn't enough: that render starts the day's
- * ratings read, which was still running when the next test deleted the database ("DatabaseClosedError: Database has
- * been closed", unhandled, on #1031's and three other PRs' tests 2/4). The same pattern as backupExport.test.tsx.
- */
-vi.mock("../../src/application/shotLogQueries", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/application/shotLogQueries")>();
-  return { ...actual, getDayRatings: vi.fn(actual.getDayRatings), getShotLogView: vi.fn(actual.getShotLogView), getShotPlan: vi.fn(actual.getShotPlan) };
-});
-const reads = () => [...vi.mocked(getDayRatings).mock.results, ...vi.mocked(getShotLogView).mock.results, ...vi.mocked(getShotPlan).mock.results].map((r) => r.value as Promise<unknown>);
-/** Every Shot log read started so far has finished, and nothing new started while waiting. */
-async function readsSettled() {
-  for (let seen = -1; seen !== reads().length;) { seen = reads().length; await Promise.allSettled(reads()); await new Promise((r) => setTimeout(r, 0)); }
-}
+import { getShotPlan } from "../../src/application/shotLogQueries";
 
 beforeEach(async () => {
   try { localStorage.clear(); } catch { /* ignore */ }
@@ -40,13 +24,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   await page.viewport(360, 2400);
 });
-afterEach(async () => {
-  await readsSettled();
-  await cleanup();
-  await readsSettled();
-  vi.clearAllMocks();
-  vi.useRealTimers();
-});
+afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 
 it("the weigh-in's WHEN row takes four typed digits", async () => {
   vi.setSystemTime(new Date(2026, 11, 25, 18, 0));
@@ -63,6 +41,10 @@ it("the weigh-in's WHEN row takes four typed digits", async () => {
   await expect.poll(() => db.events.where("type").equals("BODYWEIGHT_LOGGED").count()).toBe(1);
   const [event] = await db.events.where("type").equals("BODYWEIGHT_LOGGED").toArray();
   expect([new Date(event!.occurredAt).getHours(), new Date(event!.occurredAt).getMinutes()]).toEqual([18, 40]);
+  // GRAYSON-EVOLUTION R10: the event lands before BODY's re-read after the save finishes. Its receipt shows only once that
+  // re-read is done; left running, the re-read hit the next test's db.delete() ("DatabaseClosedError: Database has been
+  // closed", unhandled, from getMostRecentBodyweight, on #1031's and four other runs' tests 2/4).
+  await expect.element(screen.getByText("182.4 lbs logged.", { exact: true }).first()).toBeVisible();
 });
 
 it("a shot's time is a typed 24-hour box beside its own day box", async () => {
