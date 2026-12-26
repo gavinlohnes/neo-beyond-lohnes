@@ -5,7 +5,9 @@ import type { KeyMomentAlertSettings, KeyMomentKind } from "../../../domain/comm
 import { describeError } from "../../errorMessage";
 import { PhoneAlertsCurrency } from "./PhoneAlertsCurrency";
 import { handPlanToPhone } from "../../bridgeHandoff";
-import { MAX_PER_DAY } from "../../../application/bridgePlan";
+import { MAX_PER_DAY, nextAlerts, spanWords, type NextAlert } from "../../../application/bridgePlan";
+import { customMinutesOf, taskClockOf } from "../../../application/keyMomentAlerts";
+import { KeyMomentAlertEdit, NextLine } from "./KeyMomentAlertEdit";
 
 /**
  * BRIDGE-NOTIFY-001 (Gavin, 2026-11-15; BEYOND-4.0 decision 5): each key-moment kind easy to turn off, and quiet
@@ -41,10 +43,30 @@ const withoutClose = ({ windowCloseMinutes: _drop, ...rest }: KeyMomentAlertSett
 const DEFAULT_QUIET = { quietFrom: "08:00", quietTo: "14:00" };
 type Update = (current: KeyMomentAlertSettings) => KeyMomentAlertSettings;
 
+/** L4b: the row's "when", following his own time where he set one. */
+function whenFor(kind: KeyMomentKind, base: string, s: KeyMomentAlertSettings): string {
+  const m = customMinutesOf(s, kind);
+  switch (kind) {
+    case "WAKE": return m === 0 ? "When the shift starts" : `${spanWords(m)} before it starts`;
+    case "BEFORE_SHIFT": return m === 0 ? "When the shift starts" : `${spanWords(m)} before it starts`;
+    case "SHIFT_DONE": return m === 0 ? base : `${spanWords(m)} after its end; the last of a run says days off start`;
+    case "TASK_DUE": return `${taskClockOf(s)} on its day, or at its own reminder time`;
+    case "CAFFEINE_CUTOFF": return m === 0 ? base : `${spanWords(m)} before your caffeine cutoff on work days, once. The cutoff follows your hours in ROUTE's caffeine card. It can come during a shift; quiet hours still apply`;
+    default: return base;
+  }
+}
+
 export function KeyMomentAlerts() {
   const [settings, setSettings] = useState<KeyMomentAlertSettings | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [savedTick, setSavedTick] = useState(0);
+  const [next, setNext] = useState<Partial<Record<KeyMomentKind, NextAlert>>>({});
+  // L4b: each row's next real time, from the same plan the phone gets; refreshed after each save.
+  useEffect(() => {
+    let live = true;
+    void nextAlerts().then((n) => { if (live) setNext(n); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [savedTick]);
   const latest = useRef<KeyMomentAlertSettings | null>(null);
   const saved = useRef<KeyMomentAlertSettings | null>(null);
   const saving = useRef<Promise<void>>(Promise.resolve());
@@ -96,9 +118,11 @@ export function KeyMomentAlerts() {
         const on = !settings.off.includes(kind);
         return (
           <div className="card" key={kind} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-            <div>
+            {/* L4b: the text takes the room, so the switch keeps its size whatever the row says. */}
+            <div style={{ flex: "1 1 auto", minWidth: 0 }}>
               <h2 className="card-title">{label}</h2>
-              <p className="meta">{kind === "WINDOW_OPEN" && windowLeadOf(settings) === 0 ? WINDOW_AT_OPENING : when}</p>
+              <p className="meta">{kind === "WINDOW_OPEN" && windowLeadOf(settings) === 0 ? WINDOW_AT_OPENING : whenFor(kind, when, settings)}</p>
+              <NextLine next={next[kind]} />
               {kind === "WINDOW_OPEN" && on && (
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
                   <span className="meta">Alert me</span>
@@ -108,10 +132,12 @@ export function KeyMomentAlerts() {
                   </select>
                 </label>
               )}
+              <KeyMomentAlertEdit kind={kind} label={label} settings={settings} change={change} />
             </div>
             <button
               type="button"
               className={`chip ${on ? "chip--selected" : ""}`}
+              style={{ flex: "0 0 auto" }}
               aria-pressed={on}
               aria-label={`${label} alert`}
               onClick={() => { if (latest.current) change(setKind(kind, latest.current.off.includes(kind))); }}
@@ -135,6 +161,8 @@ export function KeyMomentAlerts() {
               </select>
             </label>
           )}
+          {settings.windowCloseMinutes !== undefined && <NextLine next={next.WINDOW_CLOSE} />}
+          {settings.windowCloseMinutes !== undefined && <KeyMomentAlertEdit kind="WINDOW_CLOSE" label="Eating window closes" settings={settings} change={change} />}
         </div>
         <button type="button" className={`chip ${settings.windowCloseMinutes !== undefined ? "chip--selected" : ""}`}
           aria-pressed={settings.windowCloseMinutes !== undefined} aria-label="Eating window closes alert"
@@ -188,6 +216,12 @@ export function KeyMomentAlerts() {
           </div>
         )}
       </div>
+      {/* L4b: every alert back to BEYOND's names, lines and times at once. Switches and quiet hours stay as they are. */}
+      {settings.custom && (
+        <div className="button-row">
+          <button type="button" className="btn-secondary" onClick={() => change(({ custom: _drop, ...rest }) => rest)}>RESET ALL NAMES AND TIMES</button>
+        </div>
+      )}
       {status && <p className="meta" role="status">{status}</p>}
       <PhoneAlertsCurrency refreshKey={savedTick} />
     </section>

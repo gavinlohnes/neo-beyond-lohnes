@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { KeyMomentAlertSettings } from "../domain/common/types";
+import type { KeyMomentAlertSettings, KeyMomentCustom, KeyMomentKind } from "../domain/common/types";
 
 /**
  * BRIDGE-NOTIFY-001: the key-moment alert settings live on the schedulePatterns "current" row, which native
@@ -35,10 +35,66 @@ export const lockScreenTimerOn = (s: Pick<KeyMomentAlertSettings, "lockScreenTim
 
 export const DEFAULT_KEY_MOMENT_ALERTS: KeyMomentAlertSettings = { off: [], quietFrom: null, quietTo: null };
 
+/**
+ * GRAYSON-SHIFT-PLAN-001 Part C (L4b): what each alert's own time means, and its range. "before-start": minutes before
+ * the shift starts (0 to 8 h); "after-end": after it ends (0 to 60); "before": before the moment BEYOND works out (the
+ * caffeine cutoff, 0 to 60); "clock": a time of day (a task with no reminder time). No timing: the time is set
+ * elsewhere (the eating window's lead times below, Shot log's own time). All in 5-minute steps.
+ */
+export type CustomTiming = { kind: "before-start" | "after-end" | "before"; min: number; max: number; default: number } | { kind: "clock"; default: string } | null;
+export const CUSTOM_TIMING: Record<KeyMomentKind, CustomTiming> = {
+  WAKE: { kind: "before-start", min: 0, max: 480, default: 180 },
+  BEFORE_SHIFT: { kind: "before-start", min: 0, max: 480, default: 30 },
+  SHIFT_DONE: { kind: "after-end", min: 0, max: 60, default: 0 },
+  CAFFEINE_CUTOFF: { kind: "before", min: 0, max: 60, default: 0 },
+  TASK_DUE: { kind: "clock", default: "16:00" },
+  WINDOW_OPEN: null,
+  WINDOW_CLOSE: null,
+  SHOT_DAY: null,
+};
+export const CUSTOM_TITLE_MAX = 40;
+export const CUSTOM_TEXT_MAX = 120;
+/** A task alert's line is the task's own name, so only its title is his. */
+export const customTextAllowed = (kind: KeyMomentKind): boolean => kind !== "TASK_DUE";
+const ALL_KINDS: readonly KeyMomentKind[] = [...KEY_MOMENT_KINDS, "WINDOW_CLOSE"];
+
+/** One alert's custom entry, field by field: a bad field drops alone (it reads as the default). Null when nothing is left. */
+export function parseCustomEntry(kind: KeyMomentKind, raw: unknown): KeyMomentCustom | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const out: KeyMomentCustom = {};
+  if (typeof r.title === "string") { const t = r.title.trim(); if (t.length >= 1 && t.length <= CUSTOM_TITLE_MAX) out.title = t; }
+  if (customTextAllowed(kind) && typeof r.text === "string") { const t = r.text.trim(); if (t.length <= CUSTOM_TEXT_MAX) out.text = t; }
+  const timing = CUSTOM_TIMING[kind];
+  if (timing && timing.kind !== "clock" && typeof r.minutes === "number" && Number.isInteger(r.minutes) && r.minutes % 5 === 0 && r.minutes >= timing.min && r.minutes <= timing.max) out.minutes = r.minutes;
+  if (timing?.kind === "clock" && typeof r.clock === "string" && clock.safeParse(r.clock).success) out.clock = r.clock;
+  return Object.keys(out).length ? out : null;
+}
+
+/** Every alert's custom entry; unknown kinds and empty entries drop. Null when nothing is left. */
+export function parseCustom(raw: unknown): KeyMomentAlertSettings["custom"] | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out: NonNullable<KeyMomentAlertSettings["custom"]> = {};
+  for (const kind of ALL_KINDS) {
+    const entry = parseCustomEntry(kind, (raw as Record<string, unknown>)[kind]);
+    if (entry) out[kind] = entry;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/** L4b: an alert's minutes (its own, else BEYOND's default), for a kind with a minutes timing. */
+export function customMinutesOf(s: Pick<KeyMomentAlertSettings, "custom">, kind: KeyMomentKind): number {
+  const timing = CUSTOM_TIMING[kind];
+  const fallback = timing && timing.kind !== "clock" ? timing.default : 0;
+  return s.custom?.[kind]?.minutes ?? fallback;
+}
+/** L4b: the task alert's default clock (his, else 16:00). */
+export const taskClockOf = (s: Pick<KeyMomentAlertSettings, "custom">): string => s.custom?.TASK_DUE?.clock ?? "16:00";
+
 /** Never throws: anything missing or malformed reads as the defaults. */
 export function parseKeyMomentAlerts(raw: unknown): KeyMomentAlertSettings {
   const obj = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
-  const { windowLeadMinutes: leadRaw, windowCloseMinutes: closeRaw, lockScreenTimer: timerRaw, ...rest } = obj ?? {};
+  const { windowLeadMinutes: leadRaw, windowCloseMinutes: closeRaw, lockScreenTimer: timerRaw, custom: customRaw, ...rest } = obj ?? {};
   const result = keyMomentAlertSettingsSchema.safeParse(obj ? rest : raw);
   const lead = windowLeadSchema.safeParse(leadRaw);
   const close = windowCloseSchema.safeParse(closeRaw);
@@ -46,5 +102,7 @@ export function parseKeyMomentAlerts(raw: unknown): KeyMomentAlertSettings {
   if (lead.success) base.windowLeadMinutes = lead.data;
   if (close.success) base.windowCloseMinutes = close.data;
   if (timerRaw === false) base.lockScreenTimer = false;
+  const custom = parseCustom(customRaw);
+  if (custom) base.custom = custom;
   return base;
 }
