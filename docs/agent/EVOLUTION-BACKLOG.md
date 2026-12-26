@@ -58,7 +58,7 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | T4 | Load the language library only when needed (faster TODAY start) | 66 | P2 | S | Med | After Dec 29 (Engine file) |
 | U8 | Every preference listed in Settings, linked from where it's used | 66 | P2 | M | Med | After U5 |
 | T2 | Archive old briefs; one start pointer; current checkpoint | 64 | P2 | M | High | Start pointer done in EVOLUTION-001 |
-| T5 | Health Bridge plan links need a per-install secret | 58 | P3 | M | Med | After #907/#911 (one Bridge PR at a time) |
+| T5 | Health Bridge plan links need a per-install secret | 58 | P0 (security) | M | Med | After #907/#911 (one Bridge PR at a time) |
 | T1 | Split `domain/common/types.ts` behind a re-export | 53.5 | P3 | M | High | Later |
 | T3 | Retire the legacy Factory tooling and its dead workflow | 45 | P3 | S | High | Needs his yes (CI change) |
 
@@ -303,7 +303,7 @@ anything it leaves out is out of scope.
 - Problem: any web page can send a plan link that overwrites or silences his alerts.
 - Solution: a per-install secret in the link, or a confirmation when the plan changes.
 - Benefit: only BEYOND changes his alerts.
-- Marks: 5, 4, 7, 8, 4, 7, 8 → 58. P3.
+- Marks: 5, 4, 7, 8, 4, 7, 8 → 58. P0 (security: a page can change his alerts), whatever the score.
 - Build: M; Health Bridge, one PR at a time, after #907 and #911.
 - Validation: an Android test that a link without the secret is ignored.
 
@@ -327,8 +327,8 @@ anything it leaves out is out of scope.
 
 - **B1 · How far builders go alone on Protected work.** Today: his 2026-12-25 "Merge with out me" lets builders merge
   Protected PRs he already approved; new Protected objectives need his yes. **Recommended:** builders may also build
-  and merge reversible Protected backlog rows (additive schema, Engine numbers he can edit, presentation of what TODAY
-  shows) after a fresh exact-head PASS and green CI, and still ask first for everything on DEV-FLOW-002's ask-first list.
+  and merge reversible Protected backlog rows (P0 fixes that only tighten privacy or protect data, additive schema,
+  Engine numbers he can edit, presentation of what TODAY shows) after a fresh exact-head PASS and green CI, and still ask first for everything on DEV-FLOW-002's ask-first list.
 - **B2 · Personal content in this public repository.** Details are in his private note. **Recommended:** replace it
   with invented stand-ins and keep anything personal in on-device settings. Other choice: make the repository private
   (Pages from a private repository needs a paid GitHub plan).

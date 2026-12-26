@@ -324,7 +324,8 @@ texts and how they fit are in [EVOLUTION-CHARTER](EVOLUTION-CHARTER.md); the sco
 [EVOLUTION-BACKLOG](EVOLUTION-BACKLOG.md). This amends three lines above, and only as far as this list says: "New scope
 still waits for approval; do not start an unattended chain of objectives" (Advance BEYOND), "Feature work needs an
 owner-approved capability/objective" and "A Queue entry ... does not itself supply approval" (One concise durable
-brief), and the FEATURE lane's "Owner-approved capabilities":
+brief), and the FEATURE lane's "Owner-approved capabilities". It does not change "Protected work needs explicit bounded
+owner approval before implementation" (item 3 says how that applies):
 1. **What a builder may take alone.** A backlog row classed P0, P1 or P2 whose status is Ready, that is reversible,
    whose files no other lane owns or has open, and that is not on the ask-first list below. The backlog row is its
    brief (scope, exclusions, admission answers, validation). A row reaches Ready only through a PR with an independent
@@ -336,9 +337,7 @@ brief), and the FEATURE lane's "Owner-approved capabilities":
    another home while it stays reachable is not removing); a change to primary navigation or information architecture
    (a preview first); loosening any safeguard or this charter; spending money; changing a locked decision.
 3. **Protected rows.** Until he picks backlog pick B1, a builder builds a Protected row alone only when Gavin already
-   approved that objective; P0 rows count as approved by his framework's own words ("P0 — Critical: Security
-   vulnerabilities, data integrity issues and broken essential functionality"). While his 2026-12-25 "Merge with out
-   me" stands, such a row merges after a fresh exact-head PASS and green CI; that word is what lifts the owner merge
+   approved that objective. While his 2026-12-25 "Merge with out me" stands, such a row merges after a fresh exact-head PASS and green CI; that word is what lifts the owner merge
    delegation's "Protected PRs ... still wait for Gavin" for these rows, and when he withdraws it, they wait for him
    again. Any other Protected row waits for his yes.
 4. **Gates stay.** The Dec 28 dry run, every held merge, Next up's lane and file rules, independent exact-head review,
