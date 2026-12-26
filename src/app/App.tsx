@@ -186,6 +186,7 @@ function AppWorkspaces() {
     else if (target.kind === "PERSON") { if (openMore("PEOPLE")) setPersonFocus(target.id); }
     else if (target.kind === "JOURNAL") openMore("JOURNAL");
     else if (target.kind === "WORK_RECORD") { if (openMore("WORK_RECORD")) setWorkRecordFocus(target.id); }
+    else if (target.kind === "MEMORY") { if (openMore("MEMORY", null, false)) setMemoryFocusId(target.id); }
     else openMore("HIGHLIGHTS");
   };
   useEffect(() => { const open = (e: Event) => openRecordRef.current((e as CustomEvent<OpenRecordTarget>).detail); window.addEventListener(OPEN_RECORD_EVENT, open); return () => window.removeEventListener(OPEN_RECORD_EVENT, open); }, []);

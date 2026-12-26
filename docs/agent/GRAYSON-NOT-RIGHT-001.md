@@ -20,6 +20,9 @@
   leaves that path exactly as it is and covers the Why panels C6.5 doesn't. **E10** (after the same correction three
   times, Delta offers to change the default) reads the corrections this saves.
 
+- **As built (2026-12-26):** [docs/decisions/GRAYSON-NOT-RIGHT-001.md](../decisions/GRAYSON-NOT-RIGHT-001.md),
+  including seven places it differs from the defaults below.
+
 ## Objective and benefit
 Every Delta line, coach card, learning and advisory note has **WHY THIS?** (C6.4): the rule and the facts it read.
 When one is wrong, he has nowhere to say so. "You slept 4 h 10 m" when the watch missed half the night, or a deload
