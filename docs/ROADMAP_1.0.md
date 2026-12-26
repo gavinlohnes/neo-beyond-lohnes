@@ -1,5 +1,8 @@
 # BEYOND 1.0 Roadmap
 
+> History since 2026-11-19. The current scored list is [EVOLUTION-BACKLOG](agent/EVOLUTION-BACKLOG.md) and the
+> work queue is Next up in [GRAYSON-BUILD-ORDER](agent/GRAYSON-BUILD-ORDER.md) (Gavin, 2026-12-26).
+
 Owner rulings, 2026-09-30 (ROADMAP-1.0-001). This is the build plan for BEYOND 1.0. When the
 owner says "Advance BEYOND" or "let's work", follow the
 [`Advance BEYOND` protocol](agent/DEV-FLOW-002.md#advance-beyond): verify live work and completion,
