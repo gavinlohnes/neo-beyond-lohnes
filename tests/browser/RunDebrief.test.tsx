@@ -17,10 +17,10 @@ import { todaySettled } from "./helpers/todaySettled";
  */
 const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 beforeEach(async () => {
-  // GRAYSON-DAY-OFF-SHAPE-001: these test the recovery contract card itself, which shows when Shape today? is off.
-  localStorage.setItem("beyond.dayOffShape.v1", JSON.stringify({ on: false, personOn: false, person: null }));
   await page.viewport(360, 800);
   localStorage.clear();
+  // GRAYSON-DAY-OFF-SHAPE-001: these test the recovery contract card itself, which shows when Shape today? is off.
+  localStorage.setItem("beyond.dayOffShape.v1", JSON.stringify({ on: false, personOn: false, person: null }));
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 1, 12));
   const { id: _id, createdAt: _c, updatedAt: _u, ...schedule } = DEFAULT_SCHEDULE_PATTERN;

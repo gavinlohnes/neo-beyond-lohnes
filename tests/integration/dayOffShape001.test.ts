@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/persistence/db";
 import { addHomeItem } from "../../src/application/homeCommands";
-import { createObligation } from "../../src/application/intentCommands";
+import { createObligation, satisfyObligation } from "../../src/application/intentCommands";
+import { hasObligationRequiringArbitration, hasObligationRequiringAttention } from "../../src/engine/obligationRelevance";
 import { getObligations } from "../../src/application/intentQueries";
 import {
   DEFAULT_WAKING_MINUTES, SHAPE_MINUTES, deriveDayOffShape, describeOpenTime, getDayOffShape, keepDayOffShape, openMinutesOf,
@@ -88,6 +89,28 @@ describe("DAY-OFF-SHAPE-001: KEEP THIS and UNDO", () => {
     await undoDayOffShape(kept);
     expect((await db.obligations.get(reminder!.id))!.plannedAt).toBe("2026-12-04");
   });
+  it("UNDO leaves an item he already ticked done, and still puts the rest back (review note #1078)", async () => {
+    const { reminder } = await addHomeItem({ item: "Furnace filter", repeat: { every: 3, unit: "MONTHS", firstDue: "2026-12-06" } });
+    const kept = await keepDayOffShape((await getDayOffShape(NOW, false, "Sam")).rows, NOW);
+    await satisfyObligation(kept.created[0]!);
+    await undoDayOffShape(kept);
+    expect((await db.obligations.get(kept.created[0]!))!.status).toBe("SATISFIED");
+    expect((await db.obligations.get(reminder!.id))!.plannedAt).toBeUndefined();
+  });
+
+  it("kept plan items are plannedAt only: no due date, so the Engine's arbitration doesn't change; they read like any plan item", async () => {
+    const before = await getObligations();
+    const today = "2026-12-05";
+    const wasArbitration = hasObligationRequiringArbitration(before, today);
+    await keepDayOffShape((await getDayOffShape(NOW, true, "Sam")).rows, NOW);
+    const after = await getObligations();
+    expect(after.length).toBeGreaterThan(before.length);
+    expect(hasObligationRequiringArbitration(after, today)).toBe(wasArbitration);
+    // The same as a plan item he adds himself in PLANS (the recovery contract has always written these).
+    const own = await createObligation({ title: "My own plan item", plannedAt: today });
+    expect(hasObligationRequiringAttention([own], today)).toBe(hasObligationRequiringAttention(after.filter((o) => o.title === "Time with Sam"), today));
+  });
+
   it("a task with the same title isn't touched: only what KEEP THIS made is let go", async () => {
     const mine = await createObligation({ title: "Time with Sam", plannedAt: "2026-12-05" });
     const kept = await keepDayOffShape((await getDayOffShape(NOW, false, "Sam")).rows, NOW);

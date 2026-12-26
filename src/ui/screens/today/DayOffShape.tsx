@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { describeOpenTime, getDayOffShape, keepDayOffShape, openMinutesOf, undoDayOffShape, type DayOffShape, type ShapeRow } from "../../../application/dayOffShape";
 import { readShapeToday, writeShapeToday, type ShapeToday } from "./dayOffShapeStore";
+import { livedDayKey } from "../../components/BootSequence";
+import { contractDate } from "../../../application/recoveryContract";
 
 /**
  * GRAYSON-DAY-OFF-SHAPE-001: one Shape today? card on a day off. Every row is on until he takes it off; KEEP THIS
@@ -22,17 +24,22 @@ export function DayOffShapeCard({ now, firstDayOffAfterRun, contractPlanned, per
   const [today, setToday] = useState<ShapeToday>(() => readShapeToday(now));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Review note #1078: a new lived day (16:30) reads its own answer, so yesterday's KEEP or NOT TODAY doesn't linger.
+  const dayKey = livedDayKey(now);
+  useEffect(() => { setToday(readShapeToday(now)); setOff([]); setError(null); }, [dayKey]);
+  // The plan items' day: the lived day's daytime date, named so an evening KEEP reads right (review note #1078).
+  const dayLabel = new Date(`${contractDate(now)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
   useEffect(() => {
     let live = true;
     void read(now, firstDayOffAfterRun, person).then((s) => { if (live) setShape(s); }, () => { if (live) setShape(null); });
     return () => { live = false; };
     // Read once per lived day and per answer; the minute clock doesn't re-read it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firstDayOffAfterRun, person, today?.state]);
+  }, [firstDayOffAfterRun, person, today?.state, dayKey]);
   if (today?.state === "NOT_TODAY") return null;
   if (today?.state === "KEPT") return (
     <section className="today-life-state__contract day-off-shape" aria-label="Shape today" role="status">
-      <p className="meta">Kept for today: {today.kept.titles.join(", ")}.</p>
+      <p className="meta">Kept for {dayLabel}: {today.kept.titles.join(", ")}.</p>
+      {today.kept.failed && <p className="meta" role="alert">The rest couldn't be saved. Add them in MORE → PLAN TODAY if you still want them.</p>}
       {error && <p className="meta" role="alert">{error}</p>}
       <p className="meta">Change or remove any of them in MORE → PLAN TODAY.</p>
       <button type="button" className="btn-secondary today-life-state__follow" disabled={saving || busy} onClick={() => {
@@ -49,7 +56,7 @@ export function DayOffShapeCard({ now, firstDayOffAfterRun, contractPlanned, per
   return (
     <section className="today-life-state__contract day-off-shape" aria-label="Shape today">
       <p className="meta-strong" style={{ margin: 0, color: "var(--text-1)" }}>SHAPE TODAY? · optional</p>
-      <p className="meta" style={{ margin: "2px 0 4px" }}>{firstDayOffAfterRun ? "A light first day off. Keep any, or none." : "A rough shape for your day off. Keep any, or none."}</p>
+      <p className="meta" style={{ margin: "2px 0 4px" }}>{firstDayOffAfterRun ? `A light ${dayLabel}, your first full day off. Keep any, or none.` : `A rough shape for ${dayLabel}, your day off. Keep any, or none.`}</p>
       {rows.map((row) => (
         <label key={row.key} className="today-life-state__choice">
           <input type="checkbox" checked={!off.includes(row.key)} disabled={saving}

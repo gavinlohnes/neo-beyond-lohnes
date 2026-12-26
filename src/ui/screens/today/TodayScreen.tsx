@@ -1197,8 +1197,8 @@ export function TodayScreen({
   // GRAYSON-DAY-OFF-SHAPE-001: Shape today? on a day off, in the after-the-run place (no card moves). On RUN OVER it
   // carries the recovery contract; on other days off it shows on its own, while no operation owns the screen.
   const shapeSettings = readDayOffShapeSettings();
-  const dayOffShapeShows = !!day && shapeSettings.on && !runOverDue && !afterShiftBlocked && !closeShows && !catchUpShowing
-    && (lifeState === "FREE" || lifeState === "RECOVERY");
+  const dayOffShapeShows = !!day && shapeSettings.on && !runOverDue && !afterShiftBlocked && !lateRecoverWithoutSleep && !closeShows && !catchUpShowing
+    && (lifeState === "FREE" || lifeState === "RECOVERY" || lifeState === "FLIP");
   const supportSection = <div className="today-context-support">
       <WorkPreparation dayId={day?.id ?? null} beforeWork={Boolean(day && day.workContext === "WORK" && scheduledClock.phase === "PRE_WORK" && !startedEarly)} onShift={scheduledClock.phase === "SCHEDULED_SHIFT"} active={active} busy={busy || !!activeWorkout || !!activeResetId || !!activeShiftDownId} />
       {/* POST-SHIFT-001 (#373): right after a shift, hands-free logging is one tap. Quiet; never a prompt. */}

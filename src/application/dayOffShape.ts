@@ -101,8 +101,8 @@ async function hasTrainedToday(now: Date): Promise<boolean> {
   return sessions.some((s) => { const t = Date.parse(s.startedAt); return t >= from && t <= now.getTime(); });
 }
 
-/** What KEEP THIS wrote, so UNDO can take exactly that back. */
-export interface ShapeKept { date: string; created: string[]; planned: { id: string; before: string | null }[]; titles: string[] }
+/** What KEEP THIS wrote, so UNDO can take exactly that back. `failed` when a row after these couldn't be saved. */
+export interface ShapeKept { date: string; created: string[]; planned: { id: string; before: string | null }[]; titles: string[]; failed?: boolean }
 
 /**
  * KEEP THIS: each row he left on becomes a plan item for today (plannedAt only, no due date). A home job he already
@@ -111,22 +111,32 @@ export interface ShapeKept { date: string; created: string[]; planned: { id: str
 export async function keepDayOffShape(rows: readonly ShapeRow[], now: Date): Promise<ShapeKept> {
   const date = contractDate(now);
   const kept: ShapeKept = { date, created: [], planned: [], titles: [] };
-  for (const row of rows) {
-    if (row.obligationId) {
-      const existing = await db.obligations.get(row.obligationId);
-      await modifyObligation(row.obligationId, { plannedAt: date });
-      kept.planned.push({ id: row.obligationId, before: existing?.plannedAt ?? null });
-    } else {
-      const made = await createObligation({ title: row.title, plannedAt: date, ...(row.description ? { description: row.description } : {}) });
-      kept.created.push(made.id);
+  try {
+    for (const row of rows) {
+      if (row.obligationId) {
+        const existing = await db.obligations.get(row.obligationId);
+        await modifyObligation(row.obligationId, { plannedAt: date });
+        kept.planned.push({ id: row.obligationId, before: existing?.plannedAt ?? null });
+      } else {
+        const made = await createObligation({ title: row.title, plannedAt: date, ...(row.description ? { description: row.description } : {}) });
+        kept.created.push(made.id);
+      }
+      kept.titles.push(row.title);
     }
-    kept.titles.push(row.title);
+  } catch (error) {
+    // Review note #1078: what was saved stays his (and UNDO's); only a save with nothing in it fails outright.
+    if (!kept.titles.length) throw error;
+    kept.failed = true;
   }
   return kept;
 }
 
-/** UNDO: the new plan items are let go, and a home job's plan goes back to what it was. */
+/**
+ * UNDO: the new plan items are let go, and a home job's plan goes back to what it was. One he has already ticked done
+ * (or let go) stays as he left it, and the rest still go back (review note #1078).
+ */
 export async function undoDayOffShape(kept: ShapeKept): Promise<void> {
-  for (const id of kept.created) await releaseObligation(id, "Undone from Shape today");
-  for (const { id, before } of kept.planned) await modifyObligation(id, { plannedAt: before });
+  const open = async (id: string) => { const o = await db.obligations.get(id); return !!o && (o.status === "OPEN" || o.status === "WAITING"); };
+  for (const id of kept.created) if (await open(id)) await releaseObligation(id, "Undone from Shape today");
+  for (const { id, before } of kept.planned) if (await open(id)) await modifyObligation(id, { plannedAt: before });
 }

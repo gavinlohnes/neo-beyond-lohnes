@@ -44,7 +44,7 @@ it("on RUN OVER: one Shape today? card with the recovery contract, below the nex
   expect((await axe.run(shape.element(), { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } })).violations).toEqual([]);
   await userEvent.click(shape.getByRole("checkbox", { name: "Easy training or rest" }));
   await userEvent.click(shape.getByRole("button", { name: "KEEP THIS" }));
-  await expect.element(screen.getByText("Kept for today: Sleep first, Keep the day light.")).toBeVisible();
+  await expect.element(screen.getByText("Kept for Sat: Sleep first, Keep the day light.")).toBeVisible();
   const planned = (await getObligations()).filter((o) => o.plannedAt === "2026-11-21").map((o) => o.title).sort();
   expect(planned).toEqual(["Keep the day light", "Sleep first"]);
 });
@@ -61,10 +61,15 @@ it("on a later day off it shows on its own when there's something to shape; NOT 
   await userEvent.click(shape.getByRole("button", { name: "NOT TODAY" }));
   await expect.element(screen.getByRole("region", { name: "Shape today" })).not.toBeInTheDocument();
   await cleanup();
-  // A work day (Mon Nov 23, Week A): no card.
+  // A work day (Mon Nov 23, Week A, its day started): no card.
   localStorage.clear();
+  const open = (await db.beyondDays.toArray()).find((d) => d.status === "ACTIVE");
+  if (open) { vi.setSystemTime(new Date(2026, 10, 23, 16, 25)); await endDay(open.id); }
+  vi.setSystemTime(new Date(2026, 10, 23, 16, 35));
+  await startDay();
   vi.setSystemTime(new Date(2026, 10, 23, 17));
   const work = await render(<TodayScreen onOpenLife={() => {}} />);
+  await expect.element(work.getByText(/RUN|SHIFT|Shift/).first()).toBeVisible();
   await new Promise((r) => setTimeout(r, 300));
   expect(work.getByRole("region", { name: "Shape today" }).elements()).toHaveLength(0);
 });
