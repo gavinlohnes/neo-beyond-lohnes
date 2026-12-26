@@ -178,7 +178,7 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.garminBridgeTrusted": "device trust", "beyond:stealth": "screen privacy (SUIT-001)",
       "beyond.alfredSpend": "counter", "beyond.ifttt.sends": "counter", "beyond.alfredBrief": "cache",
       "beyond.alfredReviewSeen": "seen", "beyond.bootShownFor": "seen", "beyond.reportSeen": "seen", "beyond:deltaSeen": "seen",
-      "beyond.orientation.v1": "seen", "beyond.todayQuiet.opened.v1": "seen", "beyond.shiftChange": "seen", "beyond.today.lastLook.v1": "seen",
+      "beyond.orientation.v1": "seen", "beyond.todayQuiet.opened.v1": "seen", "beyond.dayOffShape.today.v1": "seen", "beyond.shiftChange": "seen", "beyond.today.lastLook.v1": "seen",
       "beyond.more.recents.v1": "history", "beyond.catchup.done.v1": "done flag", "beyond.close.done.v1": "done flag",
       "beyond.coach.skips.v1": "dismissal", "beyond.eating.dismissed.v1": "dismissal", "beyond.logNudge.dismissed.v1": "dismissal", "beyond.workRunRedraft.dismissed.v1": "dismissal",
       "beyond.weeklyReviewLater": "snooze", "beyond.workoutCallLater.": "snooze", "beyond.shiftSleepPlan.skip.": "dismissal",

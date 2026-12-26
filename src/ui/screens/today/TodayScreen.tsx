@@ -36,6 +36,8 @@ import { diffLook, firstKnown, markKey, mergeLook, newMarkKeys, sinceLabel, type
 import { readLastLook, writeLastLook } from "./lastLookStore";
 import { contractDate } from "../../../application/recoveryContract";
 import { PostRunReportDisclosure, RecoveryContractOffer } from "./RecoveryContract";
+import { DayOffShapeCard } from "./DayOffShape";
+import { readDayOffShapeSettings, shapePersonOf } from "./dayOffShapeStore";
 import { RunDebrief } from "./RunDebrief";
 import { createObligation } from "../../../application/intentCommands";
 import { CheckInSheet } from "./CheckInSheet";
@@ -1192,6 +1194,11 @@ export function TodayScreen({
   const catchUpShowing = catchUpDue && catchUpPresence !== "NONE";
   const closeShows = closeDue && (!quietSettings.oneAfterShift || !catchUpShowing);
   const runOverShows = runOverDue && (!quietSettings.oneAfterShift || (!catchUpShowing && !closeShows));
+  // GRAYSON-DAY-OFF-SHAPE-001: Shape today? on a day off, in the after-the-run place (no card moves). On RUN OVER it
+  // carries the recovery contract; on other days off it shows on its own, while no operation owns the screen.
+  const shapeSettings = readDayOffShapeSettings();
+  const dayOffShapeShows = !!day && shapeSettings.on && !runOverDue && !afterShiftBlocked && !lateRecoverWithoutSleep && !closeShows && !catchUpShowing
+    && (lifeState === "FREE" || lifeState === "RECOVERY" || lifeState === "FLIP");
   const supportSection = <div className="today-context-support">
       <WorkPreparation dayId={day?.id ?? null} beforeWork={Boolean(day && day.workContext === "WORK" && scheduledClock.phase === "PRE_WORK" && !startedEarly)} onShift={scheduledClock.phase === "SCHEDULED_SHIFT"} active={active} busy={busy || !!activeWorkout || !!activeResetId || !!activeShiftDownId} />
       {/* POST-SHIFT-001 (#373): right after a shift, hands-free logging is one tap. Quiet; never a prompt. */}
@@ -1528,9 +1535,15 @@ export function TodayScreen({
         <PostRunReportDisclosure />
         {/* GRAYSON-RUN-DEBRIEF-001 (C2.5): how the run went, once per run, between the report and the contract. */}
         <RunDebrief busy={busy} />
-        <RecoveryContractOffer dayLabel={new Date(`${contractDate(now)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} planned={!!recordedNow?.contractPlanned} busy={busy}
-          onSave={async (item) => { await createObligation({ title: item.title, plannedAt: contractDate(new Date()), description: item.description }); }}
-          onSaved={() => void refresh()} />
+        {/* GRAYSON-DAY-OFF-SHAPE-001: Shape today? carries the contract; with the card off for good, the contract as before. */}
+        {shapeSettings.on
+          ? <DayOffShapeCard now={now} firstDayOffAfterRun contractPlanned={!!recordedNow?.contractPlanned} person={shapePersonOf(shapeSettings)} busy={busy} onSaved={() => void refresh()} />
+          : <RecoveryContractOffer dayLabel={new Date(`${contractDate(now)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} planned={!!recordedNow?.contractPlanned} busy={busy}
+              onSave={async (item) => { await createObligation({ title: item.title, plannedAt: contractDate(new Date()), description: item.description }); }}
+              onSaved={() => void refresh()} />}
+      </section>}
+    {dayOffShapeShows && <section className="today-run-over" aria-label="Your day off">
+        <DayOffShapeCard now={now} firstDayOffAfterRun={false} contractPlanned={false} person={shapePersonOf(shapeSettings)} busy={busy} onSaved={() => void refresh()} />
       </section>}
     {/* Layout A: tonight. LIFE-STATE-001: the band (now, next, what's ahead). Like the check-in line, it steps
         aside while an operation or the late sleep prompt owns the card, so RESUME stays above the fold. */}

@@ -13,6 +13,8 @@ import { db } from "../../src/persistence/db";
  * records and an optional recovery contract for the first full day off (Sat), written only on CONFIRM.
  */
 beforeEach(async () => {
+  // GRAYSON-DAY-OFF-SHAPE-001: these test the recovery contract card itself, which shows when Shape today? is off.
+  localStorage.setItem("beyond.dayOffShape.v1", JSON.stringify({ on: false, personOn: false, person: null }));
   await page.viewport(390, 844);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 1, 12));
@@ -26,6 +28,7 @@ beforeEach(async () => {
     vi.setSystemTime(new Date(2026, 10, d + 1, 16, 25)); await endDay(day.id);
   }
 });
+afterEach(() => { localStorage.removeItem("beyond.dayOffShape.v1"); });
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 
 it("the post-run report reads the run that just ended, only when opened", async () => {

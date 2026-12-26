@@ -19,6 +19,8 @@ const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 beforeEach(async () => {
   await page.viewport(360, 800);
   localStorage.clear();
+  // GRAYSON-DAY-OFF-SHAPE-001: these test the recovery contract card itself, which shows when Shape today? is off.
+  localStorage.setItem("beyond.dayOffShape.v1", JSON.stringify({ on: false, personOn: false, person: null }));
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 1, 12));
   const { id: _id, createdAt: _c, updatedAt: _u, ...schedule } = DEFAULT_SCHEDULE_PATTERN;
@@ -30,6 +32,7 @@ beforeEach(async () => {
     vi.setSystemTime(new Date(2026, 10, d + 1, 16, 25)); await endDay(day.id);
   }
 });
+afterEach(() => { localStorage.removeItem("beyond.dayOffShape.v1"); });
 afterEach(async () => { await cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); await page.viewport(1280, 800); });
 
 const runOver = async () => {
