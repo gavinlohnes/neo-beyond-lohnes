@@ -70,8 +70,10 @@ slice B uses v34, the next free version, as the build order's row 5 said.
 4. **The editor.** EDIT SAVED MEAL has "Barcode (optional)": add it, change it, or empty it to remove it. A barcode that
    isn't 6 to 14 digits says so and holds SAVE CHANGES. Changing only the numbers keeps the barcode (the numbers become
    his own, as default 11 says). For a meal kept before slice B, the field starts with its record id, so saving writes
-   it as the barcode. A known limit: emptying that prefilled field doesn't stop a scan from finding the meal by its
-   record id. Putting the meal away does.
+   it as the barcode. Emptying that field removes the barcode and also the record id that was one (never a USDA
+   id), so no scan finds the meal by it. Its source stays, and past logs keep their own record id (#1024's review note 1).
+   A kept food reused after a scan learns its barcode only if it came from that same barcode, so a same-named
+   product never takes it. NEW MEAL on the "not found" line opens an empty form.
 5. **CSV and backups.**
    - A log from a saved meal that has a barcode and no other record id carries the barcode as its `sourceId`, so the
      meals CSV's `record_id` shows it.

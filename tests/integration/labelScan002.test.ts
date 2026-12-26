@@ -98,6 +98,19 @@ describe("the editor: add, change, remove", () => {
   });
 });
 
+describe("#1024 review note 1: removing an older meal's barcode", () => {
+  it("drops a record id that is a barcode, so no scan finds it; a USDA id stays", async () => {
+    const off = await createSavedMeal({ ...OAT, name: "Power Cup", source: "off", sourceId: "0850015717023" });
+    expect((await findSavedMealByBarcode("0850015717023"))?.id).toBe(off.id);
+    const removed = await updateSavedMeal(off.id, { barcode: null });
+    expect(removed.source).toBe("off");
+    expect("sourceId" in removed).toBe(false);
+    expect(await findSavedMealByBarcode("0850015717023")).toBeNull();
+    const usda = await createSavedMeal({ ...OAT, name: "USDA egg", source: "usda", sourceId: "171287" });
+    expect((await updateSavedMeal(usda.id, { barcode: null })).sourceId).toBe("171287");
+  });
+});
+
 describe("CSV and backups carry it", () => {
   it("a log of a label meal with a barcode has it as the record id", async () => {
     const day = await startDay();
