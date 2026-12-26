@@ -9,7 +9,8 @@ import type { KeyMomentAlertSettings, KeyMomentCustom, KeyMomentKind } from "../
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "use HH:MM");
 // GRAYSON-WINDOW-ALERT-001: WINDOW_OPEN joins, so its own switch can be turned off. GRAYSON-SHOT-LOG-001 L15a: SHOT_DAY
 // the same way; a saved row from before it parses unchanged (the kind is simply on). GRAYSON-SHIFT-PLAN-001: CAFFEINE_CUTOFF too.
-export const KEY_MOMENT_KINDS = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN", "SHOT_DAY", "CAFFEINE_CUTOFF"] as const;
+// GRAYSON-ALERT-KINDS-001: COMING_UP the same way (on unless he turns it off).
+export const KEY_MOMENT_KINDS = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN", "SHOT_DAY", "CAFFEINE_CUTOFF", "COMING_UP"] as const;
 
 export const keyMomentAlertSettingsSchema = z
   .object({
@@ -51,11 +52,13 @@ export const CUSTOM_TIMING: Record<KeyMomentKind, CustomTiming> = {
   WINDOW_OPEN: null,
   WINDOW_CLOSE: null,
   SHOT_DAY: null,
+  // GRAYSON-ALERT-KINDS-001: it comes at his task alert time (Task due's clock), so it has no time of its own.
+  COMING_UP: null,
 };
 export const CUSTOM_TITLE_MAX = 40;
 export const CUSTOM_TEXT_MAX = 120;
-/** A task alert's line is the task's own name, so only its title is his. */
-export const customTextAllowed = (kind: KeyMomentKind): boolean => kind !== "TASK_DUE";
+/** A task alert's line is the task's own name, so only its title is his. GRAYSON-ALERT-KINDS-001: the same for Coming up. */
+export const customTextAllowed = (kind: KeyMomentKind): boolean => kind !== "TASK_DUE" && kind !== "COMING_UP";
 const ALL_KINDS: readonly KeyMomentKind[] = [...KEY_MOMENT_KINDS, "WINDOW_CLOSE"];
 
 /** One alert's custom entry, field by field: a bad field drops alone (it reads as the default). Null when nothing is left. */
