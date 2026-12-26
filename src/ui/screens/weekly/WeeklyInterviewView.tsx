@@ -117,11 +117,11 @@ export function WeeklyInterviewView({ now, onOpenDelta, onOpenPatterns, onOpenPl
       })()}
       <section aria-labelledby="week-interview-heading">
         <p id="week-interview-heading" className="meta-strong" style={{ margin: 0, color: "var(--text-1)" }}>WEEKLY INTERVIEW</p>
-        <p className="meta" style={{ margin: "2px 0 8px" }}>Four short questions from this week's records. Answer any you like; nothing is saved until you confirm.</p>
+        <p className="meta" style={{ margin: "2px 0 8px" }}>Three short questions. Answer any you like; nothing is saved until you confirm.</p>
         {interview.questions.map((q) => (
           <div key={q.id} style={{ marginBottom: 10 }}>
             <label className="meta-strong" htmlFor={`interview-${q.id}`} style={{ display: "block", color: "var(--text-1)" }}>{q.text}</label>
-            <p className="meta" style={{ margin: "2px 0 4px" }}>{q.why}</p>
+            {q.why ? <p className="meta" style={{ margin: "2px 0 4px" }}>{q.why}</p> : <div style={{ height: 4 }} />}
             <textarea id={`interview-${q.id}`} rows={2} style={{ width: "100%", boxSizing: "border-box" }} value={answers[q.id] ?? ""}
               onChange={(e) => { const v = e.target.value; setAnswers((a) => ({ ...a, [q.id]: v })); setPreview(null); setDone(({ note: _saved, ...rest }) => rest); }} />
           </div>

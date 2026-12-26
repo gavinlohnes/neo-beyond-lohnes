@@ -85,7 +85,8 @@ export async function requestCheckInNotificationPermission(): Promise<Notificati
 export function sendCheckInReminderNotification(todayDateStr: string): void {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   new Notification("BEYOND", {
-    body: "You haven't checked in today yet.",
+    // INSIDE-014: an invitation, never a note of what wasn't done.
+    body: "Check in when you're ready.",
     tag: "beyond-checkin-reminder",
   });
   recordReminderSent(todayDateStr);

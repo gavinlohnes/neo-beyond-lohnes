@@ -71,6 +71,14 @@ describe("sendCheckInReminderNotification", () => {
     expect(getLastReminderSentDate()).toBe("2026-09-15");
   });
 
+  it("INSIDE-014: the reminder invites a check-in and never says one wasn't done", () => {
+    const NotificationMock = vi.fn();
+    vi.stubGlobal("Notification", Object.assign(NotificationMock, { permission: "granted" }));
+    sendCheckInReminderNotification("2026-09-15");
+    expect(NotificationMock).toHaveBeenCalledWith("BEYOND", expect.objectContaining({ body: "Check in when you're ready." }));
+    expect(JSON.stringify(NotificationMock.mock.calls)).not.toMatch(/haven't|yet/);
+  });
+
   it("does nothing (no construction, no bookkeeping) when permission is not granted", () => {
     const NotificationMock = vi.fn();
     vi.stubGlobal("Notification", Object.assign(NotificationMock, { permission: "denied" }));

@@ -10,11 +10,13 @@ import { useDeltaKnowledge } from "../../components/DeltaViews";
 import { getTagChoices, noteTags, normalizeTag, toggleNoteTag } from "../../../application/noteTags";
 import { getWeekNoteCount } from "../../../application/weeklyInterview";
 import { clearNoteDraft, readNoteDraft, writeNoteDraft } from "../../dailyNoteDraft";
+import { openInside } from "../../insideNav";
 
 type Workspace = NonNullable<Awaited<ReturnType<typeof getDailyNoteWorkspace>>>;
 
+// INSIDE-014: feelings go to YOU · INSIDE, which Delta never reads, so the work-day prompts no longer ask for them.
 const NOTE_TEMPLATES = {
-  "WORK DAY PROMPTS": "How the shift went:\nOne thing to hand off:\nHow I'm feeling:\n",
+  "WORK DAY PROMPTS": "How the shift went:\nOne thing to hand off:\n",
   "DAY OFF PROMPTS": "What I did for me:\nWho I spent time with:\nOne thing for tomorrow:\n",
 } as const;
 
@@ -113,6 +115,8 @@ export function DailyNoteScreen({ active, dayId = null, onOpenWeeklyInterview, o
       }, (cause) => setError(describeError(cause, "Daily note could not be saved.")));
     }}>SAVE NOTE</button>{dirty && <span className="meta">Draft stays on this phone until SAVE.</span>}</div>
     {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
+    {/* INSIDE-014: one quiet way to the place for feelings. It only opens YOU · INSIDE. */}
+    <p className="meta daily-note-inside"><button type="button" className="text-button" onClick={() => openInside("feel")}>Feelings go in INSIDE</button></p>
     {/* REFLECT-001: the day feeds the week. One quiet line, no count to keep up. */}
     {(onOpenWeeklyInterview || onOpenPatterns) && <div className="daily-note-week">
       {weekNotes !== null && <p className="meta" style={{ margin: "12px 0 4px" }}>{weekNotes === 1 ? "1 note" : `${weekNotes} notes`} in the last 7 days. Each comes back in a weekly interview once its day is done.</p>}

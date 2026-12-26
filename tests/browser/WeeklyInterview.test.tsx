@@ -23,12 +23,14 @@ it("shows the recorded week, previews before saving, then adds a #timeline note 
   await expect.poll(() => screen.container.querySelectorAll("[data-timeline-day]").length).toBe(7);
   // Every seeded day has sleep and a check-in, so each line shows them.
   for (const li of screen.container.querySelectorAll("[data-timeline-day]")) expect(li.textContent).toMatch(/(Shift|Day off) · sleep \d+\.\d h · energy \d of 5/);
-  await expect.element(screen.getByText(/was your highest-energy day this week\. What made it work\?$/)).toBeVisible();
-  await expect.element(screen.getByText(/had your shortest sleep this week\. What got in the way\?$/)).toBeVisible();
+  // INSIDE-014: open questions that rank no day, and none about days with little on record.
+  await expect.element(screen.getByText("What went well this week?", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("What was hard this week?", { exact: true })).toBeVisible();
+  expect(screen.container.textContent).not.toMatch(/highest-energy|shortest sleep|little on record/);
   expect((await axe.run(screen.container, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 
-  await userEvent.fill(screen.getByLabelText(/What made it work\?$/), "Slept after the shift");
+  await userEvent.fill(screen.getByLabelText("What went well this week?"), "Slept after the shift");
   await userEvent.fill(screen.getByLabelText("What's one thing to carry into next week?"), "Nap before the first night");
   await screen.getByRole("button", { name: "SAVE TO NOTE" }).click();
   const preview = screen.getByRole("group", { name: "Preview" });

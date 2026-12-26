@@ -34,7 +34,7 @@ for (const width of [320, 390]) it(`comms opens Tonight with the call, writing n
   const cave = screen.getByRole("region", { name: "THE CAVE // TONIGHT" });
   await expect.element(cave.getByText("Protect recovery", { exact: true })).toBeVisible();
   await expect.element(cave.getByText("Not answered yet. Answer it on TODAY.", { exact: true })).toBeVisible();
-  await expect.element(cave.getByText(/^Your check-in put capacity at YELLOW: energy is low \(2 of 5\)\.$/)).toBeVisible();
+  await expect.element(cave.getByText(/^Today's plan is lighter because you said energy is low \(2 of 5\)\.$/)).toBeVisible();
   await expect.element(cave.getByText("Nothing to judge yet.", { exact: true })).toBeVisible();
   await expect.element(cave.getByText("Blood work · due Oct 10", { exact: true })).toBeVisible();
 

@@ -21,24 +21,23 @@ const week = [
 ];
 
 describe("WEEKLY INTERVIEW", () => {
-  it("lays out the last 7 lived days as recorded and asks from that week's best day, hardest day and gaps", () => {
+  it("lays out the last 7 lived days as recorded, then asks three open questions that rank nothing", () => {
     const notes = new Map([["d-2026-10-28", "Hike with [[Sam]] #goodtalk\nsecond line"]]);
     const w = deriveWeeklyInterview([row("2026-10-25"), ...week], notes)!;
     expect([w.from, w.to, w.days.length]).toEqual(["2026-10-26", "2026-11-01", 7]);
     expect(w.days[2]).toMatchObject({ context: "OFF", sleepHours: 8.4, napMinutes: 30, energy: 5, note: "Hike with [[Sam]] #goodtalk", tags: ["goodtalk"] });
     expect(w.days[1]!.workouts).toBe(1);
     expect(w.days[4]).toMatchObject({ dayId: undefined, workouts: 0 });
-    expect(w.questions.map((q) => q.id)).toEqual(["BEST", "HARD", "GAP", "CARRY"]);
-    // The earliest of two equal bests wins, so the same records always ask the same thing.
-    expect(w.questions[0]!.text).toBe("Wed, Oct 28 was your highest-energy day this week. What made it work?");
-    expect(w.questions[0]!.why).toBe("Check-in energy 5 of 5, the highest of 6 checked-in days.");
-    expect(w.questions[1]!.text).toBe("Tue, Oct 27 had your shortest sleep this week. What got in the way?");
-    expect(w.questions[2]).toMatchObject({ text: "Fri, Oct 30 has little on record. What happened that day?", why: "Fri, Oct 30: no day opened." });
+    // INSIDE-014: no best or hardest day by energy or sleep, and no question about days with little on record.
+    expect(w.questions.map((q) => q.id)).toEqual(["BEST", "HARD", "CARRY"]);
+    expect(w.questions.map((q) => q.text)).toEqual(["What went well this week?", "What was hard this week?", "What's one thing to carry into next week?"]);
+    expect(w.questions.map((q) => q.why)).toEqual([undefined, undefined, "You can also save it as a plan item."]);
+    expect(JSON.stringify(w.questions)).not.toMatch(/highest|lowest|shortest|little on record|Oct/);
   });
 
-  it("falls back to plain questions when the week is thin, and writes only answered questions", () => {
+  it("asks the same three questions in a thin week, and writes only answered questions", () => {
     const w = deriveWeeklyInterview([row("2026-10-26"), row("2026-10-27")], new Map())!;
-    expect(w.questions.map((q) => q.text)).toEqual(["What went well this week?", "What was the hardest part of this week?", "2 days have little on record. What happened on them?", "What's one thing to carry into next week?"]);
+    expect(w.questions.map((q) => q.text)).toEqual(["What went well this week?", "What was hard this week?", "What's one thing to carry into next week?"]);
     expect(interviewNoteText(w, {})).toBeNull();
     expect(interviewNoteText(w, { BEST: "  Slept in ", HARD: " " })).toBe("#timeline Week Mon, Oct 26 – Tue, Oct 27\nQ: What went well this week?\nA: Slept in");
     expect(deriveWeeklyInterview([], new Map())).toBeNull();
