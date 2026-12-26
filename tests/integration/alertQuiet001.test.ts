@@ -4,7 +4,7 @@ import type { SleepBlock } from "../../src/domain/body/eatingPlan";
 /**
  * GRAYSON-ALERT-QUIET-001: quiet hours that follow his sleep (after shifts and on days off, from his own Garmin nights,
  * with a margin), the wake prompt never silenced by it, a fallback to set hours for a kind of day without enough nights,
- * and one buzz for alerts that land within 15 minutes. Invented sleep blocks; the default rotation.
+ * Invented sleep blocks; the default rotation. (One buzz at a time is split out: see the spec's As built.)
  */
 const sleep = vi.hoisted(() => ({ WORK: null as SleepBlock | null, RECOVERY: null as SleepBlock | null, OFF: null as SleepBlock | null }));
 vi.mock("../../src/application/eatingPlanQueries", async (importOriginal) => {
@@ -12,11 +12,10 @@ vi.mock("../../src/application/eatingPlanQueries", async (importOriginal) => {
   return { ...actual, getSleepBlocks: async () => ({ WORK: sleep.WORK, RECOVERY: sleep.RECOVERY, OFF: sleep.OFF, FLIP: sleep.OFF }) };
 });
 
-import { applyAlertContract, buildBridgePlan, getQuietView, isQuiet, keptAlerts, MAX_PER_DAY, nextAlerts, oneBuzzAtATime, reminderAlert, sleepQuietFrom, type BridgeMoment } from "../../src/application/bridgePlan";
-import { createObligation } from "../../src/application/intentCommands";
+import { getQuietView, isQuiet, keptAlerts, reminderAlert, sleepQuietFrom } from "../../src/application/bridgePlan";
 import { getKeyMomentAlerts, setKeyMomentAlerts } from "../../src/application/keyMomentAlerts";
 import { parseKeyMomentAlerts } from "../../src/persistence/keyMomentAlertsValidation";
-import type { KeyMomentAlertSettings, KeyMomentKind } from "../../src/domain/common/types";
+import type { KeyMomentAlertSettings } from "../../src/domain/common/types";
 import { updateSchedulePattern } from "../../src/application/commands";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 
@@ -111,48 +110,6 @@ describe("ALERT-QUIET-001: end to end, from his rotation and his sleep", () => {
     expect(view.next).toBe("Quiet next: Tuesday 22:30 to 07:30, on a day off.");
     expect((await getQuietView(new Date(2026, 11, 3, 9))).next).toBe("Quiet now, until 14:50, after the shift.");
     expect((await getQuietView(new Date(2026, 11, 2, 9))).next).toBe("Quiet next: Thursday 07:10 to 14:50, after the shift.");
-  });
-});
-
-describe("ALERT-QUIET-001: one buzz at a time", () => {
-  const m = (kind: KeyMomentKind, at: number, title: string, text: string): BridgeMoment => ({ at, kind, title, text, go: kind === "SHIFT_DONE" ? "?alfred=debrief" : "" });
-  it("two within 15 minutes come as one, at the first time, with the higher title and tap, naming the other", () => {
-    const out = oneBuzzAtATime([m("TASK_DUE", t(2, 17, 20), "Reminder", "Call the vet"), m("BEFORE_SHIFT", t(2, 17, 30), "Shift in 30 minutes", "Eat, water.")]);
-    expect(out).toEqual([{ at: t(2, 17, 20), kind: "BEFORE_SHIFT", title: "Shift in 30 minutes", text: "Eat, water. · also: Reminder, Call the vet", go: "" }]);
-  });
-  it("the wake prompt always comes as itself; a cutoff or window line is named by its title alone", () => {
-    expect(oneBuzzAtATime([m("WAKE", t(2, 15), "Up for the shift?", "Log your sleep."), m("TASK_DUE", t(2, 15, 5), "Reminder", "a")])).toHaveLength(2);
-    const out = oneBuzzAtATime([m("BEFORE_SHIFT", t(2, 17, 30), "Shift in 30 minutes", "Eat."), m("CAFFEINE_CUTOFF", t(2, 17, 35), "Caffeine cutoff", "No more caffeine tonight, at 00:00.")]);
-    expect(out[0]!.text).toBe("Eat. · also: Caffeine cutoff");
-  });
-
-  it("end to end: one buzz at the first time; a rebuild between the two doesn't bring the second back; the screen says the buzz's time", async () => {
-    await setKeyMomentAlerts(BASE);
-    await createObligation({ title: "Call the vet", dueAt: "2026-12-02", remindAt: "17:20" });
-    const before = (await buildBridgePlan("x", "", new Date(2026, 11, 2, 17))).moments.filter((x) => x.at >= t(2, 17) && x.at <= t(2, 17, 45));
-    expect(before).toEqual([expect.objectContaining({ at: t(2, 17, 20), kind: "BEFORE_SHIFT", text: expect.stringContaining("· also: Reminder, Call the vet") })]);
-    vi.setSystemTime(new Date(2026, 11, 2, 17, 25));
-    const between = (await buildBridgePlan("x", "", new Date(2026, 11, 2, 17, 25))).moments.filter((x) => x.at <= t(2, 17, 45));
-    expect(between).toEqual([]);
-    vi.setSystemTime(new Date(2026, 11, 2, 17));
-    expect((await nextAlerts(new Date(2026, 11, 2, 17))).BEFORE_SHIFT).toEqual({ state: "ALERTS", at: t(2, 17, 20) });
-  });
-
-  it("20 minutes apart stay two", () => {
-    expect(oneBuzzAtATime([m("TASK_DUE", t(2, 17, 10), "Reminder", "a"), m("BEFORE_SHIFT", t(2, 17, 30), "Shift", "b")])).toHaveLength(2);
-  });
-  it("the cap counts each moment first, so merging only ever means fewer buzzes", () => {
-    const day = (["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "TASK_DUE", "WAKE"] as const).map((kind, i) => m(kind, t(3, 9) + i * 5 * MIN, kind, kind));
-    const kept = applyAlertContract(day, BASE);
-    expect(kept).toHaveLength(MAX_PER_DAY);
-    const merged = oneBuzzAtATime(kept);
-    expect(merged).toHaveLength(1);
-    expect(merged[0]!.text).not.toContain("WAKE");
-  });
-  it("a long line is cut to the Bridge's 160 characters", () => {
-    const out = oneBuzzAtATime([m("TASK_DUE", t(2, 17, 20), "Reminder", "x".repeat(120)), m("BEFORE_SHIFT", t(2, 17, 30), "Shift", "y".repeat(100))]);
-    expect(out[0]!.text.length).toBe(160);
-    expect(out[0]!.text.endsWith("…")).toBe(true);
   });
 });
 
