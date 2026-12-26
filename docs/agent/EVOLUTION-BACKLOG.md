@@ -64,6 +64,7 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | T2 | Archive old briefs; one start pointer; current checkpoint | 64 | P2 | M | High | Start pointer done in EVOLUTION-001 |
 | T5 | Health Bridge plan links need a per-install secret | 58 | P0 (security) | M | Med | After #907/#911 (one Bridge PR at a time) |
 | T1 | Split `domain/common/types.ts` behind a re-export | 53.5 | P3 | M | High | Later |
+| U10 | Shape today's "Kept for …" line is read aloud right after KEEP THIS | 49.5 | P3 (accessibility polish) | S | High | Ready (any lane, one file) |
 | T3 | Retire the legacy Factory tooling and its dead workflow | 45 | P3 | S | High | Needs his yes (CI change) |
 
 ## Rows
@@ -335,6 +336,17 @@ SYNC GARMIN, the two easy steps, Inside and YOU.
 - Build: M; visual change: a preview; after Dec 29.
 - Validation: axe contrast on across the suite.
 
+**U10 · Shape today's kept line is read aloud.**
+- Problem: on TODAY's day-off card (DAY-OFF-SHAPE-001, #1078) the empty status line in the offer view and the
+  "Kept for …" line in the kept view are separate elements, so React may mount a new live region and a screen reader
+  may not announce "Kept for …" after KEEP THIS.
+- Solution: give both status lines in `DayOffShape.tsx` one shared `key` (or keep one status element mounted across
+  both views) so the same live region gets the new text.
+- Benefit: a screen-reader user hears that the day was kept.
+- Marks: 3, 3, 6, 6, 4, 9, 10 → 49.5. P3.
+- Build: S; one TODAY file; no data or copy change; reversible.
+- Validation: a browser test that the same status element holds "Kept for …" after KEEP THIS; axe stays clean.
+
 ### Engineering
 
 **T4 · Load the language library only when needed.**
@@ -431,3 +443,4 @@ Validation: after four weeks, one keep / refine / rethink on N3 and N4; retire w
 - 2026-12-26: first evaluation; EVOLUTION-001 (#1057) and RELIABILITY-001 (#1059, R1–R3) merged on Gavin's "Merge
   both, all 5 yes". EVOLUTION-002 (#1062) recorded the five picks and did R5 and R4's docs; #1064 did R4's test
   backups. EVOLUTION-003 adds Part D to the charter and rows D1 to D4 from his phone dry run.
+- 2026-12-26: U10 added from the DAY-OFF-SHAPE-001 (#1078) review: a polish row for the kept line's announcement.
