@@ -86,4 +86,12 @@ it("answers what Delta has cost this month, by its new name or the old one, for 
   expect(await answerQuestion("how much has delta cost this month?")).toBe(line);
   expect(await answerQuestion("what did I spend on Delta")).toBe(line);
   expect(await answerQuestion("how much did alfred cost")).toBe(line);
+  expect(await answerQuestion("delta's spend this month")).toBe(line);
+  expect(await answerQuestion("delta’s spend this month")).toBe(line);
+  expect(await answerQuestion("what's the cost of claude")).toBe(line);
+  expect(await answerQuestion("how much have I spent on the ai")).toBe(line);
+  // Delta is also an airline and a plain word: these aren't about the assistant, so they get no spend line.
+  for (const other of ["how much did my Delta flight cost", "Delta, what did I spend on groceries", "the delta in what I spent vs last month"]) {
+    expect(await answerQuestion(other)).not.toBe(line);
+  }
 });

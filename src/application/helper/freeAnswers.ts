@@ -31,6 +31,9 @@ async function today() {
   return active ? summaries.find((s) => s.beyondDayId === active.id) ?? null : null;
 }
 
+const ASSISTANT = String.raw`(?:delta|alfred|claude|ai)`;
+const ASKS_ASSISTANT_COST = new RegExp(String.raw`\b${ASSISTANT}\b.*\bcost\b|\b(?:cost|spent|spend)\b.*\b(?:on|of|with) (?:the )?${ASSISTANT}\b|\b${ASSISTANT}(?:['’]s)? (?:spend|spending|bill|usage)\b`);
+
 export async function answerQuestion(text: string, now = new Date()): Promise<string | null> {
   const q = text.toLowerCase().replace(/[?!.]+$/, "").trim();
   // Review of #366 (B2): only questions about his own logged totals. Advice ("should I…", "enough?"),
@@ -142,8 +145,10 @@ export async function answerQuestion(text: string, now = new Date()): Promise<st
     if (date && !week.some((x) => x.date === date)) return null;
     return lines.length ? lines.join("\n") : date ? `Nothing planned or due on ${day(date)}.` : "Nothing planned or due in the next 7 days.";
   }
-  // The assistant shows as Delta everywhere now (#969, #972), so "what has Delta cost me" counts too; "alfred" stays for old habits.
-  if (/\b(spent|spend|cost)\b/.test(q) && /\b(delta|alfred|claude|ai)\b/.test(q)) {
+  // The assistant shows as Delta everywhere now (#969, #972), so "what has Delta cost me" counts too; "alfred" stays for old
+  // habits. Delta is also an airline and a plain word, so the question has to be about the assistant's own cost: "Delta …
+  // cost", "spent on Delta" or "Delta's spend", and never a flight or a ticket.
+  if (ASKS_ASSISTANT_COST.test(q) && !/\b(flights?|airlines?|tickets?|trips?|miles|seats?|bags?)\b/.test(q)) {
     return `Delta this month: about $${getMonthSpend(now).toFixed(2)} (BEYOND's estimate; the Anthropic console has the real bill).`;
   }
   const last = q.match(/^when did i last (.+)$/);
