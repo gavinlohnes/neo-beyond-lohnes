@@ -14,7 +14,23 @@ import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { ShotLogSection } from "../../src/ui/screens/body/ShotLog";
 import { BodyScreen } from "../../src/ui/screens/body/BodyScreen";
 import { ShotLogSettings } from "../../src/ui/screens/more/ShotLogSettings";
-import { getShotPlan } from "../../src/application/shotLogQueries";
+import { getDayRatings, getShotLogView, getShotPlan } from "../../src/application/shotLogQueries";
+
+/**
+ * GRAYSON-EVOLUTION R10: the Shot log's and Shot settings' reads are wrapped (still the real ones) so each test can wait for every read it
+ * started before the next test's db.delete(). Waiting for LAST SHOT wasn't enough: that render starts the day's
+ * ratings read, which was still running when the next test deleted the database ("DatabaseClosedError: Database has
+ * been closed", unhandled, on #1031's and three other PRs' tests 2/4). The same pattern as backupExport.test.tsx.
+ */
+vi.mock("../../src/application/shotLogQueries", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/application/shotLogQueries")>();
+  return { ...actual, getDayRatings: vi.fn(actual.getDayRatings), getShotLogView: vi.fn(actual.getShotLogView), getShotPlan: vi.fn(actual.getShotPlan) };
+});
+const reads = () => [...vi.mocked(getDayRatings).mock.results, ...vi.mocked(getShotLogView).mock.results, ...vi.mocked(getShotPlan).mock.results].map((r) => r.value as Promise<unknown>);
+/** Every Shot log read started so far has finished, and nothing new started while waiting. */
+async function readsSettled() {
+  for (let seen = -1; seen !== reads().length;) { seen = reads().length; await Promise.allSettled(reads()); await new Promise((r) => setTimeout(r, 0)); }
+}
 
 beforeEach(async () => {
   try { localStorage.clear(); } catch { /* ignore */ }
@@ -24,7 +40,13 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   await page.viewport(360, 2400);
 });
-afterEach(async () => { await cleanup(); vi.useRealTimers(); });
+afterEach(async () => {
+  await readsSettled();
+  await cleanup();
+  await readsSettled();
+  vi.clearAllMocks();
+  vi.useRealTimers();
+});
 
 it("the weigh-in's WHEN row takes four typed digits", async () => {
   vi.setSystemTime(new Date(2026, 11, 25, 18, 0));
