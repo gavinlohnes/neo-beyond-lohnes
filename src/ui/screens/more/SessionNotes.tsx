@@ -87,8 +87,9 @@ export function SessionNotes({ active, refresh = 0, onChanged, openNote, onOpene
   const listRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (!openNote || !notes) return;
-    if (draft) setDraft(null);
-    setQuery("");
+    // An open form keeps his words: the note opens once he saves or cancels.
+    if (draft) { setSaid("Save or cancel this note first, and that note opens."); return; }
+    setQuery(""); setSaid("");
     if (listRef.current) listRef.current.open = true;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (listRef.current) listRef.current.open = true;
@@ -96,7 +97,7 @@ export function SessionNotes({ active, refresh = 0, onChanged, openNote, onOpene
       if (el) { el.scrollIntoView({ block: "start" }); el.focus({ preventScroll: true }); }
       onOpened?.();
     }));
-  }, [openNote, notes]);
+  }, [openNote, notes, !!draft]);
   // Focus follows the work: the note field when a form opens, NEW NOTE when it closes or a note is taken out.
   const [focusTo, setFocusTo] = useState<"text" | "new" | "add" | "topic" | null>(null);
   const topicRef = useRef<HTMLInputElement>(null);

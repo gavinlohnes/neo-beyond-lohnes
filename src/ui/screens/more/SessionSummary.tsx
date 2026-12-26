@@ -5,6 +5,8 @@ import "./toolCards.css";
 
 const daysBefore = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return localDayOf(d.toISOString()); };
 const dayAfter = (key: string) => { const [y, m, d] = key.split("-").map(Number) as [number, number, number]; return localDayOf(new Date(y, m - 1, d + 1, 12).toISOString()); };
+/** The day after his last session (today at the latest), or the usual 14 days when there is none. */
+const defaultFrom = (last: string | null) => { if (!last) return daysBefore(SUMMARY_DEFAULT_DAYS - 1); const today = daysBefore(0), start = dayAfter(last); return start < today ? start : today; };
 const dayWords = (key: string) => { const [y, m, d] = key.split("-").map(Number) as [number, number, number]; return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); };
 type Sources = Awaited<ReturnType<typeof readSummarySources>>;
 
@@ -29,7 +31,7 @@ export function SessionSummary({ active }: { active: boolean }) {
     void readSummarySources().then((s) => {
       if (!live) return;
       setSources(s); setError(null);
-      if (!touched.current.dates && s.lastSessionOn) { const today = daysBefore(0); const start = dayAfter(s.lastSessionOn); setFrom(start < today ? start : today); setTo(today); }
+      if (!touched.current.dates) { setFrom(defaultFrom(s.lastSessionOn)); setTo(daysBefore(0)); }
       if (!touched.current.parts) setParts((p) => { const next = new Set(p); if (s.hasBring) next.add("bring"); else next.delete("bring"); return next; });
     }, () => { if (live) setError("Your records couldn't be read. Close and open this again."); });
     return () => { live = false; };
@@ -52,7 +54,7 @@ export function SessionSummary({ active }: { active: boolean }) {
       <summary>BUILD A SUMMARY</summary>
       <p className="meta">Pick the dates and what to include. Notes you marked to bring start ticked; nothing else is included until you tick it. Read the preview, then share or copy it yourself. BEYOND keeps no copy and sends nothing.</p>
       <div className="tool-cards__form">
-        {sources?.lastSessionOn && from === dayAfter(sources.lastSessionOn) && <p className="meta">Since your last session on {dayWords(sources.lastSessionOn)}</p>}
+        {sources?.lastSessionOn && from === defaultFrom(sources.lastSessionOn) && <p className="meta">Since your last session on {dayWords(sources.lastSessionOn)}</p>}
         <label>From<input className="input" type="date" value={from} max={to || undefined} onChange={(e) => { touched.current.dates = true; setFrom(e.target.value); setSaid(""); }} /></label>
         <label>To<input className="input" type="date" value={to} min={from || undefined} onChange={(e) => { touched.current.dates = true; setTo(e.target.value); setSaid(""); }} /></label>
         {badRange && <p className="meta" role="alert">Pick a start date on or before the end date.</p>}

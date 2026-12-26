@@ -92,7 +92,7 @@ it("sessions travel only in the whole backup, an older backup without the table 
   const whole = await exportNativeBackup(false);
   const plain = JSON.parse(await (await exportNativeBackup(true, { inner: "leave-out" })).text());
   expect(plain.data.data.find((t: { tableName: string }) => t.tableName === "insideSessions")?.rows ?? []).toEqual([]);
-  // The session's date stays out (its events hold ids only, as every Inside event does).
+  // The session's date stays out. Its events stay in, as every Inside event does: ids only, with the time of the tap.
   expect(JSON.stringify(plain)).not.toContain("2026-10-21");
   expect(plain.beyondInnerLeftOut).toContain("insideSessions");
   await db.insideSessions.clear();

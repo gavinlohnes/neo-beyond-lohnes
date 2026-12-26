@@ -28,8 +28,14 @@ it("shows only what is marked, opens a note, and SESSION DONE clears the list wi
     expect((await axe.run(screen.container)).violations).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   }
-  await bring.getByRole("button", { name: /Placeholder first/ }).click();
+  // An open form keeps his words; the note opens once he cancels.
   const notes = screen.getByRole("region", { name: "NOTES", exact: true });
+  await notes.getByRole("button", { name: "NEW NOTE", exact: true }).click();
+  await notes.getByRole("textbox", { name: "Note", exact: true }).fill("Placeholder unsaved");
+  await bring.getByRole("button", { name: /Placeholder first/ }).click();
+  await expect.element(notes.getByText("Save or cancel this note first, and that note opens.")).toBeVisible();
+  await expect.element(notes.getByRole("textbox", { name: "Note", exact: true })).toHaveValue("Placeholder unsaved");
+  await notes.getByRole("button", { name: "CANCEL", exact: true }).click();
   await expect.element(notes.getByRole("article", { name: /Nov 5, 2026/ })).toHaveFocus();
 
   await expect.element(bring.getByLabelText("Session date", { exact: true })).toHaveValue("2026-11-10");
