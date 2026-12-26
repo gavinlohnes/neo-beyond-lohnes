@@ -29,7 +29,7 @@ describe("talk it through with Alfred (item 6)", () => {
     const ask = deltaTalkAsk(knowledge);
     expect(ask).toMatch(/^Talk me through DELTA's notebook below/);
     expect(ask).toContain("Keep every number and day count exactly as written");
-    expect(ask).toContain("- Learned when you sleep. Work days: asleep around 8:10 am, up around 3:20 pm · usually within 15m · 16 nights.");
+    expect(ask).toContain("- Learned when you sleep. Work days: asleep around 08:10, up around 15:20 · usually within 15m · 16 nights.");
     expect(ask).toContain("#latecoffee");
     expect(isQuestion(ask)).toBe(false);
   });

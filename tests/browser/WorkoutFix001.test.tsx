@@ -127,7 +127,7 @@ describe("GRAYSON-OLD-RECORDS-001 L9b edit or remove a workout", () => {
     await screen.getByRole("button", { name: "EDIT WORKOUT" }).click();
     await expect.element(screen.getByRole("heading", { name: "Edit workout" })).toBeVisible();
     await expect.poll(() => (document.activeElement as HTMLElement).textContent).toBe("Edit workout");
-    await expect.element(screen.getByText("Now: Mon, Nov 16, 6:00 PM to 6:30 PM")).toBeVisible();
+    await expect.element(screen.getByText("Now: Mon, Nov 16, 18:00 to 18:30")).toBeVisible();
     await axeClean("edit sheet", sheet());
     await noOverflow("edit sheet", sheet, "edit-workout");
 
@@ -135,11 +135,11 @@ describe("GRAYSON-OLD-RECORDS-001 L9b edit or remove a workout", () => {
     await screen.getByLabelText("Start").fill("19:00");
     await screen.getByLabelText("End").fill("19:02");
     await screen.getByRole("button", { name: "SAVE" }).click();
-    await expect.element(screen.getByRole("alert")).toHaveTextContent("Your last set was at 7:05 PM. Set the end at or after it.");
+    await expect.element(screen.getByRole("alert")).toHaveTextContent("Your last set was at 19:05. Set the end at or after it.");
 
     await screen.getByLabelText("End").fill("19:40");
     await screen.getByRole("button", { name: "SAVE" }).click();
-    await expect.element(screen.getByText("Workout now Tue, Nov 17, 7:00 PM to 7:40 PM.")).toBeVisible();
+    await expect.element(screen.getByText("Workout now Tue, Nov 17, 19:00 to 19:40.")).toBeVisible();
     await expect.element(screen.getByText(/· moved$/)).toBeVisible();
     await shot("360-workout-moved", record());
     await axeClean("moved record", record());

@@ -129,7 +129,7 @@ describe("fits the hour", () => {
   it("picks from shift, sleep and lifting times, the nearest when more than one fits, and says why", () => {
     // 6:30 after a shift that ended at 6:00, usual sleep at 9:00 (2.5 h away): After shift.
     expect(pickStretchSuggestion({ now: at(16, 6, 30), settings, shiftEndedAt: at(16, 6), sleepStartsAt: at(16, 9), liftedAt: null }))
-      .toEqual({ starter: "AFTER_SHIFT", why: "Your shift ended at 6:00." });
+      .toEqual({ starter: "AFTER_SHIFT", why: "Your shift ended at 06:00." });
     // An hour before his usual sleep at 23:00: Before sleep.
     expect(pickStretchSuggestion({ now: at(16, 22), settings, shiftEndedAt: null, sleepStartsAt: at(16, 23), liftedAt: null }))
       .toEqual({ starter: "BEFORE_SLEEP", why: "You usually sleep at 23:00." });
@@ -150,7 +150,7 @@ describe("fits the hour", () => {
     await updateSchedulePattern(schedule);
     vi.setSystemTime(at(15, 6, 30)); // Sun 15 Nov: the Sat 14 night shift (18:00 → 06:00) just ended
     const s = await getStretchSuggestion();
-    expect(s).toMatchObject({ routine: { name: "After shift" }, why: "Your shift ended at 6:00." });
+    expect(s).toMatchObject({ routine: { name: "After shift" }, why: "Your shift ended at 06:00." });
     vi.setSystemTime(at(15, 12));
     expect(await getStretchSuggestion()).toBeNull();
     vi.setSystemTime(at(15, 6, 30));

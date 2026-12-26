@@ -52,7 +52,7 @@ const LOADS: Readonly<Record<string, readonly EasyOnJoint[]>> = {
 /** Every move the map names (for tests: each must be a real library or HOME move). */
 export const JOINT_MAP_IDS: readonly string[] = Object.keys(LOADS);
 
-/** The joints this move asks a lot of, or [] when it has none on file (his own, the HOME moves, the gentler ones). */
+/** The joints this move asks a lot of, or [] when it has none on file (his own, the gentler moves). */
 export function jointsLoadedBy(exerciseId: string): readonly EasyOnJoint[] {
   return LOADS[TEMPLATE_TO_LIBRARY_ID[exerciseId] ?? exerciseId] ?? [];
 }

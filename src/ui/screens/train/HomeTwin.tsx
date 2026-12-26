@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { getEasyOnJoints } from "../../../application/easyOn";
+import { describeEasyOnHits, easyOnHits } from "../../../domain/workout/jointLoad";
 import { getHomeMoveChoices, getHomeTwinView, proposeHomeTwin, saveHomeTwin, type HomeTwinView } from "../../../application/homeTwin";
 import { gapLine, type TwinRow } from "../../../domain/workout/homeTwin";
 import type { SwapCandidate } from "../../../domain/workout/workoutChanges";
@@ -29,6 +31,8 @@ export function HomeTwin({ templateId, busy, refreshKey, openReview = false, onS
   const [tick, setTick] = useState(0);
   const headRef = useRef<HTMLHeadingElement>(null);
   const opened = useRef(false);
+  // GRAYSON-EASY-ON-001: the joints he marked in SWAP's "Go easy on" (a cheap read of this phone's setting).
+  const marked = new Set<string>(getEasyOnJoints());
 
   useEffect(() => {
     let live = true;
@@ -73,6 +77,8 @@ export function HomeTwin({ templateId, busy, refreshKey, openReview = false, onS
           {rows.map((row, i) => (
             <li key={`${row.from.exerciseId}-${i}`} className={`home-twin__row${row.dropped ? " home-twin__row--dropped" : ""}`}>
               <p className="home-twin__line">{row.from.name} → {row.to ? `${row.to.name} · ${row.to.sets} × ${row.to.repRangeLow}–${row.to.repRangeHigh}` : <span className="meta">{gapLine(row)}</span>}</p>
+              {row.to && !row.dropped && easyOnHits(row.to.exerciseId, marked).length > 0
+                && <p className="meta home-twin__easy">{describeEasyOnHits(easyOnHits(row.to.exerciseId, marked))}</p>}
               {row.to && !row.dropped && (
                 <label className="home-twin__pick"><span className="visually-hidden">Home move for {row.from.name}</span>
                   <select aria-label={`Home move for ${row.from.name}`} value={row.to.exerciseId} disabled={disabled} onChange={(e) => {

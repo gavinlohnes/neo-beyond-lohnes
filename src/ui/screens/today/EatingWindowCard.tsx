@@ -6,6 +6,7 @@ import {
 } from "../../../application/eatingWindow";
 import { oneLength, opensFor } from "../../../domain/body/eatingPlan";
 import { describeError } from "../../errorMessage";
+import { TimeBox } from "../../components/TimeBox";
 import { timeInLivedDay } from "../../../domain/body/drinks";
 import { handPlanToPhone } from "../../bridgeHandoff";
 import { BRIDGE_TAPS_EVENT, bridgeTapsNotice, clearBridgeTapsNotice } from "../../bridgeTaps";
@@ -176,7 +177,8 @@ export function EatingWindowCard({ active, refreshKey, busy, onChanged }: { acti
           onClick={() => void act(async () => { for (const id of today.adjustmentIds) await voidEatingWindowEvent(id); }, null)}>BACK TO PLAN</button></p>}
       {moving !== null && <div className="today-eating__move" role="group" aria-label="Move today's window">
         <label className="today-eating__field">Today it opens at
-          <input type="time" value={moving} onChange={(e) => setMoving(e.target.value)} /></label>
+          {/* P-TIME FP-T1: the shared 24-hour box he types four digits into, as on YOU's shot and weigh-in times. */}
+          <TimeBox className="" value={moving} onChange={setMoving} /></label>
         <p className="bf-meta">Only today moves. Your plan stays as it is.</p>
         <div className="today-eating__acts">
           <button type="button" className="btn-secondary" disabled={busy || saving || !moving}
@@ -186,7 +188,7 @@ export function EatingWindowCard({ active, refreshKey, busy, onChanged }: { acti
       </div>}
       {timing !== null && <div className="today-eating__move" role="group" aria-label={timing.replaces ? `Change when the ${timing.boundary === "CLOSED" ? "fast started" : "fast ended"}` : timing.boundary === "CLOSED" ? "Start fast earlier" : "End fast earlier"}>
         <label className="today-eating__field">{word(timing.boundary)} at
-          <input type="time" value={timing.time} onChange={(e) => setTiming({ ...timing, time: e.target.value })} /></label>
+          <TimeBox className="" value={timing.time} onChange={(hhmm) => setTiming({ ...timing, time: hhmm })} /></label>
         <p className="bf-meta">Placed in tonight's lived day (16:30 to 16:30), never later than now.</p>
         <div className="today-eating__acts">
           <button type="button" className="btn-secondary" disabled={busy || saving || !timing.time}

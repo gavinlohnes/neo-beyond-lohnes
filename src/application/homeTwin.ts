@@ -1,4 +1,6 @@
 import { buildHomeTwin, twinExercises, type TwinRow } from "../domain/workout/homeTwin";
+import { getEasyOnJoints } from "./easyOn";
+import { easyOnHits } from "../domain/workout/jointLoad";
 import { EXERCISE_LIBRARY } from "../domain/workout/exerciseLibrary";
 import { TEMPLATE_TO_LIBRARY_ID } from "../domain/workout/exerciseHowTo";
 import { GRAYSON_HOME_TEMPLATE_INPUTS } from "../domain/workout/homeTemplates";
@@ -85,7 +87,9 @@ export async function proposeHomeTwin(templateId: string): Promise<TwinRow[]> {
   const routine = routines.find((r) => r.templateId === templateId);
   if (!routine) throw new Error("That routine isn't available any more.");
   const recent = new Set<string>(); // every home move is Bodyweight, so the ranker's equipment step is even.
-  return buildHomeTwin({ exercises: routine.exercises, groupOf: (id) => groupForExercise(id, customs), homeMoves: moves, recentEquipment: recent, lastByExercise: last });
+  const marked = new Set<string>(getEasyOnJoints());
+  return buildHomeTwin({ exercises: routine.exercises, groupOf: (id) => groupForExercise(id, customs), homeMoves: moves, recentEquipment: recent, lastByExercise: last,
+    ...(marked.size ? { easyOn: (id: string) => easyOnHits(id, marked) } : {}) });
 }
 
 /**
