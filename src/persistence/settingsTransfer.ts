@@ -53,6 +53,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.lighterNight.v1": "Lighter last night",
   "beyond.windowReview.v1": "Eating window review",
   "beyond.hiddenFeatures": "Hidden features",
+  // GRAYSON-COMING-UP-001: where new People dates start for Show it early (saved dates keep their own).
+  "beyond.peopleDateLeadDays": "New People dates show early",
   "beyond.vision": "Vision mode",
   "beyond.more.favorites.v1": "MORE favorites",
   "beyond.close.prompts.v1": "Evening close prompts",

@@ -3,7 +3,7 @@ import { isValidLeadDays, PEOPLE_DATE_LEAD_DAYS } from "../domain/intent/leadDay
 /**
  * GRAYSON-COMING-UP-001 part 2: where a new People date starts for Show it early. 2 weeks unless he changes it in MORE ·
  * People ("New dates show early"); "none" starts new dates with no lead time. Each date stays his to change. A form
- * preference on this browser only: never read by the Engine, and nothing already saved changes.
+ * preference that travels with the backup (settingsTransfer.ts): never read by the Engine, and nothing already saved changes.
  */
 const KEY = "beyond.peopleDateLeadDays";
 export function getPeopleLeadDefault(): number | null {
