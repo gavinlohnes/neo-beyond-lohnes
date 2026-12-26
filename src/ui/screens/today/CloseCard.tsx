@@ -9,6 +9,8 @@ import { InsideRows } from "../../components/InsideRows";
 import { INSIDE_ROWS, NOTE_MAX, type InsideRatings } from "../../../domain/inside";
 import { getInsideRowsOn } from "../../../application/insideSettings";
 import { recordInside } from "../../../application/insideCommands";
+import { getToolCards } from "../../../application/toolCardCommands";
+import { openInside } from "../../insideNav";
 
 /**
  * GRAYSON C1.3 + C1.4 (Gavin, 2026-11-20): after SHIFT DOWN, a quiet, optional close. What's next when it differs,
@@ -33,6 +35,14 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
   const [goodMoment, setGoodMoment] = useState("");
   const saveFlight = useRef(false);
   const [insideRows] = useState(() => INSIDE_ROWS.filter((r) => r.moment === "CLOSE" && getInsideRowsOn().has(r.id)));
+  // INSIDE-013 (Gavin, 2026-12-25, round 2 pick 6): MY TOOLS one tap from LOOKING BACK, only while he has a tool card
+  // that isn't put away. The tap only opens YOU · INSIDE at MY TOOLS; nothing is counted or recorded.
+  const [hasTools, setHasTools] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void getToolCards().then((cards) => { if (!cancelled) setHasTools(cards.length > 0); }, () => { if (!cancelled) setHasTools(false); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,6 +98,7 @@ export function CloseCard({ dayId, busy, onClosed }: { dayId: string; busy: bool
           <input className="input" maxLength={NOTE_MAX} value={goodMoment} disabled={busy || saving} aria-describedby="close-good-moment-hint" onChange={(e) => setGoodMoment(e.target.value)} />
         </label>
         <p id="close-good-moment-hint" className="today-close__hint">Kept on YOU · INSIDE. Delta doesn't read it.</p>
+        {hasTools && <button type="button" className="btn-secondary today-close__tools" onClick={() => openInside("tools")}>MY TOOLS</button>}
       </details>}
       {carryOn && !choosing && <CarryBlock dayId={dayId} busy={busy || saving} />}
       {choosing ? (
