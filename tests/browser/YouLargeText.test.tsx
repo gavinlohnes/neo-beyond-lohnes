@@ -46,6 +46,11 @@ async function widthAtDoubleText(rootSelector: string): Promise<number> {
   spill = past.filter((el) => { const p = el.parentElement; if (!p) return false; const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
     return r.right > pr.right + 1 || (r.width > p.clientWidth + 1 && getComputedStyle(p).display !== "inline"); }).slice(0, 10)
     .map((el) => `${Math.round(el.getBoundingClientRect().left)}-${Math.round(el.getBoundingClientRect().right)} ${el.tagName.toLowerCase()}.${el.getAttribute("class")?.split(" ")[0] ?? ""} (${getComputedStyle(el).display} ${getComputedStyle(el).whiteSpace} minw=${getComputedStyle(el).minWidth}) in ${el.parentElement?.tagName.toLowerCase()}.${el.parentElement?.getAttribute("class")?.split(" ")[0] ?? ""} (${el.parentElement ? getComputedStyle(el.parentElement).display : ""} ${el.parentElement?.clientWidth}) "${(el.textContent ?? "").trim().slice(0, 30)}"`).join(" | ");
+  // Also name what overflows its own box: the deepest source of a wide column.
+  const own = [...root!.querySelectorAll<HTMLElement>("*")].filter((el) => shown(el) && !scrolls(el) && el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0
+    && getComputedStyle(el).overflowX === "visible").filter((el, _, all) => ![...el.querySelectorAll("*")].some((c) => all.includes(c as HTMLElement))).slice(0, 6)
+    .map((el) => `${el.tagName.toLowerCase()}.${el.getAttribute("class")?.split(" ")[0] ?? ""} scroll=${el.scrollWidth} client=${el.clientWidth} "${(el.textContent ?? "").trim().slice(0, 30)}"`);
+  if (own.length) spill += ` || overflowing: ${own.join(" | ")}`;
   const width = Math.max(0, ...[...root!.querySelectorAll<HTMLElement>("*")].filter((el) => shown(el) && !scrolls(el)).map((el) => el.getBoundingClientRect().right));
   for (const { el } of els) el.style.removeProperty("font-size");
   return width;

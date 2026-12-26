@@ -12,8 +12,8 @@
 .you-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--p-t1, #f2f2f2); font: inherit; font-size: 16px; cursor: pointer; }
 .you-link:disabled { color: var(--text-3); }
 
-.you-weight { display: grid; gap: 6px; padding: 10px 12px 12px; background: var(--bf-s1); border: 1px solid var(--bf-line); }
-.you-weight__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.you-weight { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 12px 12px; background: var(--bf-s1); border: 1px solid var(--bf-line); }
+.you-weight__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .you-weight__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .you-weight .bf-meta b { color: var(--p-t1, #f2f2f2); font-weight: 500; }
 .you-weigh-in { width: 100%; min-height: 52px; margin-top: 4px; background: var(--p-red, #D0141B); color: #fff; border: 0; font-family: var(--font-mono, monospace);
