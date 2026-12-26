@@ -33,7 +33,8 @@ it("SUBMIT needs only four numbers; NOT NOW clears mood; TODAY and the sheet nev
   await pick(sheet, "Alcohol urge", 0);
   await sheet.getByRole("button", { name: "NOT NOW", exact: true }).click();
   await expect.element(sheet.getByRole("group", { name: "Mood", exact: true }).getByRole("button", { name: "3", exact: true })).toHaveAttribute("aria-pressed", "false");
-  for (const b of sheet.element().querySelectorAll<HTMLElement>("button")) expect(b.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  // Every button that shows (closed details hide some) is at least 44 px tall.
+  for (const b of sheet.element().querySelectorAll<HTMLElement>("button")) if (b.getClientRects().length && b.getBoundingClientRect().height > 0) expect(b.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   expect((await axe.run(sheet.element(), { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
   await expect.element(sheet.getByRole("button", { name: "SUBMIT CHECK-IN" })).toBeEnabled();
