@@ -58,7 +58,7 @@ export function RecordsExportPanel() {
       : data === "ERROR" ? <p className="meta" role="alert">Your records couldn't be read. Nothing was exported.</p>
       : data.rows.length === 0 ? <p className="meta" data-export-preview>Nothing to export yet.</p>
       : <>
-        <p className="meta" data-export-preview>{rowsOf(data.rows.length)} · {data.from} to {data.to}</p>
+        <p className="meta" data-export-preview>{rowsOf(data.rows.length)}{data.from ? ` · ${data.from} to ${data.to}` : ""}</p>
         {asking
           ? <div className="records-export__confirm" role="group" aria-labelledby="records-export-confirm">
               <p id="records-export-confirm" className="card-body">This file has {PRIVATE_AREA_CONTENTS[area]}. It leaves your phone when you share it.</p>

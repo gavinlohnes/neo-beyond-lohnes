@@ -159,11 +159,12 @@ export async function getRecordsExport(area: ExportArea, now = Date.now()): Prom
     }
   } else if (area === "home") {
     // EXPORT-ALL-001: each open home job (soonest first) and each kept home fact (oldest first), as Home shows them.
-    header = ["kind", "title", "next_due", "how_often", "status", "saved"];
+    // A fact still kept in the older memory store (before ONE-MEMORY) is marked "older store", as the brief asks.
+    header = ["kind", "title", "next_due", "how_often", "status", "saved", "kept_in"];
     const view = await getHomeView(new Date(now));
     rows = [
-      ...view.due.map(({ reminder: r }) => [ "job", r.title.slice(HOME_PREFIX.length), r.dueAt ?? null, howOften(r.recurrence?.rrule), r.status.toLowerCase(), null ] as Cell[]),
-      ...[...view.facts].reverse().map((f) => ["fact", f.text, null, null, null, ymd(f.savedAt)] as Cell[]),
+      ...view.due.map(({ reminder: r }) => [ "job", r.title.slice(HOME_PREFIX.length), r.dueAt ?? null, howOften(r.recurrence?.rrule), r.status.toLowerCase(), null, null ] as Cell[]),
+      ...[...view.facts].reverse().map((f) => ["fact", f.text, null, null, null, ymd(f.savedAt), keptIn(f.reference?.source)] as Cell[]),
     ];
     dateCol = -1;
   } else if (area === "work") {
@@ -177,13 +178,15 @@ export async function getRecordsExport(area: ExportArea, now = Date.now()): Prom
     // EXPORT-ALL-001: each check-in that counts, with his fixes applied (the screens' one reader), at the time he
     // checked in; `corrected` marks one he fixed.
     header = ["lived_day", "time", "energy", "stress", "mood", "soreness", "alcohol_urge", "corrected"];
-    rows = [];
+    const timed: { at: string; row: Cell[] }[] = [];
     for (const c of await getEffectiveCheckIns()) {
       const chain = await getCheckInChain(c.id);
-      rows.push([livedOf.get(c.beyondDayId) ?? ymd(c.recordedAt), clock(chain?.at ?? c.recordedAt), c.energy, c.stress, c.mood, c.soreness, c.alcoholUrge,
-        chain && chain.fixes.length > 0 ? "yes" : ""]);
+      const at = chain?.at ?? c.recordedAt;
+      timed.push({ at, row: [livedOf.get(c.beyondDayId) ?? ymd(c.recordedAt), clock(at), c.energy, c.stress, c.mood, c.soreness, c.alcoholUrge,
+        chain && chain.fixes.length > 0 ? "yes" : ""] });
     }
-    rows.sort((a, b) => `${a[0]} ${a[1]}`.localeCompare(`${b[0]} ${b[1]}`));
+    // In the order he checked in: a 02:30 check-in comes after the same lived day's 18:10 one.
+    rows = timed.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).map((t) => t.row);
   } else if (area === "journal") {
     header = ["date", "title", "decision", "reason", "expected", "status", "outcome", "lesson", "missed", "reviewed"];
     rows = [...(await getDecisionJournalEntries())].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
@@ -199,11 +202,11 @@ export async function getRecordsExport(area: ExportArea, now = Date.now()): Prom
     }
   } else if (area === "people") {
     // EXPORT-ALL-001: each yearly date (soonest first) and each kept fact about someone (oldest first), as People shows them.
-    header = ["kind", "title", "next_date", "saved"];
+    header = ["kind", "title", "next_date", "saved", "kept_in"];
     const view = await getPeopleView(new Date(now));
     rows = [
-      ...view.upcoming.map(({ reminder: r }) => ["date", r.title, r.dueAt ?? null, null] as Cell[]),
-      ...[...view.facts].reverse().map((f) => ["fact", f.text, null, ymd(f.savedAt)] as Cell[]),
+      ...view.upcoming.map(({ reminder: r }) => ["date", r.title, r.dueAt ?? null, null, null] as Cell[]),
+      ...[...view.facts].reverse().map((f) => ["fact", f.text, null, ymd(f.savedAt), keptIn(f.reference?.source)] as Cell[]),
     ];
     dateCol = -2;
   } else {
@@ -223,6 +226,9 @@ export async function getRecordsExport(area: ExportArea, now = Date.now()): Prom
   }
   return { area, header, rows, ...span(rows, dateCol) };
 }
+
+/** Where a kept fact lives: "memory" for the one memory store, "older store" for one not yet moved into it. */
+const keptIn = (source: string | undefined) => (source === "ALFRED_MEMORY" ? "older store" : "memory");
 
 /** "every 3 months" from a repeating job's rule (FREQ and INTERVAL), or empty for anything else. */
 function howOften(rrule: string | undefined): string | null {

@@ -39,15 +39,16 @@ it("Home: each open job with its next due date and how often, then each kept fac
   await addHomeItem({ item: "Furnace filter", details: "Size 16x25, on the shelf", repeat: { every: 3, unit: "MONTHS", firstDue: "2026-12-01" } });
   await addHomeItem({ item: "Smoke alarms", repeat: { every: 1, unit: "MONTHS", firstDue: "2026-11-20" } });
   const home = await getRecordsExport("home", Date.now());
-  expect(home.header).toEqual(["kind", "title", "next_due", "how_often", "status", "saved"]);
+  expect(home.header).toEqual(["kind", "title", "next_due", "how_often", "status", "saved", "kept_in"]);
   expect(home.rows.filter((r) => r[0] === "job")).toEqual([
-    ["job", "Smoke alarms", "2026-11-20", "every month", "open", null],
-    ["job", "Furnace filter", "2026-12-01", "every 3 months", "open", null],
+    ["job", "Smoke alarms", "2026-11-20", "every month", "open", null, null],
+    ["job", "Furnace filter", "2026-12-01", "every 3 months", "open", null, null],
   ]);
   const facts = home.rows.filter((r) => r[0] === "fact");
   expect(facts).toHaveLength(1);
   expect(facts[0]![1]).toContain("Size 16x25, on the shelf");
   expect(facts[0]![5]).toBe("2026-11-12");
+  expect(["memory", "older store"]).toContain(facts[0]![6]);
   expect(home).toMatchObject({ from: "2026-11-12", to: "2026-12-01" });
   // A comma in his words stays in one cell.
   expect(toCsv(home.header, home.rows)).toContain('"');
@@ -89,10 +90,11 @@ it("Check-ins: the corrected answers, at the time he checked in, marked correcte
   await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 0, alcoholUrge: 0 });
   const out = await getRecordsExport("check-ins");
   expect(out.header).toEqual(["lived_day", "time", "energy", "stress", "mood", "soreness", "alcohol_urge", "corrected"]);
+  // In the order he checked in, though 02:30 is the next calendar day of the same lived day.
   expect(out.rows).toEqual([
-    ["2026-11-10", "02:30", 4, 2, 4, 0, 0, ""],
     ["2026-11-10", "18:10", 3, 4, 3, 1, 0, "yes"],
-  ].sort((a, b) => `${a[0]} ${a[1]}`.localeCompare(`${b[0]} ${b[1]}`)));
+    ["2026-11-10", "02:30", 4, 2, 4, 0, 0, ""],
+  ]);
 });
 
 it("Journal: each entry with its decision, reason and status", async () => {
@@ -120,7 +122,7 @@ it("People: each yearly date with its next date", async () => {
   vi.setSystemTime(new Date(2026, 10, 12, 18));
   await addPersonDate({ person: "Sam", occasion: "Birthday", month: 3, day: 14 });
   const out = await getRecordsExport("people", Date.now());
-  expect(out.header).toEqual(["kind", "title", "next_date", "saved"]);
+  expect(out.header).toEqual(["kind", "title", "next_date", "saved", "kept_in"]);
   const dates = out.rows.filter((r) => r[0] === "date");
   expect(dates).toHaveLength(1);
   expect(dates[0]![1]).toContain("Sam");
