@@ -1,0 +1,18 @@
+/* P-LOG b: the hold row above the bar, and its 5 s UNDO toast. */
+.shell-nav__log { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.quick-log-scrim { position: fixed; inset: 0; z-index: 40; border: 0; padding: 0; background: rgba(0, 0, 0, .55); cursor: default; }
+.quick-log-row {
+  position: fixed; left: 12px; right: 12px; z-index: 41; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px;
+  padding: 8px; border: 1px solid var(--p-line-2); background: var(--p-s2, #151515);
+}
+.quick-log-row__btn {
+  min-height: 56px; min-width: 0; padding: 6px; border: 1px solid var(--p-line-2); background: var(--p-bg); color: var(--p-t1);
+  font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.quick-log-row__btn:disabled { color: var(--p-t2); opacity: .6; cursor: default; }
+.quick-log-toast {
+  position: fixed; left: 12px; right: 12px; z-index: 41; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--p-line-2); background: var(--p-s2, #151515); color: var(--p-t1); font-size: 16px;
+}
+.quick-log-toast__undo { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--p-t1); background: transparent; color: var(--p-t1); font: inherit; font-weight: 600; letter-spacing: .06em; cursor: pointer; }
+.quick-log-row__amount { display: block; font-size: 15px; font-weight: 500; color: var(--p-t2); }

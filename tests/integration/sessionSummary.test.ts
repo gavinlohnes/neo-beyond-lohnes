@@ -44,7 +44,7 @@ it("every part starts off; only what he ticks goes in, day by day in his own wor
 });
 
 it("free-text parts are marked as such, and reading the sources writes nothing", async () => {
-  expect(SUMMARY_PARTS.filter((p) => p.freeText).map((p) => p.id)).toEqual(["lines", "goodMoments", "notes", "tools"]);
+  expect(SUMMARY_PARTS.filter((p) => p.freeText).map((p) => p.id)).toEqual(["lines", "goodMoments", "notes", "aboutUs", "tools"]);
   await seed();
   const before = await db.events.count();
   await readSummarySources();
