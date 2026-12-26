@@ -128,10 +128,28 @@ export function taskAlertAt(dueAt: string, remindAt?: string, fallback = "16:00"
  * GRAYSON-SHIFT-PLAN-001 Part C (L4b): his own name and line on a moment, where he set them. A task alert's line stays
  * the task's name. An empty line is his choice: the notification shows the name alone.
  */
+/**
+ * #1017 review note 1: BEYOND's own name for an alert as the phone would get it with his times, so the screen's
+ * placeholder and "Yours:" line say what arrives ("Shift in 1 h" when Before the shift is 1 h).
+ */
+export function defaultTitleOf(kind: KeyMomentKind, s: Pick<KeyMomentAlertSettings, "custom" | "windowLeadMinutes" | "windowCloseMinutes">): string {
+  switch (kind) {
+    case "WAKE": return "Up for the shift?";
+    case "BEFORE_SHIFT": { const m = customMinutesOf(s, "BEFORE_SHIFT"); return m === 0 ? "Shift starting" : `Shift in ${spanWords(m)}`; }
+    case "SHIFT_DONE": return "Shift's done";
+    case "CAFFEINE_CUTOFF": return "Caffeine cutoff";
+    case "SHOT_DAY": return SHOT_DAY_ALERT_TITLE;
+    case "TASK_DUE": return "Due today (Reminder for a timed task)";
+    case "WINDOW_OPEN": return windowLeadOf(s) > 0 ? "Eating window soon" : "Eating window open";
+    case "WINDOW_CLOSE": return `Window closes in ${s.windowCloseMinutes ?? 30} minutes`;
+  }
+}
+
 export function withHisWords(m: BridgeMoment, settings: Pick<KeyMomentAlertSettings, "custom">): BridgeMoment {
   const own = settings.custom?.[m.kind];
   if (!own) return m;
-  return { ...m, ...(own.title !== undefined ? { title: own.title } : {}), ...(own.text !== undefined && customTextAllowed(m.kind) ? { text: own.text } : {}) };
+  // #1017 review note 3: an empty name or line (only from a restored or hand-edited row) means BEYOND's.
+  return { ...m, ...(own.title ? { title: own.title } : {}), ...(own.text && customTextAllowed(m.kind) ? { text: own.text } : {}) };
 }
 
 /** Part B: the caffeine cutoff moment for one shift; the text names his usual sleep, or the shift's end without one. */

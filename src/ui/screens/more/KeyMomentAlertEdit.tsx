@@ -3,7 +3,7 @@ import type { KeyMomentAlertSettings, KeyMomentCustom, KeyMomentKind } from "../
 import {
   CUSTOM_TEXT_MAX, CUSTOM_TIMING, CUSTOM_TITLE_MAX, customMinutesOf, customTextAllowed, taskClockOf,
 } from "../../../application/keyMomentAlerts";
-import { describeNextAlert, spanWords, type NextAlert } from "../../../application/bridgePlan";
+import { defaultTitleOf, describeNextAlert, spanWords, type NextAlert } from "../../../application/bridgePlan";
 import { TimeBox } from "../../components/TimeBox";
 
 /**
@@ -13,17 +13,6 @@ import { TimeBox } from "../../components/TimeBox";
  */
 type Update = (current: KeyMomentAlertSettings) => KeyMomentAlertSettings;
 
-/** BEYOND's own name for each alert, shown when he hasn't set one. */
-export const DEFAULT_TITLES: Record<KeyMomentKind, string> = {
-  WAKE: "Up for the shift?",
-  BEFORE_SHIFT: "Shift in 30 minutes",
-  SHIFT_DONE: "Shift's done",
-  CAFFEINE_CUTOFF: "Caffeine cutoff",
-  SHOT_DAY: "Shot day",
-  TASK_DUE: "Due today (Reminder for a timed task)",
-  WINDOW_OPEN: "Eating window soon",
-  WINDOW_CLOSE: "Window closes in 30 minutes",
-};
 
 const BEFORE_START = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480];
 const UP_TO_HOUR = [0, 5, 10, 15, 20, 30, 45, 60];
@@ -74,15 +63,15 @@ export function KeyMomentAlertEdit({ kind, label, settings, change }: {
 
   return (
     <div style={{ marginTop: 8 }}>
-      <button type="button" className="chip" aria-expanded={open} aria-label={`Edit ${label} alert`} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="chip" style={{ minWidth: 44 }} aria-expanded={open} aria-label={`Edit ${label} alert`} onClick={() => setOpen((o) => !o)}>
         {open ? "DONE" : "EDIT"}
       </button>
-      {customised && !open && <span className="meta" style={{ marginLeft: 8 }}>Yours: {own?.title ?? DEFAULT_TITLES[kind]}</span>}
+      {customised && !open && <span className="meta" style={{ marginLeft: 8 }}>Yours: {own?.title ?? defaultTitleOf(kind, settings)}</span>}
       {open && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
           <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <span className="meta">Name (what the notification says), up to {CUSTOM_TITLE_MAX}</span>
-            <input className="input" aria-label={`${label} alert name`} value={title} maxLength={CUSTOM_TITLE_MAX} placeholder={DEFAULT_TITLES[kind]}
+            <input className="input" aria-label={`${label} alert name`} value={title} maxLength={CUSTOM_TITLE_MAX} placeholder={defaultTitleOf(kind, settings)}
               onChange={(e) => setTitle(e.target.value)} />
           </label>
           {customTextAllowed(kind) ? (
@@ -123,7 +112,7 @@ export function KeyMomentAlertEdit({ kind, label, settings, change }: {
           {TIME_ELSEWHERE[kind] && <p className="meta">{TIME_ELSEWHERE[kind]}</p>}
           {customised && (
             <div className="button-row">
-              <button type="button" className="btn-secondary" aria-label={`Reset ${label} alert`} onClick={() => change(setOwn(() => ({})))}>RESET</button>
+              <button type="button" className="btn-secondary" aria-label={`Reset ${label} alert`} onClick={() => { setTitle(""); setText(""); change(setOwn(() => ({}))); }}>RESET</button>
             </div>
           )}
         </div>

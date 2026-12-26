@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/persistence/db";
-import { buildBridgePlan, describeNextAlert, nextAlerts, reminderAlert, taskAlertAt } from "../../src/application/bridgePlan";
+import { buildBridgePlan, defaultTitleOf, describeNextAlert, nextAlerts, reminderAlert, taskAlertAt, withHisWords } from "../../src/application/bridgePlan";
 import { getKeyMomentAlerts, setKeyMomentAlerts } from "../../src/application/keyMomentAlerts";
 import { createObligation } from "../../src/application/intentCommands";
 import { parseKeyMomentAlerts } from "../../src/persistence/keyMomentAlertsValidation";
@@ -86,6 +86,21 @@ describe("Part C · his names, lines and times reach the plan", () => {
     expect(Math.max(...perDay.values())).toBeLessThanOrEqual(4);
     // At the start itself isn't "on the clock" (the shift starts after it), so it still comes.
     expect((await monday()).find((x) => x.kind === "BEFORE_SHIFT")).toMatchObject({ at: at(26, 18).getTime(), title: "Shift starting" });
+  });
+});
+
+describe("#1017 review notes", () => {
+  it("BEYOND's default names follow his times", () => {
+    expect(defaultTitleOf("BEFORE_SHIFT", {})).toBe("Shift in 30 minutes");
+    expect(defaultTitleOf("BEFORE_SHIFT", { custom: { BEFORE_SHIFT: { minutes: 60 } } })).toBe("Shift in 1 h");
+    expect(defaultTitleOf("BEFORE_SHIFT", { custom: { BEFORE_SHIFT: { minutes: 0 } } })).toBe("Shift starting");
+    expect(defaultTitleOf("WINDOW_CLOSE", { windowCloseMinutes: 45 })).toBe("Window closes in 45 minutes");
+    expect(defaultTitleOf("WINDOW_OPEN", { windowLeadMinutes: 0 })).toBe("Eating window open");
+  });
+  it("an empty stored name or line means BEYOND's, and an empty line isn't kept", () => {
+    const m = { at: 0, kind: "WAKE" as const, title: "Up for the shift?", text: "BEYOND's line", go: "" };
+    expect(withHisWords(m, { custom: { WAKE: { title: "", text: "" } } })).toEqual(m);
+    expect(parseKeyMomentAlerts({ custom: { WAKE: { text: "  " } } }).custom).toBeUndefined();
   });
 });
 

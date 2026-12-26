@@ -28,7 +28,7 @@ import { getActiveDay, getHydrationEntries } from "../../application/queries";
 import { FitsNowBlock } from "./FitsNowBlock";
 import { endSentence } from "../sentence";
 import { RepeatAskLine, useRepeatAsk } from "./MealRepeat";
-import { getSavedMeals, getLikelySavedMeals, getPutAwaySavedMeals, findSavedMealByBarcode } from "../../application/nutritionQueries";
+import { getSavedMeals, getLikelySavedMeals, getPutAwaySavedMeals, findSavedMealByBarcode, barcodeForms } from "../../application/nutritionQueries";
 import { logMeal, logManualMeal, updateSavedMeal, archiveSavedMeal, bringBackSavedMeal, undoSavedMealEdit, voidMealLog, createSavedMeal, MAX_SERVINGS } from "../../application/nutritionCommands";
 import { FIX_UNDO_MS, useUndoWindow } from "../hooks/useUndoWindow";
 import "./savedMealChanges.css";
@@ -380,7 +380,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     const meal = existing ?? await createSavedMeal(input);
     // Slice B review note 2: a kept food reused from before slice B learns its barcode now.
     // #1024 review note 3: only when that meal came from this same barcode, so a same-named product never takes it.
-    if (existing && !existing.barcode && input.barcode && existing.source === "off" && existing.sourceId === input.barcode) await updateSavedMeal(existing.id, { barcode: input.barcode });
+    if (existing && !existing.barcode && input.barcode && existing.source === "off" && existing.sourceId !== undefined && barcodeForms(input.barcode).includes(existing.sourceId)) await updateSavedMeal(existing.id, { barcode: input.barcode });
     const result = await logMeal(day.id, meal.id, servingsOfFood, day.at); resetWhen();
     return mealReceipt(day, result.eventId, found.description);
   }

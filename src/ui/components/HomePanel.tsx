@@ -11,6 +11,7 @@ import { ReminderAlertLine } from "./ReminderAlertLine";
 import { CommitmentQuickActions } from "../screens/today/CommitmentQuickActions";
 import { SeasonPacks } from "./SeasonPacks";
 import { HomeJobEdits, PlaceFactList, PlaceUndoLine, type PlaceUndo } from "./PlaceEdits";
+import { getKeyMomentAlerts, taskClockOf } from "../../application/keyMomentAlerts";
 
 /**
  * HOME-001: the house, from records BEYOND already keeps: "Home: " repeating commitments and the
@@ -46,6 +47,9 @@ export function HomePanel({ active }: { active: boolean }) {
   const [firstDue, setFirstDue] = useState("");
   const [remindAt, setRemindAt] = useState("");
   const [busy, setBusy] = useState(false);
+  // #1017 review note 2: the default alert time is his Task due time (MORE › Key moment alerts), 16:00 unless changed.
+  const [taskClock, setTaskClock] = useState("16:00");
+  useEffect(() => { if (active) void getKeyMomentAlerts().then((s) => setTaskClock(taskClockOf(s))).catch(() => undefined); }, [active]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const sequence = useRef(0);
@@ -120,7 +124,7 @@ export function HomePanel({ active }: { active: boolean }) {
     {repeats && <label className="field">Next due<input className="input" type="date" min={formatLocalDate(new Date())} value={firstDue} disabled={busy} onChange={(e) => setFirstDue(e.target.value)} /></label>}
     {/* GRAYSON-C3.4a: optional repeat alert time (REMIND-AT-001); the default time is not a delivery guarantee. */}
     {repeats && <label className="field">Alert time (optional)<TimeBox value={remindAt} disabled={busy} onChange={setRemindAt} /></label>}
-    {repeats && !remindAt && <p className="meta">No time set: default alert time 16:00 on the due day. Phone delivery depends on notification settings, quiet hours, the daily cap and the synced alert-plan window. Use SYNC GARMIN to refresh the phone’s plan.</p>}
+    {repeats && !remindAt && <p className="meta">No time set: default alert time {taskClock} on the due day. Phone delivery depends on notification settings, quiet hours, the daily cap and the synced alert-plan window. Use SYNC GARMIN to refresh the phone’s plan.</p>}
     {repeats && firstDue && remindAt && <ReminderAlertLine dueAt={firstDue} remindAt={remindAt} title={`Home: ${item.trim()}`} />}
     <button type="button" className="btn-primary" disabled={busy || !canSave} onClick={() => void save()}>SAVE</button>
     {saved && <p role="status" className="meta">{saved}</p>}
