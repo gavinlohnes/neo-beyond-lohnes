@@ -9,7 +9,7 @@
   version, Engine or Delta change. Green CI and a fresh-context reviewer's PASS; self-merge allowed under the Nov 19
   charter.
 - **Starting commit:** `origin/master` `135e7b9e` or later. Re-fetch before starting.
-- **Builder:** Claude Code. Branch `claude/grayson-edited-mark-001`. **Reviewer:** a fresh-context reviewer.
+- **Builder:** F2 (moved from Claude Code on 2026-12-26 by the coordinator, on the picks Gavin handed it on 2026-12-25), in slices: History first; BODY's lists once no open PR changes `BodyScreen.tsx`; TRAIN's history by F1 in its own files. Branch `claude/grayson-edited-mark-001`. **Reviewer:** a fresh-context reviewer.
 - **Order:** Claude Code **#19** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25). It shares no files with
   the rows before it except `historyCopy.ts`, so it can go whenever the next one waits on a merge.
 
