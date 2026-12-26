@@ -32,7 +32,7 @@ async function today() {
 }
 
 const ASSISTANT = String.raw`(?:delta|alfred|claude|ai)`;
-const ASKS_ASSISTANT_COST = new RegExp(String.raw`\b${ASSISTANT}\b.*\bcost\b|\b(?:cost|spent|spend)\b.*\bon ${ASSISTANT}\b|\b${ASSISTANT}(?:'s)? (?:spend|spending|bill|usage)\b`);
+const ASKS_ASSISTANT_COST = new RegExp(String.raw`\b${ASSISTANT}\b.*\bcost\b|\b(?:cost|spent|spend)\b.*\b(?:on|of|with) (?:the )?${ASSISTANT}\b|\b${ASSISTANT}(?:['’]s)? (?:spend|spending|bill|usage)\b`);
 
 export async function answerQuestion(text: string, now = new Date()): Promise<string | null> {
   const q = text.toLowerCase().replace(/[?!.]+$/, "").trim();
