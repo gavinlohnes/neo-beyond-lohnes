@@ -8,6 +8,11 @@ export interface ReviewRow {
   /** Effective recorded water, oz (Weekly Review dashboard). Missing stays missing. */
   water?: number | undefined;
   sleepHours?: number | undefined; ambiguousSleep: boolean; sessions: number;
+  /**
+   * GRAYSON-WEEKLY-ACTION-001: the day's recorded protein reached the target the food diary shows, and the day isn't
+   * marked "Not fully logged". Set by the weekly review's reader only; undefined elsewhere.
+   */
+  proteinTargetMet?: boolean | undefined;
 }
 export interface ReviewOverview {
   from: string; to: string; rows: ReviewRow[];

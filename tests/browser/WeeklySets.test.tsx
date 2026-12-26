@@ -45,3 +45,31 @@ it("without the sets read it looks as before: no sets lines, no extra footnote",
   await expect.element(screen.getByText("1 day ago", { exact: true })).toBeVisible();
   expect(document.querySelector("[data-week-sets]")).toBeNull();
 });
+
+it("Arms and Legs show this week's sets by part, in words, at TRAIN's 16 px, and fit at 360 px", async () => {
+  const muscles = new Map<MuscleGroup, number>([["Arms", 0], ["Legs", 2]]);
+  const muscleSets = new Map<MuscleGroup, { thisWeek: number; lastWeek: number }>([["Arms", { thisWeek: 7, lastWeek: 6 }], ["Legs", { thisWeek: 9, lastWeek: 8 }]]);
+  const muscleParts = new Map<MuscleGroup, { part: string; sets: number }[]>([
+    ["Arms", [{ part: "Biceps", sets: 3 }, { part: "Triceps", sets: 4 }]],
+    ["Legs", [{ part: "Quads", sets: 5 }, { part: "Hamstrings", sets: 3 }, { part: "Calves", sets: 1 }]],
+  ]);
+  const screen = await render(<MuscleHistory muscles={muscles} muscleSets={muscleSets} muscleParts={muscleParts} />);
+  await expect.element(screen.getByText("Biceps 3 · Triceps 4", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("Quads 5 · Hamstrings 3 · Calves 1", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText(/Arms and Legs also show this week's sets by part\.$/)).toBeVisible();
+  await settle();
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  for (const el of document.querySelectorAll<HTMLElement>("[data-week-parts]")) {
+    expect(el.getBoundingClientRect().right, `${el.textContent} fits`).toBeLessThanOrEqual(window.innerWidth + 0.5);
+    expect(parseFloat(getComputedStyle(el).fontSize), `${el.textContent} is 16 px or more`).toBeGreaterThanOrEqual(16);
+  }
+  const parts = document.querySelectorAll<HTMLElement>("[data-week-parts] .muscle-history__keep");
+  expect(parts.length).toBe(5);
+  for (const el of parts) {
+    // One line box: its height is under one and a half lines.
+    const line = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.2;
+    expect(el.getBoundingClientRect().height, `"${el.textContent}" stays on one line`).toBeLessThan(line * 1.5);
+  }
+  const r = await axe.run(document.querySelector(".muscle-history")!, { runOnly: ["wcag2a", "wcag2aa"] });
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+});

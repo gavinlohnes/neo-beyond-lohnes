@@ -4,7 +4,7 @@
   Track A = ROTATION-001 phases 1b (sleep timing per day) and 2 (patterns across a run, with sample
   sizes); Track B = DELTA-ADVANCED items 3 (unusual against your own range) and 4 (rotation-aware
   next window) as readings only, ahead of item 1 (experiments). Also approved: first fix the flaky
-  test that blocked the #296 deploy. Spending is out of BEYOND ("Elle and I track finances
+  test that blocked the #296 deploy. Spending is out of BEYOND ("[My partner] and I track finances
   elsewhere").
 - **Builder / branch:** Claude Code; `ccr-0be4f40f-16m0ja` from `fa5cdd8` (#296 merged).
 - **Lane:** FEATURE (DEV-FLOW-002): owner-approved display capability. No Engine input, recommendation or priority change, no new

@@ -81,6 +81,14 @@ YOUR-NUMBERS-001's page if that has merged first).
   untouched by the People starting value; the gift ideas line shows only with a gift fact; validation 3 to 60; native backup round-trip and an older backup imports;
   320 px and axe on each form with Show it early open.
 
+## As built: Week Ahead (F2, 2026-12-26)
+Week Ahead (`weekAheadQueries.ts` `getWeekComingUp`, `WeekAheadView.tsx`) lists **COMING UP AFTER THIS WEEK**: the
+items inside their own lead time that are due after the seven days it shows, soonest first, with OPEN where the host
+can open a plan item. Two choices, both the builder's (Gavin's "Build and grow Beyond as much as you can", Dec 25):
+an item showing early that is due inside the week is left out of this list because its day already lists it as due,
+so nothing is said twice on one screen; and the gift ideas line stays on PLANS only. Same eligibility and same rule
+(`isComingUp`) as PLANS's group. Read-only.
+
 ## Excluded
 Alerts ahead of the due day (C7.3). Inferring a lead time. Lead time on Missions or Projects. Changing the two-day
 default.
