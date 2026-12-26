@@ -1,5 +1,6 @@
 import { getSchedulePattern } from "./queries";
 import { getUnresolvedObligations } from "./intentQueries";
+import { isValidLeadDays } from "../domain/intent/leadDays";
 import { getKeyMomentAlerts } from "./keyMomentAlerts";
 import { livedDayShiftWindow } from "../engine/scheduledContext";
 import { getEatingWindowSettings, getEatingWindowView, getRecentMarks, plannedOpening, windowKindFor } from "./eatingWindow";
@@ -63,7 +64,8 @@ export const HORIZON_DAYS = 28;
  * GRAYSON-SHIFT-PLAN-001: the caffeine cutoff comes right after the end of the shift (the brief's order); with the cap
  * at 4 that only matters on a day with five or more.
  */
-export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"];
+// GRAYSON-ALERT-KINDS-001: Coming up sits low, after the wake prompt, because TODAY and PLANS already show it.
+export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "COMING_UP", "WINDOW_OPEN", "WINDOW_CLOSE"];
 
 function minutesOf(clock: string): number {
   const [h, m] = clock.split(":").map(Number) as [number, number];
@@ -111,7 +113,7 @@ export function spanWords(min: number): string {
 /** REMIND-AT-001: a 24-hour HH:MM clock time (the shape a reminder time is stored in). */
 export const isClockTime = (v: string | undefined): v is string => !!v && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
-interface PlanTask { id: string; title: string; dueAt?: string | undefined; remindAt?: string | undefined }
+interface PlanTask { id: string; title: string; dueAt?: string | undefined; remindAt?: string | undefined; leadDays?: number | undefined }
 
 /**
  * REMIND-AT-001: the local instant of a task's alert: its reminder time on the due date, else 16:00 that day.
@@ -142,6 +144,7 @@ export function defaultTitleOf(kind: KeyMomentKind, s: Pick<KeyMomentAlertSettin
     case "TASK_DUE": return "Due today (Reminder for a timed task)";
     case "WINDOW_OPEN": return windowLeadOf(s) > 0 ? "Eating window soon" : "Eating window open";
     case "WINDOW_CLOSE": return `Window closes in ${s.windowCloseMinutes ?? 30} minutes`;
+    case "COMING_UP": return "Coming up";
   }
 }
 
@@ -162,6 +165,32 @@ export function caffeineMoment(start: Date, end: Date, rhythm: Parameters<typeof
     text: sleep ? `No more caffeine ${when}. You usually sleep at ${clock24(sleep)}.` : `No more caffeine ${when}, ${hours} h before the shift ends at ${clock24(end)}.`,
     go: "",
   };
+}
+
+/**
+ * GRAYSON-ALERT-KINDS-001: COMING_UP. An item with his own lead time (COMING-UP-001) makes one moment on the day it
+ * enters that lead time, at his task alert time (16:00 unless he changed Task due's). Items entering on the same day
+ * share one moment, the soonest due named first. Items without a lead time, or whose day has passed, make none. The
+ * tap opens TODAY, where the item reads "Coming up: due …". Pure.
+ */
+export function comingUpMoments(tasks: readonly PlanTask[], now: Date, clock = "16:00"): BridgeMoment[] {
+  const byDay = new Map<number, { title: string; dueAt: string }[]>();
+  for (const t of tasks) {
+    if (!t.dueAt || !isValidLeadDays(t.leadDays) || !/^\d{4}-\d{2}-\d{2}$/.test(t.dueAt)) continue;
+    const [y, m, d] = t.dueAt.split("-").map(Number) as [number, number, number];
+    const enters = new Date(y, m - 1, d - t.leadDays, 12);
+    const at = taskAlertAt(localDateOf(enters), undefined, clock);
+    if (at === null || at <= now.getTime() || at - now.getTime() >= (HORIZON_DAYS + 1) * 24 * 60 * MIN) continue;
+    byDay.set(at, [...(byDay.get(at) ?? []), { title: t.title.startsWith("Home: ") ? t.title.slice(6) : t.title, dueAt: t.dueAt }]);
+  }
+  const on = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return [...byDay].map(([at, items]) => {
+    const [first] = [...items].sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+    const named = `${first!.title.slice(0, 80)} on ${on(first!.dueAt)}`;
+    return items.length === 1
+      ? { at, kind: "COMING_UP" as const, title: "Coming up", text: `Coming up: ${named}.`, go: "" }
+      : { at, kind: "COMING_UP" as const, title: `${items.length} things coming up`, text: `Soonest: ${named}.`, go: "" };
+  });
 }
 
 /** Every candidate moment for the horizon (before the contract), with the shifts it was built from. */
@@ -207,6 +236,7 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
     const text = titles.length === 1 ? titles[0]!.slice(0, 120) : `${titles[0]!.slice(0, 100)} + ${titles.length - 1} more`;
     moments.push({ at, kind: "TASK_DUE", title: timed ? "Reminder" : "Due today", text, go: "" });
   }
+  moments.push(...comingUpMoments(tasks, now, taskClockOf(settings)));
   moments.push(...await windowMoments(now, pattern, windowLeadOf(settings), settings.windowCloseMinutes));
   // GRAYSON-SHOT-LOG-001 L15a: his time on the next shot day while Shot log and its reminder are on; it moves on once
   // a shot is logged. The tap opens GRAYSON.

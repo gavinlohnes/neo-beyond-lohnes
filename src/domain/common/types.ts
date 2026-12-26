@@ -1172,7 +1172,8 @@ export interface SleepPlanSettings {
  * WINDOW_OPEN and GRAYSON-SHOT-LOG-001 L15a SHOT_DAY, each with its own switch. GRAYSON-DAILY-CHECKS-001 L16f added
  * WINDOW_CLOSE, which is off until he picks its lead time (`windowCloseMinutes`), so it has no switch in `off`. No others.
  */
-export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY" | "WINDOW_CLOSE" | "CAFFEINE_CUTOFF";
+/** GRAYSON-ALERT-KINDS-001: COMING_UP, once on the day an item enters its own lead time (COMING-UP-001's leadDays). */
+export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY" | "WINDOW_CLOSE" | "CAFFEINE_CUTOFF" | "COMING_UP";
 
 /** BRIDGE-NOTIFY-001: which kinds are off, and the owner's quiet hours ("HH:MM" local, may cross midnight). */
 export interface KeyMomentAlertSettings {
