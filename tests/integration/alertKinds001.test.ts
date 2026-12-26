@@ -18,10 +18,10 @@ const at = (y: number, m: number, d: number, h = 16, min = 0) => new Date(y, m -
 
 describe("ALERT-KINDS-001: the Coming up moments", () => {
   it("fires once, at 16:00 on the day an item enters its lead time, and not the next day", () => {
-    const moments = comingUpMoments([{ id: "a", title: "Elle's birthday", dueAt: "2026-12-09", leadDays: 7 }], NOW);
-    expect(moments).toEqual([{ at: at(2026, 12, 2), kind: "COMING_UP", title: "Coming up", text: "Coming up: Elle's birthday on Dec 9.", go: "" }]);
+    const moments = comingUpMoments([{ id: "a", title: "Sam's birthday", dueAt: "2026-12-09", leadDays: 7 }], NOW);
+    expect(moments).toEqual([{ at: at(2026, 12, 2), kind: "COMING_UP", title: "Coming up", text: "Coming up: Sam's birthday on Dec 9.", go: "" }]);
     // Already inside its lead time when the plan is built: no alert (it fires once, on the day it enters).
-    expect(comingUpMoments([{ id: "a", title: "Elle's birthday", dueAt: "2026-12-09", leadDays: 7 }], new Date(2026, 11, 2, 17))).toEqual([]);
+    expect(comingUpMoments([{ id: "a", title: "Sam's birthday", dueAt: "2026-12-09", leadDays: 7 }], new Date(2026, 11, 2, 17))).toEqual([]);
   });
 
   it("follows his task alert time; items without a lead time, or a malformed one, make none", () => {
@@ -53,7 +53,7 @@ describe("ALERT-KINDS-001: the contract", () => {
   });
 
   it("is dropped when off, inside quiet hours, or past the cap by priority", () => {
-    const m = comingUpMoments([{ id: "a", title: "Elle's birthday", dueAt: "2026-12-09", leadDays: 7 }], NOW);
+    const m = comingUpMoments([{ id: "a", title: "Sam's birthday", dueAt: "2026-12-09", leadDays: 7 }], NOW);
     expect(applyAlertContract(m, settings)).toHaveLength(1);
     expect(applyAlertContract(m, { ...settings, off: ["COMING_UP"] })).toEqual([]);
     expect(applyAlertContract(m, { ...settings, quietFrom: "15:00", quietTo: "17:00" })).toEqual([]);
@@ -145,7 +145,7 @@ describe("ALERT-KINDS-001: rebuilds keep the same day (review note #1056)", () =
 });
 
 describe("ALERT-KINDS-001: a day with no room", () => {
-  const task = { id: "a", title: "Elle's birthday", dueAt: "2026-12-12", leadDays: 7 };
+  const task = { id: "a", title: "Sam's birthday", dueAt: "2026-12-12", leadDays: 7 };
   it("moves to the next day of the lead time with room; only when none has room, into the due-soon days", () => {
     const fullDec5 = (a: number) => a !== at(2026, 12, 5);
     expect(comingUpMoments([task], NOW, "16:00", fullDec5)[0]!.at).toBe(at(2026, 12, 6));
