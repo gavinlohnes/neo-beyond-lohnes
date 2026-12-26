@@ -147,4 +147,6 @@ export const EVENT_ROWS: Readonly<Record<string, string>> = {
   OBLIGATION_SATISFIED: "tasks", OBLIGATION_RELEASED: "tasks", OBLIGATION_PROJECT_SET: "tasks", OBLIGATION_REOPENED: "tasks",
   PROJECT_CREATED: "projects", PROJECT_MODIFIED: "projects", PROJECT_STATUS_CHANGED: "projects", PROJECT_NEXT_SET: "projects",
   ROUTINE_CREATED: "routines", ROUTINE_MODIFIED: "routines", ROUTINE_ARCHIVED: "routines", ROUTINE_RESTORED: "routines",
+  // RELIABILITY-001 (EVOLUTION-BACKLOG R2): shift handoff notes are notes; his Notes row decides whether search reads them.
+  SHIFT_HANDOFF_NOTED: "open_notes", SHIFT_HANDOFF_READ: "open_notes",
 };
