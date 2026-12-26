@@ -38,8 +38,10 @@ async function widthAtDoubleText(): Promise<number> {
   // What spills, for the failure message: the deepest elements past the edge, outside any sideways scroller.
   const scrolls = (el: Element) => { for (let a = el.parentElement; a; a = a.parentElement) if (["auto", "scroll"].includes(getComputedStyle(a).overflowX)) return true; return false; };
   const past = [...document.querySelectorAll<HTMLElement>("main *")].filter((el) => shown(el) && el.getBoundingClientRect().right > 361 && !scrolls(el));
-  spill = past.filter((el) => ![...el.children].some((c) => past.includes(c as HTMLElement))).slice(0, 8)
-    .map((el) => `${Math.round(el.getBoundingClientRect().right)} ${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]} in ${el.parentElement?.tagName.toLowerCase()}.${String(el.parentElement?.className).split(" ")[0]} "${(el.textContent ?? "").trim().slice(0, 30)}"`).join(" | ");
+  // The source of a spill is an element that sticks out past its own parent's right edge, or is wider than it.
+  spill = past.filter((el) => { const p = el.parentElement; if (!p) return false; const r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+    return r.right > pr.right + 1 || (r.width > p.clientWidth + 1 && getComputedStyle(p).display !== "inline"); }).slice(0, 10)
+    .map((el) => `${Math.round(el.getBoundingClientRect().left)}-${Math.round(el.getBoundingClientRect().right)} ${el.tagName.toLowerCase()}.${el.getAttribute("class")?.split(" ")[0] ?? ""} (${getComputedStyle(el).display} ${getComputedStyle(el).whiteSpace} minw=${getComputedStyle(el).minWidth}) in ${el.parentElement?.tagName.toLowerCase()}.${el.parentElement?.getAttribute("class")?.split(" ")[0] ?? ""} (${el.parentElement ? getComputedStyle(el.parentElement).display : ""} ${el.parentElement?.clientWidth}) "${(el.textContent ?? "").trim().slice(0, 30)}"`).join(" | ");
   for (const { el } of els) el.style.removeProperty("font-size");
   return width;
 }
