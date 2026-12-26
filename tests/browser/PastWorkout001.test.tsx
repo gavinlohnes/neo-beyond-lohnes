@@ -116,6 +116,9 @@ describe("GRAYSON-OLD-RECORDS-001 L9c log a past workout", () => {
     await noOverflow("past workout sheet", sheet, "past-workout");
 
     await screen.getByRole("combobox", { name: "Day" }).selectOptions("Mon, Nov 16");
+    // P-TIME FP-T1 in TRAIN: Start and End are the typed 24-hour box, not the phone's AM/PM wheel.
+    expect(sheet()!.querySelector('input[type="time"]')).toBeNull();
+    expect((screen.getByLabelText("Start").element() as HTMLInputElement).inputMode).toBe("numeric");
     await screen.getByLabelText("Start").fill("19:00");
     await screen.getByLabelText("End").fill("19:50");
     await screen.getByRole("spinbutton", { name: "Machine Chest Press, set 1, weight in pounds" }).fill("140");

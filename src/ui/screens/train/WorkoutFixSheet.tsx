@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { TimeBox } from "../../components/TimeBox";
 import {
   getWorkoutEditChoices,
   previewWorkoutRemoval,
@@ -127,8 +128,8 @@ function WorkoutEditSheet({ sessionId, onDone, onCancel }: { sessionId: string; 
           {choices.days.map((d) => <option key={d.id} value={d.id}>{describeLivedDay(d)}</option>)}
         </select>
       </label>
-      <label className="set-fix__field">Start<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-      <label className="set-fix__field">End<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+      <label className="set-fix__field">Start<TimeBox value={start} onChange={setStart} /></label>
+      <label className="set-fix__field">End<TimeBox value={end} onChange={setEnd} /></label>
     </div>}
     <p className="meta">Its sets move with it and keep their spacing.</p>
     {error && <p className="meta" role="alert">{error}</p>}
