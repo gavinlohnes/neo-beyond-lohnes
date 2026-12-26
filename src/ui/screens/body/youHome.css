@@ -1,24 +1,27 @@
 /* YOU Layout A (Gavin, 2026-12-13, "option 1": trim the scroll). One page, each thing once, weight on top. Red only on
    the Delta mark, the active tab and the one main action here, LOG WEIGH-IN; amber only for warnings. Tokens only. */
 .you-strip { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-family: var(--font-mono, monospace); font-size: 16px; letter-spacing: .04em; color: var(--bf-quiet); }
-.you-home .you-top-shortcuts { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+/* Large text (Dec 26 sweep): the quick links wrap to fewer per row rather than spill past the screen. Three still fit
+   across at 320 px with the usual text size. */
+.you-home .you-top-shortcuts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr)); }
 .you-home .you-top-shortcuts button { padding-inline: 4px; }
 
-.you-health { display: grid; gap: 10px; }
+.you-health { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .you-label { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--font-mono, monospace); font-size: 14px; font-weight: 500; letter-spacing: .08em; color: var(--p-t1, #f2f2f2); }
 .you-label span { color: var(--bf-quiet); letter-spacing: .02em; }
 .you-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px; background: none; border: 0; color: var(--p-t1, #f2f2f2); font: inherit; font-size: 16px; cursor: pointer; }
 .you-link:disabled { color: var(--text-3); }
 
-.you-weight { display: grid; gap: 6px; padding: 10px 12px 12px; background: var(--bf-s1); border: 1px solid var(--bf-line); }
-.you-weight__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.you-weight { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 12px 12px; background: var(--bf-s1); border: 1px solid var(--bf-line); }
+.you-weight__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .you-weight__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .you-weight .bf-meta b { color: var(--p-t1, #f2f2f2); font-weight: 500; }
 .you-weigh-in { width: 100%; min-height: 52px; margin-top: 4px; background: var(--p-red, #D0141B); color: #fff; border: 0; font-family: var(--font-mono, monospace);
   font-size: 16px; font-weight: 700; letter-spacing: .06em; cursor: pointer; }
 .you-weigh-in:disabled { background: var(--surface-2); color: var(--text-3); }
 
-.you-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+/* Large text (Dec 26 sweep): the tiles wrap to fewer per row rather than spill; three still fit across at 320 px. */
+.you-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr)); gap: 6px; }
 .you-tile { position: relative; display: grid; align-content: start; gap: 4px; min-width: 0; min-height: 104px; padding: 8px; text-align: left;
   background: var(--bf-s1); border: 1px solid var(--bf-line); color: inherit; font: inherit; }
 button.you-tile { cursor: pointer; }

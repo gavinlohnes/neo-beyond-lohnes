@@ -108,3 +108,7 @@
 .whole-picture .day-pixels__day[data-level="3"] { background: color-mix(in srgb, var(--text-1, #f2f2f2) 70%, transparent); }
 .whole-picture .day-pixels__day[data-level="4"] { background: var(--text-1, #f2f2f2); }
 .whole-picture .day-pixels__day:focus-visible { outline: 2px solid var(--focus, #fff); outline-offset: 2px; }
+/* Accessibility sweep, Dec 26: at a large system font size nothing spills past the screen. The title and the section
+   heads wrap, the three readouts share the width, and every view tab is at least 44 px wide (Ask was 25). */
+.whole-picture .tabs button{min-width:44px}
+@media(max-width:600px){.whole-picture .intro{grid-template-columns:minmax(0,1fr)}.whole-picture h1,.whole-picture h2{overflow-wrap:anywhere}.whole-picture .section-head{flex-wrap:wrap}.whole-picture .readout{grid-template-columns:repeat(auto-fit,minmax(min(100%,5em),1fr))}.whole-picture .top .wrap,.whole-picture .demo-strip .wrap{flex-wrap:wrap}.whole-picture .overview-grid,.whole-picture .compare-grid,.whole-picture .life-grid,.whole-picture .next-grid,.whole-picture .insights{grid-template-columns:minmax(0,1fr)}}
