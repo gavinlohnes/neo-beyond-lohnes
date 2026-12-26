@@ -64,7 +64,7 @@ describe("deriveSleepRhythm", () => {
     expect(rhythm.offMinusWork).toBeLessThan(-7 * 60);
     expect(rhythm.offMinusWork).toBeGreaterThan(-8.5 * 60);
     expect(describeShift(rhythm.offMinusWork!)).toMatch(/^On days off your sleep sits 8h \d+m earlier than on work days — about the same clock change as crossing 8 time zones, each way\.$/);
-    expect(describeGroup(work)).toMatch(/^Work days: asleep around 8:\d\d am, up around 3:\d\d pm · usually within \d+m · 8 nights\.$/);
+    expect(describeGroup(work)).toMatch(/^Work days: asleep around 08:\d\d, up around 15:\d\d · usually within \d+m · 8 nights\.$/);
   });
 
   it("states nothing it can't support: too few nights, or no kinds set", () => {
@@ -78,8 +78,8 @@ describe("deriveSleepRhythm", () => {
   });
 
   it("centres the chart on the typical night and splits a bar that crosses the edge", () => {
-    expect(clock(0)).toBe("12:00 am");
-    expect(clock(13 * 60 + 5)).toBe("1:05 pm");
+    expect(clock(0)).toBe("00:00");
+    expect(clock(13 * 60 + 5)).toBe("13:05");
     const parts = segments({ livedDayStart: "x", kind: "OFF", start: 22 * 60, end: 6 * 60, asleepMinutes: 480 }, 0);
     expect(parts).toEqual([[22 / 24, 2 / 24], [0, 6 / 24]]);
     expect(segments({ livedDayStart: "x", kind: "OFF", start: 22 * 60, end: 6 * 60, asleepMinutes: 480 }, 12 * 60)).toEqual([[10 / 24, 8 / 24]]);
