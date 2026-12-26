@@ -933,7 +933,7 @@ function ObligationDetail({
                 <div className="intent-dates">
                   <div>
                     <label htmlFor={`obligation-due-${obligationId}`} className="meta" style={{ display: "block", marginBottom: 4 }}>Due</label>
-                    <input id={`obligation-due-${obligationId}`} type="date" className="input" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
+                    <input id={`obligation-due-${obligationId}`} type="date" className="input" value={dueAt} onChange={(e) => { setDueAt(e.target.value); if (!e.target.value && !obligation.dueAt) setLead({ days: obligation.leadDays ?? null, ok: true }); }} />
                   </div>
                   <div>
                     <label htmlFor={`obligation-planned-${obligationId}`} className="meta" style={{ display: "block", marginBottom: 4 }}>Planned</label>
