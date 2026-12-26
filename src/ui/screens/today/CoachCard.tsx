@@ -9,10 +9,12 @@ export function CoachCard({ active, refreshKey, variant = "STANDARD", onOpen }: 
   useEffect(() => {
     if (!active) return;
     let live = true, request = 0;
-    const load = () => { const current = ++request; setCards([]); void getCoachCards(new Date(), variant).then((next) => { if (live && current === request) { try { const dismissed = readCoachSkips(); setCards(next); setSkips(dismissed); setError(false); } catch { setCards([]); setError(true); } } }, () => { if (live && current === request) { setCards([]); setError(true); } }); };
-    load();
-    const visible = () => { if (document.visibilityState === "visible") load(); };
-    const timer = window.setInterval(load, 60_000);
+    // GRAYSON-NOT-RIGHT-001: only a new read for new inputs clears the card. The timed and on-return re-reads keep it on
+    // screen until the answer comes, so an open THAT'S NOT RIGHT form isn't thrown away under his finger.
+    const load = (clear: boolean) => { const current = ++request; if (clear) setCards([]); void getCoachCards(new Date(), variant).then((next) => { if (live && current === request) { try { const dismissed = readCoachSkips(); setCards(next); setSkips(dismissed); setError(false); } catch { setCards([]); setError(true); } } }, () => { if (live && current === request) { setCards([]); setError(true); } }); };
+    load(true);
+    const visible = () => { if (document.visibilityState === "visible") load(false); };
+    const timer = window.setInterval(() => load(false), 60_000);
     document.addEventListener("visibilitychange", visible);
     return () => { live = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", visible); };
   }, [active, refreshKey, retry, variant]);

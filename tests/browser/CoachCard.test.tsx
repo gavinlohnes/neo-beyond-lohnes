@@ -79,3 +79,20 @@ it("WHY THIS? opens to the card's rule and dated facts", async () => {
   await expect.element(screen.getByText("100 lb × 5 (Nov 20)")).toBeVisible();
   await expect.element(screen.getByRole("button", { name: "REVIEW SUGGESTION" })).toBeVisible();
 });
+
+it("GRAYSON-NOT-RIGHT-001: a re-read on return keeps an open THAT'S NOT RIGHT form and its words", async () => {
+  try { localStorage.clear(); } catch { /* ignore */ }
+  // Each read returns fresh objects, as the real one does.
+  vi.mocked(getCoachCards).mockImplementation(async () => cards.map((c) => ({ ...c, why: { ...c.why } })));
+  const screen = await render(<CoachCard active refreshKey={0} onOpen={vi.fn()} />);
+  await screen.getByText("WHY THIS?", { exact: true }).click();
+  await screen.getByRole("button", { name: "THAT'S NOT RIGHT" }).click();
+  await screen.getByRole("button", { name: "Doesn't fit me" }).click();
+  await screen.getByLabelText("In your words (optional)").fill("Placeholder words");
+  const reads = vi.mocked(getCoachCards).mock.calls.length;
+  document.dispatchEvent(new Event("visibilitychange"));
+  await expect.poll(() => vi.mocked(getCoachCards).mock.calls.length).toBeGreaterThan(reads);
+  await new Promise((r) => setTimeout(r, 200));
+  await expect.element(screen.getByLabelText("In your words (optional)")).toHaveValue("Placeholder words");
+  await expect.element(screen.getByRole("button", { name: "Doesn't fit me" })).toHaveAttribute("aria-pressed", "true");
+});
