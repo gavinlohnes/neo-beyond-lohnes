@@ -147,7 +147,14 @@ function backupFilename(): string {
  * filter alone (see MoreScreen.tsx's accept list for the picker-side
  * hardening, which is a separate, complementary fix).
  */
-export async function exportBackup(options: { inner?: "include" | "leave-out" } = {}): Promise<void> {
+/** EVOLUTION R7: a downloaded backup, with its link kept so it can be downloaded again. */
+export interface SavedCopy { name: string; url: string }
+
+/**
+ * Downloads a backup file. EVOLUTION R7: the link isn't revoked at once, which can cut a download short; it lives a
+ * minute, or, with `keep`, until the caller revokes it (the restore's safety copy offers DOWNLOAD IT AGAIN).
+ */
+export async function exportBackup(options: { inner?: "include" | "leave-out"; keep?: boolean } = {}): Promise<SavedCopy> {
   const inner = options.inner ?? "leave-out";
   const blob = await exportNativeBackup(true, { inner });
   const file = new File([blob], backupFilename(), { type: "application/json" });
@@ -158,8 +165,9 @@ export async function exportBackup(options: { inner?: "include" | "leave-out" } 
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  if (!options.keep) setTimeout(() => URL.revokeObjectURL(url), 60_000);
   recordBackupExported(inner === "include");
+  return { name: file.name, url };
 }
 
 /**

@@ -18,7 +18,7 @@ vi.mock(import("../../src/application/driveBackup/googleAuth"), async (original)
   ...await original(), loadGoogleIdentity: vi.fn(async () => { throw new Error("Synthetic sign-in"); }),
 }));
 vi.mock(import("../../src/persistence/backup"), async (original) => ({
-  ...await original(), exportBackup: vi.fn(async () => { (await original()).recordBackupExported(); }),
+  ...await original(), exportBackup: vi.fn(async () => { (await original()).recordBackupExported(); return { name: "synthetic.json", url: "blob:synthetic" }; }),
 }));
 
 const NOW = new Date(2026, 10, 30, 20, 42);
