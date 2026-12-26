@@ -72,5 +72,4 @@ it("Arms and Legs show this week's sets by part, in words, at TRAIN's 16 px, and
   }
   const r = await axe.run(document.querySelector(".muscle-history")!, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  console.log(`PARTSHOT fine-parts-360 ${await page.screenshot({ save: false } as never)}`);
 });
