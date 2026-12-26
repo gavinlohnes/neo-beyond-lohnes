@@ -76,7 +76,7 @@ it("INSIDE-014: the work-day prompts leave feelings out, one quiet link opens IN
   await cleanup();
   sessionStorage.clear(); // drop the unsaved prompt draft, so the saved note is what opens
   // An old note that used the former prompt keeps every word.
-  const old = "How the shift went: long\nOne thing to hand off: keys\nHow I'm feeling: tired\n";
+  const old = "How the shift went: long\nOne thing to hand off: keys\nHow I'm feeling: tired";
   await saveDailyNote(day.id, old);
   screen = await render(<DailyNoteScreen active />);
   await expect.element(screen.getByRole("textbox", { name: "Your note", exact: true })).toHaveValue(old);

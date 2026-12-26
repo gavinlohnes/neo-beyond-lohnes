@@ -30,12 +30,15 @@ it("temporary: 360 px shots of the gentler wording (INSIDE-014)", async () => {
   await cleanup();
 
   await db.dailyNotes.clear();
+  await page.viewport(360, 1500);
   const note = await render(<DailyNoteScreen active />);
   await note.getByRole("button", { name: "WORK DAY PROMPTS" }).click();
   const link = note.getByRole("button", { name: "Feelings go in INSIDE", exact: true });
   await expect.element(link).toBeVisible();
-  shout("daily-note-work-prompts-360", await page.screenshot({ save: false, element: document.querySelector<HTMLElement>(".daily-note-screen")! }));
+  window.scrollTo(0, 0);
+  shout("daily-note-work-prompts-360", await page.screenshot({ save: false }));
   await cleanup();
+  await page.viewport(360, 800);
 
   await seedRotation();
   const now = new Date(2026, 9, 27, 12);
