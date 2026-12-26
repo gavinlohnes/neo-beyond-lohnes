@@ -104,6 +104,31 @@ describe("ALERT-KINDS-001: end to end, from saved items to the phone's plan", ()
   });
 });
 
+describe("ALERT-KINDS-001: rebuilds keep the same day (review note #1056)", () => {
+  it("rebuilt every 3 hours for a month, no Coming up alert moves or vanishes before it fires, and none comes twice", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    for (let i = 10; i < 30; i++) await createObligation({ title: `Item ${i}`, dueAt: `2026-12-${String(i).padStart(2, "0")}`, leadDays: 5 });
+    const key = (m: { at: number; title: string; text: string }) => `${m.at}|${m.title}|${m.text}`;
+    const first = (await buildBridgePlan("x", "", NOW)).moments.filter((m) => m.kind === "COMING_UP").map(key);
+    expect(first.length).toBeGreaterThan(10);
+    const seen = new Set(first);
+    for (let h = 3; h <= 31 * 24; h += 3) {
+      const t = new Date(NOW.getTime() + h * 3_600_000);
+      vi.setSystemTime(t);
+      const again = (await buildBridgePlan("x", "", t)).moments.filter((m) => m.kind === "COMING_UP").map(key);
+      // Nothing planned at first goes missing before its time. (One the cap dropped at first may still come once at
+      // its own fixed time, when the day's earlier alerts have passed: the contract counts what's still ahead.)
+      for (const k of first) if (Number(k.split("|")[0]) > t.getTime()) expect(again, t.toString()).toContain(k);
+      for (const k of again) seen.add(k);
+    }
+    const times = [...seen].map((k) => k.split("|")[0]);
+    expect(new Set(times).size).toBe(times.length); // one alert per time, never re-worded or split
+    const items = [...seen].reduce((n, k) => n + (k.split("|")[1] === "Coming up" ? 1 : Number(k.split("|")[1]!.split(" ")[0])), 0);
+    expect(items).toBeLessThanOrEqual(20); // no item counted in two alerts
+  });
+});
+
 describe("ALERT-KINDS-001: a day with no room", () => {
   const task = { id: "a", title: "Elle's birthday", dueAt: "2026-12-12", leadDays: 7 };
   it("moves to the next day of the lead time with room, and stays out of the due-soon days", () => {
@@ -113,9 +138,10 @@ describe("ALERT-KINDS-001: a day with no room", () => {
     expect(comingUpMoments([task], NOW, "16:00", fullUntil10)[0]!.at).toBe(at(2026, 12, 5)); // Dec 10 is due-soon: keeps its own day
   });
 
-  it("a first day long past counts as sent; a moved day that has passed counts as sent", () => {
-    expect(comingUpMoments([task], new Date(2026, 11, 7, 9), "16:00", () => false)).toEqual([]);
+  it("a chosen day that has passed counts as sent, wherever it landed", () => {
+    expect(comingUpMoments([task], new Date(2026, 11, 7, 9), "16:00", () => true)).toEqual([]);
     expect(comingUpMoments([task], new Date(2026, 11, 6, 17), "16:00", (a) => a !== at(2026, 12, 5))).toEqual([]);
+    expect(comingUpMoments([task], new Date(2026, 11, 6, 9), "16:00", (a) => a !== at(2026, 12, 5))[0]!.at).toBe(at(2026, 12, 6));
   });
 
   it("roomFor counts only higher kinds, and quiet hours", () => {

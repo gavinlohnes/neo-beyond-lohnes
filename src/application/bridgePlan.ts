@@ -174,22 +174,23 @@ export function caffeineMoment(start: Date, end: Date, rhythm: Parameters<typeof
  * tap opens TODAY, where the item reads "Coming up: due …". Pure.
  * Review note (#1056): where `fits` says that day has no room (four higher alerts on a mid-run work day, quiet hours,
  * on the clock), it moves to the next day with room while the item still reads "Coming up" (more than two days out),
- * so a full work day doesn't swallow it.
+ * so a full work day doesn't swallow it. `fits` is built from the schedule and the saved tasks alone, never from now,
+ * so the chosen day holds across rebuilds and an alert neither vanishes before it fires nor comes twice.
  */
 export function comingUpMoments(tasks: readonly PlanTask[], now: Date, clock = "16:00", fits: (at: number) => boolean = () => true): BridgeMoment[] {
   const byDay = new Map<number, { title: string; dueAt: string }[]>();
   for (const t of tasks) {
     if (!t.dueAt || !isValidLeadDays(t.leadDays) || !/^\d{4}-\d{2}-\d{2}$/.test(t.dueAt)) continue;
     const [y, m, d] = t.dueAt.split("-").map(Number) as [number, number, number];
-    // Walk the lead time from its first day: the first day with room is his. A day more than a day ago is taken as
-    // already sent (the plan can't see that far back); a chosen day that has passed means it was sent.
+    // Walk the lead time from its first day: the first day with room is his. `fits` must not depend on now, so every
+    // rebuild picks the same day; a chosen day that has passed means it was sent. With no day free (rare: a whole lead
+    // time of full days), it stays on its first day, where the cap may drop it.
     let at: number | null = null;
     for (let back = t.leadDays; back > DEFAULT_SOON_DAYS; back--) {
       const day = taskAlertAt(localDateOf(new Date(y, m - 1, d - back, 12)), undefined, clock);
-      if (day === null) continue;
-      if (day < now.getTime() - 24 * 60 * MIN || fits(day)) { at = day; break; }
+      if (day !== null && fits(day)) { at = day; break; }
     }
-    if (at === null) at = taskAlertAt(localDateOf(new Date(y, m - 1, d - t.leadDays, 12)), undefined, clock);
+    at ??= taskAlertAt(localDateOf(new Date(y, m - 1, d - t.leadDays, 12)), undefined, clock);
     if (at === null || at <= now.getTime() || at - now.getTime() >= (HORIZON_DAYS + 1) * 24 * 60 * MIN) continue;
     byDay.set(at, [...(byDay.get(at) ?? []), { title: t.title.startsWith("Home: ") ? t.title.slice(6) : t.title, dueAt: t.dueAt }]);
   }
@@ -231,43 +232,55 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
   // L4b: each shift alert at his own time, in the terms it already has (before the start, after the end, before the cutoff).
   const wake = customMinutesOf(settings, "WAKE"), before = customMinutesOf(settings, "BEFORE_SHIFT");
   const after = customMinutesOf(settings, "SHIFT_DONE"), early = customMinutesOf(settings, "CAFFEINE_CUTOFF");
-  for (const { start, end, lastOfRun } of [...shifts.values()].sort((a, b) => a.start.getTime() - b.start.getTime())) {
-    moments.push(
+  const shiftMoments = ({ start, end, lastOfRun }: { start: Date; end: Date; lastOfRun: boolean }): BridgeMoment[] => {
+    const out: BridgeMoment[] = [
       { at: start.getTime() - wake * MIN, kind: "WAKE", title: "Up for the shift?", text: "Log your sleep; Delta's brief is on TODAY.", go: "" },
       { at: start.getTime() - before * MIN, kind: "BEFORE_SHIFT", title: before === 0 ? "Shift starting" : `Shift in ${spanWords(before)}`, text: "Eat, water, and mark STARTED WORK when you're in.", go: "" },
       // BRIDGE-NOTIFY-001: the day-off moment rides on the existing end-of-shift kind, at the end of a run.
       lastOfRun
         ? { at: end.getTime() + after * MIN, kind: "SHIFT_DONE", title: "Shift's done", text: "Last shift of the run; days off start now. Tap to debrief with Delta.", go: "?alfred=debrief" }
         : { at: end.getTime() + after * MIN, kind: "SHIFT_DONE", title: "Shift's done", text: "Tap to debrief with Delta: say how it went.", go: "?alfred=debrief" },
-    );
+    ];
     // GRAYSON-SHIFT-PLAN-001 Part B: one buzz per work shift at the CAFFEINE card's own cutoff. Tap opens TODAY.
     // L4b: or up to 60 minutes before it, his choice; the cutoff itself stays set by his hours in ROUTE.
-    if (cutoff) { const m = caffeineMoment(start, end, cutoff.rhythm, cutoff.hours); moments.push({ ...m, at: m.at - early * MIN }); }
-  }
+    if (cutoff) { const m = caffeineMoment(start, end, cutoff.rhythm, cutoff.hours); out.push({ ...m, at: m.at - early * MIN }); }
+    return out;
+  };
+  for (const shift of [...shifts.values()].sort((a, b) => a.start.getTime() - b.start.getTime())) moments.push(...shiftMoments(shift));
   // BRIDGE-MOMENTS-002: open tasks due within the horizon reach the phone at 16:00 on their day, one moment a day.
   // REMIND-AT-001: a task with a reminder time alerts at that time instead, still as TASK_DUE (same switch, quiet hours,
   // priority and cap). Tasks at the same minute share one moment, so a moment's time and kind stay unique.
+  // ALERT-KINDS-001: built for every open task first (Coming up's room reads them whatever now is), then planned.
   const due = new Map<number, { titles: string[]; timed: boolean }>();
   for (const t of tasks) {
     const at = t.dueAt ? taskAlertAt(t.dueAt, t.remindAt, taskClockOf(settings)) : null;
     if (at === null) continue;
-    if (at > now.getTime() && at - now.getTime() < (HORIZON_DAYS + 1) * 24 * 60 * MIN) {
-      const slot = due.get(at) ?? { titles: [], timed: true };
-      due.set(at, { titles: [...slot.titles, t.title], timed: slot.timed && !!t.remindAt });
-    }
+    const slot = due.get(at) ?? { titles: [], timed: true };
+    due.set(at, { titles: [...slot.titles, t.title], timed: slot.timed && !!t.remindAt });
   }
-  for (const [at, { titles, timed }] of due) {
+  const dueMoments: BridgeMoment[] = [...due].map(([at, { titles, timed }]) => {
     const text = titles.length === 1 ? titles[0]!.slice(0, 120) : `${titles[0]!.slice(0, 100)} + ${titles.length - 1} more`;
-    moments.push({ at, kind: "TASK_DUE", title: timed ? "Reminder" : "Due today", text, go: "" });
-  }
+    return { at, kind: "TASK_DUE" as const, title: timed ? "Reminder" : "Due today", text, go: "" };
+  });
+  moments.push(...dueMoments.filter((m) => m.at > now.getTime() && m.at - now.getTime() < (HORIZON_DAYS + 1) * 24 * 60 * MIN));
   moments.push(...await windowMoments(now, pattern, windowLeadOf(settings), settings.windowCloseMinutes));
   // GRAYSON-SHOT-LOG-001 L15a: his time on the next shot day while Shot log and its reminder are on; it moves on once
   // a shot is logged. The tap opens GRAYSON.
   for (const at of await shotDayAlertTimes(now, HORIZON_DAYS).catch(() => [])) {
     moments.push({ at, kind: "SHOT_DAY", title: SHOT_DAY_ALERT_TITLE, text: SHOT_DAY_ALERT_TEXT, go: "" });
   }
-  // GRAYSON-ALERT-KINDS-001: Coming up goes on the first day of its lead time with room under the contract.
-  moments.push(...comingUpMoments(tasks, now, taskClockOf(settings), roomFor("COMING_UP", moments, settings, [...shifts.values()])));
+  // GRAYSON-ALERT-KINDS-001: Coming up goes on the first day of its lead time with room under the contract. The room
+  // is read from that day's own shifts (from the pattern) and every open task's alert, never from now, so each
+  // rebuild picks the same day (review note #1056). The shot day alert moves with now, so it isn't counted.
+  const fits = (at: number) => {
+    const day = new Date(at), near = new Map<number, { start: Date; end: Date; lastOfRun: boolean }>();
+    for (let k = -2; k <= 1; k++) {
+      const shift = livedDayShiftWindow(new Date(day.getFullYear(), day.getMonth(), day.getDate() + k, 16, 30), pattern);
+      if (shift) near.set(shift.start.getTime(), { ...shift, lastOfRun: false });
+    }
+    return roomFor("COMING_UP", [...[...near.values()].flatMap(shiftMoments), ...dueMoments], settings, [...near.values()])(at);
+  };
+  moments.push(...comingUpMoments(tasks, now, taskClockOf(settings), fits));
   return { settings, shifts: [...shifts.values()], moments: moments.filter((m) => m.at > now.getTime()).map((m) => withHisWords(m, settings)) };
 }
 
