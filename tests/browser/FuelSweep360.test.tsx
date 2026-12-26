@@ -10,6 +10,24 @@ import { startDay } from "../../src/application/commands";
  */
 type Screen = Awaited<ReturnType<typeof render>>;
 const nav = (screen: Screen, name: string) => screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name, exact: true });
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+/**
+ * Flaky-test hunt, Dec 26 (#1015): FUEL's panels read their own data after the water row shows, and their arrival or a
+ * fade moved a button between measuring it and hit-testing around it ("Log food at 188: expected null"). Finish the
+ * page's animations, then wait until every panel button's box has held still for 10 frames in a row (5 s at most).
+ */
+async function fuelSettled() {
+  const layout = () => [...document.querySelectorAll<HTMLElement>(".bf-panel__act, .bf-panel__open")]
+    .map((b) => { const r = b.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`; }).join("|");
+  let last = "", still = 0;
+  for (let frame = 0; still < 10; frame += 1) {
+    if (frame >= 300) throw new Error(`fuelSettled: FUEL was still moving after 300 frames (${last}).`);
+    for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+    await nextFrame();
+    const now = layout();
+    if (now === last && now !== "") still += 1; else { still = 0; last = now; }
+  }
+}
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -30,6 +48,7 @@ for (const width of [320, 360]) {
     expect(buttons.length).toBe(3);
     for (const b of buttons) expect(b.getBoundingClientRect().width, b.textContent ?? "").toBeGreaterThanOrEqual(44);
     if (width === 360) expect(new Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top))).size).toBe(1);
+    await fuelSettled();
     // The buttons in view, clear of the sticky header and the tab bar.
     const panelButtons = [...document.querySelectorAll<HTMLButtonElement>(".bf-panel__act, .bf-panel__open")].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.top > 80 && r.bottom < window.innerHeight - 80; });
     expect(panelButtons.length).toBeGreaterThan(0);
