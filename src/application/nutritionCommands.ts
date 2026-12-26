@@ -74,7 +74,7 @@ export async function updateSavedMeal(id: string, changes: SavedMealModifyInput)
   // #1024 review note 1: removing the barcode also drops a record id that is a barcode (not USDA's), so no scan finds
   // the meal by it any more. Its source stays; past logs keep their own record id.
   const { sourceId: _barcodeId, ...withoutId } = kept;
-  const withoutBarcode: SavedMeal = parsed.barcode === null && kept.source !== "usda" && kept.sourceId !== undefined && /^\d{6,14}$/.test(kept.sourceId) ? withoutId : kept;
+  const withoutBarcode: SavedMeal = parsed.barcode === null && kept.source !== undefined && kept.source !== "usda" && kept.sourceId !== undefined && /^\d{6,14}$/.test(kept.sourceId) ? withoutId : kept;
   const base: SavedMeal = parsed.barcode === null ? withoutBarcode : parsed.barcode !== undefined ? { ...withoutBarcode, barcode: parsed.barcode } : numbersChanged ? own : existing;
   const updated: SavedMeal = {
     ...base,

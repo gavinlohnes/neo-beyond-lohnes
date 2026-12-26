@@ -102,6 +102,12 @@ describe("GRAYSON-LABEL-SCAN-001 slice B: the barcode memory", () => {
     await scan(screen, "012345678905");
     await expect.element(screen.getByText("The meal you save next keeps this barcode, so the next scan finds it.")).toBeVisible();
     await screen.getByRole("dialog").getByRole("button", { name: "NEW MEAL", exact: true }).click();
+    // #1028 review note 3: NEW MEAL from here opens an empty form, with leftover typing cleared.
+    await screen.getByRole("textbox", { name: "New meal name" }).fill("Leftover");
+    await screen.getByRole("button", { name: "BACK TO MY MEALS" }).click();
+    await scan(screen, "012345678905");
+    await screen.getByRole("dialog").getByRole("button", { name: "NEW MEAL", exact: true }).click();
+    await expect.element(screen.getByRole("textbox", { name: "New meal name" })).toHaveValue("");
     await screen.getByRole("textbox", { name: "New meal name" }).fill("Rye crispbread");
     await screen.getByRole("spinbutton", { name: "New meal Calories" }).fill("70");
     await screen.getByRole("spinbutton", { name: "New meal Protein (g)" }).fill("2");

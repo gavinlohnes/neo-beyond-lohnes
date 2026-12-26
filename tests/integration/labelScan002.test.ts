@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import "dexie-export-import";
 import { db } from "../../src/persistence/db";
 import { startDay } from "../../src/application/commands";
-import { createSavedMeal, logManualMeal, logMeal, updateSavedMeal } from "../../src/application/nutritionCommands";
+import { createSavedMeal, logManualMeal, logMeal, undoSavedMealEdit, updateSavedMeal } from "../../src/application/nutritionCommands";
 import { barcodeForms, findSavedMealByBarcode, getSavedMeals } from "../../src/application/nutritionQueries";
 import { getRecordsExport, toCsv } from "../../src/application/recordsExport";
 import { FOOD_LOOKUP_DEFAULTS, readFoodLookupSettings, resetFoodLookupSettings, writeFoodLookupSettings } from "../../src/application/foodLookup";
@@ -106,6 +106,12 @@ describe("#1024 review note 1: removing an older meal's barcode", () => {
     expect(removed.source).toBe("off");
     expect("sourceId" in removed).toBe(false);
     expect(await findSavedMealByBarcode("0850015717023")).toBeNull();
+    // #1028 review note 3: UNDO of that edit brings the record id back, and a scan finds it again.
+    expect(await undoSavedMealEdit(off, removed)).toBe(true);
+    expect((await findSavedMealByBarcode("0850015717023"))?.id).toBe(off.id);
+    // #1028 review note 1: a digit id on a meal with no source isn't a barcode record; it stays.
+    const bare = await createSavedMeal({ name: "No source", calories: 1, proteinG: 1, carbsG: 0, fatG: 0, sourceId: "96385074" });
+    expect((await updateSavedMeal(bare.id, { barcode: null })).sourceId).toBe("96385074");
     const usda = await createSavedMeal({ ...OAT, name: "USDA egg", source: "usda", sourceId: "171287" });
     expect((await updateSavedMeal(usda.id, { barcode: null })).sourceId).toBe("171287");
   });
