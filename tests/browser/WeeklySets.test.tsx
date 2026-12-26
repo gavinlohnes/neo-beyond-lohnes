@@ -63,6 +63,9 @@ it("Arms and Legs show this week's sets by part, in words, at TRAIN's 16 px, and
     expect(el.getBoundingClientRect().right, `${el.textContent} fits`).toBeLessThanOrEqual(window.innerWidth + 0.5);
     expect(parseFloat(getComputedStyle(el).fontSize), `${el.textContent} is 16 px or more`).toBeGreaterThanOrEqual(16);
   }
+  const parts = document.querySelectorAll<HTMLElement>("[data-week-parts] .muscle-history__keep");
+  expect(parts.length).toBe(5);
+  for (const el of parts) expect(el.getClientRects().length, `"${el.textContent}" stays on one line`).toBe(1);
   const r = await axe.run(document.querySelector(".muscle-history")!, { runOnly: ["wcag2a", "wcag2aa"] });
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   console.log(`PARTSHOT fine-parts-360 ${await page.screenshot({ save: false } as never)}`);

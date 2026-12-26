@@ -1,5 +1,4 @@
 import { MAP_GROUPS } from "../../../application/exerciseByMuscle";
-import { describeFineParts } from "../../../domain/workout/fineMuscle";
 import type { TrainHome } from "../../../application/trainHomeQueries";
 import "./MuscleHistory.css";
 
@@ -27,7 +26,7 @@ export function MuscleHistory({ muscles, muscleSets = null, muscleParts = null }
           <dt>{group}</dt>
           <dd>{days === undefined ? "No log" : days === 0 ? "Today" : days === 1 ? "1 day ago" : days + " days ago"}</dd>
           {muscleSets && <dd className="muscle-history__sets" data-week-sets>{weekSetsParts(muscleSets.get(group)).map((part, i) => i === 0 ? <span key={i}>{part}</span> : <span key={i}> · <span className="muscle-history__keep">{part}</span></span>)}</dd>}
-          {muscleParts?.get(group) && <dd className="muscle-history__sets muscle-history__parts" data-week-parts>{describeFineParts(muscleParts.get(group)!)}</dd>}
+          {muscleParts?.get(group) && <dd className="muscle-history__sets muscle-history__parts" data-week-parts>{muscleParts.get(group)!.map((p, i) => <span key={p.part}>{i > 0 && " · "}<span className="muscle-history__keep">{p.part} {p.sets}</span></span>)}</dd>}
         </div>;
       })}</dl>
       <p className="meta">Primary muscle of each working set. Warm-ups and swaps by name are excluded.{muscleSets && " Sets: working sets this week (Monday to Sunday) and last week."}{muscleParts?.size ? " Arms and Legs also show this week's sets by part." : ""}</p>
