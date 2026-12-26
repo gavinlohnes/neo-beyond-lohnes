@@ -289,7 +289,7 @@ function MealSection({ direct, summary, open, onToggle, children }: {
   );
 }
 
-export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenNutritionTargets, onOpenShotLog, onOpenDailyChecks, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, onOpenSavedMeal, onSearchAllFoods, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
+export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenNutritionTargets, onOpenShotLog, onOpenDailyChecks, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, onOpenSavedMeal, onSearchAllFoods, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, onOpenInside, caveRequest }: {
   overviewOnly?: boolean;
   fuelOnly?: boolean;
   /** FRICTION-001: BODY home's WEIGHT card opens the weight log directly. */
@@ -305,6 +305,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   onSearchAllFoods?: ((query: string) => void) | undefined;
   /** BODY-DASH-001: Lifestyle's HABITS opens YOUR LIFE, where Habits live. */
   onOpenLife?: (() => void) | undefined;
+  /** INSIDE-010: YOU · INSIDE, from CHECK-INS AND PLANS. */
+  onOpenInside?: (() => void) | undefined;
   foodLookupEnabled?: boolean;
   onOpenShotLog?: (() => void) | undefined;
   /** L16b: YOU › Daily checks (a top shortcut), and the link from FUEL › Eating window. */
@@ -2843,6 +2845,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       ] },
       { heading: "CHECK-INS AND PLANS", shortcuts: [
         ...(onOpenWeekly ? [{ label: "Weekly check-in", onOpen: onOpenWeekly }] : []),
+        ...(onOpenInside ? [{ label: "Inside", onOpen: onOpenInside }] : []),
         ...(onOpenLife ? [{ label: "Life", onOpen: onOpenLife }] : []),
       ] },
     ]} /></div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { INSIDE_OPEN_EVENT, INSIDE_SECTION_HEADINGS, takeInsideSection } from "../../insideNav";
 import { getInsideEntries, undoVoidInside, voidInside } from "../../../application/insideCommands";
 import { getInsideRowsOn, setInsideRowOn } from "../../../application/insideSettings";
 import { INSIDE_ROWS, answerWords, type InsideEntry, type InsideRowId } from "../../../domain/inside";
@@ -22,6 +23,24 @@ export function InsideScreen({ active }: { active: boolean }) {
   const [undo, setUndo] = useState<string | null>(null);
   const load = () => { setFailed(false); void getInsideEntries().then(setEntries, () => setFailed(true)); };
   useEffect(() => { if (active) { load(); setRowsOn(getInsideRowsOn()); } }, [active]);
+  // INSIDE-010: FEEL and MY TOOLS (the app icon's shortcuts, later +LOG) open here at NAME IT or MY TOOLS.
+  useEffect(() => {
+    if (!active) return;
+    const go = () => {
+      const section = takeInsideSection();
+      if (!section) return;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const heading = document.getElementById(INSIDE_SECTION_HEADINGS[section]);
+        if (!heading) return;
+        heading.tabIndex = -1;
+        heading.scrollIntoView({ block: "start" });
+        heading.focus({ preventScroll: true });
+      }));
+    };
+    go();
+    window.addEventListener(INSIDE_OPEN_EVENT, go);
+    return () => window.removeEventListener(INSIDE_OPEN_EVENT, go);
+  }, [active]);
   const toggle = (id: InsideRowId) => { setInsideRowOn(id, !rowsOn.has(id)); setRowsOn(getInsideRowsOn()); };
   const [actionError, setActionError] = useState<string | null>(null);
   const takeOut = async (id: string) => { try { await voidInside(id); setUndo(id); setActionError(null); load(); } catch { setActionError("That didn't change. Try again."); } };

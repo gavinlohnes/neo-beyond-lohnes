@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { dateTime24 } from "../../formatTime";
 import { createCustomTemplateSet } from "../../../application/customTemplateCommands";
 import type { CustomWorkoutTemplate } from "../../../domain/workout/customTemplate";
 import { buildGraysonPlanDraft, buildGraysonTemplateSetDraft, TRAINING_FOCUS_OPTIONS, type DraftExercise, type SessionMinutes, type TrainingFocus } from "../../../domain/workout/graysonPlanDraft";
 import { describeError } from "../../errorMessage";
+import { dateTime24 } from "../../formatTime";
 
 const FORMS = ["full", "short", "minimum", "home"] as const;
 type Form = typeof FORMS[number];
@@ -96,7 +96,7 @@ export function TrainPlanDraft({ onClose, onSaved, saveTemplates = createCustomT
       <p className="tool-label">OWNER CONFIRMED · SAVED</p>
       <h3>Three templates are ready</h3>
       <ul>{saved.map((template) => <li key={template.id}>{template.name}</li>)}</ul>
-      <p>Saved locally at {dateTime24(saved[0]!.createdAt)} and included in the existing BEYOND backup. No programme was activated or assigned.</p>
+      <p>Saved on this phone on {dateTime24(saved[0]!.createdAt)}, and included in the existing BEYOND backup. No programme was activated or assigned.</p>
       <p className="meta">You can inspect, edit or archive them in My Templates. Starting one remains your explicit choice.</p>
     </section>}
 
