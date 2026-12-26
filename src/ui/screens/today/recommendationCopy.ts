@@ -1,4 +1,4 @@
-import { describeReason, joinWithAnd } from "./capacityCopy";
+import { describePlanBecause, describeReason, joinWithAnd } from "./capacityCopy";
 import type { ObligationRelevance } from "../../../engine/obligationRelevance";
 import type { Outcome, Recommendation, RecommendationKind, StateCheckIn } from "../../../domain/common/types";
 import type { RecommendationDecision, RecommendationHandoffTarget } from "../../../application/queries";
@@ -188,7 +188,8 @@ export function explainRecommendation(recommendation: Recommendation, checkIn: S
   // The answers come from the caller's check-in, not the trace (which holds no values); TODAY pairs
   // the latest check-in with the recommendation submitCheckIn wrote with it, atomically.
   const because = joinWithAnd(codes.map((code) => reasonWithAnswer(code, checkIn)));
-  const capacityLine = (level: string) => because ? `Your check-in put capacity at ${level}: ${because}.` : `Your check-in put capacity at ${level}.`;
+  // INSIDE-014: what the plan does and why, in the same words as capacityCopy, with no color word.
+  const capacityLine = (level: "RED" | "YELLOW") => describePlanBecause(level, because);
   const lines: string[] = [];
   switch (recommendation.kind) {
     case "STABILIZE":
