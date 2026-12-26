@@ -12,7 +12,7 @@ const SHOTS = import.meta.env.VITE_WALKTHROUGH_SHOTS as string | undefined;
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
 async function fits(root: HTMLElement, name: string) {
   for (const width of [320, 360, 412]) {
-    await page.viewport(width, 2000);
+    await page.viewport(width, 4200);
     await frame();
     expect(document.documentElement.scrollWidth, `${width}`).toBeLessThanOrEqual(width);
     for (const b of root.querySelectorAll<HTMLElement>("button")) {
