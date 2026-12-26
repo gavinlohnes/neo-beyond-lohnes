@@ -487,6 +487,8 @@ export interface SleepEntry {
   kind: "PRIMARY" | "SUPPLEMENTAL";
   /** GARMIN-003: Garmin filled this entry in from a confirmed import. */
   fromGarmin: boolean;
+  /** EXPORT-ALL-001: the Garmin night this entry came from, so a reader can show its times. Absent for his own entry. */
+  recordKey?: string;
 }
 
 /** Every sleep log for the day (PRIMARY and SUPPLEMENTAL), with corrections resolved to each entry's effective value. Undone entries are left out. */
@@ -498,7 +500,7 @@ export async function getSleepEntries(beyondDayId: string): Promise<SleepEntry[]
   return logged
     .sort((a, b) => byTimeThenSeq(a.recordedAt, a.seq, b.recordedAt, b.seq))
     .map((root): SleepEntry => {
-      const payload = root.payload as { durationMinutes: number; kind?: "PRIMARY" | "SUPPLEMENTAL"; source?: { kind: string } };
+      const payload = root.payload as { durationMinutes: number; kind?: "PRIMARY" | "SUPPLEMENTAL"; source?: { kind: string; recordKey?: string } };
       const chain = walkCorrectionChain(corrections, root.id, payload.durationMinutes, "durationMinutes");
       return {
         rootEventId: root.id,
@@ -510,6 +512,7 @@ export async function getSleepEntries(beyondDayId: string): Promise<SleepEntry[]
         occurredAt: root.occurredAt,
         kind: payload.kind ?? "PRIMARY",
         fromGarmin: payload.source?.kind === "GARMIN",
+        ...(payload.source?.kind === "GARMIN" && payload.source.recordKey ? { recordKey: payload.source.recordKey } : {}),
       };
     });
 }
