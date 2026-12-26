@@ -10,8 +10,11 @@
   Gavin merges. It counts as the one TODAY change open at a time.
 - **Starting commit:** `origin/master` `f70a4a65` or later. Re-fetch before starting. If HOME-PEOPLE-EDIT-001 is open,
   rebase on it once it merges (both edit the Home and People forms).
-- **Builder:** Claude Code, the Delta-track session `ccr-380c4225`. Branch `ccr-380c4225-coming-up`, or the branch name
-  its session allows. **Reviewer:** a fresh-context reviewer.
+- **Builder:** the TODAY Duet lane (2026-12-26; the Delta-track session `ccr-380c4225` isn't running). Two parts:
+  **part 1**, the stored lead time, the DUE_SOON rule, Show it early on the home job and person's date forms (People
+  starting at 2 weeks) and TODAY's "Coming up: due …" words; **part 2**, Show it early on the task form, PLANS's and
+  Week Ahead's Coming up group, the gift ideas line and the People starting value setting. **Reviewer:** a
+  fresh-context reviewer.
 - **Order:** Delta-track session **#12** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25), after
   HOME-PEOPLE-EDIT-001 (#10).
 
