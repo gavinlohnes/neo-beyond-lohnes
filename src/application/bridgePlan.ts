@@ -1,6 +1,6 @@
 import { getSchedulePattern } from "./queries";
 import { getUnresolvedObligations } from "./intentQueries";
-import { DEFAULT_SOON_DAYS, isValidLeadDays } from "../domain/intent/leadDays";
+import { isValidLeadDays } from "../domain/intent/leadDays";
 import { getKeyMomentAlerts } from "./keyMomentAlerts";
 import { livedDayShiftWindow } from "../engine/scheduledContext";
 import { getEatingWindowSettings, getEatingWindowView, getRecentMarks, plannedOpening, windowKindFor } from "./eatingWindow";

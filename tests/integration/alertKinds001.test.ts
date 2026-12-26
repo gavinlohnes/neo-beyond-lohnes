@@ -91,7 +91,7 @@ describe("ALERT-KINDS-001: end to end, from saved items to the phone's plan", ()
     const mine = plan.moments.filter((m) => m.kind === "COMING_UP");
     expect(mine).toHaveLength(1);
     expect(mine[0]!.text).toBe("Coming up: Furnace filter on Dec 22.");
-    // Dec 15 at 16:00, or a later day in its lead time if Dec 15 had no room, never inside the due-soon days.
+    // Normally Dec 15 to 19 (the first day with room); the due-soon days only as a last resort.
     expect(mine[0]!.at).toBeGreaterThanOrEqual(at(2026, 12, 15));
     expect(mine[0]!.at).toBeLessThanOrEqual(at(2026, 12, 19));
   });
