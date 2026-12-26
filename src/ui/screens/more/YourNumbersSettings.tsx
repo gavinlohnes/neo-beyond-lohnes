@@ -6,6 +6,7 @@ import {
 import { MAX_ABOVE_KCAL, MAX_BELOW_KCAL } from "../../../application/targetProposal";
 import { DAY_ROLLOVER_HOUR, DAY_ROLLOVER_MINUTE } from "../../../engine/dayRollover";
 import { MAIN_SLEEP_MIN_MINUTES } from "../../../engine/sleepRhythm";
+import { BASELINE_DAYS } from "../../../engine/personalBaselines";
 import "./yourNumbers.css";
 
 /**
@@ -32,7 +33,7 @@ const clock = (h: number, m: number) => `${String(h).padStart(2, "0")}:${String(
 const FIXED: readonly { label: string; why: string }[] = [
   { label: `The day turns at ${clock(DAY_ROLLOVER_HOUR, DAY_ROLLOVER_MINUTE)}`, why: "Moving this changes every past day, so it isn't editable here yet." },
   { label: `Main sleep is at least ${MAIN_SLEEP_MIN_MINUTES / 60} hours`, why: "Changing it would re-sort your past naps and main sleeps, so it isn't editable here yet." },
-  { label: "Your usual ranges come from your last 8 weeks, the middle half", why: "Each measure shows its own on YOU; they follow your records, not a setting." },
+  { label: `Your usual ranges come from your last ${BASELINE_DAYS / 7} weeks, the middle half`, why: "Each measure shows its own on YOU; they follow your records, not a setting." },
   { label: `A calorie proposal stays within ${MAX_BELOW_KCAL.toLocaleString("en-US")} kcal a day below maintenance and ${MAX_ABOVE_KCAL} above`, why: "These protect losing weight while keeping muscle, so they stay fixed unless you ask to change them." },
 ];
 
