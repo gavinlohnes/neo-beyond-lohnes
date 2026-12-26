@@ -1018,6 +1018,8 @@ export interface ObligationModifiedPayload {
     remindAt?: string | null;
     /** TIMEBOX-001: his estimate in whole minutes; null removed it. */
     estimateMinutes?: number | null;
+    /** GRAYSON-COMING-UP-001: Show it early in whole days; null took it off. */
+    leadDays?: number | null;
   };
 }
 
@@ -1189,7 +1191,18 @@ export interface KeyMomentAlertSettings {
   windowCloseMinutes?: number;
   /** L16f: Health Bridge's lock screen timer for a fast or an open window. Absent reads as on; false turns it off. */
   lockScreenTimer?: boolean;
+  /**
+   * GRAYSON-SHIFT-PLAN-001 Part C (L4b): his own name, line and time for each alert. Absent, or any field missing or
+   * malformed, reads as BEYOND's default for that kind. Validated in keyMomentAlertsValidation.ts.
+   */
+  custom?: Partial<Record<KeyMomentKind, KeyMomentCustom>>;
 }
+
+/**
+ * L4b: one alert's own words and time. `minutes` means what that kind's time already means (before the shift starts,
+ * after it ends, before the cutoff); `clock` is the task alert's default time of day.
+ */
+export interface KeyMomentCustom { title?: string; text?: string; minutes?: number; clock?: string }
 
 /**
  * MINIMUM DAY (Decision Register, RESET/CAPACITY — locked six-item

@@ -191,6 +191,7 @@ export async function createObligation(
       ...(parsed.plannedAt ? { plannedAt: parsed.plannedAt } : {}),
       ...(parsed.remindAt ? { remindAt: parsed.remindAt } : {}),
       ...(parsed.estimateMinutes !== undefined ? { estimateMinutes: parsed.estimateMinutes } : {}),
+      ...(parsed.leadDays !== undefined ? { leadDays: parsed.leadDays } : {}),
       ...(parsed.recurrence ? { recurrence: parsed.recurrence } : {}),
       ...(parsed.projectId ? { projectId: parsed.projectId } : {}),
       source: "USER",
@@ -265,15 +266,21 @@ export async function modifyObligation(obligationId: string, changes: Obligation
     if (parsed.estimateMinutes !== undefined && (existing.status === "SATISFIED" || existing.status === "RELEASED")) {
       throw new Error(`OBLIGATION_ALREADY_RESOLVED: obligation is already ${existing.status}; its estimate can't change.`);
     }
-    const { remindAt: _previousTime, estimateMinutes: _previousEstimate, plannedAt: _previousPlanned, ...rest } = existing;
+    // GRAYSON-COMING-UP-001: a resolved item's lead time is history too.
+    if (parsed.leadDays !== undefined && (existing.status === "SATISFIED" || existing.status === "RELEASED")) {
+      throw new Error(`OBLIGATION_ALREADY_RESOLVED: obligation is already ${existing.status}; how early it shows can't change.`);
+    }
+    const { remindAt: _previousTime, estimateMinutes: _previousEstimate, plannedAt: _previousPlanned, leadDays: _previousLead, ...rest } = existing;
     // GRAYSON-CARRY-001: null clears the planned day, the same "null removes" pattern as remindAt and estimateMinutes.
     const plannedAt = parsed.plannedAt === null ? undefined : (parsed.plannedAt ?? existing.plannedAt);
     const remindAt = parsed.remindAt === null ? undefined : (parsed.remindAt ?? existing.remindAt);
     const estimateMinutes = parsed.estimateMinutes === null ? undefined : (parsed.estimateMinutes ?? existing.estimateMinutes);
+    const leadDays = parsed.leadDays === null ? undefined : (parsed.leadDays ?? existing.leadDays);
     const updated: Obligation = {
       ...rest,
       ...(remindAt ? { remindAt } : {}),
       ...(estimateMinutes !== undefined ? { estimateMinutes } : {}),
+      ...(leadDays !== undefined ? { leadDays } : {}),
       ...(parsed.title !== undefined ? { title: parsed.title } : {}),
       ...(parsed.description !== undefined ? { description: parsed.description } : {}),
       ...(parsed.missionId !== undefined ? { missionId: parsed.missionId } : {}),
@@ -383,6 +390,8 @@ async function materializeNextOccurrence(existing: Obligation): Promise<void> {
     ...(existing.remindAt ? { remindAt: existing.remindAt } : {}),
     // TIMEBOX-001: and his estimate.
     ...(existing.estimateMinutes !== undefined ? { estimateMinutes: existing.estimateMinutes } : {}),
+    // GRAYSON-COMING-UP-001: and how early it shows.
+    ...(existing.leadDays !== undefined ? { leadDays: existing.leadDays } : {}),
     recurrence: existing.recurrence,
   });
 }

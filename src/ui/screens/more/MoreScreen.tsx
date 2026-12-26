@@ -46,6 +46,7 @@ import { AutoBackupSettings } from "./AutoBackupSettings";
 import { DriveRestorePicker } from "./DriveRestorePicker";
 import { VoiceSettings } from "./VoiceSettings";
 import { TodayQuietSettings } from "./TodayQuietSettings";
+import { YourNumbersSettings } from "./YourNumbersSettings";
 import { StretchSuggestSettings } from "./StretchSuggestSettings";
 import { TimeCapsuleSettings } from "./TimeCapsuleSettings";
 import { WeeklyCheckInScreen, type WeeklyCalendarDestination } from "../weekly/WeeklyCheckInScreen";
@@ -825,7 +826,8 @@ export function MoreScreen({
         </p>
         {/* CLEANUP-003 (walk-through finding 12): one backup row — download here, or send it
             through the phone's share menu (the old ARCHIVE row's job). */}
-        <div style={{ display: "flex", gap: 8 }}>
+        {/* Accessibility sweep, Dec 26: the two buttons wrap under each other at a large system font instead of spilling. */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button className="btn-secondary" style={{ flex: 1 }} disabled={busy} onClick={() => void handleExportBackup()}>
             EXPORT BACKUP
           </button>
@@ -1237,6 +1239,8 @@ export function MoreScreen({
       </details>
       {/* GRAYSON-TODAY-CALM-001: TODAY's quiet lines (how many, order, which) and the after-shift rule. */}
       <details id="command-today-lines" className="more-inspection"><summary>TODAY</summary><TodayQuietSettings /></details>
+      {/* GRAYSON-YOUR-NUMBERS-001 part 1: the numbers GRAYSON uses about him, his to change. */}
+      <details id="command-your-numbers" className="more-inspection"><summary>Your numbers</summary><YourNumbersSettings /></details>
       <details id="command-voice" className="more-inspection"><summary>Voice</summary><VoiceSettings /></details>
       {/* GRAYSON-HOME-STRETCH-001 slice B: TRAIN's stretch suggestion and its windows. */}
       <details id="command-train-settings" className="more-inspection"><summary>Train</summary>{inYou && trainingPreferences}<StretchSuggestSettings /></details>

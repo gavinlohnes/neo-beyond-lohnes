@@ -1,4 +1,5 @@
 import { ESTIMATE_MAX_MINUTES, ESTIMATE_MIN_MINUTES } from "../domain/intent/estimate";
+import { LEAD_DAYS_MAX, LEAD_DAYS_MIN } from "../domain/intent/leadDays";
 import { z } from "zod";
 import type { Mission, Obligation, Project } from "../domain/intent/types";
 
@@ -74,6 +75,13 @@ const obligationInputFields = {
     .min(ESTIMATE_MIN_MINUTES, "ESTIMATE_INVALID: an estimate is 1 minute to 8 hours")
     .max(ESTIMATE_MAX_MINUTES, "ESTIMATE_INVALID: an estimate is 1 minute to 8 hours")
     .optional(),
+  /** GRAYSON-COMING-UP-001: Show it early, whole days 3 to 60. */
+  leadDays: z
+    .number()
+    .int("LEAD_DAYS_INVALID: show it early takes whole days")
+    .min(LEAD_DAYS_MIN, "LEAD_DAYS_INVALID: show it early takes 3 to 60 days")
+    .max(LEAD_DAYS_MAX, "LEAD_DAYS_INVALID: show it early takes 3 to 60 days")
+    .optional(),
 };
 
 /** Input to createObligation. PROJECTS-001: may name its Project at creation; later moves use setObligationProject. */
@@ -96,6 +104,8 @@ export const obligationModifyInputSchema = z
     remindAt: obligationInputFields.remindAt.or(z.null()).optional(),
     /** TIMEBOX-001: null removes the estimate. */
     estimateMinutes: obligationInputFields.estimateMinutes.or(z.null()).optional(),
+    /** GRAYSON-COMING-UP-001: null removes the lead time (back to the usual two days). */
+    leadDays: obligationInputFields.leadDays.or(z.null()).optional(),
   })
   .refine((v) => Object.values(v).some((value) => value !== undefined), "At least one field must change");
 export type ObligationModifyInput = z.infer<typeof obligationModifyInputSchema>;
@@ -112,6 +122,8 @@ export const obligationSchema = z.object({
   remindAt: obligationInputFields.remindAt.catch(undefined),
   // TIMEBOX-001: a malformed restored estimate is dropped, never the whole task (and never read as zero).
   estimateMinutes: obligationInputFields.estimateMinutes.catch(undefined),
+  // GRAYSON-COMING-UP-001: a malformed restored lead time is dropped (the usual two days), never the whole task.
+  leadDays: obligationInputFields.leadDays.catch(undefined),
   resolvedAt: z.string().optional(),
   resolutionNote: z.string().optional(),
   recurrence: recurrenceRuleSchema.optional(),

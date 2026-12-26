@@ -11,9 +11,11 @@
 - **Starting commit:** `origin/master` `4bc9a82b` or later, **after ONE-MEMORY-001 has merged** (it adds `via` and the
   one memory list this saves into; the Delta-track session is building it, Gavin 2026-11-25). Re-fetch before
   starting.
-- **Builder:** Claude Code. Branch `claude/grayson-not-right-001`. **Reviewer:** a fresh-context reviewer (Grok Bot is
-  saving its usage for building).
-- **Order:** Claude Code **#11** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25), after ONE-MEMORY-001.
+- **Builder:** F2 (2026-12-26, coordinator, on the picks Gavin handed it on Dec 25; was Claude Code). Branch
+  `claude/grayson-not-right-001`. **Reviewers:** two fresh-context reviewers at the exact head. **Merge:** after the
+  Dec 28 dry run, since it changes how Delta behaves.
+- **Order:** queue row **#11** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25), after ONE-MEMORY-001,
+  built by F2 since 2026-12-26.
 - **Next to it:** C6.5 (#701, merged) already asks "what did I miss?" when he declines a recommendation. This brief
   leaves that path exactly as it is and covers the Why panels C6.5 doesn't. **E10** (after the same correction three
   times, Delta offers to change the default) reads the corrections this saves.

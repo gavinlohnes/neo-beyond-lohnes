@@ -7,6 +7,9 @@ import { askAlfred } from "./AlfredSheet";
 import { getPeopleNames } from "../../application/personQueries";
 import { PersonPage } from "./PersonPage";
 import { PersonDateEdits, PlaceFactList, PlaceUndoLine, type PlaceUndo } from "./PlaceEdits";
+import { ShowEarly } from "./ShowEarly";
+import { describeLead } from "../../domain/intent/leadDays";
+import { getPeopleLeadDefault, setPeopleLeadDefault } from "../peopleLeadDefault";
 
 /**
  * RELATIONSHIPS-001: the people who matter, from records BEYOND already keeps — yearly dates as
@@ -28,6 +31,10 @@ export function PeoplePanel({ active, focusPerson = null }: { active: boolean; f
   const [month, setMonth] = useState("");
   const [day, setDay] = useState("");
   const [note, setNote] = useState("");
+  // GRAYSON-COMING-UP-001: new dates start at his People starting value (2 weeks unless he changed it), one tap to change.
+  const [startValue, setStartValue] = useState<number | null>(getPeopleLeadDefault);
+  const [startSaved, setStartSaved] = useState<string | null>(null);
+  const [lead, setLead] = useState<{ days: number | null; ok: boolean }>(() => ({ days: getPeopleLeadDefault(), ok: true }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -44,14 +51,14 @@ export function PeoplePanel({ active, focusPerson = null }: { active: boolean; f
   useEffect(() => { if (active) { void load(); void getPeopleNames().then(setNames).catch(() => setNames([])); } }, [active]);
 
   async function save() {
-    if (busy || !person.trim() || !month || !day) return;
+    if (busy || !person.trim() || !month || !day || !lead.ok) return;
     setBusy(true); setError(null); setSaved(null);
     const acknowledge = captureCommitFeedback();
     try {
-      await addPersonDate({ person, occasion, month: Number(month), day: Number(day), ...(note.trim() ? { note } : {}) });
+      await addPersonDate({ person, occasion, month: Number(month), day: Number(day), ...(note.trim() ? { note } : {}), ...(lead.days !== null ? { leadDays: lead.days } : {}) });
       acknowledge("LIGHT");
-      setSaved(`Saved: ${person.trim()}'s ${occasion.toLowerCase()}, ${describeMonthDay(Number(month), Number(day))}. It repeats every year.`);
-      setPerson(""); setMonth(""); setDay(""); setNote("");
+      setSaved(`Saved: ${person.trim()}'s ${occasion.toLowerCase()}, ${describeMonthDay(Number(month), Number(day))}. It repeats every year${lead.days !== null ? ` and shows ${describeLead(lead.days)}` : ""}.`);
+      setPerson(""); setMonth(""); setDay(""); setNote(""); setLead({ days: startValue, ok: true });
       await load();
     } catch (cause) {
       const m = cause instanceof Error ? cause.message : "";
@@ -70,7 +77,7 @@ export function PeoplePanel({ active, focusPerson = null }: { active: boolean; f
       {view.upcoming.length === 0 && <p className="meta">No yearly dates yet.</p>}
       <PlaceUndoLine state={dateStatus} onUndone={(message) => { setDateStatus({ message }); void load(); }} />
       {view.upcoming.slice(0, 12).map(({ reminder, daysAway }) => <div key={reminder.id} className="understanding-item">
-        <p><strong>{reminder.title}</strong> · {shortDate(reminder.dueAt!)} · {when(daysAway)}</p>
+        <p><strong>{reminder.title}</strong> · {shortDate(reminder.dueAt!)} · {when(daysAway)}{reminder.leadDays !== undefined ? ` · shows ${describeLead(reminder.leadDays)}` : ""}</p>
         {reminder.description && <p className="understanding-words">{reminder.description}</p>}
         <button type="button" className="btn-secondary" onClick={() => askAlfred(`Help me plan for ${reminder.title} on ${shortDate(reminder.dueAt!)}. Use what I've told you about them and my schedule, and offer a few ideas I can choose from.`)}>ASK DELTA</button>
         <PersonDateEdits key={`${reminder.id}-${reminder.updatedAt}`} date={reminder} busy={busy} onDone={(next, message) => { setDateStatus(next ?? (message ? { message } : null)); void load(); }} />
@@ -87,8 +94,21 @@ export function PeoplePanel({ active, focusPerson = null }: { active: boolean; f
       <label className="field">Day<input className="input" type="number" inputMode="numeric" min={1} max={31} value={day} disabled={busy} onChange={(e) => setDay(e.target.value)} /></label>
     </div>
     <label className="field">Note (optional)<input className="input" value={note} maxLength={200} placeholder="Gift idea, what they like" disabled={busy} onChange={(e) => setNote(e.target.value)} /></label>
-    <button type="button" className="btn-primary" disabled={busy || !person.trim() || !month || !day} onClick={() => void save()}>SAVE DATE</button>
+    <ShowEarly key={`${saved ?? "new"}-${startValue ?? "none"}`} value={lead.days} disabled={busy} onChange={(days, ok) => setLead({ days, ok })} />
+    <button type="button" className="btn-primary" disabled={busy || !person.trim() || !month || !day || !lead.ok} onClick={() => void save()}>SAVE DATE</button>
     {saved && <p role="status" className="meta">{saved}</p>}
     {error && <p role="alert">{error}</p>}
+    {/* GRAYSON-COMING-UP-001 part 2: where new dates start. Dates already saved keep their own. */}
+    <details className="more-inspection people-start-value"><summary>New dates show early</summary>
+      <ShowEarly legend="New dates start at" value={startValue} disabled={busy}
+        hint={(days) => days === null ? "New dates start with no early showing. Dates you already saved keep their own." : `New dates start ${describeLead(days)}. Dates you already saved keep their own.`}
+        onChange={(days, ok) => {
+          if (!ok) return;
+          if (!setPeopleLeadDefault(days)) { setStartSaved("That didn't save on this phone. Nothing changed."); return; }
+          setStartValue(days); setLead({ days, ok: true });
+          setStartSaved(days === null ? "New dates now start with no early showing." : `New dates now start ${describeLead(days)}.`);
+        }} />
+      {startSaved && <p role="status" className="meta">{startSaved}</p>}
+    </details>
   </section>;
 }

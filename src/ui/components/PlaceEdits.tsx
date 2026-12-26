@@ -9,6 +9,8 @@ import { formatLocalDate } from "../../engine/scheduledContext";
 import { captureCommitFeedback } from "../feel/feedback";
 import { describeError } from "../errorMessage";
 import { TimeBox } from "./TimeBox";
+import { ShowEarly } from "./ShowEarly";
+import { describeLead } from "../../domain/intent/leadDays";
 import "./placeEdits.css";
 
 /**
@@ -87,17 +89,18 @@ export function HomeJobEdits({ job, busy, onDone }: { job: Obligation; busy: boo
   const [unit, setUnit] = useState<RepeatUnit>(repeat?.unit ?? "MONTHS");
   const [nextDue, setNextDue] = useState(job.dueAt ?? "");
   const [remindAt, setRemindAt] = useState(job.remindAt ?? "");
+  const [lead, setLead] = useState<{ days: number | null; ok: boolean }>({ days: job.leadDays ?? null, ok: true });
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const reset = () => { setItem(name); setDetails(job.description ?? ""); setEvery(String(repeat?.every ?? "")); setUnit(repeat?.unit ?? "MONTHS"); setNextDue(job.dueAt ?? ""); setRemindAt(job.remindAt ?? ""); setError(null); };
+  const reset = () => { setItem(name); setDetails(job.description ?? ""); setEvery(String(repeat?.every ?? "")); setUnit(repeat?.unit ?? "MONTHS"); setNextDue(job.dueAt ?? ""); setRemindAt(job.remindAt ?? ""); setLead({ days: job.leadDays ?? null, ok: true }); setError(null); };
   const off = busy || working;
   async function save() {
     setWorking(true); setError(null);
     const acknowledge = captureCommitFeedback();
     try {
-      const undo = await editHomeItem(job.id, { item, details, every: Number(every), unit, nextDue, ...(remindAt ? { remindAt } : {}) });
+      const undo = await editHomeItem(job.id, { item, details, every: Number(every), unit, nextDue, ...(remindAt ? { remindAt } : {}), leadDays: lead.days });
       acknowledge("LIGHT"); setOpen(false);
-      onDone({ message: `Saved: ${item.trim()}, ${describeRepeat(Number(every), unit)}, next ${nextDue}.`, undo: () => undoHomeItemEdit(undo) });
+      onDone({ message: `Saved: ${item.trim()}, ${describeRepeat(Number(every), unit)}, next ${nextDue}${lead.days !== null ? `, shows ${describeLead(lead.days)}` : ""}.`, undo: () => undoHomeItemEdit(undo) });
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
       setError(m.startsWith("INVALID_") ? "Check the repeat, the next due date and the alert time. Nothing changed." : describeError(e, "That didn't save. Nothing changed."));
@@ -125,10 +128,11 @@ export function HomeJobEdits({ job, busy, onDone }: { job: Obligation; busy: boo
       </div>
       <label className="field">Next due<input className="input" type="date" min={formatLocalDate(new Date())} value={nextDue} disabled={off} onChange={(e) => setNextDue(e.target.value)} /></label>
       <label className="field">Alert time (optional)<TimeBox value={remindAt} disabled={off} onChange={setRemindAt} /></label>
+      <ShowEarly value={lead.days} disabled={off} onChange={(days, ok) => setLead({ days, ok })} />
       <p className="meta">This changes the job from now on. Past done ones stay as they were.</p>
       {error && <p role="alert">{error}</p>}
       <div className="place-actions">
-        <button type="button" className="btn-primary" disabled={off || !item.trim() || !every || !nextDue} onClick={() => void save()}>SAVE CHANGES</button>
+        <button type="button" className="btn-primary" disabled={off || !item.trim() || !every || !nextDue || !lead.ok} onClick={() => void save()}>SAVE CHANGES</button>
         <button type="button" className="btn-secondary" disabled={off} onClick={() => setOpen(false)}>CANCEL</button>
       </div>
     </div>}
@@ -146,18 +150,19 @@ export function PersonDateEdits({ date, busy, onDone }: { date: Obligation; busy
   const [month, setMonth] = useState(String(read?.month ?? ""));
   const [day, setDay] = useState(String(read?.day ?? ""));
   const [note, setNote] = useState(read?.note ?? "");
+  const [lead, setLead] = useState<{ days: number | null; ok: boolean }>({ days: read?.leadDays ?? null, ok: true });
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const reset = () => { setPerson(read?.person ?? ""); setOccasion(read?.occasion ?? "Birthday"); setMonth(String(read?.month ?? "")); setDay(String(read?.day ?? "")); setNote(read?.note ?? ""); setError(null); };
+  const reset = () => { setPerson(read?.person ?? ""); setOccasion(read?.occasion ?? "Birthday"); setMonth(String(read?.month ?? "")); setDay(String(read?.day ?? "")); setNote(read?.note ?? ""); setLead({ days: read?.leadDays ?? null, ok: true }); setError(null); };
   const off = busy || working;
   const occasions = (OCCASIONS as readonly string[]).includes(occasion) ? OCCASIONS : [...OCCASIONS, occasion];
   async function save() {
     setWorking(true); setError(null);
     const acknowledge = captureCommitFeedback();
     try {
-      const undo = await editPersonDate(date.id, { person, occasion, month: Number(month), day: Number(day), ...(note.trim() ? { note } : {}) });
+      const undo = await editPersonDate(date.id, { person, occasion, month: Number(month), day: Number(day), ...(note.trim() ? { note } : {}), leadDays: lead.days });
       acknowledge("LIGHT"); setOpen(false);
-      onDone({ message: `Saved: ${person.trim()}'s ${occasion.toLowerCase()}, ${MONTHS[Number(month) - 1]} ${Number(day)}.`, undo: () => undoPersonDateEdit(undo) });
+      onDone({ message: `Saved: ${person.trim()}'s ${occasion.toLowerCase()}, ${MONTHS[Number(month) - 1]} ${Number(day)}${lead.days !== null ? `, shows ${describeLead(lead.days)}` : ""}.`, undo: () => undoPersonDateEdit(undo) });
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
       setError(m.startsWith("INVALID_DATE") ? "That date doesn't exist. Nothing changed." : describeError(e, "That didn't save. Nothing changed."));
@@ -184,9 +189,10 @@ export function PersonDateEdits({ date, busy, onDone }: { date: Obligation; busy
         <label className="field">Day<input className="input" type="number" inputMode="numeric" min={1} max={31} value={day} disabled={off} onChange={(e) => setDay(e.target.value)} /></label>
       </div>
       <label className="field">Note (optional)<input className="input" value={note} maxLength={200} disabled={off} onChange={(e) => setNote(e.target.value)} /></label>
+      <ShowEarly value={lead.days} disabled={off} onChange={(days, ok) => setLead({ days, ok })} />
       {error && <p role="alert">{error}</p>}
       <div className="place-actions">
-        <button type="button" className="btn-primary" disabled={off || !person.trim() || !month || !day} onClick={() => void save()}>SAVE CHANGES</button>
+        <button type="button" className="btn-primary" disabled={off || !person.trim() || !month || !day || !lead.ok} onClick={() => void save()}>SAVE CHANGES</button>
         <button type="button" className="btn-secondary" disabled={off} onClick={() => setOpen(false)}>CANCEL</button>
       </div>
     </div>}
