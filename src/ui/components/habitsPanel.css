@@ -24,3 +24,11 @@
 .habits-panel .habits-away > button { justify-self: start; }
 .habits-panel .habits-away__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .habits-panel .habits-away__list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+/* GRAYSON-STARTER-HABITS-001: one-tap starters above Add a habit's name field, and their switch. */
+.habits-panel .habit-starters { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.habits-panel .habit-starter { display: grid; justify-items: start; gap: 2px; min-width: 0; max-width: 100%; min-height: 44px; padding: 6px 10px;
+  border: 1px solid var(--bf-line); background: var(--bf-s1); color: var(--p-t1, #f2f2f2); text-align: left; cursor: pointer; }
+.habits-panel .habit-starter__name { overflow-wrap: anywhere; }
+.habits-panel .habit-starter__when { font-size: 14px; color: var(--bf-quiet); }
+.habits-panel .habit-starters-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; color: var(--bf-quiet); }
+.habits-panel .habit-starters-switch input { min-height: 0; width: 22px; height: 22px; margin: 0; }
