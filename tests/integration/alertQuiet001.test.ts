@@ -53,6 +53,8 @@ describe("ALERT-QUIET-001: his sleep, by lived day", () => {
   });
   it("a lived day without a reading is null, unless a neighbour's sleep covers the time", () => {
     expect(sleepQuietFrom(() => null, 30)(t(3, 10))).toBeNull();
+    const night = { start: lived(23, 0), end: lived(23, 0) + 1440, basis: "" }; // a whole day's sleep, invented
+    expect(sleepQuietFrom((d) => (d.getDate() === 2 ? night : null), 0)(t(3, 20))).toBe(true);
   });
   it("sleep that runs past 16:30 into the next lived day is still quiet there (review note #1075)", () => {
     const late = { start: lived(14, 0), end: lived(14, 0) + 200, basis: "" }; // 14:00 to 17:20, across the turn

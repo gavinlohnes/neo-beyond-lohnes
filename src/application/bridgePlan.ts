@@ -257,7 +257,6 @@ export function roomFor(kind: KeyMomentKind, planned: readonly BridgeMoment[], s
   };
 }
 
-/** Every candidate moment for the horizon (before the contract), with the shifts it was built from. */
 /**
  * ALERT-QUIET-001: his sleep by lived day for Follow my sleep, or null when he hasn't chosen it. Each lived day's kind
  * is named the way the eating window names it (WORK after a shift, RECOVERY, OFF, FLIP), and its block is his usual
@@ -303,7 +302,8 @@ export async function getQuietView(now = new Date()): Promise<QuietView> {
   });
   let next: string | null = null;
   const today = mostRecentBoundaryAtOrBefore(now);
-  for (let d = 0; d <= 14 && !next; d++) {
+  // From yesterday's lived day, so a sleep that runs past 16:30 still reads as "Quiet now".
+  for (let d = -1; d <= 14 && !next; d++) {
     const livedStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() + d, today.getHours(), today.getMinutes());
     const { kind, block } = blockOf(livedStart);
     if (!block) continue;
@@ -316,6 +316,7 @@ export async function getQuietView(now = new Date()): Promise<QuietView> {
   return { lines, next };
 }
 
+/** Every candidate moment for the horizon (before the contract), with the shifts it was built from. */
 async function planCandidates(now: Date, tasks: PlanTask[]) {
   const [pattern, settings] = await Promise.all([getSchedulePattern(), getKeyMomentAlerts()]);
   const sleep = await sleepQuietOf(settings, pattern, now);
@@ -606,7 +607,7 @@ export function describeReminderAlert(alert: ReminderAlert, settings?: KeyMoment
         case "PAST": return "Won't alert: that time has already passed.";
         case "KIND_OFF": return "Won't alert: task alerts are off (MORE → Work Schedule → KEY-MOMENT ALERTS).";
         case "QUIET_HOURS": return settings?.quietMode === "SLEEP"
-          ? `Won't alert: ${clockOf(alert.at!)} is in your quiet hours, which follow your sleep.`
+          ? `Won't alert: ${clockOf(alert.at!)} is in your quiet hours.`
           : `Won't alert: ${clockOf(alert.at!)} is in your quiet hours${settings?.quietFrom && settings.quietTo ? ` (${settings.quietFrom} to ${settings.quietTo})` : ""}.`;
         case "ON_THE_CLOCK": return `Won't alert: ${clockOf(alert.at!)} falls during a shift of your standing rotation.`;
         case "CAP_FULL": {
