@@ -90,6 +90,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.habitStarters.v1": "Habit starters",
   // GRAYSON-YOUR-NUMBERS-001: his own values for the numbers GRAYSON uses about him, and his last 20 changes.
   "beyond.yourNumbers.v1": "Your numbers",
+  // GRAYSON-WEEKLY-ACTION-001: whether the weekly review suggests a focus for his goal.
+  "beyond.weeklySuggest.v1": "Weekly focus suggestion",
 };
 
 const MAX_VALUE_LENGTH = 16_384;
