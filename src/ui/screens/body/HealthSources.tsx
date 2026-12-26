@@ -66,7 +66,7 @@ export function HealthSources({ selection, revision, active, activeDayId, onCorr
         <h3 className="health-source-name">{describeRecord(record)}</h3>
         {record.kind === "MEAL" && <p className="meta">{record.entry.effectiveCalories} kcal · {record.entry.effectiveProteinG} g protein · consumed snapshot</p>}
         <p className="meta">Recorded {new Date(record.entry.recordedAt).toLocaleString("en-GB", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</p>
-        <p className="meta">{record.entry.correctionCount ? `Original: ${originalValue(record)} · ${record.entry.correctionCount} corrections; effective value shown above.` : "Original recorded value · no corrections"}</p>
+        <p className="meta">{record.entry.correctionCount ? `Edited. Original: ${originalValue(record)}; the value above is the one that counts. FULL HISTORY shows each change.` : "Original recorded value · not edited"}</p>
         <div className="health-source-actions">
           {onHistory && <button type="button" className="btn-secondary" onClick={() => openHistory({ dayId: beyondDayId, eventId: record.entry.headEventId }, record.entry.rootEventId)}>FULL HISTORY</button>}
           {allowHistoricalCorrection ? <button type="button" className="btn-secondary" disabled={refreshing} onClick={() => onCorrect(record, beyondDayId)}>CORRECT / DELETE</button> : beyondDayId === activeDayId && <button type="button" className="btn-secondary" disabled={refreshing} onClick={() => onCorrect(record, beyondDayId)}>CORRECT ENTRY</button>}
