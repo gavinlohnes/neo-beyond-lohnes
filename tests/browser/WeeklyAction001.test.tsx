@@ -34,9 +34,16 @@ it("one suggestion, never preselected; USE THIS, a changed number, the receipt s
   await expect.element(select).toHaveTextContent("Train 4 times");
 
   await userEvent.click(screen.getByRole("button", { name: "USE THIS" }));
-  await expect.element(screen.getByRole("group", { name: "Your number" })).toHaveTextContent("Suggested for your goal");
+  await expect.element(screen.getByRole("group", { name: "YOUR NUMBER" })).toHaveTextContent("Suggested for your goal");
+  // The suggested entry takes its plain twin's place: one "Log weight on 4 days" in the list, not two.
+  const texts = () => [...(select.element() as HTMLSelectElement).options].map((o) => o.text);
+  expect(texts().filter((t) => t.startsWith("Log weight on 4 days"))).toEqual(["Log weight on 4 days · suggested"]);
   await userEvent.click(screen.getByRole("button", { name: "One fewer" }));
   await expect.element(select).toHaveTextContent("Log weight on 3 days · suggested");
+  // The number sits level with its −/+ buttons.
+  const mid = (el: Element) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+  const stepper = root.querySelector(".weekly-focus-number")!;
+  expect(Math.abs(mid(stepper.querySelector("output")!) - mid(stepper.querySelector("button")!))).toBeLessThanOrEqual(2);
   for (const width of [320, 360, 412]) {
     await page.viewport(width, 1800); await frame();
     expect(document.documentElement.scrollWidth, `${width}`).toBeLessThanOrEqual(width);

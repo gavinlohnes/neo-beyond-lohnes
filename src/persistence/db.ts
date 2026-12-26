@@ -83,8 +83,12 @@ export class BeyondDB extends Dexie {
   runningSessions!: Table<RunningSession, string>;
   workRecords!: Table<WorkRecord, string>;
 
-  constructor() {
-    super("beyond");
+  /**
+   * RESTORE-DRILL-001: the name is "beyond", his database, unless the restore drill opens its scratch copy under its
+   * own name with the same versions and upgrades.
+   */
+  constructor(name = "beyond") {
+    super(name);
     this.version(1).stores({
       beyondDays: "id, status, startedAt",
       events: "id, beyondDayId, type, occurredAt",

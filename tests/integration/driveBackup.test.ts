@@ -6,7 +6,8 @@ import { startDay } from "../../src/application/commands";
 import { decideBackupPrompt, getBackupPrompt, isDriveBackupDue, setAutoBackupPreferenceAndReset } from "../../src/application/autoBackupQueries";
 import { setUpBackupKey, forgetBackupKey } from "../../src/application/driveBackup/backupKeys";
 import { backupsToDelete, type DriveFile } from "../../src/application/driveBackup/driveApi";
-import { backUpToDrive, checkLatestDriveBackup, getDriveBackupState, listDriveBackups, openDriveBackup } from "../../src/application/driveBackup/driveBackupService";
+import { backUpToDrive, checkLatestDriveBackup, drillLatestDriveBackup, getDriveBackupState, listDriveBackups, openDriveBackup } from "../../src/application/driveBackup/driveBackupService";
+import { restoreDrillCopyExists } from "../../src/persistence/restoreDrill";
 import { __setDriveTokenForTests } from "../../src/application/driveBackup/googleAuth";
 import { updateDriveBackupState } from "../../src/persistence/driveBackupState";
 
@@ -126,6 +127,22 @@ describe("backUpToDrive", () => {
     // After a new key (e.g. DISCONNECT then SET UP again), an old file reads as couldn't unlock, not as a match.
     await setUpBackupKey("another passphrase", FAST);
     await expect(checkLatestDriveBackup()).rejects.toThrow(/couldn't open the newest Drive backup/);
+  });
+
+  it("RESTORE-DRILL-001: TRY A FULL RESTORE decrypts the newest Drive backup and drills it, writing nothing here", async () => {
+    mockDrive();
+    await setUpBackupKey("correct horse battery", FAST);
+    updateDriveBackupState({ on: true });
+    __setDriveTokenForTests("token");
+    expect(await drillLatestDriveBackup()).toBeNull(); // nothing in Drive yet
+    expect((await backUpToDrive({ interactive: false })).kind).toBe("OK");
+    const before = await db.events.count();
+    const drilled = await drillLatestDriveBackup();
+    expect(drilled?.result.kind).toBe("PASSED");
+    expect(await db.events.count()).toBe(before);
+    expect(await restoreDrillCopyExists()).toBe(false);
+    await setUpBackupKey("another passphrase", FAST);
+    await expect(drillLatestDriveBackup()).rejects.toThrow(/couldn't be tried/);
   });
 
   it("an expired sign-in pauses (tap to reconnect); other errors read as failed; neither records success", async () => {

@@ -3,7 +3,7 @@ import { db } from "../persistence/db";
 import { getReviewOverview } from "./reviewOverviewQueries";
 import { byTimeThenSeq } from "./queries";
 import {
-  latestReviewWeek, rowsForReviewWeek, summarizeReviewWeek, weeklyFocusOptions, countWeeklyFocus, goalFocusOptions, suggestWeeklyFocus,
+  latestReviewWeek, rowsForReviewWeek, summarizeReviewWeek, countWeeklyFocus, goalFocusOptions, suggestWeeklyFocus,
   focusWeekCounts, type FocusTargets,
 } from "../engine/weeklyReview";
 import type { ReviewRow } from "../engine/reviewOverview";
@@ -78,11 +78,12 @@ export async function getWeeklyReviewState(now = new Date()) {
   const summary = summarizeReviewWeek(rows);
   const brisk = await briskDaysBetween(week.start, week.end);
   const targets: FocusTargets = { ...focusTargets, ...(brisk !== null ? { briskGoal: readBriskSettings().goal } : {}) };
-  const previousBrisk = briskGoalOf(previous?.focus) !== undefined ? await briskDaysBetween(week.start, week.end, briskGoalOf(previous?.focus)) : brisk;
+  // A saved brisk focus counts against its own goal; read again only when that goal differs from today's.
+  const previousGoal = briskGoalOf(previous?.focus);
+  const previousBrisk = previousGoal !== undefined && previousGoal !== readBriskSettings().goal ? await briskDaysBetween(week.start, week.end, previousGoal) : brisk;
   return { week, rows, summary, saved: findWeekReview(records, week),
     /** Without his targets this is the old list; with them, the goal-tied list. */
     options: goalFocusOptions(rows, targets),
-    legacyOptions: weeklyFocusOptions(rows),
     suggestion: suggestWeeklyFocus(focusWeekCounts(rows, brisk), targets),
     previousFocus: previous?.focus ?? null,
     previousFocusCount: previous?.focus ? countWeeklyFocus(previous.focus, rows, previousBrisk) : undefined,

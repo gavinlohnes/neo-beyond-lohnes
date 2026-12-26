@@ -30,3 +30,18 @@
 .session-summary .session-summary__part { display: flex; align-items: center; gap: 8px; min-height: 44px; flex-direction: row; }
 .session-summary__part input { width: 20px; height: 20px; }
 .session-summary__preview { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 1rem; line-height: 1.5; padding: 10px; border: 1px solid currentColor; margin: 8px 0; }
+/* INSIDE-011: marks, words, search and topics on NOTES. */
+.session-notes .session-notes__words, .session-notes .session-notes__marks { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.session-notes .session-notes__mark { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 44px; }
+.session-notes__mark input { width: 20px; height: 20px; }
+.session-notes__ref { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.session-notes__talk { margin: 8px 0 12px; }
+.session-notes__topics { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.session-notes__topics li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.session-notes__topics li > span { flex: 1; min-width: 0; }
+.session-notes .session-notes__topics button, .session-notes .session-notes__add-topic button { width: auto; flex: none; }
+.session-notes .session-notes__add-topic { display: flex; align-items: flex-end; gap: 8px; }
+.session-notes__add-topic label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.session-notes__add-topic button { min-height: 44px; }
+.session-notes .session-notes__search { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.session-notes .chip { min-height: 44px; }

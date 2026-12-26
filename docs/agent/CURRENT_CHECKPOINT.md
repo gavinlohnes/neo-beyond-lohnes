@@ -68,7 +68,7 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 5. F2: two ready PRs held unmerged until after the Dec 28 dry run, merged on the coordinator's word from Dec 29:
    RESTORE-DRILL-001 [#1031](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1031) and NOT-RIGHT-001
    [#1038](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1038), each with two exact-head PASSes and green CI. F2 has no
-   other unbuilt row; YOUR-NUMBERS's weekly calorie step in `targetProposal.ts` waits for F2's yes or moves to F2 (Next up row 8, after Dec 29).
+   other unbuilt row; YOUR-NUMBERS's weekly calorie step in `targetProposal.ts` waits for F2's yes or moves to F2 (Next up row 12, after Dec 29).
 6. F3, the third Duet feature lane (from 2026-12-26): approved rows no other lane owns, one small PR at a time.
    Merged: [GRAYSON-STARTER-HABITS-001](GRAYSON-STARTER-HABITS-001.md), one-tap habit starters
    ([#991](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/991)), and [GRAYSON-HOME-PEOPLE-EDIT-001](GRAYSON-HOME-PEOPLE-EDIT-001.md), EDIT and REMOVE with
