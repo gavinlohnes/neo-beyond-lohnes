@@ -142,7 +142,7 @@ export const EVENT_ROWS: Readonly<Record<string, string>> = {
   ROUGH_WEEK_SET: "rough_weeks", ROUGH_WEEK_ENDED: "rough_weeks", BLOCK_REVIEW_SAVED: "block_review",
   BODYWEIGHT_LOGGED: "targets_weight", BODYWEIGHT_LOG_CORRECTED: "targets_weight", BODYWEIGHT_LOG_VOIDED: "targets_weight", BODYWEIGHT_EXCLUDED_SET: "targets_weight",
   OBLIGATION_CREATED: "tasks", OBLIGATION_MODIFIED: "tasks", OBLIGATION_MARKED_WAITING: "tasks", OBLIGATION_MARKED_OPEN: "tasks",
-  OBLIGATION_SATISFIED: "tasks", OBLIGATION_RELEASED: "tasks", OBLIGATION_PROJECT_SET: "tasks",
+  OBLIGATION_SATISFIED: "tasks", OBLIGATION_RELEASED: "tasks", OBLIGATION_PROJECT_SET: "tasks", OBLIGATION_REOPENED: "tasks",
   PROJECT_CREATED: "projects", PROJECT_MODIFIED: "projects", PROJECT_STATUS_CHANGED: "projects", PROJECT_NEXT_SET: "projects",
   ROUTINE_CREATED: "routines", ROUTINE_MODIFIED: "routines", ROUTINE_ARCHIVED: "routines", ROUTINE_RESTORED: "routines",
 };
