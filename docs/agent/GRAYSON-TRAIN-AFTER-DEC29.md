@@ -8,7 +8,8 @@
   weekly sets, rep records, gym equipment, photo and "Go easy on" lines (row 11).
 - **Checked first:** "change all remaining sets in one tap" was closed with no build on 2026-12-14 (`suggestedInputFor`
   already carries the weight to later sets; build order row 8). The TRAIN one-app research file named in the request
-  isn't in the repo; the build order's gap ranks from it are done or closed.
+  isn't in the repo; of the build order's gap ranks from it, rank 3 (workout cards) is done, rank 6 is closed, and rank 2, the
+  watch-app test (row 12), stays open on Gavin's phone and computer.
 - **This doc is docs only.** Each build is its own PR under DEV-FLOW-002.
 
 ## 1. Best set and best session volume as records (engine, no pick)
