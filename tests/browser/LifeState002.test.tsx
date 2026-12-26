@@ -12,12 +12,15 @@ import { db } from "../../src/persistence/db";
  * works Wed and Thu; Fri–Sun are off; Mon Nov 23 starts the next run.
  */
 beforeEach(async () => {
+  // GRAYSON-DAY-OFF-SHAPE-001: these test the recovery contract card itself, which shows when Shape today? is off.
+  localStorage.setItem("beyond.dayOffShape.v1", JSON.stringify({ on: false, personOn: false, person: null }));
   await page.viewport(390, 844);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 10, 1, 12));
   const { id: _id, createdAt: _c, updatedAt: _u, ...schedule } = DEFAULT_SCHEDULE_PATTERN;
   await updateSchedulePattern(schedule);
 });
+afterEach(() => { localStorage.removeItem("beyond.dayOffShape.v1"); });
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 
 const momentLine = () => document.querySelector("[aria-label='Operating state'] .today-life-state__moment")?.textContent ?? null;

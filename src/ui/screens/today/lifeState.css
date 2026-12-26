@@ -54,3 +54,5 @@
 .redesign-today .today-run-debrief__row > .today-run-debrief__title { flex: 1 1 auto; }
 .redesign-today .today-run-debrief__field { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .redesign-today .today-run-debrief__field input { min-height: 44px; font-size: 16px; width: 100%; box-sizing: border-box; }
+/* GRAYSON-DAY-OFF-SHAPE-001: each row of Shape today? is a 44 px tap. */
+.redesign-today .day-off-shape .today-life-state__choice { min-height: 44px; }

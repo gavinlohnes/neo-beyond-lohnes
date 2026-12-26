@@ -73,6 +73,9 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.shiftDownBridge.v1": "Shift down: before you go",
   "beyond.logNudge.v1": "Logging nudge",
   "beyond.todayQuiet.v1": "TODAY quiet lines",
+  // GRAYSON-DAY-OFF-SHAPE-001: Shape today? on days off and its person row. Today's answer (beyond.dayOffShape.today.v1)
+  // is this phone's for the lived day and doesn't travel.
+  "beyond.dayOffShape.v1": "Day-off shape",
   // GRAYSON-PLAN-FRESH-001: his two phone-alert switches. What was last sent to the phone (beyond.bridgePlan.sent.v1)
   // is this phone's state and doesn't travel.
   "beyond.bridgePlan.settings.v1": "Phone alert updates",
