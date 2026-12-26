@@ -47,6 +47,9 @@ it("on RUN OVER: one Shape today? card with the recovery contract, below the nex
   await expect.element(screen.getByText("Kept for Sat: Sleep first, Keep the day light.")).toBeVisible();
   const planned = (await getObligations()).filter((o) => o.plannedAt === "2026-11-21").map((o) => o.title).sort();
   expect(planned).toEqual(["Keep the day light", "Sleep first"]);
+  // UNDO brings the card back with the contract's rows, so he can keep it again (review note #1078).
+  await userEvent.click(shape.getByRole("button", { name: "UNDO" }));
+  await expect.element(screen.getByRole("region", { name: "Shape today" }).getByRole("checkbox", { name: "Sleep first" })).toBeVisible();
 });
 
 it("on a later day off it shows on its own when there's something to shape; NOT TODAY hides it; never on a work day", async () => {

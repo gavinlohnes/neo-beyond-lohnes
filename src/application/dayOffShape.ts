@@ -4,7 +4,7 @@ import { getHomeView } from "./homeCommands";
 import { getPlanningTrainingConnection } from "./planningTrainingConnection";
 import { getSleepBlocks } from "./eatingPlanQueries";
 import { createObligation, modifyObligation, releaseObligation } from "./intentCommands";
-import { RECOVERY_CONTRACT, contractDate } from "./recoveryContract";
+import { RECOVERY_CONTRACT, SHAPE_UNDONE_NOTE, contractDate } from "./recoveryContract";
 import { livedDayStartOf } from "./reflect";
 import { formatLocalDate } from "../engine/scheduledContext";
 import { DEFAULT_SOON_DAYS, isComingUp } from "../domain/intent/leadDays";
@@ -137,6 +137,6 @@ export async function keepDayOffShape(rows: readonly ShapeRow[], now: Date): Pro
  */
 export async function undoDayOffShape(kept: ShapeKept): Promise<void> {
   const open = async (id: string) => { const o = await db.obligations.get(id); return !!o && (o.status === "OPEN" || o.status === "WAITING"); };
-  for (const id of kept.created) if (await open(id)) await releaseObligation(id, "Undone from Shape today");
+  for (const id of kept.created) if (await open(id)) await releaseObligation(id, SHAPE_UNDONE_NOTE);
   for (const { id, before } of kept.planned) if (await open(id)) await modifyObligation(id, { plannedAt: before });
 }

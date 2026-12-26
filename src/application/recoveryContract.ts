@@ -1,4 +1,5 @@
-import { hasPlanItem, livedDayDates } from "./lifeTransition";
+import { livedDayDates } from "./lifeTransition";
+import { db } from "../persistence/db";
 
 /**
  * LIFE-STATE-003: the recovery contract, offered when slice 2 names RUN OVER. A short, optional set of plan items for
@@ -21,9 +22,16 @@ export const RECOVERY_CONTRACT: readonly ContractItem[] = [
  */
 export const contractDate = (now: Date) => livedDayDates(now)[1]!;
 
-/** Read only: whether any contract item is already planned in this lived day, so it isn't offered twice. */
+/** GRAYSON-DAY-OFF-SHAPE-001: the note UNDO on Shape today? lets its items go with. */
+export const SHAPE_UNDONE_NOTE = "Undone from Shape today";
+
+/**
+ * Read only: whether any contract item is already planned in this lived day, in any status (done or let go counts
+ * too), so it isn't offered twice. One that Shape today?'s UNDO let go doesn't count: UNDO takes the keep back, so the
+ * contract is offered again (review note #1078).
+ */
 export async function hasRecoveryContract(now: Date): Promise<boolean> {
-  const dates = livedDayDates(now);
-  for (const item of RECOVERY_CONTRACT) if (await hasPlanItem(item.title, dates)) return true;
-  return false;
+  const dates = livedDayDates(now), titles = new Set(RECOVERY_CONTRACT.map((i) => i.title));
+  return (await db.obligations.toArray()).some((o) => titles.has(o.title) && !!o.plannedAt && dates.includes(o.plannedAt)
+    && !(o.status === "RELEASED" && o.resolutionNote === SHAPE_UNDONE_NOTE));
 }

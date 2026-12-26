@@ -71,7 +71,7 @@ export function DayOffShapeCard({ now, firstDayOffAfterRun, contractPlanned, per
           void keepDayOffShape(kept, now).then((done) => { const next = { state: "KEPT" as const, kept: done }; writeShapeToday(now, next); setToday(next); onSaved(); },
             () => setError("That couldn't be saved. Check MORE → PLAN TODAY for anything that was.")).finally(() => setSaving(false));
         }}>KEEP THIS</button>
-        <button type="button" className="btn-secondary today-life-state__follow" disabled={saving} onClick={() => { const next = { state: "NOT_TODAY" as const }; writeShapeToday(now, next); setToday(next); }}>NOT TODAY</button>
+        <button type="button" className="btn-secondary today-life-state__follow" disabled={saving || busy} onClick={() => { const next = { state: "NOT_TODAY" as const }; writeShapeToday(now, next); setToday(next); }}>NOT TODAY</button>
       </div>
       {error && <p className="meta" role="alert">{error}</p>}
     </section>

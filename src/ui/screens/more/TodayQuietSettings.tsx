@@ -128,7 +128,7 @@ function DayOffShapeSwitches() {
         {[...new Set([...(names ?? []), ...(settings.person ? [settings.person] : [])])].map((n) => <option key={n} value={n}>{n}</option>)}
       </select>
     </label>}
-    {settings.on && settings.personOn && names !== null && names.length === 0 && !settings.person && <p className="meta">No one in People yet. Add a date in MORE → People and they'll show here.</p>}
+    {settings.on && settings.personOn && names !== null && names.length === 0 && !settings.person && <p className="meta">No one in People yet. Add someone in MORE → People and they'll show here.</p>}
   </div>;
 }
 

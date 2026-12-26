@@ -3,6 +3,7 @@ import { db } from "../../src/persistence/db";
 import { addHomeItem } from "../../src/application/homeCommands";
 import { createObligation, satisfyObligation } from "../../src/application/intentCommands";
 import { hasObligationRequiringArbitration, hasObligationRequiringAttention } from "../../src/engine/obligationRelevance";
+import { hasRecoveryContract } from "../../src/application/recoveryContract";
 import { getObligations } from "../../src/application/intentQueries";
 import {
   DEFAULT_WAKING_MINUTES, SHAPE_MINUTES, deriveDayOffShape, describeOpenTime, getDayOffShape, keepDayOffShape, openMinutesOf,
@@ -89,6 +90,18 @@ describe("DAY-OFF-SHAPE-001: KEEP THIS and UNDO", () => {
     await undoDayOffShape(kept);
     expect((await db.obligations.get(reminder!.id))!.plannedAt).toBe("2026-12-04");
   });
+  it("after KEEP THIS the recovery contract counts as planned; after UNDO it's offered again (review note #1078)", async () => {
+    const kept = await keepDayOffShape((await getDayOffShape(NOW, true, null)).rows, NOW);
+    expect(await hasRecoveryContract(NOW)).toBe(true);
+    await undoDayOffShape(kept);
+    expect(await hasRecoveryContract(NOW)).toBe(false);
+    // A contract item he let go himself still counts, as before.
+    const own = await createObligation({ title: "Sleep first", plannedAt: "2026-12-05" });
+    const { releaseObligation } = await import("../../src/application/intentCommands");
+    await releaseObligation(own.id, "Not today");
+    expect(await hasRecoveryContract(NOW)).toBe(true);
+  });
+
   it("UNDO leaves an item he already ticked done, and still puts the rest back (review note #1078)", async () => {
     const { reminder } = await addHomeItem({ item: "Furnace filter", repeat: { every: 3, unit: "MONTHS", firstDue: "2026-12-06" } });
     const kept = await keepDayOffShape((await getDayOffShape(NOW, false, "Sam")).rows, NOW);
