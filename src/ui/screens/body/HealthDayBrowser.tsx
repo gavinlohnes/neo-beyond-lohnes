@@ -7,6 +7,7 @@ import { NotFullyLoggedRow } from "./NotFullyLoggedRow";
 import type { SourceSelection } from "./HealthSources";
 import { formatDuration } from "./bodyScreenCopy";
 import "./connectedHealth.css";
+import { EDITED } from "../../components/EditedMark";
 
 function dayDate(start: string) { return new Date(start).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" }); }
 const recordTime = (row: HealthRecord) => row.kind === "WATER" || row.kind === "MEAL" || row.kind === "PROTEIN" ? row.entry.at : row.entry.recordedAt;
@@ -111,7 +112,7 @@ export function HealthDayBrowser({ selected, onSelect, onExplore, refreshKey, vi
             const editable = r.kind === "MEAL" || r.kind === "WATER" || r.kind === "PROTEIN";
             return <li key={r.entry.rootEventId}>
               <strong>{label}</strong>
-              <span>{new Date(recordTime(r)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}{!editable && r.entry.correctionCount > 0 ? ` · ${r.entry.correctionCount} corrections` : ""}</span>
+              <span>{new Date(recordTime(r)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}{!editable && r.entry.correctionCount > 0 ? EDITED : ""}</span>
               <div className="health-past-actions">
                 <button disabled={disabled} type="button" className="btn-secondary" onClick={() => onInspect({ metric: r.kind === "WATER" ? "water" : r.kind === "WEIGHT" ? "weight" : r.kind === "SLEEP" ? "sleep" : r.kind === "MEAL" ? "calories" : "protein", point: { id: r.entry.rootEventId, at: r.entry.recordedAt, value: r.kind === "WATER" ? r.entry.effectiveAmountOz : r.kind === "WEIGHT" ? r.entry.effectiveWeightLbs : r.kind === "SLEEP" ? r.entry.effectiveDurationMinutes / 60 : r.kind === "MEAL" ? r.entry.effectiveCalories : r.entry.effectiveGrams, source: { beyondDayId, rootEventId: r.entry.rootEventId } } })} aria-label={`Source of ${label}`}>INSPECT SOURCE</button>
                 {editable && <button type="button" className="btn-secondary" disabled={disabled} data-fix-root={r.entry.rootEventId} aria-label={`Fix ${label}`}

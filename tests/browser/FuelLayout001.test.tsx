@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
+import { db } from "../../src/persistence/db";
 import { App } from "../../src/app/App";
 import { resetBootSequenceForTests } from "../../src/ui/components/BootSequence";
 import { logWater, startDay } from "../../src/application/commands";
@@ -52,23 +53,76 @@ afterEach(async () => {
 });
 
 describe("P-FUEL slice 2 · Layout A", () => {
-  it("puts water and the eating window right under the totals, above the meals and the four buttons", async () => {
+  it("puts the saved meals under the totals, then water and the eating window, then Today's meals and the buttons", async () => {
     const screen = await openFuel();
     expect(top('[data-dash="nutrition"]')).toBeLessThan(top(".fuel-targets-link"));
-    expect(top(".fuel-targets-link")).toBeLessThan(top('[aria-label="Add water"]'));
+    // Dec 28 dry-run sweep (Gavin, 2026-12-25): saved meals and their Log buttons sit right under the totals, above the fold.
+    expect(top(".fuel-targets-link")).toBeLessThan(top("#fuel-saved-meals"));
+    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Add water"]'));
+    await expect.poll(() => fuel().querySelector(".fuel-saved-row__log")).not.toBeNull();
+    const firstLog = fuel().querySelector<HTMLElement>(".fuel-saved-row__log")!;
+    expect(firstLog.getBoundingClientRect().bottom).toBeLessThanOrEqual(800 - 64);
     // P-FUEL slice 4 (Layout A item 2): water and the eating window share a row, side by side.
     const water = fuel().querySelector('[data-dash="water"]')!.getBoundingClientRect(), window = fuel().querySelector(".eating-head")!.getBoundingClientRect();
     expect(Math.abs(water.top - window.top)).toBeLessThan(2);
     expect(water.right).toBeLessThanOrEqual(window.left);
     expect(top(".eating-setup")).toBeLessThan(top("#fuel-today-meals"));
-    expect(top("#fuel-today-meals")).toBeLessThan(top("#fuel-saved-meals"));
-    expect(top("#fuel-saved-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
+    expect(top("#fuel-today-meals")).toBeLessThan(top('[aria-label="Food tools"]'));
     // No empty frame where the targets link used to sit.
     const summary = fuel().querySelector<HTMLElement>('[aria-label="Nutrition recorded today"]');
     if (summary && !summary.childElementCount) expect(summary.getBoundingClientRect().height).toBe(0);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
     await screen.getByRole("button", { name: "Change targets in YOU", exact: true }).click();
     await expect.element(screen.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("Tell Delta what you ate: FUEL's one red button, after water and the window, opens Delta with \"I ate \" and sends nothing", async () => {
+    const screen = await openFuel();
+    // Shown on screen: laid out, and not inside a closed disclosure (MANUAL MACROS keeps its SAVE & LOG folded away).
+    const visible = (el: Element) => (el as HTMLElement).offsetParent !== null && el.getBoundingClientRect().height > 0 && !el.closest("details:not([open])");
+    const reds = [...fuel().querySelectorAll(".btn-primary")].filter(visible);
+    expect(reds.map((b) => b.textContent)).toEqual(["Tell Delta what you ate"]);
+    // Layout A's order holds (with #936's move): saved meals, water and the window, then the red button, then Today's meals.
+    expect(top("#fuel-saved-meals")).toBeLessThan(top(".fuel-tell-delta"));
+    expect(top(".eating-setup")).toBeLessThan(top(".fuel-tell-delta"));
+    expect(top(".fuel-tell-delta")).toBeLessThan(top("#fuel-today-meals"));
+    // Red, not BODY's light primary: the fill is the app's primary action colour.
+    const red = fuel().querySelector<HTMLElement>(".fuel-tell-delta")!;
+    const probe = document.createElement("span"); probe.style.color = "var(--action-primary-bg)"; document.body.append(probe);
+    expect(getComputedStyle(red).backgroundColor).toBe(getComputedStyle(probe).color);
+    probe.remove();
+    expect(fuel().querySelector(".fuel-tell-delta")!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    // A tall 360 px window, so the shot shows the totals down to Today's meals with the red button between.
+    if (SHOTS) { await page.viewport(360, 1300); await settleVisuals(fuel()); await page.screenshot({ path: `${SHOTS}/fuel/tell-delta-360.png`, element: fuel() }); await page.viewport(360, 800); }
+    const sent = vi.spyOn(window, "fetch");
+    await screen.getByRole("button", { name: "Tell Delta what you ate", exact: true }).click();
+    const box = screen.getByRole("dialog", { name: "DELTA" }).getByRole("textbox", { name: "Message Delta" });
+    await expect.element(box).toHaveValue("I ate ");
+    // Nothing sent: no request carries his draft.
+    await new Promise((r) => setTimeout(r, 300));
+    expect(sent.mock.calls.some(([, init]) => /I ate/.test(String(init?.body ?? "")))).toBe(false);
+    sent.mockRestore();
+  });
+
+  it("#936 note 3: a saved meal's failed Log says so under the saved meals, above the fold, not down by Today's meals", async () => {
+    await createSavedMeal({ name: "Turkey wrap", calories: 340, proteinG: 23, carbsG: 30, fatG: 9 });
+    const screen = await openFuel();
+    const wrap = screen.getByRole("group", { name: "Saved meal Turkey wrap" });
+    await expect.element(wrap).toBeVisible();
+    const failure = vi.spyOn(db.savedMeals, "get").mockRejectedValueOnce(new Error("Disk full"));
+    await wrap.getByRole("button", { name: "Log", exact: true }).click();
+    const alert = screen.getByRole("alert");
+    await expect.element(alert).toHaveTextContent("Disk full");
+    failure.mockRestore();
+    const at = alert.element().getBoundingClientRect();
+    expect(at.top).toBeGreaterThan(top("#fuel-saved-meals"));
+    expect(at.top).toBeLessThan(top('[aria-label="Add water"]'));
+    expect(at.bottom).toBeLessThanOrEqual(800 - 64);
+    // #961 review note 1: a change to today's meals by another route (here the fix sheet's Ate half on the bowl, which
+    // never goes through a saved row's Log) clears the line.
+    await screen.getByRole("button", { name: "Fix Chicken rice bowl", exact: true }).click();
+    await screen.getByRole("group", { name: "Servings, as first logged" }).getByRole("button", { name: "Ate half, ½ serving" }).click();
+    await expect.poll(() => [...document.querySelectorAll('[role="alert"]')].some((el) => /Disk full/.test(el.textContent ?? ""))).toBe(false);
   });
 
   it("F9: the hydration chart labels the start and end of his day, with no NOW in the middle, beside the eating window", async () => {

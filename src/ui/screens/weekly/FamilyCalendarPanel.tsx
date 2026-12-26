@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { FAMILY_CALENDAR_NAME, FAMILY_TITLES, FAMILY_WEEKS, familyCalendarIcs, getFamilyCalendar, readFamilyCalendarId, syncFamilyCalendar, type FamilyEvent } from "../../../application/familyCalendar";
 import { readGoogleCalendarConnection } from "../../../application/googleCalendar";
 import { deliverCalendar } from "./CalendarExportPanel";
+import { clock24 } from "../../formatTime";
 
 /**
  * BIG-IDEAS-001 item 8 (Protected, Gavin approved the design 2026-11-12): a calendar for family with only three
@@ -12,8 +13,7 @@ const when = (e: FamilyEvent) => {
   if (e.allDay) return new Date(`${e.start}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   const s = new Date(e.start), t = new Date(e.end);
   const day = s.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  const hm = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  return `${day} ${hm(s)}–${hm(t)}`;
+  return `${day} ${clock24(s)}–${clock24(t)}`;
 };
 
 export function FamilyCalendarPanel({ now }: { now?: Date | undefined }) {

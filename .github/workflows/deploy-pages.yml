@@ -3,16 +3,25 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [master]
+  # RELIABILITY-001 (backlog R1): a manual deploy can name any commit or tag, so a bad release rolls back by deploying
+  # the last good deploy-* tag. Left empty, it deploys the branch it runs on.
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit, branch or deploy tag to publish (empty: this branch)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# RELIABILITY-001 (backlog R1): a new merge used to cancel the running deploy, and 42 of 50 deploys never finished.
+# Now a running deploy finishes; GitHub keeps at most one waiting run, the newest, so the latest commit still ships.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   # CI-SPEED-001: the full suite always runs before publishing, split into 4 parallel shards.
@@ -26,6 +35,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -57,6 +68,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -83,3 +96,21 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # RELIABILITY-001 (backlog R1): every published commit gets a deploy-* tag, the list to roll back to.
+  tag:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Tag the published commit
+        run: |
+          sha=$(git rev-parse --short=7 HEAD)
+          tag="deploy-$(date -u +%Y%m%d-%H%M)-$sha"
+          git tag "$tag"
+          git push origin "$tag"
+          echo "Published $sha as $tag" >> "$GITHUB_STEP_SUMMARY"

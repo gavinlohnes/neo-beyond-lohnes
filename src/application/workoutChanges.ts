@@ -1,4 +1,7 @@
 import { db } from "../persistence/db";
+import { getMissingEquipment } from "./gymEquipment";
+import { getEasyOnJoints } from "./easyOn";
+import { easyOnHits } from "../domain/workout/jointLoad";
 import { logEvent, newId } from "./commands";
 import { WORKOUT_WRITE_TABLES, writeAtomically } from "./atomicWrite";
 import { getSessionRoutinePoint, resolveTemplateExercises } from "./customTemplateQueries";
@@ -245,6 +248,20 @@ export function moveExerciseBack(sessionId: string, exerciseId: string, back: st
 const libraryById = new Map(EXERCISE_LIBRARY.map((ex) => [ex.id, ex]));
 const libraryFor = (exerciseId: string) => libraryById.get(TEMPLATE_TO_LIBRARY_ID[exerciseId] ?? exerciseId);
 
+/** GRAYSON-GYM-EQUIPMENT-001: library moves using equipment his gym doesn't have drop out of SWAP's picks; his own never do. */
+function atMyGym(candidates: readonly SwapCandidate[]): SwapCandidate[] {
+  const missing = new Set<string>(getMissingEquipment());
+  return missing.size ? candidates.filter((c) => c.mine || !missing.has(c.equipment)) : [...candidates];
+}
+
+/** GRAYSON-EASY-ON-001: the joints he marked, as the ranker's tag; his own exercises carry none. */
+function easyOnFor(candidates: readonly SwapCandidate[]): ((exerciseId: string) => readonly string[]) | undefined {
+  const marked = new Set<string>(getEasyOnJoints());
+  if (!marked.size) return undefined;
+  const mine = new Set(candidates.filter((c) => c.mine).map((c) => c.exerciseId));
+  return (id) => (mine.has(id) ? [] : easyOnHits(id, marked));
+}
+
 /** Every move he could swap to: his own, A/B/C's own movements, then the library (no twins by name). */
 async function swapCandidates(): Promise<SwapCandidate[]> {
   const [mine, choices] = await Promise.all([getCustomExercises(), getRoutineExerciseChoices()]);
@@ -283,7 +300,7 @@ export async function getSwapSuggestions(sessionId: string, exerciseId: string, 
   const equipmentOf = new Map(candidates.map((c) => [c.exerciseId, c.equipment]));
   const recentEquipment = new Set([...last].filter(([, l]) => l.at >= since).flatMap(([id]) => (equipmentOf.has(id) ? [equipmentOf.get(id)!] : [])));
   const inPlan = new Set(plan.today.map((ex) => ex.exerciseId));
-  return { muscleGroup, suggestions: rankSwapSuggestions({ muscleGroup, candidates, exclude: inPlan, recentEquipment, lastByExercise: last }) };
+  return { muscleGroup, suggestions: rankSwapSuggestions({ muscleGroup, candidates: atMyGym(candidates), exclude: inPlan, recentEquipment, lastByExercise: last, easyOn: easyOnFor(candidates) }) };
 }
 
 /** ADD EXERCISE: the three he did most recently (not already in today's plan), then everything, his own first. */
@@ -393,7 +410,7 @@ export async function getRoutineSwapOptions(exerciseId: string, exclude: Readonl
   const since = new Date(now.getTime() - RECENT_EQUIPMENT_DAYS * 86_400_000).toISOString();
   const equipmentOf = new Map(candidates.map((c) => [c.exerciseId, c.equipment]));
   const recentEquipment = new Set([...last].filter(([, l]) => l.at >= since).flatMap(([id]) => (equipmentOf.has(id) ? [equipmentOf.get(id)!] : [])));
-  return rankSwapSuggestions({ muscleGroup, candidates, exclude: new Set([...exclude, exerciseId]), recentEquipment, lastByExercise: last });
+  return rankSwapSuggestions({ muscleGroup, candidates: atMyGym(candidates), exclude: new Set([...exclude, exerciseId]), recentEquipment, lastByExercise: last, easyOn: easyOnFor(candidates) });
 }
 
 /** The muscle group on file for an exercise (his own, A/B/C's via the library, or the library's). */

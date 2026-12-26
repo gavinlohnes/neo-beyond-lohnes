@@ -15,3 +15,9 @@
 .howto-edit__field { display: grid; gap: 4px; margin-top: 10px; font-size: 16px; color: var(--text-2); }
 .howto-edit__field :is(input, textarea) { min-height: 44px; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--p-line-2, #3a3a3a); border-radius: 0; background: var(--p-bg, #000); color: var(--text-1); min-width: 0; }
 .howto-open { width: auto; min-height: 44px; padding: 4px 10px; font-size: 16px; flex-shrink: 0; }
+/* GRAYSON-EXERCISE-PHOTO-001: YOUR PHOTO at the sheet's width. */
+.howto-photo { margin-bottom: 8px; }
+.howto-photo__figure { margin: 0; }
+.howto-photo__figure img { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; background: var(--p-bg, #000); }
+.howto-photo__figure figcaption { margin-top: 6px; }
+.howto-photo__undo { width: auto; min-height: 44px; padding: 6px 12px; font-size: 16px; }

@@ -73,7 +73,7 @@ it("gets to a fresh Drive backup in two taps even after a phone file was saved t
   }
   await stale.click();
   await view.getByRole("button", { name: "Back up to Drive", exact: true }).click();
-  const caption = view.getByText("Backed up to Drive · 8:42 PM.", { exact: true });
+  const caption = view.getByText("Backed up to Drive · 20:42.", { exact: true });
   await expect.element(caption).toBeVisible();
   expect(backUpToDrive).toHaveBeenCalledExactlyOnceWith({ interactive: true });
   expect(exportBackup).not.toHaveBeenCalled();
@@ -93,7 +93,7 @@ it("shows no warning for a fresh Drive copy and reads Drive time in Systems", as
   const systems = await render(<SystemsReadout active />);
   const row = systems.getByText("Last backup", { exact: true });
   await expect.element(row).toBeVisible();
-  expect(row.element().closest(".systems__row")?.querySelector(".systems__value--warn")?.textContent).toMatch(/8:42 PM/);
+  expect(row.element().closest(".systems__row")?.querySelector(".systems__value--warn")?.textContent).toMatch(/20:42/);
 });
 
 it("shows Drive failure, offers a file fallback and retains the stale Drive status", async () => {
@@ -101,7 +101,7 @@ it("shows Drive failure, offers a file fallback and retains the stale Drive stat
   vi.mocked(backUpToDrive).mockResolvedValue({ kind: "FAILED", message: "Drive backup didn't finish." });
   const view = await render(<MoreScreen />);
   const card = view.getByRole("article", { name: "Backup", exact: true });
-  const lastDrive = card.getByText(/last backup .*8:42 PM/);
+  const lastDrive = card.getByText(/last backup .*20:42/);
   await expect.element(lastDrive).toBeVisible();
   const textColor = getComputedStyle(lastDrive.element());
   const amber = document.querySelector<HTMLElement>(".sys-card")!.appendChild(document.createElement("span"));
@@ -116,7 +116,7 @@ it("shows Drive failure, offers a file fallback and retains the stale Drive stat
   await view.getByRole("button", { name: "SAVE A FILE INSTEAD" }).click();
   await expect.element(view.getByText("Backup file downloaded. Keep it somewhere safe.")).toBeVisible();
   expect(exportBackup).toHaveBeenCalledOnce();
-  await expect.element(card.getByText(/last backup .*8:42 PM/)).toHaveClass("sys-card__warning");
+  await expect.element(card.getByText(/last backup .*20:42/)).toHaveClass("sys-card__warning");
 });
 
 it("uses a phone file when Drive is off", async () => {

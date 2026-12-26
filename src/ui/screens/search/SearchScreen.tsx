@@ -166,7 +166,7 @@ export function SearchScreen({ onSelectResult, onRunCapability, hiddenCapability
           <span><strong>{entry.label}</strong><span>{entry.description}</span></span><span aria-hidden="true" className="command-result__go">›</span>
         </button>)}
       </div>}
-      {!loading && searched && query.trim() && <button type="button" className="btn-secondary" style={{ marginBlock: 8 }} onClick={() => askAlfred(query.trim())}>ASK ALFRED ABOUT THIS</button>}
+      {!loading && searched && query.trim() && <button type="button" className="btn-secondary" style={{ marginBlock: 8 }} onClick={() => askAlfred(query.trim())}>ASK DELTA ABOUT THIS</button>}
       {loading && (
         <p className="empty-state" role="status" aria-live="polite">
           Searching…

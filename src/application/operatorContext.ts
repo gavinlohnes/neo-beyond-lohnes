@@ -31,6 +31,7 @@ import { deltaFacts } from "./deltaFacts";
 import { getShotLogDeltaFact } from "./shotLogInsights";
 import { findRow, keptOut, mayRead, stateOf, type ReadGate } from "../domain/deltaReads";
 import { getDeltaReads } from "./deltaReadsSettings";
+import { getShiftSleepPlan, WAKE_MARGIN_MINUTES, type ShiftSleepPlan } from "./shiftSleepPlan";
 
 export const CONTEXT_SOURCE_LIMIT = 60;
 export const CONTEXT_TEXT_LIMIT = 20_000;
@@ -42,6 +43,29 @@ export function contextSource(kind: ContextKind, id: string, revision: string, t
   classification: ContextClassification = "Derived from records", meta: Partial<Pick<ContextSource, "at" | "confirmedAt" | "lifecycle" | "freshness">> = {}): ContextSource {
   return { key: `${kind}:${encodeURIComponent(id)}`, kind, id, revision, title, text, classification,
     lifecycle: "Current record", freshness: "Source date applies; current availability is unknown", ...meta };
+}
+
+/**
+ * GRAYSON-SHIFT-PLAN-001 Part A: one SHIFT PLAN source for the plan's frame (the shift, the cut-off's hours and whose
+ * number it is, the windows, how to use it), then one per card in the card's own words, basis and source label.
+ */
+export function shiftPlanSources(p: ShiftSleepPlan): ContextSource[] {
+  const t = (iso: string) => date(iso);
+  const span = (a: string, b: string) => `${t(a)} → ${hhmm(new Date(b))}`;
+  const hours = p.caffeine.setBy === "OWNER" ? `${p.caffeine.hours} h, his setting` : `${p.caffeine.hours} h, BEYOND's default`;
+  const windows = [
+    ...p.windows.map((w) => `${w.kind === "NAP" ? "nap window" : w.basis === "RHYTHM" ? "his usual post-shift sleep (Garmin rhythm)" : "his usual first sleep after a run (past runs)"} ${span(w.start, w.end)}`),
+    // The train window's start is clamped to now once he's past his wake time, so it's named from his usual wake instead:
+    // a value that moved every read would change the context's version mid-conversation (#980 review B1).
+    ...(p.trainWindow ? [`train window ${span(new Date(Date.parse(p.trainWindow.wake) + WAKE_MARGIN_MINUTES * 60_000).toISOString(), p.trainWindow.end)} (from his usual wake at ${hhmm(new Date(p.trainWindow.wake))}, up to 2 h before the shift)`] : []),
+  ];
+  const id = `${p.shift.date}:${p.shift.start}`;
+  const frame = contextSource("FORECAST", `shift-plan:${id}`, JSON.stringify([p.shift, p.caffeine, p.caffeineAt, p.windows, p.trainWindow ? { wake: p.trainWindow.wake, end: p.trainWindow.end } : null]), "Tonight's shift plan",
+    `SHIFT PLAN for the shift ${span(p.shift.start, p.shift.end)}${p.shift.firstOfRun ? " (first of the run)" : ""}${p.shift.lastOfRun ? " (last of the run)" : ""}: caffeine cutoff ${t(p.caffeineAt)} (${hours}). ${windows.length ? `Windows: ${windows.join("; ")}.` : "No nap, sleep or train window yet."} ` +
+    "These are BEYOND's guidance for him to change, not medical advice. Answer caffeine, nap, sleep, light and training-time questions with these times rather than generic hours, and say which numbers are his own settings. " +
+    "His cutoff hours are changed in ROUTE's caffeine card. BEYOND records no light and no caffeine, so never say he did or didn't follow a card.", "Derived from records");
+  return [frame, ...p.cards.map((c) => contextSource("FORECAST", `shift-plan:${id}:${c.kind}`, JSON.stringify(c), c.title,
+    `SHIFT PLAN: ${c.title}: ${c.detail} Basis: ${c.basis}${c.source ? ` Source: ${c.source.label}.` : ""}`, "Derived from records"))];
 }
 
 /** GRAYSON-DELTA-READS-001: he set this row to Never. */
@@ -124,11 +148,14 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
         const shift = livedDayShiftWindow(new Date(active.startedAt), pattern);
         await read("shift_forecast", "Today's shift forecast", async () => shift, (w) => w ? [s("FORECAST", active.id, JSON.stringify(w), "Scheduled shift",
           `Scheduled shift ${date(w.start.toISOString())} → ${date(w.end.toISOString())}. Forecast, not a recorded work interval or proof of free time.`, "Configured forecast")] : []);
+        // GRAYSON-SHIFT-PLAN-001 Part A: ROUTE's plan for the next shift, derived on read from the same plan TODAY and
+        // ROUTE show, so they can't disagree. Nothing without a saved schedule or a shift within 24 h.
+        await read("shift_plan", "Tonight's shift plan", () => getShiftSleepPlan(now), (p) => p ? shiftPlanSources(p) : []);
       }
       // OPERATOR-EXPERIENCE-001 slice 2: what TODAY's band shows (NOW, NEXT) and why, so Alfred explains it from the
       // same reading instead of re-deriving it.
       await read("today_picture", "What TODAY shows", () => getTodayPicture(now), (p) => p ? [s("CURRENT_DAY", `${active.id}:picture`, JSON.stringify(p), "What TODAY shows",
-        `TODAY SHOWS: ${describeTodayPicture(p)} This describes the day from records and the schedule; it is not a recommendation (BEYOND's advice is the current recommendation below). On TODAY the operator can open WHY (these sources) and WEEK AHEAD (see, confirm, move or cancel schedule changes; each needs the operator's CONFIRM). Alfred cannot change any of it himself; he may only propose a card the operator confirms.`)] : []);
+        `TODAY SHOWS: ${describeTodayPicture(p)} This describes the day from records and the schedule; it is not a recommendation (BEYOND's advice is the current recommendation below). On TODAY the operator can open WHY (these sources) and WEEK AHEAD (see, confirm, move or cancel schedule changes; each needs the operator's CONFIRM). Delta cannot change any of it itself; it may only propose a card the operator confirms.`)] : []);
       await read("work_marks", "Work marks", async () => ({ started: await getWorkPeriodStarted(active.id), ended: await getWorkPeriodEnded(active.id) }), (w) => [s("WORK", active.id, JSON.stringify(w), "Recorded work marks",
         `WORK TODAY: started ${w.started ? date(w.started.occurredAt) : "not recorded"}; ended ${w.ended ? date(w.ended.occurredAt) : "not recorded"}.`, "Recorded event")]);
       await read("check_in", "Check-in", () => getLatestCheckIn(active.id), (c) => c ? [s("CHECK_IN", c.id, JSON.stringify(c), "Latest check-in",
@@ -138,9 +165,9 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
         return { recommendation, decision: recommendation ? await getRecommendationDecision(active.id, recommendation.id) : undefined };
       }, ({ recommendation: r, decision }) => r
         ? [s("RECOMMENDATION", r.id, JSON.stringify([r, decision]), "Current BEYOND recommendation",
-          `BEYOND CURRENT RECOMMENDATION: ${r.kind} — ${r.title}. Rationale: ${r.rationale} Decision: ${decision ?? "not recorded"}. Issued ${date(r.issuedAt)}. Canonical Engine output; Alfred may explain it but must not create or rank a replacement.`, "Recorded event", { at: r.issuedAt })]
+          `BEYOND CURRENT RECOMMENDATION: ${r.kind} — ${r.title}. Rationale: ${r.rationale} Decision: ${decision ?? "not recorded"}. Issued ${date(r.issuedAt)}. Canonical Engine output; Delta may explain it but must not create or rank a replacement.`, "Recorded event", { at: r.issuedAt })]
         : [s("RECOMMENDATION", `none:${active.id}`, JSON.stringify([active.id, "none"]), "No current BEYOND recommendation",
-          "BEYOND CURRENT RECOMMENDATION: none recorded for this lived day. Alfred must say it is unavailable and must not infer or create one.")]);
+          "BEYOND CURRENT RECOMMENDATION: none recorded for this lived day. Delta must say it is unavailable and must not infer or create one.")]);
       await read("food", "Food today", async () => ({ ...(await getFoodDiary(active.id)), headsUp: (await getProteinHeadsUp(now).catch(() => null))?.line ?? null }), (d) => [s("FOOD", active.id, JSON.stringify(d), "Food today",
         `FOOD TODAY: ${Math.round(d.proteinG)} g protein${d.proteinTargetG ? ` of ${Math.round(d.proteinTargetG)} g target` : ""}, ${Math.round(d.calories)} kcal.${d.entries.length ? " " + d.entries.map((e) => `${hhmm(new Date(e.at))} ${e.name} (${Math.round(e.proteinG)} g${e.calories !== null ? `, ${Math.round(e.calories)} kcal` : ""})`).join("; ") : " Nothing logged yet."}${d.headsUp ? ` ${d.headsUp} (GRAYSON-PROTEIN-HEADSUP-001: say it once if asked about food; facts only, no advice.)` : ""}`)]);
       await read("quit", "Quit records", () => getQuitSummary(active.id, now), (q) => q ? [s("QUIT", q.habit.id, JSON.stringify(q), "Quit records",
@@ -162,8 +189,8 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
     if (options.purpose === "automatic" && options.includePreparationMemory !== false) await read("prep_memory", "Preparation and recovery memory", getMemoryFacts,
       (facts) => facts.filter((f) => f.status === "ACTIVE" && (f.kind.startsWith("PREP_") || f.kind === "RECOVERY")).map((f) => s("MEMORY", f.factId, f.id, f.statement,
         `${MEMORY_LABELS[f.kind]}: ${f.statement}`, "Operator statement", { at: f.recordedAt, confirmedAt: f.lastConfirmedAt, lifecycle: "BEYOND memory — revision history available" })), true);
-    await read("memories", "Personal facts for Alfred", getMemories, (v) => v.map((m) => s(m.reference?.source ?? "ALFRED_MEMORY", m.id, m.reference?.revision ?? JSON.stringify(m), m.text,
-      `WHAT HE ASKED YOU TO REMEMBER: [${m.id}] ${m.topic}: ${m.text} — saved ${date(m.savedAt)}.${m.reference?.source === "PERSONAL_FACT" ? ` Personal fact revision: ${m.reference.revision}. STOP USING retains history.` : " Old entry, not reviewed yet; FORGET stops it (restorable from Stopped), nothing is deleted."}`, "Operator statement", { at: m.recordedAt ?? m.savedAt, ...(m.lastConfirmedAt ? { confirmedAt: m.lastConfirmedAt } : {}), lifecycle: m.reference?.source === "PERSONAL_FACT" ? "Personal fact — correction history retained; Stop using excludes active context" : "Alfred legacy memory — original saved entry; no revision history" })), true);
+    await read("memories", "Personal facts for Delta", getMemories, (v) => v.map((m) => s(m.reference?.source ?? "ALFRED_MEMORY", m.id, m.reference?.revision ?? JSON.stringify(m), m.text,
+      `WHAT HE ASKED YOU TO REMEMBER: [${m.id}] ${m.topic}: ${m.text} — saved ${date(m.savedAt)}.${m.reference?.source === "PERSONAL_FACT" ? ` Personal fact revision: ${m.reference.revision}. STOP USING retains history.` : " Old entry, not reviewed yet; FORGET stops it (restorable from Stopped), nothing is deleted."}`, "Operator statement", { at: m.recordedAt ?? m.savedAt, ...(m.lastConfirmedAt ? { confirmedAt: m.lastConfirmedAt } : {}), lifecycle: m.reference?.source === "PERSONAL_FACT" ? "Personal fact — correction history retained; Stop using excludes active context" : "Earlier memory — original saved entry; no revision history" })), true);
     const tasks = await read("tasks", "Eligible commitments", getCurrentlyEligibleUnresolvedObligations, (v) => v.map((t) => s("OBLIGATION", t.id, JSON.stringify(t), t.title,
       `OPEN TASKS/REMINDERS: [${t.id}] "${t.title}"${t.dueAt ? ` due ${t.dueAt}` : ""}${t.plannedAt ? ` planned ${t.plannedAt}` : ""}${t.recurrence ? ` (repeats ${t.recurrence.rrule})` : ""}${t.projectId ? ` (step of project [${t.projectId}])` : ""}. ${t.status}; no other availability is implied.`, "Recorded event", { at: t.updatedAt })));
     const routines = await read("routines", "Routines", getRoutines, (v) => v.filter((r) => r.status === "ACTIVE").map((r) => s("ROUTINE", r.id, JSON.stringify(r), r.title,
@@ -173,7 +200,7 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
     await read("targets_weight", "Targets and weight", async () => ({ targets: await getNutritionTargets(), dayTarget: active ? await getDayCalorieTarget(active.id) : null, weight: await getMostRecentBodyweight() }), ({ targets: t, dayTarget, weight: w }) => [s("TARGETS", "nutrition", JSON.stringify([t, dayTarget, w]), "Nutrition targets and latest weight",
       `TARGETS: ${dayTarget?.parts.length ? `today's target ${dayTarget.kcal} kcal (${dayTarget.parts.map((part) => part.label.toLowerCase()).join(", ")})` : `calories ${t.calorieTargetKcal ?? "not set"} kcal`}; protein ${t.proteinMultiplierGPerLb} g per lb${t.goalWeightLbs ? `; goal weight ${t.goalWeightLbs} lb` : ""}. Latest weight: ${w ?? "none logged"} lb.`)]);
     await read("week_ahead", "Next seven days", () => getWeekAhead(now), (v) => [s("FORECAST", "week", JSON.stringify(v), "Next seven scheduled days",
-      `SCHEDULE NEXT 7 DAYS: ${v.days.map((d) => d.basis === "UNKNOWN" ? `${d.date} unknown` : `${d.date} ${d.work}${d.shiftStartHour !== null ? ` ${d.shiftStartHour}:00` : ""} (${d.basis === "RECORDED" ? "recorded" : d.basis === "CONFIRMED" ? "confirmed change" : "forecast"})`).join(" · ")}. Forecast days are predictions, not availability; confirmed changes are plans the operator confirmed, not work done; recorded days are what was set for that lived day. Alfred cannot change the schedule himself; he may only propose a change (schedule_change, schedule_swap, set_work_context) as a card the operator confirms.`, "Configured forecast")]);
+      `SCHEDULE NEXT 7 DAYS: ${v.days.map((d) => d.basis === "UNKNOWN" ? `${d.date} unknown` : `${d.date} ${d.work}${d.shiftStartHour !== null ? ` ${d.shiftStartHour}:00` : ""} (${d.basis === "RECORDED" ? "recorded" : d.basis === "CONFIRMED" ? "confirmed change" : "forecast"})`).join(" · ")}. Forecast days are predictions, not availability; confirmed changes are plans the operator confirmed, not work done; recorded days are what was set for that lived day. Delta cannot change the schedule itself; it may only propose a change (schedule_change, schedule_swap, set_work_context) as a card the operator confirms.`, "Configured forecast")]);
     await read("garmin", "Garmin measurements", () => getMeasuredSnapshot(now.getTime()), (v) => [s("MEASURED", "garmin", JSON.stringify([v.lastNight, v.stepsToday.length > 1 ? v.stepsToday.at(-1)?.total : null, v.resting.at(-1), v.resting.at(-2), v.garminAsOf]), "Applicable Garmin measurements",
       `GARMIN: ${v.lastNight ? `last main sleep ${hm(sleepMinutes(v.lastNight))}, ${date(v.lastNight.startTime)} → ${date(v.lastNight.endTime)}` : "no Garmin sleep in the last 36 hours"}; steps so far today ${v.stepsToday.length > 1 ? v.stepsToday.at(-1)!.total : "not measured"}; latest resting HR ${v.resting.at(-1)?.value ?? v.resting.at(-2)?.value ?? "not measured"}.`, "Measurement", { freshness: "Last main sleep uses the existing 36-hour wake-time window; other readings retain their source dates" })]);
     // SLEEP-DEBT-LEARNED-001: against his own learned usual sleep per kind of day; no figure while still learning.

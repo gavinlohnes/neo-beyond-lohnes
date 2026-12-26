@@ -219,11 +219,18 @@ export function describeProgressionAdvisory(suggestion: ProgressionSuggestion): 
   if (suggestion.recommendation === "DELOAD" && suggestion.suggestedNextWeight !== undefined && suggestion.lastWeight !== undefined) {
     return `No new record in your last ${suggestion.stallTopWeights?.length ?? 4} sessions — suggests one lighter session at ${suggestion.suggestedNextWeight}lb (about 90% of ${suggestion.lastWeight}lb), then building back.`;
   }
+  // GRAYSON-PROGRESSION-RULE-001: advice his own rule shaped says so; without a rule these lines are unchanged.
+  const yours = suggestion.ownRule ? " (your rule)" : "";
   if (suggestion.recommendation === "INCREASE" && suggestion.suggestedNextWeight !== undefined) {
-    return `Last time hit the top of the rep range — suggests increasing to ${suggestion.suggestedNextWeight}lb.`;
+    return suggestion.ownRule?.twoInARow
+      ? `Two sessions in a row at the top of the rep range — suggests increasing to ${suggestion.suggestedNextWeight}lb${yours}.`
+      : `Last time hit the top of the rep range — suggests increasing to ${suggestion.suggestedNextWeight}lb${yours}.`;
   }
   if (suggestion.recommendation === "REDUCE" && suggestion.suggestedNextWeight !== undefined) {
-    return `Last time was below the rep-range minimum — suggests reducing to ${suggestion.suggestedNextWeight}lb.`;
+    return `Last time was below the rep-range minimum — suggests reducing to ${suggestion.suggestedNextWeight}lb${yours}.`;
+  }
+  if (suggestion.recommendation === "HOLD" && suggestion.lastWeight !== undefined && suggestion.ownRule?.waitingStepLbs !== undefined) {
+    return `Every set hit the top at ${suggestion.lastWeight}lb. One more session at the top, then up ${suggestion.ownRule.waitingStepLbs}lb (your rule).`;
   }
   if (suggestion.recommendation === "HOLD" && suggestion.lastWeight !== undefined) {
     return `Suggests holding at ${suggestion.lastWeight}lb.`;
@@ -380,8 +387,9 @@ export function describeHistoryFacts(entry: TrainingHistoryEntry): string {
   parts.push(`${entry.workingSetCount} working ${entry.workingSetCount === 1 ? "set" : "sets"}`);
   if (entry.volumeLbs > 0) parts.push(`total lifted ${entry.volumeLbs.toLocaleString("en-US")} lb`);
   if (entry.recordCount > 0) parts.push(`${entry.recordCount} ${entry.recordCount === 1 ? "record" : "records"}`);
-  // GRAYSON-OLD-RECORDS-001 L9b: its time or day was changed.
-  if (entry.moved) parts.push("moved");
+  // GRAYSON-OLD-RECORDS-001 L9b: its time or day was changed. GRAYSON-EDITED-MARK-001: one word for every fixed value;
+  // the workout's record says what changed, with PUT IT BACK.
+  if (entry.moved) parts.push("edited");
   // GRAYSON-OLD-RECORDS-001 L9c.
   if (entry.loggedLater) parts.push("logged later");
   return parts.join(" · ");
@@ -454,8 +462,8 @@ export const RUNNING_SCREEN_ON = "Keep the screen on, or turn on VOICE CUES to h
 // GRAYSON-TRAIN-RUN-CUES-001: VOICE CUES and CUE WORDS.
 export const RUN_CUE_LOCKED = "You can lock the phone: Health Bridge speaks and buzzes the cues.";
 export const RUN_CUE_SWITCH = "Voice and buzz with the phone locked (Health Bridge)";
-export const RUN_CUE_INSTALL = "Install Health Bridge 0.12 to hear cues with the phone locked.";
-export const RUN_CUE_BRIDGE_MISSING = "Health Bridge didn't answer, so cues stay on this screen. Install Health Bridge 0.12 to hear them with the phone locked.";
+export const RUN_CUE_INSTALL = "Install the newest Health Bridge to hear cues with the phone locked.";
+export const RUN_CUE_BRIDGE_MISSING = "Health Bridge didn't answer, so cues stay on this screen. Install the newest Health Bridge to hear them with the phone locked.";
 export const RUN_CUE_NOT_ANDROID = "Health Bridge runs on Android phones, so cues stay on this screen.";
 export const RUN_CUE_TOO_LARGE = "This run has too many cues to hand to Health Bridge, so cues stay on this screen.";
 export const RUN_CUE_PLACEHOLDERS = "Write each cue your way. {minutes} and {seconds} stand for its length: 1 and 30 for a 90-second walk. A blank line uses the default.";
@@ -507,9 +515,10 @@ export function describeWorkoutWhen(workout: { startedAt: string; livedDay?: Pic
 }
 
 // GRAYSON-REST-ALERT-001: REST ALERT, under the rest ring.
-export const REST_ALERT_SWITCH = "Buzz and speak when rest ends, phone locked (Health Bridge)";
-export const REST_ALERT_INSTALL = "Install Health Bridge 0.17 to feel and hear rest's end with the phone locked.";
-export const REST_ALERT_BRIDGE_MISSING = "Health Bridge didn't answer, so rest ends on this screen only. Install Health Bridge 0.17 for the alert with the phone locked.";
+// Dry-run sweep (Dec 25): this switch is the phone-locked alert; the rest ring's own "Buzz on this screen" is the other.
+export const REST_ALERT_SWITCH = "Buzz and speak with the phone locked (Health Bridge)";
+export const REST_ALERT_INSTALL = "Install the newest Health Bridge to feel and hear rest's end with the phone locked.";
+export const REST_ALERT_BRIDGE_MISSING = "Health Bridge didn't answer, so rest ends on this screen only. Install the newest Health Bridge for the alert with the phone locked.";
 export const REST_ALERT_NOT_ANDROID = "Health Bridge runs on Android phones, so rest ends on this screen only.";
 export const REST_ALERT_LOCK_SCREEN_DONE = "Rests started from the lock screen show their end time but don't alert.";
 export const REST_ALERT_VOICE = { FULL: "Rest's up, and the next set", SHORT: "\"Rest's up\" only", NONE: "Buzz only" } as const;

@@ -26,7 +26,7 @@ it("logs for free; nothing is written until DO, and a clear water log then saves
   await expect.element(go).toBeVisible();
   expect(await db.events.where("type").equals("WATER_LOGGED").count()).toBe(0);
   await go.click();
-  const card = screen.getByRole("dialog", { name: "ALFRED" }).getByRole("group", { name: "Log 16 oz water" });
+  const card = screen.getByRole("dialog", { name: "DELTA" }).getByRole("group", { name: "Log 16 oz water" });
   await expect.element(card.getByText("Logged.")).toBeVisible();
   await expect.element(card.getByRole("button", { name: "Undo: Log 16 oz water" })).toBeVisible();
   await expect.poll(() => db.events.where("beyondDayId").equals(day.id).filter((e) => e.type === "WATER_LOGGED").count()).toBe(1);
@@ -41,7 +41,7 @@ it("answers from records in place, goes to screens, and offers Alfred only on re
   await box.fill("week ahead");
   const goWeek = screen.getByRole("button", { name: /^Go: WEEKLY CHECK-IN/ });
   await expect.element(goWeek).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "ASK ALFRED ABOUT THIS" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "ASK DELTA ABOUT THIS" })).toBeVisible();
   expect((await axe.run(document.querySelector(".command-bar")!, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   await userEvent.keyboard("{Enter}");
   await expect.element(screen.getByText("YOU // WEEKLY", { exact: false }).first()).toBeVisible();
@@ -58,13 +58,13 @@ it("Enter never acts on a stale preview, and DO IT from search never becomes a p
   await expect.element(screen.getByRole("button", { name: "Log free: Log 16 oz water" })).toBeVisible();
   await box.fill("16 oz water and sort out the car insurance");
   await userEvent.keyboard("{Enter}");
-  await expect.poll(() => document.querySelector(".drive-home, [role=dialog][aria-label=ALFRED]")).toBeNull();
+  await expect.poll(() => document.querySelector(".drive-home, [role=dialog][aria-label=DELTA]")).toBeNull();
   // Sent from search, words that need Alfred stay in his box instead of being sent.
   const { doInBeyond } = await import("../../src/ui/components/AlfredSheet");
   doInBeyond("16 oz water and sort out the car insurance");
-  const sheet = screen.getByRole("dialog", { name: "ALFRED" });
-  await expect.element(sheet.getByText("That needs Alfred. Tap SEND to ask him, or change the words.")).toBeVisible();
-  await expect.element(sheet.getByRole("textbox", { name: "Message Alfred" })).toHaveValue("16 oz water and sort out the car insurance");
+  const sheet = screen.getByRole("dialog", { name: "DELTA" });
+  await expect.element(sheet.getByText("That needs Delta. Tap SEND to ask Delta, or change the words.")).toBeVisible();
+  await expect.element(sheet.getByRole("textbox", { name: "Message Delta" })).toHaveValue("16 oz water and sort out the car insurance");
   expect(requests).toBe(0);
   fetchSpy.mockRestore();
 });

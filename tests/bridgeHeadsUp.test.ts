@@ -143,11 +143,12 @@ describe("L16e · inside the cap, quiet hours and his sleep", () => {
     expect((await windowMoments()).some((m) => clock(m.at) === 14 * 60)).toBe(true);
   });
 
-  it("the cap: on a lived day with three others, the heads-up waits (lowest priority)", () => {
+  it("the cap: on a lived day with four others, the heads-up waits (lowest priority)", () => {
     const base = at(16, 10).getTime();
     const m = (kind: BridgeMoment["kind"], offset: number): BridgeMoment => ({ at: base + offset * 60_000, kind, title: "", text: "", go: "" });
-    const kept = applyAlertContract([m("WINDOW_OPEN", 0), m("TASK_DUE", 30), m("SHOT_DAY", 60), m("WAKE", 90)], { off: [], quietFrom: null, quietTo: null });
-    expect(kept.map((k) => k.kind)).toEqual(["TASK_DUE", "SHOT_DAY", "WAKE"]);
+    // GRAYSON-SHIFT-PLAN-001: the cap is 4, so a fourth higher kind fills the day.
+    const kept = applyAlertContract([m("WINDOW_OPEN", 0), m("TASK_DUE", 30), m("SHOT_DAY", 60), m("WAKE", 90), m("CAFFEINE_CUTOFF", 100)], { off: [], quietFrom: null, quietTo: null });
+    expect(kept.map((k) => k.kind)).toEqual(["TASK_DUE", "SHOT_DAY", "WAKE", "CAFFEINE_CUTOFF"]);
     const room = applyAlertContract([m("WINDOW_OPEN", 0), m("TASK_DUE", 30)], { off: [], quietFrom: null, quietTo: null });
     expect(room.map((k) => k.kind)).toEqual(["WINDOW_OPEN", "TASK_DUE"]);
   });

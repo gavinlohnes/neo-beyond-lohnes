@@ -1,4 +1,5 @@
 import type { Obligation } from "../domain/intent/types";
+import { isValidLeadDays } from "../domain/intent/leadDays";
 
 /**
  * Intent & Commitment Spine — Drop 02 (approved 2026-08-22, temporal
@@ -78,6 +79,12 @@ function daysBetween(fromDateOnly: string, toDateOnly: string): number {
  * (Drop 02 product ruling). Deliberately narrow: a future capability may
  * interpret a stale WAITING obligation, but Drop 02 does not.
  */
+/** GRAYSON-COMING-UP-001: a valid lead time (whole days 3 to 60), else 0 so the usual window holds. */
+function leadDaysOf(obligation: Obligation): number {
+  const lead = obligation.leadDays;
+  return isValidLeadDays(lead) ? lead : 0;
+}
+
 export function classifyObligation(obligation: Obligation, today: string): ObligationRelevanceTier {
   if (obligation.status === "WAITING") return "WAITING";
 
@@ -85,7 +92,9 @@ export function classifyObligation(obligation: Obligation, today: string): Oblig
     const diff = daysBetween(today, obligation.dueAt);
     if (diff < 0) return "OVERDUE";
     if (diff === 0) return "DUE_TODAY";
-    if (diff >= 1 && diff <= DUE_SOON_WINDOW_DAYS) return "DUE_SOON";
+    // GRAYSON-COMING-UP-001 (Gavin's merge of the brief approves this rule): his own lead time widens the due-soon
+    // window for this one item, never narrows it. Arbitration (OVERDUE and DUE_TODAY only) is unchanged.
+    if (diff >= 1 && diff <= Math.max(DUE_SOON_WINDOW_DAYS, leadDaysOf(obligation))) return "DUE_SOON";
   }
 
   if (obligation.plannedAt === today) return "PLANNED_TODAY";

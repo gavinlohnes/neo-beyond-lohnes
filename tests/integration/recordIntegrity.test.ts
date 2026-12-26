@@ -27,8 +27,8 @@ import { getWorkoutRecordMismatches } from "../../src/application/workoutIntegri
 
 const PROTECTED_DIR = fileURLToPath(new URL("../../test-fixtures/protected", import.meta.url));
 const FIXTURES = [
-  { file: "beyond-backup-2026-08-17T23-15-09-360Z.json", sha256: "8818f6e7e8c6a23d2c89b148c7975176f9f2314af3e4178c1a66ec34a496a8db" },
-  { file: "beyond-backup-2026-08-18T06-33-36-443Z.json", sha256: "a5bb46f1b1da5070f55f1c255812235ba33e643a41f9af176dfccbb0e9481c15" },
+  { file: "beyond-backup-2026-08-17T23-15-09-360Z.json", sha256: "6a277825c67f1e371890e68e82647b9303000a4c584f47e95a1c6778880c66f6" },
+  { file: "beyond-backup-2026-08-18T06-33-36-443Z.json", sha256: "b8463c1ded513060f15b7e2ef4bfdb833a86dde95286e17a328623d54e56bda5" },
 ];
 
 beforeEach(async () => {

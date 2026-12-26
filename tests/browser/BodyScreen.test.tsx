@@ -166,7 +166,7 @@ describe("BodyScreen (real browser) — WATER", () => {
     await screen.getByRole("button", { name: "SAVE" }).click();
 
     await expect.element(screen.getByText("10 oz", { exact: true }).last()).toBeVisible();
-    await expect.element(screen.getByText(/corrected 1x/).last()).toBeVisible();
+    await expect.element(screen.getByText(/ · edited/).last()).toBeVisible();
   });
 
   // VISUAL-003: manual entry and today's-entries now render as a real
@@ -459,7 +459,7 @@ describe("BodyScreen (real browser) — MY MEALS", () => {
     await screen.getByRole("button", { name: "SAVE", exact: true }).click();
 
     await expect.element(screen.getByText("620 cal · 45g protein · 60g carbs · 15g fat", { exact: true })).toBeVisible();
-    await expect.element(screen.getByText(/corrected 1x/).last()).toBeVisible();
+    await expect.element(screen.getByText(/ · edited/).last()).toBeVisible();
   });
 
 

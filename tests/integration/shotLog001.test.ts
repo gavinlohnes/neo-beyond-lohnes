@@ -271,13 +271,14 @@ describe("SHOT_DAY reminder", () => {
     expect(shotMoments(await buildBridgePlan(HOME, "", NOW)).map((m) => m.at)).toEqual([at(22, 20).getTime(), at(6, 20, 0, 11).getTime()]);
   });
 
-  it("sits after SHIFT_DONE and before TASK_DUE; with three higher-priority moments it's dropped; the cap is still 3", () => {
-    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"]); // L16f: the window closing, last
-    expect(MAX_PER_DAY).toBe(3);
+  it("sits after SHIFT_DONE (and the caffeine cutoff) and before TASK_DUE; with four higher-priority moments it's dropped; the cap is 4", () => {
+    // GRAYSON-SHIFT-PLAN-001: CAFFEINE_CUTOFF right after SHIFT_DONE, and the cap raised to 4.
+    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"]); // L16f: the window closing, last
+    expect(MAX_PER_DAY).toBe(4);
     const m = (h: number, kind: BridgeMoment["kind"]) => ({ at: at(15, h).getTime(), kind, title: "", text: "", go: "" });
     const settings = { off: [], quietFrom: null, quietTo: null };
-    expect(applyAlertContract([m(17, "SHOT_DAY"), m(18, "BEFORE_SHIFT"), m(19, "SHIFT_DONE"), m(20, "SHIFT_DONE")], settings).map((x) => x.kind)).not.toContain("SHOT_DAY");
-    expect(applyAlertContract([m(17, "SHOT_DAY"), m(18, "BEFORE_SHIFT"), m(19, "TASK_DUE"), m(20, "WAKE")], settings).map((x) => x.kind)).toEqual(["SHOT_DAY", "BEFORE_SHIFT", "TASK_DUE"]);
+    expect(applyAlertContract([m(17, "SHOT_DAY"), m(18, "BEFORE_SHIFT"), m(19, "SHIFT_DONE"), m(20, "SHIFT_DONE"), m(21, "CAFFEINE_CUTOFF")], settings).map((x) => x.kind)).not.toContain("SHOT_DAY");
+    expect(applyAlertContract([m(17, "SHOT_DAY"), m(18, "BEFORE_SHIFT"), m(19, "TASK_DUE"), m(20, "WAKE"), m(21, "WINDOW_OPEN")], settings).map((x) => x.kind)).toEqual(["SHOT_DAY", "BEFORE_SHIFT", "TASK_DUE", "WAKE"]);
   });
 
   it("older alert settings without the kind parse unchanged; SHOT_DAY can be switched off", () => {

@@ -28,7 +28,7 @@ import { getActiveDay, getHydrationEntries } from "../../application/queries";
 import { FitsNowBlock } from "./FitsNowBlock";
 import { endSentence } from "../sentence";
 import { RepeatAskLine, useRepeatAsk } from "./MealRepeat";
-import { getSavedMeals, getLikelySavedMeals, getPutAwaySavedMeals } from "../../application/nutritionQueries";
+import { getSavedMeals, getLikelySavedMeals, getPutAwaySavedMeals, findSavedMealByBarcode, barcodeForms } from "../../application/nutritionQueries";
 import { logMeal, logManualMeal, updateSavedMeal, archiveSavedMeal, bringBackSavedMeal, undoSavedMealEdit, voidMealLog, createSavedMeal, MAX_SERVINGS } from "../../application/nutritionCommands";
 import { FIX_UNDO_MS, useUndoWindow } from "../hooks/useUndoWindow";
 import "./savedMealChanges.css";
@@ -40,6 +40,8 @@ import { searchFoods, type FoodSearchResult } from "../../application/foodLookup
 import { lookupBarcode } from "../../application/barcodeLookup";
 import { entrySourceLabel, OFF_COMMUNITY_LINE } from "../../application/mealSourceCopy";
 import { BarcodeScanner } from "./BarcodeScanner";
+import { LabelPhotoPage, type LabelFoodLog } from "./LabelPhotoPage";
+import { readFoodLookupSettings } from "../../application/foodLookup";
 import { useDayRolloverRefresh } from "../hooks/useDayRolloverRefresh";
 import { useSessionDraft } from "../sessionDrafts";
 import { describeError } from "../errorMessage";
@@ -68,6 +70,10 @@ const gramsOf = (serving: string) => { const m = /^(\d+(?:\.\d+)?)\s*g$/i.exec(s
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const TITLE = { protein: "PROTEIN ONLY", water: "WATER", meal: "MEAL", log: "LOG", sleep: "SLEEP", weight: "BODYWEIGHT", note: "NOTE", urge: "URGE", myMeals: "MY MEALS", foodLookup: "FOOD LOOKUP", record: "CORRECT RECORD", shot: "SHOT" } as const;
 const FIELDS = { calories: "Calories", proteinG: "Protein (g)", carbsG: "Carbs (g), optional", fatG: "Fat (g), optional" } as const;
+/** Slice B: an older kept meal's record id that is a barcode (any source but USDA, whose FDC ids are digits too). */
+function recordBarcode(meal: SavedMeal): string | undefined {
+  return meal.source && meal.source !== "usda" && meal.sourceId && /^\d{6,14}$/.test(meal.sourceId) ? meal.sourceId : undefined;
+}
 function parse(form: MealForm) {
   if (!form.name.trim() || !form.calories.trim() || !form.proteinG.trim()) throw new Error("Enter a name, calories and protein.");
   const macros = { name: form.name.trim(), calories: Number(form.calories), proteinG: Number(form.proteinG), carbsG: Number(form.carbsG || 0), fatG: Number(form.fatG || 0) };
@@ -175,7 +181,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   const [mealUndo, setMealUndo] = useUndoWindow<{ message: string; undo: () => Promise<boolean>; done: string }>(FIX_UNDO_MS);
   const [mealNote, setMealNote] = useUndoWindow<string>(FIX_UNDO_MS);
   useDayRolloverRefresh(() => setRetry((key) => key + 1)); const [lastWater, setLastWater] = useState<number | null>(null);
-  const [page, setPage] = useState<"list" | "new" | "quick" | "portion" | "edit" | "waterDetails" | "mealTools" | "food" | "scan">("list");
+  const [page, setPage] = useState<"list" | "new" | "quick" | "portion" | "edit" | "waterDetails" | "mealTools" | "food" | "scan" | "label">("list");
   // FOOD-001: the day's diary, the online search's results, and the food chosen from them.
   const [diary, setDiary] = useState<FoodDiary | null>(null);
   // TIMELINE-EDIT-001: the day the diary belongs to, and the entry open for a fix.
@@ -185,6 +191,15 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   const [online, setOnline] = useState<{ query: string; state: "searching" | "done"; results: FoodSearchResult[] } | null>(null);
   const [food, setFood] = useState<FoundFood | null>(null); const [amount, setAmount] = useState("1");
   const [scanNote, setScanNote] = useState<string | null>(null);
+  // GRAYSON-LABEL-SCAN-001 slice B: the barcode Open Food Facts didn't know, kept for the meal he saves next from the
+  // label or NEW MEAL, so his copy is found first next time. Dropped once he leaves those pages.
+  const [missedCode, setMissedCode] = useState<string | null>(null);
+  useEffect(() => { if (page !== "scan" && page !== "label" && page !== "new") setMissedCode(null); }, [page]);
+  // Slice B: the saved-meal editor's barcode field: add, change, or empty it to remove.
+  const [editBarcode, setEditBarcode] = useState("");
+  const editBarcodeDigits = editBarcode.replace(/\s/g, "");
+  const editBarcodeOk = editBarcodeDigits === "" || /^\d{6,14}$/.test(editBarcodeDigits);
+  const keptBarcode = () => (missedCode && readFoodLookupSettings().barcodeKeep ? { barcode: missedCode } : {});
   const [mealId, setMealId] = useState<string | null>(null); const [servings, setServings] = useState(1);
   // L18b: an unanswered ask never outlives what it asked about. LOG AGAIN runs the log as it stood at the first tap, so
   // leaving the sheet, its page or the meal, or changing servings, WHEN, the day or the clock pick closes the ask.
@@ -337,10 +352,16 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
   }
   function chooseFood(found: FoundFood) { setFood(found); const grams = gramsOf(found.servingDescription); setAmount(String(grams ?? 1)); setPage("food"); }
   async function readBarcode(code: string) {
+    const digits = code.replace(/\D/g, "");
+    // Slice B default 6: his own saved meal first, offline, before Open Food Facts (his switch, on).
+    if (readFoodLookupSettings().barcodeSavedFirst) {
+      const mine = await findSavedMealByBarcode(digits).catch(() => null);
+      if (mine) { setScanNote(null); setMissedCode(null); chooseMeal(mine); setMealNote(`Your saved meal for this barcode.`); return; }
+    }
     setScanNote("Looking it up…");
     const found = await lookupBarcode(code);
-    if (found) { setScanNote(null); chooseFood({ ...found, source: "OFF", code: code.replace(/\D/g, "") }); }
-    else setScanNote("Not found in Open Food Facts. Search by name, or add it with NEW MEAL.");
+    if (found) { setScanNote(null); setMissedCode(null); chooseFood({ ...found, source: "OFF", code: digits }); }
+    else { setMissedCode(/^\d{6,14}$/.test(digits) ? digits : null); setScanNote("Not found in Open Food Facts. Search by name, or add it with NEW MEAL."); }
   }
   /** Servings of the food's own serving that this amount is: grams ÷ base grams, or the number itself. */
   const foodServings = food ? Number(amount) / (gramsOf(food.servingDescription) ?? 1) : 0;
@@ -353,11 +374,35 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
       // NUTRIENTS-001: kept when the database gives them, so the log carries them, scaled by the amount.
       ...(found.fiberG !== undefined ? { fiberG: round1(found.fiberG) } : {}), ...(found.sodiumMg !== undefined ? { sodiumMg: Math.round(found.sodiumMg) } : {}),
       // GRAYSON-MEAL-LOOKUP-001 default 7: the kept food remembers where its numbers came from, so its logs say so.
-      source: found.source === "USDA" ? "usda" as const : "off" as const, sourceId: found.source === "USDA" ? String(found.fdcId) : found.code ?? String(found.fdcId) };
+      source: found.source === "USDA" ? "usda" as const : "off" as const, sourceId: found.source === "USDA" ? String(found.fdcId) : found.code ?? String(found.fdcId),
+      // Slice B: a scanned Open Food Facts food keeps its barcode, so the next scan finds it offline.
+      ...(found.source === "OFF" && found.code && /^\d{6,14}$/.test(found.code) && readFoodLookupSettings().barcodeKeep ? { barcode: found.code } : {}) };
     const existing = meals.find((m) => m.name === input.name && m.calories === input.calories && m.proteinG === input.proteinG);
     const meal = existing ?? await createSavedMeal(input);
+    // Slice B review note 2: a kept food reused from before slice B learns its barcode now.
+    // #1024 review note 3: only when that meal came from this same barcode, so a same-named product never takes it.
+    if (existing && !existing.barcode && input.barcode && existing.source === "off" && existing.sourceId !== undefined && barcodeForms(input.barcode).includes(existing.sourceId)) await updateSavedMeal(existing.id, { barcode: input.barcode });
     const result = await logMeal(day.id, meal.id, servingsOfFood, day.at); resetWhen();
     return mealReceipt(day, result.eventId, found.description);
+  }
+  /**
+   * GRAYSON-LABEL-SCAN-001 default 4: a label he checked logs like any food, marked "From the label" (L1's `label`).
+   * Kept for next time as one serving, then logged at his servings; or, unkept, logged as typed once.
+   */
+  async function logLabelFood(entry: LabelFoodLog) {
+    const day = await place();
+    const per = { name: entry.name, ...entry.perServing, source: "label" as const };
+    if (entry.saveNext) {
+      // Slice B default 6: after a barcode miss, the saved meal keeps that barcode.
+      const meal = await createSavedMeal({ ...per, ...keptBarcode() });
+      const result = await logMeal(day.id, meal.id, entry.servings, day.at); resetWhen();
+      return mealReceipt(day, result.eventId, result.name);
+    }
+    const k = entry.servings, p = entry.perServing;
+    const once = { ...per, calories: round1(p.calories * k), proteinG: round1(p.proteinG * k), carbsG: round1(p.carbsG * k), fatG: round1(p.fatG * k),
+      ...(p.fiberG !== undefined ? { fiberG: round1(p.fiberG * k) } : {}), ...(p.sodiumMg !== undefined ? { sodiumMg: Math.round(p.sodiumMg * k) } : {}) };
+    const result = await logManualMeal(day.id, once, false, day.at); resetWhen();
+    return mealReceipt(day, result.eventId, result.name);
   }
   function chooseMeal(meal: SavedMeal) { setMealId(meal.id); setServings(1); setPage("portion"); }
   const selected = meals.find((meal) => meal.id === mealId);
@@ -371,7 +416,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     // render woke the hidden meal tools' recovery read, whose "meal in flight" made App ignore the MEAL tap.
     || !queuedDay && (target === "meal" || target === "myMeals") && page === "mealTools" || target === "record" && !!correctionRequest;
   let title: string = target ? TITLE[target] : "LOG";
-  if (target === "meal" || target === "myMeals") title = target === "myMeals" && page === "list" ? "MY MEALS" : { list: "MEAL", new: "NEW MEAL", quick: "QUICK ADD", portion: "SERVINGS", edit: "EDIT SAVED MEAL", waterDetails: "MEAL", mealTools: "MEAL TOOLS", food: "FOOD", scan: "SCAN BARCODE" }[page];
+  if (target === "meal" || target === "myMeals") title = target === "myMeals" && page === "list" ? "MY MEALS" : { list: "MEAL", new: "NEW MEAL", quick: "QUICK ADD", portion: "SERVINGS", edit: "EDIT SAVED MEAL", waterDetails: "MEAL", mealTools: "MEAL TOOLS", food: "FOOD", scan: "SCAN BARCODE", label: "PHOTO OF LABEL" }[page];
   return <>
     <LogSheet open={target !== null} title={title} onClose={close} canClose={() => !busyRef.current}>
       {target === "foodLookup" && !hiddenFeatures.foodLookup && <p className="meta">Show online food lookup in YOU → Settings → Hidden features.</p>}
@@ -404,6 +449,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
             <button type="button" className="btn-secondary" onClick={() => { if (!form.name) setForm({ ...form, name: query.trim() }); setPage("new"); }}>NEW MEAL{query.trim() ? ` ‘${query.trim()}’` : ""}</button>
             <button type="button" className="btn-secondary" onClick={() => setPage("quick")}>QUICK ADD</button>
             <button type="button" className="btn-secondary" onClick={() => { setScanNote(null); setPage("scan"); }}>SCAN BARCODE</button>
+            {/* GRAYSON-LABEL-SCAN-001 default 1: beside SCAN BARCODE, not red. */}
+            {readFoodLookupSettings().labelScan && <button type="button" className="btn-secondary" onClick={() => setPage("label")}>PHOTO OF LABEL</button>}
           </div>
           <div className="record-meal-search">
             <label className="field">Search your meals and foods<input className="input" type="search" aria-label="Search your meals and foods" value={query} onChange={(event) => { setQuery(event.target.value); setOnline(null); }} /></label>
@@ -466,7 +513,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {/* P-LOG-2 L2: the form's LOG stays pinned to the sheet's bottom as its red main action. */}
           <button type="button" className="btn-primary record-meal-log" disabled={busy || needsTime} onClick={() => void commit(async () => {
             const input = parse(page === "quick" ? quick : form); const day = await place();
-            const result = await logManualMeal(day.id, input, page === "new" && saveNext, day.at); resetWhen();
+            const result = await logManualMeal(day.id, { ...input, ...(page === "new" ? keptBarcode() : {}) }, page === "new" && saveNext, day.at); resetWhen();
             if (page === "quick") setQuick({ ...EMPTY, name: "Quick add" }); else { setForm(EMPTY); setSaveNext(true); }
             return mealReceipt(day, result.eventId, result.name);
           })}>LOG</button>
@@ -474,8 +521,15 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
         {page === "scan" && <>
           <BarcodeScanner disabled={busy} onCode={(code) => void readBarcode(code)} />
           {scanNote && <p role="status">{scanNote}</p>}
+          {/* Default 1: after a barcode miss, the label is the next way in. */}
+          {scanNote?.startsWith("Not found") && readFoodLookupSettings().labelScan && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPage("label")}>PHOTO OF LABEL</button>}
+          {/* Slice B review B1: NEW MEAL right here, so the meal he types keeps this barcode. */}
+          {scanNote?.startsWith("Not found") && <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setForm(EMPTY); setSaveNext(true); setPage("new"); }}>NEW MEAL</button>}
+          {scanNote?.startsWith("Not found") && missedCode && readFoodLookupSettings().barcodeKeep && <p className="meta" data-barcode-kept>The meal you save next keeps this barcode, so the next scan finds it.</p>}
           <p className="meta">{SOURCE_CREDIT.OFF}</p>
         </>}
+        {page === "label" && <LabelPhotoPage busy={busy} needsTime={needsTime} timeLine={needsTimeLine} maxServings={MAX_SERVINGS}
+          onNewMeal={() => setPage("new")} onLog={(entry) => void commit(() => logLabelFood(entry))} />}
         {page === "food" && food && <>
           <h3>{food.description}</h3>
           <p className="meta">{food.brandOwner ? `${food.brandOwner} · ` : ""}Per {food.servingDescription}: {Math.round(food.calories)} kcal · {round1(food.proteinG)} g protein</p>
@@ -495,12 +549,18 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           {needsTimeLine}
           <button type="button" className="btn-primary" disabled={busy || needsTime || !(servings > 0 && servings <= MAX_SERVINGS)} onClick={() => void guardMealLog(`servings:${selected.id}`, selected.id, () => commit(async () => { const day = await place(); const result = await logMeal(day.id, selected.id, servings, day.at); resetWhen(); return mealReceipt(day, result.eventId, result.name); }))}>LOG</button>
           {askLine(`servings:${selected.id}`)}
-          <button type="button" className="btn-secondary" onClick={() => { setEdit({ name: selected.name, calories: String(selected.calories), proteinG: String(selected.proteinG), carbsG: String(selected.carbsG), fatG: String(selected.fatG) }); setPage("edit"); }}>EDIT SAVED MEAL</button>
+          <button type="button" className="btn-secondary" onClick={() => { setEdit({ name: selected.name, calories: String(selected.calories), proteinG: String(selected.proteinG), carbsG: String(selected.carbsG), fatG: String(selected.fatG) }); setEditBarcode(selected.barcode ?? recordBarcode(selected) ?? ""); setPage("edit"); }}>EDIT SAVED MEAL</button>
         </>}
         {page === "edit" && selected && <>
           {formFields(edit, setEdit, "Saved meal")}
-          <button type="button" className="btn-primary" disabled={busy} onClick={() => { const before = selected; void changeSavedMeal(async () => {
-            const after = await updateSavedMeal(before.id, parse(edit)); setPage("portion");
+          {/* GRAYSON-LABEL-SCAN-001 slice B: his to add, change or remove; a scan of it finds this meal first. */}
+          <label className="field">Barcode (optional)<input className="input" inputMode="numeric" autoComplete="off" aria-label="Saved meal barcode" value={editBarcode} maxLength={16}
+            aria-invalid={!editBarcodeOk} onChange={(event) => setEditBarcode(event.target.value)} /></label>
+          {!editBarcodeOk && <p role="alert">A barcode is 6 to 14 digits. Leave it empty for none.</p>}
+          <button type="button" className="btn-primary" disabled={busy || !editBarcodeOk} onClick={() => { const before = selected; void changeSavedMeal(async () => {
+            // #1024 review note 1: emptying the field removes the barcode, also one shown from an older meal's record id.
+            const code = editBarcodeDigits === "" ? (before.barcode || recordBarcode(before) ? null : undefined) : editBarcodeDigits === before.barcode ? undefined : editBarcodeDigits;
+            const after = await updateSavedMeal(before.id, { ...parse(edit), ...(code !== undefined ? { barcode: code } : {}) }); setPage("portion");
             return { message: endSentence(`Saved ${after.name}`), undo: () => undoSavedMealEdit(before, after), done: `${before.name} is back as it was.` };
           }, "Meal not updated.", "LIGHT"); }}>SAVE CHANGES</button>
           {/* L18c: Put away, the word L16a's habits use. Still a hold on the meal, not a delete; UNDO or BRING BACK returns it. */}
@@ -513,7 +573,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
           }, "Could not put it away.", "HEAVY"); }}>PUT AWAY</HoldButton>
         </>}
       </>}
-      {/* P-LOG, his Layout B: the night line, Tell Delta, the grid and JUST LOGGED (LogHome). */}
+      {/* P-LOG, his Layout B: the night line, SAY IT TO DELTA, the grid and JUST LOGGED (LogHome). */}
       {target === "log" && <LogHome open={open} close={close} onAlfred={onAlfred} onWorkout={onWorkout} onChecks={onChecks} onSaved={onSaved} shotOn={!!shotLog.view?.plan.on} />}
       {/* GRAYSON-SHOT-LOG-001 L15a: SHOT, only while Shot log is on. */}
       {target === "shot" && shotLog.view && <ShotLogSheetBody key={shotRound} view={shotLog.view} onClose={close} />}

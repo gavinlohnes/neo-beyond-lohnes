@@ -74,7 +74,7 @@ export function WholeLifeHome({ active, onArea, onNavigate, onTask, idPrefix }: 
         <Dumbbell size={24} /><span><small>RECORDED WORKOUT IN PROGRESS</small><strong>Return to your workout</strong></span><ArrowUpRight size={20} />
       </button>}
     </section>
-    <nav className="wl-area-nav" aria-label="Life shortcuts">{(["Plans", "Routines", "Habits", "People", "Home", "Memory"] as const).map((area) => <button type="button" key={area} onClick={() => onArea(area)}>{LIFE_TAB_LABEL[area]}<ArrowUpRight size={16} /></button>)}</nav>
+    <nav className="wl-area-nav" aria-label="Life shortcuts">{(["Plans", "Routines", "Habits", "People", "Home", "Memory"] as const).map((area) => <button type="button" key={area} onClick={() => onArea(area)}><span className="wl-area-nav__label">{LIFE_TAB_LABEL[area]}</span><ArrowUpRight size={16} /></button>)}</nav>
     {!data ? <p role="status">Bringing your records together…</p> : <div className="wl-layout">
       <div className="wl-main">
         <section className="wl-section" aria-labelledby={`${idPrefix}-plan-title`}>

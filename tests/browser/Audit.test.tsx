@@ -9,6 +9,7 @@ import { defaultShotPlan } from "../../src/domain/body/shotLog";
 import { db } from "../../src/persistence/db";
 import { auditPath, captureDesignSurface } from "./helpers/designAudit";
 import { openTrainRow } from "./helpers/trainLayout";
+import { openYouProgressView } from "./helpers/youProgress";
 
 type Screen = Awaited<ReturnType<typeof render>>;
 type Control = ReturnType<typeof page.getByRole>;
@@ -52,7 +53,7 @@ snapshot.each(["TODAY", "FUEL", "TRAIN", "YOU"])("captures the %s landing", asyn
 
 snapshot.each([
   ["WATER", "WATER"], ["MEAL", "MEAL"], ["SLEEP", "SLEEP"], ["BODYWEIGHT", "BODYWEIGHT"],
-  ["NOTE", "NOTE"], ["URGE", "URGE"], ["SHOT", "SHOT"], ["Tell Delta", "ALFRED"],
+  ["NOTE", "NOTE"], ["URGE", "URGE"], ["SHOT", "SHOT"], ["SAY IT TO DELTA", "DELTA"],
 ])("captures +LOG → %s", async (label, title) => {
   await startDay();
   if (label === "SHOT") await saveShotPlan({ ...defaultShotPlan(), on: true });
@@ -137,18 +138,18 @@ it("opens the weight trend with two taps from TODAY", async () => {
   await logBodyweight(day.id, 180);
   const screen = await render(<App />);
   await tap("YOU", primary(screen, "YOU"));
-  await tap("Weight", screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: "Weight", exact: true }));
+  await tap("Progress", screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: "Progress", exact: true }));
   await expect.element(screen.getByRole("region", { name: "Weight progress", exact: true })).toBeVisible();
-  expect(taps).toEqual(["YOU", "Weight"]);
+  expect(taps).toEqual(["YOU", "Progress"]);
   await captureDesignSurface("YOU · weight trend");
 }, auditPath ? 90_000 : undefined);
 
-it("opens Ask Delta in one tap through the current Ask Alfred control", async () => {
+it("opens Ask Delta in one tap through the current Ask Delta control", async () => {
   await startDay();
   const screen = await render(<App />);
-  await tap("Ask Alfred", screen.getByRole("button", { name: "Ask Alfred", exact: true }).first());
-  await expect.element(screen.getByRole("dialog", { name: "ALFRED", exact: true })).toBeVisible();
-  expect(taps).toEqual(["Ask Alfred"]);
+  await tap("Ask Delta", screen.getByRole("button", { name: "Ask Delta", exact: true }).first());
+  await expect.element(screen.getByRole("dialog", { name: "DELTA", exact: true })).toBeVisible();
+  expect(taps).toEqual(["Ask Delta"]);
 });
 
 snapshot.each(["TONIGHT", "ROUTE", "BRIEF", "VITALS", "FILE", "LOG", "MONTH"])("captures the Cave's %s view", async (name) => {
@@ -166,7 +167,7 @@ snapshot("captures the photo framing guide with no camera permission", async () 
   try {
     const screen = await render(<App />);
     await primary(screen, "YOU").click();
-    await screen.getByRole("navigation", { name: "YOU shortcuts" }).getByRole("button", { name: "Photos", exact: true }).click();
+    await openYouProgressView("photos");
     await screen.getByRole("button", { name: "USE FRAMING GUIDE", exact: true }).click();
     const dialog = screen.getByRole("dialog", { name: /framing guide$/ });
     await expect.element(dialog.getByRole("alert")).toHaveTextContent("Camera unavailable here.");

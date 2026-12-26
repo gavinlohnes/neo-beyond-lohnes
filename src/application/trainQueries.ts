@@ -21,6 +21,7 @@ import { db } from "../persistence/db";
 import { estimateSessionMinutes } from "../engine/timeFit";
 import { doesSessionAdvanceRotation, suggestNextTemplate } from "../engine/trainSuggestion";
 import { evaluateProgression, RE_ENTRY_DAYS, type ProgressionSuggestion } from "../engine/progression";
+import { progressionRuleFor } from "./progressionRule";
 import { buildExerciseHistories, deloadStall } from "../engine/stall";
 import { WORKOUT_TEMPLATE_ORDER } from "../domain/workout/types";
 import type {
@@ -207,9 +208,20 @@ export async function getProgressionSuggestion(
   // GRAYSON-SET-TYPES-001: drop sets aren't progression evidence.
   for (const set of exerciseSets) if (!undoneIds.has(set.id) && set.setKind !== "WARMUP" && set.setKind !== "DROP") bySession.set(set.sessionId, [...(bySession.get(set.sessionId) ?? []), set]);
 
+  // GRAYSON-PROGRESSION-RULE-001: his rule for this lift, read here so every caller (TRAIN, TODAY's coach cards, the
+  // advisory) gives the same advice with no signature changed.
+  const rule = progressionRuleFor(exerciseId);
   for (let i = sessions.length - 1; i >= 0; i--) {
     const sets = bySession.get(sessions[i]!.id) ?? [];
     if (sets.length > 0) {
+      // "Two sessions in a row": the next older session in this same list that has sets for this lift.
+      let priorSessionSets: PerformedSet[] | undefined;
+      if (rule?.sessionsAtTop === 2) {
+        for (let j = i - 1; j >= 0 && !priorSessionSets; j--) {
+          const older = bySession.get(sessions[j]!.id) ?? [];
+          if (older.length > 0) priorSessionSets = older;
+        }
+      }
       // DELOAD (4.0-b slice 1): the lift's stall across every finished session, any template or variant, judged
       // for records with the stall finding's own rule (engine/stall.ts).
       const finished = allSessions
@@ -224,6 +236,8 @@ export async function getProgressionSuggestion(
       const suggestion = evaluateProgression(prescription, sets, {
         daysSinceLastPerformed: eases ? Math.max(RE_ENTRY_DAYS, days ?? RE_ENTRY_DAYS) : days,
         stall: deloadStall(history, now),
+        rule,
+        priorSessionSets,
       });
       // The reason says why it's lighter: the rough week, not a 14-day gap it didn't have.
       if (eases && suggestion.recommendation === "RE_ENTRY" && (days === undefined || days < RE_ENTRY_DAYS) && suggestion.suggestedNextWeight !== undefined && suggestion.lastWeight !== undefined) {

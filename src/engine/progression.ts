@@ -32,6 +32,8 @@ export interface ProgressionSuggestion {
   /** GRAYSON-SET-TYPES-001, timed exercises only: the target held last time and the one suggested next. */
   lastTargetSec?: number;
   suggestedTargetSec?: number;
+  /** GRAYSON-PROGRESSION-RULE-001, only when his own rule shaped this advice (absent otherwise, so no-rule results are unchanged). */
+  ownRule?: { twoInARow?: true; waitingStepLbs?: number };
 }
 
 /**
@@ -51,11 +53,32 @@ export const RE_ENTRY_FRACTION = 0.9;
 /** DELOAD: about this share of the last load, for one session. */
 export const DELOAD_FRACTION = 0.9;
 
+/**
+ * GRAYSON-PROGRESSION-RULE-001 (Gavin, 2026-12-25: "All your picks"; amends the locked rule the way RE-ENTRY and
+ * DELOAD did): his own rule for one lift. `stepLbs` replaces the exercise's step in what the rule suggests (INCREASE,
+ * REDUCE, and the rounding of RE-ENTRY and DELOAD), never the live buttons. `sessionsAtTop: 2` waits for two sessions
+ * in a row at the top at one weight before INCREASE; the first one reads as a waiting HOLD that never becomes DELOAD.
+ * With no rule every result is exactly today's.
+ */
+export interface ProgressionRule {
+  stepLbs?: number | undefined;
+  sessionsAtTop?: 1 | 2 | undefined;
+}
+
 export interface ProgressionContext {
   /** Whole days since the exercise was last performed anywhere; undefined when unknown. */
   daysSinceLastPerformed?: number | undefined;
   /** The exercise's steady stall, when it has one (engine/stall.ts deloadStall). */
   stall?: DeloadStall | undefined;
+  /** GRAYSON-PROGRESSION-RULE-001: his rule for this lift, when he set one. */
+  rule?: ProgressionRule | undefined;
+  /** GRAYSON-PROGRESSION-RULE-001: the next older matching session's sets, for "two sessions in a row". */
+  priorSessionSets?: PerformedSet[] | undefined;
+}
+
+/** True when his rule changes anything at all. */
+export function hasOwnRule(rule: ProgressionRule | undefined): boolean {
+  return !!rule && ((rule.stepLbs !== undefined && rule.stepLbs > 0) || rule.sessionsAtTop === 2);
 }
 
 /**
@@ -70,14 +93,37 @@ export function evaluateProgression(
   context: ProgressionContext = {},
 ): ProgressionSuggestion {
   if (isTimed(prescription)) return evaluateTimed(prescription, lastSessionSets);
+  // GRAYSON-PROGRESSION-RULE-001: his step, when he set one, is the step the rule suggests by.
+  const rule = context.rule;
+  const own = hasOwnRule(rule);
+  const rx = rule?.stepLbs !== undefined && rule.stepLbs > 0 ? { ...prescription, incrementLbs: rule.stepLbs } : prescription;
   // GRAYSON-SET-TYPES-001: drop sets aren't a fair test of the prescription (warm-ups never were).
-  const base = evaluateLastSession(prescription, lastSessionSets.filter((s) => s.setKind !== "WARMUP" && s.setKind !== "DROP"));
+  const fair = (sets: PerformedSet[]) => sets.filter((s) => s.setKind !== "WARMUP" && s.setKind !== "DROP");
+  let base = evaluateLastSession(rx, fair(lastSessionSets));
+  let waiting = false;
+  if (rule?.sessionsAtTop === 2 && base.recommendation === "INCREASE") {
+    const prior = context.priorSessionSets ? evaluateLastSession(rx, fair(context.priorSessionSets)) : undefined;
+    if (prior?.recommendation === "INCREASE" && prior.lastWeight === base.lastWeight) {
+      base = { ...base, reason: `All ${rx.sets} sets reached the top of the ${rx.repRangeLow}-${rx.repRangeHigh} rep range at ${base.lastWeight}lb, two sessions in a row.`, ownRule: { twoInARow: true } };
+    } else {
+      waiting = true;
+      base = {
+        recommendation: "HOLD",
+        reason: `All ${rx.sets} sets reached the top at ${base.lastWeight}lb. One more session at the top, then up ${rx.incrementLbs}lb.`,
+        ...(base.lastWeight !== undefined ? { lastWeight: base.lastWeight } : {}),
+        ownRule: { waitingStepLbs: rx.incrementLbs },
+      };
+    }
+  }
+  if (own && (base.recommendation === "INCREASE" || base.recommendation === "REDUCE" || waiting)) {
+    base = { ...base, reason: `${base.reason} (your rule for ${prescription.name})`, ownRule: base.ownRule ?? {} };
+  }
   const days = context.daysSinceLastPerformed;
   // The load to ease back from: the clean last weight when there is one,
   // otherwise (mixed/incomplete evidence) the heaviest set actually done.
   const performedWeights = lastSessionSets.filter((s) => countsTowardBest(s)).map((s) => s.weight);
   const fromWeight = base.lastWeight ?? (performedWeights.length > 0 ? Math.max(...performedWeights) : undefined);
-  const step = prescription.incrementLbs > 0 ? prescription.incrementLbs : 1;
+  const step = rx.incrementLbs > 0 ? rx.incrementLbs : 1;
   const lighter = (fraction: number) => (fromWeight === undefined || fromWeight <= 0 ? undefined : Math.floor((fromWeight * fraction) / step) * step);
 
   if (days === undefined || days < RE_ENTRY_DAYS) {
@@ -85,6 +131,8 @@ export function evaluateProgression(
     // canonical, unsubstituted history, not an older matching slot or a substitute.
     const stalledLoad = context.stall?.topWeights.at(-1);
     const next = stalledLoad === undefined || stalledLoad <= 0 ? undefined : Math.floor((stalledLoad * DELOAD_FRACTION) / step) * step;
+    // Waiting for his second session at the top is not a stall (GRAYSON-PROGRESSION-RULE-001).
+    if (waiting) return base;
     return deload(prescription, base, context.stall, stalledLoad, next);
   }
   if (base.recommendation !== "INCREASE" && base.recommendation !== "HOLD") return base;

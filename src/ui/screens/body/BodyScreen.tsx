@@ -1,4 +1,5 @@
 import { LogEntrySheet, type LogEntryTarget } from "../../components/LogEntrySheet";
+import { askAlfred } from "../../components/AlfredSheet";
 import { getWeighInEvidence } from "../../../application/weighInEvidence";
 import { getMeasurements, type MeasurementEntry } from "../../../application/measurementQueries";
 import { setWeighInExcluded } from "../../../application/weighInExclusion";
@@ -156,6 +157,7 @@ import {
 import { describeError, NO_CHANGES_MESSAGE } from "../../errorMessage";
 import { endSentence } from "../../sentence";
 import { entrySourceLabel } from "../../../application/mealSourceCopy";
+import { EDITED } from "../../components/EditedMark";
 
 /** A just-logged entry: UNDO for the first UNDO_WINDOW_MS (voids it), then CORRECT. */
 type Confirmation = { message: string; headEventId: string; dayId: string } | null;
@@ -288,7 +290,7 @@ function MealSection({ direct, summary, open, onToggle, children }: {
   );
 }
 
-export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenNutritionTargets, onOpenShotLog, onOpenDailyChecks, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, onOpenSavedMeal, onSearchAllFoods, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, caveRequest }: {
+export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupEnabled = true, onOpenFoodMetric, onOpenMealPanel, onOpenNutritionTargets, onOpenShotLog, onOpenDailyChecks, onOpenWeekly, onOpenTrainingRecords, onOpenReview, onEditRecord, onAddMealToDay, onOpenSavedMeal, onSearchAllFoods, correctionRequest, sheetFocus, focus = null, focusRequest = 0, overviewRequest = { key: 0, retap: false }, visible = true, refreshKey = 0, returnLabel = "BACK TO TODAY", onReturnToToday, onMealJourneyStateChange, onMealJourneyInFlightChange, evidenceRequest = null, onHealthHistory, onLogWeight, onOpenRecord, onOpenLife, onOpenInside, caveRequest }: {
   overviewOnly?: boolean;
   fuelOnly?: boolean;
   /** FRICTION-001: BODY home's WEIGHT card opens the weight log directly. */
@@ -304,6 +306,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   onSearchAllFoods?: ((query: string) => void) | undefined;
   /** BODY-DASH-001: Lifestyle's HABITS opens YOUR LIFE, where Habits live. */
   onOpenLife?: (() => void) | undefined;
+  /** INSIDE-010: YOU · INSIDE, from CHECK-INS AND PLANS. */
+  onOpenInside?: (() => void) | undefined;
   foodLookupEnabled?: boolean;
   onOpenShotLog?: (() => void) | undefined;
   /** L16b: YOU › Daily checks (a top shortcut), and the link from FUEL › Eating window. */
@@ -348,7 +352,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   const [mealFocused, setMealFocused] = useState(focus === "meal");
   const [bodyMealsOpen, setBodyMealsOpen] = useState(false);
   const mealsVisible = fuelOnly || mealFocused || bodyMealsOpen;
-  const [compositionRequest, setCompositionRequest] = useState<{ key: number; view: "photos" | "measurements" } | null>(null);
   const [progressOpen, setProgressOpen] = useState(false);
   const progressHeading = useRef<HTMLHeadingElement>(null);
   const focusProgress = useRef(false);
@@ -673,6 +676,12 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   }
   const [foodResults, setFoodResults] = useState<FoodSearchResult[] | null>(null);
   const [mealError, setMealError] = useState<string | null>(null);
+  // #936 review note 3: on FUEL a saved meal's Log failure shows under the saved meals, beside the button he tapped.
+  const [savedLogError, setSavedLogError] = useState<string | null>(null);
+  // #961 review note 1: the line goes once today's meals change (a meal logged, fixed or removed anywhere, or a new day), so it
+  // never sits beside a later success.
+  const mealEntryKey = mealEntries.map((entry) => `${entry.rootEventId}:${entry.headEventId}`).join(",");
+  useEffect(() => { setSavedLogError(null); }, [mealEntryKey]);
   const [mealPresetNotice, setMealPresetNotice] = useState<string | null>(null);
   const [mealReadFailed, setMealReadFailed] = useState(false);
   // Preserve the whole post-commit read, including duplicate/same-food checks.
@@ -1371,6 +1380,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   async function handleCreateSavedMeal(logToday: boolean) {
     const acknowledge = captureCommitFeedback();
     if (busyRef.current || mealWriteInFlight.current) return;
+    setSavedLogError(null);
     const name = newMealForm.name.trim();
     const macros = parseMealMacros(newMealForm);
     if (!name) {
@@ -1532,13 +1542,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     mealWriteInFlight.current = true;
     setBusy(true);
     setMealError(null);
+    setSavedLogError(null);
     setMealPresetNotice(null);
     setRepeatDuplicates(null);
     setRepeatDuplicatesNotice(null);
     try {
       await logSavedMealToday(mealId);
     } catch (e) {
-      setMealError(describeError(e, "Could not log meal."));
+      (fuelOnly ? setSavedLogError : setMealError)(describeError(e, "Could not log meal."));
     } finally {
       setBusy(false);
       mealWriteInFlight.current = false;
@@ -1561,6 +1572,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     if (busyRef.current || !repeatMeals) return;
     setBusy(true);
     setError(null);
+    setSavedLogError(null);
     setRepeatDuplicates(null);
     setRepeatDuplicatesNotice(null);
     try {
@@ -1861,7 +1873,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                           <p className="card-title" style={{ marginBottom: 2, fontSize: 16 }}>{entry.effectiveGrams} g</p>
                           <p className="meta">
                             {day ? <LogTimeEditor dayId={day.id} dayStartedAt={day.startedAt} rootEventId={entry.rootEventId} at={entry.at} label="this protein log" onSaved={refresh} /> : null}
-                            {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                            {entry.correctionCount > 0 ? EDITED : ""}
                           </p>
                         </div>
                         <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={() => beginCorrectProtein(entry)}>
@@ -1949,7 +1961,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                         </span>
                         <span className="meta" style={{ display: "block" }}>
                           {new Date(entry.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
-                          {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                          {entry.correctionCount > 0 ? EDITED : ""}
                           {entrySourceLabel(entry.source) ? ` · ${entrySourceLabel(entry.source)}` : ""}
                         </span>
                       </span>
@@ -2014,7 +2026,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                         <p className="card-title" style={{ marginBottom: 2, fontSize: 16 }}>{entry.effectiveAmountOz} oz</p>
                         <p className="meta">
                           {day ? <LogTimeEditor dayId={day.id} dayStartedAt={day.startedAt} rootEventId={entry.rootEventId} at={entry.at} label="this water log" onSaved={refresh} /> : null}
-                          {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                          {entry.correctionCount > 0 ? EDITED : ""}
                         </p>
                       </div>
                       <button
@@ -2077,7 +2089,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                           </p>
                           <p className="meta">
                             {clock24(entry.recordedAt)}
-                            {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                            {entry.correctionCount > 0 ? EDITED : ""}
                           </p>
                         </div>
                         <button className="btn-secondary" style={{ width: "auto", padding: "8px 14px" }} onClick={() => beginCorrectSleep(entry)}>
@@ -2168,7 +2180,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
                           <p className="card-title" id={`weigh-in-tonight-${entry.rootEventId}`} style={{ marginBottom: 2, fontSize: 16 }}>{entry.effectiveWeightLbs} lbs</p>
                           <p className="meta">
                             {clock24(entry.recordedAt)}
-                            {entry.correctionCount > 0 ? ` · corrected ${entry.correctionCount}x` : ""}
+                            {entry.correctionCount > 0 ? EDITED : ""}
                           </p>
                           {source && <p className="meta">{tagsFor(source)}</p>}
                         </div>
@@ -2443,7 +2455,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
 
   /**
    * L18d (Design 1 item 14a, his yes of 2026-12-12): FUEL's row is four buttons, sentence case. Log a meal opens the
-   * MEAL sheet (search, SEARCH ALL FOODS, quick add, new meal, talk) until D1's Tell Delta goes above it. Targets moved
+   * MEAL sheet (search, SEARCH ALL FOODS, quick add, new meal, talk); Tell Delta what you ate is FUEL's red button above. Targets moved
    * to a quiet link under the totals, Water to the water section's own buttons, Protein only to a row under Today's
    * meals, Meal tools and Food lookup to rows under this one, and the meal plan is its own section lower down.
    */
@@ -2469,6 +2481,20 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {dayTargetWhyOpen && <p className="meta">Weekly target {dayCalorieTarget.base} · {dayCalorieTarget.parts.map((part) => `${part.label} ${part.kcal >= 0 ? "+" : ""}${part.kcal}`).join(" · ")}{dayCalorieTarget.floorHeld ? " · held at your floor" : ""}</p>}
   </> : null;
   const mealFieldPrefix = fuelOnly ? "fuel-" : "";
+  // Dec 28 dry-run sweep (Gavin, 2026-12-25): "Your saved meals" with its Log buttons sits right under the totals, so a
+  // saved meal logs without a scroll at 360 px. Today's meals, water and the window follow; the rest of Layout A holds.
+  const fuelSavedMeals = (
+          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={`${refreshKey}:${fuelChanges}`}
+            onLog={(mealId) => void fuelLog(`row:${mealId}`, mealId)}
+            askMealId={repeatAsk.pending?.key.startsWith("row:") ? repeatAsk.pending.key.slice(4) : null}
+            rowExtra={(mealId) => fuelAskLine(`row:${mealId}`)}
+            onOpenMeal={(mealId) => onOpenSavedMeal?.(mealId)}
+            onOpenAll={() => onOpenRecord?.("myMeals")}
+            onSearchAllFoods={(words) => onSearchAllFoods?.(words)}
+            confirmationFor={mealConfirmation && mealConfirmation.anchor !== "REPEAT" ? mealConfirmation.anchor.savedMealId : null}
+            confirmation={mealBanner} />
+  );
+  const fuelSavedLogError = savedLogError && <p className="meta" role="alert">{savedLogError}</p>;
   const mealSheetContent = (<div hidden={!mealsVisible || (!fuelOnly && progressOpen)} className="equipment-row" id={fuelOnly ? "fuel-food" : SHORTCUT_ANCHOR_IDS.meal}>
         {mealsVisible && <div className="meal-summary" role="group" aria-label="Nutrition recorded today">
           {!fuelOnly && <p className="card-title">{dayCalorieTarget?.kcal
@@ -2495,9 +2521,9 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
           </button>
         )}
         {mealPresetNotice && <p className="meta" role="status" style={{ marginBottom: 12 }}>{mealPresetNotice}</p>}
-        {/* GRAYSON-SAVED-MEALS-001 L18a: FUEL's order is totals > FITS NOW and protein lines > Today's meals (open) >
-            Your saved meals (short rows) > the button row > Food history, SAME AS YESTERDAY, ADD MEAL, plan, tools.
-            BODY's and the LOG sheet's meal views keep their layout. */}
+        {/* FUEL's food section (Layout A, with #936 and #951): Today's meals (open), Protein only, then the button row and
+            the tool rows. Your saved meals sit higher, under the totals, and Tell Delta just above this section. BODY's and
+            the LOG sheet's meal views keep their layout. */}
         {fuelOnly && <>
           {mealFocused && savedMeals.length > 0 && <h2 className="section-label">Log a saved meal</h2>}
           {mealFocused && savedMeals.length > 0 && <FitsNowBlock busy={busy} refreshKey={dataRevision} onLog={(mealId) => void fuelLog(`fits:${mealId}`, mealId)}
@@ -2507,15 +2533,6 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
             onOpen={(entry) => { if (day) setFuelEdit({ beyondDayId: day.id, rootEventId: entry.rootEventId }); }} />
           {/* L18d: Protein only stays one tap, as a row under the meals it adds to. */}
           <ul className="fuel-rows" aria-label="Protein"><li><button type="button" className="fuel-row" onClick={() => onOpenRecord?.("protein")}>Protein only<span className="meta"> A shake or bar without a meal</span></button></li></ul>
-          <FuelSavedMeals likely={likelyMeals} all={savedMeals} entries={mealEntries} busy={busy || foodSearchBusy} visible={visible} writesElsewhere={`${refreshKey}:${fuelChanges}`}
-            onLog={(mealId) => void fuelLog(`row:${mealId}`, mealId)}
-            askMealId={repeatAsk.pending?.key.startsWith("row:") ? repeatAsk.pending.key.slice(4) : null}
-            rowExtra={(mealId) => fuelAskLine(`row:${mealId}`)}
-            onOpenMeal={(mealId) => onOpenSavedMeal?.(mealId)}
-            onOpenAll={() => onOpenRecord?.("myMeals")}
-            onSearchAllFoods={(words) => onSearchAllFoods?.(words)}
-            confirmationFor={mealConfirmation && mealConfirmation.anchor !== "REPEAT" ? mealConfirmation.anchor.savedMealId : null}
-            confirmation={mealBanner} />
           {fuelTools}
         </>}
         {!fuelOnly && <>
@@ -2726,8 +2743,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
   }
 
 
-  function openComposition(view: "photos" | "measurements") { rememberOrigin(); setProgressVisited(true); setProgressForWeight(false); setProgressOpen(true); setCompositionRequest((old) => ({ key: (old?.key ?? 0) + 1, view })); }
-  function openRotation() { setCaveView({ key: ++caveViewKey.current, tab: "file", section: "rotation" }); }
+  /** YOU's one Progress row: the progress screen on its weight trend, titled PROGRESS (the card's Trend › is WEIGHT). */
+  function openProgressHome() { showProgress("weight"); setProgressForWeight(false); }
   // YOU Layout A: the last weigh-in named by its night, with its clock time ("Day off Sat, Dec 12 · 16:05").
   const lastWeighInRow = weightHistory.length ? weighInEvidence?.rows.find((row) => row.recordedAt === weightHistory.at(-1)!.recordedAt) : undefined;
   const lastWeighInLabel = lastWeighInRow ? `${describeNightOf(livedDayStartFor(lastWeighInRow.recordedAt), lastWeighInRow.kind)} · ${clock24(lastWeighInRow.recordedAt)}` : undefined;
@@ -2746,8 +2763,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       onLog={onOpenRecord ?? (onLogWeight ? (target) => { if (target === "weight") onLogWeight(); } : undefined)}
       onOpenHabits={onOpenLife} {...(section === "health" ? { lastWeighInLabel, topRow: youTopRow } : {})} />;
 
-  // P-FUEL (Layout A, his pick): the totals with "Change targets in YOU", then water and the eating window right under
-  // them, then the meals. Plan my meals and Meal tools stay last.
+  // P-FUEL (Layout A, his pick, with the Dec 28 sweep's move): the totals with "Change targets in YOU", Your saved meals,
+  // water and the eating window, Tell Delta what you ate, then Today's meals. Plan my meals and Meal tools stay last.
   if (fuelOnly) return <div className="screen body-field body-meals">
     <OperatorHeader destination="body" focusable>FUEL</OperatorHeader>
     {foodHistoryView && <div className="fuel-history-view">
@@ -2762,11 +2779,16 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {whyThisTarget && <div className="fuel-why" role="group" aria-label="Why this target">{whyThisTarget}</div>}
     {/* L18d · Targets option A (GRAYSON-PLAIN-WORDS): the editor stays in YOU › Settings; FUEL keeps one quiet link. */}
     {onOpenNutritionTargets && <button type="button" className="text-button fuel-targets-link" onClick={onOpenNutritionTargets}>Change targets in YOU</button>}
+    {fuelSavedMeals}
+    {fuelSavedLogError}
     {/* P-FUEL Layout A item 2: water and the eating window side by side; the window takes the row while its form is open. */}
     <div className="fuel-pair">
       {dashboard("water")}
       <EatingWindowSetup active={visible} />
     </div>
+    {/* P-FUEL Layout A item 3, after D1 (#922): FUEL's one red button, after water and the eating window as the order
+        holds, opens Delta with "I ate " ready (as the eating window's alert does), so a meal Delta works out logs here. */}
+    <button type="button" className="btn-primary fuel-tell-delta" onClick={() => askAlfred("I ate ")}>Tell Delta what you ate</button>
     {mealSheetContent}
     </div>
     <LogEntrySheet holdRemove target={fuelEdit} onBusyChange={onMealJourneyInFlightChange} onClose={() => setFuelEdit(null)} onChanged={refreshAfterFuelChange} />
@@ -2807,13 +2829,14 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     {onReturnToToday && !(progressOpen && returnLabel === "BACK TO FUEL") && <button type="button" className="btn-secondary" onClick={onReturnToToday}>{returnLabel}</button>}
     {/* Spec items 1-6: the night, the top row, weight, the three tiles and lifestyle. */}
     <div hidden={progressOpen || pictureOpen}>{dashboard("health")}</div>
-    {/* Spec item 7: the eleven views under three headings. "Health metrics" was six ways into Health progress, whose own
-        picker already holds every one of them, so it folds into that row. */}
+    {/* Spec item 7, folded to seven (Gavin, 2026-12-25, his pick and "Merge with out me"): Weight, Photos, Measurements
+        and Health progress were four ways into one progress screen, which has its own TRENDS, MEASUREMENTS and PHOTOS
+        buttons and a picker with every measure, so they are one Progress row that opens on the weight trend. Your
+        rotation was Whole picture's Rotation tab (and the cave's FILE still holds it), so it folds into Whole picture.
+        Nothing is removed: the weight card's Trend › still opens WEIGHT. */}
     <div hidden={progressOpen || pictureOpen}><DataHome compact busy={busy || foodSearchBusy} onLogWeight={onLogWeight} onSleep={() => setSleepMetricOpen(true)} shortcuts={[]} groups={[
       { heading: "PROGRESS", shortcuts: [
-        { label: "Weight", onOpen: () => showProgress("weight") },
-        ...(([["photos", "Photos"], ["measurements", "Measurements"]] as const).map(([view, label]) => ({ label, onOpen: () => openComposition(view) }))),
-        { label: "Health progress", onOpen: () => showProgress() },
+        { label: "Progress", onOpen: openProgressHome },
       ] },
       { heading: "RECORDS", shortcuts: [
         { label: "Health history", onOpen: openHealthDays },
@@ -2823,8 +2846,8 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
       ] },
       { heading: "CHECK-INS AND PLANS", shortcuts: [
         ...(onOpenWeekly ? [{ label: "Weekly check-in", onOpen: onOpenWeekly }] : []),
+        ...(onOpenInside ? [{ label: "Inside", onOpen: onOpenInside }] : []),
         ...(onOpenLife ? [{ label: "Life", onOpen: onOpenLife }] : []),
-        { label: "Your rotation", onOpen: openRotation },
       ] },
     ]} /></div>
     {/* Spec item 8: the cave is one row of views, closed until one is picked; YOU itself is the numbers. LOG stays: it is
@@ -2854,7 +2877,7 @@ export function BodyScreen({ overviewOnly = false, fuelOnly = false, foodLookupE
     <div hidden={!progressOpen}>
       <button type="button" className="btn-secondary" onClick={() => { setProgressOpen(false); setSourceSelection(null); if (returnLabel === "BACK TO FUEL") onReturnToToday?.(); else restoreOrigin(); }}>{returnLabel === "BACK TO FUEL" ? returnLabel : "BACK TO YOU"}</button>
       {/* Y3 (2026-12-13): the screen says WEIGHT while it shows weight; the view itself is unchanged. */}
-      <section hidden={sourceSelection !== null}><h2 ref={progressHeading} id="health-progress-heading" tabIndex={-1}>{progressForWeight && progressMetric === "weight" ? "WEIGHT" : "PROGRESS"}</h2>{progressVisited && <BodyProgress weighIns={<>{!(weighInsOpen && weighInEvidence?.rows.some((row) => row.rootEventId === weightMark?.rootId)) && weighInNotice}{weighIns}{weightInstrument}</>} onMetricChange={setProgressMetric} active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} compositionRequest={compositionRequest} returnFocusRequest={progressReturnFocus} onSources={(selection) => openSources(selection)} />}</section>
+      <section hidden={sourceSelection !== null}><h2 ref={progressHeading} id="health-progress-heading" tabIndex={-1}>{progressForWeight && progressMetric === "weight" ? "WEIGHT" : "PROGRESS"}</h2>{progressVisited && <BodyProgress weighIns={<>{!(weighInsOpen && weighInEvidence?.rows.some((row) => row.rootEventId === weightMark?.rootId)) && weighInNotice}{weighIns}{weightInstrument}</>} onMetricChange={setProgressMetric} active={visible && progressOpen && sourceSelection === null} refreshKey={dataRevision} weightHistory={weightHistory} goalWeightLbs={nutritionTargets?.goalWeightLbs} request={progressRequest} returnFocusRequest={progressReturnFocus} onSources={(selection) => openSources(selection)} />}</section>
       {sourceSelection && <HealthSources selection={sourceSelection} revision={dataRevision} active={visible && progressOpen} activeDayId={day?.id} returnLabel={sourceOrigin.current?.daily ? "BACK TO DAY" : "BACK TO TREND"} allowHistoricalCorrection onCorrect={(record, sourceDayId) => onEditRecord?.(record, sourceDayId ?? day!.id)} onHistory={onHealthHistory} onClose={closeSources} />}
     </div>
   </div>;

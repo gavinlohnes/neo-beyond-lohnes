@@ -95,7 +95,7 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
   if (!active) return null;
   const facts = data?.facts.filter((fact) => includes(scope, fact.kind) && fact.status === status) ?? [];
   return <section className="memory-panel" aria-label={contextual ? scope === "RECOVERY" ? "Your recovery memory" : "Your preparation memory" : "What BEYOND should remember"}>
-    {!contextual && <><h2 className="tool-label">WHAT BEYOND SHOULD REMEMBER</h2><p className="meta">Your words. Inspect or change them when you choose.</p><details><summary>Sharing and retention</summary><p>Your words. Nothing here changes your plan or BEYOND’s advice. Direction and constraints stay local until you share them with Alfred. Prep and recovery also support his briefs. Personal facts are available to Alfred by default. Stop using removes them from active context while keeping correction history.</p></details></>}
+    {!contextual && <><h2 className="tool-label">WHAT BEYOND SHOULD REMEMBER</h2><p className="meta">Your words. Inspect or change them when you choose.</p><details><summary>Sharing and retention</summary><p>Your words. Nothing here changes your plan or BEYOND’s advice. Direction and constraints stay local until you share them with Delta. Prep and recovery also support Delta's briefs. Personal facts are available to Delta by default. Stop using removes them from active context while keeping correction history.</p></details></>}
     {loading && <p role="status" className="meta">Reading memory…</p>}
     {error && <div><p role="alert">{error} Unreadable memory is not empty memory.</p><button type="button" className="btn-secondary" disabled={busy} onClick={() => setRefresh((n) => n + 1)}>RELOAD MEMORY LIST</button></div>}
     {notice && !undo && <p role="status" className="meta confirm-banner">{notice}</p>}
@@ -135,7 +135,7 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
       {draft.previous === null && <button type="button" className="btn-secondary" disabled={busy || Boolean(draft.statement)} onClick={() => setDraft({ ...draft, statement: starters[draft.kind] })}>USE AN EDITABLE STARTER</button>}
       <label htmlFor={`${uid}-statement`}>What should BEYOND remember?</label>
       <textarea className="input" id={`${uid}-statement`} maxLength={280} value={draft.statement} disabled={busy} onChange={(event) => setDraft({ ...draft, statement: event.target.value })} />
-      <p className="meta">{draft.kind === "PERSONAL_FACT" ? "Available to Alfred by default. Stop using excludes active context; history stays." : "This does not change your plan or BEYOND’s advice. Existing purpose-specific sharing applies."}</p>
+      <p className="meta">{draft.kind === "PERSONAL_FACT" ? "Available to Delta by default. Stop using excludes active context; history stays." : "This does not change your plan or BEYOND’s advice. Existing purpose-specific sharing applies."}</p>
       <p className="meta">{draft.statement.length}/280 · Saving confirms these words. Closing keeps this draft in this session; reloading clears unsaved text.</p>
       <div className="memory-actions"><button className="btn-secondary" type="submit" disabled={disabled || !draft.statement.trim()}>SAVE & CONFIRM MEMORY</button>
         <button className="btn-secondary" type="button" disabled={busy} onClick={() => setDraft(null)}>DISCARD DRAFT</button></div>

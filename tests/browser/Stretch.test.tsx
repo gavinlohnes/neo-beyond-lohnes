@@ -42,7 +42,7 @@ afterEach(async () => { await cleanup(); vi.restoreAllMocks(); vi.useRealTimers(
 describe("stretching on TRAIN", () => {
   it("suggests After shift with why; one tap starts it; cues, PAUSE, SKIP, +15 S; END saves what was played", async () => {
     const screen = await render(<TrainScreen />);
-    await expect.element(screen.getByText(/^Your shift ended at 6:00\. After shift fits now · 9 min\.$/)).toBeVisible();
+    await expect.element(screen.getByText(/^Your shift ended at 06:00\. After shift fits now · 9 min\.$/)).toBeVisible();
     for (const w of [320, 360, 412]) { await page.viewport(w, 900); expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(w); }
     await page.viewport(360, 900);
     const shortcuts = screen.getByRole("group", { name: "Or start" }).element();

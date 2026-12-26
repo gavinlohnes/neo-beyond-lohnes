@@ -29,19 +29,21 @@ const perLivedDay = (moments: BridgeMoment[]) => {
 };
 
 describe("BRIDGE-NOTIFY-001 — the notification contract", () => {
-  it("keeps at most 3 a lived day, chosen by kind priority, then time", () => {
-    expect(MAX_PER_DAY).toBe(3);
-    // GRAYSON-WINDOW-ALERT-001 adds WINDOW_OPEN, last; GRAYSON-SHOT-LOG-001 L15a adds SHOT_DAY after SHIFT_DONE.
-    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"]); // L16f: the window closing, last
-    // One lived day (Nov 2 16:30 to Nov 3 16:30) with five candidates.
+  it("keeps at most 4 a lived day, chosen by kind priority, then time", () => {
+    // GRAYSON-SHIFT-PLAN-001 (Gavin, 2026-11-29: "Raise cap to 4").
+    expect(MAX_PER_DAY).toBe(4);
+    // GRAYSON-WINDOW-ALERT-001 adds WINDOW_OPEN, last; GRAYSON-SHOT-LOG-001 L15a adds SHOT_DAY after SHIFT_DONE;
+    // GRAYSON-SHIFT-PLAN-001 puts CAFFEINE_CUTOFF right after SHIFT_DONE.
+    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"]); // L16f: the window closing, last
+    // One lived day (Nov 2 16:30 to Nov 3 16:30) with six candidates.
     const day = [
       moment(at(2, 17, 30), "BEFORE_SHIFT"), moment(at(3, 6), "SHIFT_DONE"), moment(at(3, 15), "WAKE"),
-      moment(at(3, 16), "TASK_DUE"), moment(at(3, 16, 10), "TASK_DUE"),
+      moment(at(3, 16), "TASK_DUE"), moment(at(3, 16, 10), "TASK_DUE"), moment(at(3, 16, 20), "TASK_DUE"),
     ];
     const kept = applyAlertContract(day, ON);
-    expect(kept.map((m) => m.kind)).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE"]);
-    expect(kept[2]!.at).toBe(at(3, 16)); // the earlier of two equal-priority moments
-    // The next lived day starts at 16:30 and has its own three.
+    expect(kept.map((m) => m.kind)).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "TASK_DUE"]);
+    expect(kept.slice(2).map((m) => m.at)).toEqual([at(3, 16), at(3, 16, 10)]); // the earlier of equal-priority moments
+    // The next lived day starts at 16:30 and has its own four.
     const next = applyAlertContract([...day, moment(at(3, 16, 30), "WAKE"), moment(at(3, 17), "WAKE")], ON);
     expect(next.filter((m) => m.at >= at(3, 16, 30)).length).toBe(2);
   });
@@ -54,11 +56,11 @@ describe("BRIDGE-NOTIFY-001 — the notification contract", () => {
 
   it("two moments at the same time (different kinds) are two distinct alerts, each using a slot", () => {
     // A 16:30 shift: "Shift in 30 minutes" and "Due today" both at 16:00. The Bridge shows both (keyed by time and kind).
-    // One lived day (Nov 2 16:30 to Nov 3 16:30): the two 16:00 moments take two of its three slots, so WAKE drops.
-    const day = [moment(at(3, 6), "SHIFT_DONE"), moment(at(3, 13, 30), "WAKE"), moment(at(3, 16), "BEFORE_SHIFT"), moment(at(3, 16), "TASK_DUE")];
+    // One lived day (Nov 2 16:30 to Nov 3 16:30): the two 16:00 moments take two of its four slots, so WAKE drops.
+    const day = [moment(at(3, 6), "SHIFT_DONE"), moment(at(3, 12), "SHOT_DAY"), moment(at(3, 13, 30), "WAKE"), moment(at(3, 16), "BEFORE_SHIFT"), moment(at(3, 16), "TASK_DUE")];
     const kept = applyAlertContract(day, ON);
-    expect(kept.map((m) => `${m.at}|${m.kind}`)).toEqual([`${at(3, 6)}|SHIFT_DONE`, `${at(3, 16)}|BEFORE_SHIFT`, `${at(3, 16)}|TASK_DUE`]);
-    expect(perLivedDay(kept)).toEqual([3]);
+    expect(kept.map((m) => `${m.at}|${m.kind}`)).toEqual([`${at(3, 6)}|SHIFT_DONE`, `${at(3, 12)}|SHOT_DAY`, `${at(3, 16)}|BEFORE_SHIFT`, `${at(3, 16)}|TASK_DUE`]);
+    expect(perLivedDay(kept)).toEqual([4]);
   });
 
   it("quiet hours (crossing midnight) and quiet on the clock drop moments", () => {

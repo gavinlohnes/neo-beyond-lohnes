@@ -191,6 +191,7 @@ export async function createObligation(
       ...(parsed.plannedAt ? { plannedAt: parsed.plannedAt } : {}),
       ...(parsed.remindAt ? { remindAt: parsed.remindAt } : {}),
       ...(parsed.estimateMinutes !== undefined ? { estimateMinutes: parsed.estimateMinutes } : {}),
+      ...(parsed.leadDays !== undefined ? { leadDays: parsed.leadDays } : {}),
       ...(parsed.recurrence ? { recurrence: parsed.recurrence } : {}),
       ...(parsed.projectId ? { projectId: parsed.projectId } : {}),
       source: "USER",
@@ -265,15 +266,21 @@ export async function modifyObligation(obligationId: string, changes: Obligation
     if (parsed.estimateMinutes !== undefined && (existing.status === "SATISFIED" || existing.status === "RELEASED")) {
       throw new Error(`OBLIGATION_ALREADY_RESOLVED: obligation is already ${existing.status}; its estimate can't change.`);
     }
-    const { remindAt: _previousTime, estimateMinutes: _previousEstimate, plannedAt: _previousPlanned, ...rest } = existing;
+    // GRAYSON-COMING-UP-001: a resolved item's lead time is history too.
+    if (parsed.leadDays !== undefined && (existing.status === "SATISFIED" || existing.status === "RELEASED")) {
+      throw new Error(`OBLIGATION_ALREADY_RESOLVED: obligation is already ${existing.status}; how early it shows can't change.`);
+    }
+    const { remindAt: _previousTime, estimateMinutes: _previousEstimate, plannedAt: _previousPlanned, leadDays: _previousLead, ...rest } = existing;
     // GRAYSON-CARRY-001: null clears the planned day, the same "null removes" pattern as remindAt and estimateMinutes.
     const plannedAt = parsed.plannedAt === null ? undefined : (parsed.plannedAt ?? existing.plannedAt);
     const remindAt = parsed.remindAt === null ? undefined : (parsed.remindAt ?? existing.remindAt);
     const estimateMinutes = parsed.estimateMinutes === null ? undefined : (parsed.estimateMinutes ?? existing.estimateMinutes);
+    const leadDays = parsed.leadDays === null ? undefined : (parsed.leadDays ?? existing.leadDays);
     const updated: Obligation = {
       ...rest,
       ...(remindAt ? { remindAt } : {}),
       ...(estimateMinutes !== undefined ? { estimateMinutes } : {}),
+      ...(leadDays !== undefined ? { leadDays } : {}),
       ...(parsed.title !== undefined ? { title: parsed.title } : {}),
       ...(parsed.description !== undefined ? { description: parsed.description } : {}),
       ...(parsed.missionId !== undefined ? { missionId: parsed.missionId } : {}),
@@ -383,6 +390,8 @@ async function materializeNextOccurrence(existing: Obligation): Promise<void> {
     ...(existing.remindAt ? { remindAt: existing.remindAt } : {}),
     // TIMEBOX-001: and his estimate.
     ...(existing.estimateMinutes !== undefined ? { estimateMinutes: existing.estimateMinutes } : {}),
+    // GRAYSON-COMING-UP-001: and how early it shows.
+    ...(existing.leadDays !== undefined ? { leadDays: existing.leadDays } : {}),
     recurrence: existing.recurrence,
   });
 }
@@ -438,6 +447,37 @@ export async function releaseObligation(obligationId: string, resolutionNote?: s
       correlationId,
       { obligationId },
     );
+    return true;
+  });
+}
+
+/** GRAYSON-HOME-PEOPLE-EDIT-001: the release notes Home and People write; only these releases can be reopened. */
+export const REOPENABLE_RELEASE_NOTES = ["Removed in Home", "Removed in People"] as const;
+export interface ObligationReopenedPayload { commandId: string; obligationId: string; releasedEventId: string }
+
+/**
+ * GRAYSON-HOME-PEOPLE-EDIT-001: UNDO after REMOVE on Home or People. Puts a released reminder back to OPEN with its old
+ * due date, alert time and repeat, and writes OBLIGATION_REOPENED naming the release, so its trail shows both. Narrow
+ * on purpose, so "there is no reopen action" still holds everywhere else: only a release one of those pages made (its
+ * note), and only while that release is the reminder's latest change. Release makes no next occurrence, so there is
+ * nothing to take back.
+ */
+export async function reopenReleasedObligation(obligationId: string): Promise<boolean> {
+  return writeAtomically(INTENT_WRITE_TABLES, async () => {
+    const existing = await db.obligations.get(obligationId);
+    assertObligationExists(existing, obligationId);
+    if (existing.status !== "RELEASED") throw new Error(`INVALID_OBLIGATION_TRANSITION: only a removed reminder can be put back (this one is ${existing.status}).`);
+    if (!(REOPENABLE_RELEASE_NOTES as readonly string[]).includes(existing.resolutionNote ?? "")) {
+      throw new Error("REOPEN_NOT_ALLOWED: only a reminder removed in Home or People can be put back.");
+    }
+    const trail = (await db.events.where("obligationId").equals(obligationId).toArray()).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.occurredAt.localeCompare(b.occurredAt));
+    const latest = trail.at(-1);
+    if (!latest || latest.type !== "OBLIGATION_RELEASED") throw new Error("REOPEN_NOT_ALLOWED: it changed again since it was removed, so it can't be put back.");
+    const { resolvedAt: _resolvedAt, resolutionNote: _note, ...rest } = existing;
+    await db.obligations.put({ ...rest, status: "OPEN", updatedAt: new Date().toISOString() });
+    const correlationId = newId();
+    const payload: ObligationReopenedPayload = { commandId: correlationId, obligationId, releasedEventId: latest.id };
+    await logIntentEvent("OBLIGATION_REOPENED", payload, "USER", correlationId, { obligationId }, latest.id);
     return true;
   });
 }

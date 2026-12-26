@@ -260,6 +260,9 @@ export function SideEffectsTable({ rows, shots }: { rows: TableRow[]; shots: num
   </div>;
 }
 
+/** A pending focus target that means the SHOT LOG heading, not a row. */
+const HEADING = "heading";
+
 /** The LOG SHOT sheet's body: the form, then the receipt with UNDO and the offered rating step. */
 export function ShotLogSheetBody({ view, onClose }: { view: ShotLogView; onClose: () => void }) {
   const [saved, setSaved] = useState<{ text: string; undo: () => Promise<boolean>; fixed: boolean } | null>(null);
@@ -333,7 +336,7 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
     const rootId = pendingFocus.current;
     if (!rootId || fixing) return;
     pendingFocus.current = null;
-    const row = [...(list.current?.querySelectorAll<HTMLElement>("[data-shot-root]") ?? [])].find((el) => el.dataset.shotRoot === rootId);
+    const row = rootId === HEADING ? undefined : [...(list.current?.querySelectorAll<HTMLElement>("[data-shot-root]") ?? [])].find((el) => el.dataset.shotRoot === rootId);
     (row ?? heading.current)?.focus();
   });
   if (!view?.plan.on) {
@@ -350,7 +353,8 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
     try {
       const result = await removeShot(shot.rootEventId);
       acknowledge("HEAVY");
-      setFixing(null);
+      // The removed row is gone, so focus goes to the SHOT LOG heading rather than dropping to the page.
+      pendingFocus.current = HEADING; setFixing(null);
       setReceipt({ key: ++key.current, text: `Removed: ${shotWhen(shot.takenAt)}.`, undo: result.undo });
       shotAlertChanged();
     } catch (cause) { setError(describeError(cause, "Shot not removed.")); }
@@ -358,7 +362,7 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
 
   return <section className="shot-log" aria-labelledby="shot-log-title">
     <div className="shot-log__row">
-      <h3 ref={heading} id="shot-log-title" className="tool-label" tabIndex={-1}>SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h3>
+      <h2 ref={heading} id="shot-log-title" className="tool-label" tabIndex={-1}>SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h2>
       <button type="button" className="btn-secondary" onClick={() => setSheet(true)}>LOG SHOT</button>
     </div>
     <p className="card-body" data-shot-last>{lastShotLine(view)}</p>

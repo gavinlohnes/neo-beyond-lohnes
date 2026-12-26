@@ -10,6 +10,7 @@ import { fasterThanPace, sevenDayTrendRate } from "./weeklyPace";
 import { buildExerciseHistories } from "../engine/stall";
 import { estimatedMax } from "../engine/strengthReview";
 import { finishedLivedDays } from "../engine/livedDaySeries";
+import { progressionRuleFor } from "./progressionRule";
 import { comparableLiftSessions, DEFAULT_STRENGTH_GUARDRAIL, isComparableLiftVariant, strengthGuardrail, type MainLiftSession } from "../engine/strengthGuardrail";
 
 export { DEFAULT_STRENGTH_GUARDRAIL };
@@ -62,7 +63,7 @@ export async function getStrengthGuardrail(now: Date, history: readonly WeighIn[
       if (!isComparableLiftVariant(row.session)) continue;
       if (!history.length && row.t < from) break;
       const prescription = await getGuardrailSessionPrescription(row.session, lift.exerciseId);
-      if (!prescription || comparableLiftSessions(prescription, [row], previousSessions, exerciseSets, light).length) history.unshift(row);
+      if (!prescription || comparableLiftSessions(prescription, [row], previousSessions, exerciseSets, light, progressionRuleFor(lift.exerciseId)).length) history.unshift(row);
       if (history.length > settings.fallingSessions) break;
     }
     return { name: lift.name, history };

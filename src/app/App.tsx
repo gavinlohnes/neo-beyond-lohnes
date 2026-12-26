@@ -42,6 +42,7 @@ if (typeof window !== "undefined") window.setTimeout(preloadLazyScreens, 2000);
 // DRIVE-HOME-001: the hands-free screen loads only when opened.
 const DriveHome = lazy(() => import("../ui/components/DriveHome").then((m) => ({ default: m.DriveHome })));
 import { DRIVE_HOME_EVENT } from "../ui/driveHomeEvent";
+import { INSIDE_OPEN_EVENT, openInside, parseInsideShortcut } from "../ui/insideNav";
 import { OPEN_RECORD_EVENT, type OpenRecordTarget } from "../ui/openRecordEvent";
 const TabLoading = () => <p className="meta" role="status">Loading…</p>;
 import type { WholePictureDestination } from "../ui/screens/review/WholePicture";
@@ -361,6 +362,21 @@ function AppWorkspaces() {
     url.searchParams.delete("go");
     window.history.replaceState(null, "", url.toString());
   }, [shortcut]);
+  // INSIDE-010: the FEEL and MY TOOLS icon shortcuts, and any screen's openInside(), open YOU · INSIDE.
+  const [insideShortcut] = useState(() => parseInsideShortcut(window.location.search));
+  useEffect(() => {
+    // A named part (FEEL, MY TOOLS) takes focus itself on YOU · INSIDE; with none, the screen's heading does.
+    const open = (event: Event) => { openMoreRef.current("INSIDE", (event as CustomEvent<string | null>).detail === null); };
+    window.addEventListener(INSIDE_OPEN_EVENT, open);
+    return () => window.removeEventListener(INSIDE_OPEN_EVENT, open);
+  }, []);
+  useEffect(() => {
+    if (!insideShortcut) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("go");
+    window.history.replaceState(null, "", url.toString());
+    openInside(insideShortcut);
+  }, [insideShortcut]);
   const [trainDestination, setTrainDestination] = useState<TrainDestination | null>(shortcut === "workout" ? "WORKOUT" : null);
   // FIND-001: a LIFT/PR search result opens TRAIN → RECORDS at that lift; the top-bar icon opens SEARCH.
   const [trainRecordsFocus, setTrainRecordsFocus] = useState<string | null>(null);
@@ -415,7 +431,7 @@ function AppWorkspaces() {
           .then(async (activeWorkout) => {
             // An explicit shortcut wins over workout continuity; the workout
             // stays active and TRAIN still resumes it when opened.
-            if (!current || !activeWorkout || shortcut) return;
+            if (!current || !activeWorkout || shortcut || insideShortcut) return;
             // REAL-DATA-001: only a workout in use takes the launch (the same 2-hour idle rule as the
             // 16:30 roll). An older one stays resumable from TRAIN and shows on TODAY as WORKOUT
             // STILL OPEN; it no longer opens BEYOND on TRAIN two days later.
@@ -643,6 +659,9 @@ function AppWorkspaces() {
 
   function canNavigate() { return !mealInFlight.current; }
 
+  // INSIDE-010: the INSIDE_OPEN_EVENT listener is set once, so it reaches openMore through this ref.
+  const openMoreRef = useRef<(view: MoreView, focusHeading: boolean) => boolean>(() => false);
+  openMoreRef.current = (view, focusHeading) => openMore(view, null, focusHeading);
   function openMore(view: MoreView, focus: IntentFocus | null = null, focusHeading = true, section: CommandSection | null = null) {
     if (!canNavigate()) return false;
     setCommandTodayOrigin(tab === "TODAY" && view !== "MENU");
@@ -910,7 +929,7 @@ function AppWorkspaces() {
         {(visited.has("BODY") || visited.has("COMMAND")) && <div id="workspace-BODY" className={youLanding ? "tab-enter" : undefined} hidden={!youLanding}>
           <RootErrorBoundary active={youLanding}><BodyScreen overviewOnly onOpenShotLog={() => openMore("SHOT_LOG", null, false)} onOpenDailyChecks={() => openMore("DAILY_CHECKS", null, false)}
             onOpenWeekly={() => openMore("WEEKLY", null, false)} onAddMealToDay={(id) => openRecordSheet("meal", id)} onOpenTrainingRecords={() => openTrain("RECORDS")} onOpenReview={openDataReview} onEditRecord={(record, dayId) => { setRecordCorrection({ key: ++correctionKey.current, record, dayId }); openRecordSheet("record"); }} focus={bodyFocus} focusRequest={bodyRequest} overviewRequest={bodyOverviewRequest} caveRequest={caveRequest} visible={youLanding} refreshKey={stealthWrites}
-            evidenceRequest={healthEvidence} onHealthHistory={openHealthHistory} onLogWeight={() => openRecordSheet("weight")} onOpenRecord={(target) => openRecordSheet(target)} onOpenLife={() => openMore("LIFE")}
+            evidenceRequest={healthEvidence} onHealthHistory={openHealthHistory} onLogWeight={() => openRecordSheet("weight")} onOpenRecord={(target) => openRecordSheet(target)} onOpenLife={() => openMore("LIFE")} onOpenInside={() => openInside()}
             onReturnToToday={mealOrigin ? returnFromBody : undefined} returnLabel={mealOrigin ? `BACK TO ${TAB_LABEL[mealOrigin.tab]}` : "BACK TO TODAY"}
             onMealJourneyInFlightChange={updateMealInFlight} /></RootErrorBoundary>
         </div>}

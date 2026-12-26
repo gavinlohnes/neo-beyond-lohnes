@@ -18,7 +18,7 @@ import { Orientation } from "./Orientation";
 import { CloseCard } from "./CloseCard";
 import { closeDone, catchUpDone } from "./closeStore";
 import { focusFlipCard } from "../systems/flipFocus";
-import { FlipPlanLine } from "./FlipPlanLine";
+import { FlipPlanLine, flipLineText } from "./FlipPlanLine";
 import { readSkip, skipKey } from "../systems/planSkips";
 import { FirstAtHomeLine } from "./ShiftDownBridge";
 import { HOME_FIRST_EVENT, homeFirstFor } from "./shiftDownBridgeStore";
@@ -1378,9 +1378,16 @@ export function TodayScreen({
     || (!recommendation && recommendationDraftPresent);
   // T6: the lighter-night card waits behind MORE TODAY on shift, so its TAKE IT can't hold the red there.
   const moreOpen = onShiftNow && !!day && moreOpenDay === day.id;
+  // P-TODAY Layout A item 6: WHAT'S NEXT TONIGHT, placed out front off shift and behind MORE TODAY on shift.
+  const tonightNext = dayRead && day && !bandHidden ? <TonightNext active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
+    work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} /> : null;
+  // Sweep #1 (Gavin, 2026-12-25, "All your picks"): the next few of tonight's times on one line under the shift header,
+  // so 16:30's first screen shows tonight's plan; the full list stays where it is. Same read as the list.
+  const tonightLine = dayRead && day && !bandHidden ? <TonightNext variant="line" active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
+    work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} /> : null;
   // The flip-back quiet line, built once: among the quiet lines off shift, out front on shift.
   const flipLineNode = flipDue && quietVisible("FLIP_PLAN") && flipPlan
-    ? <FlipPlanLine line={flipPlan.short} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} />
+    ? <FlipPlanLine line={flipLineText(flipPlan)} onOpen={onOpenCave ? () => { if (!busyRef.current) { focusFlipCard(); onOpenCave("route"); } } : undefined} />
     : null;
   const lighterNightUp = lighterNightInAttention && lighterNightOffer && !onShiftNow;
   const startDayLeads = !!day && !!earlyStart && !bandHidden && !headRed;
@@ -1472,6 +1479,7 @@ export function TodayScreen({
                   ).replace(" — shift ended, not yet shifted down", " · shift down pending").replace(" — after your shift", " · after shift")}
             </p>
             {shiftClock.countdown && <p className="visually-hidden status-strip__detail">{workContextPerSchedule ? WORKING_PER_SCHEDULE : "Working today"}</p>}
+            {tonightLine}
           </ModeHeader></section> : !dayRead
       // LAUNCH-STEADY-001: until the first read settles, "no day" is unknown: a quiet reading frame, never "Mode not set".
       ? <section className="today-situation cc-hero-wrap" aria-label="Reading today" aria-busy="true"><div className="cc-mode mode-empty today-reading"><p role="status" className="cc-mode-meta">Reading your day…</p><ModeCity now={now} workDay={false} /></div></section>
@@ -1530,15 +1538,17 @@ export function TodayScreen({
       <LifeStateBand reading={lifeReading} moment={lifeMoment} ahead={aheadShown} since={since} days={recordedNow?.week?.days} now={now}
         weekAhead={() => <WeekAheadView now={now} onScheduleChanged={() => void refresh()} />} /></div>}
     {/* P-TODAY, Layout A item 6: what's next tonight, read only, right under the band. Like the band, it steps aside
-        while an operation or the late sleep prompt owns the screen. Out front on shift and off: it is the night itself. */}
-    {dayRead && day && !bandHidden && <TonightNext active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
-      work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} />}
+        while an operation or the late sleep prompt owns the screen. Off shift it is out front here; on shift it is the
+        first thing behind MORE TODAY (below), so only the essentials sit out front (T6; Claude's call, 2026-12-23, on
+        Gavin's "Just do what's best"). */}
+    {!onShiftNow && tonightNext}
     {/* GRAYSON C4.8a: the Eating Window, only once he has turned it on. T6: START FAST and END FAST are logs he makes at
         work, so the card sits with the quick logs, before MORE TODAY, on shift and off. */}
     {dayRead && day && <EatingWindowCard active={active} refreshKey={refreshVersion} busy={busy} onChanged={() => setWindowChanges((n) => n + 1)} />}
     {/* T6 (polish audit): on shift TODAY is the hero (with NOW and NEXT above), LOG MEAL, the numbers and the eating
         window, and the next action. Everything below waits behind one MORE TODAY row, closed. It stays mounted (the wrapper is display:
-        contents), so lines that report their presence still count and nothing remounts when the shift starts or ends.
+        contents), so lines that report their presence still count and nothing remounts when the shift starts or ends,
+        except WHAT'S NEXT TONIGHT, which moves between out front and here and re-reads when it does.
         Off shift there is no row and the page is as it was. */}
     {/* Gavin, 2026-12-13 ("Keep it out front"): on shift the flip-back line (how to flip his sleep) stays out front,
         above MORE TODAY, not behind it. Off shift it stays among the quiet lines. */}
@@ -1546,6 +1556,7 @@ export function TodayScreen({
     {onShiftNow && <button type="button" className="today-more__toggle" aria-expanded={moreOpen} aria-controls="today-more"
       onClick={() => setMoreOpenDay(moreOpen || !day ? null : day.id)}>MORE TODAY<span className="today-more__sign" aria-hidden="true">{moreOpen ? "−" : "+"}</span></button>}
     <div id="today-more" className="today-more" hidden={onShiftNow && !moreOpen}>
+    {onShiftNow && tonightNext}
     {/* GRAYSON-LIGHTER-NIGHT-001: under the Engine's recommendation, never above it; it counts in the attention budget. */}
     {day && <LighterNightCard now={now.getTime()} refreshKey={refreshVersion} busy={busy} tucked={!lighterNightInAttention} leads={takeItLeads} onPresence={setLighterNightPresent} onOffer={setLighterNightOffer} onChanged={() => void refresh()} />}
     {/* ENERGY-CURVE-001 (Gavin, 2026-11-19, approved new TODAY panel): tonight's energy estimate, with tonight. */}

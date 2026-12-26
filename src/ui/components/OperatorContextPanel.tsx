@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { dateTime24 } from "../formatTime";
 import { readOperatorContext } from "../../application/operatorContext";
 import type { ContextSource, OperatorContext } from "../../domain/operatorContext";
 import { DeltaReadsPanel } from "./DeltaReadsPanel";
 
 export function ContextSourceDetails({ source }: { source: ContextSource }) {
-  const format = (at: string) => new Date(at).toLocaleString();
+  const format = (at: string) => dateTime24(at);
   return <div style={{ overflowWrap: "anywhere" }}>
     <p>{source.text}</p>
     <p className="meta">{source.classification} · {source.lifecycle}</p>
@@ -45,7 +46,7 @@ export function OperatorContextPanel({ active, onMemory }: { active: boolean; on
       {error && <p role="alert">Context is unavailable, not empty. Your records have not changed.</p>}
       <button type="button" className="btn-secondary" disabled={loading} onClick={() => setAttempt((v) => v + 1)}>RELOAD CONTEXT</button>
       {snapshot && <>
-        <p className="meta">Read {new Date(snapshot.readAt).toLocaleString()}. Missions, direction and constraints are conversation opt-in. Active personal facts and unconverted Alfred entries are available to Alfred by default; automatic prep/recovery keep their existing allowance. This local view grants no additional sharing.</p>
+        <p className="meta">Read {dateTime24(snapshot.readAt)}. Missions, direction and constraints are conversation opt-in. Active personal facts and unconverted earlier entries are available to Delta by default; automatic prep/recovery keep their existing allowance. This local view grants no additional sharing.</p>
         {([true, false] as const).map((statements) => {
           const records = snapshot.records.filter((s) => (s.classification === "Operator statement") === statements);
           return <details key={String(statements)}><summary>{statements ? "Your statements" : "Current records and recorded history"} ({records.length})</summary>
@@ -55,13 +56,13 @@ export function OperatorContextPanel({ active, onMemory }: { active: boolean; on
           </details>;
         })}
         <details><summary>Coverage and limits</summary>
-          <p className="meta">Inspection includes sources that do not fit a bounded Alfred request. Supplied counts describe the bounded catalog, not what has been sent. No projection is a complete account of your life.</p>
+          <p className="meta">Inspection includes sources that do not fit a bounded Delta request. Supplied counts describe the bounded catalog, not what has been sent. No projection is a complete account of your life.</p>
           {snapshot.coverage.map((c) => <p className="meta" key={c.category}>{c.category}: {c.reason === "OWNER" ? "off by you" : c.state} · {c.supplied} of {c.count} in catalog</p>)}
         </details>
       </>}
       {selected && <section ref={detail} tabIndex={-1} aria-label="Local source record">
         <h3>{selected.title}</h3><ContextSourceDetails source={selected} />
-        <p className="meta">Snapshot at {snapshot ? new Date(snapshot.readAt).toLocaleString() : "unknown time"}. Reload to check for changes.</p>
+        <p className="meta">Snapshot at {snapshot ? dateTime24(snapshot.readAt) : "unknown time"}. Reload to check for changes.</p>
         {(selected.kind === "MEMORY" || selected.kind === "PERSONAL_FACT") && onMemory && <button type="button" className="btn-secondary" onClick={() => onMemory(selected.id)}>OPEN MEMORY EDITOR</button>}
         <button type="button" className="btn-secondary" onClick={() => setSelected(null)}>CLOSE SOURCE</button>
       </section>}

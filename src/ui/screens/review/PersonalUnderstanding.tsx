@@ -154,7 +154,7 @@ export function PersonalUnderstanding({ active, onOpenHistory, onOpenSource, foc
           <p>Keep your direction and constraints in your own words. Existing Missions remain in Choices. No need to record everything.</p>
           <MemoryPanel active={active && open && view === "My context"} scope="PERSONAL" />
           <button type="button" className="btn-secondary" onClick={() => askAlfred("Help me plan my next days off around what matters to me. Use my recorded schedule and commitments, say what is unknown, and offer a draft for me to choose from.")}>PLAN MY NEXT DAYS OFF</button>
-          <p className="meta">Planning with Alfred needs a connection. You choose whether to include personal context before sending.</p>
+          <p className="meta">Planning with Delta needs a connection. You choose whether to include personal context before sending.</p>
         </div>
         {open && <p className="meta">People and Home live in YOU → Life, beside your plans and routines.</p>}
   </details></section>;

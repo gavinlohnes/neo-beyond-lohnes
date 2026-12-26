@@ -16,7 +16,7 @@ import "./logHome.css";
 export type LogHomeTarget = "meal" | "water" | "weight" | "protein" | "sleep" | "note" | "urge" | "shot";
 
 /**
- * P-LOG, his Layout B (Gavin, 2026-12-13: "+LOG layout B"): the LOG sheet as a night line, one red Tell Delta, a 3 by 3
+ * P-LOG, his Layout B (Gavin, 2026-12-13: "+LOG layout B"): the LOG sheet as a night line, one red SAY IT TO DELTA, a 3 by 3
  * grid of icon tiles in order of use (L1), and JUST LOGGED, the last three fixable entries of this night with a visible
  * Fix (A2). Each tile opens the sheet it opened before; the words stay today's until he picks the renames (Craving,
  * Weigh-in, Daily checks wait on his call). Protein takes Workout's tile, and Workout is the quiet link under the grid
@@ -68,7 +68,7 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
   return <div className="log-home">
     {/* Each piece keeps its separator, so a wrap never strands a "·" (review note on #924). */}
     <p className="log-home__night meta" data-log-night><span>{night}</span> <span>· {clock}</span>{onShift && <> <span>· on shift</span></>}</p>
-    {onAlfred && <button type="button" className="btn-primary log-home__delta" onClick={() => { close(); onAlfred(); }}>Tell Delta</button>}
+    {onAlfred && <button type="button" className="btn-primary log-home__delta" onClick={() => { close(); onAlfred(); }}>SAY IT TO DELTA</button>}
     <div className="log-home__grid" role="group" aria-label="Log">
       {tiles.map((tile) => <button type="button" key={tile.key} className="log-tile" disabled={!tile.run} onClick={tile.run}
         data-log-tile={tile.key}>

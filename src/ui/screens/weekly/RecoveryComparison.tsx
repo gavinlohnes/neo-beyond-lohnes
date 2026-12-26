@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { getRecoveryComparison, type RecoveryComparison as Comparison } from "../../../application/recoveryComparison";
 import type { UnusualReading } from "../../../domain/health/unusual";
+import { clock24 } from "../../formatTime";
 const number = (n: number) => Math.round(n).toLocaleString();
-const date = (n: number) => new Date(n).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+// P-TIME A5: the one 24-hour clock (sprint rule S6: F2 switches its weekly screens).
+const date = (n: number) => `${new Date(n).toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${clock24(n)}`;
 function range(reading: UnusualReading | null, label: string, unit: string) {
   if (!reading) return <p className="meta">{label}: no current outside-usual-range reading. Missing or thin evidence can also leave this quiet.</p>;
   const last = reading.days.at(-1)!;
