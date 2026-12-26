@@ -20,6 +20,10 @@
 .body-log-sheet { padding: 0; }
 .log-sheet .cc-amounts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .log-sheet .cc-amounts button { min-width: 0; padding-inline: 4px; }
+/* Dec 26 sweep: the saved meal's servings chips ("1.5 servings") were cut off four to a row at 360 px. Two to a row
+   gives each whole label room down to 320 px. Water's +8/+12/+16/+24 oz row stays four across. */
+.log-sheet .cc-amounts:has(> .chip) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.log-sheet .cc-amounts > .chip { overflow-wrap: break-word; }
 .redesign-toast { max-height: 38dvh; overflow-y: auto; }
 .record-receipt + .record-receipt { border-top: 1px solid var(--border-strong); margin-top: 8px; }
 /* FIELD-AUTHORITY-001: the one quiet "not checked in" line under the next card. */

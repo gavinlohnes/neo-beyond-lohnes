@@ -5,6 +5,9 @@ import type { KeyMomentAlertSettings, KeyMomentKind } from "../../../domain/comm
 import { describeError } from "../../errorMessage";
 import { PhoneAlertsCurrency } from "./PhoneAlertsCurrency";
 import { handPlanToPhone } from "../../bridgeHandoff";
+import { MAX_PER_DAY, nextAlerts, spanWords, type NextAlert } from "../../../application/bridgePlan";
+import { customMinutesOf, taskClockOf } from "../../../application/keyMomentAlerts";
+import { KeyMomentAlertEdit, NextLine } from "./KeyMomentAlertEdit";
 
 /**
  * BRIDGE-NOTIFY-001 (Gavin, 2026-11-15; BEYOND-4.0 decision 5): each key-moment kind easy to turn off, and quiet
@@ -19,16 +22,18 @@ import { handPlanToPhone } from "../../bridgeHandoff";
 const KINDS: { kind: KeyMomentKind; label: string; when: string }[] = [
   { kind: "BEFORE_SHIFT", label: "Before the shift", when: "30 minutes before it starts" },
   { kind: "SHIFT_DONE", label: "Shift's done", when: "At its end; the last of a run says days off start" },
+  // GRAYSON-SHIFT-PLAN-001 Part B: the CAFFEINE card's cutoff; allowed during a shift.
+  { kind: "CAFFEINE_CUTOFF", label: "Caffeine cutoff", when: "At your caffeine cutoff on work days, once. Its time follows your hours in ROUTE's caffeine card. It can come during a shift; quiet hours still apply" },
+  // GRAYSON-SHOT-LOG-001 L15a: only fires once Shot log and its reminder are on.
+  { kind: "SHOT_DAY", label: "Shot day", when: "At your shot time on shot day, if Shot log and its reminder are on, until you log the shot" },
   { kind: "TASK_DUE", label: "Task due", when: "16:00 on its day" },
   { kind: "WAKE", label: "Up for the shift", when: "3 hours before it starts" },
   // GRAYSON-WINDOW-ALERT-001: only fires once the Eating Window is on.
   // L16e: a heads-up before it opens, with the protein to go; the lead time is his (below).
-  { kind: "WINDOW_OPEN", label: "Eating window opens", when: "Before your eating window opens, with the protein you have to go, if the Eating Window is on. Tap it for meals that fit. Never in your planned sleep. Lowest priority: on a day with three other alerts, this one waits." },
-  // GRAYSON-SHOT-LOG-001 L15a: only fires once Shot log and its reminder are on.
-  { kind: "SHOT_DAY", label: "Shot day", when: "At your shot time on shot day, if Shot log and its reminder are on, until you log the shot" },
+  { kind: "WINDOW_OPEN", label: "Eating window opens", when: "Before your eating window opens, with the protein you have to go, if the Eating Window is on. Tap it for meals that fit. Never in your planned sleep. Lowest priority: on a day already holding four alerts, this one waits." },
 ];
 /** L16e (review N3): the description when he picks "When it opens". */
-const WINDOW_AT_OPENING = "When your eating window opens, if the Eating Window is on. Never in your planned sleep. Lowest priority: on a day with three other alerts, this one waits.";
+const WINDOW_AT_OPENING = "When your eating window opens, if the Eating Window is on. Never in your planned sleep. Lowest priority: on a day already holding four alerts, this one waits.";
 /** L16e: the eating window alert's lead time, 0 to 120 minutes (0 is at the opening). */
 const LEADS = [0, 15, 30, 45, 60, 90, 120] as const;
 /** L16f: the window-closing alert's lead times; off until he turns it on, then 30 minutes. */
@@ -38,10 +43,31 @@ const withoutClose = ({ windowCloseMinutes: _drop, ...rest }: KeyMomentAlertSett
 const DEFAULT_QUIET = { quietFrom: "08:00", quietTo: "14:00" };
 type Update = (current: KeyMomentAlertSettings) => KeyMomentAlertSettings;
 
+/** L4b: the row's "when", following his own time where he set one. */
+function whenFor(kind: KeyMomentKind, base: string, s: KeyMomentAlertSettings): string {
+  const m = customMinutesOf(s, kind);
+  switch (kind) {
+    case "WAKE": return m === 0 ? "When the shift starts" : `${spanWords(m)} before it starts`;
+    case "BEFORE_SHIFT": return m === 0 ? "When the shift starts" : `${spanWords(m)} before it starts`;
+    // #1017 review note 4: with his own line, the "days off start" wording is his to say.
+    case "SHIFT_DONE": { const own = !!s.custom?.SHIFT_DONE?.text; return m === 0 ? (own ? "At its end" : base) : `${spanWords(m)} after its end${own ? "" : "; the last of a run says days off start"}`; }
+    case "TASK_DUE": return `${taskClockOf(s)} on its day, or at its own reminder time`;
+    case "CAFFEINE_CUTOFF": return m === 0 ? base : `${spanWords(m)} before your caffeine cutoff on work days, once. The cutoff follows your hours in ROUTE's caffeine card. It can come during a shift; quiet hours still apply`;
+    default: return base;
+  }
+}
+
 export function KeyMomentAlerts() {
   const [settings, setSettings] = useState<KeyMomentAlertSettings | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [savedTick, setSavedTick] = useState(0);
+  const [next, setNext] = useState<Partial<Record<KeyMomentKind, NextAlert>>>({});
+  // L4b: each row's next real time, from the same plan the phone gets; refreshed after each save.
+  useEffect(() => {
+    let live = true;
+    void nextAlerts().then((n) => { if (live) setNext(n); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [savedTick]);
   const latest = useRef<KeyMomentAlertSettings | null>(null);
   const saved = useRef<KeyMomentAlertSettings | null>(null);
   const saving = useRef<Promise<void>>(Promise.resolve());
@@ -85,17 +111,19 @@ export function KeyMomentAlerts() {
     <section aria-label="Key-moment alerts" style={{ marginTop: 24 }}>
       <p className="section-label">Key-moment alerts</p>
       <p className="meta" style={{ marginBottom: 8 }}>
-        Health Bridge notifications, at most 3 a day. When a day has more, the earlier kinds in this list win.
-        Nothing sounds during a shift of your standing rotation (swaps, overtime and corrected shift times aren't
-        counted yet).
+        Health Bridge notifications, at most {MAX_PER_DAY} a day. When a day has more, the earlier kinds in this list win.
+        Nothing sounds during a shift of your standing rotation, except the caffeine cutoff (swaps, overtime and
+        corrected shift times aren't counted yet).
       </p>
       {KINDS.map(({ kind, label, when }) => {
         const on = !settings.off.includes(kind);
         return (
           <div className="card" key={kind} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-            <div>
+            {/* L4b: the text takes the room, so the switch keeps its size whatever the row says. */}
+            <div style={{ flex: "1 1 auto", minWidth: 0 }}>
               <h2 className="card-title">{label}</h2>
-              <p className="meta">{kind === "WINDOW_OPEN" && windowLeadOf(settings) === 0 ? WINDOW_AT_OPENING : when}</p>
+              <p className="meta">{kind === "WINDOW_OPEN" && windowLeadOf(settings) === 0 ? WINDOW_AT_OPENING : whenFor(kind, when, settings)}</p>
+              <NextLine next={next[kind]} />
               {kind === "WINDOW_OPEN" && on && (
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
                   <span className="meta">Alert me</span>
@@ -105,10 +133,12 @@ export function KeyMomentAlerts() {
                   </select>
                 </label>
               )}
+              <KeyMomentAlertEdit kind={kind} label={label} settings={settings} change={change} />
             </div>
             <button
               type="button"
               className={`chip ${on ? "chip--selected" : ""}`}
+              style={{ flex: "0 0 auto" }}
               aria-pressed={on}
               aria-label={`${label} alert`}
               onClick={() => { if (latest.current) change(setKind(kind, latest.current.off.includes(kind))); }}
@@ -122,7 +152,7 @@ export function KeyMomentAlerts() {
       <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <div>
           <h2 className="card-title">Eating window closes</h2>
-          <p className="meta">Before your eating window closes, if the Eating Window is on. Never in your planned sleep or during a shift. It comes last: on a day already holding three alerts, it waits.</p>
+          <p className="meta">Before your eating window closes, if the Eating Window is on. Never in your planned sleep or during a shift. It comes last: on a day already holding four alerts, it waits.</p>
           {settings.windowCloseMinutes !== undefined && (
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
               <span className="meta">Alert me</span>
@@ -132,6 +162,8 @@ export function KeyMomentAlerts() {
               </select>
             </label>
           )}
+          {settings.windowCloseMinutes !== undefined && <NextLine next={next.WINDOW_CLOSE} />}
+          {settings.windowCloseMinutes !== undefined && <KeyMomentAlertEdit kind="WINDOW_CLOSE" label="Eating window closes" settings={settings} change={change} />}
         </div>
         <button type="button" className={`chip ${settings.windowCloseMinutes !== undefined ? "chip--selected" : ""}`}
           aria-pressed={settings.windowCloseMinutes !== undefined} aria-label="Eating window closes alert"
@@ -185,6 +217,12 @@ export function KeyMomentAlerts() {
           </div>
         )}
       </div>
+      {/* L4b: every alert back to BEYOND's names, lines and times at once. Switches and quiet hours stay as they are. */}
+      {settings.custom && (
+        <div className="button-row">
+          <button type="button" className="btn-secondary" onClick={() => change(({ custom: _drop, ...rest }) => rest)}>RESET ALL NAMES AND TIMES</button>
+        </div>
+      )}
       {status && <p className="meta" role="status">{status}</p>}
       <PhoneAlertsCurrency refreshKey={savedTick} />
     </section>

@@ -20,7 +20,7 @@ it("adds a birthday by hand, shows it coming up, and keeps the fact", async () =
   await screen.getByRole("spinbutton", { name: "Day" }).fill("14");
   await screen.getByRole("textbox", { name: "Note (optional)" }).fill("Likes gardening");
   await screen.getByRole("button", { name: "SAVE DATE" }).click();
-  await expect.element(screen.getByText("Saved: Sam's birthday, March 14. It repeats every year.")).toBeVisible();
+  await expect.element(screen.getByText("Saved: Sam's birthday, March 14. It repeats every year and shows 2 weeks early.")).toBeVisible();
   await expect.element(screen.getByText("Sam: birthday March 14. Likes gardening")).toBeVisible();
   const titles = [...screen.container.querySelectorAll(".understanding-item strong")].map((el) => el.textContent);
   expect(titles).toEqual(["Robin's birthday", "Sam's birthday"]);

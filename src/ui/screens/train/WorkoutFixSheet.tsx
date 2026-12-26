@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { TimeBox } from "../../components/TimeBox";
 import {
   getWorkoutEditChoices,
   previewWorkoutRemoval,
@@ -13,7 +14,7 @@ import { HoldButton } from "../../components/HoldButton";
 import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import { FIX_UNDO_MS, useUndoWindow } from "../../hooks/useUndoWindow";
-import { formatDate } from "../../formatDate";
+import { clock24 } from "../../formatTime";
 import { describeLivedDay } from "./trainCopy";
 
 /**
@@ -28,7 +29,8 @@ type DayChoice = WorkoutEditChoices["days"][number];
 /** The lived day as he knows it; kept here for the sheets that already import it from this file. */
 export { describeLivedDay };
 
-const clock = (iso: string) => formatDate(iso, "en-US", { hour: "numeric", minute: "2-digit" });
+/** P-TIME A5: the one 24-hour clock ("18:00", never "6:00 PM"). */
+const clock = (iso: string) => clock24(iso);
 const hhmm = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
 export function WorkoutFixPanel({ sessionId, onDone }: { sessionId: string; onDone: (done: WorkoutFixDone) => void }) {
@@ -126,8 +128,8 @@ function WorkoutEditSheet({ sessionId, onDone, onCancel }: { sessionId: string; 
           {choices.days.map((d) => <option key={d.id} value={d.id}>{describeLivedDay(d)}</option>)}
         </select>
       </label>
-      <label className="set-fix__field">Start<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-      <label className="set-fix__field">End<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+      <label className="set-fix__field">Start<TimeBox value={start} onChange={setStart} /></label>
+      <label className="set-fix__field">End<TimeBox value={end} onChange={setEnd} /></label>
     </div>}
     <p className="meta">Its sets move with it and keep their spacing.</p>
     {error && <p className="meta" role="alert">{error}</p>}

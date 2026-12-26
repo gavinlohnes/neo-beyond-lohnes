@@ -1,0 +1,7 @@
+/* GRAYSON-COMING-UP-001: Show it early. Chips are 44 px targets; the chosen one carries an outline, never red. */
+.show-early { min-width: 0; margin: 12px 0; padding: 0; border: 0; }
+.show-early > legend { padding: 0; margin-bottom: 6px; font-size: 16px; color: var(--text-2); }
+.show-early__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.show-early__chips .chip { flex: none; width: auto; min-height: 44px; padding-inline: 14px; }
+.show-early__chips .chip[aria-pressed="true"] { border-color: var(--text-1); color: var(--bg); background: var(--text-1); }
+.show-early > .meta { margin-top: 6px; }

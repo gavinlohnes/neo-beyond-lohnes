@@ -1,5 +1,6 @@
 import type { Mission, Obligation } from "../../../domain/intent/types";
 import type { ObligationRelevanceTier } from "../../../engine/obligationRelevance";
+import { DEFAULT_SOON_DAYS } from "../../../domain/intent/leadDays";
 
 /**
  * Intent & Commitment Spine — Drop 02 (temporal corrections binding,
@@ -8,14 +9,24 @@ import type { ObligationRelevanceTier } from "../../../engine/obligationRelevanc
  * resetShiftDownCopy.ts/etc. No judgment happens here; it only describes
  * what engine/obligationRelevance.ts already decided.
  */
-export function describeObligationRelevance(tier: ObligationRelevanceTier, obligation: Obligation): string {
+const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const daysUntil = (today: string, iso: string) => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+
+/**
+ * GRAYSON-COMING-UP-001: a due-soon item inside its own lead time, more than the usual two days out, reads
+ * "Coming up: due Dec 9". Within two days it reads "Due Dec 9" as before. `today` is his local date; without it the
+ * item reads as before.
+ */
+export function describeObligationRelevance(tier: ObligationRelevanceTier, obligation: Obligation, today?: string): string {
   switch (tier) {
     case "OVERDUE":
       return obligation.dueAt ? `Overdue — was due ${obligation.dueAt}` : "Overdue";
     case "DUE_TODAY":
       return "Due today";
     case "DUE_SOON":
-      return obligation.dueAt ? `Due ${obligation.dueAt}` : "Due soon";
+      if (!obligation.dueAt) return "Due soon";
+      if (today && obligation.leadDays !== undefined && daysUntil(today, obligation.dueAt) > DEFAULT_SOON_DAYS) return `Coming up: due ${shortDate(obligation.dueAt)}`;
+      return `Due ${shortDate(obligation.dueAt)}`;
     case "PLANNED_TODAY":
       return "Planned for today";
     case "WAITING":
@@ -41,8 +52,8 @@ export function describeObligationRelevance(tier: ObligationRelevanceTier, oblig
  * expanded now read consistently instead of the header text changing
  * identity when you tap it open.
  */
-export function describeCommitmentsSummary(tier: ObligationRelevanceTier, obligation: Obligation, otherUnresolvedCount: number): string {
-  const headline = `${obligation.title} · ${describeObligationRelevance(tier, obligation)}`;
+export function describeCommitmentsSummary(tier: ObligationRelevanceTier, obligation: Obligation, otherUnresolvedCount: number, today?: string): string {
+  const headline = `${obligation.title} · ${describeObligationRelevance(tier, obligation, today)}`;
   return otherUnresolvedCount > 0 ? `${headline} · +${otherUnresolvedCount} more unresolved` : headline;
 }
 

@@ -24,6 +24,7 @@ import { PAST_WORKOUT_DAYS_BACK } from "./pastWorkoutQueries";
 import { getEffectiveWorkoutSessions } from "./effectiveSessions";
 import { logIntentEvent } from "./intentCommands";
 import { logWindow } from "./logTimes";
+import { clock24 } from "../domain/time/clock24";
 import { trainingProgrammeSchema } from "../persistence/trainingProgrammeValidation";
 import type { SequenceTrainingProgramme } from "../domain/workout/trainingProgramme";
 import type { WorkoutBackloggedPayload } from "../domain/common/types";
@@ -511,7 +512,7 @@ export async function logPastWorkout(input: PastWorkoutInput, now = new Date()):
       const from = Date.parse(other.startedAt);
       const to = other.endedAt ? Date.parse(other.endedAt) : other.status === "ACTIVE" ? now.getTime() : from;
       if (start < to && from < end) {
-        throw pastFail("PAST_WORKOUT_OVERLAP", `It overlaps your workout from ${new Date(from).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} to ${new Date(to).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. Choose other times.`);
+        throw pastFail("PAST_WORKOUT_OVERLAP", `It overlaps your workout from ${clock24(from)} to ${clock24(to)}. Choose other times.`);
       }
     }
     const revision = input.keepNext ? await getTrainingProgramme() : null;

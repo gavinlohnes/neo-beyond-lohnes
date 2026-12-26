@@ -1,6 +1,7 @@
 import type { Mission, Obligation } from "../../../domain/intent/types";
 import type { ObligationRelevance } from "../../../engine/obligationRelevance";
 import { isAttentionWorthyTier } from "../../../engine/obligationRelevance";
+import { formatLocalDate } from "../../../engine/scheduledContext";
 import { CollapsibleRow } from "../../components/CollapsibleRow";
 import { SignalRow } from "../../components/SignalRow";
 import { describeCommitmentMission, describeCommitmentsSummary, describeObligationRelevance } from "./commitmentsCopy";
@@ -43,12 +44,14 @@ export function CommitmentsCard({
   if (!headlineCommitment) return null;
   const otherCount = unresolvedObligationsCount - 1;
   const { obligation, tier } = headlineCommitment;
+  // GRAYSON-COMING-UP-001: his local date, so an item inside its own lead time reads "Coming up: due …".
+  const today = formatLocalDate(new Date());
 
   if (!commitmentsOpen) {
     return (
       <CollapsibleRow
         name="COMMITMENT"
-        summary={describeCommitmentsSummary(tier, obligation, otherCount)}
+        summary={describeCommitmentsSummary(tier, obligation, otherCount, today)}
         onOpen={() => setCommitmentsOpen(true)}
       />
     );
@@ -64,11 +67,11 @@ export function CommitmentsCard({
         </p>
       )}
       <p className="meta" style={{ marginBottom: otherCount > 0 ? 4 : 12 }}>
-        {describeObligationRelevance(tier, obligation)}
+        {describeObligationRelevance(tier, obligation, today)}
       </p>
       {otherDueCommitments.map(({ obligation: other, tier: otherTier }) => (
         <p key={other.id} className="meta" style={{ marginBottom: 4 }}>
-          Also: {other.title} · {describeObligationRelevance(otherTier, other)}
+          Also: {other.title} · {describeObligationRelevance(otherTier, other, today)}
         </p>
       ))}
       {otherCount > otherDueCommitments.length && (

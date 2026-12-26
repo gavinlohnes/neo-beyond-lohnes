@@ -27,11 +27,15 @@ export interface FoodLookupSettings {
   labelScan: boolean;
   /** GRAYSON-LABEL-SCAN-001 default 5: when the label's numbers don't add up, by this percent (20; 0 is off). */
   labelSanityPct: LabelSanityPct;
+  /** GRAYSON-LABEL-SCAN-001 slice B: a saved meal keeps the barcode it came from (on). */
+  barcodeKeep: boolean;
+  /** GRAYSON-LABEL-SCAN-001 slice B: a scan finds his saved meal before Open Food Facts (on). */
+  barcodeSavedFirst: boolean;
 }
 
 export const FOOD_LOOKUP_DEFAULTS: Readonly<FoodLookupSettings> = Object.freeze({
   saved: true, usda: true, off: true, branded: true, logAtOnce: false, usualDays: 30, helperInline: true,
-  labelScan: true, labelSanityPct: 20,
+  labelScan: true, labelSanityPct: 20, barcodeKeep: true, barcodeSavedFirst: true,
 });
 
 export function readFoodLookupSettings(): FoodLookupSettings {
@@ -45,6 +49,7 @@ export function readFoodLookupSettings(): FoodLookupSettings {
       saved: bool("saved"), usda: bool("usda"), off: bool("off"), branded: bool("branded"),
       logAtOnce: bool("logAtOnce"), usualDays: days, helperInline: bool("helperInline"), labelScan: bool("labelScan"),
       labelSanityPct: LABEL_SANITY_CHOICES.includes(r.labelSanityPct as LabelSanityPct) ? r.labelSanityPct as LabelSanityPct : FOOD_LOOKUP_DEFAULTS.labelSanityPct,
+      barcodeKeep: bool("barcodeKeep"), barcodeSavedFirst: bool("barcodeSavedFirst"),
     };
   } catch {
     return { ...FOOD_LOOKUP_DEFAULTS };
