@@ -10,6 +10,7 @@ import type { BeyondDay } from "../../../domain/common/types";
 import { formatDate } from "../../formatDate";
 // GRAYSON-YOUR-NUMBERS-001: RE-ENTRY and DELOAD say his share of the load.
 import { readYourNumbers } from "../../../application/yourNumbers";
+import { lastMainSleeps } from "../../../domain/yourNumbers";
 
 /**
  * Phase 6 (TRAIN redesign): pure copy/derivation helpers, kept separate
@@ -82,7 +83,7 @@ export function describeVariantSuggestion(suggestion: SessionVariantSuggestion):
     return "Capacity is RED, so training itself isn't suggested right now — RESET on TODAY comes first.";
   }
   if (suggestion.variant === "REDUCED" && suggestion.shortSleep) {
-    return "Capacity is GREEN, but your last two main sleeps were below your usual range, so a REDUCED session is suggested — the same exercises, fewer sets. STANDARD is still yours to choose.";
+    return `Capacity is GREEN, but ${lastMainSleeps(readYourNumbers().shortSleepNights).replace(/^Your/, "your")} below your usual range, so a REDUCED session is suggested — the same exercises, fewer sets. STANDARD is still yours to choose.`;
   }
   if (suggestion.variant === "REDUCED") {
     return "Capacity is YELLOW, so a REDUCED session is suggested — the same exercises, fewer sets.";

@@ -151,3 +151,27 @@ export function isValidYourNumber(id: YourNumberId, value: unknown): value is nu
 export interface YourNumberChange { id: YourNumberId; from: number; to: number; at: string }
 export interface YourNumbersStore { values: Partial<YourNumbers>; changes: YourNumberChange[] }
 export const YOUR_NUMBER_CHANGES_KEPT = 20;
+
+/** A small count in words ("two"), for lines that read as sentences; past ten, the digits. */
+export function countWord(n: number): string {
+  return ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? String(n);
+}
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** How many nights a short-sleep streak judged, from its saved evidence (a JSON list); 2, today's count, if unreadable. */
+export function nightsInEvidence(evidence: string | undefined): number {
+  try {
+    const nights: unknown = JSON.parse(evidence ?? "");
+    return Array.isArray(nights) && nights.length > 0 ? nights.length : 2;
+  } catch { return 2; }
+}
+
+/** "Your last two main sleeps were" / "Your last main sleep was": the short-sleep sentence's subject for n nights. */
+export function lastMainSleeps(n: number): string {
+  return n === 1 ? "Your last main sleep was" : `Your last ${countWord(n)} main sleeps were`;
+}
+
+/** "Two short main sleeps" (with `inARow`, "… in a row"), or "A short main sleep" for one. */
+export function shortMainSleeps(n: number, inARow = false): string {
+  return n === 1 ? "A short main sleep" : `${capital(countWord(n))} short main sleeps${inARow ? " in a row" : ""}`;
+}

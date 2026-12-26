@@ -2,6 +2,8 @@ import { describeReason, joinWithAnd } from "./capacityCopy";
 import type { ObligationRelevance } from "../../../engine/obligationRelevance";
 import type { Outcome, Recommendation, RecommendationKind, StateCheckIn } from "../../../domain/common/types";
 import type { RecommendationDecision, RecommendationHandoffTarget } from "../../../application/queries";
+import { lastMainSleeps, shortMainSleeps } from "../../../domain/yourNumbers";
+import { readYourNumbers } from "../../../application/yourNumbers";
 
 /**
  * Phase 2 (TODAY as daily command surface): plain-language wording for the
@@ -112,6 +114,8 @@ const TRACE_KEY_LABELS: Record<string, string> = {
 };
 
 export function describeTraceLabel(key: string): string {
+  // GRAYSON-YOUR-NUMBERS-001: the streak's label counts his nights (two by default, today's words).
+  if (key === "shortSleepStreak") return shortMainSleeps(readYourNumbers().shortSleepNights);
   return TRACE_KEY_LABELS[key] ?? key;
 }
 
@@ -219,7 +223,7 @@ export function explainRecommendation(recommendation: Recommendation, checkIn: S
   }
   // SLEEP-ENGINE-001: a trace from Engine 0.2.0 on carries the sleep input; older ones never used sleep.
   lines.push(t.inputs.some((i) => i.key === "shortSleepStreak")
-    ? "BEYOND decides from your check-in, plan, shift and commitments. Two short main sleeps can only make a planned session the reduced one; sleep never changes the advice itself. It doesn't use weight or training history."
+    ? `BEYOND decides from your check-in, plan, shift and commitments. ${describeTraceLabel("shortSleepStreak")} can only make a planned session the reduced one; sleep never changes the advice itself. It doesn't use weight or training history.`
     : "BEYOND decides from your check-in, plan, shift and commitments. It doesn't use sleep, weight or training history.");
   return lines;
 }
@@ -230,7 +234,7 @@ function describeShortSleep(t: Recommendation["trace"]): string {
   try {
     const nights = JSON.parse(String(t.inputs.find((i) => i.key === "shortSleepEvidence")?.value ?? "[]")) as { minutes: number; kind: "WORK" | "OFF"; low: number; high: number }[];
     const ranges = [...new Map(nights.map((n) => [n.kind, `${clock(n.low)}–${clock(n.high)} on ${n.kind === "WORK" ? "work days" : "days off"}`])).values()];
-    if (nights.length) return `Your last two main sleeps (${[...nights].reverse().map((n) => clock(n.minutes)).join(", ")}) were below your usual range (${ranges.join("; ")}), so the reduced session is suggested. You can still choose the standard one.`;
+    if (nights.length) return `${lastMainSleeps(nights.length).replace(/ (were|was)$/, "")} (${[...nights].reverse().map((n) => clock(n.minutes)).join(", ")}) ${nights.length === 1 ? "was" : "were"} below your usual range (${ranges.join("; ")}), so the reduced session is suggested. You can still choose the standard one.`;
   } catch { /* fall through to the plain sentence */ }
-  return "Your last two main sleeps were below your usual range, so the reduced session is suggested. You can still choose the standard one.";
+  return `${lastMainSleeps(readYourNumbers().shortSleepNights)} below your usual range, so the reduced session is suggested. You can still choose the standard one.`;
 }

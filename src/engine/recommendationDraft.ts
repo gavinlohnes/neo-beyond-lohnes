@@ -1,4 +1,5 @@
 import type { ShortSleepStreak } from "./sleepStreak";
+import { lastMainSleeps } from "../domain/yourNumbers";
 
 /** DRAFT-RECOMMENDATION-001: provisional guidance only, never a capacity or executable Recommendation. */
 export interface RecommendationDraft {
@@ -19,9 +20,10 @@ export function deriveRecommendationDraft(input: {
     reason: "Your work period ended and has not been shifted down from yet.", nights: [],
     trace: { rule: "UNRESOLVED_POST_SHIFT", capacity: "UNKNOWN" },
   };
-  if (input.shortSleep.streak && input.shortSleep.nights.length === 2) return {
+  // GRAYSON-YOUR-NUMBERS-001: the streak holds his number of nights (two by default), and the words say how many.
+  if (input.shortSleep.streak && input.shortSleep.nights.length > 0) return {
     kind: "RECOVER", title: "Protect recovery",
-    reason: "Your last two main sleeps were below your usual range for those kinds of day.",
+    reason: `${lastMainSleeps(input.shortSleep.nights.length)} below your usual range for those kinds of day.`,
     nights: input.shortSleep.nights.map(night => ({ ...night })),
     trace: { rule: "TWO_SHORT_MAIN_SLEEPS", capacity: "UNKNOWN" },
   };

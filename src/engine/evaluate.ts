@@ -5,6 +5,7 @@ import type {
   StateCheckIn,
 } from "../domain/common/types";
 import { deriveCapacity } from "./capacity";
+import { countWord, lastMainSleeps, nightsInEvidence } from "../domain/yourNumbers";
 
 // FIELD ALPHA Phase 4 truth-hygiene fix: exported so MoreScreen's SYSTEM
 // diagnostics can display the real value the Engine actually stamps onto
@@ -203,19 +204,21 @@ export function evaluate(input: EvaluateInput): Recommendation {
   }
 
   if (capacity === "GREEN" && input.hasPlannedWork) {
+    // GRAYSON-YOUR-NUMBERS-001: the words count the nights his number judged (two by default, today's words).
+    const nights = nightsInEvidence(input.shortSleep?.evidence);
     return {
       ...base,
       kind: "EXECUTE_PLANNED_WORK",
       priority: 4,
       title: shortSleep ? "Proceed with planned work — reduced session" : "Proceed with planned work",
       rationale: shortSleep
-        ? "Capacity is good and there is planned work for today. Your last two main sleeps were below your usual range, so the reduced session is suggested."
+        ? `Capacity is good and there is planned work for today. ${lastMainSleeps(nights)} below your usual range, so the reduced session is suggested.`
         : "Capacity is good and there is planned work for today.",
       suggestedCommand: "START_WORKOUT",
       trace: trace(
         "EXECUTE_PLANNED_WORK",
         shortSleep
-          ? "EXECUTE_PLANNED_WORK matched after STABILIZE, POST_SHIFT_TRANSITION, and RECOVER did not; two short main sleeps suggest the reduced session."
+          ? `EXECUTE_PLANNED_WORK matched after STABILIZE, POST_SHIFT_TRANSITION, and RECOVER did not; ${nights === 1 ? "a short main sleep suggests" : `${countWord(nights)} short main sleeps suggest`} the reduced session.`
           : "EXECUTE_PLANNED_WORK matched after STABILIZE, POST_SHIFT_TRANSITION, and RECOVER did not.",
       ),
       statusAtIssue: "ACTION",

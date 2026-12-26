@@ -472,7 +472,7 @@ export async function getBlockReview(now = new Date(), blockStartDate?: string, 
   }))).flat();
   const input = {
     settings, focus: block.focus, sessions: { done: done.length, planned, skippedByWeekday, weeksRun: weeksElapsed },
-    mainLifts, stalls, weight, focusSets, sleep, loggingWeeks, concerns,
+    mainLifts, stalls, stallSessions, weight, focusSets, sleep, loggingWeeks, concerns,
     pace: { target: targets.weightChangeTargetPercentPerWeek, settings: guardrailSettings, finishedWeeks, proteinMet, guardrailFired: false },
   } satisfies Parameters<typeof buildBlockReview>[0];
   let review = buildBlockReview(input);
