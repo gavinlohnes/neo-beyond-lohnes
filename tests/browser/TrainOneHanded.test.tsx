@@ -33,8 +33,8 @@ async function measure(state: string, root: ParentNode = document) {
   }
   // Keyboard focus: tab through, and note any focused control with no visible ring (outline or box-shadow).
   // A form field's focus mark can be a border change (skin.css), so compare each control's border to its unfocused one.
-  const restingBorder = new Map([...document.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary")]
-    .map((el) => [el, getComputedStyle(el).borderColor] as const));
+  const resting = new Map([...document.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary")]
+    .map((el) => { const cs = getComputedStyle(el); return [el, { border: cs.borderColor, shadow: cs.boxShadow }] as const; }));
   const noRing: string[] = [];
   document.body.focus();
   for (let i = 0; i < 25; i++) {
@@ -42,8 +42,10 @@ async function measure(state: string, root: ParentNode = document) {
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body) break;
     const cs = getComputedStyle(el);
-    const ring = (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) || (cs.boxShadow && cs.boxShadow !== "none")
-      || (restingBorder.has(el) && cs.borderColor !== restingBorder.get(el));
+    const before = resting.get(el);
+    const ring = (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0)
+      || (cs.boxShadow !== "none" && cs.boxShadow !== before?.shadow)
+      || (before !== undefined && cs.borderColor !== before.border);
     if (!ring) noRing.push(label(el));
   }
   const result = await axe.run(root === document ? document.body : (root as Element), { runOnly: ["wcag2a", "wcag2aa"] });
@@ -106,5 +108,4 @@ it("TRAIN's history list at 360 px", async () => {
   await openTrainRow(screen, "History");
   await new Promise((r) => setTimeout(r, 400));
   await measure("history");
-  void screen;
 });

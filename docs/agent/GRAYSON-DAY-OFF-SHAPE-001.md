@@ -2,7 +2,7 @@
 
 - **Authorization:** Gavin, 2026-11-24. Backlog row **C3.3** (CONNECT, SHAPE): "Day-off shape you accept or change"
   (`/mnt/project-files/grayson/BACKLOG.md`, row 16; campaign plan C3.3). 07:02 CT: **"first the hard pieces that
-  other features plug into"** (B17, days off with Elle, plugs into this). 05:23 CT: **"Just keep pumping out work."**
+  other features plug into"** (B17, days off with his partner, plugs into this). 05:23 CT: **"Just keep pumping out work."**
   His rule: **"I should be able to edit and tweak or correct everything in this app."** Merging this brief approves
   the defaults below.
 - **Lane: PROTECTED** (TODAY composition). Plan items through the existing path only; no new table, event or Dexie
@@ -64,7 +64,7 @@ Each row on the card; the person, or none; the card on or off; every kept item a
   320 px and axe.
 
 ## Excluded
-Reading Elle's or anyone's calendar (B17). Booking anything. Changing the training programme. A shape for work days.
+Reading his partner's or anyone's calendar (B17). Booking anything. Changing the training programme. A shape for work days.
 
 ## Acceptance
 - Phone check: on a day off, TODAY shows Shape today? with a house thing that's due and the open time. KEEP THIS:
