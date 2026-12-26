@@ -1,5 +1,5 @@
 import Dexie from "dexie";
-import { BeyondDB } from "./db";
+import { BeyondDB, db } from "./db";
 import { importNativeBackupInto } from "./backup";
 import { previewAnyRestore, type RestorePreview } from "./restore";
 import { importLegacyBackup, parseLegacyBackup } from "./compat/legacyBackup";
@@ -34,8 +34,10 @@ export type RestoreDrillResult =
       settingsCount: number | null;
       /** Inner tables a plain file left out; a real restore keeps this phone's. */
       innerKept: string[];
+      /** False only when deleting the trial copy failed; the next drill deletes it first. */
+      copyDeleted: boolean;
     }
-  | { kind: "FAILED"; step: DrillStep; area: string | null; detail: string; tables: DrillTable[] };
+  | { kind: "FAILED"; step: DrillStep; area: string | null; detail: string; tables: DrillTable[]; copyDeleted: boolean };
 
 export interface DrillOptions {
   /** Free bytes on this phone; the default asks the browser, and an unknown amount doesn't stop the drill. */
@@ -54,6 +56,8 @@ async function browserFreeBytes(): Promise<number | null> {
     return null;
   }
 }
+
+const megabytes = (bytes: number) => `${(bytes / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 1 })} MB`;
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -89,14 +93,28 @@ function backedUpKeys(parsed: unknown, scratch: BeyondDB, skip: ReadonlySet<stri
   return keys;
 }
 
+/** The drill in this tab that runs now, if any: a second one waits for it, as every drill uses the one scratch name. */
+let running: Promise<unknown> = Promise.resolve();
+
 /**
  * Runs the drill on one backup file. Always ends with the scratch database deleted, and deletes any copy a crash left
- * before it starts. Never throws for a bad backup: a failure names the step and, where it can, the table.
+ * before it starts. Never throws for a bad backup: a failure names the step and, where it can, the table. One drill at
+ * a time: a second one, from this tab or another, waits until the first has finished and deleted its copy.
  */
-export async function runRestoreDrillOnFile(file: File, options: DrillOptions = {}): Promise<RestoreDrillResult> {
+export function runRestoreDrillOnFile(file: File, options: DrillOptions = {}): Promise<RestoreDrillResult> {
+  const once = () => drillOnce(file, options);
+  const locks = typeof navigator === "undefined" ? undefined : (navigator as Navigator & { locks?: LockManager }).locks;
+  const next: Promise<RestoreDrillResult> = running.then(() =>
+    (locks ? locks.request(RESTORE_DRILL_DB_NAME, once) as unknown as Promise<RestoreDrillResult> : once()));
+  running = next.catch(() => undefined);
+  return next;
+}
+
+async function drillOnce(file: File, options: DrillOptions): Promise<RestoreDrillResult> {
   const tables: DrillTable[] = [];
+  let copyDeleted = true;
   const fail = (step: DrillStep, area: string | null, detail: string): RestoreDrillResult =>
-    ({ kind: "FAILED", step, area, detail, tables: [...tables] });
+    ({ kind: "FAILED", step, area, detail, tables: [...tables], copyDeleted: true });
 
   // 1. The real restore's own validation; nothing is written.
   let preview: RestorePreview;
@@ -107,6 +125,10 @@ export async function runRestoreDrillOnFile(file: File, options: DrillOptions = 
   } catch (error) {
     return fail("FILE", null, message(error));
   }
+  // The real restore refuses a native file made under another database name; so does the drill.
+  if (preview.format === "NATIVE" && preview.databaseName !== db.name) {
+    return fail("FILE", null, `This backup was made from a database named ${preview.databaseName}, not ${db.name}.`);
+  }
   const innerKept = preview.format === "NATIVE" ? preview.innerKept : [];
   const skip = new Set(innerKept);
   for (const t of preview.tables) if (!skip.has(t.name)) tables.push({ name: t.name, inBackup: t.rowCount, restored: 0 });
@@ -114,19 +136,33 @@ export async function runRestoreDrillOnFile(file: File, options: DrillOptions = 
   // 2. Room for the scratch copy, before anything is imported.
   const free = await (options.freeBytes ?? browserFreeBytes)();
   if (free !== null && free < file.size * DRILL_ROOM_FACTOR) {
-    return fail("STORAGE", null, `This phone has ${free} bytes free; the drill needs about ${file.size * DRILL_ROOM_FACTOR}.`);
+    return fail("STORAGE", null, `This phone has ${megabytes(free)} free; the drill needs about ${megabytes(file.size * DRILL_ROOM_FACTOR)}.`);
   }
 
-  let scratch: BeyondDB | null = null;
-  let reopened: BeyondDB | null = null;
+  // Set inside drillIntoScratch; read here to close them.
+  let scratch = null as BeyondDB | null;
+  let reopened = null as BeyondDB | null;
+  let result: RestoreDrillResult;
   try {
+    result = await drillIntoScratch();
+  } finally {
+    scratch?.close();
+    reopened?.close();
+    // 7. Passed or failed, the scratch copy goes.
+    copyDeleted = await Dexie.delete(RESTORE_DRILL_DB_NAME).then(() => true, () => false);
+  }
+  return { ...result, copyDeleted };
+
+  async function drillIntoScratch(): Promise<RestoreDrillResult> {
     // A copy a crash left behind goes first, so the drill always starts empty.
     await Dexie.delete(RESTORE_DRILL_DB_NAME);
 
     // 3. The real import, into the scratch copy.
     scratch = new BeyondDB(RESTORE_DRILL_DB_NAME);
-    const keys = preview.format === "NATIVE" ? backedUpKeys(parsed, scratch, skip) : new Map<string, unknown[]>();
+    let keys = new Map<string, unknown[]>();
     try {
+      // Read before the import, which empties the rows it imports. A malformed file fails here as the import would.
+      if (preview.format === "NATIVE") keys = backedUpKeys(parsed, scratch, skip);
       if (preview.format === "NATIVE") await importNativeBackupInto(scratch, parsed, preview.databaseVersion, innerKept);
       else await importLegacyBackup(scratch, parseLegacyBackup(parsed), { settings: "leave" });
     } catch (error) {
@@ -185,16 +221,12 @@ export async function runRestoreDrillOnFile(file: File, options: DrillOptions = 
       tables: [...tables].sort((a, b) => a.name.localeCompare(b.name)),
       settingsCount,
       innerKept,
+      copyDeleted,
     };
-  } finally {
-    scratch?.close();
-    reopened?.close();
-    // 7. Passed or failed, the scratch copy goes.
-    await Dexie.delete(RESTORE_DRILL_DB_NAME).catch(() => undefined);
   }
 }
 
-/** For tests and the UI: whether a scratch copy is on this phone now (it shouldn't be, outside a drill). */
+/** For tests: whether a scratch copy is on this phone now (it shouldn't be, outside a drill). */
 export async function restoreDrillCopyExists(): Promise<boolean> {
   return (await Dexie.getDatabaseNames()).includes(RESTORE_DRILL_DB_NAME);
 }

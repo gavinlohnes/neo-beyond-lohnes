@@ -117,7 +117,7 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
       </div>}
       <p className="meta" style={{ marginTop: 12, marginBottom: 8 }}>
         Check a backup file reads back correctly, or try a full restore into a trial copy that is deleted afterwards.
-        Nothing on this device changes.{lastCheckAt !== null && ` Last checked ${formatCheckDate(lastCheckAt)}.`}
+        Nothing on this phone changes.{lastCheckAt !== null && ` Last checked ${formatCheckDate(lastCheckAt)}.`}
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button className="btn-secondary" style={{ width: "auto" }} disabled={busy} onClick={() => fileInputRef.current?.click()}>
@@ -147,7 +147,7 @@ export function AutoBackupSettings({ onChanged }: { onChanged?: () => void } = {
           {checkMessage}
         </p>
       )}
-      <DriveBackupSettings onChanged={() => { setPreference(getAutoBackupPreference()); setDriveOn(getDriveBackupState().on); onChanged?.(); }} />
+      <DriveBackupSettings onChanged={() => { setPreference(getAutoBackupPreference()); setDriveOn(getDriveBackupState().on); setLastCheckAt(getLastRestoreCheckAt()); onChanged?.(); }} />
     </div>
   );
 }

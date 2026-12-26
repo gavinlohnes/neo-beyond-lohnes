@@ -8,8 +8,8 @@ import "./restoreDrill.css";
  */
 export function RestoreDrillResultView({ result }: { result: RestoreDrillResult }) {
   return (
-    <div className="restore-drill" role="status">
-      <p className="meta restore-drill__line">{describeRestoreDrill(result)}</p>
+    <div className="restore-drill">
+      <p className="meta restore-drill__line" role="status">{describeRestoreDrill(result)}</p>
       <details className="restore-drill__details">
         <summary>Details</summary>
         <ul>

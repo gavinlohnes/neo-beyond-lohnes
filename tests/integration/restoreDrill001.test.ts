@@ -3,7 +3,7 @@ import Dexie from "dexie";
 import "dexie-export-import";
 import { db, BeyondDB } from "../../src/persistence/db";
 import { exportNativeBackup } from "../../src/persistence/backup";
-import { RESTORE_DRILL_DB_NAME, restoreDrillCopyExists, runRestoreDrillOnFile } from "../../src/persistence/restoreDrill";
+import { RESTORE_DRILL_DB_NAME, restoreDrillCopyExists, runRestoreDrillOnFile, type RestoreDrillResult } from "../../src/persistence/restoreDrill";
 import { runRestoreDrill } from "../../src/application/autoBackupQueries";
 import { logBodyweight, logWater, startDay } from "../../src/application/commands";
 import { describeRestoreDrill, describeRestoreDrillDetails } from "../../src/ui/components/restoreCheckCopy";
@@ -67,6 +67,7 @@ describe("a good backup", () => {
     expect(result.areas).toBe(json.data.tables.filter((t) => t.rowCount > 0).length);
     expect(result.tables.every((t) => t.restored === t.inBackup)).toBe(true);
     expect(result.settingsCount).toBeGreaterThan(0);
+    expect(result.copyDeleted).toBe(true);
     expect(await restoreDrillCopyExists()).toBe(false);
   });
 
@@ -86,18 +87,21 @@ describe("a good backup", () => {
     expect(await restoreDrillCopyExists()).toBe(false);
   });
 
-  it("opens the scratch copy under its own name, never his", async () => {
+  it("opens the scratch copy under its own name, never his, and leaves his database closed", async () => {
     await someData();
+    const file = asFile(await backupJson());
+    db.close();
     const names: string[] = [];
     const open = BeyondDB.prototype.open;
     BeyondDB.prototype.open = function (this: BeyondDB) { names.push(this.name); return open.call(this); } as typeof open;
     try {
-      await runRestoreDrillOnFile(asFile(await backupJson()), plenty);
+      expect((await runRestoreDrillOnFile(file, plenty)).kind).toBe("PASSED");
     } finally {
       BeyondDB.prototype.open = open;
     }
     expect(names).toContain(RESTORE_DRILL_DB_NAME);
     expect(names).not.toContain("beyond");
+    expect(db.isOpen()).toBe(false);
   });
 });
 
@@ -109,7 +113,7 @@ describe("a bad backup fails as a real restore would, naming the step and area",
     const result = await runRestoreDrillOnFile(asFile(json), plenty);
     expect(result).toMatchObject({ kind: "FAILED", step: "RECORDS", area: "beyondDays" });
     expect(describeRestoreDrill(result)).toBe(
-      "Full restore didn't pass: some days records were missing after the restore. The trial copy was deleted, and nothing on this phone changed.",
+      "Full restore didn't pass: some records in days were missing after the restore. The trial copy was deleted, and nothing on this phone changed.",
     );
   });
 
@@ -120,6 +124,23 @@ describe("a bad backup fails as a real restore would, naming the step and area",
     const result = await runRestoreDrillOnFile(asFile(json), plenty);
     expect(result).toMatchObject({ kind: "FAILED", step: "IMPORT" });
     expect(await restoreDrillCopyExists()).toBe(false);
+  });
+
+  it("a malformed row list fails at the import instead of stopping the drill", async () => {
+    await someData();
+    const json = await backupJson();
+    (json.data.data.find((d) => d.tableName === "events")!.rows as unknown[]).push(null);
+    const result = await runRestoreDrillOnFile(asFile(json), plenty);
+    expect(result).toMatchObject({ kind: "FAILED", step: "IMPORT" });
+    expect(await restoreDrillCopyExists()).toBe(false);
+  });
+
+  it("a file made under another database name, which the real restore refuses too", async () => {
+    await someData();
+    const json = await backupJson() as ExportJson & { data: { databaseName: string } };
+    json.data.databaseName = RESTORE_DRILL_DB_NAME;
+    const result = await runRestoreDrillOnFile(asFile(json), plenty);
+    expect(result).toMatchObject({ kind: "FAILED", step: "FILE" });
   });
 
   it("a table this version doesn't have", async () => {
@@ -137,7 +158,11 @@ describe("a bad backup fails as a real restore would, naming the step and area",
     json.data.databaseVersion = db.verno + 1;
     const result = await runRestoreDrillOnFile(asFile(json), plenty);
     expect(result).toMatchObject({ kind: "FAILED", step: "FILE" });
-    expect(describeRestoreDrill(result)).toBe("Full restore didn't start: this file couldn't be read as a backup. Nothing was imported.");
+    expect(describeRestoreDrill(result)).toBe(
+      "Full restore didn't start: this backup is from a newer version of BEYOND. Update the app, then try again. Nothing was imported.",
+    );
+    expect(describeRestoreDrill(await runRestoreDrillOnFile(asFile({ not: "a backup" }), plenty)))
+      .toBe("Full restore didn't start: this file couldn't be read as a backup. Nothing was imported.");
     expect(await restoreDrillCopyExists()).toBe(false);
   });
 
@@ -172,8 +197,9 @@ describe("older and other backups", () => {
     expect(describeRestoreDrillDetails(result)).toContain("Inner records were left out of this file, so a restore keeps this phone's.");
   });
 
-  it("an older BEYOND_BACKUP file drills through the legacy import, leaving this phone's preferences alone", async () => {
-    localStorage.setItem(GARMIN_WORKOUT_SYNC_KEY, "kept");
+  it("an older BEYOND_BACKUP file drills through the legacy import, leaving his data and preferences alone", async () => {
+    await someData();
+    const before = await liveSnapshot();
     const legacy = {
       format: "BEYOND_BACKUP", formatVersion: 1, exportedAt: "2026-08-18T00:00:00.000Z", appVersion: "0.2.0", dataSchemaVersion: 3,
       payload: {
@@ -185,20 +211,41 @@ describe("older and other backups", () => {
     const result = await runRestoreDrillOnFile(asFile(legacy), plenty);
     expect(result).toMatchObject({ kind: "PASSED", format: "LEGACY", totalRecords: 1, areas: 1 });
     expect(localStorage.getItem(GARMIN_WORKOUT_SYNC_KEY)).toBe("kept");
-    expect(await db.beyondDays.count()).toBe(0);
+    expect(await liveSnapshot()).toBe(before);
   });
 });
 
 describe("safety", () => {
   it("clears a scratch copy a crash left before it starts", async () => {
     await someData();
+    // Left in a table this older backup doesn't have, so the import's own clearing can't be what removes it.
     const leftover = new BeyondDB(RESTORE_DRILL_DB_NAME);
-    await leftover.beyondDays.add({ id: "left-behind" } as never);
+    await leftover.exercisePhotos.add({ id: "left-behind", addedAt: "2026-12-01T00:00:00.000Z" } as never);
     leftover.close();
     const json = await backupJson();
+    json.data.databaseVersion = db.verno - 1;
+    json.data.tables = json.data.tables.filter((t) => t.name !== "exercisePhotos");
+    json.data.data = json.data.data.filter((d) => d.tableName !== "exercisePhotos");
     const result = await runRestoreDrillOnFile(asFile(json), plenty);
     expect(result.kind).toBe("PASSED");
-    expect(result.tables.find((t) => t.name === "beyondDays")?.restored).toBe(json.data.tables.find((t) => t.name === "beyondDays")!.rowCount);
+    expect(result.tables.find((t) => t.name === "exercisePhotos")).toBeUndefined();
+    expect(await restoreDrillCopyExists()).toBe(false);
+  });
+
+  it("runs one drill at a time, so two at once never report a good backup as broken", async () => {
+    await someData();
+    const big = await backupJson();
+    const events = big.data.data.find((d) => d.tableName === "events")!;
+    const template = events.rows[0]!;
+    for (let i = 0; i < 300; i += 1) events.rows.push({ ...template, id: `extra-${i}` });
+    big.data.tables.find((t) => t.name === "events")!.rowCount += 300;
+    const small = await backupJson();
+    const later = (ms: number, json: ExportJson) => new Promise<RestoreDrillResult>((resolve) =>
+      setTimeout(() => resolve(runRestoreDrillOnFile(asFile(json), plenty)), ms));
+    for (const gap of [0, 1, 5, 20]) {
+      const results = await Promise.all([runRestoreDrillOnFile(asFile(big), plenty), later(gap, small)]);
+      expect(results.map((r) => r.kind), `second drill ${gap} ms later`).toEqual(["PASSED", "PASSED"]);
+    }
     expect(await restoreDrillCopyExists()).toBe(false);
   });
 
@@ -207,7 +254,8 @@ describe("safety", () => {
     const file = asFile(await backupJson());
     const result = await runRestoreDrillOnFile(file, { freeBytes: async () => file.size });
     expect(result).toMatchObject({ kind: "FAILED", step: "STORAGE" });
-    expect(describeRestoreDrill(result)).toBe("Full restore didn't start: this phone hasn't room for a trial copy of this backup. Nothing was imported.");
+    expect(describeRestoreDrill(result)).toBe("Full restore didn't start: this phone doesn't have room for a trial copy of this backup. Nothing was imported.");
+    if (result.kind === "FAILED") expect(result.detail).toMatch(/MB free; the drill needs about .* MB\./);
     expect(await restoreDrillCopyExists()).toBe(false);
   });
 
@@ -232,7 +280,10 @@ describe("the monthly check and the result line", () => {
     const result = await runRestoreDrillOnFile(asFile(await backupJson()), plenty);
     if (result.kind !== "PASSED") throw new Error("expected a pass");
     expect(describeRestoreDrill(result)).toBe(
-      `Full restore passed: ${result.totalRecords.toLocaleString()} records in ${result.areas} areas opened in this version. The trial copy was deleted, and nothing on this phone changed.`,
+      `Full restore passed: ${result.totalRecords.toLocaleString()} records in ${result.areas} areas read back in this version. The trial copy was deleted, and nothing on this phone changed.`,
+    );
+    expect(describeRestoreDrill({ ...result, copyDeleted: false })).toBe(
+      `Full restore passed: ${result.totalRecords.toLocaleString()} records in ${result.areas} areas read back in this version. The trial copy couldn't be deleted just now; the next try deletes it first. Nothing else on this phone changed.`,
     );
     const details = describeRestoreDrillDetails(result);
     expect(details).toContain(`Days: ${result.tables.find((t) => t.name === "beyondDays")!.restored} of ${result.tables.find((t) => t.name === "beyondDays")!.inBackup}`);

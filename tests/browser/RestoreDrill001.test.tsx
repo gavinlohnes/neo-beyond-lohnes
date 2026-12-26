@@ -42,7 +42,7 @@ describe("TRY A FULL RESTORE", () => {
       const eventsBefore = await db.events.count();
       const screen = await openBackupSettings();
       choose(screen.getByLabelText("Choose a backup file to try a full restore with").element() as HTMLInputElement, file);
-      const line = screen.getByText(/^Full restore passed: \d+ records in \d+ areas opened in this version\./);
+      const line = screen.getByText(/^Full restore passed: \d+ records in \d+ areas read back in this version\./);
       await expect.element(line).toBeVisible();
       expect(await db.events.count()).toBe(eventsBefore);
       expect((await indexedDB.databases()).map((d) => d.name)).not.toContain("beyond-restore-drill");

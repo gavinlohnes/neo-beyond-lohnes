@@ -103,6 +103,7 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
     } finally {
       setBusy(false);
       setDrilling(false);
+      onChanged?.();
     }
   }
 
@@ -168,7 +169,7 @@ export function DriveBackupSettings({ onChanged }: { onChanged?: () => void }) {
       {state.on && mode === "IDLE" && !recoveryCode && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className="btn-secondary" style={{ width: "auto" }} disabled={busy} onClick={() => void backUp()}>
-            {busy ? "BACKING UP…" : state.failure === "PAUSED" ? "RECONNECT" : "BACK UP NOW"}
+            {busy && !drilling ? "BACKING UP…" : state.failure === "PAUSED" ? "RECONNECT" : "BACK UP NOW"}
           </button>
           <button className="btn-secondary" style={{ width: "auto" }} disabled={busy} onClick={() => void check()}>CHECK LATEST</button>
           <button className="btn-secondary" style={{ width: "auto" }} disabled={busy} onClick={() => void tryFullRestore()}>
