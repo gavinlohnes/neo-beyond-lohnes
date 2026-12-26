@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { applyAlertContract, buildBridgePlan, comingUpMoments, KIND_PRIORITY, MAX_PER_DAY } from "../../src/application/bridgePlan";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { applyAlertContract, buildBridgePlan, comingUpMoments, KIND_PRIORITY, MAX_PER_DAY, roomFor } from "../../src/application/bridgePlan";
 import { createObligation } from "../../src/application/intentCommands";
 import { addHomeItem } from "../../src/application/homeCommands";
 import { keyMomentAlertSettingsSchema, KEY_MOMENT_KINDS, customTextAllowed } from "../../src/persistence/keyMomentAlertsValidation";
@@ -11,6 +11,7 @@ import type { KeyMomentKind } from "../../src/domain/common/types";
  * was built by GRAYSON-SHIFT-PLAN-001 and is unchanged here.
  */
 const NOW = new Date(2026, 11, 1, 9, 0); // Tue Dec 1, 09:00
+afterEach(() => { vi.useRealTimers(); });
 const at = (y: number, m: number, d: number, h = 16, min = 0) => new Date(y, m - 1, d, h, min).getTime();
 
 describe("ALERT-KINDS-001: the Coming up moments", () => {
@@ -79,13 +80,52 @@ describe("ALERT-KINDS-001: end to end, from saved items to the phone's plan", ()
     ]);
   });
 
-  it("a home job with Show it early reaches the plan too (dates from today, since a past first due rolls forward)", async () => {
-    const now = new Date();
-    const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 20, 12);
-    const iso = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, "0")}-${String(due.getDate()).padStart(2, "0")}`;
-    await addHomeItem({ item: "Furnace filter", repeat: { every: 3, unit: "MONTHS", firstDue: iso }, leadDays: 7 });
-    const plan = await buildBridgePlan("https://example.test/", "", now);
-    const entry = new Date(due.getFullYear(), due.getMonth(), due.getDate() - 7, 16, 0).getTime();
-    expect(plan.moments.filter((m) => m.kind === "COMING_UP")).toEqual([expect.objectContaining({ at: entry, text: expect.stringMatching(/^Coming up: Furnace filter on /) })]);
+  it("a home job with Show it early reaches the plan too", async () => {
+    // A frozen clock, so a first due in the past can't roll forward and the alert's day is fixed (review note #1056).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    await addHomeItem({ item: "Furnace filter", repeat: { every: 3, unit: "MONTHS", firstDue: "2026-12-22" }, leadDays: 7 });
+    const plan = await buildBridgePlan("https://example.test/", "", NOW);
+    const mine = plan.moments.filter((m) => m.kind === "COMING_UP");
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.text).toBe("Coming up: Furnace filter on Dec 22.");
+    // Dec 15 at 16:00, or a later day in its lead time if Dec 15 had no room, never inside the due-soon days.
+    expect(mine[0]!.at).toBeGreaterThanOrEqual(at(2026, 12, 15));
+    expect(mine[0]!.at).toBeLessThanOrEqual(at(2026, 12, 19));
+  });
+
+  it("over a month of daily items, every one reaches the phone after the cap: full work days push it to a day with room", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    for (let i = 10; i < 30; i++) await createObligation({ title: `Item ${i}`, dueAt: `2026-12-${String(i).padStart(2, "0")}`, leadDays: 7 });
+    const plan = await buildBridgePlan("https://example.test/", "", NOW);
+    const counted = plan.moments.filter((m) => m.kind === "COMING_UP").reduce((n, m) => n + (m.title === "Coming up" ? 1 : Number(m.title.split(" ")[0])), 0);
+    expect(counted).toBe(20);
+  });
+});
+
+describe("ALERT-KINDS-001: a day with no room", () => {
+  const task = { id: "a", title: "Elle's birthday", dueAt: "2026-12-12", leadDays: 7 };
+  it("moves to the next day of the lead time with room, and stays out of the due-soon days", () => {
+    const fullDec5 = (a: number) => a !== at(2026, 12, 5);
+    expect(comingUpMoments([task], NOW, "16:00", fullDec5)[0]!.at).toBe(at(2026, 12, 6));
+    const fullUntil10 = (a: number) => a >= at(2026, 12, 10);
+    expect(comingUpMoments([task], NOW, "16:00", fullUntil10)[0]!.at).toBe(at(2026, 12, 5)); // Dec 10 is due-soon: keeps its own day
+  });
+
+  it("a first day long past counts as sent; a moved day that has passed counts as sent", () => {
+    expect(comingUpMoments([task], new Date(2026, 11, 7, 9), "16:00", () => false)).toEqual([]);
+    expect(comingUpMoments([task], new Date(2026, 11, 6, 17), "16:00", (a) => a !== at(2026, 12, 5))).toEqual([]);
+  });
+
+  it("roomFor counts only higher kinds, and quiet hours", () => {
+    const s = { off: [] as KeyMomentKind[], quietFrom: null, quietTo: null };
+    const base = new Date(2026, 11, 5).getTime();
+    const planned = (["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE"] as const).map((kind, i) => ({ at: base + (10 * 60 + i) * 60_000, kind, title: kind, text: kind, go: "" }));
+    expect(roomFor("COMING_UP", planned, s)(at(2026, 12, 5))).toBe(true);
+    const four = [...planned, { at: base + 11 * 3_600_000, kind: "WAKE" as const, title: "", text: "", go: "" }];
+    expect(roomFor("COMING_UP", four, s)(at(2026, 12, 5))).toBe(false);
+    expect(roomFor("COMING_UP", [...planned, { at: base + 11 * 3_600_000, kind: "WINDOW_OPEN" as const, title: "", text: "", go: "" }], s)(at(2026, 12, 5))).toBe(true);
+    expect(roomFor("COMING_UP", [], { ...s, quietFrom: "15:00", quietTo: "17:00" })(at(2026, 12, 5))).toBe(false);
   });
 });

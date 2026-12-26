@@ -29,7 +29,7 @@ const KINDS: { kind: KeyMomentKind; label: string; when: string }[] = [
   { kind: "TASK_DUE", label: "Task due", when: "16:00 on its day" },
   { kind: "WAKE", label: "Up for the shift", when: "3 hours before it starts" },
   // GRAYSON-ALERT-KINDS-001: once, on the day something he set to show early enters its lead time.
-  { kind: "COMING_UP", label: "Coming up", when: "Once, at 16:00 on the day something you set to show early enters its lead time. Two on one day share one alert" },
+  { kind: "COMING_UP", label: "Coming up", when: "Once, at 16:00 on the day something you set to show early enters its lead time, or the next day with room. Two on one day share one alert" },
   // GRAYSON-WINDOW-ALERT-001: only fires once the Eating Window is on.
   // L16e: a heads-up before it opens, with the protein to go; the lead time is his (below).
   { kind: "WINDOW_OPEN", label: "Eating window opens", when: "Before your eating window opens, with the protein you have to go, if the Eating Window is on. Tap it for meals that fit. Never in your planned sleep. Lowest priority: on a day already holding four alerts, this one waits." },
@@ -54,7 +54,7 @@ function whenFor(kind: KeyMomentKind, base: string, s: KeyMomentAlertSettings): 
     // #1017 review note 4: with his own line, the "days off start" wording is his to say.
     case "SHIFT_DONE": { const own = !!s.custom?.SHIFT_DONE?.text; return m === 0 ? (own ? "At its end" : base) : `${spanWords(m)} after its end${own ? "" : "; the last of a run says days off start"}`; }
     case "TASK_DUE": return `${taskClockOf(s)} on its day, or at its own reminder time`;
-    case "COMING_UP": return `Once, at ${taskClockOf(s)} on the day something you set to show early enters its lead time. Two on one day share one alert`;
+    case "COMING_UP": return `Once, at ${taskClockOf(s)} on the day something you set to show early enters its lead time, or the next day with room. Two on one day share one alert`;
     case "CAFFEINE_CUTOFF": return m === 0 ? base : `${spanWords(m)} before your caffeine cutoff on work days, once. The cutoff follows your hours in ROUTE's caffeine card. It can come during a shift; quiet hours still apply`;
     default: return base;
   }
