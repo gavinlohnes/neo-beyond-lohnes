@@ -160,7 +160,9 @@ describe("Gate A correction — accessibility", () => {
     const screen = await render(<TodayScreen />);
 
     await expect.element(screen.getByRole("button", { name: "ALL GOOD" })).toBeVisible();
-    await Promise.all(document.getAnimations().map((a) => a.finished));
+    // An entrance animation's `finished` promise can stay pending in headless Chromium after it
+    // has visibly finished (seen on CI shard 2); wait on the play state instead, so axe reads final colours.
+    await expect.poll(() => document.getAnimations().every((a) => a.playState === "finished"), { timeout: 5000 }).toBe(true);
     const el = screen.getByRole("button", { name: "ALL GOOD" }).element();
     const results = await axe.run(el, { runOnly: ["color-contrast"] });
     expect(results.violations).toEqual([]);
@@ -178,7 +180,9 @@ describe("Gate A correction — accessibility", () => {
     const el = screen.getByRole("button", { name: "Open MINIMUM DAY" }).element();
     // The screen fades in on mount (.fade-in); measuring mid-fade reads a
     // blended, partly transparent grey. Let every running animation finish first.
-    await Promise.all(document.getAnimations().map((a) => a.finished));
+    // An entrance animation's `finished` promise can stay pending in headless Chromium after it
+    // has visibly finished (seen on CI shard 2); wait on the play state instead, so axe reads final colours.
+    await expect.poll(() => document.getAnimations().every((a) => a.playState === "finished"), { timeout: 5000 }).toBe(true);
     const results = await axe.run(el, { runOnly: ["color-contrast"] });
     expect(results.violations).toEqual([]);
   });
