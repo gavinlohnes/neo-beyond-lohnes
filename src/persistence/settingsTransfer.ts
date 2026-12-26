@@ -86,6 +86,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.brisk.v1": "Brisk minutes goal and pace",
   // GRAYSON-STARTER-HABITS-001: whether Add a habit shows its one-tap starters.
   "beyond.habitStarters.v1": "Habit starters",
+  // GRAYSON-QUIT-BREATHE-001: BREATHE's pace, length, buzz and whether it shows first after an urge.
+  "beyond.breathingPace.v1": "Breathing pace",
 };
 
 const MAX_VALUE_LENGTH = 16_384;

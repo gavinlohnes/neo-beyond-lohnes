@@ -37,7 +37,14 @@ const PUT_BACK_NAMES: Record<string, string> = {
   SLEEP_LOG_VOIDED: "Sleep", BODYWEIGHT_LOG_VOIDED: "Bodyweight", MEASUREMENT_LOG_VOIDED: "Measurement",
   STANDARD_TEST_VOIDED: "Standards test", CLEAN_DAY_VOIDED: "Clean day",
   DRINK_LOG_VOIDED: "Drink",
+  URGE_BREATHING_VOIDED: "Breathing",
 };
+
+/** GRAYSON-QUIT-BREATHE-001: "1 min 30 s", "45 s". */
+function breathingLength(seconds: number): string {
+  const whole = Math.round(seconds), m = Math.floor(whole / 60), s = whole % 60;
+  return m === 0 ? `${s} s` : s === 0 ? `${m} min` : `${m} min ${s} s`;
+}
 
 /**
  * Priority 1 (HISTORY screen): one-line, human-readable summary per
@@ -302,6 +309,11 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return p.programme === null ? "Training programme cleared." : "Training programme saved.";
     case "EXERCISE_CUE_SET":
       return `${p.cue ? "Cue set" : "Cue cleared"}: ${exercise(p.exerciseId)}.`;
+    // GRAYSON-QUIT-BREATHE-001.
+    case "URGE_BREATHING_DONE":
+      return typeof p?.seconds === "number" && p.seconds > 0 ? `Breathing guide used (${breathingLength(p.seconds)}).` : "Breathing guide used.";
+    case "URGE_BREATHING_VOIDED":
+      return "Breathing note removed.";
     case "URGE_PLAN_RESPONDED":
       return `Urge plan ${p.used ? "used" : "not used this time"}${p.trigger ? ` (${URGE_TRIGGER_LABELS[p.trigger as UrgeTrigger] ?? p.trigger})` : ""}.`;
     // ROUTINES-001 (review of #357, L2): plain words, no counting.
