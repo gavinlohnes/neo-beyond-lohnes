@@ -162,7 +162,7 @@ export function repeatOf(rrule: string | undefined): { every: number; unit: Repe
 
 export interface HomeJobEdit { item: string; details?: string | undefined; every: number; unit: RepeatUnit; nextDue: string; remindAt?: string | undefined }
 /** What EDIT changed, so UNDO can put the job back exactly. */
-export interface HomeJobUndo { obligationId: string; before: { title: string; description?: string; dueAt?: string; remindAt?: string; rrule?: string } }
+export interface HomeJobUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; remindAt?: string; rrule?: string } }
 
 async function openHomeJob(obligationId: string) {
   const job = await getObligation(obligationId);
@@ -179,21 +179,24 @@ async function openHomeJob(obligationId: string) {
 export async function editHomeItem(obligationId: string, input: HomeJobEdit): Promise<HomeJobUndo> {
   const valid = validate({ item: input.item, details: input.details, repeat: { every: input.every, unit: input.unit, firstDue: input.nextDue }, remindAt: input.remindAt });
   const job = await openHomeJob(obligationId);
-  const undo: HomeJobUndo = { obligationId, before: { title: job.title, ...(job.description ? { description: job.description } : {}),
-    ...(job.dueAt ? { dueAt: job.dueAt } : {}), ...(job.remindAt ? { remindAt: job.remindAt } : {}), ...(job.recurrence ? { rrule: job.recurrence.rrule } : {}) } };
-  await modifyObligation(obligationId, {
+  // modifyObligation can't clear a description, so emptied details would silently keep the old ones.
+  if (!valid.details && job.description) throw new Error("DETAILS_CANNOT_BE_EMPTIED: details can be changed here, not emptied. Nothing changed.");
+  const before: HomeJobUndo["before"] = { title: job.title, ...(job.description ? { description: job.description } : {}),
+    ...(job.dueAt ? { dueAt: job.dueAt } : {}), ...(job.remindAt ? { remindAt: job.remindAt } : {}), ...(job.recurrence ? { rrule: job.recurrence.rrule } : {}) };
+  const after = await modifyObligation(obligationId, {
     title: `${HOME_PREFIX}${valid.item}`,
     ...(valid.details ? { description: valid.details } : {}),
     dueAt: valid.repeat!.firstDue,
     recurrence: { rrule: repeatRule(valid.repeat!.every, valid.repeat!.unit, valid.repeat!.firstDue) },
     remindAt: valid.remindAt ?? null,
   });
-  return undo;
+  return { obligationId, afterUpdatedAt: after.updatedAt, before };
 }
 
 /** UNDO after EDIT: the job as it was before the change. */
 export async function undoHomeItemEdit(undo: HomeJobUndo): Promise<void> {
-  await openHomeJob(undo.obligationId);
+  const job = await openHomeJob(undo.obligationId);
+  if (job.updatedAt !== undo.afterUpdatedAt) throw new Error("CHANGED_SINCE: it changed again since, so nothing was undone.");
   const b = undo.before;
   await modifyObligation(undo.obligationId, {
     title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}),

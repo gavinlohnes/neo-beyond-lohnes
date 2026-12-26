@@ -35,7 +35,7 @@ describe("home jobs", () => {
 
     // UNDO on another job puts every field back.
     const second = (await addHomeItem({ item: "Gutters", details: "Front and back", repeat: { every: 6, unit: "MONTHS", firstDue: "2026-12-01" }, remindAt: "10:00" })).reminder!;
-    const edit = await editHomeItem(second.id, { item: "Gutters and downspouts", every: 1, unit: "YEARS", nextDue: "2027-04-01" });
+    const edit = await editHomeItem(second.id, { item: "Gutters and downspouts", details: "All of them", every: 1, unit: "YEARS", nextDue: "2027-04-01" });
     await undoHomeItemEdit(edit);
     expect(await db.obligations.get(second.id)).toMatchObject({ title: "Home: Gutters", description: "Front and back", dueAt: "2026-12-01", remindAt: "10:00", recurrence: { rrule: second.recurrence!.rrule } });
     expect(undo.before).toMatchObject({ title: "Home: Furnace filter", remindAt: "09:00" });
@@ -81,6 +81,35 @@ describe("home jobs", () => {
     expect(repeatOf(undefined)).toBeNull();
     expect(repeatOf("nonsense")).toBeNull();
     expect(repeatOf(repeatRule(1, "YEARS", "2027-01-01"))).toEqual({ every: 1, unit: "YEARS" });
+  });
+});
+
+describe("guards from review", () => {
+  it("UNDO after an edit refuses when the reminder changed since; emptied details or note are refused, not silently kept", async () => {
+    const job = (await addHomeItem({ item: "Gutters", details: "Front and back", repeat: { every: 6, unit: "MONTHS", firstDue: "2026-12-01" } })).reminder!;
+    const undo = await editHomeItem(job.id, { item: "Gutters", details: "Front only", every: 6, unit: "MONTHS", nextDue: "2026-12-02" });
+    vi.setSystemTime(new Date(2026, 9, 31, 17, 5));
+    await modifyObligation(job.id, { dueAt: "2026-12-09" });
+    await expect(undoHomeItemEdit(undo)).rejects.toThrow("CHANGED_SINCE");
+    expect(await db.obligations.get(job.id)).toMatchObject({ dueAt: "2026-12-09", description: "Front only" });
+    await expect(editHomeItem(job.id, { item: "Gutters", details: "", every: 6, unit: "MONTHS", nextDue: "2026-12-02" })).rejects.toThrow("DETAILS_CANNOT_BE_EMPTIED");
+
+    const sam = (await addPersonDate({ person: "Sam", occasion: "Birthday", month: 3, day: 14, note: "Likes gardening" })).reminder;
+    await expect(editPersonDate(sam.id, { person: "Sam", occasion: "Birthday", month: 3, day: 15 })).rejects.toThrow("NOTE_CANNOT_BE_EMPTIED");
+    const dateUndo = await editPersonDate(sam.id, { person: "Sam", occasion: "Birthday", month: 3, day: 15, note: "Likes gardening" });
+    vi.setSystemTime(new Date(2026, 9, 31, 17, 10));
+    await modifyObligation(sam.id, { description: "Likes roses" });
+    await expect(undoPersonDateEdit(dateUndo)).rejects.toThrow("CHANGED_SINCE");
+  });
+
+  it("a person's date whose rule isn't plain yearly reads as not editable and refuses an edit", async () => {
+    const twoYears = await createObligation({ title: "Robin's checkup", dueAt: "2027-05-01", recurrence: { rrule: "DTSTART:20270501T000000Z\nRRULE:FREQ=YEARLY;INTERVAL=2" } });
+    expect(personDateOf(twoYears)).toBeNull();
+    await expect(editPersonDate(twoYears.id, { person: "Robin", occasion: "Checkup", month: 5, day: 2 })).rejects.toThrow("PERSON_DATE_NOT_EDITABLE");
+    expect((await db.obligations.get(twoYears.id))!.recurrence!.rrule).toMatch(/INTERVAL=2/);
+    // REMOVE still works for it.
+    await removePersonDate(twoYears.id);
+    expect((await getPeopleView()).upcoming).toHaveLength(0);
   });
 });
 

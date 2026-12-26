@@ -41,7 +41,7 @@ export function PlaceFactList({ facts, onChanged, empty }: { facts: readonly Alf
     if (busy) return;
     setBusy(true); setStatus(null);
     const acknowledge = captureCommitFeedback();
-    try { const next = await write(); acknowledge("LIGHT"); setStatus(next); await onChanged(); }
+    try { const next = await write(); acknowledge("LIGHT"); await onChanged(); setStatus(next); }
     catch (e) { setStatus({ message: describeError(e, failed) }); }
     finally { setBusy(false); }
   }
@@ -175,6 +175,7 @@ export function PersonDateEdits({ date, busy, onDone }: { date: Obligation; busy
       {read && <button type="button" className="btn-secondary" disabled={off} aria-label={`Edit ${date.title}`} onClick={() => { reset(); setOpen(true); }}>EDIT</button>}
       <button type="button" className="btn-secondary" disabled={off} aria-label={`Remove ${date.title}`} onClick={() => void remove()}>REMOVE</button>
     </div>}
+    {!read && <p className="meta">Its repeat isn't a plain yearly one, so it can't be edited here.</p>}
     {open && <div className="place-form" role="group" aria-label={`Edit ${date.title}`}>
       <label className="field">Who<input className="input" value={person} maxLength={80} disabled={off} onChange={(e) => setPerson(e.target.value)} /></label>
       <label className="field">What<select className="input" value={occasion} disabled={off} onChange={(e) => setOccasion(e.target.value)}>{occasions.map((o) => <option key={o} value={o}>{o}</option>)}</select></label>

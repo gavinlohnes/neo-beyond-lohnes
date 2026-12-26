@@ -461,7 +461,7 @@ export async function reopenReleasedObligation(obligationId: string): Promise<bo
     if (!(REOPENABLE_RELEASE_NOTES as readonly string[]).includes(existing.resolutionNote ?? "")) {
       throw new Error("REOPEN_NOT_ALLOWED: only a reminder removed in Home or People can be put back.");
     }
-    const trail = (await db.events.where("obligationId").equals(obligationId).toArray()).sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || (a.seq ?? 0) - (b.seq ?? 0));
+    const trail = (await db.events.where("obligationId").equals(obligationId).toArray()).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0) || a.occurredAt.localeCompare(b.occurredAt));
     const latest = trail.at(-1);
     if (!latest || latest.type !== "OBLIGATION_RELEASED") throw new Error("REOPEN_NOT_ALLOWED: it changed again since it was removed, so it can't be put back.");
     const { resolvedAt: _resolvedAt, resolutionNote: _note, ...rest } = existing;

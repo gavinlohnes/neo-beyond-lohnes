@@ -55,7 +55,7 @@ it("HOME-PEOPLE-EDIT-001: a fact's EDIT rewords it; another's REMOVE takes it aw
   await expect.element(screen.getByText("Water heater: Model AB-50", { exact: true })).toBeVisible();
   await screen.getByRole("button", { name: "Remove: Plumber: Ace Plumbing" }).click();
   await expect.element(screen.getByText("Removed. Delta won't use it.")).toBeVisible();
-  expect(document.body.textContent).not.toContain("Plumber: Ace Plumbing");
+  await expect.element(screen.getByText("Plumber: Ace Plumbing", { exact: true })).not.toBeInTheDocument();
   await screen.getByRole("button", { name: "UNDO", exact: true }).click();
   await expect.element(screen.getByText("Plumber: Ace Plumbing", { exact: true })).toBeVisible();
 });
