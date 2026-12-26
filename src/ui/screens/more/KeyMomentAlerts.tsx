@@ -49,7 +49,8 @@ function whenFor(kind: KeyMomentKind, base: string, s: KeyMomentAlertSettings): 
   switch (kind) {
     case "WAKE": return m === 0 ? "When the shift starts" : `${spanWords(m)} before it starts`;
     case "BEFORE_SHIFT": return m === 0 ? "When the shift starts" : `${spanWords(m)} before it starts`;
-    case "SHIFT_DONE": return m === 0 ? base : `${spanWords(m)} after its end; the last of a run says days off start`;
+    // #1017 review note 4: with his own line, the "days off start" wording is his to say.
+    case "SHIFT_DONE": { const own = !!s.custom?.SHIFT_DONE?.text; return m === 0 ? (own ? "At its end" : base) : `${spanWords(m)} after its end${own ? "" : "; the last of a run says days off start"}`; }
     case "TASK_DUE": return `${taskClockOf(s)} on its day, or at its own reminder time`;
     case "CAFFEINE_CUTOFF": return m === 0 ? base : `${spanWords(m)} before your caffeine cutoff on work days, once. The cutoff follows your hours in ROUTE's caffeine card. It can come during a shift; quiet hours still apply`;
     default: return base;

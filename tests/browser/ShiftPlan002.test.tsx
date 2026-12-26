@@ -57,6 +57,17 @@ describe("GRAYSON-SHIFT-PLAN-001 Part C · his names and times", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reset Before the shift alert" }));
     await expect.poll(async () => (await getKeyMomentAlerts()).custom).toBeUndefined();
     await expect.element(screen.getByText("30 minutes before it starts")).toBeVisible();
+    // #1017 review notes 1, 5 and 6: BEYOND's name follows his time; EDIT is 44 px both ways; RESET clears a draft.
+    const chip = screen.getByRole("button", { name: "Edit Before the shift alert" }).element().getBoundingClientRect();
+    expect(Math.min(chip.width, chip.height)).toBeGreaterThanOrEqual(44);
+    const nameBox = screen.getByRole("textbox", { name: "Before the shift alert name" });
+    await expect.element(nameBox).toHaveAttribute("placeholder", "Shift in 30 minutes");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Before the shift alert time" }), "60");
+    await expect.element(nameBox).toHaveAttribute("placeholder", "Shift in 1 h");
+    await userEvent.fill(nameBox, "Unsaved draft");
+    await userEvent.click(screen.getByRole("button", { name: "Reset Before the shift alert" }));
+    await expect.poll(async () => (await getKeyMomentAlerts()).custom).toBeUndefined();
+    await expect.element(nameBox).toHaveValue("");
 
     await userEvent.click(screen.getByRole("button", { name: "Edit Task due alert" }));
     await expect.element(screen.getByText("Its line is the task's own name.")).toBeVisible();

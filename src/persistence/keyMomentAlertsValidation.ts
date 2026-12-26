@@ -64,7 +64,7 @@ export function parseCustomEntry(kind: KeyMomentKind, raw: unknown): KeyMomentCu
   const r = raw as Record<string, unknown>;
   const out: KeyMomentCustom = {};
   if (typeof r.title === "string") { const t = r.title.trim(); if (t.length >= 1 && t.length <= CUSTOM_TITLE_MAX) out.title = t; }
-  if (customTextAllowed(kind) && typeof r.text === "string") { const t = r.text.trim(); if (t.length <= CUSTOM_TEXT_MAX) out.text = t; }
+  if (customTextAllowed(kind) && typeof r.text === "string") { const t = r.text.trim(); if (t.length >= 1 && t.length <= CUSTOM_TEXT_MAX) out.text = t; }
   const timing = CUSTOM_TIMING[kind];
   if (timing && timing.kind !== "clock" && typeof r.minutes === "number" && Number.isInteger(r.minutes) && r.minutes % 5 === 0 && r.minutes >= timing.min && r.minutes <= timing.max) out.minutes = r.minutes;
   if (timing?.kind === "clock" && typeof r.clock === "string" && clock.safeParse(r.clock).success) out.clock = r.clock;

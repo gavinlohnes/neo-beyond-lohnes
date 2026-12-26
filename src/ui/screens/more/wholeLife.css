@@ -27,11 +27,15 @@
 .whole-life { container-type: inline-size; }
 .wl-area-nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--border-strong); gap:0 20px; }
 .wl-area-nav button { justify-content:space-between; font-size:14px; min-width:0; overflow-wrap:break-word; hyphens:manual; }
+/* Accessibility sweep, Dec 26: only at a large system font (the area is under 15 of its own text widths across, which no
+   phone is at normal size) an area's arrow drops under its word instead of out of the cell. At normal size nothing moves. */
+@container (max-width: 15em) { .wl-area-nav button { flex-wrap:wrap; } }
 @container (max-width: 299px) { .wl-area-nav { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @container (min-width: 1000px) { .wl-area-nav { grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; } }
 .wl-main,.wl-side { min-width:0; }
 .wl-section { padding:34px 0; border-bottom:1px solid var(--border-strong); }
-.wl-section-head { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:20px; }
+/* Accessibility sweep, Dec 26: the head wraps, so a large system font moves its button under the title, not off the screen. */
+.wl-section-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:20px; }
 .wl-section-head > button { flex:none; font-size:14px; }
 .whole-life .wl-section-head .wl-eyebrow { margin-bottom:9px; }
 .wl-period { display:flex; gap:24px; border-bottom:1px solid var(--border-subtle); }

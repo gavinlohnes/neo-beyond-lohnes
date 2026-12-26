@@ -8,6 +8,8 @@
 .today-field .today-quiet-lines .today-quiet-more, .today-quiet-lines .today-quiet-more { align-self: flex-start; width: auto; min-height: 44px; margin: 0; font-size: 16px; letter-spacing: .08em; }
 /* MORE → Settings → TODAY */
 .today-quiet-settings__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; }
+/* Accessibility sweep, Dec 26: a select never grows past its row at a large system font; its choice still shows in full when opened. */
+.today-quiet-settings__row select { max-width: 100%; min-width: 0; }
 .today-quiet-settings__chips { display: flex; gap: 8px; }
 .today-quiet-settings__order { list-style: none; padding: 0; margin: 0 0 12px; }
 .today-quiet-settings__line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 16px; }
