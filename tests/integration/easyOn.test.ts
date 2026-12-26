@@ -76,6 +76,7 @@ describe("SWAP and the block review", () => {
     expect(swap.suggestions.length).toBeGreaterThan(0);
     // Knees marked: the knee-heavy moves fall behind the rest, so SWAP's three are all knee-friendly.
     expect(swap.suggestions.every((s) => !s.easyOn?.length)).toBe(true);
+    expect(swap.suggestions.some((s) => jointsLoadedBy(s.exerciseId).includes("Knees"))).toBe(false);
     // With nothing marked, a knee-heavy move is among the block review's options; with Knees marked it falls to the end.
     setEasyOnJoints([]);
     const unmarked = await getRoutineSwapOptions("leg-press", new Set(), new Date());
@@ -83,6 +84,7 @@ describe("SWAP and the block review", () => {
     setEasyOnJoints(["Knees"]);
     const marked = await getRoutineSwapOptions("leg-press", new Set(), new Date());
     expect(marked.some((s) => s.easyOn?.length)).toBe(false);
+    expect(marked.some((s) => jointsLoadedBy(s.exerciseId).includes("Knees"))).toBe(false);
     const options = await getRoutineSwapOptions("leg-press", new Set(), new Date());
     expect(options.find((s) => s.exerciseId === mine.id)?.easyOn).toBeUndefined();
     expect(options[0]?.easyOn).toBeUndefined();
