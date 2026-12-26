@@ -131,7 +131,7 @@ function AdvisoryRowView({
             {row.lead && <p className="meta">{item.note.message}</p>}
             {item.why && <p className="meta" style={{ margin: 0 }}>{item.why}</p>}
             {/* GRAYSON C6.4: the same rule line every Delta surface shows. */}
-            <WhyTraceBody why={{ rule: ADVISORY_RULE[item.note.sourceModule], facts: [] }} />
+            <WhyTraceBody why={{ rule: ADVISORY_RULE[item.note.sourceModule], facts: [] }} correct={{ surface: "ADVISORY", key: item.note.sourceModule }} />
           </div>
         ))}
         <p className="meta">Your call.</p>

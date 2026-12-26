@@ -83,7 +83,10 @@ export async function readPersonalSources(): Promise<ContextSource[]> {
     ...missions.map((m) => contextSource("MISSION", m.id, m.updatedAt, m.title,
       `${m.title}${m.description ? ` — ${m.description}` : ""}. Source: ${m.source}; active Mission; updated ${date(m.updatedAt)}. This is direction, not a task.`, "Operator statement", { at: m.updatedAt })),
     ...facts.filter((f) => f.status === "ACTIVE" && f.kind !== "PERSONAL_FACT").map((f) => contextSource("MEMORY", f.factId, f.id, f.statement,
-      `${MEMORY_LABELS[f.kind]}: ${f.statement} Source: OPERATOR; last confirmed ${date(f.lastConfirmedAt)}.`, "Operator statement",
+      f.about
+        // GRAYSON-NOT-RIGHT-001: what he said was wrong in one of BEYOND's Whys. A correction to keep in mind, not a rule.
+        ? `HIS CORRECTION (on a Why, saved ${date(f.createdAt)}): about "${f.about.rule}"${f.about.fact ? `, the fact "${f.about.fact}"` : ""}, he said: ${f.statement}. Context BEYOND got wrong, not a new rule.`
+        : `${MEMORY_LABELS[f.kind]}: ${f.statement} Source: OPERATOR; last confirmed ${date(f.lastConfirmedAt)}.`, "Operator statement",
       { at: f.recordedAt, confirmedAt: f.lastConfirmedAt, lifecycle: "BEYOND memory — revision history available" })),
   ];
 }
