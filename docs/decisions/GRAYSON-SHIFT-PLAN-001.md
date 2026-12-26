@@ -33,3 +33,23 @@
   hand-off (each SYNC GARMIN hands the plan over), the phone can buzz up to 59 minutes off the cutoff ROUTE shows, and a
   mean that sits right at the top of an hour can still flip "behind" now and then.
 - No Health Bridge change: the Bridge shows any kind with its title and text and doesn't enforce the cap.
+
+## Part C — every alert is his to name and time (L4b)
+- Each alert in KEY-MOMENT ALERTS has EDIT: a **name** (the notification's title, 1 to 40 characters), a **line** under
+  it (up to 120; empty is BEYOND's line, with its times) and a **time**, with RESET for that alert and RESET ALL NAMES AND
+  TIMES at the bottom. Switches and quiet hours are kept on a reset.
+- Times, in the terms each already had, 5-minute steps: Up for the shift and Before the shift, 0 to 8 h before the shift
+  starts (BEYOND's 3 h and 30 min); Shift's done, at the end or up to 60 min after; Caffeine cutoff, at the cutoff or up
+  to 60 min before (the cutoff itself stays set by his hours in ROUTE's caffeine card); Task due, the time of day for a
+  task with no reminder time (BEYOND's 16:00; a task's own reminder time still wins).
+- Where the time is set elsewhere already, the row says so and doesn't duplicate it: the eating window alerts keep their
+  lead time selects (L16e, L16f, 0 to 120 min, wider than the brief's 60), and Shot day keeps Shot log's own time.
+- A task alert's line stays the task's name (several tasks at one minute share a moment); only its name is his.
+- With only his time changed, Before the shift's default name follows it ("Shift in 1 h", "Shift starting" at 0).
+- Each row shows its next real time from the same plan the phone gets ("Next: Mon 17:30."), and why it won't come
+  (off, quiet hours, during a shift, the day's 4 full), on REMIND-AT-001's model.
+- Stored as optional `custom` entries on the key-moment settings, field by field: a missing or malformed field reads as
+  BEYOND's default for that alert, and an old row with no `custom` parses unchanged. Backups carry it already. No new
+  table, event or Dexie version; no Health Bridge change (it caps title at 60 and text at 160).
+- Kept as is: the cap of 4, quiet hours, quiet on the clock (with Part B's caffeine exemption), priority and what a tap
+  opens.
