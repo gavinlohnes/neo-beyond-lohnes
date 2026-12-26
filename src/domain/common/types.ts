@@ -398,7 +398,11 @@ export type DomainEventType =
   | "SHOT_PLAN_SET"
   // GRAYSON-SLEEP-WRONG-001 (Gavin, 2026-11-24): a Garmin night he sets aside, uses his own times for, or gives back to
   // Garmin. Global (no beyondDayId), USER, append-only; the latest per record key wins. Payload in domain/health/sleepImport.ts.
-  | "GARMIN_SLEEP_OVERRIDE_SET";
+  | "GARMIN_SLEEP_OVERRIDE_SET"
+  // GRAYSON-HOME-PEOPLE-EDIT-001: UNDO after REMOVE on Home or People puts a released reminder back to OPEN, with its old
+  // due date and repeat. Allowed only for a release those pages made, while it is the reminder's latest change.
+  // Payload ObligationReopenedPayload in application/intentCommands.ts.
+  | "OBLIGATION_REOPENED";
 
 /**
  * DERIVED, not stored. Computed by walking a WATER_LOGGED event and any
