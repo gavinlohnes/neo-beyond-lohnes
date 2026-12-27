@@ -41,7 +41,7 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | R7 | Restore waits until the safety copy is saved | 68 | P0 (data integrity) | S | High | In progress (F2, [#1077](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1077)) |
 | R8 | A plain screen when his data can't open (older code over newer data) | 70.5 | P0 (data integrity) | M | Med | Ready after Dec 29 |
 | R9 | Content-Security-Policy and BEYOND's own origin | 62.5 | P2 (hardening) | M | Med | Ready after Dec 29 |
-| R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | In progress: YouTimeBox [#1061](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1061) (F2); the rest Ready (any lane, tests only) |
+| R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | YouTimeBox done in [#1061](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1061) (F2); TrainOneHanded, BodyDash001 and SavedMealUndo001 fixed in `GRAYSON-FLAKES-006.md` (Claude Code, `claude/r10-flakes`); the rest Ready (any lane, tests only) |
 | D1 | One check-in answer, two numbers on screen (MESSAGES vs the check-in card) | 71.5 | P0 (data integrity) | S | Med | Traced 2026-12-27: all three read the same check-in; agreement test in the D2 follow-up PR |
 | D2 | TODAY's NEXT card names a private health item on the glance screen | 74 | P0 (privacy) | S | High | Done: [#1085](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1085), merged 2026-12-27 |
 | D3 | The fast timer doesn't reach the lock screen | 77 | P0 (broken essential) | M | Med | In progress (F2) |
