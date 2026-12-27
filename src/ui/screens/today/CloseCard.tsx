@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CARRY_CHANGED, completeCarriedTask, getUnfinishedPlans, setCarriedPlannedDay, type UnfinishedPlans } from "../../../application/dayClose";
 import type { Obligation } from "../../../domain/intent/types";
+import { glanceTitle } from "../../../domain/intent/glanceTitle";
 import { CLOSE_GAP_WEIGH_MAX, CLOSE_GAP_WEIGH_MIN, CLOSE_PROMPTS, MAX_CLOSE_PROMPTS, closeNoteText, getCloseGaps, getDayClose, saveCloseNote, type CloseGaps, type ClosePromptId } from "../../../application/dayClose";
 import { askAlfred } from "../../components/AlfredSheet";
 import { closeDone, markCloseDone, readCloseCarryOn, readCloseGapSettings, readClosePrompts, writeCloseCarryOn, writeCloseGapSettings, writeClosePrompts } from "./closeStore";
@@ -172,7 +173,8 @@ function CarryBlock({ dayId, busy }: { dayId: string; busy: boolean }) {
     <p className="today-close__carry-head">{heading}</p>
     <ul>
       {plans.rows.map((row) => <li key={row.task.id} className="today-close__carry-row" data-carry-row={row.task.id}>
-        <span className="today-close__carry-title">{row.task.title} <span className="today-close__carry-day">planned {row.plannedLabel}</span></span>
+        {/* #1085 review note 1: the Close card shows on TODAY without a tap, so a dosed task reads "Shot" here too. */}
+        <span className="today-close__carry-title">{glanceTitle(row.task.title)} <span className="today-close__carry-day">planned {row.plannedLabel}</span></span>
         {row.state ? <span className="today-close__carry-acts">
           <span role="status" tabIndex={-1} data-carry-status>{row.state.kind === "NEXT" ? `Planned for ${dayName(plans.nextDate)}.` : row.state.kind === "NONE" ? "No day now. It's under No date in PLANS." : "Done."}</span>
           {row.state.kind !== "DONE" && <button type="button" className="btn-secondary" disabled={off} aria-label={`Undo: ${row.task.title}`} onClick={() => undo(row)}>UNDO</button>}
