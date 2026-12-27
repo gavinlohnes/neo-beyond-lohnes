@@ -64,7 +64,7 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | T2 | Archive old briefs; one start pointer; current checkpoint | 64 | P2 | M | High | Start pointer done in EVOLUTION-001 |
 | T5 | Health Bridge plan links need a per-install secret | 58 | P0 (security) | M | Med | After #907/#911 (one Bridge PR at a time) |
 | T1 | Split `domain/common/types.ts` behind a re-export | 53.5 | P3 | M | High | Later |
-| U10 | Shape today's "Kept for …" line is read aloud right after KEEP THIS | 49.5 | P3 (accessibility polish) | S | High | Ready (any lane, one file) |
+| U10 | Shape today's "Kept for …" line is read aloud right after KEEP THIS | 49.5 | P3 (accessibility polish) | S | High | Built 2026-12-27 by Claude Code (`claude/u10-kept-announce`) |
 | T3 | Retire the legacy Factory tooling and its dead workflow | 45 | P3 | S | High | Needs his yes (CI change) |
 
 ## Rows

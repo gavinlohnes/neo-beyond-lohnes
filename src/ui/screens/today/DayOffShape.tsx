@@ -38,7 +38,8 @@ export function DayOffShapeCard({ now, firstDayOffAfterRun, contractPlanned, per
   if (today?.state === "NOT_TODAY") return null;
   if (today?.state === "KEPT") return (
     <section className="today-life-state__contract day-off-shape" aria-label="Shape today">
-      <p className="meta" role="status">Kept for {dayLabel}: {today.kept.titles.join(", ")}.</p>
+      {/* U10: the same status element as the offer view's (first child, same key), so its new text is announced. */}
+      <p key="shape-status" className="meta" role="status" data-shape-status>Kept for {dayLabel}: {today.kept.titles.join(", ")}.</p>
       {today.kept.failed && <p className="meta" role="alert">The rest couldn't be saved. Add them in MORE → PLAN TODAY if you still want them.</p>}
       {error && <p className="meta" role="alert">{error}</p>}
       <p className="meta">Change or remove any of them in MORE → PLAN TODAY.</p>
@@ -55,6 +56,8 @@ export function DayOffShapeCard({ now, firstDayOffAfterRun, contractPlanned, per
   const kept = rows.filter((r) => !off.includes(r.key));
   return (
     <section className="today-life-state__contract day-off-shape" aria-label="Shape today">
+      {/* U10: mounted first and empty before KEEP THIS; the kept view keeps this same element, so a screen reader announces "Kept for …". */}
+      <p key="shape-status" className="meta" role="status" data-shape-status style={{ margin: 0 }} />
       <p className="meta-strong" style={{ margin: 0, color: "var(--text-1)" }}>SHAPE TODAY? · optional</p>
       <p className="meta" style={{ margin: "2px 0 4px" }}>{firstDayOffAfterRun ? `A light ${dayLabel}, your first full day off. Keep any, or none.` : `A rough shape for ${dayLabel}, your day off. Keep any, or none.`}</p>
       {rows.map((row) => (
@@ -74,8 +77,6 @@ export function DayOffShapeCard({ now, firstDayOffAfterRun, contractPlanned, per
         <button type="button" className="btn-secondary today-life-state__follow" disabled={saving || busy} onClick={() => { const next = { state: "NOT_TODAY" as const }; writeShapeToday(now, next); setToday(next); }}>NOT TODAY</button>
       </div>
       {error && <p className="meta" role="alert">{error}</p>}
-      {/* Mounted before KEEP THIS, so the kept line is announced when it appears. */}
-      <p className="meta" role="status" style={{ margin: 0 }} />
     </section>
   );
 }

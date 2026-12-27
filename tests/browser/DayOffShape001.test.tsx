@@ -32,8 +32,14 @@ it.each([320, 360])("rows on until taken off, open time follows, KEEP THIS plans
   expect((await axe.run(card, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } })).violations).toEqual([]);
   for (const el of card.querySelectorAll("label, button")) expect(el.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   const before = (await getObligations()).length;
+  // U10: one live region, mounted empty before KEEP THIS and kept across the switch, so "Kept for …" is announced.
+  const status = card.querySelector("[data-shape-status]");
+  expect(status?.getAttribute("role")).toBe("status");
+  expect(status?.textContent).toBe("");
   await userEvent.click(screen.getByRole("button", { name: "KEEP THIS" }));
   await expect.element(screen.getByText(/^Kept for \w{3}: Easy day or rest, Train: Workout B\.$/)).toBeVisible();
+  expect(screen.getByRole("region", { name: "Shape today" }).element().querySelector("[data-shape-status]")).toBe(status);
+  expect(status?.isConnected).toBe(true);
   expect((await getObligations()).length).toBe(before + 2);
   await userEvent.click(screen.getByRole("button", { name: "UNDO" }));
   await expect.element(screen.getByRole("button", { name: "KEEP THIS" })).toBeVisible();
