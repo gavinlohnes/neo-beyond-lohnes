@@ -74,10 +74,14 @@ async function run(fontPct: number) {
   const day = await startDay();
   await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
   const screen = await render(<TrainScreen />);
+  // R10: a fixed 400 ms was not always enough for TRAIN to load on a busy CI runner (master, 2026-12-26: "controls
+  // found: expected 0"). Wait for the screen itself, then let it settle as before.
+  await expect.element(screen.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
   await new Promise((r) => setTimeout(r, 400));
   scaleText(factor);
   await measure(`${tag} home`);
   await screen.getByRole("button", { name: "START WORKOUT" }).click();
+  await expect.element(screen.getByRole("button", { name: "More for Machine Chest Press" })).toBeVisible();
   await new Promise((r) => setTimeout(r, 400));
   scaleText(factor);
   await measure(`${tag} live`);
