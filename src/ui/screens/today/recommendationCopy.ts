@@ -1,5 +1,6 @@
 import { describeReason, joinWithAnd } from "./capacityCopy";
 import type { ObligationRelevance } from "../../../engine/obligationRelevance";
+import { privateDueLine } from "../../../domain/intent/glanceTitle";
 import type { Outcome, Recommendation, RecommendationKind, StateCheckIn } from "../../../domain/common/types";
 import type { RecommendationDecision, RecommendationHandoffTarget } from "../../../application/queries";
 import { lastMainSleeps, shortMainSleeps } from "../../../domain/yourNumbers";
@@ -40,6 +41,9 @@ export function describeRecommendationTitle(recommendation: Recommendation, head
   if (recommendation.kind !== "OBLIGATION_DUE") return recommendation.title;
   // Only a commitment that fires the rule names it; after it's satisfied the next one may not be due.
   if (!headline || (headline.tier !== "OVERDUE" && headline.tier !== "DUE_TODAY")) return PLAIN_OBLIGATION_DUE_TITLE;
+  // D2: a private health item reads "Shot due" on the glance card; its full title is one tap away in the task.
+  const plain = privateDueLine(headline.obligation.title, headline.tier === "OVERDUE");
+  if (plain) return plain;
   return `${headline.obligation.title} · ${headline.tier === "OVERDUE" ? "Overdue" : "Due today"}`;
 }
 

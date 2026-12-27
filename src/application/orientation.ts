@@ -1,5 +1,6 @@
 import type { BeyondDay, Recommendation, RecommendationKind, StateCheckIn } from "../domain/common/types";
 import type { Obligation } from "../domain/intent/types";
+import { privateDueLine } from "../domain/intent/glanceTitle";
 import type { WhyTrace } from "../domain/intelligence/types";
 import type { PreparationState } from "../domain/preparation";
 import type { RecommendationDraft } from "../engine/recommendationDraft";
@@ -323,7 +324,8 @@ export function deriveOrientation(input: OrientationInput): Orientation {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h!, m!, 0, 0);
     if (formatLocalDate(at) !== o.dueAt || at.getTime() < now.getTime() || (horizon && at.getTime() > horizon.getTime())) continue;
     timed.add(o.id);
-    runway.push({ kind: "DUE", at: at.toISOString(), time: clock(at), label: o.title, detail: "due today · your reminder" });
+    // D2: a private health item shows as "Shot due" here; OPEN shows the task itself.
+    runway.push({ kind: "DUE", at: at.toISOString(), time: clock(at), label: privateDueLine(o.title, false) ?? o.title, detail: "due today · your reminder" });
   }
   if (mode === "WORK" && input.shift && horizon) {
     runway.push({ kind: "SHIFT", at: input.shift.start.toISOString(), time: clock(input.shift.start), label: "On shift", detail: `until ${clock(input.shift.end)} · ${source.toLowerCase()}` });
@@ -349,7 +351,8 @@ export function deriveOrientation(input: OrientationInput): Orientation {
   for (const { o, tier } of due) {
     if (actions.length >= limit) break;
     if (timed.has(o.id)) continue;
-    actions.push({ kind: "COMMITMENT", obligationId: o.id, line: o.title, detail: tier === "OVERDUE" ? "Overdue." : "Due today." });
+    const plain = privateDueLine(o.title, tier === "OVERDUE");
+    actions.push({ kind: "COMMITMENT", obligationId: o.id, line: plain ?? o.title, detail: plain ? "Open it for the details." : tier === "OVERDUE" ? "Overdue." : "Due today." });
   }
 
   const before = horizon ? ` before ${clock(horizon)}` : " today";

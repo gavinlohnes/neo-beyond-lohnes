@@ -1,4 +1,5 @@
 import type { Mission, Obligation } from "../../../domain/intent/types";
+import { glanceTitle } from "../../../domain/intent/glanceTitle";
 import type { ObligationRelevanceTier } from "../../../engine/obligationRelevance";
 import { isComingUp } from "../../../domain/intent/leadDays";
 
@@ -52,7 +53,8 @@ export function describeObligationRelevance(tier: ObligationRelevanceTier, oblig
  * identity when you tap it open.
  */
 export function describeCommitmentsSummary(tier: ObligationRelevanceTier, obligation: Obligation, otherUnresolvedCount: number, today?: string): string {
-  const headline = `${obligation.title} · ${describeObligationRelevance(tier, obligation, today)}`;
+  // D2: collapsed, the row is on the glance screen, so a private health item reads "Shot"; opening it shows the title.
+  const headline = `${glanceTitle(obligation.title)} · ${describeObligationRelevance(tier, obligation, today)}`;
   return otherUnresolvedCount > 0 ? `${headline} · +${otherUnresolvedCount} more unresolved` : headline;
 }
 
