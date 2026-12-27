@@ -15,7 +15,8 @@ const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m);
 
 describe("D2 · what counts as a private health title", () => {
   it("is a dose in the title, whatever its unit, case or spacing", () => {
-    for (const t of [PRIVATE, "brandname 2.5mg", "Take 0.25 mL", "10 units at night", "5 IU", "1,5 mg", "250mcg", "Shot (7.5 mg)"]) expect(isPrivateHealthTitle(t)).toBe(true);
+    for (const t of [PRIVATE, "brandname 2.5mg", "Take 0.25 mL", "10 units at night", "5 IU", "1,5 mg", "250mcg", "Shot (7.5 mg)",
+      "Brandname 2.5  mg", "Brandname 2.5-mg", "Brandname 5 mgs", "Brandname 2½ mg", "Brandname ½ mg", "Brandname 2.5 milligrams", "500 micrograms", "1 millilitre"]) expect(isPrivateHealthTitle(t)).toBe(true);
   });
   it("leaves ordinary tasks alone, numbers and all", () => {
     for (const t of ["Home: vet checkup", "Renew licence by 12", "Buy 2 bottles", "Email Mgr", "Book 3 pm call", "Room 5mgmt"]) expect(isPrivateHealthTitle(t)).toBe(false);

@@ -42,8 +42,8 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | R8 | A plain screen when his data can't open (older code over newer data) | 70.5 | P0 (data integrity) | M | Med | Ready after Dec 29 |
 | R9 | Content-Security-Policy and BEYOND's own origin | 62.5 | P2 (hardening) | M | Med | Ready after Dec 29 |
 | R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | In progress: YouTimeBox [#1061](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1061) (F2); the rest Ready (any lane, tests only) |
-| D1 | One check-in answer, two numbers on screen (MESSAGES vs the check-in card) | 71.5 | P0 (data integrity) | S | Med | Ready (trace first) |
-| D2 | TODAY's NEXT card names a private health item on the glance screen | 74 | P0 (privacy) | S | High | Ready |
+| D1 | One check-in answer, two numbers on screen (MESSAGES vs the check-in card) | 71.5 | P0 (data integrity) | S | Med | Traced 2026-12-27: all three read the same check-in; agreement test in the D2 follow-up PR |
+| D2 | TODAY's NEXT card names a private health item on the glance screen | 74 | P0 (privacy) | S | High | Done: [#1085](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1085), merged 2026-12-27 |
 | D3 | The fast timer doesn't reach the lock screen | 77 | P0 (broken essential) | M | Med | In progress (F2) |
 | D4 | Check-in answer as plain facts against his usual, one line, one optional step | 82.5 | P1 | M | Med | Preview first; checks the locked recommendation rules |
 | N5 | The night plan at 16:30 (L7: talk the night through, approve, timeline) | 88 | P1 | L | Med | On the Launch 1.0 plan; Jan 2-3 review |

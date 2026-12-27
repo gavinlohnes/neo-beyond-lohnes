@@ -143,3 +143,16 @@ describe("GRAYSON-CARRY-001 PLANS", () => {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/plans-earlier-360.png`, element: earlier.element() as HTMLElement });
   });
 });
+
+describe("D2 follow-up (#1085 review note 1): the close keeps a dosed task's name off TODAY", () => {
+  it("a planned task with a dose in its title reads Shot; PLANS still holds the full title", async () => {
+    await createObligation({ title: "Brandname 2.5 mg", plannedAt: "2026-11-14" });
+    await shiftDown();
+    const screen = await render(<TodayScreen onOpenLife={() => {}} />);
+    const carry = screen.getByRole("group", { name: "Didn't get to (3)" });
+    await expect.element(carry).toBeVisible();
+    const titles = [...carry.element().querySelectorAll(".today-close__carry-title")].map((e) => e.textContent);
+    expect(titles).toContain("Shot planned Sat");
+    expect(carry.element().querySelector(".today-close__carry-title")?.closest("ul")?.textContent).not.toMatch(/Brandname|2\.5 mg/);
+  });
+});
