@@ -25,6 +25,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.delta.voice.v1": "Delta's voice",
   // GRAYSON-NOT-RIGHT-001: whether THAT'S NOT RIGHT shows on every Why.
   "beyond.notRight.v1": "That's not right",
+  // GRAYSON-FRICTION-001: his friction list (his words for the builders; bounded to fit one value).
+  "beyond.friction.v1": "Friction list",
   "beyond:checkInReminderPreference": "Check-in reminder",
   "beyond:autoBackupPreference": "Automatic backup preference",
   "beyond:restSecondsByExercise": "Rest timer per exercise",

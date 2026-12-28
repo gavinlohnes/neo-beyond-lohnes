@@ -221,7 +221,7 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.shift.endedChecked": "seen",
     };
     const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:open-inside", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
-      "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
+      "beyond:friction-changed", "beyond:home-first-changed", "beyond:open-friction", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
       "beyond:bridge-taps", "beyond:backup-recorded", "beyond:not-right-changed", "beyond:bridge-plan-changed"]);
     const files: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(p)) files.push(p); } };

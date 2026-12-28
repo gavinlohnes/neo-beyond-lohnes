@@ -16,3 +16,5 @@
 }
 .quick-log-toast__undo { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--p-t1); background: transparent; color: var(--p-t1); font: inherit; font-weight: 600; letter-spacing: .06em; cursor: pointer; }
 .quick-log-row__amount { display: block; font-size: 15px; font-weight: 500; color: var(--p-t2); }
+/* GRAYSON-FRICTION-001: four buttons on a 320 px phone; a little less padding keeps "Friction" whole. */
+@media (max-width: 359px) { .quick-log-row { gap: 6px; padding: 6px; } .quick-log-row__btn { padding: 4px 2px; font-size: 15px; } }
