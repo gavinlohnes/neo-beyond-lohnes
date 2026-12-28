@@ -87,6 +87,8 @@ describe("ALFRED-001", () => {
       "task_done", /* + */ "task_release", /* + */ "task_waiting", "task_new_date", "task_plan", /* + */ "habit_done", /* + */ "collection_add",
       // ALFRED-FIX-001: fix_entry (a confirmed move/correct/remove of a logged entry) and its day_entries read.
       "fix_entry", "clean_day", "open_training",
+      // GRAYSON-NIGHTPLAN-001: night_plan (a confirmed card that opens TONIGHT'S PLAN filled in; it saves nothing).
+      "night_plan",
       // L12: rough_week (a confirmed card that opens TRAIN's ROUGH WEEK sheet filled in; it saves nothing).
       "rough_week",
       "person_date", "home_item", "remember", "forget", "memory_retire", "memory_restore", "log_urge", "search_records", "day_entries",

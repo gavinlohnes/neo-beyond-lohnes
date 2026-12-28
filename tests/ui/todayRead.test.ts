@@ -69,6 +69,7 @@ function fakeReaders(overrides: Record<string, unknown> = {}): { readers: TodayR
     getLivedDayMap: [],
     getShiftSleepPlan: null,
     getFlipPlan: null,
+    getNightPlan: { plan: null, eventId: null },
     getSchedulePattern: null,
     ...overrides,
   };

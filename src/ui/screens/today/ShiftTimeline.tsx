@@ -36,6 +36,7 @@ const KEY: { kind: string; label: string }[] = [
 const SPAN_KEY: { kind: string; label: string }[] = [
   { kind: "SLEEP", label: "SLEEP" }, { kind: "WORKOUT", label: "LIFT" }, { kind: "NAP_PLAN", label: "NAP PLAN" },
   { kind: "SLEEP_PLAN", label: "SLEEP PLAN" }, { kind: "DAYLIGHT_PLAN", label: "DAYLIGHT" },
+  { kind: "TONIGHT_PLAN", label: "TONIGHT" },
 ];
 
 export function ShiftTimeline({ model, now, dayStart, marks, onFix }: {

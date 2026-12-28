@@ -54,6 +54,7 @@ export const PLAN_MY_DAY_OFF_ASK = "Plan my next day off. Use my sleep and recov
 /** ALFRED-COACH-001: three bounded jobs, grounded in existing BEYOND authority and records. */
 export const COACH_NOW_ASK = "Explain today's situation from BEYOND's current records and existing Engine recommendation. Separate what is recorded, what BEYOND already recommends, and what is still unknown. Tell me what is already handled and what choice is actually mine. Do not create or rank a new recommendation.";
 export const COACH_REVIEW_ASK = "Review my last 7 lived days against the 7 before. Use get_days, cite the recorded numbers and sample sizes, name uncertainty, and distinguish observation from interpretation. Do not create a new BEYOND recommendation.";
+export const PLAN_MY_NIGHT_FILL = "Plan my night. Tonight I want to ";
 // LIFE-HUB-001: grouped Plan · Remember · Review so the message box stays in view.
 type StarterGroup = "Plan" | "Remember" | "Review";
 const STARTER_GROUPS: StarterGroup[] = ["Plan", "Remember", "Review"];
@@ -98,7 +99,7 @@ export function placeholderFor(now: Date): string {
 const memorySource = (id?: string): ContextSource => id
   ? { key: `PERSONAL_FACT:${id}`, kind: "PERSONAL_FACT", id, revision: "", title: "Memory", text: "", classification: "Operator statement", lifecycle: "ACTIVE", freshness: "" }
   : { key: "ALFRED_MEMORY:all", kind: "ALFRED_MEMORY", id: "", revision: "", title: "Memory", text: "", classification: "Operator statement", lifecycle: "ACTIVE", freshness: "" };
-export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord, draft }: { open: boolean; onClose: () => void; onSaved: () => void; onOpenTrain?: () => void; onOpenRecord?: ((source: ContextSource) => void) | undefined; draft?: { key: number; text: string; send?: boolean } | undefined }) {
+export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenTonight, onOpenRecord, draft }: { open: boolean; onClose: () => void; onSaved: () => void; onOpenTrain?: () => void; onOpenTonight?: () => void; onOpenRecord?: ((source: ContextSource) => void) | undefined; draft?: { key: number; text: string; send?: boolean } | undefined }) {
   const [key, setKey] = useState<string | null>(() => readAlfredKey());
   const [draftKey, setDraftKey] = useState("");
   const [included, setIncluded] = useState(false);
@@ -351,6 +352,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
         return i !== turnIndex ? next : { ...next, proposals: next.proposals!.map((p) => p.id === id ? { ...p, ...(save ? { proposal } : {}), state: save ? "saved" : "skipped", ...(result.undo ? { undo: result.undo } : {}), ...(result.memoryFactId ? { memoryFactId: result.memoryFactId } : {}) } : p) };
       }));
       if (result.open === "TRAIN" && onOpenTrain) { onClose(); onOpenTrain(); }
+      if (result.open === "TONIGHT" && onOpenTonight) { onClose(); onOpenTonight(); }
     } catch (e) {
       setError(e instanceof Error && e.message === "CONTEXT_CHANGED" ? "Your context changed. Ask again before saving this proposal. Nothing changed." : describeConfirmError(e));
     } finally { working.current = false; setBusy(false); }
@@ -476,6 +478,8 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
               <button type="button" disabled={busy} onClick={() => void sendToAlfred(COACH_REVIEW_ASK)}><span>03 / REVIEW</span><strong>Read the pattern</strong><small>Two recorded weeks, sample sizes and uncertainty.</small></button>
             </div>
             <div className="alfred-coach__actions">
+              {/* GRAYSON-NIGHTPLAN-001: he says what he wants tonight; Delta offers one card with his shift and sleep around it. */}
+              <button type="button" className="btn-secondary" disabled={busy} onClick={() => setText(PLAN_MY_NIGHT_FILL)}>PLAN MY NIGHT</button>
               <button type="button" className="btn-secondary" disabled={busy} onClick={() => talk("Shift debrief: ")}>DEBRIEF MY SHIFT</button>
               <button type="button" className="btn-secondary" disabled={busy} onClick={() => setText("Help me adjust the draft because: ")}>ADJUST A PLAN</button>
             </div>
