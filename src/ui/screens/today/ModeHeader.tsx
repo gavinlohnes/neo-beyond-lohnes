@@ -9,6 +9,7 @@ const KEY: { kind: PlacedMark["kind"]; label: string }[] = [
   { kind: "SLEEP", label: "Sleep" }, { kind: "WORK", label: "Work" }, { kind: "WORKOUT", label: "Lift" },
   { kind: "MEAL", label: "Meal" }, { kind: "WATER", label: "Water" }, { kind: "CHECK_IN", label: "Check-in" },
   { kind: "NAP_PLAN", label: "Planned nap" }, { kind: "SLEEP_PLAN", label: "Planned sleep" }, { kind: "DAYLIGHT_PLAN", label: "Planned daylight" },
+  { kind: "TONIGHT_PLAN", label: "Tonight's plan" },
 ];
 
 function clock(at: Date): string {
@@ -184,7 +185,7 @@ export function ModeHeader({
       <div className="cc-tl-links">
         {marks && marks.length > 0 && <button type="button" className="cc-tl-plan-link" aria-expanded={nightOpen} aria-controls="day-map-list" onClick={() => setNightOpen((o) => !o)}>
           {nightOpen ? "HIDE THE NIGHT" : `THE NIGHT SO FAR · ${marks.length}${marks.some((m) => m.fresh) ? ` · ${marks.filter((m) => m.fresh).length} NEW` : ""}`}</button>}
-        {marks?.some((m) => m.planned) && onOpenSleepPlan && <button type="button" className="cc-tl-plan-link" onClick={onOpenSleepPlan}>SLEEP PLAN ›</button>}
+        {marks?.some((m) => m.planned && m.kind !== "TONIGHT_PLAN") && onOpenSleepPlan && <button type="button" className="cc-tl-plan-link" onClick={onOpenSleepPlan}>SLEEP PLAN ›</button>}
       </div>
       {/* DAY-MAP-001 slice 3: the map as a list, each item with its time and, where one exists, its own screen. Reads only. */}
       {marks && nightOpen && <ol id="day-map-list" className="cc-tl-list" aria-label="The night so far">

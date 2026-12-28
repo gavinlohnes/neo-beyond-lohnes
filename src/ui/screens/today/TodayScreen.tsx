@@ -31,7 +31,7 @@ import { deriveQuietLines, type QuietLineId } from "./attentionPolicy";
 import { effectiveQuietOff, markQuietMoreOpened, quietMoreOpened, readTodayQuietSettings } from "./todayQuietStore";
 import { markOrientationSeen, orientationSeen } from "./orientationStore";
 import { WeekAheadView } from "../weekly/WeekAheadView";
-import { placeMarks, plannedMarks } from "../../../application/livedDayMap";
+import { nightPlanMarks, placeMarks, plannedMarks } from "../../../application/livedDayMap";
 import { diffLook, firstKnown, markKey, mergeLook, newMarkKeys, sinceLabel, type LookSnapshot } from "../../../application/sinceLastLook";
 import { readLastLook, writeLastLook } from "./lastLookStore";
 import { contractDate } from "../../../application/recoveryContract";
@@ -1357,7 +1357,7 @@ export function TodayScreen({
       {checkInOwnedHere && !recommendationDraftPresent && <p className="today-check-in"><span><span>Not checked in.</span> <span>Check in for today's recommendation.</span></span><button type="button" className="btn-secondary" onClick={() => setCheckInFormOpen(true)}>CHECK IN</button></p>}
       {/* GRAYSON-NIGHTPLAN-001 L7a: tonight's plan, one quiet line below NEXT (no red here; its sheet has the one action),
           until the shift is over: after it, SHIFT DOWN and sleep own the screen. */}
-      {dayRead && day && active && !activeWorkout && !activeResetId && !activeShiftDownId && shiftClock.phase !== "EXPECTED_POST_WORK" && !workPeriodEndedAt && <TonightPlan dayId={day.id} now={now} refreshKey={refreshVersion} busy={busy} />}
+      {dayRead && day && active && !activeWorkout && !activeResetId && !activeShiftDownId && shiftClock.phase !== "EXPECTED_POST_WORK" && !workPeriodEndedAt && <TonightPlan dayId={day.id} now={now} refreshKey={refreshVersion} busy={busy} onChanged={() => void refresh()} />}
       {/* GRAYSON C1.1: Orientation stays one quiet tap away (FIELD-AUTHORITY-001: no red, nothing above the day). A day
           started by the roll or a log reads ORIENT TODAY until it's been seen on this device. */}
       {dayRead && day && <div className="today-briefing-entry"><button type="button" className="btn-secondary" disabled={busy} onClick={() => { if (!busyRef.current) setOrientationOpen(true); }}>{orientationSeenTick >= 0 && !orientationSeen(day.id) ? "ORIENT TODAY" : "ORIENTATION"}</button></div>}
@@ -1439,7 +1439,7 @@ export function TodayScreen({
             run={bandCarriesRun ? null : todayRun}
             operation={bandHidden}
             // DAY-MAP-001: like the band, the map steps aside while an operation owns the screen, so RESUME stays above the fold.
-            marks={recordedNow && !bandHidden ? placeMarks([...recordedNow.map, ...plannedMarks([...(recordedNow.sleepPlan?.windows ?? []), ...(recordedNow.flipPlan?.windows ?? [])], now)], livedDayStart).map((m) => (!m.planned && freshMarks.has(markKey(m)) ? { ...m, fresh: true as const } : m)) : undefined}
+            marks={recordedNow && !bandHidden ? placeMarks([...recordedNow.map, ...plannedMarks([...(recordedNow.sleepPlan?.windows ?? []), ...(recordedNow.flipPlan?.windows ?? [])], now), ...nightPlanMarks(recordedNow.nightPlan?.blocks ?? [], now)], livedDayStart).map((m) => (!m.planned && freshMarks.has(markKey(m)) ? { ...m, fresh: true as const } : m)) : undefined}
             onOpenSleepPlan={onOpenCave ? () => { if (!busyRef.current) onOpenCave("route"); } : undefined}
             onEditMark={(ref) => { if (!busyRef.current) setEditTarget(ref); }}
             onEditShift={(shift) => { if (!busyRef.current) setShiftTarget(shift); }}

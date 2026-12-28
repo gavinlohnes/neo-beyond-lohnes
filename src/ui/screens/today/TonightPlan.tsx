@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { clearNightPlan, commitNightPlan, draftNightPlan, getNightAnchors, getNightPlan, nextNightBlock, undoNightPlan, type NightAnchors } from "../../../application/nightPlan";
+import { clearNightPlan, commitNightPlan, draftNightPlan, getNightAnchors, getNightPlan, nextNightBlock, onOfferedNightPlan, takeOfferedNightPlan, undoNightPlan, type NightAnchors } from "../../../application/nightPlan";
 import { newId } from "../../../application/commands";
 import {
   blockEndMs, blockStartMs, BLOCK_MAX_MINUTES, BLOCK_MIN_MINUTES, BLOCK_NAME_MAX, FLEXIBLE_BLOCK_KINDS, nightPlanProblem, nightRoom, sortBlocks,
@@ -36,6 +36,13 @@ export function timeOnLivedDay(value: string, dayStart: string): string | null {
 export function TonightPlan({ dayId, now, refreshKey, busy, onChanged }: { dayId: string; now: Date; refreshKey: string | number; busy: boolean; onChanged?: () => void }) {
   const [plan, setPlan] = useState<NightPlan | null | undefined>(undefined);
   const [open, setOpen] = useState(false);
+  // L7a part 2: Delta's card opens the sheet with its blocks (taken once; a stale offer is checked on save).
+  const [offered, setOffered] = useState<NightPlan | null>(null);
+  useEffect(() => {
+    const take = () => { const p = takeOfferedNightPlan(); if (p && p.beyondDayId === dayId) { setOffered(p); setOpen(true); } };
+    take();
+    return onOfferedNightPlan(take);
+  }, [dayId]);
   // Kept outside the component: TODAY may re-mount this line while it refreshes after the save.
   const [undo, setUndoState] = useState<{ eventId: string; words: string } | null>(() => (pendingUndo && pendingUndo.dayId === dayId && pendingUndo.until > Date.now() ? pendingUndo : null));
   const setUndo = (next: { eventId: string; words: string } | null) => { pendingUndo = next ? { ...next, dayId, until: Date.now() + NIGHT_PLAN_UNDO_MS } : null; setUndoState(next); };
@@ -72,14 +79,14 @@ export function TonightPlan({ dayId, now, refreshKey, busy, onChanged }: { dayId
       <button type="button" className="btn-secondary tonight-plan__open" disabled={busy} onClick={() => setOpen(true)}>EDIT TONIGHT ›</button>
     </> : <button type="button" className="btn-secondary tonight-plan__open" disabled={busy} onClick={() => setOpen(true)}>PLAN TONIGHT ›</button>}
     {undo && <p role="status" className="tonight-plan__undo"><span>{undo.words}</span> <button type="button" className="btn-secondary" onClick={() => void takeBack()}>UNDO</button></p>}
-    <NightPlanSheet open={open} saved={plan} onClose={() => setOpen(false)} onSaved={(eventId, words) => { setOpen(false); changed({ eventId, words }); }} />
+    <NightPlanSheet open={open} saved={plan} offered={offered} onClose={() => { setOpen(false); setOffered(null); }} onSaved={(eventId, words) => { setOpen(false); setOffered(null); changed({ eventId, words }); }} />
   </div>;
 }
 
 interface Row extends NightBlock { /** The text in the time box while he types. */ timeText: string }
 const toRow = (b: NightBlock): Row => ({ ...b, timeText: hhmm(blockStartMs(b)) });
 
-export function NightPlanSheet({ open, saved, onClose, onSaved }: { open: boolean; saved: NightPlan | null; onClose: () => void; onSaved: (eventId: string, words: string) => void }) {
+export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }: { open: boolean; saved: NightPlan | null; offered?: NightPlan | null; onClose: () => void; onSaved: (eventId: string, words: string) => void }) {
   const [anchors, setAnchors] = useState<NightAnchors | null | "ERROR">(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [contextKey, setContextKey] = useState("");
@@ -97,7 +104,9 @@ export function NightPlanSheet({ open, saved, onClose, onSaved }: { open: boolea
         const a = await getNightAnchors();
         if (ticket !== opened.current) return;
         if (!a) { setAnchors("ERROR"); return; }
-        if (saved) { setRows(sortBlocks(saved.blocks).map(toRow)); setContextKey(a.contextKey); }
+        // Delta's offer keeps the context it was made in, so a shift or sleep change since then reads as stale.
+        if (offered) { setRows(sortBlocks(offered.blocks).map(toRow)); setContextKey(offered.contextKey); }
+        else if (saved) { setRows(sortBlocks(saved.blocks).map(toRow)); setContextKey(a.contextKey); }
         else { const draft = await draftNightPlan(); if (ticket !== opened.current) return; setRows((draft?.plan.blocks ?? []).map(toRow)); setContextKey(a.contextKey); }
         setAnchors(a);
       } catch { if (ticket === opened.current) setAnchors("ERROR"); }
@@ -160,7 +169,7 @@ export function NightPlanSheet({ open, saved, onClose, onSaved }: { open: boolea
     {!open ? null : anchors === null ? <p role="status" className="meta">Reading tonight…</p>
       : anchors === "ERROR" || !a ? <p role="alert" className="meta">Start your day first; tonight's plan belongs to it.</p>
       : <div className="night-plan" data-night-plan>
-        <p className="meta night-plan__intro">{saved ? "Tonight as you added it. Change anything, then save." : "Drafted from your shift, your usual sleep and today's training. Change anything, then add it to your night."}</p>
+        <p className="meta night-plan__intro">{offered ? "From what you told Delta, with your shift and sleep around it. Change anything, then add it to your night." : saved ? "Tonight as you added it. Change anything, then save." : "Drafted from your shift, your usual sleep and today's training. Change anything, then add it to your night."}</p>
         {a.caffeineAt && <p className="meta">Last caffeine {hhmm(Date.parse(a.caffeineAt))} (your sleep plan).</p>}
         <ol className="night-plan__blocks" aria-label="Blocks">
           {rows.map((r) => {

@@ -10,6 +10,8 @@ import type { RoutineMoment } from "../../domain/routines";
 import type { MemoryTopic } from "../../domain/alfred/types";
 import type { MealSource, UrgeTrigger } from "../../domain/common/types";
 import type { RepeatUnit } from "../homeCommands";
+import type { NightBlockAsk } from "../nightPlan";
+import type { NightPlan } from "../../domain/nightPlan";
 import { getDays, searchRecords } from "./alfredSearch";
 import { describeRecentEntries, type FixProposal } from "./fixEntries";
 import { describeFoodLookup } from "./mealLookupCards";
@@ -81,6 +83,8 @@ export type AlfredProposal =
   | { kind: "clean_day" }
   | { kind: "open_training" }
   // GRAYSON-COMEBACK-001 Part B (L12): offer TRAIN's ROUGH WEEK sheet, filled in from what he said. Saves nothing.
+  // GRAYSON-NIGHTPLAN-001 L7a part 2: tonight's plan from his words. BEYOND adds the fixed blocks and fills `plan`.
+  | { kind: "night_plan"; blocks: NightBlockAsk[]; plan?: NightPlan | undefined }
   | { kind: "rough_week"; reason: "SICK" | "SORE" | "SLAMMED" | "AWAY" | "ROUGH"; days?: number | undefined; areas?: string[] | undefined }
   // ALFRED-004: memory and urges.
   | { kind: "remember"; text: string; topic: MemoryTopic }
@@ -109,7 +113,7 @@ export type SavedLog =
   | { kind: "habit"; dayId: string; habitId: string; prior: HabitAnswer }
   | { kind: "set"; dayId: string; sessionId: string; performedSetId: string };
 /** C6.7: memoryFactId lets the sheet say "Remembered" with OPEN to that fact. */
-export interface ConfirmResult { open?: "TRAIN"; undo?: SavedLog; memoryFactId?: string }
+export interface ConfirmResult { open?: "TRAIN" | "TONIGHT"; undo?: SavedLog; memoryFactId?: string }
 export async function undoSavedLog(saved: SavedLog): Promise<boolean> {
   if (saved.kind === "habit") return undoHabitDone(saved.habitId, saved.dayId, saved.prior);
   if (saved.kind === "set") return undoLastSet(saved.dayId, saved.sessionId, saved.performedSetId);
