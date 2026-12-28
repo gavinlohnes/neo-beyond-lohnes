@@ -85,3 +85,7 @@
 .running-level__hint { margin: 0; }
 .running-level__answers, .running-level__acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .running-level__answers > button, .running-level__acts > button { flex: 1 1 140px; min-height: 44px; font-size: 16px; }
+
+/* TDP-1: phase two's heading in the plan list, and the 1.5-mile check's save line. */
+.running-phase { margin: 20px 0 8px; }
+.running-timed { display: grid; gap: 8px; margin: 8px 0; }

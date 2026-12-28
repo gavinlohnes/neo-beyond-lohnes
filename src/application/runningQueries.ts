@@ -16,7 +16,9 @@ import type {
 import {
   defaultRunningPlanVersion,
   isRunningPositionInPlan,
+  defaultSegmentsAt,
   runningSegmentsAt,
+  RUNNING_FOUNDATION_WEEKS,
   runningTotalSeconds,
   type RunningPlanVersion,
   type RunningPosition,
@@ -50,7 +52,7 @@ export interface RunningPlanState {
   /** The newest usable RUNNING_PLAN_EDITED, if any: the one "Undo" takes back. */
   latestEditEventId: string | null;
   latestEditReason: RunningPlanEditedPayload["reason"] | null;
-  /** True when his version differs from the NHS pattern (any run edited, added or reset away). */
+  /** True when his version differs from the plan's own pattern (any run edited, added or reset away). */
   edited: boolean;
 }
 
@@ -68,7 +70,7 @@ export function projectRunningPlan(events: readonly DomainEvent[], beforeEventId
     latestEditEventId = event.id;
     latestEditReason = payload.reason;
   }
-  const edited = JSON.stringify(plan.weeks) !== JSON.stringify(defaultRunningPlanVersion().weeks);
+  const edited = JSON.stringify(plan.weeks) !== JSON.stringify(defaultRunningPlanVersion(plan.phase).weeks);
   return { plan, latestEditEventId, latestEditReason, edited };
 }
 
@@ -148,7 +150,7 @@ export function projectRunningSessions(
 
 export interface RunningPositionState {
   position: RunningPosition;
-  /** Past the last run of the last week: the foundation is done. */
+  /** Past the last run of the last week: the foundation (or, once started, phase two) is done. */
   done: boolean;
   /** The newest counted position change, for Undo on the finish sheet. */
   latestEventId: string | null;
@@ -232,7 +234,7 @@ export interface RunningPlanListEntry {
   segments: RunningSegment[];
   done: boolean;
   next: boolean;
-  /** A run he added beyond the NHS plan's three. */
+  /** A run he added beyond the plan's own. */
   added: boolean;
 }
 
@@ -247,7 +249,9 @@ export interface RunningHome {
   history: RunningHistoryEntry[];
   /** GRAYSON-RUN-LEVEL-001: ask "How long can you run without stopping right now?" (before any run, at Week 1, Run 1). */
   askLevel: boolean;
-  /** GRAYSON-RUN-LEVEL-001: START AT MY LEVEL shows while he is before Week 9 and no run is live. */
+  /** TDP-1: START PHASE TWO shows: the foundation is done, phase two hasn't started and no run is live. */
+  canStartPhaseTwo: boolean;
+  /** GRAYSON-RUN-LEVEL-001: START AT MY LEVEL shows while he is before the last week of his phase and no run is live. */
   canStartAtLevel: boolean;
   /** GRAYSON-RUN-LEVEL-001: the step-back offer after two stopped runs in the same week, if any. */
   stepBack: RunningStepBack | null;
@@ -352,11 +356,12 @@ export async function getRunningHome(now: Date = new Date()): Promise<RunningHom
       segments: segs,
       done: completed.has(`${w + 1}:${r + 1}`),
       next: !pos.done && pos.position.week === w + 1 && pos.position.run === r + 1,
-      added: r >= 3,
+      added: defaultSegmentsAt({ week: w + 1, run: r + 1 }) === null,
     }))),
     history: [...finished].reverse(),
     askLevel: shouldAskRunningLevel(events, finished, pos, garminCounted.size, active !== null),
-    canStartAtLevel: active === null && !pos.done && pos.position.week < plan.plan.weeks.length,
+    canStartPhaseTwo: active === null && pos.done && plan.plan.phase === "FOUNDATION",
+    canStartAtLevel: active === null && !pos.done && pos.position.week !== RUNNING_FOUNDATION_WEEKS && pos.position.week < plan.plan.weeks.length,
     stepBack: active === null ? runningStepBackOffer(finished, pos, plan.plan) : null,
   };
 }
@@ -366,7 +371,7 @@ export async function getActiveRunningSession(): Promise<RunningSession | null> 
   return rows.map(parseRunningSession).find((s): s is RunningSession => s !== null) ?? null;
 }
 
-/** RUN-002 seam: the next run, or null when the foundation is done. */
+/** RUN-002 seam: the next run, or null when his plan is done. */
 export async function nextRun(): Promise<RunningNext | null> {
   return (await getRunningHome()).next;
 }

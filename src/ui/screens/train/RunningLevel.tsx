@@ -22,6 +22,14 @@ export const RUNNING_LEVEL_ANSWERS: readonly { label: string; minutes: number | 
   { label: "NOT SURE", minutes: null },
 ];
 
+/** TDP-1: phase two starts from 30 minutes, so it asks from there. */
+export const RUNNING_PHASE_TWO_ANSWERS: typeof RUNNING_LEVEL_ANSWERS = [
+  { label: "30 MINUTES", minutes: 30 },
+  { label: "ABOUT 35 MINUTES", minutes: 35 },
+  { label: "40 MINUTES OR MORE", minutes: 40 },
+  { label: "NOT SURE", minutes: null },
+];
+
 const minutesWord = (seconds: number) => {
   const minutes = seconds / 60;
   return Number.isInteger(minutes) ? String(minutes) : minutes.toFixed(1).replace(/\.0$/, "");
@@ -47,7 +55,8 @@ export function describeRunningGarminHint(hint: RunningGarminHint): string {
   return `Your Garmin runs: longest ${describeRunningLength(hint.seconds)} (${formatDate(new Date(hint.startTime), "en-US", { month: "short", day: "numeric" })}).`;
 }
 
-export function RunningLevelQuestion({ hint, busy, onAnswer, onCancel }: {
+export function RunningLevelQuestion({ hint, busy, answers = RUNNING_LEVEL_ANSWERS, onAnswer, onCancel }: {
+  answers?: typeof RUNNING_LEVEL_ANSWERS;
   hint: RunningGarminHint | null;
   busy: boolean;
   onAnswer: (minutes: number | null) => void;
@@ -61,7 +70,7 @@ export function RunningLevelQuestion({ hint, busy, onAnswer, onCancel }: {
     <h4 id={`${id}-q`} ref={headingRef} tabIndex={-1} className="card-title running-level__q">{RUNNING_LEVEL_QUESTION}</h4>
     {hint && <p className="meta running-level__hint">{describeRunningGarminHint(hint)}</p>}
     <div className="running-level__answers">
-      {RUNNING_LEVEL_ANSWERS.map((a) => <button key={a.label} type="button" className="btn-secondary" disabled={busy}
+      {answers.map((a) => <button key={a.label} type="button" className="btn-secondary" disabled={busy}
         onClick={() => onAnswer(a.minutes)}>{a.label}</button>)}
     </div>
     {onCancel && <button type="button" className="btn-secondary running-inline" disabled={busy} onClick={onCancel}>KEEP MY PLACE</button>}

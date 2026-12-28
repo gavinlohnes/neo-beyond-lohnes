@@ -7,10 +7,12 @@ import {
   endRunningSession,
   pauseRunningSession,
   resumeRunningSession,
+  startRunningPhaseTwo,
   startRunningSession,
   stepBackRunningWeek,
   undoRunningAdvance,
   undoRunningJump,
+  undoRunningPlanEdit,
   voidRunningSession,
   type RunningAdvanceResult,
   type RunningJumpResult,
@@ -27,7 +29,11 @@ import {
 import { ensureActiveDay } from "../../../application/commands";
 import type { RunningEndReason, RunningSession } from "../../../domain/common/types";
 import { currentSegment, describeRunningSegment, runningCueTimeline } from "../../../domain/workout/runningCues";
-import { runningTotalSeconds } from "../../../domain/workout/runningPlan";
+import { describeRunningRunType, nextRunningPosition, runningTotalSeconds, timedPartStart } from "../../../domain/workout/runningPlan";
+import { describeFastPace, formatPace, runningFastPace, type RunningPace } from "../../../domain/workout/runningPace";
+import { formatRunTime, STANDARD_LIMITS } from "../../../domain/workout/standardTests";
+import { recordStandardTest, removeStandardTest } from "../../../application/standardTestCommands";
+import { readStandardTargets } from "../../../application/standardTestQueries";
 import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import { formatDate } from "../../formatDate";
@@ -39,7 +45,12 @@ import {
   describeRunningWeek,
   formatRunningClock,
   RUNNING_FIRST_TIME,
-  RUNNING_FOUNDATION_DONE,
+  RUNNING_EFFORT_LABEL,
+  RUNNING_PHASE_TWO_OFFER,
+  RUNNING_TIMED_COOL,
+  RUNNING_TIMED_HOW,
+  RUNNING_TIMED_WAIT,
+  runningDoneLine,
   RUNNING_HISTORY_EMPTY,
   RUNNING_KIND_NAME,
   RUNNING_PAIN_LINE,
@@ -87,6 +98,8 @@ interface FinishState {
   advanced: RunningAdvanceResult | null;
   /** GRAYSON-RUN-LEVEL-001: he took the step-back offer (UNDO takes it back). */
   stepped?: RunningJumpResult | null;
+  /** TDP-1: phase two started from here; the plan edit UNDO takes back. */
+  phaseTwoEventId?: string | null;
 }
 
 /** GRAYSON-TRAIN-LAYOUT-001: what TRAIN's start row and list show for running, and how they start it. */
@@ -119,6 +132,7 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
 }) {
   const [home, setHome] = useState<RunningHome | null>(null);
   const [garminHint, setGarminHint] = useState<RunningGarminHint | null>(null);
+  const [pace, setPace] = useState<RunningPace | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -132,7 +146,8 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
   const refresh = useCallback(async () => {
     try {
       const garmin = await getGarminTraining();
-      setHome(garmin.running); setGarminHint(runningGarminHint(garmin.workouts)); setReadError(null);
+      setHome(garmin.running); setGarminHint(runningGarminHint(garmin.workouts));
+      setPace(runningFastPace(readStandardTargets().RUN_1_5_MILE, garmin.workouts, new Date())); setReadError(null);
     }
     catch (e) { setReadError(describeError(e, "Running couldn't be read. Nothing changed.")); }
   }, []);
@@ -140,7 +155,7 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
   const running = Boolean(home?.active) || finish !== null;
   useEffect(() => { onRunningChange(running); }, [running, onRunningChange]);
   const canStart = Boolean(home?.next && !home.done) && !liftActive;
-  const idleDetail = !home ? null : home.done || !home.next ? RUNNING_FOUNDATION_DONE
+  const idleDetail = !home ? null : home.done || !home.next ? runningDoneLine(home.plan.plan.phase)
     : `Next run · ${describeRunningPosition(home.next.position)} · ${describeRunningLength(home.next.totalSeconds)}`;
   useEffect(() => { onIdleInfo?.(idleDetail === null ? null : { canStart, detail: idleDetail }); }, [canStart, idleDetail, onIdleInfo]);
   const planChange = useRef(onPlanChange);
@@ -161,13 +176,13 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
     finally { setBusy(false); }
   };
 
-  const end = async (reason: RunningEndReason) => {
+  const end = async (reason: RunningEndReason, tapped = reason !== "FINISHED") => {
     const session = home?.active;
     if (!session) return;
     const ended = await act(() => endRunningSession(session.id, reason));
     if (ended) {
       // END and the pain control are taps; reaching the finish isn't, and the Bridge stops itself 10 s after it.
-      if (reason !== "FINISHED") cues.send("end", ended);
+      if (tapped) cues.send("end", ended);
       setFinish({ session: ended, advanced: null });
       await refresh();
     }
@@ -196,6 +211,15 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
         const back = await act(() => undoRunningAdvance(finish.advanced!.eventId));
         if (back) { setFinish({ ...finish, advanced: null }); await refresh(); }
       }}
+      onPhaseTwo={async () => {
+        const started = await act(() => startRunningPhaseTwo());
+        if (started) { feedback("MEDIUM"); setFinish({ ...finish, phaseTwoEventId: started.eventId }); await refresh(); }
+      }}
+      onUndoPhaseTwo={async () => {
+        if (!finish.phaseTwoEventId) return;
+        const back = await act(() => undoRunningPlanEdit(finish.phaseTwoEventId!));
+        if (back) { setFinish({ ...finish, phaseTwoEventId: null }); await refresh(); }
+      }}
       onStepBack={async () => {
         const stepped = await act(() => stepBackRunningWeek(finish.session.id));
         if (stepped) { feedback("MEDIUM"); setFinish({ ...finish, stepped }); await refresh(); }
@@ -208,12 +232,12 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
       onClose={() => { setFinish(null); setError(null); }} />;
   }
 
-  if (home.active) return <RunningLive session={home.active} busy={busy} error={error} cues={cues}
+  if (home.active) return <RunningLive session={home.active} busy={busy} error={error} cues={cues} pace={pace}
     onPause={async () => { const s = await act(() => pauseRunningSession(home.active!.id)); if (s) { cues.send("pause", s); await refresh(); } }}
     onResume={async () => { const s = await act(() => resumeRunningSession(home.active!.id)); if (s) { cues.send("resume", s); await refresh(); } }}
     onEnd={end} />;
 
-  if (planOpen) return <RunningPlanEditor home={home} garminHint={garminHint} onChanged={refresh} startDisabled={liftActive}
+  if (planOpen) return <RunningPlanEditor home={home} garminHint={garminHint} pace={pace} onChanged={refresh} startDisabled={liftActive}
     onStart={async (position) => {
       const started = await act(async () => startRunningSession((await ensureActiveDay()).id, position));
       if (started) { cues.send("start", started); feedback("MEDIUM"); setPlanOpen(false); await refresh(); }
@@ -227,7 +251,7 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
   return <section className="card running-card" aria-labelledby={headingId} data-running-card>
     <h3 id={headingId} className="section-label">RUNNING</h3>
     {home.done || !home.next
-      ? <p className="card-body">{RUNNING_FOUNDATION_DONE}</p>
+      ? <p className="card-body">{runningDoneLine(home.plan.plan.phase)}</p>
       : <p className="card-title running-card__next">Next run · {describeRunningPosition(home.next.position)} · {describeRunningLength(home.next.totalSeconds)}</p>}
     <p className="meta">{describeRunningWeek(home.week)}</p>
     {first && <p className="meta">{RUNNING_FIRST_TIME}</p>}
@@ -241,9 +265,9 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
   </section>;
 }
 
-function RunningLive({ session, busy, error, cues: runCues, onPause, onResume, onEnd }: {
-  session: RunningSession; busy: boolean; error: string | null; cues: RunCues;
-  onPause: () => void; onResume: () => void; onEnd: (reason: RunningEndReason) => void;
+function RunningLive({ session, busy, error, cues: runCues, pace, onPause, onResume, onEnd }: {
+  session: RunningSession; busy: boolean; error: string | null; cues: RunCues; pace: RunningPace | null;
+  onPause: () => void; onResume: () => void; onEnd: (reason: RunningEndReason, tapped?: boolean) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [prefs] = useState(readRunningCuePreferences);
@@ -280,13 +304,22 @@ function RunningLive({ session, busy, error, cues: runCues, onPause, onResume, o
   const next = position ? session.segments[position.index + 1] : undefined;
   const halfwayAt = runningCueTimeline(session.segments).find((c) => c.cue === "HALFWAY")?.atSecond;
   const paused = Boolean(session.pausedAt);
+  // TDP-1: the 1.5-mile check counts up and ends on his tap, so its planned length isn't shown as time left.
+  const effort = position?.segment.effort;
+  const timedRun = timedPartStart(session.segments) !== null;
+  const timedFor = effort === "TIMED" && position ? elapsed - position.startsAt : null;
+  const label = position ? (effort ? RUNNING_EFFORT_LABEL[effort] : RUNNING_SEGMENT_LABEL[position.segment.kind]) : "DONE";
 
   return <section className="card running-live" aria-labelledby="running-live-title" data-running-live data-kind={position?.segment.kind ?? "DONE"}>
-    <p className="meta running-live__where">{describeRunningPosition(session)} · {describeRunningLength(total)}</p>
-    <h3 id="running-live-title" className="running-live__kind">{paused ? "PAUSED" : position ? RUNNING_SEGMENT_LABEL[position.segment.kind] : "DONE"}</h3>
-    {position && <p className="running-live__left" aria-label={`${formatRunningClock(position.remaining)} left in this ${RUNNING_KIND_NAME[position.segment.kind].toLowerCase()}`}>{formatRunningClock(position.remaining)}</p>}
-    <p className="running-live__total">{formatRunningClock(total - Math.min(total, elapsed))} left overall
-      {prefs.halfway && halfwayAt !== undefined && elapsed >= halfwayAt && <span> · past halfway</span>}</p>
+    <p className="meta running-live__where">{describeRunningPosition(session)} · {timedRun ? describeRunningRunType(session.segments) : describeRunningLength(total)}</p>
+    <h3 id="running-live-title" className="running-live__kind">{paused ? "PAUSED" : label}</h3>
+    {timedFor !== null
+      ? <p className="running-live__left" aria-label={`${formatRunningClock(timedFor)} so far`}>{formatRunningClock(timedFor)}</p>
+      : position && <p className="running-live__left" aria-label={`${formatRunningClock(position.remaining)} left in this ${RUNNING_KIND_NAME[position.segment.kind].toLowerCase()}`}>{formatRunningClock(position.remaining)}</p>}
+    {effort === "FAST" && pace && <p className="meta" data-fast-pace>{describeFastPace(pace)}</p>}
+    {timedFor !== null && <p className="meta">{RUNNING_TIMED_HOW}{pace?.from === "TARGET" ? ` Your target is ${formatRunTime(pace.secondsPerMile * 1.5)}, about ${formatPace(pace.secondsPerMile)} a mile.` : ""}</p>}
+    {!timedRun && <p className="running-live__total">{formatRunningClock(total - Math.min(total, elapsed))} left overall
+      {prefs.halfway && halfwayAt !== undefined && elapsed >= halfwayAt && <span> · past halfway</span>}</p>}
     {next && <p className="meta">Next: {describeRunningSegment(next)}</p>}
     <ol className="running-strip" aria-label="Intervals">
       {session.segments.map((s, i) => <li key={i} className={`running-strip__seg running-strip__seg--${s.kind.toLowerCase()}`}
@@ -299,9 +332,13 @@ function RunningLive({ session, busy, error, cues: runCues, onPause, onResume, o
     <p className="meta">{runCues.active ? RUN_CUE_LOCKED : RUNNING_SCREEN_ON}</p>
     {error && <p className="meta" role="alert">{error}</p>}
     <div className="running-live__acts">
+      {timedFor !== null && !paused && <>
+        <button type="button" className="btn-primary" disabled={busy || timedFor < STANDARD_LIMITS.seconds.min} onClick={() => onEnd("FINISHED", true)}>1.5 MILES DONE</button>
+        {timedFor < STANDARD_LIMITS.seconds.min && <p className="meta">{RUNNING_TIMED_WAIT}</p>}
+      </>}
       {paused
         ? <button type="button" className="btn-primary" disabled={busy} onClick={onResume}>RESUME</button>
-        : <button type="button" className="btn-primary" disabled={busy} onClick={onPause}>PAUSE</button>}
+        : <button type="button" className={timedFor !== null ? "btn-secondary" : "btn-primary"} disabled={busy} onClick={onPause}>PAUSE</button>}
       {confirmEnd
         ? <div className="running-live__confirm" role="group" aria-label="End the run early">
             <p className="meta">End now? It's saved as partial and you can repeat it.</p>
@@ -315,46 +352,75 @@ function RunningLive({ session, busy, error, cues: runCues, onPause, onResume, o
   </section>;
 }
 
-function RunningFinishSheet({ finish, home, busy, error, onMoveOn, onUndo, onStepBack, onUndoStep, onClose }: {
+function RunningFinishSheet({ finish, home, busy, error, onMoveOn, onUndo, onPhaseTwo, onUndoPhaseTwo, onStepBack, onUndoStep, onClose }: {
   finish: FinishState; home: RunningHome; busy: boolean; error: string | null;
-  onMoveOn: () => void; onUndo: () => void; onStepBack: () => void; onUndoStep: () => void; onClose: () => void;
+  onMoveOn: () => void; onUndo: () => void; onPhaseTwo: () => void; onUndoPhaseTwo: () => void; onStepBack: () => void; onUndoStep: () => void; onClose: () => void;
 }) {
   const { session, advanced } = finish;
   const stepped = finish.stepped ?? null;
+  const phaseTwo = Boolean(finish.phaseTwoEventId);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { headingRef.current?.focus(); }, [advanced, stepped]);
+  useEffect(() => { headingRef.current?.focus(); }, [advanced, stepped, phaseTwo]);
   const total = runningTotalSeconds(session.segments);
   const where = describeRunningPosition(session);
   const completed = session.status === "COMPLETED";
   // GRAYSON-RUN-LEVEL-001: after two stopped runs in the same week (never after pain), one tap back a week.
   const stepBack = !completed && !advanced && !stepped && session.endReason !== "PAIN" && home.stepBack?.runningSessionId === session.id ? home.stepBack : null;
-  const nextInPlan = home.plan.plan.weeks[session.week - 1]?.[session.run]
-    ? { week: session.week, run: session.run + 1 }
-    : home.plan.plan.weeks[session.week] ? { week: session.week + 1, run: 1 } : null;
+  const nextInPlan = nextRunningPosition(home.plan.plan, session);
+  const phase = home.plan.plan.phase;
+  // TDP-1: the check's time, only when he tapped it (the window running out is no result).
+  const timedAt = timedPartStart(session.segments);
+  const timedSeconds = completed && timedAt !== null && session.completedSeconds < total ? session.completedSeconds - timedAt : null;
+  const offerPhaseTwo = Boolean(advanced?.done) && home.canStartPhaseTwo && !phaseTwo;
 
   return <section className="card running-finish" aria-labelledby="running-finish-title" data-running-finish>
     <h3 id="running-finish-title" ref={headingRef} tabIndex={-1} className="card-title">
       {stepped ? `Next: ${describeRunningPosition(stepped.to)}.`
-        : advanced ? (advanced.done ? RUNNING_FOUNDATION_DONE : `Next: ${describeRunningPosition(advanced.to)}.`)
-        : completed ? `${where} done.` : `${where} stopped at ${describeRunningLength(session.completedSeconds)} of ${describeRunningLength(total)}.`}
+        : phaseTwo ? "Next: Week 10, run 1." : advanced ? (advanced.done ? runningDoneLine(phase) : `Next: ${describeRunningPosition(advanced.to)}.`)
+        : timedSeconds !== null ? `1.5 miles in ${formatRunTime(timedSeconds)}.` : completed ? `${where} done.` : `${where} stopped at ${describeRunningLength(session.completedSeconds)} of ${describeRunningLength(total)}.`}
     </h3>
     {session.endReason === "PAIN" && !advanced && <p className="train-delta__line">{RUNNING_PAIN_LINE}</p>}
+    {completed && timedAt !== null && !advanced && <p className="meta">{RUNNING_TIMED_COOL}{session.pausedMs > 0 && timedSeconds !== null ? " Time paused isn't counted." : ""}</p>}
+    {timedSeconds !== null && <SaveTimedRun seconds={timedSeconds} />}
+    {offerPhaseTwo && <p className="meta">{RUNNING_PHASE_TWO_OFFER}</p>}
+    {phaseTwo && <p className="meta">Want to start further on? START AT MY LEVEL is in the running plan.</p>}
     {!completed && !advanced && !stepped && <p className="meta">A partial run doesn't move the plan on. Repeat it when you're ready.</p>}
     {error && <p className="meta" role="alert">{error}</p>}
     <div className="running-finish__acts">
       {advanced || stepped
         ? <>
-            <button type="button" className="btn-secondary" disabled={busy} onClick={advanced ? onUndo : onUndoStep}>UNDO</button>
-            <button type="button" className="btn-primary" onClick={onClose}>DONE</button>
+            {offerPhaseTwo && <button type="button" className="btn-primary train-launch" disabled={busy} onClick={onPhaseTwo}>START PHASE TWO</button>}
+            <button type="button" className="btn-secondary" disabled={busy} onClick={phaseTwo ? onUndoPhaseTwo : advanced ? onUndo : onUndoStep}>UNDO</button>
+            <button type="button" className={offerPhaseTwo ? "btn-secondary" : "btn-primary"} onClick={onClose}>{offerPhaseTwo ? "STAY ON THE FOUNDATION" : "DONE"}</button>
           </>
         : <>
             {completed && <button type="button" className="btn-primary" disabled={busy} onClick={onMoveOn}>
-              {nextInPlan ? `MOVE ON TO ${describeRunningPosition(nextInPlan).toUpperCase()}` : "FINISH THE FOUNDATION"}</button>}
+              {nextInPlan ? `MOVE ON TO ${describeRunningPosition(nextInPlan).toUpperCase()}` : phase === "SPECIFIC" ? "FINISH PHASE TWO" : "FINISH THE FOUNDATION"}</button>}
             <button type="button" className={completed ? "btn-secondary" : "btn-primary"} disabled={busy} onClick={onClose}>REPEAT THIS RUN</button>
             {stepBack && <button type="button" className="btn-secondary" disabled={busy} onClick={onStepBack}>STEP BACK TO WEEK {stepBack.to.week}</button>}
           </>}
     </div>
   </section>;
+}
+
+/** TDP-1: the check's time goes to his standards only on his tap, with UNDO. */
+function SaveTimedRun({ seconds }: { seconds: number }) {
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const act = async (fn: () => Promise<string | null>) => {
+    setBusy(true); setError(null);
+    try { setSavedId(await fn()); feedback("MEDIUM"); }
+    catch (e) { setError(describeError(e, "That didn't save. Nothing changed.")); }
+    finally { setBusy(false); }
+  };
+  return <div className="running-timed" data-timed-save>
+    <p className="meta" role="status">{savedId ? `${formatRunTime(seconds)} is saved in your standards.` : "Save it as your 1.5-mile result? It isn't saved until you tap."}</p>
+    {savedId
+      ? <button type="button" className="btn-secondary" disabled={busy} onClick={() => void act(async () => { await removeStandardTest(savedId); return null; })}>UNDO SAVE</button>
+      : <button type="button" className="btn-secondary" disabled={busy} onClick={() => void act(() => recordStandardTest({ test: "RUN_1_5_MILE", value: seconds }))}>SAVE TO STANDARDS</button>}
+    {error && <p className="meta" role="alert">{error}</p>}
+  </div>;
 }
 
 // ---- History ---------------------------------------------------------------------------------------------------

@@ -4,6 +4,8 @@ import { parseRunningSession } from "../persistence/runningSessionValidation";
 import { writeAtomically } from "./atomicWrite";
 import { logEvent } from "./commands";
 import { logIntentEvent } from "./intentCommands";
+import { currentSegment } from "../domain/workout/runningCues";
+import { STANDARD_LIMITS } from "../domain/workout/standardTests";
 import {
   getActiveRunningSession,
   getRunningHome,
@@ -30,13 +32,18 @@ import type {
   RunningSessionVoidedPayload,
 } from "../domain/common/types";
 import {
-  foundationSegmentsAt,
+  defaultRunningWeeks,
+  defaultSegmentsAt,
   isRunningPositionInPlan,
   nextRunningPosition,
-  RUNNING_PLAN_FOUNDATION,
+  RUNNING_FOUNDATION_WEEKS,
+  RUNNING_PHASE_TWO_ID,
+  RUNNING_PLAN_PHASE_TWO,
   RUNNING_RUNS_IN_WEEK_MAX,
+  runningPhaseOfWeek,
   runningSegmentsAt,
   runningTotalSeconds,
+  startPhaseTwoWeekForMinutes,
   startWeekForMinutes,
   validateRunningPlanVersion,
   validateRunningSegments,
@@ -91,11 +98,12 @@ export async function startRunningSession(beyondDayId: string, position?: Runnin
     if (!day || day.status !== "ACTIVE") throw new Error("RUNNING_DAY_NOT_ACTIVE: Start your day before starting a run.");
     const home = await getRunningHome();
     const at = position ?? home.next?.position;
-    if (!at) throw new Error("RUNNING_PLAN_DONE: The foundation is done. Pick a run from the plan to run it again.");
+    if (!at) throw new Error(`RUNNING_PLAN_DONE: ${home.plan.plan.phase === "SPECIFIC" ? "Phase two" : "The foundation"} is done. Pick a run from the plan to run it again.`);
     const segments = runningSegmentsAt(home.plan.plan, at);
     if (!segments) throw new Error("RUNNING_RUN_NOT_IN_PLAN: That run isn't in your plan.");
+    const phase = runningPhaseOfWeek(at.week);
     const session: RunningSession = {
-      id: newId(), beyondDayId, schemaVersion: 1, kind: "PLAN_RUN", planId: home.plan.plan.planId, phase: home.plan.plan.phase,
+      id: newId(), beyondDayId, schemaVersion: 1, kind: "PLAN_RUN", planId: phase === "SPECIFIC" ? RUNNING_PHASE_TWO_ID : home.plan.plan.planId, phase,
       week: at.week, run: at.run, segments, status: "ACTIVE", startedAt: new Date().toISOString(), pausedMs: 0, completedSeconds: 0,
     };
     await db.runningSessions.add(session);
@@ -136,7 +144,8 @@ export async function resumeRunningSession(id: string): Promise<RunningSession> 
 
 /**
  * Ends a run. Reaching the end is COMPLETED. Stopping early is PARTIAL (ABANDONED under a minute in). The pain
- * control is always PARTIAL. Neither PARTIAL nor ABANDONED can move the plan on.
+ * control is always PARTIAL. Neither PARTIAL nor ABANDONED can move the plan on. TDP-1: in the 1.5-mile check he
+ * finishes the distance, not the clock, so FINISHED there is COMPLETED (from the five minutes a result can hold).
  */
 export async function endRunningSession(id: string, reason: RunningEndReason): Promise<RunningSession> {
   return write(async () => {
@@ -144,7 +153,7 @@ export async function endRunningSession(id: string, reason: RunningEndReason): P
     const total = runningTotalSeconds(session.segments);
     const completedSeconds = Math.min(total, runningElapsedSeconds(session));
     const status: RunningSession["status"] = reason === "PAIN" ? "PARTIAL"
-      : completedSeconds >= total ? "COMPLETED"
+      : completedSeconds >= total || (reason === "FINISHED" && inTimedPart(session, completedSeconds)) ? "COMPLETED"
       : completedSeconds < ABANDON_BELOW_SECONDS ? "ABANDONED" : "PARTIAL";
     const endReason: RunningEndReason = status === "COMPLETED" ? "FINISHED" : reason === "FINISHED" ? "STOPPED" : reason;
     const { pausedAt: _paused, ...rest } = session;
@@ -156,6 +165,11 @@ export async function endRunningSession(id: string, reason: RunningEndReason): P
     await logEvent(session.beyondDayId, "RUNNING_SESSION_ENDED", payload, "USER", commandId);
     return next;
   });
+}
+
+function inTimedPart(session: RunningSession, seconds: number): boolean {
+  const at = currentSegment(session.segments, seconds);
+  return at?.segment.effort === "TIMED" && seconds - at.startsAt >= STANDARD_LIMITS.seconds.min;
 }
 
 // ---- Position ------------------------------------------------------------------------------------------------
@@ -263,13 +277,13 @@ export async function startRunningAtLevel(minutes: number | null): Promise<Runni
   if (minutes !== null && (!Number.isFinite(minutes) || minutes < 0)) throw new Error("RUNNING_LEVEL_INVALID: Pick one of the answers.");
   return write(async () => {
     if (await getActiveRunningSession()) throw new Error("RUNNING_ACTIVE: End the run before changing where the plan starts.");
-    if (minutes === null) {
-      // NOT SURE keeps his place: Week 1, Run 1 before his first run, wherever he is when asked again.
-      const to = (await getRunningHome()).next?.position ?? { week: 1, run: 1 };
-      return { eventId: await setRunningPosition(to), to };
-    }
-    const { plan } = projectRunningPlan(await runningEvents());
-    const to = { week: startWeekForMinutes(plan, minutes), run: 1 };
+    const home = await getRunningHome();
+    const here = home.next?.position ?? { week: 1, run: 1 };
+    // NOT SURE keeps his place: Week 1, Run 1 before his first run, wherever he is when asked again.
+    if (minutes === null) return { eventId: await setRunningPosition(here), to: here };
+    const { plan } = home.plan;
+    const inPhaseTwo = runningPhaseOfWeek(here.week) === "SPECIFIC";
+    const to = { week: (inPhaseTwo ? startPhaseTwoWeekForMinutes : startWeekForMinutes)(plan, minutes), run: 1 };
     return { eventId: await setRunningPosition(to), to };
   });
 }
@@ -330,6 +344,24 @@ function weekOf(plan: RunningPlanVersion, week: number): RunningSegment[][] {
   return runs;
 }
 
+/**
+ * TDP-1, START PHASE TWO: weeks 10 to 17 join his plan after the foundation he ran (his own edits to it stay), and his
+ * next run is week 10, run 1. One plan edit, so undoRunningPlanEdit takes it back to a finished foundation.
+ */
+export async function startRunningPhaseTwo(): Promise<RunningPlanEditResult> {
+  return write(async () => {
+    const home = await getRunningHome();
+    if (!home.canStartPhaseTwo) throw new Error("RUNNING_PHASE_TWO_NOT_READY: Finish the foundation first. Phase two starts after week 9.");
+    const result = await savePlan((plan) => ({
+      ...plan, phase: "SPECIFIC", weeks: [...plan.weeks.slice(0, RUNNING_FOUNDATION_WEEKS), ...structuredClone(RUNNING_PLAN_PHASE_TWO.weeks)],
+    }), "ADD_RUN");
+    // Only when an earlier start was undone from a later week does his place need setting again.
+    const now = (await getRunningHome()).next?.position;
+    if (now?.week !== RUNNING_FOUNDATION_WEEKS + 1 || now.run !== 1) await setRunningPosition({ week: RUNNING_FOUNDATION_WEEKS + 1, run: 1 });
+    return result;
+  });
+}
+
 /** Saves his version of one run's intervals. Past sessions keep the segments they ran with. */
 export function editRunningPlanEntry(position: RunningPosition, segments: readonly RunningSegment[]): Promise<RunningPlanEditResult> {
   const problem = validateRunningSegments(segments);
@@ -337,7 +369,7 @@ export function editRunningPlanEntry(position: RunningPosition, segments: readon
   return savePlan((plan) => {
     const runs = weekOf(plan, position.week);
     if (!runs[position.run - 1]) throw new Error("RUNNING_RUN_NOT_IN_PLAN: That run isn't in your plan.");
-    runs[position.run - 1] = segments.map((s) => ({ kind: s.kind, seconds: s.seconds }));
+    runs[position.run - 1] = segments.map((s) => ({ kind: s.kind, seconds: s.seconds, ...(s.kind === "RUN" && s.effort ? { effort: s.effort } : {}) }));
     return plan;
   }, "EDIT_RUN");
 }
@@ -352,9 +384,9 @@ export function addRunningPlanEntry(week: number): Promise<RunningPlanEditResult
   }, "ADD_RUN");
 }
 
-/** Back to the NHS pattern for one run. A run he added has no NHS version. */
+/** Back to the plan's own pattern for one run. A run he added has none. */
 export function resetRunningPlanEntry(position: RunningPosition): Promise<RunningPlanEditResult> {
-  const original = foundationSegmentsAt(position);
+  const original = defaultSegmentsAt(position);
   if (!original) return Promise.reject(new Error("RUNNING_RESET_NONE: You added this run, so there's no plan version to reset it to."));
   return savePlan((plan) => {
     const runs = weekOf(plan, position.week);
@@ -364,9 +396,9 @@ export function resetRunningPlanEntry(position: RunningPosition): Promise<Runnin
   }, "RESET_RUN");
 }
 
-/** Back to the NHS pattern for every run (his runs-a-week settings stay as he set them). */
+/** Back to the plan's own pattern for every run, phase two's too once started (his runs-a-week settings stay as he set them). */
 export function resetRunningPlan(): Promise<RunningPlanEditResult> {
-  return savePlan((plan) => ({ ...plan, weeks: structuredClone(RUNNING_PLAN_FOUNDATION.weeks) }), "RESET_PLAN");
+  return savePlan((plan) => ({ ...plan, weeks: defaultRunningWeeks(plan.phase) }), "RESET_PLAN");
 }
 
 export function setRunningWeekSettings(settings: RunningWeekSettings): Promise<RunningPlanEditResult> {
