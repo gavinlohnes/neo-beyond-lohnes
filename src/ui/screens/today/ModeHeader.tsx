@@ -143,7 +143,9 @@ export function ModeHeader({
         <span className="mode-header__change cc-mode-chev" aria-hidden="true">CHANGE</span>
       </button>
       {children}
-      {shiftCard ? <ShiftTimeline model={shiftCard} now={now} dayStart={dayStart} marks={marks ?? []} onFix={onEditShift ? () => onEditShift({ beyondDayId: shiftCard.dayId }) : undefined} /> : <>
+      {shiftCard && <ShiftTimeline model={shiftCard} now={now} dayStart={dayStart} marks={marks ?? []} onFix={onEditShift ? () => onEditShift({ beyondDayId: shiftCard.dayId }) : undefined} />}
+      {shiftCard && run && <div className="mode-header__run cc-mode-meta">{run}</div>}
+      {shiftCard ? null : <>
       <div className="mode-header__source cc-mode-meta">{source}</div>
       {run && <div className="mode-header__run cc-mode-meta">{run}</div>}
       <div className="cc-timeline mode-strip" aria-hidden="true">

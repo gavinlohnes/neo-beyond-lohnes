@@ -17,6 +17,8 @@ export function useShiftBySchedule(onSettled: () => void): void {
       try { if (await settleShiftBySchedule() && live) settled.current(); } catch { /* best effort: the next open tries again */ }
       const edge = await nextShiftEdge().catch(() => null);
       // Re-check at the next edge (and at least hourly: a phone can sleep through a timer).
+      // A visibilitychange and a pageshow together run this twice; keep one timer.
+      clearTimeout(timer);
       if (live) timer = setTimeout(() => void run(), Math.min(3_600_000, Math.max(1_000, (edge?.getTime() ?? Infinity) - Date.now() + 1_000)));
     }
     function onVisible() { if (document.visibilityState === "visible") void run(); }

@@ -349,7 +349,8 @@ export async function readTodaySnapshot(now: () => Date = () => new Date(), opti
     workPeriodEndedAt = workPeriodEnded ? workPeriodEnded.occurredAt : null;
     const workPeriodStarted = await r.getWorkPeriodStarted(activeDay.id);
     workPeriodStartedAt = workPeriodStarted?.occurredAt ?? null;
-    workMarksBySchedule = { started: !!workPeriodStarted?.bySchedule, ended: !!workPeriodEnded?.bySchedule };
+    // A schedule mark he has since FIXed (retimed) is his own time now: it no longer reads "by schedule".
+    workMarksBySchedule = { started: !!workPeriodStarted?.bySchedule && !workPeriodStarted.retimed, ended: !!workPeriodEnded?.bySchedule && !workPeriodEnded.retimed };
     unresolvedPostShift = await r.hasUnresolvedPostShift(activeDay.id);
     workContextSource = await r.getWorkContextSource(activeDay.id);
     mainSleepTimes = (await r.getSleepEntries(activeDay.id)).filter((e) => e.kind === "PRIMARY").map((e) => e.recordedAt);

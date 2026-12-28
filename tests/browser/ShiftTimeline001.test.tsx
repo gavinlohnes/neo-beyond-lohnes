@@ -4,7 +4,7 @@ import { page } from "vitest/browser";
 import axe from "axe-core";
 import { App } from "../../src/app/App";
 import { db } from "../../src/persistence/db";
-import { logWater, startDay, submitCheckIn } from "../../src/application/commands";
+import { logWater, retimeWorkMark, startDay, submitCheckIn } from "../../src/application/commands";
 import { getWorkMarks } from "../../src/application/queries";
 import { seedRotation } from "./helpers/rotation";
 
@@ -92,3 +92,20 @@ it("07:30, nothing tapped all night: ended at 06:00 by schedule, and one line as
   await new Promise((r) => setTimeout(r, 800));
   expect(document.querySelector("[data-shift-ended-check]")).toBeNull();
 }, 180_000);
+
+it("after a FIX, a schedule mark is his own time: no \"by schedule\", and no second \"Ended at …?\"", async () => {
+  await open(t(27, 19, 11), 412);
+  await expect.poll(() => document.querySelector("[data-shift-timeline] .stl__meta")?.textContent ?? "").toBe("In 18:00 by schedule · out 06:00 · FIX");
+  vi.setSystemTime(t(27, 19, 12));
+  expect(await retimeWorkMark(await dayId(), "STARTED", t(27, 18, 10).toISOString())).toBe(true);
+  await open(t(27, 19, 13), 412);
+  await expect.poll(() => document.querySelector("[data-shift-timeline] .stl__meta")?.textContent ?? "").toBe("In 18:10 · out 06:00 · FIX");
+  await open(t(28, 7, 30), 412);
+  await expect.poll(() => document.querySelector("[data-shift-ended-check]")?.textContent ?? "").toMatch(/^Ended at 06:00\?/);
+  vi.setSystemTime(t(28, 7, 31));
+  expect(await retimeWorkMark(await dayId(), "ENDED", t(28, 6, 25).toISOString())).toBe(true);
+  await open(t(28, 7, 32), 412);
+  await expect.element(document.querySelector("section[aria-label=Mode]")!).toBeVisible();
+  await new Promise((r) => setTimeout(r, 800));
+  expect(document.querySelector("[data-shift-ended-check]")).toBeNull();
+}, 120_000);
