@@ -86,7 +86,7 @@ it("on a night his schedule ended, KEEP opens THE NIGHT the same way", async () 
   const screen = await open(t(28, 6, 20), 412);
   await screen.getByRole("button", { name: "KEEP", exact: true }).click();
   const sheet = screen.getByRole("dialog", { name: "THE NIGHT" });
-  await expect.element(sheet.getByText(/^In 18:00 · out 06:00, at 06:00$/)).toBeVisible();
+  await expect.element(sheet.getByText(/^In 18:00 · out 06:00, as scheduled$/)).toBeVisible();
   for (const word of ["CALM", "NORMAL", "BUSY"]) await expect.element(sheet.getByRole("button", { name: word })).toHaveAttribute("aria-pressed", "false");
   if (SHOTS) { await page.viewport(320, 900); await page.screenshot({ path: `${SHOTS}/the-night-kept-320.png` }); }
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(412);

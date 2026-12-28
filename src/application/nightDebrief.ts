@@ -59,6 +59,8 @@ export function setNightTag(dayId: string, tag: NightTag | null): Promise<{ even
 /** UNDO: the tag as it stood before that save, or none. Only the latest save can be taken back. */
 export function undoNightTag(dayId: string, eventId: string): Promise<boolean> {
   return writeAtomically(DAY_WRITE_TABLES, async () => {
+    const day = await db.beyondDays.get(dayId);
+    if (!day || day.status !== "ACTIVE") return false;
     const events = await tagEvents(dayId);
     const at = events.findIndex((e) => e.id === eventId);
     if (at < 0 || at !== events.length - 1) return false;
@@ -105,7 +107,7 @@ export function shiftFact(started: string | null, ended: string | null, schedule
   const parts = [started ? `In ${hhmm(Date.parse(started))}` : null, ended ? `out ${hhmm(Date.parse(ended))}` : null].filter(Boolean).join(" · ");
   if (!ended || !scheduledEnd) return parts;
   const late = Math.round((Date.parse(ended) - Date.parse(scheduledEnd)) / MINUTE);
-  const against = late > 0 ? `, ${late} min after ${hhmm(Date.parse(scheduledEnd))}` : late < 0 ? `, ${-late} min before ${hhmm(Date.parse(scheduledEnd))}` : `, at ${hhmm(Date.parse(scheduledEnd))}`;
+  const against = late > 0 ? `, ${late} min after ${hhmm(Date.parse(scheduledEnd))}` : late < 0 ? `, ${-late} min before ${hhmm(Date.parse(scheduledEnd))}` : ", as scheduled";
   return parts.charAt(0).toUpperCase() + parts.slice(1) + against;
 }
 
@@ -128,9 +130,17 @@ export async function getNightDebrief(dayId: string, now = new Date()): Promise<
   };
 }
 
-// WORK ENDED asks for the debrief; TODAY opens it when it shows (the night plan offer's pattern).
-let requested: string | null = null;
+// WORK ENDED asks for the debrief; TODAY opens it when it shows (the night plan offer's pattern). The ask lasts a few
+// minutes only: a tap made where THE NIGHT can't show (a workout, TODAY TOOLS) never opens it later by surprise, over
+// another screen; the quiet THE NIGHT › line is there for that.
+export const NIGHT_DEBRIEF_REQUEST_MS = 5 * 60_000;
+let requested: { dayId: string; at: number } | null = null;
 const listeners = new Set<() => void>();
-export function requestNightDebrief(dayId: string): void { requested = dayId; listeners.forEach((l) => l()); }
+export function requestNightDebrief(dayId: string, now = Date.now()): void { requested = { dayId, at: now }; listeners.forEach((l) => l()); }
 export function onNightDebriefRequest(listener: () => void): () => void { listeners.add(listener); return () => { listeners.delete(listener); }; }
-export function takeNightDebriefRequest(dayId: string): boolean { if (requested !== dayId) return false; requested = null; return true; }
+export function takeNightDebriefRequest(dayId: string, now = Date.now()): boolean {
+  if (!requested || requested.dayId !== dayId) return false;
+  const fresh = now - requested.at <= NIGHT_DEBRIEF_REQUEST_MS;
+  requested = null;
+  return fresh;
+}

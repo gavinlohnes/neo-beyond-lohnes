@@ -43,7 +43,7 @@ describe("the night's facts", () => {
   it("the shift line says in and out, and the end against the schedule in minutes", () => {
     expect(shiftFact(at(27, 18, 2).toISOString(), at(28, 6, 14).toISOString(), at(28, 6).toISOString())).toBe("In 18:02 · out 06:14, 14 min after 06:00");
     expect(shiftFact(at(27, 18).toISOString(), at(28, 5, 50).toISOString(), at(28, 6).toISOString())).toBe("In 18:00 · out 05:50, 10 min before 06:00");
-    expect(shiftFact(null, at(28, 6).toISOString(), at(28, 6).toISOString())).toBe("Out 06:00, at 06:00");
+    expect(shiftFact(null, at(28, 6).toISOString(), at(28, 6).toISOString())).toBe("Out 06:00, as scheduled");
     expect(shiftFact(null, null, null)).toBeNull();
   });
 });
@@ -98,7 +98,7 @@ describe("THE NIGHT after WORK ENDED", () => {
     await expect(setNightTag("no-such-day", "CALM")).rejects.toThrow(/NIGHT_TAG_OTHER_DAY/);
   });
 
-  it("WORK ENDED's request opens the debrief once, for that lived day only", () => {
+  it("WORK ENDED's request opens the debrief once, for that lived day only, and only for a few minutes", () => {
     const heard = vi.fn();
     const off = onNightDebriefRequest(heard);
     requestNightDebrief("day-1");
@@ -106,6 +106,10 @@ describe("THE NIGHT after WORK ENDED", () => {
     expect(takeNightDebriefRequest("day-2")).toBe(false);
     expect(takeNightDebriefRequest("day-1")).toBe(true);
     expect(takeNightDebriefRequest("day-1")).toBe(false);
+    // A tap made where it can't show never opens it later by surprise: the ask lasts five minutes.
+    requestNightDebrief("day-1", 1_000);
+    expect(takeNightDebriefRequest("day-1", 1_000 + 5 * 60_000 + 1)).toBe(false);
+    expect(takeNightDebriefRequest("day-1", 1_000 + 5 * 60_000 + 2)).toBe(false);
     off();
   });
 });
