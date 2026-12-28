@@ -105,6 +105,7 @@ import { CommitmentsCard } from "./CommitmentsCard";
 import { CaptureListRow } from "./CaptureSection";
 import { HydrationOperationCard, MinimumDayCard } from "./MinimumDaySection";
 import { RecommendationCard, describeAllClearHeadline } from "./RecommendationCard";
+import { TonightPlan } from "./TonightPlan";
 import { getMeasuredSnapshot, type MeasuredSnapshot } from "../../../application/measuredQueries";
 import { SyncGarminLink, describeGarminAsOf, measuredClock, type MeasuredMetric } from "./MeasuredSheet";
 import { unusualAria, unusualTileLabel } from "./unusualCopy";
@@ -1354,6 +1355,8 @@ export function TodayScreen({
       {/* FIELD-AUTHORITY-001: TODAY's single "not checked in" surface — quiet, never red, and
           absent while an operation or the late sleep prompt owns the card. */}
       {checkInOwnedHere && !recommendationDraftPresent && <p className="today-check-in"><span><span>Not checked in.</span> <span>Check in for today's recommendation.</span></span><button type="button" className="btn-secondary" onClick={() => setCheckInFormOpen(true)}>CHECK IN</button></p>}
+      {/* GRAYSON-NIGHTPLAN-001 L7a: tonight's plan, one quiet line below NEXT (no red here; its sheet has the one action). */}
+      {dayRead && day && active && !activeWorkout && !activeResetId && !activeShiftDownId && <TonightPlan dayId={day.id} now={now} refreshKey={refreshVersion} busy={busy} />}
       {/* GRAYSON C1.1: Orientation stays one quiet tap away (FIELD-AUTHORITY-001: no red, nothing above the day). A day
           started by the roll or a log reads ORIENT TODAY until it's been seen on this device. */}
       {dayRead && day && <div className="today-briefing-entry"><button type="button" className="btn-secondary" disabled={busy} onClick={() => { if (!busyRef.current) setOrientationOpen(true); }}>{orientationSeenTick >= 0 && !orientationSeen(day.id) ? "ORIENT TODAY" : "ORIENTATION"}</button></div>}

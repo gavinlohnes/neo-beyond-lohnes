@@ -28,6 +28,8 @@ const iso = (ms: number) => new Date(ms).toISOString();
 
 export interface NightAnchors {
   beyondDayId: string;
+  /** When the lived day started (its clock times read from here). */
+  dayStartedAt: string;
   work: boolean;
   shift: { start: string; end: string } | null;
   sleep: { start: string; minutes: number; source: string };
@@ -59,7 +61,7 @@ export async function getNightAnchors(now = new Date()): Promise<NightAnchors | 
     sleep = { start: at.toISOString(), minutes: NIGHT_PLAN_DEFAULTS.sleepMinutes, source: "default, change it" };
   }
   const caffeineAt = shift && plan?.caffeineAt ? plan.caffeineAt : null;
-  return { beyondDayId: day.id, work, shift, sleep, caffeineAt, contextKey: [day.id, shift?.start ?? "OFF", shift?.end ?? "", sleep.start, sleep.minutes].join("|") };
+  return { beyondDayId: day.id, dayStartedAt: day.startedAt, work, shift, sleep, caffeineAt, contextKey: [day.id, shift?.start ?? "OFF", shift?.end ?? "", sleep.start, sleep.minutes].join("|") };
 }
 
 const block = (kind: NightBlock["kind"], name: string, startMs: number, minutes: number, source: string, fixed = FIXED_BLOCK_KINDS.includes(kind)): NightBlock =>
@@ -143,15 +145,19 @@ async function write(dayId: string, action: NightPlanAction, plan: NightPlan | n
  * against still stand. The shift, travel and get ready are re-placed from the app's own data (his lengths kept); the
  * sleep lock is checked here, so nothing can be stored inside his sleep, whoever asks.
  */
-export function commitNightPlan(plan: NightPlan, now = new Date()): Promise<{ eventId: string }> {
+export async function commitNightPlan(plan: NightPlan, now = new Date()): Promise<{ eventId: string }> {
+  // The anchors read Garmin, the schedule and past days: read them first, then write in one transaction that checks
+  // the day is still the one the plan is for.
+  const anchors = await getNightAnchors(now);
+  if (!anchors || anchors.beyondDayId !== plan.beyondDayId) throw fail("NIGHT_PLAN_OTHER_DAY", "This plan was made for another day. Start a new one.");
+  if (anchors.contextKey !== plan.contextKey) throw fail("NIGHT_PLAN_STALE", "Tonight changed (your shift or sleep). Start the plan again.");
+  const flexible = plan.blocks.filter((b) => !FIXED_BLOCK_KINDS.includes(b.kind)).map((b) => ({ ...b, fixed: false, name: b.name.trim() }));
+  const next: NightPlan = { ...plan, blocks: sortBlocks([...fixedBlocks(anchors, plan.blocks), ...flexible]) };
+  const problem = nightPlanProblem(next);
+  if (problem) throw fail("NIGHT_PLAN_INVALID", problem);
   return writeAtomically(DAY_WRITE_TABLES, async () => {
-    const anchors = await getNightAnchors(now);
-    if (!anchors || anchors.beyondDayId !== plan.beyondDayId) throw fail("NIGHT_PLAN_OTHER_DAY", "This plan was made for another day. Start a new one.");
-    if (anchors.contextKey !== plan.contextKey) throw fail("NIGHT_PLAN_STALE", "Tonight changed (your shift or sleep). Start the plan again.");
-    const flexible = plan.blocks.filter((b) => !FIXED_BLOCK_KINDS.includes(b.kind)).map((b) => ({ ...b, fixed: false, name: b.name.trim() }));
-    const next: NightPlan = { ...plan, blocks: sortBlocks([...fixedBlocks(anchors, plan.blocks), ...flexible]) };
-    const problem = nightPlanProblem(next);
-    if (problem) throw fail("NIGHT_PLAN_INVALID", problem);
+    const day = await db.beyondDays.get(plan.beyondDayId);
+    if (!day || day.status !== "ACTIVE") throw fail("NIGHT_PLAN_OTHER_DAY", "This plan was made for another day. Start a new one.");
     const current = await getNightPlan(plan.beyondDayId);
     return { eventId: await write(plan.beyondDayId, current.plan ? "CHANGE" : "COMMIT", next) };
   });

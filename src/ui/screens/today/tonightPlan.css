@@ -1,0 +1,31 @@
+/* GRAYSON-NIGHTPLAN-001 L7a: tonight's plan. Tokens only; no red on TODAY; the room line is amber (a warning). */
+.tonight-plan { margin: 12px 0 0; display: grid; gap: 6px; }
+.tonight-plan__label { margin: 0; }
+.tonight-plan__next { margin: 0; font-size: 14px; color: var(--p-t1); }
+.tonight-plan__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; color: var(--p-t2); }
+.tonight-plan__row { display: flex; gap: 10px; }
+.tonight-plan__row--next { color: var(--p-t1); }
+.tonight-plan__time { font-variant-numeric: tabular-nums; min-width: 3.2em; }
+.tonight-plan .btn-secondary { min-height: 44px; }
+.tonight-plan__open { justify-self: start; width: auto; padding: 0 20px; }
+.tonight-plan__undo { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.tonight-plan__undo .btn-secondary { width: auto; padding: 0 20px; margin: 0; }
+
+.night-plan { display: grid; gap: 12px; }
+.night-plan__intro { margin: 0; }
+.night-plan__blocks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.night-plan__block { border-left: 2px solid var(--p-t3); padding: 6px 0 6px 10px; display: grid; gap: 4px; }
+.night-plan__block--sleep { border-left-style: dashed; }
+.night-plan__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.night-plan__when { font-variant-numeric: tabular-nums; color: var(--p-t1); font-size: 14px; }
+.night-plan__name { color: var(--p-t1); }
+.night-plan__name-input { flex: 1 1 10em; min-width: 0; min-height: 44px; }
+.night-plan__source { margin: 0; }
+.night-plan__edit, .night-plan__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.night-plan__field { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--p-t2); }
+.night-plan__field input, .night-plan__field select { min-height: 44px; }
+.night-plan__field input[type="number"] { width: 5.5em; }
+.night-plan .btn-secondary, .night-plan .btn-primary { width: auto; min-height: 44px; padding: 0 20px; margin: 0; }
+.night-plan__add { display: grid; gap: 8px; border-left: 2px solid var(--p-t3); padding-left: 10px; }
+.night-plan__add-open { justify-self: start; }
+.night-plan__room { margin: 0; border-left: 2px solid var(--warning); padding-left: 10px; font-size: 13px; color: var(--p-t1); }
