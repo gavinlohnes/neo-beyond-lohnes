@@ -10,3 +10,5 @@
 .friction-list__words { margin: 0; overflow-wrap: anywhere; }
 .friction-list__row button, .friction-screen__acts button { min-height: 44px; }
 .friction-screen__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.friction-list__row > div { flex: 1; min-width: 0; }
+.friction-list__row > button { flex: none; width: auto; padding-inline: 14px; }
