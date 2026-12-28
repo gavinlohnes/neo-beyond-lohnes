@@ -262,8 +262,9 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         restLogTicker.removeCallbacks(restLogTick)
         // GRAYSON-FAST-TIMER-001: opening the Bridge posts the timer again (a switch turned back on shows it at once).
+        // Android adds a posted notification a moment later, so the panel's first look waits for it.
         try { LockTimer.refresh(this) } catch (_: Exception) { /* the line says what's wrong */ }
-        restLogTicker.post(restLogTick)
+        restLogTicker.postDelayed(restLogTick, 600)
         refreshAccess()
         if (prepared != null && HealthConnectClient.getSdkStatus(this) == HealthConnectClient.SDK_AVAILABLE) lifecycleScope.launch {
             try { if (!client.permissionController.getGrantedPermissions().containsAll(permissions)) clear("Sleep access was revoked. No export is ready.") }
