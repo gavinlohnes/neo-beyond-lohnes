@@ -49,7 +49,7 @@ export type AlfredProposal =
   | { kind: "add_reminder"; title: string; note?: string | undefined; due_date?: string | undefined; repeat_rrule?: string | undefined; when_note?: string | undefined; project_id?: string | undefined; project_title?: string | undefined }
   | { kind: "capture_note"; text: string }
   // ALFRED-003 (owner go "go cheap + 1 and 2"): Alfred can do what the buttons do, still one card at a time.
-  | { kind: "check_in"; energy: Scale; stress: Scale; mood: Scale; soreness: Zero; alcohol_urge: Zero }
+  | { kind: "check_in"; energy: Scale; stress: Scale; /** INSIDE-015: optional; absent when he gave none. */ mood?: Scale; soreness: Zero; alcohol_urge: Zero }
   | { kind: "work_started" }
   | { kind: "work_ended" }
   // ALFRED-TOOLS-001: today WORK/OFF, future-day schedule changes, the next-shift handoff note. day_id: filled by BEYOND.
