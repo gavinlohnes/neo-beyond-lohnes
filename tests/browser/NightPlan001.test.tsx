@@ -95,4 +95,8 @@ it("a block inside his sleep can't be added: the sheet says so and ADD TO MY NIG
   await sheet.getByRole("button", { name: "Remove Errand" }).click();
   await expect.element(sheet.getByRole("button", { name: "ADD TO MY NIGHT" })).toBeEnabled();
   expect(await db.events.filter((e) => e.type === "NIGHT_PLAN_SET").count()).toBe(0);
+  // Review N3: a longer travel moves travel and get ready back from the shift on the card, as the save places them.
+  await userEvent.fill(sheet.getByLabelText("Minutes: Travel to work, travel"), "45");
+  await expect.poll(() => document.querySelector("[data-block=TRAVEL] .night-plan__when")?.textContent).toBe("17:15–18:00");
+  expect(document.querySelector("[data-block=GET_READY] .night-plan__when")?.textContent).toBe("16:55–17:15");
 }, 120_000);

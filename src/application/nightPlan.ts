@@ -49,7 +49,13 @@ export async function getNightAnchors(now = new Date()): Promise<NightAnchors | 
   const shift = window ? { start: window.start.toISOString(), end: window.end.toISOString() } : null;
   const plan = await getShiftSleepPlan(now).catch(() => null);
   const after = shift ? Date.parse(shift.end) : null;
-  const usual = plan?.windows.find((w) => w.kind === "SLEEP" && (after === null || (Date.parse(w.start) >= after && Date.parse(w.start) - after <= 8 * 60 * MINUTE)));
+  // The sleep window must be this lived day's: after tonight's shift on a work night, or inside the lived day on a night
+  // off (the shift plan looks up to 24 h ahead, so after 18:00 on a night off it already offers the sleep after
+  // tomorrow's shift).
+  const dayStart = started.getTime(), dayEnd = dayStart + 24 * 60 * MINUTE;
+  const usual = plan?.windows.find((w) => w.kind === "SLEEP" && (after === null
+    ? Date.parse(w.start) >= dayStart && Date.parse(w.start) < dayEnd
+    : Date.parse(w.start) >= after && Date.parse(w.start) - after <= 8 * 60 * MINUTE));
   let sleep: NightAnchors["sleep"];
   if (usual) {
     sleep = { start: usual.start, minutes: Math.round((Date.parse(usual.end) - Date.parse(usual.start)) / MINUTE), source: usual.basis === "RHYTHM" ? "your usual sleep (Garmin)" : "your past nights" };
@@ -110,7 +116,7 @@ export async function draftNightPlan(now = new Date()): Promise<NightDraft | nul
     const firstFlexible = Math.min(leave, ...blocks.filter((b) => !b.fixed).map(blockStartMs));
     const start = train && Date.parse(train.start) >= earliest ? Date.parse(train.start) : firstFlexible - (minutes + NIGHT_PLAN_DEFAULTS.bufferMinutes) * MINUTE;
     const fits = start >= earliest && start + minutes * MINUTE <= firstFlexible;
-    if (fits || !anchors.shift) blocks.push(block("WORKOUT", await workoutName(planned.templateId), fits ? start : Math.max(earliest, start), Math.round(minutes), train && start === Date.parse(train.start) ? "your train window" : "before your meal"));
+    if (fits || !anchors.shift) blocks.push(block("WORKOUT", await workoutName(planned.templateId), fits ? start : Math.max(earliest, start), Math.round(minutes), train && start === Date.parse(train.start) ? "your train window" : blocks.some((b) => b.kind === "MEAL") ? "before your meal" : "default, change it"));
   }
   const plan: NightPlan = { beyondDayId: anchors.beyondDayId, blocks: sortBlocks(blocks), contextKey: anchors.contextKey };
   // A default that can't sit outside his sleep is left off rather than offered.
@@ -137,6 +143,8 @@ export async function getNightPlan(dayId: string): Promise<NightPlanState> {
 async function write(dayId: string, action: NightPlanAction, plan: NightPlan | null, undoesEventId?: string): Promise<string> {
   const commandId = newId();
   const payload: NightPlanSetPayload = { commandId, action, plan, ...(undoesEventId ? { undoesEventId } : {}) };
+  // Never store what the reader would skip: a bad payload would leave the previous plan in force without a word.
+  if (!parseNightPlanSetPayload(payload)) throw fail("NIGHT_PLAN_INVALID", "Tonight's plan couldn't be read back; nothing was saved.");
   return logEvent(dayId, "NIGHT_PLAN_SET", payload, "USER", commandId, undoesEventId);
 }
 

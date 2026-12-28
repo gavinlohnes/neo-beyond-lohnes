@@ -102,14 +102,26 @@ export function NightPlanSheet({ open, saved, onClose, onSaved }: { open: boolea
         setAnchors(a);
       } catch { if (ticket === opened.current) setAnchors("ERROR"); }
     })();
-  }, [open, saved]);
+    // Opened once per open: a TODAY refresh (or coming back to the app) never resets his unsaved edits.
+  }, [open]);
 
   const a = anchors && anchors !== "ERROR" ? anchors : null;
   const blocks = rows.map(({ timeText: _t, ...b }) => b);
   const plan: NightPlan | null = a ? { beyondDayId: a.beyondDayId, blocks, contextKey } : null;
   const problem = plan ? nightPlanProblem(plan) : null;
   const room = plan ? nightRoom(plan, new Date()) : null;
-  const edit = (id: string, change: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...change, byHand: true, source: "your edit" } : r)));
+  // Travel and get ready stay against the shift on the card, as the save places them.
+  const butt = (all: Row[]): Row[] => {
+    const shift = all.find((r) => r.kind === "SHIFT");
+    if (!shift) return all;
+    const travel = all.find((r) => r.kind === "TRAVEL"), ready = all.find((r) => r.kind === "GET_READY");
+    const travelStart = blockStartMs(shift) - (travel?.minutes ?? 0) * 60_000;
+    return all.map((r) => {
+      const start = r === travel ? travelStart : r === ready ? travelStart - r.minutes * 60_000 : null;
+      return start === null ? r : { ...r, start: new Date(start).toISOString(), timeText: hhmm(start) };
+    });
+  };
+  const edit = (id: string, change: Partial<Row>) => setRows((all) => butt(all.map((r) => (r.id === id ? { ...r, ...change, byHand: true, source: "your edit" } : r))));
   const setTime = (r: Row, text: string) => {
     const at = a ? timeOnLivedDay(text, a.dayStartedAt) : null;
     setRows((all) => all.map((x) => (x.id === r.id ? { ...x, timeText: text, ...(at ? { start: at, byHand: true as const, source: "your edit" } : {}) } : x)));
@@ -164,7 +176,7 @@ export function NightPlanSheet({ open, saved, onClose, onSaved }: { open: boolea
               <p className="meta night-plan__source">{KIND_LABEL[r.kind]}{r.kind === "SLEEP" ? " · locked: nothing is planned inside it" : ""} · {r.source}</p>
               <div className="night-plan__edit">
                 {timeEditable && <label className="night-plan__field">Starts <input type="time" aria-label={`Start: ${label}`} value={r.timeText} onChange={(e) => setTime(r, e.target.value)} /></label>}
-                {lengthEditable && <label className="night-plan__field">Minutes <input type="number" inputMode="numeric" min={BLOCK_MIN_MINUTES} max={BLOCK_MAX_MINUTES} step={5} aria-label={`Minutes: ${label}`} defaultValue={r.minutes} key={`${r.id}-${r.minutes}`} onBlur={(e) => setMinutes(r, e.target.value)} /></label>}
+                {lengthEditable && <label className="night-plan__field">Minutes <input type="number" inputMode="numeric" min={BLOCK_MIN_MINUTES} max={BLOCK_MAX_MINUTES} step={5} aria-label={`Minutes: ${label}`} defaultValue={r.minutes} onChange={(e) => setMinutes(r, e.target.value)} onBlur={(e) => { if (Number(e.target.value) !== r.minutes) e.target.value = String(r.minutes); }} /></label>}
                 {!r.fixed && <button type="button" className="btn-secondary night-plan__remove" aria-label={`Remove ${r.name}`} onClick={() => setRows((all) => all.filter((x) => x.id !== r.id))}>REMOVE</button>}
               </div>
             </li>;
