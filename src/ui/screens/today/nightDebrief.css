@@ -1,0 +1,19 @@
+/* GRAYSON-NIGHT-DEBRIEF-001: THE NIGHT. Tokens only; no red on TODAY (the sheet's START SHIFT DOWN is its one action). */
+.night-debrief-line { margin: 12px 0 0; }
+.night-debrief-line__open { width: auto; min-height: 44px; padding: 0 20px; }
+.night-debrief { display: grid; gap: 16px; }
+.night-debrief section { display: grid; gap: 8px; }
+.night-debrief h3 { margin: 0; }
+.night-debrief__shift { margin: 0; font-size: 16px; color: var(--p-t1); font-variant-numeric: tabular-nums; }
+.night-debrief__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.night-debrief__row { display: grid; gap: 2px; border-left: 2px solid var(--p-t3); padding: 4px 0 4px 10px; }
+.night-debrief__name { color: var(--p-t1); }
+.night-debrief__when, .night-debrief__fact { font-size: 14px; color: var(--p-t2); font-variant-numeric: tabular-nums; }
+.night-debrief__tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.night-debrief__tag { width: auto; min-height: 44px; padding: 0 18px; margin: 0; }
+.night-debrief__tag[aria-pressed="true"] { border-color: var(--p-t1); color: var(--p-t1); background: var(--p-line-2, transparent); }
+.night-debrief__hint { margin: 0; }
+.night-debrief__undo { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.night-debrief__sleep { margin: 0; font-variant-numeric: tabular-nums; }
+.night-debrief__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.night-debrief .btn-primary, .night-debrief .btn-secondary { width: auto; min-height: 44px; padding: 0 20px; margin: 0; }
