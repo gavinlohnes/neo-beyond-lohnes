@@ -31,6 +31,7 @@ import { PresenceContext, readPresence, type Presence } from "../ui/presence";
 import { TodayScreen } from "../ui/screens/today/TodayScreen";
 import type { TrainDestination } from "../ui/screens/train/TrainScreen";
 import type { MoreView } from "../ui/screens/more/MoreScreen";
+import { FrictionSheet } from "../ui/components/FrictionSheet";
 import { BodyScreen } from "../ui/screens/body/BodyScreen"; // shared with TODAY already, so splitting it saves nothing
 // BUNDLE-002: TRAIN and MORE load on first visit, so the start bundle stays well under the
 // 2 MiB offline precache limit as BEYOND grows. Each is precached as its own file, so offline still works.
@@ -1020,7 +1021,13 @@ function AppWorkspaces() {
     </div>
     {stealthOn && <StealthOverlay onExit={() => changeStealth(false)} onLogged={() => { setTodayRefreshKey((key) => key + 1); setStealthWrites((n) => n + 1); }} />}
     </StealthToggleContext.Provider>
+<<<<<<< HEAD
     <AlfredSheet open={alfredOpen} onClose={() => { setAlfredOpen(false); setAlfredDraft(undefined); }} onSaved={() => { setTodayRefreshKey((key) => key + 1); setStealthWrites((key) => key + 1); setWorkEndedKey((key) => key + 1); }} onOpenTrain={() => { openTrain("WORKOUT"); }} onOpenTonight={() => { showTab("TODAY", false); }} onOpenRecord={(source) => {
+=======
+    {/* GRAYSON-FRICTION-001: the one FRICTION sheet, with the screen he was on. */}
+    <FrictionSheet screen={frictionScreen(tab, moreView)} />
+    <AlfredSheet open={alfredOpen} onClose={() => { setAlfredOpen(false); setAlfredDraft(undefined); }} onSaved={() => { setTodayRefreshKey((key) => key + 1); setStealthWrites((key) => key + 1); setWorkEndedKey((key) => key + 1); }} onOpenTrain={() => { openTrain("WORKOUT"); }} onOpenRecord={(source) => {
+>>>>>>> origin/master
       const opened = source.kind === "MISSION" ? openMore("INTENT", { kind: "MISSION", missionId: source.id })
         : source.kind === "OBLIGATION" ? openMore("INTENT", { kind: "OBLIGATION", obligationId: source.id })
         : (source.kind === "MEMORY" || source.kind === "PERSONAL_FACT") || source.kind === "ALFRED_MEMORY" ? openMore("MEMORY", null, false)
@@ -1035,4 +1042,12 @@ function AppWorkspaces() {
     </PresenceContext.Provider>
     </EmblemContext.Provider>
   );
+}
+
+/** GRAYSON-FRICTION-001: the screen a friction note names, in the words on his tab bar. */
+function frictionScreen(tab: Tab, view: MoreView): string {
+  if (tab !== "BODY" && tab !== "COMMAND") return tab;
+  if (view === "MENU") return "YOU";
+  const words = view.toLowerCase().replace(/_/g, " ");
+  return `YOU · ${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }

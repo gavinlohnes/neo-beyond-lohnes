@@ -106,6 +106,7 @@ import { CaptureListRow } from "./CaptureSection";
 import { HydrationOperationCard, MinimumDayCard } from "./MinimumDaySection";
 import { RecommendationCard, describeAllClearHeadline } from "./RecommendationCard";
 import { TonightPlan } from "./TonightPlan";
+import { WhatsNewCard } from "../../whatsNew/WhatsNewCard";
 import { getMeasuredSnapshot, type MeasuredSnapshot } from "../../../application/measuredQueries";
 import { SyncGarminLink, describeGarminAsOf, measuredClock, type MeasuredMetric } from "./MeasuredSheet";
 import { unusualAria, unusualTileLabel } from "./unusualCopy";
@@ -1357,7 +1358,13 @@ export function TodayScreen({
       {checkInOwnedHere && !recommendationDraftPresent && <p className="today-check-in"><span><span>Not checked in.</span> <span>Check in for today's recommendation.</span></span><button type="button" className="btn-secondary" onClick={() => setCheckInFormOpen(true)}>CHECK IN</button></p>}
       {/* GRAYSON-NIGHTPLAN-001 L7a: tonight's plan, one quiet line below NEXT (no red here; its sheet has the one action),
           until the shift is over: after it, SHIFT DOWN and sleep own the screen. */}
+<<<<<<< HEAD
       {dayRead && day && active && !activeWorkout && !activeResetId && !activeShiftDownId && shiftClock.phase !== "EXPECTED_POST_WORK" && !workPeriodEndedAt && <TonightPlan dayId={day.id} now={now} refreshKey={refreshVersion} busy={busy} onChanged={() => void refresh()} />}
+=======
+      {dayRead && day && active && !activeWorkout && !activeResetId && !activeShiftDownId && shiftClock.phase !== "EXPECTED_POST_WORK" && !workPeriodEndedAt && <TonightPlan dayId={day.id} now={now} refreshKey={refreshVersion} busy={busy} />}
+      {/* GRAYSON-WHATS-NEW-001: after an update, one quiet card; hidden during a workout, a reset or SHIFT DOWN. */}
+      {dayRead && !activeWorkout && !activeResetId && !activeShiftDownId && <WhatsNewCard />}
+>>>>>>> origin/master
       {/* GRAYSON C1.1: Orientation stays one quiet tap away (FIELD-AUTHORITY-001: no red, nothing above the day). A day
           started by the roll or a log reads ORIENT TODAY until it's been seen on this device. */}
       {dayRead && day && <div className="today-briefing-entry"><button type="button" className="btn-secondary" disabled={busy} onClick={() => { if (!busyRef.current) setOrientationOpen(true); }}>{orientationSeenTick >= 0 && !orientationSeen(day.id) ? "ORIENT TODAY" : "ORIENTATION"}</button></div>}

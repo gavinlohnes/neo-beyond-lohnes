@@ -3,6 +3,8 @@
 - **Authorization:** Gavin, 2026-12-28 04:47Z, approving "a TRAIN deep pass"; approved:
   Gavin, 2026-12-28 05:02Z (23:02 CT Dec 27), main chat: **"Queue all four"**. GRAYSON-TRAIN-RUN-001 left this open: "The 1.5-mile phase comes next. No invented 1.5-mile content;
   that is B4 and the SPECIFIC phase, each needing its own go."
+- **Build go:** Gavin, 2026-12-28, starting the TRAIN builder: "Build the TRAIN deep pass from the briefs". What was
+  settled while building is in [TDP-1-RUN-PHASE-TWO](../../../decisions/TDP-1-RUN-PHASE-TWO.md).
 - **Lane:** PROTECTED (adds plan content and a stored phase to `runningPlan`, links the standards target). Builder merges
   after green CI and a fresh exact-head PASS while his "Merge with out me" stands.
 - **Starting commit:** latest `origin/master`; written against `a3d2f1f`.

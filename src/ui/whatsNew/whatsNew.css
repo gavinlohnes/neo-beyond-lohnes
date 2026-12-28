@@ -1,0 +1,8 @@
+/* GRAYSON-WHATS-NEW-001: quiet, tokens only; no red. */
+.whats-new { margin-block: 12px; padding: 10px 12px; border: 1px solid var(--p-line-2); border-left: 2px solid var(--p-t2); }
+.whats-new__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.whats-new__head h2 { margin: 0; }
+.whats-new__close { flex: none; width: auto; min-height: 44px; padding-inline: 14px; }
+.whats-new__entry ul { margin: 4px 0 8px; padding-left: 18px; }
+.whats-new__entry li { overflow-wrap: anywhere; }
+.whats-new__entry p { margin: 6px 0 0; }

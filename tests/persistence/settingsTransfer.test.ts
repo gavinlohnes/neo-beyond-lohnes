@@ -210,6 +210,8 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.lighterNight.day.": "one lived day's state",
       // GRAYSON-TAP-FIXES-001: the welcome was seen on this phone (per device, not in backup); a restore's reload skips it.
       "beyond.welcomeSeen": "seen", "beyond.welcomeSkipThisLoad": "this visit only (session)",
+      // GRAYSON-WHATS-NEW-001: the newest What's new entry closed on this phone.
+      "beyond.whatsNew.seen.v1": "seen",
       // GRAYSON-DAILY-CHECKS-001 L16f: what came in from Health Bridge's lock screen, said on TODAY's card this visit.
       "beyond.bridgeTaps.line": "this visit only (session)", "beyond.bridgeTaps.handled.v1": "device state (taps this phone's Health Bridge sent)",
       // GRAYSON-WORK-BOUNDARY-001: the end of the last shift the on-shift note was seen on (per device, not in backup).
@@ -221,7 +223,7 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.shift.endedChecked": "seen",
     };
     const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:open-inside", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
-      "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
+      "beyond:friction-changed", "beyond:home-first-changed", "beyond:open-friction", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
       "beyond:bridge-taps", "beyond:backup-recorded", "beyond:not-right-changed", "beyond:bridge-plan-changed"]);
     const files: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(p)) files.push(p); } };

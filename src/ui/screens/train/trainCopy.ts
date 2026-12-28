@@ -448,9 +448,20 @@ export function formatRunningClock(totalSeconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
+/** TDP-2: what sits beside a day's lift, and the day in a few words ("Workout A + run", "Run", "Rest"). */
+export const WEEK_ALSO_NAME = { NONE: "Nothing else", RUN: "Run", STRETCH: "Stretch" } as const;
+export function describeWeekDay(lift: string, also: keyof typeof WEEK_ALSO_NAME): string {
+  if (also === "NONE") return trainRoutineName(lift);
+  return lift === "Rest" ? WEEK_ALSO_NAME[also] : `${trainRoutineName(lift)} + ${WEEK_ALSO_NAME[also].toLowerCase()}`;
+}
+export const BACK_TO_BACK_LINE = "Legs and intervals back to back. Keep it, or move the run?";
+
 export const describeRunningPosition = (p: { week: number; run: number }) => `Week ${p.week}, run ${p.run}`;
 
 export const RUNNING_SEGMENT_LABEL = { WARMUP: "WARM-UP WALK", RUN: "RUN", WALK: "WALK", COOLDOWN: "COOL-DOWN WALK" } as const;
+/** TDP-1: phase two's words for a run part, by how it should feel. */
+export const RUNNING_EFFORT_LABEL = { EASY: "EASY JOG", STEADY: "STEADY RUN", FAST: "FAST", TIMED: "1.5 MILES" } as const;
+export const RUNNING_EFFORT_NAME = { EASY: "Run, easy", STEADY: "Run, steady", FAST: "Run, fast", TIMED: "1.5 miles, timed" } as const;
 export const RUNNING_KIND_NAME = { WARMUP: "Warm-up walk", RUN: "Run", WALK: "Walk", COOLDOWN: "Cool-down walk" } as const;
 
 const ORDINAL = ["", "a first", "a second", "a third", "a fourth", "a fifth"];
@@ -474,6 +485,13 @@ export const RUN_CUE_VOICE_SETTINGS = "Voice and speed follow your phone's text-
 export const RUN_CUE_NAME = { WARMUP: "Warm-up walk", RUN: "Run", WALK: "Walk", HALFWAY: "Halfway", COOLDOWN: "Cool-down walk", FINISH: "Finish" } as const;
 export const RUNNING_FIRST_TIME = "Every run starts and ends with a 5-minute walk. Repeat any run or week whenever you like, and aim for a rest day between runs.";
 export const RUNNING_FOUNDATION_DONE = "Foundation done: 30 minutes running. The 1.5-mile phase comes next.";
+export const RUNNING_PHASE_TWO_DONE = "Phase two done: 8 weeks toward your 1.5 miles. Run any week again from the plan.";
+export const RUNNING_PHASE_TWO_OFFER = "Phase two is 8 weeks toward your 1.5 miles: an easy run, a fast-and-easy run and an optional steady one, with a timed 1.5 miles at the end.";
+export const RUNNING_PHASE_TWO_WEEKS = "One easy run, one with fast parts, and a steady one that's optional at 2 runs a week. Weeks 13 and 17 are lighter.";
+export const runningDoneLine = (phase: "FOUNDATION" | "SPECIFIC") => (phase === "SPECIFIC" ? RUNNING_PHASE_TWO_DONE : RUNNING_FOUNDATION_DONE);
+export const RUNNING_TIMED_HOW = "About 6 laps of a 400 m track, or watch the distance on your Garmin. Tap when you've covered it.";
+export const RUNNING_TIMED_WAIT = "The button works from 5 minutes in.";
+export const RUNNING_TIMED_COOL = "Walk for 5 minutes to cool down.";
 export const RUNNING_PAIN_LINE = "The run is stopped. No diagnosis here: if pain is sharp, or doesn't ease with rest, get it checked before running again.";
 export const RUNNING_LIFT_ACTIVE = "Finish or stop your workout before starting a run.";
 export const RUNNING_HISTORY_EMPTY = "Runs you start will appear here.";

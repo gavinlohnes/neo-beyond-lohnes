@@ -10,6 +10,8 @@ import { validateRunningPlanVersion } from "../domain/workout/runningPlan";
 const segmentSchema = z.object({
   kind: z.enum(["WARMUP", "RUN", "WALK", "COOLDOWN"]),
   seconds: z.number().int().min(1).max(24 * 60 * 60),
+  // TDP-1: a pace word this version doesn't know reads as a plain run, never as a lost one.
+  effort: z.enum(["EASY", "STEADY", "FAST", "TIMED"]).optional().catch(undefined),
 });
 
 const runningSessionSchema = z.object({

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WEEKDAY_SLOTS, ROTATION_SLOTS } from "../domain/workout/trainingProgramme";
+import { WEEKDAY_SLOTS, ROTATION_SLOTS, WEEK_PLAN_ALSO } from "../domain/workout/trainingProgramme";
 import { customWorkoutTemplateInputSchema } from "./workoutTemplateValidation";
 
 const assignedProgrammeSchema = z.object({
@@ -38,12 +38,20 @@ const sequenceProgrammeSchema = z.object({
 
 // GRAYSON-WEEK-PLAN-001: optional new shape inside the same revision event; older revisions and backups read as before.
 const weekPlanDaySchema = z.string().trim().min(1).max(100);
+const planDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const weekPlanAlsoSchema = z.enum(WEEK_PLAN_ALSO);
 const weekPlanProgrammeSchema = z.object({
   mode: z.literal("WEEK_PLAN"),
   weeks: z.array(z.record(z.string(), weekPlanDaySchema)).min(1).max(8),
-  overrides: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), weekPlanDaySchema).optional(),
+  overrides: z.record(planDateSchema, weekPlanDaySchema).optional(),
+  // TDP-2: optional, so weeks saved before it read as they did.
+  also: z.array(z.record(z.string(), weekPlanAlsoSchema)).min(1).max(8).optional(),
+  alsoOverrides: z.record(planDateSchema, weekPlanAlsoSchema).optional(),
+  keptTogether: z.array(planDateSchema).max(60).optional(),
 }).strict().superRefine((value, ctx) => {
-  for (const [i, week] of value.weeks.entries()) for (const key of Object.keys(week)) if (!WEEKDAY_SLOTS.includes(key as never)) ctx.addIssue({ code: "custom", path: ["weeks", i, key], message: "Unknown weekday." });
+  for (const field of ["weeks", "also"] as const) for (const [i, week] of (value[field] ?? []).entries()) for (const key of Object.keys(week)) {
+    if (!WEEKDAY_SLOTS.includes(key as never)) ctx.addIssue({ code: "custom", path: [field, i, key], message: "Unknown weekday." });
+  }
 });
 
 export const trainingProgrammeSchema = z.union([assignedProgrammeSchema, sequenceProgrammeSchema, weekPlanProgrammeSchema]);

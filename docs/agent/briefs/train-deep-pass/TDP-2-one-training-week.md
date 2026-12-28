@@ -1,6 +1,8 @@
 # TDP-2: one training week (runs and cardio in WEEK PLAN)
 
 - **Authorization:** as the deep pass (Gavin, 2026-12-28 04:47Z); approved: Gavin, 2026-12-28 05:02Z (23:02 CT Dec 27), main chat: **"Queue all four"**.
+- **Build go:** Gavin, 2026-12-28, starting the TRAIN builder. What was settled while building is in
+  [TDP-2-ONE-TRAINING-WEEK](../../../decisions/TDP-2-ONE-TRAINING-WEEK.md).
 - **Lane:** PROTECTED (the stored week plan gains run days).
 - **Starting commit:** latest `origin/master` after TDP-1 merges.
 - **Builder:** TRAIN's builder. Branch `claude/tdp-2-one-training-week`.
