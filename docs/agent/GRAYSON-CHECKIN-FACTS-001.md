@@ -1,10 +1,11 @@
-# GRAYSON-CHECKIN-FACTS-001: the check-in's answer as plain facts (backlog D4, preview)
+# GRAYSON-CHECKIN-FACTS-001: the check-in's answer as plain facts (backlog D4)
 
-- **Status:** preview, waiting for Gavin's pick of A or B. No code yet.
+- **Status:** A, built. Decision: [GRAYSON-CHECKIN-FACTS-001](../decisions/GRAYSON-CHECKIN-FACTS-001.md). [As built](screenshots/D4-checkin-facts/).
 - **Authorization:** EVOLUTION-BACKLOG row D4 (Gavin, 2026-12-26: "Merge both, all 5 yes"); given to the TRAIN builder by
-  Gavin, 2026-12-28 07:51Z: "Give it the check-in". Row 11 asks for his look at the preview before any build.
-- **Lane:** this preview is docs; the build is PROTECTED (how the recommendation is said).
-- **Builder:** Claude Code, the TRAIN builder. **Starting commit:** `4d45104c`.
+  Gavin, 2026-12-28 07:51Z: "Give it the check-in". Asked in his main chat to pick A or B, with the goal weight question in
+  the same message, he answered "What ever you think is best for me" (08:15Z), so the pick was left to the builders: A.
+- **Lane:** PROTECTED (how the recommendation is said).
+- **Builder:** Claude Code, the TRAIN builder; PR #1108. **Starting commit:** `4d45104c`.
 
 ## Problem
 After a check-in, MESSAGES gives facts, then a second card gives a verdict ("Protect recovery. Capacity is
@@ -41,9 +42,15 @@ constrained.") that adds nothing. ORIENT says it twice more. His words, 2026-12-
   "Because of your check-in" and the reasoning has the detail.
 - History keeps the wording each past recommendation was recorded with.
 
-## Build, after his pick
+## What changed from the preview
+- ORIENT's facts are energy and stress, then Delta's existing sleep sentence, so it can't disagree with the sleep range
+  shown just above it.
+- Until 10 days of energy and stress are on file, both screens keep the lines they had.
+- The cave's TONIGHT, COMMAND, the line under other screens' titles and the note after a check-in use the new names too.
+
+## Build
 - Files: `caveTonight.ts`, `wholePicture` rows for stress, `recommendationCopy.ts`, `RecommendationCard.tsx`,
-  `ModeHeader.tsx`, `orientation.ts`, `Orientation.tsx`, `deltaVoice.ts`, tests. `TodayScreen.tsx` waits for #1105.
+  `ModeHeader.tsx`, `orientation.ts`, `Orientation.tsx`, `deltaVoice.ts`, tests.
 - Not touched: `src/engine/**`, stored records, the check-in form, the Close and the weekly review (they reuse the line later).
 - Done when: each case above matches the pick on screen at 320, 360 and 412 px; tests hold that the Engine's result and
   recorded decisions are unchanged and that mood and urge never show on TODAY; he keeps, refines or rethinks it after a week.

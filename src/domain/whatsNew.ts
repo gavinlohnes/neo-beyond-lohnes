@@ -12,6 +12,17 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 10, date: "2026-12-28",
+    lines: [
+      "After a check-in, MESSAGES gives you plain facts: sleep, energy and stress against your own usual.",
+      "A step shows only when the check-in calls for one. It's optional: I'LL DO THIS or NOT TODAY.",
+    ],
+  },
+  {
+    id: 9, date: "2026-12-28",
+    lines: ["Exercise pictures: HOW TO, SWAP and ADD EXERCISE on TRAIN show the move. Each one loads online once, then stays on your phone."],
+  },
+  {
     id: 8, date: "2026-12-28",
     lines: [
       "New alert, off until you turn it on: Shift ending, 15 minutes before the shift ends, to tap WORK ENDED or STAYING LATE.",

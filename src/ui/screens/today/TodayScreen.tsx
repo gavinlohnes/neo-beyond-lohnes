@@ -52,6 +52,7 @@ import { Signal } from "../../components/Signal";
 import { useOnline } from "../../hooks/useOnline";
 import { describeSystemStatus } from "./statusCopy";
 import { describePlainRecommendationTitle } from "./recommendationCopy";
+import { isCheckInStep } from "../../../domain/oneStep";
 import { TickNumber } from "../../feel/TickNumber";
 import type {
   BeyondDay,
@@ -1395,7 +1396,7 @@ export function TodayScreen({
     && (recommendationHandoff === "SHIFT_DOWN" || !!onOpenTrain);
   const headRed = overrideWaiting
     || (shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
-    || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED" && (!decision || guidanceHandsOff))
+    || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED" && ((!decision && !isCheckInStep(recommendation.kind)) || guidanceHandsOff))
     || (!recommendation && recommendationDraftPresent);
   // T6: the lighter-night card waits behind MORE TODAY on shift, so its TAKE IT can't hold the red there.
   const moreOpen = onShiftNow && !!day && moreOpenDay === day.id;

@@ -221,3 +221,7 @@
 .cc-log-nudge-actions button:disabled { opacity: .5; cursor: default; }
 /* FP-M11: the ask before a second log sits under its own QUICK LOG row, inside the row's padding. */
 .quick-log__meal > .meal-repeat { margin-inline: 14px; }
+/* GRAYSON-CHECKIN-FACTS-001: the check-in's one optional step. Two equal, quiet answers; red stays with what's next to log. */
+.command-console.today-field .next-action-card.cc-step h2.command-title { font-size: 19px; }
+.next-action-card .cc-step-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.today-field .next-action-card .cc-step-actions .btn-secondary { margin: 0; min-height: 48px; padding-inline: 8px; text-transform: uppercase; }

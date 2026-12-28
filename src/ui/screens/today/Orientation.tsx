@@ -8,6 +8,8 @@ import "../../foundation/foundation.css";
 import "./orientation.css";
 import { VOICES, type DeltaVoice } from "../../../application/deltaVoice";
 import { readVoice, writeVoice } from "./voiceStore";
+import { currentStepTitle, isCheckInStep } from "../../../domain/oneStep";
+import { describeCurrentReason } from "./recommendationCopy";
 import { WhyTraceDisclosure } from "../../components/WhyTrace";
 
 export interface OrientationRoutes {
@@ -65,6 +67,8 @@ export function Orientation({ active, busy, refreshKey, routes }: { active: bool
   }
 
   const o = model;
+  // GRAYSON-CHECKIN-FACTS-001: the Engine's check-in step, in the words TODAY uses. A draft keeps its own.
+  const step = o.recommendation?.source === "ENGINE" && isCheckInStep(o.recommendation.kind) ? o.recommendation : null;
   const until = o.runway.find((r) => r.kind === "SHIFT")?.time;
   return (
     <div className="screen command-console today-field orientation bf" data-orientation-mode={o.mode} data-orientation-purpose={o.purpose} data-orientation-hard={o.hard ? "true" : undefined}>
@@ -137,10 +141,10 @@ export function Orientation({ active, busy, refreshKey, routes }: { active: bool
         )}
 
         {o.recommendation ? (
-          <Panel headingLevel={2} headingId="orient-rec" icon={<Target size={18} />} label="RECOMMENDATION" wide primary
+          <Panel headingLevel={2} headingId="orient-rec" icon={<Target size={18} />} label={step ? "ONE STEP" : "RECOMMENDATION"} wide primary
             source={<span className={`orientation__tag orientation__tag--${o.recommendation.source === "ENGINE" ? "engine" : "draft"}`}>{o.recommendation.source === "ENGINE" ? "ENGINE" : "DRAFT"}</span>}>
-            <p className="orientation__title">{o.recommendation.title}</p>
-            <p className="bf-meta">{o.recommendation.rationale}</p>
+            <p className="orientation__title">{step ? currentStepTitle(step.kind, step.title) : o.recommendation.title}</p>
+            <p className="bf-meta">{step ? describeCurrentReason(step, o.checkIn.state === "DONE" ? o.checkIn : null) : o.recommendation.rationale}</p>
             {o.recommendation.opensTrain && routes.onTrain && <div className="orientation__row"><span /><button type="button" className="btn-secondary" onClick={routes.onTrain}>OPEN TRAIN</button></div>}
           </Panel>
         ) : o.guidanceUnread ? <p className="bf-meta" role="alert">Today's advice couldn't be read. Your records are unchanged.</p> : null}

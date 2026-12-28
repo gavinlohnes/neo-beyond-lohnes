@@ -33,6 +33,7 @@ export const DELTA_LINES = {
   MINIMUM: same(() => "Minimum Day is on. Today is about the basics; nothing else is asked of you."),
   STABILIZE: same(() => "Your check-in says today is heavy. The advice is to protect the basics and nothing more."),
   SUSTAINED: same(() => " This has gone on for a few days, so it's worth deliberate attention, not just one bad day."),
+  SUSTAINED_MOOD: same(() => " Mood has been dropping for a few days, so it's worth deliberate attention, not just one bad day."),
 
   ASK_CHECKIN: {
     PLAIN: () => " Your check-in sets today's advice.",

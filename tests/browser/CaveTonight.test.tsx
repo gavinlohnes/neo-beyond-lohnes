@@ -35,7 +35,7 @@ for (const width of [320, 390]) it(`comms opens Tonight with the call, writing n
   await expect.poll(() => document.activeElement?.getAttribute("data-cave-tab")).toBe("tonight");
   await expect.element(screen.getByRole("button", { name: "TONIGHT", exact: true })).toHaveAttribute("aria-pressed", "true");
   const cave = screen.getByRole("region", { name: "THE CAVE // TONIGHT" });
-  await expect.element(cave.getByText("Protect recovery", { exact: true })).toBeVisible();
+  await expect.element(cave.getByText("Go lighter today, if you want to", { exact: true })).toBeVisible();
   await expect.element(cave.getByText("Not answered yet. Answer it on TODAY.", { exact: true })).toBeVisible();
   await expect.element(cave.getByText(/^Today's plan is lighter because you said energy is low \(2 of 5\)\.$/)).toBeVisible();
   await expect.element(cave.getByText("Nothing to judge yet.", { exact: true })).toBeVisible();
@@ -45,7 +45,7 @@ for (const width of [320, 390]) it(`comms opens Tonight with the call, writing n
   await expect.element(screen.getByRole("heading", { name: "THE CAVE // VITALS", exact: true })).toBeVisible();
   await expect.poll(() => document.querySelector(".cave__value")?.textContent).toBe("5:10h");
   await screen.getByRole("button", { name: "TONIGHT", exact: true }).click();
-  await expect.element(screen.getByRole("region", { name: "THE CAVE // TONIGHT" }).getByText("Protect recovery", { exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("region", { name: "THE CAVE // TONIGHT" }).getByText("Go lighter today, if you want to", { exact: true })).toBeVisible();
 
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   for (const animation of document.getAnimations()) animation.finish();

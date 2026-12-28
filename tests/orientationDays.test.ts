@@ -90,6 +90,20 @@ describe("C1.2 · hard day and the mood trend", () => {
     expect(fine.delta).not.toMatch(/gone on for a few days/);
   });
 
+  it("GRAYSON-CHECKIN-FACTS-001: a check-in step is answered with the facts, his sleep from the same reading YOU shows", () => {
+    const answerFacts = "Energy 1, lower than your usual 3–4. Stress near your usual.";
+    const hard = deriveOrientation(work({ checkIn: { energy: 1, stress: 3, mood: 2 }, recommendation: STABILIZE, answerFacts }));
+    expect(hard.delta).toBe(`${answerFacts} Last night was under your usual for a work day.`);
+    expect(hard.deltaWhy!.facts).toContainEqual({ label: "Guidance", value: "Engine: Just the basics today, if you want to" });
+    // A sustained mood drop says it's about mood, never the energy or stress just named.
+    const drop = deriveOrientation(work({ checkIn: { energy: 1, stress: 3, mood: 2 }, recommendation: STABILIZE, answerFacts, recentMoods: [4, 3, 2] }));
+    expect(drop.delta).toBe(`${answerFacts} Mood has been dropping for a few days, so it's worth deliberate attention, not just one bad day.`);
+    // The Engine's other results, and a history still being learned, keep their own lines.
+    const clear = { kind: "NO_ACTION_REQUIRED" as const, title: "No action required", rationale: "No rule requires attention right now.", suggestedCommand: null };
+    expect(deriveOrientation(work({ checkIn: { energy: 4, stress: 1 }, recommendation: clear, answerFacts })).delta).not.toContain("your usual 3–4");
+    expect(deriveOrientation(work({ checkIn: { energy: 1, stress: 3 }, recommendation: STABILIZE, answerFacts: null })).delta).toMatch(/^Your check-in says today is heavy\./);
+  });
+
   it("Minimum Day (his own switch) is a hard day whatever the check-in", () => {
     const o = deriveOrientation(off({ minimumDay: true, obligations: [
       { id: "a", title: "A", dueAt: "2026-11-16", status: "OPEN" }, { id: "b", title: "B", dueAt: "2026-11-16", status: "OPEN" },

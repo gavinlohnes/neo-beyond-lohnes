@@ -6,6 +6,7 @@ import { MODE_NAMES, predictedWorkPhase } from "./screens/today/shiftClock";
 import { describeShiftRun, shiftRun } from "../application/shiftRun";
 import { nextGoogleCalendarEvent } from "../application/googleCalendar";
 import { getConfirmedKinds } from "../application/scheduleExceptions";
+import { currentStepTitle } from "../domain/oneStep";
 import { clock24 } from "../domain/time/clock24";
 
 /**
@@ -37,7 +38,7 @@ export async function readPresence(now = new Date()): Promise<Presence | null> {
   else if (phase === "SCHEDULED_SHIFT" && window) when = `scheduled to ${clock24(window.end)}`;
   // Review of #382: once he has accepted or declined it, TODAY shows the decision; so does this line (by saying nothing).
   const decided = rec && rec.statusAtIssue === "ACTION" ? await getRecommendationDecision(day.id, rec.id) : undefined;
-  const next = rec && rec.statusAtIssue === "ACTION" && !decided ? rec.title : null;
+  const next = rec && rec.statusAtIssue === "ACTION" && !decided ? currentStepTitle(rec.kind, rec.title) : null;
   // His own declaration wins: a day he set OFF on a scheduled night (or the reverse) shows no run.
   const scheduled = shiftRun(now, schedule, 21, confirmed);
   const run = scheduled && (day.workContext === "UNKNOWN" || day.workContext === scheduled.kind) ? scheduled : null;

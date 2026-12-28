@@ -74,7 +74,10 @@ describe("HUD-001 — HUD design system", () => {
     const screen = await render(<TodayScreen />);
     await expect.element(screen.getByRole("button", { name: "I'll do this", exact: true })).toBeVisible();
     expect(getComputedStyle(document.body).backgroundColor).toBe("rgb(0, 0, 0)");
-    const start = screen.getByRole("button", { name: "I'll do this", exact: true }).element();
+    // GRAYSON-CHECKIN-FACTS-001: the optional step wears no red; the action it opens once taken does.
+    await screen.getByRole("button", { name: "I'll do this", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "GO TO SHIFT DOWN", exact: true })).toBeVisible();
+    const start = screen.getByRole("button", { name: "GO TO SHIFT DOWN", exact: true }).element();
     expect(getComputedStyle(start).backgroundColor).toBe(`rgb(${ONE_RED.replace(/,/g, ", ")})`);
   });
 
