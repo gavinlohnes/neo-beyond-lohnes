@@ -166,6 +166,13 @@ Bridge opens (the timer itself, any alert, the widget), where BEYOND saves it as
 A swipe hides that fast or window until the next one. Every BEYOND page the Bridge opens now goes through one
 no-screen, unexported activity that adds those taps. No new permission, no Internet permission, no health data read.
 
+### 0.20.1 — The fast timer on the lock screen (GRAYSON-FAST-TIMER-001)
+
+0.20.0 posted the timer, but Android filed it under "Silent", which most lock screens hide. It now has its own channel
+("Eating window timer", id `window_timer_lock`) at default importance, still with no sound and no vibration, and shown
+in full on the lock screen. Android can't raise a channel's importance in place, so the old silent channel
+(`window_timer`) is removed when the timer next updates. Nothing else changes.
+
 ### 0.20.0 — Phone alerts line (GRAYSON-FAST-TIMER-001)
 
 The Bridge's own screen gets a PHONE ALERTS panel above TEST REST ALERT, so one look shows where the lock screen

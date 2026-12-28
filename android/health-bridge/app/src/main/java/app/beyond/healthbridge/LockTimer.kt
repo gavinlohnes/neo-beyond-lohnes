@@ -16,7 +16,7 @@ import android.os.Bundle
 /**
  * GRAYSON-DAILY-CHECKS-001 L16f (brief L16f, idea 2): the lock screen timer. One quiet ongoing notification while a fast
  * or an open window is live: a running chronometer (counting up through a fast, down to the close of a window), the next
- * time, and END FAST or CLOSE WINDOW. Its channel is low importance, so it never sounds or buzzes, and it is marked
+ * time, and END FAST or CLOSE WINDOW. Its channel has no sound and no vibration, so it never sounds or buzzes (0.20.1: default importance, so the lock screen shows it), and it is marked
  * local only, so watches that honour that (Wear OS) don't mirror it; whether Garmin Connect mirrors it is the phone
  * test's question. A tap on the action is kept here with its time and reaches BEYOND on the next page the Bridge opens
  * (see Timer.kt). A swipe hides this fast or window; the next one shows again. Nothing here reads health data.
@@ -25,7 +25,13 @@ object LockTimer {
     private const val PREFS = "lock_timer"
     private const val TAPS = "taps"
     private const val HIDDEN = "hidden"
-    const val CHANNEL = "window_timer"
+    /**
+     * GRAYSON-FAST-TIMER-001 (0.20.1): Gavin's phone filed the timer under "Silent", which the lock screen hides. Android
+     * can't raise a channel's importance in place, so the timer moved to a new channel at default importance, still
+     * with no sound and no vibration, and the old silent one is removed.
+     */
+    const val CHANNEL = "window_timer_lock"
+    private const val OLD_CHANNEL = "window_timer"
     const val ID = 4301
     /** GRAYSON-FAST-TIMER-001: the last try to post the timer (see [TimerTry]), for the Bridge's own screen. */
     private const val LAST_TRY = "last_try"
@@ -92,11 +98,13 @@ object LockTimer {
         if (view == null || plan == null || view.key == hidden) {
             manager?.cancel(ID)
         } else if (manager != null) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Eating window timer", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "While a fast or an eating window is live: a quiet timer with END FAST or CLOSE WINDOW. Never sounds."
+            manager.deleteNotificationChannel(OLD_CHANNEL)
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Eating window timer", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "While a fast or an eating window is live: a timer on the lock screen with END FAST or CLOSE WINDOW. Never sounds or buzzes."
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             })
             val builder = Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
