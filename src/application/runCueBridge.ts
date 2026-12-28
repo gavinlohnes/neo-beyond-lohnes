@@ -58,13 +58,19 @@ export function runCueText(prefs: RunCuePrefs, kind: RunningCueKind, defaultText
   return own ? fillRunCueWords(own, seconds) : defaultText;
 }
 
+/** TDP-1: his own words for "Run" fill every run cue alike, so a fast or easy part says which it is first. */
+const EFFORT_WORD = { EASY: "Easy", STEADY: "Steady", FAST: "Fast", TIMED: "1.5 miles for time" } as const;
+function withEffort(cue: RunningCue, text: string): string {
+  return cue.effort && text !== cue.text ? `${EFFORT_WORD[cue.effort]}. ${text}` : text;
+}
+
 const BUZZ_KINDS: ReadonlySet<RunningCueKind> = new Set(["RUN", "WALK"]);
 
 export function runCuePayload(session: RunningSession, timeline: readonly RunningCue[], prefs: RunCuePrefs): RunCuePayload {
   const cues = timeline.map((c, i): RunCuePayloadCue => ({
     at: c.atSecond,
     kind: c.cue,
-    text: runCueText(prefs, c.cue, c.text, runCueSeconds(timeline, i)),
+    text: withEffort(c, runCueText(prefs, c.cue, c.text, runCueSeconds(timeline, i))),
     speak: prefs.voice && runCueSpeaks(prefs, c.cue),
     buzz: prefs.buzz && BUZZ_KINDS.has(c.cue),
   }));

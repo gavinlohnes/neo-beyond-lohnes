@@ -8,24 +8,34 @@ import {
   setRunningPosition,
   setRunningWeekSettings,
   startRunningAtLevel,
+  startRunningPhaseTwo,
   undoRunningJump,
   undoRunningPlanEdit,
   type RunningJumpResult,
   type RunningPlanEditResult,
 } from "../../../application/runningCommands";
 import { readRunningCuePreferences, type RunningCuePreference, type RunningGarminHint, type RunningHome } from "../../../application/runningQueries";
+import { describeFastPace, type RunningPace } from "../../../domain/workout/runningPace";
 import {
+  describeRunningRunType,
+  isLighterRunningWeek,
+  isOptionalRunningPosition,
+  RUNNING_EFFORTS,
+  RUNNING_FOUNDATION_WEEKS,
+  RUNNING_PHASE_TWO_SOURCE,
   RUNNING_PLAN_SOURCE,
   RUNNING_RUNS_PER_WEEK_MAX,
   RUNNING_SEGMENT_MAX_SECONDS,
   RUNNING_SEGMENT_MIN_SECONDS,
   validateRunningSegments,
+  runningPhaseOfWeek,
+  type RunningEffort,
   type RunningPosition,
   type RunningSegment,
   type RunningSegmentKind,
 } from "../../../domain/workout/runningPlan";
 import { feedback } from "../../feel/feedback";
-import { RunningLevelQuestion, RunningLevelStarted } from "./RunningLevel";
+import { RUNNING_LEVEL_ANSWERS, RUNNING_PHASE_TWO_ANSWERS, RunningLevelQuestion, RunningLevelStarted } from "./RunningLevel";
 import { describeError } from "../../errorMessage";
 import {
   describeRunningLength,
@@ -33,8 +43,12 @@ import {
   describeRunningWeek,
   RUNNING_FIRST_TIME,
   formatRunningClock,
+  RUNNING_EFFORT_NAME,
   RUNNING_KIND_NAME,
+  RUNNING_PHASE_TWO_OFFER,
+  RUNNING_PHASE_TWO_WEEKS,
   RUNNING_SCREEN_ON,
+  runningDoneLine,
 } from "./trainCopy";
 
 /**
@@ -49,10 +63,12 @@ const CUES: { key: RunningCuePreference; label: string }[] = [
   { key: "keepAwake", label: "Keep the screen awake" },
 ];
 
-export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose, onStart, startDisabled, startError }: {
+export function RunningPlanEditor({ home, garminHint = null, pace = null, onChanged, onClose, onStart, startDisabled, startError }: {
   home: RunningHome;
   /** GRAYSON-RUN-LEVEL-001: his longest Garmin run in 60 days, shown under the level question as a hint only. */
   garminHint?: RunningGarminHint | null;
+  /** TDP-1: what "fast" means for him, from his target or his Garmin runs. */
+  pace?: RunningPace | null;
   onChanged: () => Promise<void>;
   onClose: () => void;
   onStart: (position: RunningPosition) => Promise<boolean>;
@@ -91,7 +107,7 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
 
   if (editing) {
     const segments = home.plan.plan.weeks[editing.week - 1]?.[editing.run - 1];
-    if (segments) return <RunningSegmentEditor position={editing} initial={segments} added={editing.run > 3} error={error} busy={busy}
+    if (segments) return <RunningSegmentEditor position={editing} initial={segments} added={home.list[editing.week - 1]?.[editing.run - 1]?.added ?? true} error={error} busy={busy}
       onCancel={() => { setError(null); setEditing(null); }}
       onSave={(next) => planEdit(`${describeRunningPosition(editing)} saved.`, () => editRunningPlanEntry(editing, next))}
       onReset={() => planEdit(`${describeRunningPosition(editing)} is back to the plan.`, () => resetRunningPlanEntry(editing))}
@@ -103,8 +119,14 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Running plan{home.plan.edited ? " · your version" : ""}</h3>
     <p className="meta">{describeRunningWeek(home.week)}</p>
     {home.history.length === 0 && <p className="meta">{RUNNING_FIRST_TIME}</p>}
+    {home.done && <p className="card-body">{runningDoneLine(settings.phase)}</p>}
+    {home.canStartPhaseTwo && <div className="running-level" data-phase-two-offer>
+      <p className="meta">{RUNNING_PHASE_TWO_OFFER}</p>
+      <button type="button" className="btn-primary train-launch" disabled={busy}
+        onClick={() => { setLevelNote(null); void planEdit("Phase two added. Next: Week 10, run 1.", startRunningPhaseTwo); }}>START PHASE TWO</button>
+    </div>}
     {asking
-      ? <RunningLevelQuestion hint={garminHint} busy={busy}
+      ? <RunningLevelQuestion answers={runningPhaseOfWeek(home.next?.position.week ?? 1) === "SPECIFIC" ? RUNNING_PHASE_TWO_ANSWERS : RUNNING_LEVEL_ANSWERS} hint={garminHint} busy={busy}
           onAnswer={(minutes) => void perform(() => startRunningAtLevel(minutes), (result) => { setSaved(null); setLevelNote(null); setLevel(result as RunningJumpResult); })}
           onCancel={home.askLevel ? undefined : () => { setLevel(null); requestAnimationFrame(() => atLevelRef.current?.focus()); }} />
       : level
@@ -117,7 +139,7 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
         : home.canStartAtLevel && <button ref={atLevelRef} type="button" className="btn-secondary running-inline" disabled={busy}
             onClick={() => { setSaved(null); setLevelNote(null); setLevel("ASK"); }}>START AT MY LEVEL</button>}
     {levelNote && !home.askLevel && <p ref={levelNoteRef} tabIndex={-1} className="meta" role="status">{levelNote}</p>}
-    <p className="meta"><a href={RUNNING_PLAN_SOURCE.url} target="_blank" rel="noreferrer">{RUNNING_PLAN_SOURCE.text}</a></p>
+    <p className="meta"><a href={RUNNING_PLAN_SOURCE.url} target="_blank" rel="noreferrer">{RUNNING_PLAN_SOURCE.text}</a>{settings.phase === "SPECIFIC" && <>{" · "}<a href={RUNNING_PHASE_TWO_SOURCE.url} target="_blank" rel="noreferrer">{RUNNING_PHASE_TWO_SOURCE.text}</a></>}</p>
     {saved && <p className="running-saved" role="status">{saved.text}{" "}
       <button type="button" className="btn-secondary running-inline" disabled={busy}
         onClick={() => perform(() => undoRunningPlanEdit(saved.eventId), () => setSaved(null))}>UNDO</button></p>}
@@ -125,16 +147,21 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
 
     <ol className="running-weeks">
       {home.list.map((runs, w) => <li key={w} className="running-week">
+        {w === RUNNING_FOUNDATION_WEEKS && <div className="running-phase" data-phase-two>
+          <h4 className="section-label">PHASE TWO · TOWARD 1.5 MILES</h4>
+          <p className="meta">{RUNNING_PHASE_TWO_WEEKS}{pace ? ` ${describeFastPace(pace)}` : ""}</p>
+        </div>}
         {/* Simple first: only the week with his next run (or the one he's editing) starts open. */}
         <details open={runs.some((r) => r.next) || openWeeks.has(w + 1) || undefined}
           onToggle={(e) => { const open = (e.currentTarget as HTMLDetailsElement).open; setOpenWeeks((all) => { const next = new Set(all); if (open) next.add(w + 1); else next.delete(w + 1); return next; }); }}>
-        <summary className="running-week__summary">Week {w + 1} · {runs.length} runs{runs.filter((r) => r.done).length > 0 ? ` · ${runs.filter((r) => r.done).length} done` : ""}</summary>
+        <summary className="running-week__summary">Week {w + 1} · {runs.length} runs{isLighterRunningWeek(w + 1) ? " · lighter" : ""}{runs.filter((r) => r.done).length > 0 ? ` · ${runs.filter((r) => r.done).length} done` : ""}</summary>
         <ul className="running-runs">
           {runs.map((entry) => {
+            const type = describeRunningRunType(entry.segments);
             const rowId = `running-plan-${entry.week}-${entry.run}`;
             return <li key={entry.run} className="running-run" data-next={entry.next || undefined}>
               <p className="running-run__title" id={rowId} tabIndex={-1}>
-                Run {entry.run} · {describeRunningLength(entry.totalSeconds)}
+                Run {entry.run} · {type ? `${type} · ` : ""}{type === "1.5-mile check" ? "up to " : ""}{describeRunningLength(entry.totalSeconds)}{isOptionalRunningPosition(entry) && !entry.added && settings.runsPerWeek <= 2 ? " · optional" : ""}
                 {entry.next && <strong> · next</strong>}{entry.done && <span> · done</span>}{entry.added && <span> · added</span>}
               </p>
               <div className="running-run__acts">
@@ -181,9 +208,9 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
     <div className="running-plan__acts">
       {confirmReset
         ? <div role="group" aria-label="Reset the whole plan">
-            <p className="meta">Every run goes back to the NHS pattern. Your runs a week stay. You can undo it.</p>
+            <p className="meta">{settings.phase === "SPECIFIC" ? "Every run goes back to the plan's own pattern, phase two included." : "Every run goes back to the NHS pattern."} Your runs a week stay. You can undo it.</p>
             <button type="button" className="btn-secondary" disabled={busy}
-              onClick={() => { setConfirmReset(false); void planEdit("The whole plan is back to the NHS pattern.", resetRunningPlan); }}>RESET THE WHOLE PLAN</button>
+              onClick={() => { setConfirmReset(false); void planEdit(settings.phase === "SPECIFIC" ? "The whole plan is back to its own pattern." : "The whole plan is back to the NHS pattern.", resetRunningPlan); }}>RESET THE WHOLE PLAN</button>
             <button type="button" className="btn-secondary" onClick={() => setConfirmReset(false)}>KEEP MY VERSION</button>
           </div>
         : home.plan.edited && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setConfirmReset(true)}>RESET THE WHOLE PLAN…</button>}
@@ -193,6 +220,12 @@ export function RunningPlanEditor({ home, garminHint = null, onChanged, onClose,
 }
 
 const KINDS: RunningSegmentKind[] = ["WARMUP", "RUN", "WALK", "COOLDOWN"];
+/** TDP-1: one choice covers the kind and, for a run, how it should feel. The timed 1.5 miles stays where the plan put it. */
+const PARTS: { value: string; name: string; part: Omit<RunningSegment, "seconds"> }[] = KINDS.flatMap((kind) => [
+  { value: kind, name: RUNNING_KIND_NAME[kind], part: { kind } },
+  ...(kind === "RUN" ? RUNNING_EFFORTS.map((effort: RunningEffort) => ({ value: `RUN:${effort}`, name: RUNNING_EFFORT_NAME[effort], part: { kind, effort } })) : []),
+]);
+const partValue = (s: RunningSegment) => (s.kind === "RUN" && s.effort ? `RUN:${s.effort}` : s.kind);
 const clamp = (s: number) => Math.min(RUNNING_SEGMENT_MAX_SECONDS, Math.max(RUNNING_SEGMENT_MIN_SECONDS, s));
 
 function RunningSegmentEditor({ position, initial, added, error, busy, onSave, onReset, onCancel, onDone }: {
@@ -212,8 +245,8 @@ function RunningSegmentEditor({ position, initial, added, error, busy, onSave, o
     <ol className="running-segments">
       {segments.map((s, i) => <li key={i} className="running-segment">
         <label className="running-field">Interval {i + 1}
-          <select value={s.kind} onChange={(e) => update(i, { kind: e.target.value as RunningSegmentKind })}>
-            {KINDS.map((k) => <option key={k} value={k}>{RUNNING_KIND_NAME[k]}</option>)}
+          <select value={partValue(s)} onChange={(e) => { const next = PARTS.find((p) => p.value === e.target.value); if (next) setSegments((all) => all.map((x, j) => (j === i ? { ...next.part, seconds: x.seconds } : x))); }}>
+            {PARTS.filter((p) => p.part.effort !== "TIMED" || initial.some((x) => x.effort === "TIMED")).map((p) => <option key={p.value} value={p.value}>{p.name}</option>)}
           </select></label>
         <span className="running-segment__time" aria-live="polite">{formatRunningClock(s.seconds)}</span>
         <button type="button" className="btn-secondary running-step running-segment__remove" aria-label={`Remove interval ${i + 1}`} disabled={segments.length <= 1}

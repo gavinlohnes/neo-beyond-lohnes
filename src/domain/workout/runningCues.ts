@@ -1,4 +1,4 @@
-import type { RunningSegment, RunningSegmentKind } from "./runningPlan";
+import type { RunningEffort, RunningSegment, RunningSegmentKind } from "./runningPlan";
 import { runningTotalSeconds } from "./runningPlan";
 
 /**
@@ -8,7 +8,7 @@ import { runningTotalSeconds } from "./runningPlan";
  */
 
 export type RunningCueKind = "WARMUP" | "RUN" | "WALK" | "HALFWAY" | "COOLDOWN" | "FINISH";
-export interface RunningCue { atSecond: number; cue: RunningCueKind; text: string }
+export interface RunningCue { atSecond: number; cue: RunningCueKind; text: string; effort?: RunningEffort }
 
 /** "1 minute", "1 minute 30 seconds", "45 seconds", "5 minutes". */
 export function describeRunningDuration(totalSeconds: number): string {
@@ -26,7 +26,13 @@ export function describeRunningSegment(segment: RunningSegment): string {
   switch (segment.kind) {
     case "WARMUP": return `Warm-up walk, ${length}`;
     case "COOLDOWN": return `Cool-down walk, ${length}`;
-    case "RUN": return `Run for ${length}`;
+    case "RUN": switch (segment.effort) {
+      case "EASY": return `Easy jog for ${length}`;
+      case "STEADY": return `Steady run for ${length}`;
+      case "FAST": return `Fast for ${length}`;
+      case "TIMED": return "1.5 miles for time. Go.";
+      default: return `Run for ${length}`;
+    }
     case "WALK": return `Walk for ${length}`;
   }
 }
@@ -36,13 +42,14 @@ const SEGMENT_CUE: Record<RunningSegmentKind, RunningCueKind> = { WARMUP: "WARMU
 /**
  * One cue at the start of every segment, one HALFWAY at the midpoint of the main set (after the warm-up, before
  * the cool-down — never inside the warm-up), and FINISH at the end. Ordered by time; a HALFWAY that lands on a
- * segment change comes after that segment's cue.
+ * segment change comes after that segment's cue. A run with a timed part has no HALFWAY: half its time isn't half its
+ * distance.
  */
 export function runningCueTimeline(segments: readonly RunningSegment[]): RunningCue[] {
   const cues: RunningCue[] = [];
   let at = 0;
   for (const segment of segments) {
-    cues.push({ atSecond: at, cue: SEGMENT_CUE[segment.kind], text: describeRunningSegment(segment) });
+    cues.push({ atSecond: at, cue: SEGMENT_CUE[segment.kind], text: describeRunningSegment(segment), ...(segment.effort ? { effort: segment.effort } : {}) });
     at += segment.seconds;
   }
   const total = runningTotalSeconds(segments);
@@ -51,7 +58,7 @@ export function runningCueTimeline(segments: readonly RunningSegment[]): Running
   for (let i = 0; i < (leading < 0 ? segments.length : leading); i += 1) mainStart += segments[i]!.seconds;
   let mainEnd = total;
   for (let i = segments.length - 1; i >= 0 && segments[i]!.kind === "COOLDOWN"; i -= 1) mainEnd -= segments[i]!.seconds;
-  if (mainEnd > mainStart) {
+  if (mainEnd > mainStart && !segments.some((s) => s.effort === "TIMED")) {
     const halfway = mainStart + Math.floor((mainEnd - mainStart) / 2);
     const index = cues.findIndex((c) => c.atSecond > halfway);
     cues.splice(index < 0 ? cues.length : index, 0, { atSecond: halfway, cue: "HALFWAY", text: "Halfway" });
