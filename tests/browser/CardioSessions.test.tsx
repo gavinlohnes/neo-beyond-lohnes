@@ -4,8 +4,12 @@ import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import axe from "axe-core";
 import { startDay } from "../../src/application/commands";
+import { editCardioPlan, endRunningSession, startCardioSession } from "../../src/application/runningCommands";
 import { getRunningHome } from "../../src/application/runningQueries";
+import { setTrainingWeekDay } from "../../src/application/trainingWeek";
+import { startWeekPlan } from "../../src/application/weekPlan";
 import { TrainScreen } from "../../src/ui/screens/train/TrainScreen";
+import { cardioStarter } from "../../src/domain/workout/cardioSessions";
 import { openTrainRow } from "./helpers/trainLayout";
 
 /**
@@ -102,5 +106,29 @@ describe("TDP-3 cardio", () => {
     await screen.getByRole("button", { name: "Edit Row", exact: true }).click();
     await screen.getByRole("button", { name: "RESET THIS SESSION" }).click();
     await expect.element(screen.getByRole("button", { name: "Start Rower intervals" })).toBeVisible();
+  });
+
+  it("the week's line stays on the start card when today's cardio leads it", async () => {
+    const day = await startDay();
+    const done = await startCardioSession(day.id, "incline-walk");
+    advance(1801);
+    await endRunningSession(done.id, "FINISHED");
+    await startWeekPlan({ mode: "WEEK_PLAN", weeks: [Object.fromEntries(["0", "1", "2", "3", "4", "5", "6"].map((d) => [d, "REST"]))] }, null);
+    await setTrainingWeekDay("2026-12-02", { value: "REST", also: "CARDIO:bike-steady" }, "DAY");
+    const screen = await render(<TrainScreen />);
+    await expect.element(screen.getByRole("button", { name: "START BIKE, STEADY" })).toBeVisible();
+    await expect.element(screen.getByText("This week. Cardio: 1 session · 30 min.")).toBeVisible();
+  });
+
+  it("a long name with no spaces fits its editor", async () => {
+    await editCardioPlan({ ...cardioStarter("incline-walk"), name: "W".repeat(40) });
+    const screen = await render(<TrainScreen />);
+    await openTrainRow(screen, "Workouts");
+    await screen.getByRole("button", { name: `Edit ${"W".repeat(40)}` }).click();
+    const editor = document.querySelector("[data-cardio-editor]")!;
+    for (const width of [320, 360]) {
+      await page.viewport(width, 740); await settle();
+      for (const el of editor.querySelectorAll("*")) expect(el.scrollWidth <= el.clientWidth || el.clientWidth === 0 || el.tagName === "INPUT", `${el.tagName} at ${width}`).toBe(true);
+    }
   });
 });

@@ -1,4 +1,5 @@
 import "dexie-export-import";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startDay } from "../../src/application/commands";
 import { readTimedRecords } from "../../src/application/dailyChecks";
@@ -57,6 +58,22 @@ describe("TDP-3 the starters", () => {
     for (const c of said.cues) expect(["WARMUP", "RUN", "WALK", "COOLDOWN", "HALFWAY", "FINISH"]).toContain(c.kind);
     const mine = runCuePayload(s, timeline, { ...DEFAULT_RUN_CUE_PREFS, words: { WALK: "Up you go" } });
     expect(mine.cues.find((c) => c.kind === "WALK")!.text).toBe("Up you go");
+  });
+  it("buzz at every change of part with the phone locked, in every starter, on kinds Health Bridge has a vibration for", async () => {
+    const kotlin = readFileSync("android/health-bridge/app/src/main/java/app/beyond/healthbridge/RunCues.kt", "utf8");
+    const table = kotlin.slice(kotlin.indexOf("fun runCueBuzzPattern"), kotlin.indexOf("else -> null"));
+    const felt = new Set([...table.matchAll(/"([A-Z]+)" -> longArrayOf/g)].map((m) => m[1]));
+    expect(felt.has("WALK")).toBe(true);
+    const s = await startCardioSession(dayId, "incline-walk");
+    for (const starter of CARDIO_STARTERS) {
+      const timeline = runningCueTimeline(starter.segments);
+      const { cues } = runCuePayload({ ...s, segments: starter.segments }, timeline, { ...DEFAULT_RUN_CUE_PREFS, voice: false, buzz: true });
+      let at = 0;
+      const changes = starter.segments.slice(0, -1).map((part) => (at += part.seconds));
+      expect(cues.filter((c) => c.buzz && felt.has(c.kind)).map((c) => c.at), starter.name).toEqual(changes);
+      // The cool-down keeps its own words.
+      expect(cues.map((c) => c.text)).toEqual(timeline.map((c) => c.text));
+    }
   });
 });
 
