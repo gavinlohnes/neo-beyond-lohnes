@@ -1,5 +1,5 @@
 import { TimeBox } from "../../components/TimeBox";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { getKeyMomentAlerts, lockScreenTimerOn, setKeyMomentAlerts, windowLeadOf } from "../../../application/keyMomentAlerts";
 import type { KeyMomentAlertSettings, KeyMomentKind } from "../../../domain/common/types";
 import { describeError } from "../../errorMessage";
@@ -41,6 +41,10 @@ const LEADS = [0, 15, 30, 45, 60, 90, 120] as const;
 /** L16f: the window-closing alert's lead times; off until he turns it on, then 30 minutes. */
 const CLOSE_LEADS = [15, 30, 45, 60, 90, 120] as const;
 const CLOSE_DEFAULT = 30;
+/** GRAYSON-SHIFT-ENDING-ALERT-001: the heads-up before the shift ends; off until he turns it on, then 15 minutes. */
+const ENDING_LEADS = [5, 10, 15, 20, 30, 45, 60] as const;
+const ENDING_DEFAULT = 15;
+const withoutEnding = ({ shiftEndingMinutes: _drop, ...rest }: KeyMomentAlertSettings): KeyMomentAlertSettings => rest;
 const withoutClose = ({ windowCloseMinutes: _drop, ...rest }: KeyMomentAlertSettings): KeyMomentAlertSettings => rest;
 const DEFAULT_QUIET = { quietFrom: "08:00", quietTo: "14:00" };
 /** GRAYSON-ALERT-QUIET-001: Follow my sleep's margin choices, each side of his sleep. */
@@ -118,18 +122,44 @@ export function KeyMomentAlerts() {
   const quietOn = mode !== "OFF";
   const setHours = settings.quietFrom !== null && settings.quietTo !== null;
 
+  // GRAYSON-SHIFT-ENDING-ALERT-001: the heads-up before the shift ends, off by default; listed where it ranks (after Task due).
+  const shiftEndingCard = (
+    <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+      <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+        <h2 className="card-title">Shift ending</h2>
+        <p className="meta">Before the shift ends: tap for WORK ENDED, or STAYING LATE if you're held over. It never pushes out a task or shot reminder. On a work night already holding four alerts, Up for the shift waits; with a task or shot that night, this one waits.</p>
+        {settings.shiftEndingMinutes !== undefined && (
+          <label style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
+            <span className="meta">Alert me</span>
+            <select className="input" aria-label="Shift ending alert lead time" value={settings.shiftEndingMinutes}
+              onChange={(e) => { const v = Number(e.target.value); change((s) => ({ ...s, shiftEndingMinutes: v })); }}>
+              {[...new Set([...ENDING_LEADS, settings.shiftEndingMinutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{`${m} min before`}</option>)}
+            </select>
+          </label>
+        )}
+        {settings.shiftEndingMinutes !== undefined && <NextLine next={next.SHIFT_ENDING} />}
+        {settings.shiftEndingMinutes !== undefined && <KeyMomentAlertEdit kind="SHIFT_ENDING" label="Shift ending" settings={settings} change={change} />}
+      </div>
+      <button type="button" className={`chip ${settings.shiftEndingMinutes !== undefined ? "chip--selected" : ""}`} style={{ flex: "0 0 auto" }}
+        aria-pressed={settings.shiftEndingMinutes !== undefined} aria-label="Shift ending alert"
+        onClick={() => { const on = latest.current?.shiftEndingMinutes !== undefined; change((s) => (on ? withoutEnding(s) : { ...s, shiftEndingMinutes: ENDING_DEFAULT })); }}>
+        {settings.shiftEndingMinutes !== undefined ? "ON" : "OFF"}
+      </button>
+    </div>
+  );
   return (
     <section aria-label="Key-moment alerts" style={{ marginTop: 24 }}>
       <p className="section-label">Key-moment alerts</p>
       <p className="meta" style={{ marginBottom: 8 }}>
         Health Bridge notifications, at most {MAX_PER_DAY} a day. When a day has more, the earlier kinds in this list win.
-        Nothing sounds during a shift of your standing rotation, except the caffeine cutoff (swaps, overtime and
+        Nothing sounds during a shift of your standing rotation, except the caffeine cutoff and Shift ending (swaps, overtime and
         corrected shift times aren't counted yet).
       </p>
       {KINDS.map(({ kind, label, when }) => {
         const on = !settings.off.includes(kind);
-        return (
-          <div className="card" key={kind} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        const after = kind === "TASK_DUE" ? shiftEndingCard : null;
+        return (<Fragment key={kind}>
+          <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             {/* L4b: the text takes the room, so the switch keeps its size whatever the row says. */}
             <div style={{ flex: "1 1 auto", minWidth: 0 }}>
               <h2 className="card-title">{label}</h2>
@@ -157,7 +187,8 @@ export function KeyMomentAlerts() {
               {on ? "ON" : "OFF"}
             </button>
           </div>
-        );
+          {after}
+        </Fragment>);
       })}
       {/* L16f (brief L16f): the window closing, off by default, lowest priority. */}
       <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>

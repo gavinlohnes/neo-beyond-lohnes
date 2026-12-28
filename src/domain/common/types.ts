@@ -378,6 +378,10 @@ export type DomainEventType =
   // save a whole snapshot (latest wins; a clear stores plan null; UNDO writes the one from before). Day-scoped, USER.
   // Payload in domain/nightPlan.ts. Advisory only: never an Engine input.
   | "NIGHT_PLAN_SET"
+  // GRAYSON-NIGHT-DEBRIEF-001 (Night Loop piece 2, Gavin 2026-12-28): his own word for the night, CALM, NORMAL or BUSY,
+  // picked in the 06:00 debrief. Latest wins; null takes it off; UNDO writes the one from before. Day-scoped, USER.
+  // Payload in domain/nightTag.ts. A label he chose, never a score and never an Engine input.
+  | "NIGHT_TAG_SET"
   // GRAYSON-TRAIN-STANDARDS-001 (Gavin, 2026-11-24): a sit-and-reach, one-minute sit-up or 1.5-mile run test result,
   // day-scoped to the lived day it was recorded in. Removed through the shared void family (STANDARD_TEST_VOIDED,
   // domain/logVoids.ts) and put back with LOG_VOID_UNDONE; a fix voids the old result and records a new one.
@@ -1184,10 +1188,11 @@ export interface SleepPlanSettings {
 /**
  * BRIDGE-NOTIFY-001: the Health Bridge moment kinds (BRIDGE-MOMENTS-001/002). GRAYSON-WINDOW-ALERT-001 added
  * WINDOW_OPEN and GRAYSON-SHOT-LOG-001 L15a SHOT_DAY, each with its own switch. GRAYSON-DAILY-CHECKS-001 L16f added
- * WINDOW_CLOSE, which is off until he picks its lead time (`windowCloseMinutes`), so it has no switch in `off`. No others.
+ * WINDOW_CLOSE, which is off until he picks its lead time (`windowCloseMinutes`), so it has no switch in `off`. GRAYSON-SHIFT-ENDING-ALERT-001's SHIFT_ENDING works the same way (`shiftEndingMinutes`).
  */
 /** GRAYSON-ALERT-KINDS-001: COMING_UP, once on the day an item enters its own lead time (COMING-UP-001's leadDays). */
-export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY" | "WINDOW_CLOSE" | "CAFFEINE_CUTOFF" | "COMING_UP";
+/** GRAYSON-SHIFT-ENDING-ALERT-001: SHIFT_ENDING, the heads-up before the shift ends; off until he picks its time (`shiftEndingMinutes`). */
+export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "SHIFT_ENDING" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY" | "WINDOW_CLOSE" | "CAFFEINE_CUTOFF" | "COMING_UP";
 
 /** BRIDGE-NOTIFY-001: which kinds are off, and the owner's quiet hours ("HH:MM" local, may cross midnight). */
 export interface KeyMomentAlertSettings {
@@ -1204,6 +1209,11 @@ export interface KeyMomentAlertSettings {
    * Absent is off, the default.
    */
   windowCloseMinutes?: number;
+  /**
+   * GRAYSON-SHIFT-ENDING-ALERT-001 (Gavin, 2026-12-28 "Build the Night Loop"): the "Shift ends in 15 minutes" heads-up (WORK
+   * ENDED or STAYING LATE), this many minutes before the shift ends (5 to 60). Absent is off, the default.
+   */
+  shiftEndingMinutes?: number;
   /** L16f: Health Bridge's lock screen timer for a fast or an open window. Absent reads as on; false turns it off. */
   lockScreenTimer?: boolean;
   /**

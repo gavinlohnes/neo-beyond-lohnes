@@ -139,11 +139,13 @@ export function StartedWork({ refreshKey, now, onSaved, onEndWork, card = false 
  * schedule. Right?" KEEP settles it on this phone; FIX opens the shift sheet (SHIFT-CORRECT-001) to set the real time.
  */
 const ENDED_CHECK = "beyond.shift.endedChecked";
-export function ShiftEndedCheck({ dayId, endedAt, onFix }: { dayId: string; endedAt: string; onFix?: (() => void) | undefined }) {
+export function ShiftEndedCheck({ dayId, endedAt, onFix, onKeep }: { dayId: string; endedAt: string; onFix?: (() => void) | undefined;
+  /** GRAYSON-NIGHT-DEBRIEF-001: KEEP is his WORK ENDED on a night the schedule ended, so it opens THE NIGHT too. */
+  onKeep?: (() => void) | undefined }) {
   const key = `${dayId}|${endedAt}`;
   const [done, setDone] = useState(() => { try { return localStorage.getItem(ENDED_CHECK) === key; } catch { return false; } });
   if (done) return null;
-  const keep = () => { try { localStorage.setItem(ENDED_CHECK, key); } catch { /* kept for this view */ } setDone(true); };
+  const keep = () => { try { localStorage.setItem(ENDED_CHECK, key); } catch { /* kept for this view */ } setDone(true); onKeep?.(); };
   return <div className="shift-ended-check" data-shift-ended-check role="group" aria-label="Shift end">
     <span className="shift-ended-check__q">Ended at {hhmm(endedAt)}? Your schedule ended it; nothing was tapped.</span>
     <button type="button" className="btn-secondary" onClick={keep}>KEEP</button>

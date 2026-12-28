@@ -12,6 +12,20 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 8, date: "2026-12-28",
+    lines: [
+      "New alert, off until you turn it on: Shift ending, 15 minutes before the shift ends, to tap WORK ENDED or STAYING LATE.",
+      "Turn it on in MORE › Key-moment alerts. It never pushes out a task or shot reminder.",
+    ],
+  },
+  {
+    id: 7, date: "2026-12-28",
+    lines: [
+      "THE NIGHT: WORK ENDED opens your night against tonight's plan, in plain facts, then START SHIFT DOWN and your sleep.",
+      "Pick CALM, NORMAL or BUSY for the night if you want to. Nothing is picked for you, and UNDO takes it back.",
+    ],
+  },
+  {
     id: 6, date: "2026-12-28",
     lines: [
       "PLAN MY NIGHT in Delta: say what you want tonight and Delta puts it around your shift and sleep. OPEN, change it, ADD TO MY NIGHT.",
