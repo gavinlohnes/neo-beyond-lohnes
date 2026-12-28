@@ -62,4 +62,17 @@ it("a phone that has never shown the welcome starts with nothing to show", async
   const screen = await app();
   await expect.element(screen.getByRole("button", { name: "TODAY", exact: true })).toBeVisible();
   expect(screen.getByRole("region", { name: "WHAT'S NEW" }).elements()).toHaveLength(0);
+  // Saved, so the second open (the welcome now seen) stays quiet too.
+  await expect.poll(() => localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(String(newestWhatsNewId()));
+});
+
+it("a phone used before the card existed gets the recent updates once: three, then how many earlier", async () => {
+  const screen = await app();
+  const card = screen.getByRole("region", { name: "WHAT'S NEW" });
+  await expect.element(card).toBeVisible();
+  expect(card.element().querySelectorAll(".whats-new__entry")).toHaveLength(3);
+  const earlier = WHATS_NEW.length - 3;
+  if (earlier > 0) expect(card.element().textContent).toContain(`And ${earlier} earlier update`);
+  await screen.getByRole("button", { name: "Close what's new" }).click();
+  await expect.poll(() => document.activeElement && document.activeElement !== document.body).toBe(true);
 });

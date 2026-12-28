@@ -7,8 +7,10 @@
   each with its date, then "And N earlier updates." if there are more. It is grey-edged, never red, and has no count
   and nothing to do. **CLOSE** hides it on this phone until the next entry.
 - It sits above ORIENT TODAY, and hides during a workout, a reset or SHIFT DOWN.
-- A new phone (the welcome not yet seen) starts with nothing to show: the welcome comes first. A phone that has used
-  BEYOND before this card existed sees only the newest entry.
+- A new phone (the welcome not yet seen) starts with nothing to show, and saves that, so its second open stays quiet: the
+  welcome comes first. A phone that used BEYOND before this card existed gets the recent updates once (three, then
+  "And N earlier updates.").
+- Dates are the day it merged in his time (Central).
 
 ## The changelog
 - `src/domain/whatsNew.ts`, newest first. **Every merge that changes what Gavin sees or does adds one entry** with the
