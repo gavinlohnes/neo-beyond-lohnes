@@ -36,7 +36,7 @@ export async function setKeyMomentAlerts(input: KeyMomentAlertSettings): Promise
     off: [...new Set(parsed.off)], quietFrom: parsed.quietFrom, quietTo: parsed.quietTo,
     ...(lead !== undefined ? { windowLeadMinutes: lead } : {}),
     ...(close !== undefined ? { windowCloseMinutes: close } : {}),
-    // GRAYSON-NIGHT-DEBRIEF-001: the heads-up before the shift ends (absent is off).
+    // GRAYSON-SHIFT-ENDING-ALERT-001: the heads-up before the shift ends (absent is off).
     ...(shiftEndingMinutes !== undefined ? { shiftEndingMinutes: shiftEndingSchema.parse(shiftEndingMinutes) } : {}),
     ...(lockScreenTimer === false ? { lockScreenTimer: false } : {}),
     // GRAYSON-ALERT-QUIET-001: Follow my sleep and its margin (absent is the default, 30).

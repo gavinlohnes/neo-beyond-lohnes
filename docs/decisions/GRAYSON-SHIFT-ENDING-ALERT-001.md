@@ -13,8 +13,10 @@ key-moment alert" (slice B of GRAYSON-SHIFT-TIMELINE-001).
 
 **Why off by default.** The phone takes at most 4 alerts a lived day (Gavin, 2026-11-29, "Raise cap to 4"), and a work
 night already holds four: Before the shift, the caffeine cutoff, Shift's done and Up for the shift. Turning a fifth on
-by itself would silently drop one of those. It ranks right after the caffeine cutoff (so the cutoff still ranks right
-after Shift's done), so with it on, Up for the shift is the one that waits on a full work night. The settings row says so.
+by itself would silently drop one of those. It ranks after his task and shot reminders and just above Up for the shift
+(the cutoff still ranks right after Shift's done): turning it on never pushes out a task or a shot. On a work night
+holding only the shift alerts, Up for the shift waits; with a task or shot that night, the heads-up waits. The settings
+row says so.
 
 **Data.** No Dexie change: one optional field on the key-moment settings that already live on the schedulePatterns
 "current" row (backed up with it). Validated on read and write; a bad value reads as off. No Health Bridge change: the

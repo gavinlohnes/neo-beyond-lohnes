@@ -31,7 +31,7 @@ export const windowLeadOf = (s: Pick<KeyMomentAlertSettings, "windowLeadMinutes"
 export const WINDOW_CLOSE_MIN = 15;
 export const WINDOW_CLOSE_MAX = 120;
 export const windowCloseSchema = z.number().int().min(WINDOW_CLOSE_MIN).max(WINDOW_CLOSE_MAX);
-/** GRAYSON-NIGHT-DEBRIEF-001: the heads-up before the shift ends. Absent is off; a bad value drops alone (it reads as off). */
+/** GRAYSON-SHIFT-ENDING-ALERT-001: the heads-up before the shift ends. Absent is off; a bad value drops alone (it reads as off). */
 export const SHIFT_ENDING_MIN = 5;
 export const SHIFT_ENDING_MAX = 60;
 export const shiftEndingSchema = z.number().int().min(SHIFT_ENDING_MIN).max(SHIFT_ENDING_MAX);
@@ -64,7 +64,7 @@ export const CUSTOM_TIMING: Record<KeyMomentKind, CustomTiming> = {
   TASK_DUE: { kind: "clock", default: "16:00" },
   WINDOW_OPEN: null,
   WINDOW_CLOSE: null,
-  // GRAYSON-NIGHT-DEBRIEF-001: its time is its own switch (shiftEndingMinutes), like the window closing.
+  // GRAYSON-SHIFT-ENDING-ALERT-001: its time is its own switch (shiftEndingMinutes), like the window closing.
   SHIFT_ENDING: null,
   SHOT_DAY: null,
   // GRAYSON-ALERT-KINDS-001: it comes at his task alert time (Task due's clock), so it has no time of its own.

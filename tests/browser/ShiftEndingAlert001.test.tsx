@@ -32,7 +32,7 @@ it("Shift ending is off; ON picks 15 minutes and says when it comes; the time sa
   const toggle = screen.getByRole("button", { name: "Shift ending alert" });
   await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
   await expect.element(screen.getByRole("combobox", { name: "Shift ending alert lead time" })).not.toBeInTheDocument();
-  await expect.element(screen.getByText(/Up for the shift is the one that waits/)).toBeVisible();
+  await expect.element(screen.getByText(/It never pushes out a task or shot reminder/)).toBeVisible();
   await toggle.click();
   const lead = screen.getByRole("combobox", { name: "Shift ending alert lead time" });
   await expect.element(lead).toHaveValue("15");
@@ -50,9 +50,10 @@ it("Shift ending is off; ON picks 15 minutes and says when it comes; the time sa
     }
   }
   expect((await axe.run(card, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
-  // Listed where it ranks: right after the caffeine cutoff.
+  // Listed where it ranks: right after Task due, before Up for the shift.
   const titles = [...document.querySelectorAll(".card-title")].map((h) => h.textContent);
-  expect(titles.indexOf("Shift ending")).toBe(titles.indexOf("Caffeine cutoff") + 1);
+  expect(titles.indexOf("Shift ending")).toBe(titles.indexOf("Task due") + 1);
+  expect(titles.indexOf("Up for the shift")).toBe(titles.indexOf("Shift ending") + 1);
   if (SHOTS) await elementShot(`${SHOTS}/shift-ending-on-360.png`, card as HTMLElement);
   await toggle.click();
   await expect.element(toggle).toHaveAttribute("aria-pressed", "false");

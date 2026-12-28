@@ -41,7 +41,7 @@ const LEADS = [0, 15, 30, 45, 60, 90, 120] as const;
 /** L16f: the window-closing alert's lead times; off until he turns it on, then 30 minutes. */
 const CLOSE_LEADS = [15, 30, 45, 60, 90, 120] as const;
 const CLOSE_DEFAULT = 30;
-/** GRAYSON-NIGHT-DEBRIEF-001: the heads-up before the shift ends; off until he turns it on, then 15 minutes. */
+/** GRAYSON-SHIFT-ENDING-ALERT-001: the heads-up before the shift ends; off until he turns it on, then 15 minutes. */
 const ENDING_LEADS = [5, 10, 15, 20, 30, 45, 60] as const;
 const ENDING_DEFAULT = 15;
 const withoutEnding = ({ shiftEndingMinutes: _drop, ...rest }: KeyMomentAlertSettings): KeyMomentAlertSettings => rest;
@@ -122,12 +122,12 @@ export function KeyMomentAlerts() {
   const quietOn = mode !== "OFF";
   const setHours = settings.quietFrom !== null && settings.quietTo !== null;
 
-  // GRAYSON-NIGHT-DEBRIEF-001: the heads-up before the shift ends, off by default; listed where it ranks (after the cutoff).
+  // GRAYSON-SHIFT-ENDING-ALERT-001: the heads-up before the shift ends, off by default; listed where it ranks (after Task due).
   const shiftEndingCard = (
     <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
       <div style={{ flex: "1 1 auto", minWidth: 0 }}>
         <h2 className="card-title">Shift ending</h2>
-        <p className="meta">Before the shift ends: tap for WORK ENDED, or STAYING LATE if you're held over. On a work night already holding four alerts, Up for the shift is the one that waits.</p>
+        <p className="meta">Before the shift ends: tap for WORK ENDED, or STAYING LATE if you're held over. It never pushes out a task or shot reminder. On a work night already holding four alerts, Up for the shift waits; with a task or shot that night, this one waits.</p>
         {settings.shiftEndingMinutes !== undefined && (
           <label style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 8 }}>
             <span className="meta">Alert me</span>
@@ -157,7 +157,7 @@ export function KeyMomentAlerts() {
       </p>
       {KINDS.map(({ kind, label, when }) => {
         const on = !settings.off.includes(kind);
-        const after = kind === "CAFFEINE_CUTOFF" ? shiftEndingCard : null;
+        const after = kind === "TASK_DUE" ? shiftEndingCard : null;
         return (<Fragment key={kind}>
           <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             {/* L4b: the text takes the room, so the switch keeps its size whatever the row says. */}

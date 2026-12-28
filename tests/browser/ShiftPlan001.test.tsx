@@ -46,8 +46,7 @@ describe("GRAYSON-SHIFT-PLAN-001 · the caffeine cutoff buzz", () => {
     await expect.element(screen.getByText(/Its time follows your hours in ROUTE's caffeine card/)).toBeVisible();
     // The list order is the priority order: the cutoff comes right after Shift's done.
     const titles = [...(screen.container as HTMLElement).querySelectorAll(".card-title")].map((h) => h.textContent);
-    // GRAYSON-NIGHT-DEBRIEF-001: Shift ending ranks right after the cutoff (off until he turns it on).
-    expect(titles.slice(0, 5)).toEqual(["Before the shift", "Shift's done", "Caffeine cutoff", "Shift ending", "Shot day"]);
+    expect(titles.slice(0, 4)).toEqual(["Before the shift", "Shift's done", "Caffeine cutoff", "Shot day"]);
     await fits(screen.container as HTMLElement, "key-moment-alerts-caffeine");
     await userEvent.click(toggle);
     await expect.element(toggle).toHaveAttribute("aria-pressed", "false");

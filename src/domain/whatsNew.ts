@@ -15,7 +15,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     id: 8, date: "2026-12-28",
     lines: [
       "New alert, off until you turn it on: Shift ending, 15 minutes before the shift ends, to tap WORK ENDED or STAYING LATE.",
-      "Turn it on in MORE › Key-moment alerts. On a full work night, Up for the shift is the one that waits.",
+      "Turn it on in MORE › Key-moment alerts. It never pushes out a task or shot reminder.",
     ],
   },
   {

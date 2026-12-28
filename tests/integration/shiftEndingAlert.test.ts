@@ -56,12 +56,21 @@ describe("Shift ending", () => {
     expect(new Date(first.at)).toEqual(at(27, 5, 50));
   });
 
-  it("the cutoff still ranks right after the end; with it on, a full work night keeps it and the wake prompt waits", () => {
+  it("the cutoff still ranks right after the end; with it on, a full work night keeps it and the wake prompt waits; a task or shot is never pushed out", () => {
     expect(MAX_PER_DAY).toBe(4);
     expect(KIND_PRIORITY.indexOf("CAFFEINE_CUTOFF")).toBe(KIND_PRIORITY.indexOf("SHIFT_DONE") + 1);
-    expect(KIND_PRIORITY.indexOf("SHIFT_ENDING")).toBe(KIND_PRIORITY.indexOf("CAFFEINE_CUTOFF") + 1);
+    expect(KIND_PRIORITY.indexOf("SHIFT_ENDING")).toBe(KIND_PRIORITY.indexOf("TASK_DUE") + 1);
+    expect(KIND_PRIORITY.indexOf("WAKE")).toBe(KIND_PRIORITY.indexOf("SHIFT_ENDING") + 1);
     const m = (kind: BridgeMoment["kind"], d: number, h: number, min = 0): BridgeMoment => ({ at: at(d, h, min).getTime(), kind, title: kind, text: "", go: "" });
     const night = [m("BEFORE_SHIFT", 26, 17, 30), m("CAFFEINE_CUTOFF", 27, 0), m("SHIFT_ENDING", 27, 5, 45), m("SHIFT_DONE", 27, 6), m("WAKE", 27, 15)];
-    expect(applyAlertContract(night, ON, [{ start: at(26, 18), end: at(27, 6) }]).map((x) => x.kind)).toEqual(["BEFORE_SHIFT", "CAFFEINE_CUTOFF", "SHIFT_ENDING", "SHIFT_DONE"]);
+    const shift = [{ start: at(26, 18), end: at(27, 6) }];
+    expect(applyAlertContract(night, ON, shift).map((x) => x.kind)).toEqual(["BEFORE_SHIFT", "CAFFEINE_CUTOFF", "SHIFT_ENDING", "SHIFT_DONE"]);
+    // Review of #1107: a 16:00 task (or a shot) on the same lived day keeps its place; the heads-up is the one that waits.
+    for (const other of [m("TASK_DUE", 27, 16), m("SHOT_DAY", 26, 17)]) {
+      const kept = applyAlertContract([...night, other], ON, shift).map((x) => x.kind);
+      expect(kept).toContain(other.kind);
+      expect(kept).not.toContain("SHIFT_ENDING");
+      expect(kept).toHaveLength(4);
+    }
   });
 });
