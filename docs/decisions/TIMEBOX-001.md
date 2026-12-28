@@ -20,3 +20,5 @@ six recommended defaults. 2026-11-23 21:07 CT: "Restart TIMEBOX-001 on current m
    and the "These are item counts, not hours available" line stays. The day buttons keep item counts only.
 
 A resolved (done or released) task's estimate is history and can't be changed.
+
+**Amended 2026-12-28 for tonight's plan only:** see [GRAYSON-NIGHTPLAN-001](GRAYSON-NIGHTPLAN-001.md) (L7). BEYOND may lay out the night blocks he approved and show the room line; tasks, the Week planner and the day total are unchanged.

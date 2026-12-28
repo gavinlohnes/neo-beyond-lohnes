@@ -374,6 +374,10 @@ export type DomainEventType =
   // writes the snapshot from before) and END IT NOW. Global (no beyondDayId), USER. Payloads in domain/workout/roughWeek.ts.
   | "ROUGH_WEEK_SET"
   | "ROUGH_WEEK_ENDED"
+  // GRAYSON-NIGHTPLAN-001 L7a (Night Loop piece 1, Gavin 2026-12-28 "Build the Night Loop"): tonight's approved plan, each
+  // save a whole snapshot (latest wins; a clear stores plan null; UNDO writes the one from before). Day-scoped, USER.
+  // Payload in domain/nightPlan.ts. Advisory only: never an Engine input.
+  | "NIGHT_PLAN_SET"
   // GRAYSON-TRAIN-STANDARDS-001 (Gavin, 2026-11-24): a sit-and-reach, one-minute sit-up or 1.5-mile run test result,
   // day-scoped to the lived day it was recorded in. Removed through the shared void family (STANDARD_TEST_VOIDED,
   // domain/logVoids.ts) and put back with LOG_VOID_UNDONE; a fix voids the old result and records a new one.
