@@ -1,9 +1,10 @@
-# TDP-4: pictures for library exercises (WAITING ON GAVIN'S CALL: do not build)
+# TDP-4: pictures for library exercises (approved)
 
 - **Authorization:** the deep pass (Gavin, 2026-12-28 04:47Z). **This lifts a recorded rule:** GRAYSON-TRAIN-HOWTO-001
   says "No images, animations or embedded video", and GRAYSON-EXERCISE-PHOTO-001 kept "the library's own pictures stay
-  out". Gavin lifted it on 2026-12-25 for his own photos only. Build only on his explicit yes to library pictures.
+  out". Gavin lifted it on 2026-12-25 for his own photos only. **Approved:** Gavin, 2026-12-28 05:02Z (23:02 CT Dec 27), main chat: **"Queue all four"**, his answer to "Should the TRAIN builder queue all four upgrades, pictures included?" This lifts HOWTO-001's "No images" for the library's own pictures, within this brief's exclusions (still no video or animation).
 - **Lane:** PROTECTED (lifts a ruling; adds bundled assets).
+- **Starting commit:** latest `origin/master`.
 - **Builder:** TRAIN's builder. Branch `claude/tdp-4-exercise-pictures`. Can run beside TDP-1 (no shared files).
 - **Files:** `scripts/build-open-exercises.mjs`, a new `public/exercise-images/` folder, `src/domain/workout/openLibrary.ts`,
   the HOW TO view and the SWAP / ADD EXERCISE pickers in TRAIN, tests. Not `src/ui/screens/more/ExerciseLibraryScreen.tsx`
