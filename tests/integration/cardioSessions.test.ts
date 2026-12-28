@@ -55,6 +55,9 @@ describe("TDP-3 the starters", () => {
     expect(said.cues.map((c) => c.text).join(" ")).toContain("Incline walk for 20 minutes");
     expect(said.cues.at(-1)!.text).toBe("Finished. That's the session done.");
     for (const c of said.cues) expect(["WARMUP", "RUN", "WALK", "COOLDOWN", "HALFWAY", "FINISH"]).toContain(c.kind);
+    // Buzz only: each change of part buzzes, the cool-down too. The start and the halfway line aren't changes of part.
+    const buzzed = runCuePayload(s, timeline, { ...DEFAULT_RUN_CUE_PREFS, voice: false, buzz: true }).cues.filter((c) => c.buzz).map((c) => c.at);
+    expect(buzzed).toEqual(timeline.filter((c) => c.atSecond > 0 && c.cue !== "HALFWAY" && c.cue !== "FINISH").map((c) => c.atSecond));
     const mine = runCuePayload(s, timeline, { ...DEFAULT_RUN_CUE_PREFS, words: { WALK: "Up you go" } });
     expect(mine.cues.find((c) => c.kind === "WALK")!.text).toBe("Up you go");
   });

@@ -66,7 +66,8 @@ export function runCuePayload(session: TimedSession, timeline: readonly RunningC
     kind: c.cue,
     text: runCueText(prefs, c.cue, c.text, runCueSeconds(timeline, i)),
     speak: prefs.voice && runCueSpeaks(prefs, c.cue),
-    buzz: prefs.buzz && BUZZ_KINDS.has(c.cue),
+    // Every change of part buzzes in cardio (TDP-3), its cool-down too, so Buzz only covers the whole session.
+    buzz: prefs.buzz && (BUZZ_KINDS.has(c.cue) || (session.kind === "CARDIO" && c.cue === "COOLDOWN")),
   }));
   return {
     v: 1,
