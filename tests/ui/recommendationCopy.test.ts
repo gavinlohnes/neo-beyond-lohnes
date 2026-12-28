@@ -170,14 +170,14 @@ describe("DELTA-002 slice 1 — explainRecommendation (plain-words why, from the
     const { kind, lines } = run(check({ energy: 1, stress: 5 }), { hasUnresolvedPostShift: true });
     expect(kind).toBe("STABILIZE");
     expect(lines).toEqual([
-      "Your check-in put capacity at RED: energy is critically low (1 of 5) and stress is very high (5 of 5).",
+      "Today's plan keeps to the basics because you said energy is very low (1 of 5) and stress is very high (5 of 5).",
       "Low capacity outranks the end-of-shift rule; either way, shifting down is the step.",
       limits,
     ]);
   });
 
   it("explains YELLOW, post-shift, planned work, a due commitment and the all-clear", () => {
-    expect(run(check({ energy: 2 }))).toEqual({ kind: "RECOVER", lines: ["Your check-in put capacity at YELLOW: energy is low (2 of 5).", limits] });
+    expect(run(check({ energy: 2 }))).toEqual({ kind: "RECOVER", lines: ["Today's plan is lighter because you said energy is low (2 of 5).", limits] });
     expect(run(check({}), { hasUnresolvedPostShift: true }).lines.slice(0, 2)).toEqual([
       "Your shift has ended and you haven't shifted down yet.", "Your check-in is GREEN, not RED, so coming down from work comes before anything else."]);
     expect(run(check({}), { hasPlannedWork: true, hasEligibleObligationDueOrOverdue: true }).lines.slice(0, 2)).toEqual([
