@@ -91,7 +91,8 @@ describe("INSIDE-015 records and readers", () => {
     const moodAt = csv.header.indexOf("mood");
     expect(csv.rows).toHaveLength(1);
     expect(csv.rows[0]![moodAt] ?? null).toBeNull();
-    const context = (await readOperatorContext({ purpose: "conversation", includePersonal: false })).text;
+    // Check-ins reach Delta only with personal on (EVOLUTION-002).
+    const context = (await readOperatorContext({ purpose: "conversation", includePersonal: true })).text;
     expect(context).toMatch(/CHECK-IN TODAY: .* energy 4, stress 2, mood not given, soreness 1, alcohol urge 0\./);
   });
 
