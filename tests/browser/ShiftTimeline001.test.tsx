@@ -105,7 +105,7 @@ it("after a FIX, a schedule mark is his own time: no \"by schedule\", and no sec
   vi.setSystemTime(t(28, 7, 31));
   expect(await retimeWorkMark(await dayId(), "ENDED", t(28, 6, 25).toISOString())).toBe(true);
   await open(t(28, 7, 32), 412);
-  await expect.element(document.querySelector("section[aria-label=Mode]")!).toBeVisible();
+  await expect.element(document.querySelector<HTMLElement>("section[aria-label=Mode]")!).toBeVisible();
   await new Promise((r) => setTimeout(r, 800));
   expect(document.querySelector("[data-shift-ended-check]")).toBeNull();
 }, 120_000);
