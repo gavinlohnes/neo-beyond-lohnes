@@ -179,3 +179,5 @@
 .week-planner .input { min-height: 44px; font-size: 16px; }
 .week-planner__receipt { border-left: 2px solid var(--text-1); padding: 12px; }
 @media (min-width: 700px) { .week-planner__days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .plan-smart-lists { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* INSIDE-014: the daily note's one quiet link to YOU · INSIDE. */
+.daily-note-inside{margin:8px 0 0}.daily-note-inside .text-button{display:inline-flex;align-items:center;min-height:44px;padding:0;background:none;border:none;color:var(--text-2);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

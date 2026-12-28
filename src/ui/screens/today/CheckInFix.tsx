@@ -87,6 +87,8 @@ export function formatTime(iso: string): string {
 
 /** "Energy 2 → 4 · Mood 3 → 4": only the answers that changed. */
 export function describeChange(before: CheckInAnswers, after: CheckInAnswers): string {
-  const changed = CHECK_IN_FIELDS.filter((f) => before[f.key] !== after[f.key]).map((f) => `${f.label} ${String(before[f.key])} → ${String(after[f.key])}`);
+  // INSIDE-015: a mood that wasn't given has no value to show.
+  const changed = CHECK_IN_FIELDS.filter((f) => before[f.key] !== after[f.key]).map((f) =>
+    before[f.key] === undefined ? `${f.label} ${String(after[f.key])}` : after[f.key] === undefined ? `${f.label} cleared` : `${f.label} ${String(before[f.key])} → ${String(after[f.key])}`);
   return changed.length ? changed.join(" · ") : "no change";
 }

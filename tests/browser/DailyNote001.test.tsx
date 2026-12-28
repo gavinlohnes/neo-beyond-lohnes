@@ -6,6 +6,8 @@ import { startDay } from "../../src/application/commands";
 import { getDailyNote } from "../../src/application/dailyNoteQueries";
 import { db } from "../../src/persistence/db";
 import { DailyNoteScreen } from "../../src/ui/screens/more/DailyNoteScreen";
+import { INSIDE_OPEN_EVENT } from "../../src/ui/insideNav";
+import { saveDailyNote } from "../../src/application/dailyNoteCommands";
 import "../../src/ui/screens/more/operator.css";
 
 beforeEach(async () => {
@@ -53,4 +55,30 @@ it("NOTE-TEMPLATES-001: offers prompts only while the note is empty, and they sa
   await expect.element(screen.getByRole("textbox", { name: "Your note", exact: true })).toHaveValue("What I did for me:\nWho I spent time with:\nOne thing for tomorrow:\n");
   expect(screen.getByRole("button", { name: "WORK DAY PROMPTS" }).elements()).toHaveLength(0);
   expect(await db.events.count()).toBe(before);
+});
+
+it("INSIDE-014: the work-day prompts leave feelings out, one quiet link opens INSIDE, and an old note is unchanged", async () => {
+  const day = (await db.beyondDays.toArray())[0]!;
+  await db.beyondDays.update(day.id, { workContext: "WORK" });
+  let screen = await render(<DailyNoteScreen active />);
+  await screen.getByRole("button", { name: "WORK DAY PROMPTS" }).click();
+  await expect.element(screen.getByRole("textbox", { name: "Your note", exact: true })).toHaveValue("How the shift went:\nOne thing to hand off:\n");
+  const opened: unknown[] = [];
+  const listen = (e: Event) => opened.push((e as CustomEvent).detail);
+  window.addEventListener(INSIDE_OPEN_EVENT, listen);
+  const before = await db.events.count();
+  await screen.getByRole("button", { name: "Feelings go in INSIDE", exact: true }).click();
+  window.removeEventListener(INSIDE_OPEN_EVENT, listen);
+  expect(opened).toEqual(["feel"]);
+  expect(await db.events.count()).toBe(before);
+  const link = screen.getByRole("button", { name: "Feelings go in INSIDE", exact: true }).element();
+  expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+  await cleanup();
+  sessionStorage.clear(); // drop the unsaved prompt draft, so the saved note is what opens
+  // An old note that used the former prompt keeps every word.
+  const old = "How the shift went: long\nOne thing to hand off: keys\nHow I'm feeling: tired";
+  await saveDailyNote(day.id, old);
+  screen = await render(<DailyNoteScreen active />);
+  await expect.element(screen.getByRole("textbox", { name: "Your note", exact: true })).toHaveValue(old);
+  expect((await getDailyNote(day.id))!.text).toBe(old);
 });

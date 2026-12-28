@@ -13,8 +13,9 @@ import type { PictureRow } from "./wholePictureProjection";
 /**
  * BIG-IDEAS-001 item 5, the weekly interview and timeline (Gavin, 2026-11-11: "Implement Weekly Interview /
  * Timeline"). The last 7 finished lived days as a timeline of what was recorded (shift or day off, sleep, naps,
- * check-in energy, workouts and the day's note), and three short questions chosen from that week's own records:
- * its best day, its hardest day and its gaps, then one thing to carry forward. Read only until SAVE: the answers
+ * check-in energy, workouts and the day's note), then three open questions: what went well, what was hard, and one
+ * thing to carry forward. INSIDE-014 (owner pick 5, Dec 25): the questions no longer rank days by energy or sleep
+ * or ask about days with little on record; the timeline above them stays. Read only until SAVE: the answers
  * are added to a daily note tagged #timeline (no new data type), and the carry-forward answer becomes a plan item
  * only on its own confirmation. Never an Engine input.
  */
@@ -33,7 +34,7 @@ export interface TimelineDay {
   note: string | undefined;
   tags: string[];
 }
-export interface InterviewQuestion { id: "BEST" | "HARD" | "GAP" | "CARRY"; text: string; /** What in the records chose it. */ why: string }
+export interface InterviewQuestion { id: "BEST" | "HARD" | "CARRY"; text: string; /** A short line under the question, if it needs one. */ why?: string }
 export interface WeeklyInterview { from: string; to: string; days: TimelineDay[]; questions: InterviewQuestion[] }
 
 const weekday = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -52,35 +53,12 @@ export function deriveWeeklyInterview(rows: readonly PictureRow[], notes: Readon
     };
   });
 
-  const questions: InterviewQuestion[] = [];
-  // Ties go to the earliest day, so the same records always ask the same questions.
-  const pick = (values: { day: TimelineDay; v: number }[], better: (a: number, b: number) => boolean) =>
-    values.reduce<{ day: TimelineDay; v: number } | null>((p, c) => (!p || better(c.v, p.v) ? c : p), null);
-  const energies = days.flatMap((day) => day.energy === undefined ? [] : [{ day, v: day.energy }]);
-  const sleeps = days.flatMap((day) => day.sleepHours === undefined ? [] : [{ day, v: day.sleepHours }]);
-
-  const best = pick(energies, (a, b) => a > b);
-  questions.push(best && energies.length >= 2
-    ? { id: "BEST", text: `${weekday(best.day.date)} was your highest-energy day this week. What made it work?`, why: `Check-in energy ${best.v} of 5, the highest of ${energies.length} checked-in days.` }
-    : { id: "BEST", text: "What went well this week?", why: "Fewer than 2 check-ins this week, so no best day is named." });
-
-  const low = pick(sleeps, (a, b) => a < b);
-  const lowEnergy = pick(energies, (a, b) => a < b);
-  questions.push(low && sleeps.length >= 2
-    ? { id: "HARD", text: `${weekday(low.day.date)} had your shortest sleep this week. What got in the way?`, why: `${low.v.toFixed(1)} h, the shortest of ${sleeps.length} days with sleep logged.` }
-    : lowEnergy && energies.length >= 2 && lowEnergy.v !== best?.v
-      ? { id: "HARD", text: `${weekday(lowEnergy.day.date)} was your lowest-energy day. What took it out of you?`, why: `Check-in energy ${lowEnergy.v} of 5.` }
-      : { id: "HARD", text: "What was the hardest part of this week?", why: "Too little sleep or energy logged to name a day." });
-
-  const blank = days.filter((day) => !day.dayId);
-  const quiet = days.filter((day) => day.dayId && day.energy === undefined && day.sleepHours === undefined && !day.note);
-  const gap = blank.length ? blank : quiet;
-  questions.push(gap.length
-    ? { id: "GAP", text: `${gap.length === 1 ? weekday(gap[0]!.date) : `${gap.length} days`} ${gap.length === 1 ? "has" : "have"} little on record. What happened${gap.length === 1 ? " that day" : " on them"}?`,
-        why: `${gap.map((day) => weekday(day.date)).join(", ")}: ${blank.length ? "no day opened" : "no sleep, check-in or note"}.` }
-    : { id: "GAP", text: "Anything this week the records don't show?", why: "Every day has something on record." });
-
-  questions.push({ id: "CARRY", text: "What's one thing to carry into next week?", why: "You can also save it as a plan item." });
+  // INSIDE-014: open questions that rank nothing and ask nothing about empty days.
+  const questions: InterviewQuestion[] = [
+    { id: "BEST", text: "What went well this week?" },
+    { id: "HARD", text: "What was hard this week?" },
+    { id: "CARRY", text: "What's one thing to carry into next week?", why: "You can also save it as a plan item." },
+  ];
   return { from: days[0]!.date, to: days.at(-1)!.date, days, questions };
 }
 

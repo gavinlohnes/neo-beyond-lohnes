@@ -99,3 +99,6 @@
 .protein-headsup summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 16px; }
 .protein-headsup__acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .protein-headsup button { width: auto; min-height: 44px; padding-inline: 14px; }
+/* INSIDE-015: mood is optional; its NOT NOW sits under the numbers so the row of numerals keeps its width. */
+.check-in-scale__optional { color: var(--text-2); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.check-in-scale__not-now { display: block; margin-top: 6px; min-height: 44px; }
