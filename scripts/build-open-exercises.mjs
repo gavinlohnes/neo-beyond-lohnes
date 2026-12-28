@@ -5,8 +5,8 @@
  *   node scripts/build-open-exercises.mjs            fetch the pinned commit and write the file
  *   node scripts/build-open-exercises.mjs <file>     map a local copy of dist/exercises.json instead (offline)
  *
- * Source: https://github.com/yuhonas/free-exercise-db, released under the Unlicense (public domain). The data only,
- * never its pictures. An update is one reviewed PR: change PINNED_COMMIT, run this, review the diff.
+ * Source: https://github.com/yuhonas/free-exercise-db, released under the Unlicense (public domain). The data only;
+ * its pictures come from scripts/build-exercise-images.mjs (TDP-4). An update is one reviewed PR: change PINNED_COMMIT, run this, review the diff.
  *
  * It keeps every category (stretching and cardio are hidden in the app until he shows them), drops the fields the
  * app doesn't use, names the equipment the way BEYOND does, and leaves the muscle mapping to the app's one table

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { effectiveHowTo, isHttpsUrl, resetHowTo, writeHowToEdit } from "../screens/train/exerciseHowToStore";
+import { ExercisePictures } from "./ExercisePictures";
 import "./exerciseHowTo.css";
 import { describeOpenExercise, isOpenExerciseId, OPEN_STEPS_LABEL, type OpenExercise } from "../../domain/workout/openLibrary";
 import type { ExercisePhoto } from "../../domain/workout/exercisePhoto";
@@ -74,8 +75,10 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
     finally { setBusy(false); }
   };
 
-  if (photo === undefined) return null;
-  return <section className="howto-sheet__body howto-photo" aria-label="Your photo" data-exercise-photo>
+  // TDP-4: his own photo comes first; with none, the library's pictures do. Keyed, so neither starts over when they swap.
+  const pictures = <ExercisePictures key="pictures" exerciseId={exerciseId} name={name} />;
+  if (photo === undefined) return <>{[pictures]}</>;
+  const mine = <section key="mine" className="howto-sheet__body howto-photo" aria-label="Your photo" data-exercise-photo>
     <h3>Your photo</h3>
     {photo && url
       ? <figure className="howto-photo__figure">
@@ -93,6 +96,7 @@ function YourPhoto({ exerciseId, name }: { exerciseId: string; name: string }) {
       <button type="button" className="btn-secondary howto-photo__undo" data-photo-undo disabled={busy} onClick={() => void undo()}>UNDO</button></p>}
     {note && <p className="meta" role="status">{note}</p>}
   </section>;
+  return <>{photo ? [mine, pictures] : [pictures, mine]}</>;
 }
 
 /** GRAYSON-OPEN-LIBRARY-001: an open exercise's own steps, said where they come from. His how-to wins where one exists. */

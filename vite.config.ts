@@ -37,6 +37,12 @@ export default defineConfig({
         cacheId: "beyond-mark-v3",
         cleanupOutdatedCaches: true,
         // GARMIN-002 SEND TO BEYOND: receives Health Bridge files shared to the installed app.
+        // TDP-4: exercise pictures (16 MB) aren't precached. Each is kept once he has seen it, for offline.
+        runtimeCaching: [{
+          urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.includes("/exercise-images/"),
+          handler: "CacheFirst",
+          options: { cacheName: "beyond-exercise-images", cacheableResponse: { statuses: [200] } },
+        }],
         importScripts: ["share-target-sw.js", "lockscreen-sw.js"],
       },
       manifest: {

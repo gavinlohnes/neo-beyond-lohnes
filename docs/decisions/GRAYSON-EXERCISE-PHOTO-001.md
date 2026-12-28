@@ -4,7 +4,8 @@ Owner approval 2026-12-25 (TRAIN picks: yes to his own photos and the new photo 
 his words, "All your picks"). Built in [#957](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/957). Brief: [`docs/agent/GRAYSON-EXERCISE-PHOTO-001.md`](../agent/GRAYSON-EXERCISE-PHOTO-001.md). Built 2026-12-25.
 
 1. **HOWTO-001's "No images" is lifted for his own photos only.** The library still ships no pictures, animations or
-   embedded video.
+   embedded video. (Amended 2026-12-28: the library now has pictures, see
+   [TDP-4-EXERCISE-PICTURES](TDP-4-EXERCISE-PICTURES.md).)
 2. **One photo per exercise, in the HOW TO sheet's YOUR PHOTO section:** ADD PHOTO (the phone offers the camera or
    his photos; no `capture` attribute, which on Android would open the camera only), then the photo,
    its date, REPLACE and REMOVE. REMOVE asks nothing and offers UNDO for 8 seconds.
