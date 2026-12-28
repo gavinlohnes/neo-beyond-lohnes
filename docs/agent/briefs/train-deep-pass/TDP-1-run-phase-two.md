@@ -1,7 +1,7 @@
 # TDP-1: the run plan keeps going after week 9 (the 1.5-mile phase)
 
-- **Authorization:** Gavin, 2026-12-28 04:47Z, approving "a TRAIN deep pass"; this item still needs his OK on the ranked
-  list before build. GRAYSON-TRAIN-RUN-001 left this open: "The 1.5-mile phase comes next. No invented 1.5-mile content;
+- **Authorization:** Gavin, 2026-12-28 04:47Z, approving "a TRAIN deep pass"; approved:
+  Gavin, 2026-12-28 05:02Z (23:02 CT Dec 27), main chat: **"Queue all four"**. GRAYSON-TRAIN-RUN-001 left this open: "The 1.5-mile phase comes next. No invented 1.5-mile content;
   that is B4 and the SPECIFIC phase, each needing its own go."
 - **Lane:** PROTECTED (adds plan content and a stored phase to `runningPlan`, links the standards target). Builder merges
   after green CI and a fresh exact-head PASS while his "Merge with out me" stands.
@@ -27,7 +27,7 @@
    worked out from his 1.5-mile target if set, otherwise from his recent Garmin pace. Words only, no score. If neither
    exists, time-only cues as today.
 3. **New segment words, same kinds:** fast and easy parts keep kind RUN with their own cue text ("Fast for 90 seconds",
-   "Easy jog"), so Health Bridge needs no change.
+   "Easy jog"), so Health Bridge needs no change. **His own cue words win:** where he has set his own words for a cue kind (`prefs.words[kind]`, `runCueText`), they replace a part's own words, as today; a part's own words only fill in where he set none (planning lead's decision, 2026-12-28). A stored per-part words field makes this PROTECTED, as the lane line says.
 4. **Week 9 end card:** "Foundation done" gains START PHASE TWO, with UNDO. He can also stay on foundation or pick his
    start week (reuse RUN-LEVEL's one question).
 5. **Every week editable** in the plan editor, with reset to the default, as foundation is now.
