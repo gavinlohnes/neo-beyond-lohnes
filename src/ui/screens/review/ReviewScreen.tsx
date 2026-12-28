@@ -29,6 +29,8 @@ export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHi
   // screen, and WHOLE PICTURE's tab takes focus without scrolling. So the link's section is kept here and scrolled to
   // again once the week has drawn (or at once, if it already has).
   const landing = useRef<string | null>(null);
+  // Each link lands once (PersonalUnderstanding's rule from #480): coming back to REVIEW keeps where he was.
+  const landed = useRef<string | null>(null);
   const weekDrawn = useRef(false);
   const land = () => {
     const at = landing.current;
@@ -38,7 +40,10 @@ export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHi
   };
   useEffect(() => {
     if (!active || !(understandingFocus || destination)) return;
-    landing.current = understandingFocus ? ".personal-understanding" : ".whole-picture";
+    const key = understandingFocus ? `focus:${understandingFocus.key}` : `destination:${destination!.key}`;
+    if (landed.current === key) return;
+    landed.current = key;
+    landing.current = understandingFocus ? ".personal-understanding" : ".picture-inside__whole";
     land();
   }, [active, understandingFocus?.key, destination?.key]);
   useEffect(() => {
@@ -89,7 +94,7 @@ export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHi
       <details ref={insideRef} className="picture-legacy picture-inside"><summary>Inside</summary>
       <WeeklyFocusSoFar active={active} />
       <PersonalUnderstanding active={active} onOpenHistory={onOpenHistory} onOpenSource={onOpenUnderstandingSource} focus={understandingFocus} onOpenDailyNote={onOpenDailyNote} onOpenWeeklyInterview={onOpenWeeklyInterview} />
-      <WholePicture active={active} onOpenHistory={onOpenHistory} {...(destination === undefined ? {} : { destination })} {...(onDestinationConsumed ? { onDestinationConsumed } : {})} />
+      <div className="picture-inside__whole"><WholePicture active={active} onOpenHistory={onOpenHistory} {...(destination === undefined ? {} : { destination })} {...(onDestinationConsumed ? { onDestinationConsumed } : {})} /></div>
       </details>
       <details ref={monthlyRef} className="picture-legacy"><summary>Weekly, monthly & detailed reviews</summary>
       <WeeklyDashboard monthlyRequest={monthlyRequest} active={active} onOpenHistory={onOpenHistory} />

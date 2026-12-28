@@ -115,5 +115,22 @@ describe("links into INSIDE (review of #1110)", () => {
       return box.top >= 0 && box.top < window.innerHeight;
     }).toBe(true);
     expect((document.querySelector(".picture-inside") as HTMLDetailsElement).open).toBe(true);
+    // The link lands once: back at the top, leaving REVIEW and coming back doesn't jump there again.
+    window.scrollTo({ top: 0, behavior: "instant" });
+    await screen.rerender(<ReviewScreen active={false} understandingFocus={{ key: 1, view: "PATTERNS" }} />);
+    await screen.rerender(<ReviewScreen active understandingFocus={{ key: 1, view: "PATTERNS" }} />);
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(window.scrollY).toBe(0);
+  });
+
+  it("a WHOLE PICTURE link scrolls to it once WEEK IN REVIEW has drawn", async () => {
+    await page.viewport(360, 700);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    const screen = await render(<ReviewScreen destination={{ key: 1, view: "rotation" }} />);
+    await new Promise((r) => setTimeout(r, 1500));
+    const box = document.querySelector(".picture-inside__whole")!.getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(-1);
+    expect(box.top).toBeLessThan(window.innerHeight);
+    expect(screen.container).toBeTruthy();
   });
 });
