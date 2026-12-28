@@ -210,6 +210,8 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.lighterNight.day.": "one lived day's state",
       // GRAYSON-TAP-FIXES-001: the welcome was seen on this phone (per device, not in backup); a restore's reload skips it.
       "beyond.welcomeSeen": "seen", "beyond.welcomeSkipThisLoad": "this visit only (session)",
+      // GRAYSON-WHATS-NEW-001: the newest What's new entry closed on this phone.
+      "beyond.whatsNew.seen.v1": "seen",
       // GRAYSON-DAILY-CHECKS-001 L16f: what came in from Health Bridge's lock screen, said on TODAY's card this visit.
       "beyond.bridgeTaps.line": "this visit only (session)", "beyond.bridgeTaps.handled.v1": "device state (taps this phone's Health Bridge sent)",
       // GRAYSON-WORK-BOUNDARY-001: the end of the last shift the on-shift note was seen on (per device, not in backup).

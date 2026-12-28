@@ -1,3 +1,5 @@
+import { startWhatsNewIfUnset } from "./whatsNew/whatsNewSeen";
+
 /**
  * GRAYSON-TAP-FIXES-001 (row D1b): the welcome shows on the first plain open on a device. "Seen" is a
  * per-device setting next to the boot sequence's own flag: localStorage, never Dexie, never in a backup.
@@ -21,6 +23,8 @@ export function welcomeDue(): boolean {
 
 export function markWelcomeSeen(): void {
   try { localStorage.setItem(SEEN, new Date().toISOString()); } catch { /* shows again next open */ }
+  // GRAYSON-WHATS-NEW-001: a phone meeting the welcome starts with nothing new; only later updates show on TODAY.
+  startWhatsNewIfUnset();
 }
 
 /** A restore reloads the page; that load isn't a plain open. */
