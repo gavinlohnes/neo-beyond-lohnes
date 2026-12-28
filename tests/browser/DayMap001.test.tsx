@@ -35,14 +35,15 @@ it("draws the night so far on the lived-day bar, and writes nothing", async () =
   const events = await db.events.count();
 
   await render(<App />);
-  await expect.poll(() => document.querySelectorAll("[data-day-map] > span").length).toBe(5);
+  // GRAYSON-SHIFT-TIMELINE-001: on shift, the night is drawn on the shift card's bar: the shift from 18:02 (its outline
+  // and the part worked so far, to now) stands for the work span, and the check-in, meal and two drinks sit on it.
+  await expect.poll(() => document.querySelectorAll(".stl__bar [data-mark]").length).toBe(4);
   const summary = document.querySelector("[data-day-map-summary]")!.textContent!;
   expect(summary).toMatch(/^Recorded since the day started: Checked in at 17:05; .* at 17:15; At work since 18:02; Water 20 oz at 19:00; Water 16 oz at 23:00\.$/);
-  // Work is drawn from 18:02 to now (01:00) on the 16:30 → 16:30 bar.
-  const work = document.querySelector<HTMLElement>(".cc-tl-span--work")!;
-  expect(parseFloat(work.style.left)).toBeCloseTo(((1.5 + 2 / 60) / 24) * 100, 1);
-  expect(parseFloat(work.style.width)).toBeCloseTo(((8.5 - 1.5 - 2 / 60) / 24) * 100, 1);
-  expect([...document.querySelectorAll(".cc-tl-key span")].map((s) => s.textContent)).toEqual(["Work", "Meal", "Water", "Check-in"]);
+  const done = document.querySelector<HTMLElement>(".stl__done")!;
+  expect(parseFloat(done.style.left)).toBeCloseTo(((1.5 + 2 / 60) / 24) * 100, 1);
+  expect(parseFloat(done.style.width)).toBeCloseTo(((8.5 - 1.5 - 2 / 60) / 24) * 100, 1);
+  expect([...document.querySelectorAll(".stl__key span")].map((s) => s.textContent).slice(0, 3)).toEqual(["CHECK-IN", "MEAL", "WATER"]);
   await new Promise((done) => setTimeout(done, 300));
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
   const result = await axe.run(document.body, { runOnly: ["wcag2a", "wcag2aa"] });

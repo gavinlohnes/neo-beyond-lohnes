@@ -9,6 +9,7 @@ import { createSavedMeal, logManualMeal, logMeal } from "../../src/application/n
 import { db } from "../../src/persistence/db";
 import { seedLivedMonth, MONTH_FIRST_DAY, MONTH_NOW } from "./helpers/livedMonth";
 import { todaySettled } from "./helpers/todaySettled";
+import { settleShiftBySchedule } from "../../src/application/shiftBySchedule";
 
 /**
  * FOOD-SOURCES-001 (Gavin, 2026-11-15): WHERE IT CAME FROM on the calories page and in BODY's protein history. Your
@@ -42,6 +43,8 @@ describe("FOOD-SOURCES-001", () => {
   it("the calories page lists where the last 7 and 30 days' calories came from, each row opening its days, writing nothing", async () => {
     await seedMeals();
     await page.viewport(360, 900);
+    // GRAYSON-SHIFT-TIMELINE-001: opening the app records the shift's scheduled edges once; settle them first.
+    await settleShiftBySchedule();
     const screen = await render(<App />);
     const before = await db.events.count();
     await screen.getByRole("button", { name: /open calories$/ }).click();

@@ -7,6 +7,7 @@ import "../../src/ui/styles/fonts";
 import { App } from "../../src/app/App";
 import { logProtein, logSleep, logWater, setWorkContext, startDay, submitCheckIn } from "../../src/application/commands";
 import { db } from "../../src/persistence/db";
+import { settleShiftBySchedule } from "../../src/application/shiftBySchedule";
 
 /** SUIT-ALIVE S2: the cave, Vitals — one reading in depth, opened from SYSTEMS, read-only. */
 afterEach(async () => { await cleanup(); vi.useRealTimers(); await page.viewport(1280, 800); });
@@ -17,6 +18,8 @@ for (const width of [320, 390]) it(`opens a vital in the cave, switches vitals a
   const day = await startDay(); await setWorkContext(day.id, "WORK", "MANUAL");
   await logSleep(day.id, 310, "PRIMARY"); await logProtein(day.id, 38); await logWater(day.id, 16);
   await submitCheckIn(day.id, { energy: 2, stress: 3, mood: 3, soreness: 2, alcoholUrge: 0 });
+  // GRAYSON-SHIFT-TIMELINE-001: opening the app records the shift's scheduled edges once; settle them first.
+  await settleShiftBySchedule();
   const before = await db.events.toArray();
   const screen = await render(<App />);
   await (await commandResult(screen, "SYSTEMS")).click();
@@ -61,6 +64,8 @@ it("opens energy from the check-in row", async () => {
 for (const width of [320, 390]) it(`CAVE-DATA D2: each vital carries its own page inside VITALS at ${width}px, writing nothing`, async () => {
   await page.viewport(width, 820);
   const day = await startDay(); await logWater(day.id, 16); await logSleep(day.id, 400, "PRIMARY");
+  // GRAYSON-SHIFT-TIMELINE-001: opening the app records the shift's scheduled edges once; settle them first.
+  await settleShiftBySchedule();
   const before = await db.events.toArray();
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
