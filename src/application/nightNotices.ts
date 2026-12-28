@@ -73,12 +73,21 @@ export function nightNotices(week: readonly NightFacts[]): string[] {
 
 /** Read only: the week's work nights from the review rows, with the marks and tags he recorded. */
 export async function getNightNotices(rows: readonly ReviewRow[], pattern: SchedulePattern): Promise<string[]> {
+  return nightNotices(await getNightFacts(rows, pattern));
+}
+
+/** Read only: one NightFacts per WORK row that has a recorded day (the weekly review v2 reads these too). */
+export async function getNightFacts(rows: readonly ReviewRow[], pattern: SchedulePattern): Promise<NightFacts[]> {
   const work = rows.filter((r) => r.context === "WORK" && r.dayIds.length > 0);
-  const facts = await Promise.all(work.map(async (r): Promise<NightFacts> => {
+  return Promise.all(work.map(async (r): Promise<NightFacts> => {
     const dayId = r.dayIds[r.dayIds.length - 1]!;
     const [ended, tag] = await Promise.all([getWorkPeriodEnded(dayId), getNightTag(dayId)]);
     const shift = livedDayShiftWindow(new Date(r.start), pattern);
     return { dayId, scheduledEnd: shift ? shift.end.toISOString() : null, endedAt: ended?.occurredAt ?? null, tag: tag.tag, sleepHours: r.sleepHours, protein: r.protein };
   }));
-  return nightNotices(facts);
+}
+
+/** Out more than LATE_MINUTES after the scheduled end. */
+export function outLate(n: Pick<NightFacts, "endedAt" | "scheduledEnd">): boolean {
+  return !!n.endedAt && !!n.scheduledEnd && Math.round((Date.parse(n.endedAt) - Date.parse(n.scheduledEnd)) / MINUTE) > LATE_MINUTES;
 }
