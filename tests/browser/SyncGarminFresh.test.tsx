@@ -10,7 +10,7 @@ import { BRIDGE_PLAN_CHANGED_EVENT } from "../../src/ui/bridgeHandoff";
  * link appeared, so a fast started since went to the phone as no fast. Each save the plan reads (START FAST included)
  * says so, and the link builds its plan again. The brief, part of the plan, stands in for a change. Invented data.
  */
-const plan = (href: string | null) => JSON.parse(decodeURIComponent(href!.split("plan=")[1]!.split(/[&#]/)[0]!)) as { brief: string };
+const plan = (href: string | null) => JSON.parse(new URLSearchParams(href!.split("#")[0]!.split("?")[1]).get("plan")!) as { brief: string };
 const brief = (text: string) => localStorage.setItem("beyond.alfredBrief", JSON.stringify({ text, at: new Date().toISOString(), sig: "x" }));
 afterEach(async () => { await cleanup(); vi.restoreAllMocks(); localStorage.clear(); });
 
