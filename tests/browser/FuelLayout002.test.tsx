@@ -10,6 +10,7 @@ import { getEatingWindowSettings, saveEatingWindowSettings } from "../../src/app
 import { createSavedMeal, logMeal } from "../../src/application/nutritionCommands";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { settleVisuals } from "./helpers/settleVisuals";
+import { settleShiftBySchedule } from "../../src/application/shiftBySchedule";
 
 /**
  * GRAYSON-POLISH-001 P-FUEL slice 3: F8 (the eating window, off, is one line with "Turn on"; on, a second line says
@@ -46,6 +47,9 @@ beforeEach(async () => {
   vi.setSystemTime(new Date(2026, 11, 14, 19, 30));
   await logMeal(day.id, bowl.id, 1);
   vi.setSystemTime(new Date(2026, 11, 14, 20, 0));
+  // GRAYSON-SHIFT-TIMELINE-001: Monday 20:00 is inside the scheduled shift; record its start before the app opens so FUEL
+  // isn't re-read under the test.
+  await settleShiftBySchedule();
 });
 afterEach(async () => {
   await cleanup();
