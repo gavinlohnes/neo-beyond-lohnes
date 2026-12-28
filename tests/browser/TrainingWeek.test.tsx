@@ -127,7 +127,7 @@ describe("TDP-2 one training week", () => {
     await cleanup();
     const again = await render(<TrainScreen />);
     await again.getByRole("button", { name: "START RUN", exact: true }).click();
-    await expect.poll(async () => (await getActiveRunningSession())?.week).toBe(10);
+    await expect.poll(() => getActiveRunningSession()).toMatchObject({ week: 10 });
     expect(await getActiveWorkoutSession()).toBeUndefined();
   });
 
@@ -142,7 +142,7 @@ describe("TDP-2 one training week", () => {
     await screen.getByRole("button", { name: "BACK", exact: true }).click();
     await expect.element(screen.getByText(/^Week 11, run 1 · /)).toBeVisible();
     await screen.getByRole("button", { name: "START RUN", exact: true }).click();
-    await expect.poll(async () => (await getActiveRunningSession())?.week).toBe(11);
+    await expect.poll(() => getActiveRunningSession()).toMatchObject({ week: 11 });
   });
 
   it("with a lift and a run today, START opens the lift and names the run after it", async () => {

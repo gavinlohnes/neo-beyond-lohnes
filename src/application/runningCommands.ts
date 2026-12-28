@@ -1,14 +1,16 @@
 import { getGarminTraining } from "./garminTrainingQueries";
 import { db } from "../persistence/db";
-import { parseRunningSession } from "../persistence/runningSessionValidation";
+import { parseTimedSession } from "../persistence/runningSessionValidation";
 import { writeAtomically } from "./atomicWrite";
 import { logEvent } from "./commands";
 import { logIntentEvent } from "./intentCommands";
+import { cardioPlanProblem, cardioPlans, isCardioSession, type CardioId, type CardioPlan, type CardioSession, type TimedSession } from "../domain/workout/cardioSessions";
 import { currentSegment } from "../domain/workout/runningCues";
 import { STANDARD_LIMITS } from "../domain/workout/standardTests";
 import {
   getActiveRunningSession,
   getRunningHome,
+  projectCardioSessions,
   projectRunningPlan,
   projectRunningPosition,
   projectRunningSessions,
@@ -69,13 +71,15 @@ async function runningEvents(): Promise<DomainEvent[]> {
   return db.events.where("type").anyOf([...RUNNING_EVENT_TYPES]).toArray();
 }
 
-async function sessionRow(id: string): Promise<RunningSession> {
-  const session = parseRunningSession(await db.runningSessions.get(id));
+async function sessionRow(id: string): Promise<TimedSession> {
+  const session = parseTimedSession(await db.runningSessions.get(id));
   if (!session) throw new Error("RUNNING_SESSION_NOT_FOUND: That run isn't in your history any more.");
   return session;
 }
 
-async function activeRow(id: string): Promise<RunningSession> {
+const putRow = (session: TimedSession) => db.runningSessions.put(session as RunningSession);
+
+async function activeRow(id: string): Promise<TimedSession> {
   const session = await sessionRow(id);
   if (session.status !== "ACTIVE") throw new Error("RUNNING_NOT_ACTIVE: That run has already ended.");
   return session;
@@ -83,19 +87,48 @@ async function activeRow(id: string): Promise<RunningSession> {
 
 // ---- Session lifecycle ---------------------------------------------------------------------------------------
 
+/** The session already going, if any; else null once nothing stands in the way of starting `what`. */
+async function readyToStart(beyondDayId: string, what: string): Promise<TimedSession | null> {
+  const existing = await getActiveRunningSession();
+  if (existing) return existing;
+  if (await db.workoutSessions.filter((s) => s.status === "ACTIVE").first()) {
+    throw new Error(`RUNNING_LIFT_ACTIVE: Finish or stop your workout before starting ${what}.`);
+  }
+  const day = await db.beyondDays.get(beyondDayId);
+  if (!day || day.status !== "ACTIVE") throw new Error(`RUNNING_DAY_NOT_ACTIVE: Start your day before starting ${what}.`);
+  return null;
+}
+
+/**
+ * TDP-3: starts one of his cardio sessions as it stands now; its name and parts stay with the session. The same rules
+ * as a run, on the same table and events, so pause, resume, end, correct and remove are the run's own.
+ */
+export async function startCardioSession(beyondDayId: string, cardioId: CardioId): Promise<TimedSession> {
+  return write(async () => {
+    const existing = await readyToStart(beyondDayId, "cardio");
+    if (existing) return existing;
+    const plan = cardioPlans(projectRunningPlan(await runningEvents()).plan.cardio).find((c) => c.id === cardioId);
+    if (!plan) throw new Error("CARDIO_NOT_FOUND: That session isn't in your list.");
+    const session: CardioSession = {
+      id: newId(), beyondDayId, schemaVersion: 1, kind: "CARDIO", cardioId, name: plan.name, segments: plan.segments,
+      status: "ACTIVE", startedAt: new Date().toISOString(), pausedMs: 0, completedSeconds: 0,
+    };
+    // The table's row type is the run's (common/types.ts); a cardio row is told apart by its kind wherever rows are read.
+    await db.runningSessions.add(session as unknown as RunningSession);
+    const commandId = newId();
+    await logEvent(beyondDayId, "RUNNING_SESSION_STARTED", { commandId, runningSessionId: session.id, cardioId, name: session.name, segments: session.segments }, "USER", commandId);
+    return session;
+  });
+}
+
 /**
  * Starts the run at `position` (default: his next run). One ACTIVE running session at a time (a second start
  * returns it), and none while a lift workout is ACTIVE.
  */
-export async function startRunningSession(beyondDayId: string, position?: RunningPosition): Promise<RunningSession> {
+export async function startRunningSession(beyondDayId: string, position?: RunningPosition): Promise<TimedSession> {
   return write(async () => {
-    const existing = await getActiveRunningSession();
+    const existing = await readyToStart(beyondDayId, "a run");
     if (existing) return existing;
-    if (await db.workoutSessions.filter((s) => s.status === "ACTIVE").first()) {
-      throw new Error("RUNNING_LIFT_ACTIVE: Finish or stop your workout before starting a run.");
-    }
-    const day = await db.beyondDays.get(beyondDayId);
-    if (!day || day.status !== "ACTIVE") throw new Error("RUNNING_DAY_NOT_ACTIVE: Start your day before starting a run.");
     const home = await getRunningHome();
     const at = position ?? home.next?.position;
     if (!at) throw new Error(`RUNNING_PLAN_DONE: ${home.plan.plan.phase === "SPECIFIC" ? "Phase two" : "The foundation"} is done. Pick a run from the plan to run it again.`);
@@ -114,12 +147,12 @@ export async function startRunningSession(beyondDayId: string, position?: Runnin
   });
 }
 
-export async function pauseRunningSession(id: string): Promise<RunningSession> {
+export async function pauseRunningSession(id: string): Promise<TimedSession> {
   return write(async () => {
     const session = await activeRow(id);
     if (session.pausedAt) return session;
-    const next = { ...session, pausedAt: new Date().toISOString() };
-    await db.runningSessions.put(next);
+    const next: TimedSession = { ...session, pausedAt: new Date().toISOString() };
+    await putRow(next);
     const commandId = newId();
     const payload: RunningSessionPausedPayload = { commandId, runningSessionId: id };
     await logEvent(session.beyondDayId, "RUNNING_SESSION_PAUSED", payload, "USER", commandId);
@@ -127,14 +160,14 @@ export async function pauseRunningSession(id: string): Promise<RunningSession> {
   });
 }
 
-export async function resumeRunningSession(id: string): Promise<RunningSession> {
+export async function resumeRunningSession(id: string): Promise<TimedSession> {
   return write(async () => {
     const session = await activeRow(id);
     if (!session.pausedAt) return session;
     const pausedMs = session.pausedMs + Math.max(0, Date.now() - Date.parse(session.pausedAt));
     const { pausedAt: _resumed, ...rest } = session;
-    const next: RunningSession = { ...rest, pausedMs };
-    await db.runningSessions.put(next);
+    const next = { ...rest, pausedMs } as TimedSession;
+    await putRow(next);
     const commandId = newId();
     const payload: RunningSessionResumedPayload = { commandId, runningSessionId: id, pausedMs };
     await logEvent(session.beyondDayId, "RUNNING_SESSION_RESUMED", payload, "USER", commandId);
@@ -147,7 +180,7 @@ export async function resumeRunningSession(id: string): Promise<RunningSession> 
  * control is always PARTIAL. Neither PARTIAL nor ABANDONED can move the plan on. TDP-1: in the 1.5-mile check he
  * finishes the distance, not the clock, so FINISHED there is COMPLETED (from the five minutes a result can hold).
  */
-export async function endRunningSession(id: string, reason: RunningEndReason): Promise<RunningSession> {
+export async function endRunningSession(id: string, reason: RunningEndReason): Promise<TimedSession> {
   return write(async () => {
     const session = await activeRow(id);
     const total = runningTotalSeconds(session.segments);
@@ -158,8 +191,8 @@ export async function endRunningSession(id: string, reason: RunningEndReason): P
     const endReason: RunningEndReason = status === "COMPLETED" ? "FINISHED" : reason === "FINISHED" ? "STOPPED" : reason;
     const { pausedAt: _paused, ...rest } = session;
     const pausedMs = session.pausedAt ? session.pausedMs + Math.max(0, Date.now() - Date.parse(session.pausedAt)) : session.pausedMs;
-    const next: RunningSession = { ...rest, pausedMs, status, completedSeconds, endReason, endedAt: new Date().toISOString() };
-    await db.runningSessions.put(next);
+    const next = { ...rest, pausedMs, status, completedSeconds, endReason, endedAt: new Date().toISOString() } as TimedSession;
+    await putRow(next);
     const commandId = newId();
     const payload: RunningSessionEndedPayload = { commandId, runningSessionId: id, status, completedSeconds, endReason };
     await logEvent(session.beyondDayId, "RUNNING_SESSION_ENDED", payload, "USER", commandId);
@@ -167,7 +200,7 @@ export async function endRunningSession(id: string, reason: RunningEndReason): P
   });
 }
 
-function inTimedPart(session: RunningSession, seconds: number): boolean {
+function inTimedPart(session: TimedSession, seconds: number): boolean {
   const at = currentSegment(session.segments, seconds);
   return at?.segment.effort === "TIMED" && seconds - at.startsAt >= STANDARD_LIMITS.seconds.min;
 }
@@ -421,6 +454,22 @@ export async function undoRunningPlanEdit(editEventId: string): Promise<RunningP
   });
 }
 
+/** TDP-3: saves his version of a cardio session (name, parts, times). Sessions he already did keep theirs. */
+export function editCardioPlan(next: CardioPlan): Promise<RunningPlanEditResult> {
+  const problem = cardioPlanProblem(next);
+  if (problem) return Promise.reject(new Error(`CARDIO_INVALID: ${problem}`));
+  const clean: CardioPlan = { id: next.id, name: next.name.trim(), segments: next.segments.map((s) => ({ kind: s.kind, seconds: s.seconds, words: s.words!.trim() })) };
+  return savePlan((plan) => ({ ...plan, cardio: [...(plan.cardio ?? []).filter((c) => c.id !== next.id), clean] }), "EDIT_RUN");
+}
+
+/** TDP-3: a cardio session back to how it ships. UNDO is undoRunningPlanEdit, as for every plan edit. */
+export function resetCardioPlan(id: CardioId): Promise<RunningPlanEditResult> {
+  return savePlan(({ cardio = [], ...plan }) => {
+    const kept = cardio.filter((c) => c.id !== id);
+    return { ...plan, ...(kept.length ? { cardio: kept } : {}) };
+  }, "RESET_RUN");
+}
+
 // ---- Correcting a past run -----------------------------------------------------------------------------------
 
 export interface RunningCorrection {
@@ -442,7 +491,7 @@ function isRealDate(value: string): boolean {
 export async function correctRunningSession(runningSessionId: string, correction: RunningCorrection): Promise<string> {
   return write(async () => {
     const [rows, events, days] = await Promise.all([db.runningSessions.toArray(), runningEvents(), db.beyondDays.toArray()]);
-    const entry = projectRunningSessions(rows, events, days).find((s) => s.id === runningSessionId);
+    const entry = [...projectRunningSessions(rows, events, days), ...projectCardioSessions(rows, events, days)].find((s) => s.id === runningSessionId);
     if (!entry) throw new Error("RUNNING_SESSION_NOT_FOUND: That run isn't in your history any more.");
     if (entry.status === "ACTIVE") throw new Error("RUNNING_ACTIVE: End the run before correcting it.");
     const changes: Omit<RunningSessionCorrectedPayload, "commandId" | "runningSessionId"> = {};
@@ -471,7 +520,7 @@ export async function correctRunningSession(runningSessionId: string, correction
 export async function voidRunningSession(runningSessionId: string): Promise<string> {
   return write(async () => {
     const [rows, events, days] = await Promise.all([db.runningSessions.toArray(), runningEvents(), db.beyondDays.toArray()]);
-    const entry = projectRunningSessions(rows, events, days).find((s) => s.id === runningSessionId);
+    const entry = [...projectRunningSessions(rows, events, days), ...projectCardioSessions(rows, events, days)].find((s) => s.id === runningSessionId);
     if (!entry) throw new Error("RUNNING_SESSION_NOT_FOUND: That run is already removed.");
     if (entry.status === "ACTIVE") throw new Error("RUNNING_ACTIVE: End the run before removing it.");
     const commandId = newId();

@@ -1,6 +1,6 @@
 import { runCuePayload, RunCuePayloadTooLarge, runCueUrl, type RunCueOp } from "../../../application/runCueBridge";
 import type { RunCuePrefs } from "../../../application/runCuePrefs";
-import type { RunningSession } from "../../../domain/common/types";
+import type { TimedSession } from "../../../domain/workout/cardioSessions";
 import { runningCueTimeline } from "../../../domain/workout/runningCues";
 import { isAndroid } from "../today/MeasuredSheet";
 
@@ -21,7 +21,7 @@ export const runCueOpener = {
 
 export type RunCueSend = "SENT" | "NOT_ANDROID" | "TOO_LARGE";
 
-export function sendRunCues(op: RunCueOp, session: RunningSession, prefs: RunCuePrefs): RunCueSend {
+export function sendRunCues(op: RunCueOp, session: TimedSession, prefs: RunCuePrefs): RunCueSend {
   let url: string;
   try { url = runCueUrl(op, runCuePayload(session, runningCueTimeline(session.segments), prefs)); }
   catch (e) { if (e instanceof RunCuePayloadTooLarge) return "TOO_LARGE"; throw e; }

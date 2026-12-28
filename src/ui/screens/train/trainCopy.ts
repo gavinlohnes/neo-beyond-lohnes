@@ -449,11 +449,14 @@ export function formatRunningClock(totalSeconds: number): string {
 }
 
 /** TDP-2: what sits beside a day's lift, and the day in a few words ("Workout A + run", "Run", "Rest"). */
-export const WEEK_ALSO_NAME = { NONE: "Nothing else", RUN: "Run", STRETCH: "Stretch" } as const;
-export function describeWeekDay(lift: string, also: keyof typeof WEEK_ALSO_NAME): string {
-  if (also === "NONE") return trainRoutineName(lift);
-  return lift === "Rest" ? WEEK_ALSO_NAME[also] : `${trainRoutineName(lift)} + ${WEEK_ALSO_NAME[also].toLowerCase()}`;
+export function describeWeekDay(lift: string, beside: string | null): string {
+  if (!beside) return trainRoutineName(lift);
+  return lift === "Rest" ? beside : `${trainRoutineName(lift)} + ${lowerFirst(beside)}`;
 }
+export const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+/** TDP-3: this week's cardio in one line. A count and a time, never a target. */
+export const describeCardioWeek = (week: { sessions: number; seconds: number }) =>
+  `Cardio: ${week.sessions} ${week.sessions === 1 ? "session" : "sessions"} · ${Math.round(week.seconds / 60)} min`;
 export const BACK_TO_BACK_LINE = "Legs and intervals back to back. Keep it, or move the run?";
 
 export const describeRunningPosition = (p: { week: number; run: number }) => `Week ${p.week}, run ${p.run}`;
@@ -493,6 +496,7 @@ export const RUNNING_TIMED_HOW = "About 6 laps of a 400 m track, or watch the di
 export const RUNNING_TIMED_WAIT = "The button works from 5 minutes in.";
 export const RUNNING_TIMED_COOL = "Walk for 5 minutes to cool down.";
 export const RUNNING_PAIN_LINE = "The run is stopped. No diagnosis here: if pain is sharp, or doesn't ease with rest, get it checked before running again.";
+export const CARDIO_PAIN_LINE = "The session is stopped. No diagnosis here: if pain is sharp, or doesn't ease with rest, get it checked before training again.";
 export const RUNNING_LIFT_ACTIVE = "Finish or stop your workout before starting a run.";
 export const RUNNING_HISTORY_EMPTY = "Runs you start will appear here.";
 

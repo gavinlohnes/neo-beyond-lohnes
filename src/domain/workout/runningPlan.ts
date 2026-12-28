@@ -1,3 +1,5 @@
+import type { CardioPlan } from "./cardioSessions";
+
 /**
  * GRAYSON-TRAIN-RUN-001 (Gavin, 2026-11-24, backlog B1): the 9-week run/walk plan as pure data.
  *
@@ -15,7 +17,8 @@ export type RunningSegmentKind = "WARMUP" | "RUN" | "WALK" | "COOLDOWN";
  * only the words change. TIMED is the 1.5-mile check: it ends on his tap, and its seconds are only the longest it waits.
  */
 export type RunningEffort = "EASY" | "STEADY" | "FAST" | "TIMED";
-export interface RunningSegment { kind: RunningSegmentKind; seconds: number; effort?: RunningEffort }
+/** `words` (TDP-3): a cardio part's own words, in place of the kind's. Runs have none. */
+export interface RunningSegment { kind: RunningSegmentKind; seconds: number; effort?: RunningEffort; words?: string }
 export type RunningPhase = "FOUNDATION" | "SPECIFIC";
 export interface RunningPosition { week: number; run: number }
 
@@ -36,7 +39,10 @@ export interface RunningWeekSettings {
   weekStartsOn: number;
 }
 
-export interface RunningPlanVersion extends RunningPlan, RunningWeekSettings {}
+export interface RunningPlanVersion extends RunningPlan, RunningWeekSettings {
+  /** TDP-3: the cardio sessions he edited. Absent or without one: that starter as it ships. */
+  cardio?: CardioPlan[];
+}
 
 export const RUNNING_PLAN_ID = "nhs-couch-to-5k";
 export const RUNNING_PLAN_SOURCE = {

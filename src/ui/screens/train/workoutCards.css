@@ -22,3 +22,5 @@
 .train-operator .workout-card__start, .workout-card__start { flex: 0 0 auto; width: auto; min-width: 88px; min-height: 48px;
   padding: 0 16px; font-size: 16px; letter-spacing: .06em; }
 .workout-card__start:disabled { color: var(--text-2); }
+/* TDP-3: a cardio card can be edited in place. */
+.workout-card__edit { margin-top: 8px; min-height: 44px; width: auto; }

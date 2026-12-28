@@ -13,7 +13,7 @@ import {
   writeRunCuePrefs,
   type RunCuePrefs,
 } from "../../../application/runCuePrefs";
-import type { RunningSession } from "../../../domain/common/types";
+import type { TimedSession } from "../../../domain/workout/cardioSessions";
 import { runningCueTimeline, type RunningCueKind } from "../../../domain/workout/runningCues";
 import type { RunningSegment } from "../../../domain/workout/runningPlan";
 import { sendRunCues, watchBridgeOpened, type RunCueSend } from "./runCueLink";
@@ -42,9 +42,9 @@ export interface RunCues {
   /** Whether the Bridge has anything to do: the switch on and voice or buzz on. */
   active: boolean;
   missing: RunCueSend | "NOT_OPENED" | null;
-  update: (next: RunCuePrefs, session?: RunningSession) => void;
+  update: (next: RunCuePrefs, session?: TimedSession) => void;
   /** Tells Health Bridge about a tap, if cues are on. Call inside the tap handler. */
-  send: (op: RunCueOp, session: RunningSession) => void;
+  send: (op: RunCueOp, session: TimedSession) => void;
 }
 
 const isActive = (prefs: RunCuePrefs, bridgeSeen: boolean) => runCueSwitchOn(prefs, bridgeSeen) && (prefs.voice || prefs.buzz);
@@ -62,7 +62,7 @@ export function useRunCues(): RunCues {
   const seen = bridgeSeen ?? false;
   const on = runCueSwitchOn(prefs, seen);
 
-  const open = useCallback((op: RunCueOp, session: RunningSession, using: RunCuePrefs) => {
+  const open = useCallback((op: RunCueOp, session: TimedSession, using: RunCuePrefs) => {
     const result = sendRunCues(op, session, using);
     if (result !== "SENT") { setMissing((m) => m ?? result); return; }
     // Default 8: say once if nothing answered; the run carries on with the on-screen cues.
@@ -70,11 +70,11 @@ export function useRunCues(): RunCues {
     stopWatch.current = watchBridgeOpened(() => setMissing((m) => m ?? "NOT_OPENED"));
   }, []);
 
-  const send = useCallback((op: RunCueOp, session: RunningSession) => {
+  const send = useCallback((op: RunCueOp, session: TimedSession) => {
     if (isActive(prefs, seen)) open(op, session, prefs);
   }, [prefs, seen, open]);
 
-  const update = useCallback((next: RunCuePrefs, session?: RunningSession) => {
+  const update = useCallback((next: RunCuePrefs, session?: TimedSession) => {
     const was = isActive(prefs, seen);
     writeRunCuePrefs(next);
     setPrefs(next);
@@ -94,7 +94,7 @@ const MISSING_LINE: Record<NonNullable<RunCues["missing"]>, string> = {
   SENT: "",
 };
 
-export function RunCueControls({ cues, session }: { cues: RunCues; session?: RunningSession }) {
+export function RunCueControls({ cues, session }: { cues: RunCues; session?: TimedSession }) {
   const [wordsOpen, setWordsOpen] = useState(false);
   const wordsButton = useRef<HTMLButtonElement>(null);
   const edited = useRef(false);

@@ -1,4 +1,5 @@
 import type { ExercisePrescription } from "./types";
+import { CARDIO_IDS, type CardioId } from "./cardioSessions";
 
 /** Existing date/work-run assignments. Information only; never an Engine recommendation. */
 export interface AssignedTrainingProgramme { mode: "WEEKDAYS" | "ROTATION"; slots: Record<string, string> }
@@ -39,8 +40,10 @@ export interface WeekPlanTrainingProgramme {
   keptTogether?: string[];
 }
 /** TDP-2: a day's second slot. NONE in an override takes the week's own away for that day. */
-export const WEEK_PLAN_ALSO = ["NONE", "RUN", "STRETCH"] as const;
-export type WeekPlanAlso = (typeof WEEK_PLAN_ALSO)[number];
+export type WeekPlanAlso = "NONE" | "RUN" | "STRETCH" | `CARDIO:${CardioId}`;
+export const WEEK_PLAN_ALSO: readonly WeekPlanAlso[] = ["NONE", "RUN", "STRETCH", ...CARDIO_IDS.map((id) => `CARDIO:${id}` as const)];
+/** TDP-3: the cardio session on a day, or null. */
+export const weekPlanCardio = (also: WeekPlanAlso): CardioId | null => (also.startsWith("CARDIO:") ? also.slice("CARDIO:".length) as CardioId : null);
 export const WEEK_PLAN_REST = "REST";
 export const WEEK_PLAN_EMPTY = "EMPTY";
 

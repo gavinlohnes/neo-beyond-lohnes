@@ -18,7 +18,7 @@ export const isCheckKey = (key: string): key is CheckKey => key === QUIT_CHECK |
 export const RECORD_KINDS = ["LIFT", "RUN", "WALK", "STRETCH", "OTHER"] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 export const RECORD_KIND_LABEL: Record<RecordKind, string> = {
-  LIFT: "A lift", RUN: "A run", WALK: "A walk", STRETCH: "A stretch session", OTHER: "Another watch workout",
+  LIFT: "A lift", RUN: "A run", WALK: "A walk", STRETCH: "A stretch session", OTHER: "Cardio or another workout",
 };
 
 export interface DailyChecksSettings {
@@ -76,6 +76,12 @@ export function recordFromSession(session: { sessionType: string; status: string
 export function recordFromRun(run: { status: string; startedAt: string; endedAt?: string; completedSeconds: number }): DayRecord | null {
   if (run.status === "ACTIVE" || !Number.isFinite(Date.parse(run.startedAt)) || !(run.completedSeconds > 0)) return null;
   return { kind: "RUN", source: "TRAIN", label: `Run, ${Math.max(1, Math.round(run.completedSeconds / 60))} min` };
+}
+
+/** TDP-3: a finished cardio session. The incline walk is a walk; the rest are what Garmin calls other workouts. */
+export function recordFromCardio(session: { status: string; startedAt: string; completedSeconds: number; cardioId: string; name: string }): DayRecord | null {
+  const run = recordFromRun(session);
+  return run && { kind: session.cardioId === "incline-walk" ? "WALK" : "OTHER", source: "TRAIN", label: `${session.name}, ${Math.max(1, Math.round(session.completedSeconds / 60))} min` };
 }
 
 const WATCH_LABEL = { RUN: "Run", WALK: "Walk", STRENGTH: "Strength", OTHER: "Workout" } as const;

@@ -1,5 +1,5 @@
 import { db } from "../persistence/db";
-import { parseRunningPlanVersion, parseRunningSession } from "../persistence/runningSessionValidation";
+import { parseCardioSession, parseRunningPlanVersion, parseRunningSession, parseTimedSession } from "../persistence/runningSessionValidation";
 import { formatLocalDate } from "../engine/scheduledContext";
 import { livedDayStartOf } from "./reflect";
 import type {
@@ -24,6 +24,7 @@ import {
   type RunningPosition,
   type RunningSegment,
 } from "../domain/workout/runningPlan";
+import { cardioPlans, type CardioId, type CardioPlan, type CardioSession, type TimedSession } from "../domain/workout/cardioSessions";
 
 /**
  * GRAYSON-TRAIN-RUN-001: reads for running sessions and his plan. Everything here is derived from the
@@ -76,10 +77,17 @@ export function projectRunningPlan(events: readonly DomainEvent[], beforeEventId
 
 // ---- Effective sessions (rows + corrections + voids) ---------------------------------------------------------
 
-export interface RunningHistoryEntry {
-  id: string;
+export interface RunningHistoryEntry extends TimedHistoryEntry {
   week: number;
   run: number;
+}
+/** TDP-3: a cardio session, by the name it had. */
+export interface CardioHistoryEntry extends TimedHistoryEntry {
+  cardioId: CardioId;
+  name: string;
+}
+interface TimedHistoryEntry {
+  id: string;
   segments: RunningSegment[];
   totalSeconds: number;
   status: RunningSessionStatus;
@@ -106,6 +114,16 @@ export function projectRunningSessions(
   events: readonly DomainEvent[],
   days: readonly BeyondDay[],
 ): RunningHistoryEntry[] {
+  return effective(rows.map(parseRunningSession).filter((s): s is RunningSession => s !== null), events, days)
+    .map(({ session, entry }) => ({ ...entry, week: session.week, run: session.run }));
+}
+/** TDP-3: the same for his cardio sessions; a run never shows here, nor cardio among the runs. */
+export function projectCardioSessions(rows: readonly unknown[], events: readonly DomainEvent[], days: readonly BeyondDay[]): CardioHistoryEntry[] {
+  return effective(rows.map(parseCardioSession).filter((s): s is CardioSession => s !== null), events, days)
+    .map(({ session, entry }) => ({ ...entry, cardioId: session.cardioId, name: session.name }));
+}
+
+function effective<T extends TimedSession>(all: readonly T[], events: readonly DomainEvent[], days: readonly BeyondDay[]): { session: T; entry: TimedHistoryEntry }[] {
   const dayById = new Map(days.map((d) => [d.id, d]));
   const voided = new Set<string>();
   const corrections = new Map<string, DomainEvent<RunningSessionCorrectedPayload>[]>();
@@ -116,8 +134,7 @@ export function projectRunningSessions(
       corrections.set(id, [...(corrections.get(id) ?? []), event as DomainEvent<RunningSessionCorrectedPayload>]);
     }
   }
-  const sessions = rows.map(parseRunningSession).filter((s): s is RunningSession => s !== null && !voided.has(s.id));
-  return sessions
+  return all.filter((s) => !voided.has(s.id))
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt))
     .map((session) => {
       const recorded = { status: session.status, completedSeconds: session.completedSeconds, dayDate: livedDayDate(dayById.get(session.beyondDayId), session.startedAt) };
@@ -129,10 +146,8 @@ export function projectRunningSessions(
         if (typeof p.completedSeconds === "number" && Number.isFinite(p.completedSeconds) && p.completedSeconds >= 0) effective.completedSeconds = p.completedSeconds;
         if (typeof p.dayDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.dayDate)) effective.dayDate = p.dayDate;
       }
-      return {
+      return { session, entry: {
         id: session.id,
-        week: session.week,
-        run: session.run,
         segments: session.segments,
         totalSeconds: runningTotalSeconds(session.segments),
         ...effective,
@@ -142,7 +157,7 @@ export function projectRunningSessions(
         corrected: chain.length > 0,
         recorded,
         latestCorrectionEventId: chain.at(-1)?.id ?? null,
-      };
+      } };
     });
 }
 
@@ -239,7 +254,8 @@ export interface RunningPlanListEntry {
 }
 
 export interface RunningHome {
-  active: RunningSession | null;
+  /** The one session going, a run or cardio (TDP-3). */
+  active: TimedSession | null;
   next: RunningNext | null;
   done: boolean;
   week: RunningWeekCount;
@@ -255,6 +271,8 @@ export interface RunningHome {
   canStartAtLevel: boolean;
   /** GRAYSON-RUN-LEVEL-001: the step-back offer after two stopped runs in the same week, if any. */
   stepBack: RunningStepBack | null;
+  /** TDP-3: his cardio sessions, newest finished first, and this Monday-to-Sunday week's count and time. */
+  cardio: { plans: CardioPlan[]; edited: CardioId[]; history: CardioHistoryEntry[]; week: { sessions: number; seconds: number } };
 }
 
 // ---- Start at his level and step back (GRAYSON-RUN-LEVEL-001) ------------------------------------------------
@@ -340,7 +358,10 @@ export async function getRunningHome(now: Date = new Date()): Promise<RunningHom
     if (payload.reason === "UNDO_COUNT_GARMIN") garminCounted.delete(payload.workoutId);
   }
   for (const position of garminCounted.values()) completed.add(`${position.week}:${position.run}`);
-  const active = rows.map(parseRunningSession).find((s): s is RunningSession => s?.status === "ACTIVE") ?? null;
+  const active = rows.map(parseTimedSession).find((s) => s?.status === "ACTIVE") ?? null;
+  const cardio = projectCardioSessions(rows, events, days).filter((s) => s.status !== "ACTIVE").reverse();
+  const monday = runningWeekStart(today, 1), sunday = addDays(monday, 6);
+  const cardioWeek = cardio.filter((s) => s.status !== "ABANDONED" && s.dayDate >= monday && s.dayDate <= sunday);
   const segments = pos.done ? null : runningSegmentsAt(plan.plan, pos.position);
   return {
     active,
@@ -363,12 +384,16 @@ export async function getRunningHome(now: Date = new Date()): Promise<RunningHom
     canStartPhaseTwo: active === null && pos.done && plan.plan.phase === "FOUNDATION",
     canStartAtLevel: active === null && !pos.done && pos.position.week !== RUNNING_FOUNDATION_WEEKS && pos.position.week < plan.plan.weeks.length,
     stepBack: active === null ? runningStepBackOffer(finished, pos, plan.plan) : null,
+    cardio: {
+      plans: cardioPlans(plan.plan.cardio), edited: (plan.plan.cardio ?? []).map((c) => c.id), history: cardio,
+      week: { sessions: cardioWeek.length, seconds: cardioWeek.reduce((t, s) => t + s.completedSeconds, 0) },
+    },
   };
 }
 
-export async function getActiveRunningSession(): Promise<RunningSession | null> {
+export async function getActiveRunningSession(): Promise<TimedSession | null> {
   const rows = await db.runningSessions.where("status").equals("ACTIVE").toArray();
-  return rows.map(parseRunningSession).find((s): s is RunningSession => s !== null) ?? null;
+  return rows.map(parseTimedSession).find((s) => s !== null) ?? null;
 }
 
 /** RUN-002 seam: the next run, or null when his plan is done. */

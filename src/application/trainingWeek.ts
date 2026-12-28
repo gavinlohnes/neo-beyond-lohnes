@@ -13,7 +13,8 @@ import { formatLocalDate } from "../engine/scheduledContext";
 import { findBackToBack, layRunDays, resolveWeekPlanAlso } from "../engine/trainingWeek";
 import { resolveWeekPlanDay } from "../engine/trainingProgrammeResolution";
 import { describeRunningRunType, nextRunningPosition, runningSegmentsAt, runningTotalSeconds, type RunningPosition } from "../domain/workout/runningPlan";
-import { WEEK_PLAN_EMPTY, WEEK_PLAN_REST, type WeekPlanAlso, type WeekPlanTrainingProgramme } from "../domain/workout/trainingProgramme";
+import type { CardioPlan } from "../domain/workout/cardioSessions";
+import { WEEK_PLAN_ALSO, WEEK_PLAN_EMPTY, WEEK_PLAN_REST, weekPlanCardio, type WeekPlanAlso, type WeekPlanTrainingProgramme } from "../domain/workout/trainingProgramme";
 
 /**
  * TDP-2 (Gavin, 2026-12-28): his runs and stretches on the same week as his lifts. weekPlan.ts still answers "what's
@@ -29,6 +30,8 @@ export interface TrainingWeekRun {
 }
 export interface TrainingWeekDay extends WeekPlanDayView {
   also: WeekPlanAlso;
+  /** "Run", "Stretch" or the cardio session's own name; null with nothing beside the lift. */
+  alsoName: string | null;
   alsoSource: "OVERRIDE" | "WEEK";
   /** The plan's run that falls here if he runs each planned day from today on. Null for past days and past the plan. */
   run: TrainingWeekRun | null;
@@ -39,6 +42,8 @@ export interface TrainingWeekWeek extends Omit<WeekPlanWeekView, "days"> { days:
 export interface BackToBack { run: TrainingWeekDay; legs: { date: string; weekday: string } }
 
 export interface TrainingWeekView extends Omit<WeekPlanView, "weeks"> {
+  /** What a day can hold beside its lift. */
+  alsoChoices: { value: WeekPlanAlso; name: string | null }[];
   weeks: TrainingWeekWeek[];
   backToBack: BackToBack | null;
   /** His runs put on the week, to look at before saving. Null once he has chosen, or with no run left in his plan. */
@@ -69,6 +74,11 @@ async function ranOn(running: RunningHome, date: string): Promise<boolean> {
   return counted.some((w) => formatLocalDate(livedDayStartOf(new Date(w.startTime))) === date);
 }
 
+const alsoNameOf = (also: WeekPlanAlso, running: RunningHome): string | null => {
+  const cardio = weekPlanCardio(also);
+  return cardio ? running.cardio.plans.find((c) => c.id === cardio)!.name : also === "RUN" ? "Run" : also === "STRETCH" ? "Stretch" : null;
+};
+
 async function dress(weeks: readonly WeekPlanWeekView[], plan: WeekPlanTrainingProgramme, running: RunningHome, legsOf: (value: string) => Promise<boolean>, today: string, ctx: WeekPlanContext) {
   const ranToday = await ranOn(running, today);
   let position: RunningPosition | null = running.next?.position ?? null;
@@ -83,7 +93,7 @@ async function dress(weeks: readonly WeekPlanWeekView[], plan: WeekPlanTrainingP
         run = { position, totalSeconds: runningTotalSeconds(segments), type: describeRunningRunType(segments) };
         position = nextRunningPosition(running.plan.plan, position);
       }
-      days.push({ ...day, also, alsoSource: source, run, legs: await legsOf(day.value) });
+      days.push({ ...day, also, alsoName: alsoNameOf(also, running), alsoSource: source, run, legs: await legsOf(day.value) });
     }
     out.push({ ...week, days });
   }
@@ -129,7 +139,7 @@ export async function getTrainingWeekView(now = new Date()): Promise<TrainingWee
   const legsOf = legsReader();
   const shown = await dress(view.weeks, plan, running, legsOf, view.today, ctx);
   const offer = !plan.also && running.next ? await withRunsOn(plan, running, legsOf, ctx) : null;
-  return { ...view, ...shown, withRuns: offer ? { plan: offer, ...await dress(view.weeks, offer, running, legsOf, view.today, ctx) } : null };
+  return { ...view, ...shown, alsoChoices: WEEK_PLAN_ALSO.map((value) => ({ value, name: alsoNameOf(value, running) })), withRuns: offer ? { plan: offer, ...await dress(view.weeks, offer, running, legsOf, view.today, ctx) } : null };
 }
 
 /** What TRAIN's start card needs for today, beside the lift getProgrammeView already gives it. Null without a week. */
@@ -137,8 +147,10 @@ export interface TodayBesideLift {
   also: WeekPlanAlso;
   /** Today's planned run, while it's still to do. */
   run: RunningNext | null;
-  /** The lift is out of the way: today is Rest from lifting, or a lift is already done. */
-  runLeads: boolean;
+  /** TDP-3: today's planned cardio session, while it's still to do. */
+  cardio: CardioPlan | null;
+  /** The run or cardio comes next: today is Rest from lifting, or a lift is already done. */
+  leads: boolean;
 }
 export async function getTodayBesideLift(now = new Date()): Promise<TodayBesideLift | null> {
   const plan = await currentWeekPlan().then((r) => r.plan, () => null);
@@ -147,11 +159,14 @@ export async function getTodayBesideLift(now = new Date()): Promise<TodayBesideL
   const today = formatLocalDate(ctx.today);
   const index = weekIndexOf(ctx, ctx.today);
   const { also } = resolveWeekPlanAlso(plan, today, ctx.today.getDay(), index);
-  if (also !== "RUN") return { also, run: null, runLeads: false };
+  const cardioId = weekPlanCardio(also);
+  if (also !== "RUN" && !cardioId) return { also, run: null, cardio: null, leads: false };
   const [running, day] = await Promise.all([getRunningHome(now), getActiveDay()]);
-  const run = await ranOn(running, today) ? null : running.next;
+  const run = also !== "RUN" || await ranOn(running, today) ? null : running.next;
+  const didCardio = running.cardio.history.some((c) => c.dayDate === today && c.cardioId === cardioId && c.status !== "ABANDONED");
+  const cardio = didCardio ? null : running.cardio.plans.find((c) => c.id === cardioId) ?? null;
   const lifted = day ? (await getEffectiveSessionsOnDay(day.id)).some((s) => s.sessionType !== "RECOVERY" && (s.status === "COMPLETED" || s.status === "PARTIAL")) : false;
-  return { also, run, runLeads: run !== null && (lifted || !hasLift(resolveWeekPlanDay(plan, ctx.today, index).value)) };
+  return { also, run, cardio, leads: (run !== null || cardio !== null) && (lifted || !hasLift(resolveWeekPlanDay(plan, ctx.today, index).value)) };
 }
 
 // ---- Changes (UNDO is weekPlan.ts's undoWeekPlanChange) ------------------------------------------------------------

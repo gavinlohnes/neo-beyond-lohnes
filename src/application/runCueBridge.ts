@@ -1,4 +1,4 @@
-import type { RunningSession } from "../domain/common/types";
+import type { TimedSession } from "../domain/workout/cardioSessions";
 import type { RunningCue, RunningCueKind } from "../domain/workout/runningCues";
 import { runCueSpeaks, type RunCuePrefs } from "./runCuePrefs";
 
@@ -60,7 +60,7 @@ export function runCueText(prefs: RunCuePrefs, kind: RunningCueKind, defaultText
 
 const BUZZ_KINDS: ReadonlySet<RunningCueKind> = new Set(["RUN", "WALK"]);
 
-export function runCuePayload(session: RunningSession, timeline: readonly RunningCue[], prefs: RunCuePrefs): RunCuePayload {
+export function runCuePayload(session: TimedSession, timeline: readonly RunningCue[], prefs: RunCuePrefs): RunCuePayload {
   const cues = timeline.map((c, i): RunCuePayloadCue => ({
     at: c.atSecond,
     kind: c.cue,
@@ -71,7 +71,7 @@ export function runCuePayload(session: RunningSession, timeline: readonly Runnin
   return {
     v: 1,
     id: session.id,
-    title: `Running · Week ${session.week}, run ${session.run}`,
+    title: session.kind === "CARDIO" ? session.name : `Running · Week ${session.week}, run ${session.run}`,
     startedAt: Date.parse(session.startedAt),
     pausedMs: session.pausedMs,
     ...(session.pausedAt ? { pausedAt: Date.parse(session.pausedAt) } : {}),

@@ -23,6 +23,7 @@ export function describeRunningDuration(totalSeconds: number): string {
 
 export function describeRunningSegment(segment: RunningSegment): string {
   const length = describeRunningDuration(segment.seconds);
+  if (segment.words) return `${segment.words} for ${length}`;
   switch (segment.kind) {
     case "WARMUP": return `Warm-up walk, ${length}`;
     case "COOLDOWN": return `Cool-down walk, ${length}`;
@@ -63,7 +64,7 @@ export function runningCueTimeline(segments: readonly RunningSegment[]): Running
     const index = cues.findIndex((c) => c.atSecond > halfway);
     cues.splice(index < 0 ? cues.length : index, 0, { atSecond: halfway, cue: "HALFWAY", text: "Halfway" });
   }
-  cues.push({ atSecond: total, cue: "FINISH", text: "Finished. That's the run done." });
+  cues.push({ atSecond: total, cue: "FINISH", text: segments.some((s) => s.words) ? "Finished. That's the session done." : "Finished. That's the run done." });
   return cues;
 }
 

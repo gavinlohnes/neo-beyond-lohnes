@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WEEKDAY_SLOTS, ROTATION_SLOTS, WEEK_PLAN_ALSO } from "../domain/workout/trainingProgramme";
+import { WEEKDAY_SLOTS, ROTATION_SLOTS, WEEK_PLAN_ALSO, type WeekPlanAlso } from "../domain/workout/trainingProgramme";
 import { customWorkoutTemplateInputSchema } from "./workoutTemplateValidation";
 
 const assignedProgrammeSchema = z.object({
@@ -39,7 +39,7 @@ const sequenceProgrammeSchema = z.object({
 // GRAYSON-WEEK-PLAN-001: optional new shape inside the same revision event; older revisions and backups read as before.
 const weekPlanDaySchema = z.string().trim().min(1).max(100);
 const planDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const weekPlanAlsoSchema = z.enum(WEEK_PLAN_ALSO);
+const weekPlanAlsoSchema = z.enum(WEEK_PLAN_ALSO as readonly [WeekPlanAlso, ...WeekPlanAlso[]]);
 const weekPlanProgrammeSchema = z.object({
   mode: z.literal("WEEK_PLAN"),
   weeks: z.array(z.record(z.string(), weekPlanDaySchema)).min(1).max(8),

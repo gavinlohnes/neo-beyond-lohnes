@@ -2,7 +2,7 @@ import { db } from "../persistence/db";
 import { DEFAULT_SCHEDULE_PATTERN, formatLocalDate } from "../engine/scheduledContext";
 import { parseDailyChecksSettings } from "../persistence/dailyChecksValidation";
 import {
-  DEFAULT_NOTES, EATING_CHECK, habitCheck, habitIdOf, NOTE_MAX, QUIT_CHECK, recordFromRun, recordFromSession, recordFromWatch,
+  DEFAULT_NOTES, EATING_CHECK, habitCheck, habitIdOf, NOTE_MAX, QUIT_CHECK, recordFromCardio, recordFromRun, recordFromSession, recordFromWatch,
   recordsByHabit, twoWeekQuestionDue, type CheckKey, type DailyChecksSettings, type DayRecord, type RecordKind,
 } from "../domain/dailyChecks";
 import { WORKOUT_TEMPLATES } from "../domain/workout/types";
@@ -329,10 +329,11 @@ export async function readTimedRecords(dates: ReadonlySet<string>): Promise<Map<
   };
   for (const s of sessions) add(dayDate.get(s.beyondDayId), recordFromSession(s, labels.get(s.templateId)), s.startedAt, s.endedAt);
   for (const r of running.history) add(r.dayDate, recordFromRun(r), r.startedAt, r.endedAt);
-  // A watch workout already counted as a TRAIN lift or run shows once, from TRAIN.
+  for (const c of running.cardio.history) add(c.dayDate, recordFromCardio(c), c.startedAt, c.endedAt);
+  // A watch workout already counted as a TRAIN lift, run or cardio session shows once, from TRAIN.
   const strength = sessions.filter((s) => (s.sessionType === "STANDARD" || s.sessionType === "REDUCED") && (s.status === "COMPLETED" || s.status === "PARTIAL"));
   const shown = watch.filter((w) => garmin.kinds.includes(w.edit?.kind ?? w.kind));
-  const matched = matchGarminWorkouts(shown, running.history, strength, garmin);
+  const matched = matchGarminWorkouts(shown, running.history, strength, garmin, running.cardio.history);
   for (const w of shown) {
     if (matched.has(w.id)) continue;
     const start = new Date(w.startTime);

@@ -15,7 +15,7 @@ export async function getGarminTraining() {
     .sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime));
   const matches = matchGarminWorkouts(workouts, running.history, strength.filter((row) =>
     (row.sessionType === "STANDARD" || row.sessionType === "REDUCED") &&
-    (row.status === "COMPLETED" || row.status === "PARTIAL")), settings);
+    (row.status === "COMPLETED" || row.status === "PARTIAL")), settings, running.cardio.history);
   const garminRunsThisWeek = workouts.filter((row) => {
     if (row.edit?.hidden || matches.has(row.id) || (row.edit?.kind ?? row.kind) !== "RUN") return false;
     const date = formatLocalDate(livedDayStartOf(new Date(row.startTime)));

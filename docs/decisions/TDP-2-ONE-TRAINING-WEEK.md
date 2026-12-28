@@ -12,6 +12,7 @@ docs/agent/briefs/train-deep-pass/ ... the 1.5-mile run phase, one training week
 - **Where they go:** days off from lifting first, days off shift before work days, spread out, away from leg days when
   another day is as good. **The night before a run of shifts is never used**, from his saved schedule, even when that
   means fewer runs than he set. (The train window only covers the coming shift, so the schedule itself decides here.)
+  That's for this first look: a run already on his week stays where it is if he changes his schedule later.
   When his lifts repeat sooner than his schedule does, the runs still get one set per schedule week.
 - **Which run falls where** follows the plan's order from his next run. A missed run doesn't move anything: the next
   planned day gets it.
