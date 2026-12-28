@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 8, date: "2026-12-28",
+    lines: [
+      "New alert, off until you turn it on: Shift ending, 15 minutes before the shift ends, to tap WORK ENDED or STAYING LATE.",
+      "Turn it on in MORE › Key-moment alerts. On a full work night, Up for the shift is the one that waits.",
+    ],
+  },
+  {
     id: 5, date: "2026-12-27",
     lines: [
       "Friction: hold +LOG and tap Friction to note what got in your way, in a few words. It stays on this phone and in your backup.",

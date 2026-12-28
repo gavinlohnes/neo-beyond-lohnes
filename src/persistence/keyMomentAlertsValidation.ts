@@ -31,6 +31,10 @@ export const windowLeadOf = (s: Pick<KeyMomentAlertSettings, "windowLeadMinutes"
 export const WINDOW_CLOSE_MIN = 15;
 export const WINDOW_CLOSE_MAX = 120;
 export const windowCloseSchema = z.number().int().min(WINDOW_CLOSE_MIN).max(WINDOW_CLOSE_MAX);
+/** GRAYSON-NIGHT-DEBRIEF-001: the heads-up before the shift ends. Absent is off; a bad value drops alone (it reads as off). */
+export const SHIFT_ENDING_MIN = 5;
+export const SHIFT_ENDING_MAX = 60;
+export const shiftEndingSchema = z.number().int().min(SHIFT_ENDING_MIN).max(SHIFT_ENDING_MAX);
 /** GRAYSON-ALERT-QUIET-001: Follow my sleep's margin each side, and which quiet hours he chose. */
 export const SLEEP_MARGIN_MAX = 90;
 export const SLEEP_MARGIN_DEFAULT = 30;
@@ -60,6 +64,8 @@ export const CUSTOM_TIMING: Record<KeyMomentKind, CustomTiming> = {
   TASK_DUE: { kind: "clock", default: "16:00" },
   WINDOW_OPEN: null,
   WINDOW_CLOSE: null,
+  // GRAYSON-NIGHT-DEBRIEF-001: its time is its own switch (shiftEndingMinutes), like the window closing.
+  SHIFT_ENDING: null,
   SHOT_DAY: null,
   // GRAYSON-ALERT-KINDS-001: it comes at his task alert time (Task due's clock), so it has no time of its own.
   COMING_UP: null,
@@ -68,7 +74,7 @@ export const CUSTOM_TITLE_MAX = 40;
 export const CUSTOM_TEXT_MAX = 120;
 /** A task alert's line is the task's own name, so only its title is his. GRAYSON-ALERT-KINDS-001: the same for Coming up. */
 export const customTextAllowed = (kind: KeyMomentKind): boolean => kind !== "TASK_DUE" && kind !== "COMING_UP";
-const ALL_KINDS: readonly KeyMomentKind[] = [...KEY_MOMENT_KINDS, "WINDOW_CLOSE"];
+const ALL_KINDS: readonly KeyMomentKind[] = [...KEY_MOMENT_KINDS, "WINDOW_CLOSE", "SHIFT_ENDING"];
 
 /** One alert's custom entry, field by field: a bad field drops alone (it reads as the default). Null when nothing is left. */
 export function parseCustomEntry(kind: KeyMomentKind, raw: unknown): KeyMomentCustom | null {
@@ -106,13 +112,15 @@ export const taskClockOf = (s: Pick<KeyMomentAlertSettings, "custom">): string =
 /** Never throws: anything missing or malformed reads as the defaults. */
 export function parseKeyMomentAlerts(raw: unknown): KeyMomentAlertSettings {
   const obj = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
-  const { windowLeadMinutes: leadRaw, windowCloseMinutes: closeRaw, lockScreenTimer: timerRaw, custom: customRaw, quietMode: modeRaw, sleepMarginMinutes: marginRaw, ...rest } = obj ?? {};
+  const { windowLeadMinutes: leadRaw, windowCloseMinutes: closeRaw, shiftEndingMinutes: endingRaw, lockScreenTimer: timerRaw, custom: customRaw, quietMode: modeRaw, sleepMarginMinutes: marginRaw, ...rest } = obj ?? {};
   const result = keyMomentAlertSettingsSchema.safeParse(obj ? rest : raw);
   const lead = windowLeadSchema.safeParse(leadRaw);
   const close = windowCloseSchema.safeParse(closeRaw);
   const base: KeyMomentAlertSettings = result.success ? { off: [...new Set(result.data.off)], quietFrom: result.data.quietFrom, quietTo: result.data.quietTo } : { ...DEFAULT_KEY_MOMENT_ALERTS };
   if (lead.success) base.windowLeadMinutes = lead.data;
   if (close.success) base.windowCloseMinutes = close.data;
+  const ending = shiftEndingSchema.safeParse(endingRaw);
+  if (ending.success) base.shiftEndingMinutes = ending.data;
   if (timerRaw === false) base.lockScreenTimer = false;
   // ALERT-QUIET-001: each drops alone when malformed (an older row has neither and reads as it was).
   if (modeRaw === "SLEEP") base.quietMode = "SLEEP";

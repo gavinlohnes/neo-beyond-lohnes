@@ -1,6 +1,7 @@
 import { db } from "../persistence/db";
 import { DEFAULT_SCHEDULE_PATTERN } from "../engine/scheduledContext";
 import {
+  shiftEndingSchema,
   keyMomentAlertSettingsSchema, lockScreenTimerOn, parseCustom, parseKeyMomentAlerts, windowCloseSchema, windowLeadOf, windowLeadSchema,
   WINDOW_CLOSE_MAX, WINDOW_CLOSE_MIN, WINDOW_LEAD_DEFAULT, sleepMarginSchema,
 } from "../persistence/keyMomentAlertsValidation";
@@ -25,7 +26,7 @@ export async function getKeyMomentAlerts(): Promise<KeyMomentAlertSettings> {
 }
 
 export async function setKeyMomentAlerts(input: KeyMomentAlertSettings): Promise<KeyMomentAlertSettings> {
-  const { windowLeadMinutes, windowCloseMinutes, lockScreenTimer, custom: customIn, quietMode, sleepMarginMinutes, ...rest } = input;
+  const { windowLeadMinutes, windowCloseMinutes, shiftEndingMinutes, lockScreenTimer, custom: customIn, quietMode, sleepMarginMinutes, ...rest } = input;
   const parsed = keyMomentAlertSettingsSchema.parse(rest);
   // L16e: the lead time is checked on its own; absent stays absent (the default).
   const lead = windowLeadMinutes === undefined ? undefined : windowLeadSchema.parse(windowLeadMinutes);
@@ -35,6 +36,8 @@ export async function setKeyMomentAlerts(input: KeyMomentAlertSettings): Promise
     off: [...new Set(parsed.off)], quietFrom: parsed.quietFrom, quietTo: parsed.quietTo,
     ...(lead !== undefined ? { windowLeadMinutes: lead } : {}),
     ...(close !== undefined ? { windowCloseMinutes: close } : {}),
+    // GRAYSON-NIGHT-DEBRIEF-001: the heads-up before the shift ends (absent is off).
+    ...(shiftEndingMinutes !== undefined ? { shiftEndingMinutes: shiftEndingSchema.parse(shiftEndingMinutes) } : {}),
     ...(lockScreenTimer === false ? { lockScreenTimer: false } : {}),
     // GRAYSON-ALERT-QUIET-001: Follow my sleep and its margin (absent is the default, 30).
     ...(quietMode === "SLEEP" ? { quietMode: "SLEEP" as const } : {}),

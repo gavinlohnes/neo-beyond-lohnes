@@ -65,7 +65,9 @@ export const HORIZON_DAYS = 28;
  * at 4 that only matters on a day with five or more.
  */
 // GRAYSON-ALERT-KINDS-001: Coming up sits low, after the wake prompt, because TODAY and PLANS already show it.
-export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "COMING_UP", "WINDOW_OPEN", "WINDOW_CLOSE"];
+// GRAYSON-NIGHT-DEBRIEF-001: the heads-up before the end (off until he turns it on) comes after the cutoff, so the cutoff
+// still ranks right after the end; on a full work night with it on, the wake prompt is the one that waits.
+export const KIND_PRIORITY: readonly KeyMomentKind[] = ["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHIFT_ENDING", "SHOT_DAY", "TASK_DUE", "WAKE", "COMING_UP", "WINDOW_OPEN", "WINDOW_CLOSE"];
 
 function minutesOf(clock: string): number {
   const [h, m] = clock.split(":").map(Number) as [number, number];
@@ -120,7 +122,9 @@ export function isQuiet(at: number, kind: KeyMomentKind, settings: KeyMomentAler
  * Applies the notification contract: kinds off, quiet hours, quiet on the clock, then the daily cap. Pure.
  * GRAYSON-SHIFT-PLAN-001 Part B: the caffeine cutoff alone is exempt from quiet on the clock (it nearly always falls
  * inside the shift; his Nov 24 pick: phone allowed on shift). His quiet hours still apply to it.
+ * GRAYSON-NIGHT-DEBRIEF-001: the heads-up before the end is on the clock by design (he turns it on), so it is exempt too.
  */
+const ALLOWED_ON_THE_CLOCK: readonly KeyMomentKind[] = ["CAFFEINE_CUTOFF", "SHIFT_ENDING"];
 export function applyAlertContract(
   moments: BridgeMoment[],
   settings: KeyMomentAlertSettings,
@@ -128,7 +132,7 @@ export function applyAlertContract(
   sleep?: SleepQuiet | null,
 ): BridgeMoment[] {
   const onTheClock = (at: number) => shifts.some((s) => at > s.start.getTime() && at < s.end.getTime());
-  const allowed = moments.filter((m) => !settings.off.includes(m.kind) && !isQuiet(m.at, m.kind, settings, sleep) && (m.kind === "CAFFEINE_CUTOFF" || !onTheClock(m.at)));
+  const allowed = moments.filter((m) => !settings.off.includes(m.kind) && !isQuiet(m.at, m.kind, settings, sleep) && (ALLOWED_ON_THE_CLOCK.includes(m.kind) || !onTheClock(m.at)));
   const byDay = new Map<number, BridgeMoment[]>();
   for (const m of allowed) {
     const day = mostRecentBoundaryAtOrBefore(new Date(m.at)).getTime();
@@ -168,11 +172,12 @@ export function taskAlertAt(dueAt: string, remindAt?: string, fallback = "16:00"
  * #1017 review note 1: BEYOND's own name for an alert as the phone would get it with his times, so the screen's
  * placeholder and "Yours:" line say what arrives ("Shift in 1 h" when Before the shift is 1 h).
  */
-export function defaultTitleOf(kind: KeyMomentKind, s: Pick<KeyMomentAlertSettings, "custom" | "windowLeadMinutes" | "windowCloseMinutes">): string {
+export function defaultTitleOf(kind: KeyMomentKind, s: Pick<KeyMomentAlertSettings, "custom" | "windowLeadMinutes" | "windowCloseMinutes" | "shiftEndingMinutes">): string {
   switch (kind) {
     case "WAKE": return "Up for the shift?";
     case "BEFORE_SHIFT": { const m = customMinutesOf(s, "BEFORE_SHIFT"); return m === 0 ? "Shift starting" : `Shift in ${spanWords(m)}`; }
     case "SHIFT_DONE": return "Shift's done";
+    case "SHIFT_ENDING": return `Shift ends in ${spanWords(s.shiftEndingMinutes ?? 15)}`;
     case "CAFFEINE_CUTOFF": return "Caffeine cutoff";
     case "SHOT_DAY": return SHOT_DAY_ALERT_TITLE;
     case "TASK_DUE": return "Due today (Reminder for a timed task)";
@@ -340,6 +345,10 @@ async function planCandidates(now: Date, tasks: PlanTask[]) {
         ? { at: end.getTime() + after * MIN, kind: "SHIFT_DONE", title: "Shift's done", text: "Last shift of the run; days off start now. Tap to debrief with Delta.", go: "?alfred=debrief" }
         : { at: end.getTime() + after * MIN, kind: "SHIFT_DONE", title: "Shift's done", text: "Tap to debrief with Delta: say how it went.", go: "?alfred=debrief" },
     ];
+    // GRAYSON-NIGHT-DEBRIEF-001 (Gavin, 2026-12-28 "Build the Night Loop"): the heads-up before the end, once he turns it
+    // on. Tap opens TODAY, where WORK ENDED and STAYING LATE already sit from two hours before the end.
+    const ending = settings.shiftEndingMinutes;
+    if (ending !== undefined) out.push({ at: end.getTime() - ending * MIN, kind: "SHIFT_ENDING", title: `Shift ends in ${spanWords(ending)}`, text: `At ${clockOf(end.getTime())}. Tap for WORK ENDED, or STAYING LATE if you're held over.`, go: "" });
     // GRAYSON-SHIFT-PLAN-001 Part B: one buzz per work shift at the CAFFEINE card's own cutoff. Tap opens TODAY.
     // L4b: or up to 60 minutes before it, his choice; the cutoff itself stays set by his hours in ROUTE.
     if (cutoff) { const m = caffeineMoment(start, end, cutoff.rhythm, cutoff.hours); out.push({ ...m, at: m.at - early * MIN }); }
@@ -657,7 +666,7 @@ export async function nextAlerts(now = new Date()): Promise<Partial<Record<KeyMo
     if (out[m.kind]) continue;
     out[m.kind] = settings.off.includes(m.kind) ? { state: "SILENT", at: m.at, reason: "KIND_OFF" }
       : isQuiet(m.at, m.kind, settings, sleep) ? { state: "SILENT", at: m.at, reason: "QUIET_HOURS" }
-      : m.kind !== "CAFFEINE_CUTOFF" && onTheClock(m.at) ? { state: "SILENT", at: m.at, reason: "ON_THE_CLOCK" }
+      : !ALLOWED_ON_THE_CLOCK.includes(m.kind) && onTheClock(m.at) ? { state: "SILENT", at: m.at, reason: "ON_THE_CLOCK" }
       : kept.some((k) => k.at === m.at && k.kind === m.kind) ? { state: "ALERTS", at: m.at }
       : { state: "SILENT", at: m.at, reason: "CAP_FULL" };
   }
