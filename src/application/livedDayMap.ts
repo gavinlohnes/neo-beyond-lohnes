@@ -11,7 +11,7 @@ import { getEffectiveSessionsOnDay } from "./effectiveSessions";
  * schedule's phases already are, so the night reads as one picture. Recorded only: Garmin's main sleep, meals, water,
  * the check-in, the work marks and workouts. Read only, never an Engine input, no advice and nothing inferred.
  */
-export type MapMarkKind = "SLEEP" | "WORK" | "WORKOUT" | "MEAL" | "WATER" | "CHECK_IN" | "NAP_PLAN" | "SLEEP_PLAN" | "DAYLIGHT_PLAN";
+export type MapMarkKind = "SLEEP" | "WORK" | "WORKOUT" | "MEAL" | "WATER" | "CHECK_IN" | "NAP_PLAN" | "SLEEP_PLAN" | "DAYLIGHT_PLAN" | "TONIGHT_PLAN";
 /** `planned`: slice 2's outlined blocks ahead of NOW, from ROUTE's shift sleep plan; never a record. */
 /** `ref` (TIMELINE-EDIT-001): the log a meal or water mark came from, so it can open its edit sheet. */
 /** `shift` (SHIFT-CORRECT-001): a work mark, so its EDIT opens the shift sheet (change a time, reopen). */
@@ -63,6 +63,17 @@ export function plannedMarks(windows: readonly { kind: "NAP" | "SLEEP" | "DAYLIG
       : w.basis === "PAST_RUNS" ? `First sleep after the run, usually ${hhmm(w.start)}–${hhmm(w.end)} (sleep plan, your past runs)`
       : `Usual sleep ${hhmm(w.start)}–${hhmm(w.end)} (sleep plan, your Garmin rhythm)`,
   }));
+}
+
+/**
+ * GRAYSON-NIGHTPLAN-001 Part 1.6: the blocks of tonight's plan he added (meals, the workout, tasks…) as outlined marks on
+ * the same bar, while they are still ahead. The shift and sleep are already on the bar, so only his own blocks are drawn.
+ */
+export function nightPlanMarks(blocks: readonly { kind: string; name: string; start: string; minutes: number; fixed: boolean }[], now: Date): MapMark[] {
+  return blocks.filter((b) => !b.fixed).flatMap((b) => {
+    const end = new Date(Date.parse(b.start) + b.minutes * 60_000).toISOString();
+    return Date.parse(end) > now.getTime() ? [{ kind: "TONIGHT_PLAN" as const, at: b.start, until: end, planned: true as const, label: `${b.name} ${hhmm(b.start)}–${hhmm(end)} (tonight's plan)` }] : [];
+  });
 }
 
 /** Where each mark sits on the lived day's bar (0 = 16:30, 1 = 16:30 next day); marks outside it are left out. */

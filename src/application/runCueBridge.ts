@@ -61,12 +61,15 @@ export function runCueText(prefs: RunCuePrefs, kind: RunningCueKind, defaultText
 const BUZZ_KINDS: ReadonlySet<RunningCueKind> = new Set(["RUN", "WALK"]);
 
 export function runCuePayload(session: TimedSession, timeline: readonly RunningCue[], prefs: RunCuePrefs): RunCuePayload {
+  // Health Bridge picks its vibration by kind and has none for a cool-down. A cardio cool-down (TDP-3) goes as a WALK,
+  // with its own words and speak setting, so the change into it can be felt with the phone locked.
+  const bridgeKind = (kind: RunningCueKind): RunningCueKind => (session.kind === "CARDIO" && kind === "COOLDOWN" ? "WALK" : kind);
   const cues = timeline.map((c, i): RunCuePayloadCue => ({
     at: c.atSecond,
-    kind: c.cue,
+    kind: bridgeKind(c.cue),
     text: runCueText(prefs, c.cue, c.text, runCueSeconds(timeline, i)),
     speak: prefs.voice && runCueSpeaks(prefs, c.cue),
-    buzz: prefs.buzz && BUZZ_KINDS.has(c.cue),
+    buzz: prefs.buzz && BUZZ_KINDS.has(bridgeKind(c.cue)),
   }));
   return {
     v: 1,

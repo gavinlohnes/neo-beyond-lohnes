@@ -31,7 +31,7 @@ import { deriveQuietLines, type QuietLineId } from "./attentionPolicy";
 import { effectiveQuietOff, markQuietMoreOpened, quietMoreOpened, readTodayQuietSettings } from "./todayQuietStore";
 import { markOrientationSeen, orientationSeen } from "./orientationStore";
 import { WeekAheadView } from "../weekly/WeekAheadView";
-import { placeMarks, plannedMarks } from "../../../application/livedDayMap";
+import { nightPlanMarks, placeMarks, plannedMarks } from "../../../application/livedDayMap";
 import { diffLook, firstKnown, markKey, mergeLook, newMarkKeys, sinceLabel, type LookSnapshot } from "../../../application/sinceLastLook";
 import { readLastLook, writeLastLook } from "./lastLookStore";
 import { contractDate } from "../../../application/recoveryContract";
@@ -106,6 +106,8 @@ import { CaptureListRow } from "./CaptureSection";
 import { HydrationOperationCard, MinimumDayCard } from "./MinimumDaySection";
 import { RecommendationCard, describeAllClearHeadline } from "./RecommendationCard";
 import { TonightPlan } from "./TonightPlan";
+import { NightDebriefLine } from "./NightDebrief";
+import { requestNightDebrief } from "../../../application/nightDebrief";
 import { WhatsNewCard } from "../../whatsNew/WhatsNewCard";
 import { getMeasuredSnapshot, type MeasuredSnapshot } from "../../../application/measuredQueries";
 import { SyncGarminLink, describeGarminAsOf, measuredClock, type MeasuredMetric } from "./MeasuredSheet";
@@ -1358,7 +1360,11 @@ export function TodayScreen({
       {checkInOwnedHere && !recommendationDraftPresent && <p className="today-check-in"><span><span>Not checked in.</span> <span>Check in for today's recommendation.</span></span><button type="button" className="btn-secondary" onClick={() => setCheckInFormOpen(true)}>CHECK IN</button></p>}
       {/* GRAYSON-NIGHTPLAN-001 L7a: tonight's plan, one quiet line below NEXT (no red here; its sheet has the one action),
           until the shift is over: after it, SHIFT DOWN and sleep own the screen. */}
-      {dayRead && day && active && !activeWorkout && !activeResetId && !activeShiftDownId && shiftClock.phase !== "EXPECTED_POST_WORK" && !workPeriodEndedAt && <TonightPlan dayId={day.id} now={now} refreshKey={refreshVersion} busy={busy} />}
+      {/* GRAYSON-NIGHT-DEBRIEF-001: after the shift, THE NIGHT › reopens the debrief (WORK ENDED opens it once). */}
+      {dayRead && day && active && day.workContext === "WORK" && !!workPeriodEndedAt && !activeWorkout && !activeResetId && !activeShiftDownId && <NightDebriefLine dayId={day.id} now={now} refreshKey={refreshVersion} busy={busy}
+        canShiftDown={!(shiftDownCompletedAt && Date.parse(shiftDownCompletedAt) >= Date.parse(day.startedAt))}
+        onStartShiftDown={() => void handleStartShiftDown()} onOpenSleepPlan={onOpenCave ? () => { if (!busyRef.current) onOpenCave("route"); } : undefined} />}
+      {dayRead && day && active && !activeWorkout && !activeResetId && !activeShiftDownId && shiftClock.phase !== "EXPECTED_POST_WORK" && !workPeriodEndedAt && <TonightPlan dayId={day.id} now={now} refreshKey={refreshVersion} busy={busy} onChanged={() => void refresh()} />}
       {/* GRAYSON-WHATS-NEW-001: after an update, one quiet card; hidden during a workout, a reset or SHIFT DOWN. */}
       {dayRead && !activeWorkout && !activeResetId && !activeShiftDownId && <WhatsNewCard />}
       {/* GRAYSON C1.1: Orientation stays one quiet tap away (FIELD-AUTHORITY-001: no red, nothing above the day). A day
@@ -1442,7 +1448,7 @@ export function TodayScreen({
             run={bandCarriesRun ? null : todayRun}
             operation={bandHidden}
             // DAY-MAP-001: like the band, the map steps aside while an operation owns the screen, so RESUME stays above the fold.
-            marks={recordedNow && !bandHidden ? placeMarks([...recordedNow.map, ...plannedMarks([...(recordedNow.sleepPlan?.windows ?? []), ...(recordedNow.flipPlan?.windows ?? [])], now)], livedDayStart).map((m) => (!m.planned && freshMarks.has(markKey(m)) ? { ...m, fresh: true as const } : m)) : undefined}
+            marks={recordedNow && !bandHidden ? placeMarks([...recordedNow.map, ...plannedMarks([...(recordedNow.sleepPlan?.windows ?? []), ...(recordedNow.flipPlan?.windows ?? [])], now), ...nightPlanMarks(recordedNow.nightPlan?.blocks ?? [], now)], livedDayStart).map((m) => (!m.planned && freshMarks.has(markKey(m)) ? { ...m, fresh: true as const } : m)) : undefined}
             onOpenSleepPlan={onOpenCave ? () => { if (!busyRef.current) onOpenCave("route"); } : undefined}
             onEditMark={(ref) => { if (!busyRef.current) setEditTarget(ref); }}
             onEditShift={(shift) => { if (!busyRef.current) setShiftTarget(shift); }}
@@ -1485,7 +1491,7 @@ export function TodayScreen({
                 // REAL-DATA-001: after the shift, SHIFT DOWN carries the one MARK WORK ENDED; no second button up here.
                 onEndWork={shiftClock.phase === "EXPECTED_POST_WORK" ? undefined : () => void handleMarkWorkEnded()} />
               {/* GRAYSON-SHIFT-TIMELINE-001: the schedule ended it; one tap keeps or fixes the time. */}
-              {workPeriodEndedAt && workMarksBySchedule.ended && <ShiftEndedCheck dayId={day.id} endedAt={workPeriodEndedAt} onFix={() => { if (!busyRef.current) setShiftTarget({ beyondDayId: day.id }); }} />}
+              {workPeriodEndedAt && workMarksBySchedule.ended && <ShiftEndedCheck dayId={day.id} endedAt={workPeriodEndedAt} onFix={() => { if (!busyRef.current) setShiftTarget({ beyondDayId: day.id }); }} onKeep={() => requestNightDebrief(day.id)} />}
               {/* SHIFT-CHANGE-001: the end of a shift, given the whole screen once. */}
               {active && <ShiftChangeMoment now={now} refreshKey={`${day.id}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`} onOpen={() => { if (!busyRef.current) onOpenCave("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); void refresh(); }} onEndWork={() => void handleMarkWorkEnded()} />}
             </>}

@@ -3,8 +3,8 @@ import { parseNightPlanSetPayload } from "../persistence/nightPlanValidation";
 import { livedDayShiftWindow, scheduledWorkContextForLivedDay } from "../engine/scheduledContext";
 import { WORKOUT_TEMPLATES } from "../domain/workout/types";
 import {
-  blockEndMs, blockStartMs, FIXED_BLOCK_KINDS, nightPlanProblem, NIGHT_PLAN_DEFAULTS, sortBlocks,
-  type NightBlock, type NightPlan, type NightPlanAction, type NightPlanSetPayload,
+  blockEndMs, blockStartMs, BLOCK_NAME_MAX, FIXED_BLOCK_KINDS, FLEXIBLE_BLOCK_KINDS, nightPlanProblem, NIGHT_PLAN_DEFAULTS, sortBlocks,
+  type NightBlock, type NightBlockKind, type NightPlan, type NightPlanAction, type NightPlanSetPayload,
 } from "../domain/nightPlan";
 import { DAY_WRITE_TABLES, writeAtomically } from "./atomicWrite";
 import { logEvent, newId } from "./commands";
@@ -201,3 +201,50 @@ export function undoNightPlan(dayId: string, eventId: string): Promise<boolean> 
 export function nextNightBlock(plan: NightPlan, now: Date): NightBlock | null {
   return sortBlocks(plan.blocks).find((b) => (b.kind === "SHIFT" ? blockStartMs(b) : blockEndMs(b)) > now.getTime()) ?? null;
 }
+
+/** GRAYSON-NIGHTPLAN-001 L7a part 2: one block Delta read from his words ("lift at 3:30 for an hour"). */
+export interface NightBlockAsk { kind: NightBlockKind; name: string; time: string; minutes: number }
+
+/** "15:30" on the lived day that started at `dayStart`: the first such clock time at or after the day's start. */
+export function clockOnLivedDay(value: string, dayStart: string): string | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
+  const start = new Date(dayStart), at = new Date(start);
+  at.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  if (at.getTime() < start.getTime()) at.setDate(at.getDate() + 1);
+  return at.toISOString();
+}
+
+/**
+ * Delta's night_plan card, made into a whole plan before it shows: the fixed blocks always come from BEYOND (his shift,
+ * travel, get ready and sleep, with his own lengths kept), never from Delta's words; a flexible block he set by hand
+ * stays as he set it; Delta's blocks fill the rest. A string goes back to Delta instead of a card. Never writes.
+ */
+export async function proposeNightPlan(asks: readonly NightBlockAsk[], now = new Date()): Promise<NightPlan | string> {
+  const anchors = await getNightAnchors(now);
+  if (!anchors) return "There's no lived day started yet; he starts the day first. Say so.";
+  const saved = (await getNightPlan(anchors.beyondDayId)).plan;
+  const kept = saved?.blocks ?? [];
+  const his = kept.filter((b) => !b.fixed && b.byHand);
+  const blocks: NightBlock[] = [...fixedBlocks(anchors, kept), ...his];
+  for (const ask of asks) {
+    if (!FLEXIBLE_BLOCK_KINDS.includes(ask.kind)) continue;
+    if (his.some((b) => b.name.toLowerCase() === ask.name.trim().toLowerCase())) continue;
+    const start = clockOnLivedDay(ask.time, anchors.dayStartedAt);
+    if (!start) return `"${ask.time}" isn't a time on tonight's lived day; use HH:MM, 24-hour.`;
+    blocks.push({ id: newId(), kind: ask.kind, name: ask.name.trim().slice(0, BLOCK_NAME_MAX), start, minutes: Math.round(ask.minutes), fixed: false, source: "from Delta" });
+  }
+  const plan: NightPlan = { beyondDayId: anchors.beyondDayId, blocks: sortBlocks(blocks), contextKey: anchors.contextKey };
+  const problem = nightPlanProblem(plan);
+  if (problem) return `${problem} His sleep is ${hhmm(Date.parse(anchors.sleep.start))} for ${anchors.sleep.minutes} minutes${anchors.shift ? `; his shift is ${hhmm(Date.parse(anchors.shift.start))}–${hhmm(Date.parse(anchors.shift.end))}` : ""}. Propose again without it.`;
+  return plan;
+}
+
+const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+// Delta's card opens TONIGHT'S PLAN with its blocks; TODAY takes the offer when it shows (the rough week's pattern).
+let offered: NightPlan | null = null;
+const offerListeners = new Set<() => void>();
+export function offerNightPlan(plan: NightPlan): void { offered = plan; offerListeners.forEach((l) => l()); }
+export function onOfferedNightPlan(listener: () => void): () => void { offerListeners.add(listener); return () => { offerListeners.delete(listener); }; }
+export function takeOfferedNightPlan(): NightPlan | null { const plan = offered; offered = null; return plan; }

@@ -1,0 +1,11 @@
+/* TDP-4: a move's two pictures in HOW TO, and the small one on a picker row. */
+.exercise-pictures { margin-bottom: 12px; }
+.exercise-pictures__swap { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.exercise-pictures__swap:focus-visible { outline: 2px solid var(--focus, var(--text-1)); outline-offset: 2px; }
+.exercise-pictures__swap img { display: block; width: 100%; height: auto; max-height: 45vh; object-fit: contain; background: var(--p-bg, #000); }
+.exercise-pictures__swap [hidden] { display: none; }
+.exercise-pictures__missing { display: grid; place-items: center; aspect-ratio: 3 / 2; font-size: 16px; color: var(--text-2); border: 1px solid var(--p-line-2, #3a3a3a); }
+.exercise-pictures__caption { display: block; padding: 8px 0; }
+.routine-picker__choice:has(> .exercise-thumb) { grid-template-columns: 72px minmax(0, 1fr); column-gap: 10px; }
+.routine-picker__choice > .exercise-thumb { grid-row: 1 / span 4; width: 72px; height: 48px; object-fit: cover; background: var(--p-bg, #000); }
+.routine-picker__choice:has(> .exercise-thumb) > :not(.exercise-thumb) { grid-column: 2; }

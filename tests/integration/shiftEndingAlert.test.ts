@@ -7,7 +7,7 @@ import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import type { KeyMomentAlertSettings } from "../../src/domain/common/types";
 
 /**
- * GRAYSON-NIGHT-DEBRIEF-001 (Gavin, 2026-12-28 "Build the Night Loop"): the heads-up before the shift ends, WORK ENDED or
+ * GRAYSON-SHIFT-ENDING-ALERT-001 (Gavin, 2026-12-28 "Build the Night Loop"): the heads-up before the shift ends, WORK ENDED or
  * STAYING LATE. Off until he turns it on, so a work night's four (Nov 29 "Raise cap to 4") stay as they were. Week A
  * from Mon Oct 26 2026: Mon, Tue, Fri–Sun nights 18:00–06:00.
  */

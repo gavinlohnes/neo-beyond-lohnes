@@ -11,7 +11,7 @@ import "../../src/ui/styles/global.css";
 import "../../src/ui/screens/more/operator.css";
 
 /**
- * GRAYSON-NIGHT-DEBRIEF-001: Shift ending, the heads-up before the shift ends. Off until he turns it on; ON picks 15
+ * GRAYSON-SHIFT-ENDING-ALERT-001: Shift ending, the heads-up before the shift ends. Off until he turns it on; ON picks 15
  * minutes, the time saves, OFF clears it. Sat Nov 14 2026 is a Week A work night. 320/360/412 px with axe.
  * VITE_SHIFT_ENDING_SHOTS=<dir> (inside the repo) saves a screenshot.
  */

@@ -1,4 +1,6 @@
 import { offerRoughWeekDraft } from "../roughWeekQueries";
+import { offerNightPlan, proposeNightPlan, type NightBlockAsk } from "../nightPlan";
+import { BLOCK_MAX_MINUTES, BLOCK_MIN_MINUTES, FLEXIBLE_BLOCK_KINDS, sortBlocks } from "../../domain/nightPlan";
 import { resolveDeltaDate } from "../../domain/deltaDates";
 import { readDeltaDateContext } from "./deltaDateContext";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -687,6 +689,33 @@ export const REGISTRY: Registry = {
     parse: () => ({ kind: "open_training" }),
     describe: () => "Open TRAIN for today's workout",
     confirm: async () => ({ open: "TRAIN" }),
+    label: "OPEN",
+  },
+  night_plan: {
+    autonomy: "confirm",
+    tool: {
+      description: "When he talks through tonight (\"lift at 3:30, eat at 4, a call at 5\"): offer TONIGHT'S PLAN filled in. List only what he said he wants to do; BEYOND adds his shift, travel, get ready and sleep itself, so never list those. Nothing can go inside his sleep. It opens the plan for him to change; nothing is saved until he taps ADD TO MY NIGHT. For a correction (\"make the lift 45 minutes\"), offer the whole card again.",
+      input_schema: obj(["blocks"], {
+        blocks: { type: "array", minItems: 1, maxItems: 8, items: { type: "object", additionalProperties: false, required: ["kind", "name", "time", "minutes"], properties: {
+          kind: { type: "string", enum: [...FLEXIBLE_BLOCK_KINDS], description: "what it is" },
+          name: s("short, in his words, e.g. \"Lift\", \"Dinner\", \"Call mom\""),
+          time: s("when it starts: HH:MM, 24-hour, inside tonight's lived day"),
+          minutes: { type: "integer", minimum: BLOCK_MIN_MINUTES, maximum: BLOCK_MAX_MINUTES, description: "how long; his length if he said one" },
+        } } },
+      }),
+    },
+    parse: (i) => {
+      const blocks: NightBlockAsk[] = (Array.isArray(i.blocks) ? i.blocks : []).flatMap((b: unknown) => {
+        const r = (b && typeof b === "object" ? b : {}) as Input;
+        const kind = FLEXIBLE_BLOCK_KINDS.find((k) => k === r.kind), name = str(r.name), time = str(r.time), minutes = num(r.minutes);
+        return kind && name && time && minutes !== undefined && Number.isInteger(minutes) && minutes >= BLOCK_MIN_MINUTES && minutes <= BLOCK_MAX_MINUTES ? [{ kind, name, time, minutes }] : [];
+      }).slice(0, 8);
+      return blocks.length ? { kind: "night_plan", blocks } : null;
+    },
+    resolve: async (p, now) => { const plan = await proposeNightPlan(p.blocks, now); return typeof plan === "string" ? plan : { ...p, plan }; },
+    describe: (p) => `Tonight's plan: ${sortBlocks(p.plan?.blocks ?? []).filter((b) => !b.fixed).map((b) => `${b.name} ${hhmm(b.start)}`).join(" · ") || p.blocks.map((b) => `${b.name} ${b.time}`).join(" · ")}`,
+    note: () => "Opens tonight's plan with your shift and sleep around it. Nothing is saved until you tap ADD TO MY NIGHT.",
+    confirm: async (p) => { if (p.plan) offerNightPlan(p.plan); return { open: "TONIGHT" }; },
     label: "OPEN",
   },
   rough_week: {

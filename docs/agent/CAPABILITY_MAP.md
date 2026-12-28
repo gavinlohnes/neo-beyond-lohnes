@@ -312,6 +312,8 @@ No mandatory Drop harvest, fresh Drive search or parallel research process is re
   already drew, applied to a second domain). **Amended (GRAYSON-OPEN-LIBRARY-001, Gavin's merge of
   its brief, 2026-11-28):** for free-exercise-db only, a pinned, generated copy of its data (no
   pictures) is bundled; see [GRAYSON-OPEN-LIBRARY](../decisions/GRAYSON-OPEN-LIBRARY.md). wger stays rejected.
+  **Amended (TDP-4, 2026-12-28):** its pictures are bundled too, in `public/exercise-images/`; ids map to them in
+  `domain/workout/exercisePictures.ts`. See [TDP-4-EXERCISE-PICTURES](../decisions/TDP-4-EXERCISE-PICTURES.md).
 - **Built — GRAYSON-OPEN-LIBRARY-001:** `scripts/build-open-exercises.mjs` writes
   `src/data/openExercises.json` from one pinned free-exercise-db commit; `domain/workout/openLibrary.ts` holds the
   one muscle table, the duplicate rule and search; `application/openLibrary.ts` loads it lazily (its own chunk) with
