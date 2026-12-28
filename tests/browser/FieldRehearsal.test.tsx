@@ -123,7 +123,8 @@ it.each([
     const events = await db.events.count();
     await moment_.getByRole("button", { name: "STARTED WORK", exact: true }).click();
     await expect.element(moment_).not.toBeInTheDocument();
-    await expect.element(screen.getByText("ON THE CLOCK · 16:45", { exact: true })).toBeVisible();
+    // GRAYSON-SHIFT-TIMELINE-001: the shift card says when he went in.
+    await expect.poll(() => document.querySelector("[data-shift-timeline] .stl__meta")?.textContent ?? "").toMatch(/^In 16:45 · out /);
     expect(await db.events.count()).toBe(events + 1);
   } else if (moment === "landing" || moment === "secured") {
     await expect.element(moment_).toBeVisible();

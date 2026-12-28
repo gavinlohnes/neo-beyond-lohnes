@@ -884,6 +884,8 @@ export interface WorkPeriodEndedInfo {
   /** SHIFT-CORRECT-001: when it was first recorded as happening, and whether it was corrected since. */
   originalAt?: string;
   retimed?: boolean;
+  /** GRAYSON-SHIFT-TIMELINE-001: recorded by his schedule, not tapped. */
+  bySchedule?: true;
 }
 
 /**
@@ -951,13 +953,13 @@ export async function getWorkContextSource(beyondDayId: string): Promise<WorkCon
 /**
  * Drop 02b (Explicit Work Transition): the day's one effective
  * WORK_PERIOD_ENDED fact, if any — application/commands.ts's
- * markWorkEnded is the only writer, and is itself idempotent, so there is
+ * markWorkEnded and shiftBySchedule.ts are its writers, both idempotent, so there is
  * at most one of these per BeyondDay. Returns it regardless of whether a
  * later SHIFT_DOWN_COMPLETED has since cleared the post-shift requirement
  * (see hasUnresolvedPostShift below for that check) — this query answers
  * "did work ever end today," not "is it still unresolved."
  */
-/** SHIFT-CHANGE-001: the day's one WORK_PERIOD_STARTED fact, if any. markWorkStarted is its only writer. */
+/** SHIFT-CHANGE-001: the day's one WORK_PERIOD_STARTED fact, if any. markWorkStarted or, untapped, shiftBySchedule.ts writes it. */
 export async function getWorkPeriodStarted(beyondDayId: string): Promise<WorkPeriodEndedInfo | undefined> {
   return (await getWorkMarks(beyondDayId)).started;
 }
@@ -970,7 +972,7 @@ export async function getWorkPeriodEnded(beyondDayId: string): Promise<WorkPerio
 /** SHIFT-CORRECT-001: both effective work marks of a lived day, read once. */
 export async function getWorkMarks(beyondDayId: string): Promise<{ started?: WorkPeriodEndedInfo; ended?: WorkPeriodEndedInfo }> {
   const marks = effectiveWorkMarks(await db.events.where("beyondDayId").equals(beyondDayId).toArray());
-  const info = (m: EffectiveWorkMark | undefined): WorkPeriodEndedInfo | undefined => (m ? { eventId: m.eventId, occurredAt: m.occurredAt, originalAt: m.originalAt, retimed: m.retimed } : undefined);
+  const info = (m: EffectiveWorkMark | undefined): WorkPeriodEndedInfo | undefined => (m ? { eventId: m.eventId, occurredAt: m.occurredAt, originalAt: m.originalAt, retimed: m.retimed, ...(m.bySchedule ? { bySchedule: true as const } : {}) } : undefined);
   const started = info(marks.started), ended = info(marks.ended);
   return { ...(started ? { started } : {}), ...(ended ? { ended } : {}) };
 }

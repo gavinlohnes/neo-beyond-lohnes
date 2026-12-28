@@ -4,6 +4,7 @@ import { markShiftHandoffRead, markWorkStarted } from "../../../application/comm
 import { getArrival, type Arrival } from "../../../application/arrival";
 import { captureCommitFeedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
+import { readStayingLate, setStayingLate } from "../../../application/shiftBySchedule";
 import { Emblem } from "../../components/Emblem";
 import "./shiftChange.css";
 
@@ -91,8 +92,13 @@ export function ShiftChangeMoment({ refreshKey, now, onOpen, onStarted, onEndWor
  * SHIFT-CHANGE-001: one tap and it's logged. Around the scheduled start, TODAY offers STARTED WORK; once
  * tapped, the line says when you went on the clock. The brief and the end of the shift count from it.
  */
-export function StartedWork({ refreshKey, now, onSaved, onEndWork }: { refreshKey: string; now: Date; onSaved?: () => void; onEndWork?: (() => void) | undefined }) {
+export function StartedWork({ refreshKey, now, onSaved, onEndWork, card = false }: {
+  refreshKey: string; now: Date; onSaved?: () => void; onEndWork?: (() => void) | undefined;
+  /** GRAYSON-SHIFT-TIMELINE-001: the shift card above already says when he went in, so the ON THE CLOCK row steps aside. */
+  card?: boolean;
+}) {
   const [offer, setOffer] = useState<WorkStart | null>(null);
+  const [late, setLate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sequence = useRef(0);
@@ -102,13 +108,17 @@ export function StartedWork({ refreshKey, now, onSaved, onEndWork }: { refreshKe
     catch { if (request === sequence.current) setOffer(null); }
   }
   useEffect(() => { void load(); }, [refreshKey]);
+  useEffect(() => { setLate(offer ? readStayingLate(offer.dayId) : false); }, [offer?.dayId]);
   if (!offer) return null;
   // FIELD-REHEARSAL-002: the end of a shift is one tap too, right where you look.
+  // GRAYSON-SHIFT-TIMELINE-001: with nothing tapped the schedule ends it at its time; STAYING LATE holds that until WORK ENDED.
   if (offer.offerEnd && onEndWork) return <div className="work-start">
-    <span className="work-start__key">{offer.startedAt ? `ON THE CLOCK · ${hhmm(offer.startedAt)}` : `SHIFT ENDS ${hhmm(offer.shiftEnd)}`}</span>
-    <button type="button" className="btn-secondary work-start__go" onClick={onEndWork}>WORK ENDED</button>
+    <span className="work-start__key">{late ? "STAYING LATE · ENDS WHEN YOU TAP" : offer.startedAt ? `ON THE CLOCK · ${hhmm(offer.startedAt)}` : `SHIFT ENDS ${hhmm(offer.shiftEnd)}`}</span>
+    <button type="button" className="btn-secondary work-start__go" onClick={() => { setStayingLate(offer.dayId, false); onEndWork(); }}>WORK ENDED</button>
+    {offer.startedAt && <button type="button" className="btn-secondary work-start__go" aria-pressed={late}
+      onClick={() => { setStayingLate(offer.dayId, !late); setLate(!late); }}>{late ? "NOT LATE" : "STAYING LATE"}</button>}
   </div>;
-  if (offer.startedAt) return <p className="work-start work-start--on"><span className="work-start__key">SHIFT</span><span>ON THE CLOCK · {hhmm(offer.startedAt)}</span></p>;
+  if (offer.startedAt) return card ? null : <p className="work-start work-start--on"><span className="work-start__key">SHIFT</span><span>ON THE CLOCK · {hhmm(offer.startedAt)}</span></p>;
   if (offer.offerEnd) return null;
   const start = async () => {
     if (saving) return;
@@ -124,6 +134,23 @@ export function StartedWork({ refreshKey, now, onSaved, onEndWork }: { refreshKe
     {error && <p className="meta meta--error" role="alert">{error}</p>}
   </div>;
 }
+/**
+ * GRAYSON-SHIFT-TIMELINE-001: the next open after his schedule ended the shift, one line: "Shift ended at 06:00 by
+ * schedule. Right?" KEEP settles it on this phone; FIX opens the shift sheet (SHIFT-CORRECT-001) to set the real time.
+ */
+const ENDED_CHECK = "beyond.shift.endedChecked";
+export function ShiftEndedCheck({ dayId, endedAt, onFix }: { dayId: string; endedAt: string; onFix?: (() => void) | undefined }) {
+  const key = `${dayId}|${endedAt}`;
+  const [done, setDone] = useState(() => { try { return localStorage.getItem(ENDED_CHECK) === key; } catch { return false; } });
+  if (done) return null;
+  const keep = () => { try { localStorage.setItem(ENDED_CHECK, key); } catch { /* kept for this view */ } setDone(true); };
+  return <div className="shift-ended-check" data-shift-ended-check role="group" aria-label="Shift end">
+    <span className="shift-ended-check__q">Ended at {hhmm(endedAt)}? Your schedule ended it; nothing was tapped.</span>
+    <button type="button" className="btn-secondary" onClick={keep}>KEEP</button>
+    {onFix && <button type="button" className="btn-secondary" onClick={onFix}>FIX</button>}
+  </div>;
+}
+
 /** The shift on one line: clock-in to clock-out, a tick for every water log above, every meal below. */
 function ShiftLine({ line, landing }: { line: NonNullable<ShiftChange["line"]>; landing: boolean }) {
   const s = Date.parse(line.start), e = Date.parse(line.end), span = Math.max(1, e - s);

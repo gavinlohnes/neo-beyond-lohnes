@@ -77,6 +77,7 @@ import { SnippetExpander } from "../ui/components/SnippetExpander";
 import { WelcomeSheet } from "../ui/components/WelcomeSheet";
 import { whenBootDone } from "../ui/components/BootSequence";
 import { markWelcomeSeen, welcomeDue } from "../ui/welcome";
+import { useShiftBySchedule } from "../ui/hooks/useShiftBySchedule";
 
 // BODY and COMMAND stay valid in saved navigation. Both belong to the visible YOU tab.
 type Tab = "TODAY" | "FUEL" | "TRAIN" | "BODY" | "COMMAND";
@@ -298,6 +299,8 @@ function AppWorkspaces() {
     return () => cancelAnimationFrame(frame);
   }, [stealthOn]);
   const [workEndedKey, setWorkEndedKey] = useState(0);
+  // GRAYSON-SHIFT-TIMELINE-001: the shift starts and ends on his schedule when nothing was tapped; screens re-read when it does.
+  useShiftBySchedule(() => { setWorkEndedKey((k) => k + 1); setTodayRefreshKey((k) => k + 1); });
   const [bodyFocus, setBodyFocus] = useState<BodyFocus | null>(null);
   const closingRecordSheet = useRef(false);
   const recordOrigin = useRef<HTMLElement | null>(null);

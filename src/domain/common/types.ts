@@ -794,7 +794,14 @@ export interface WorkContextSetPayload {
  */
 export interface WorkPeriodEndedPayload {
   commandId: string;
+  /**
+   * GRAYSON-SHIFT-TIMELINE-001 (Gavin, 2026-12-28: "Build the shift timeline"; "I approve. Make it happen."): set when the
+   * mark was recorded by his schedule, at the scheduled edge, because nothing was tapped. Absent on a tapped mark.
+   */
+  bySchedule?: true;
 }
+/** GRAYSON-SHIFT-TIMELINE-001: WORK_PERIOD_STARTED carries the same shape (commandId, and bySchedule when not tapped). */
+export type WorkPeriodStartedPayload = WorkPeriodEndedPayload;
 
 /**
  * SHIFT-CORRECT-001 (Decision Register "WORK TRANSITION", amended 2026-11-15): a recorded work mark's real time, set
