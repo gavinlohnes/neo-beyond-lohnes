@@ -1,3 +1,4 @@
+import { WEEKLY_INTERVIEW_QUESTIONS } from "./weeklyInterview";
 import { getWeeklyDashboard, type WeeklyDashboard } from "./weeklyDashboardQueries";
 import { getNightFacts, nightNotices, outLate, type NightFacts } from "./nightNotices";
 import { getSchedulePattern } from "./queries";
@@ -65,7 +66,8 @@ export interface WeekInReview {
   interviewQuestions: number;
 }
 
-export const INTERVIEW_QUESTIONS = 3;
+/** Review of #1110 (5): counted from the interview itself. */
+export const INTERVIEW_QUESTIONS = WEEKLY_INTERVIEW_QUESTIONS.length;
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -135,7 +137,8 @@ export async function getWeekInReview(weeksBack: number, now: Date = new Date())
     const dayId = r.dayIds.at(-1) ?? null;
     const recs = records.get(dates[i]!) ?? [];
     return {
-      date: dates[i]!, context: r.context, dayId, busy: !!dayId && busyIds.has(dayId), sleepHours: r.sleepHours,
+      // Review of #1110 (4): a tag on either half of a split lived day marks the cell.
+      date: dates[i]!, context: r.context, dayId, busy: r.dayIds.some((id) => busyIds.has(id)), sleepHours: r.sleepHours,
       lifts: recs.filter((t) => t.record.kind === "LIFT").length, runs: recs.filter((t) => t.record.kind === "RUN").length,
     };
   });

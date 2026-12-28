@@ -19,7 +19,7 @@ function change(tile: Tile, digits: number, unit: string): string {
   if (tile.last === undefined) return "Nothing last week to compare";
   const d = tile.now - tile.last;
   const v = Math.abs(d).toFixed(digits);
-  return Number(v) === 0 ? "Same as last week" : `${d > 0 ? "+" : "−"}${v} ${unit} on last week`;
+  return Number(v) === 0 ? "Same as last week" : `${d > 0 ? "+" : "−"}${v}${unit ? ` ${unit}` : ""} on last week`;
 }
 
 function Cell({ cell, onOpen }: { cell: WeekCell; onOpen?: ((dayId: string) => void) | undefined }) {
@@ -45,7 +45,9 @@ function Cell({ cell, onOpen }: { cell: WeekCell; onOpen?: ((dayId: string) => v
     : <li><div className="wir-cell" role="img" aria-label={label}>{body}</div></li>;
 }
 
-export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpenInside, onOpenMore }: {
+export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpenInside, onOpenMore, onDrawn }: {
+  /** Called after a week is on screen, so a link below can scroll to its place once the layout above is final. */
+  onDrawn?: () => void;
   active?: boolean; onOpenDay?: ((dayId: string) => void) | undefined; onOpenInterview?: (() => void) | undefined;
   onOpenInside?: (() => void) | undefined; onOpenMore?: (() => void) | undefined;
 }) {
@@ -60,12 +62,16 @@ export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpen
     void getWeekInReview(weeksBack).then((d) => { if (v === version.current) setData(d); })
       .catch((e: unknown) => { if (v === version.current) setError(describeError(e, "Could not read this week.")); });
   }, [active, weeksBack]);
+  // After the commit that draws the week (or its error line): the layout above INSIDE is final.
+  const drawn = useRef(onDrawn); drawn.current = onDrawn;
+  useEffect(() => { if (data || error) drawn.current?.(); }, [data, error]);
 
   if (error) return <section className="wir" aria-label="Week in review"><p role="alert">{error} This week's evidence is unavailable, not empty.</p></section>;
   if (!data) return <section className="wir" aria-label="Week in review"><p role="status">Reading the week…</p></section>;
   const { goal, nights, tiles, ahead } = data;
-  const lastDay = new Date(Date.parse(data.week.end) - 86_400_000).toISOString().slice(0, 10);
+  // Review of #1110 (3): the last cell's own local date, not a UTC slice of a 16:30 local time.
   const first = data.cells[0]?.date ?? data.week.start.slice(0, 10);
+  const lastDay = data.cells.at(-1)?.date ?? first;
   // The band bar runs 3 lb either side of the marks and the goal.
   const marks = goal ? [goal.goalLbs, goal.weekAvg, goal.lastWeekAvg].filter((n): n is number => n !== undefined) : [];
   const lo = Math.floor(Math.min(...marks) - 3), hi = Math.ceil(Math.max(...marks) + 3);
@@ -98,7 +104,7 @@ export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpen
             <span className="wir-band__now" style={{ left: at(goal.weekAvg) }} />
           </div>
           <p className="wir-fact">
-            {goal.downBy === undefined ? "No weigh-ins last week to compare" : goal.downBy >= 0 ? `Down ${goal.downBy.toFixed(1)} lb this week` : `Up ${(-goal.downBy).toFixed(1)} lb this week`}
+            {goal.downBy === undefined ? "No weigh-ins last week to compare" : Math.abs(goal.downBy) < 0.05 ? "Same as last week" : goal.downBy > 0 ? `Down ${goal.downBy.toFixed(1)} lb this week` : `Up ${(-goal.downBy).toFixed(1)} lb this week`}
             {goal.pace && ` · your pace range ${goal.pace.low.toFixed(1)}–${goal.pace.high.toFixed(1)} lb a week`}
           </p>
         </>}
