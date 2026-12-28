@@ -1,0 +1,89 @@
+import { expect, it, vi } from "vitest";
+import { cleanup, render } from "vitest-browser-react";
+import { page } from "vitest/browser";
+import axe from "axe-core";
+import { App } from "../../src/app/App";
+import { seedRotation } from "./helpers/rotation";
+import { startDay, markWorkStarted, logWater, submitCheckIn } from "../../src/application/commands";
+import css from "../../docs/agent/mockups/shift-timeline-2026-12-28/shift-card.css?raw";
+const SHOTS = "../../docs/agent/mockups/shift-timeline-2026-12-28";
+// Lived day 16:30 -> 16:30, as TODAY's bar.
+const at = (h: number, m = 0) => ((((h + m / 60) - 16.5 + 24) % 24) / 24 * 100).toFixed(2) + "%";
+const card = (nowH: number, nowM: number, left: string) => `
+<div class="stm" data-mockup>
+  <div class="stm__count"><b>${left}</b><span>LEFT</span></div>
+  <p class="stm__meta">In <strong>18:00</strong> by schedule · out <strong>06:00</strong> · <span class="stm__fix">FIX</span></p>
+  <div class="stm__bar" role="img" aria-label="Tonight: shift 18:00 to 06:00, now ${String(nowH).padStart(2, "0")}:${String(nowM).padStart(2, "0")}">
+    <div class="stm__shift" style="left:${at(18)};width:calc(${at(6)} - ${at(18)})"></div>
+    <div class="stm__done" style="left:${at(18)};width:calc(${at(nowH, nowM)} - ${at(18)})"></div>
+    <div class="stm__sleep" style="left:${at(7)};width:calc(${at(14)} - ${at(7)})"></div>
+    <i class="stm__mark stm__mark--check" style="left:${at(17)}"></i>
+    <i class="stm__mark stm__mark--meal" style="left:${at(17, 35)}"></i>
+    <i class="stm__mark stm__mark--water" style="left:${at(18, 40)}"></i>
+    <i class="stm__mark stm__mark--caffeine" style="left:${at(0)}"></i>
+    <i class="stm__now" style="left:${at(nowH, nowM)}"></i>
+  </div>
+  <div class="stm__ticks" aria-hidden="true"><span class="stm__edge" style="left:${at(18)}">18:00</span><span style="left:${at(0)}">00:00</span><span class="stm__edge" style="left:${at(6)}">06:00</span><span style="left:${at(10, 30)}">SLEEP</span></div>
+  <div class="stm__key" aria-hidden="true">
+    <span><i class="stm__mark--check" style="width:8px;height:8px;border:2px solid #e0e0e0;transform:rotate(45deg)"></i>CHECK-IN</span>
+    <span><i style="width:8px;height:8px;background:#e0e0e0"></i>MEAL</span>
+    <span><i style="width:8px;height:8px;border-radius:50%;background:#4f9be0"></i>WATER</span>
+    <span><i style="width:2px;height:12px;background:var(--p-amber)"></i>LAST CAFFEINE 00:00</span>
+    <span><i style="width:14px;height:8px;background:repeating-linear-gradient(135deg,#2f3c52 0 3px,transparent 3px 6px);border:1px solid #3d4d68"></i>SLEEP PLAN</span>
+  </div>
+  <div class="stm__links"><span>THE NIGHT SO FAR · 3</span><span>SLEEP PLAN ›</span></div>
+</div>`;
+async function compose(nowH: number, nowM: number, left: string, extra?: string) {
+  const mode = document.querySelector<HTMLElement>("section[aria-label=Mode]")!;
+  const name = mode.querySelector(".mode-header__name")!;
+  const scene = mode.querySelector(".cc-scene")!;
+  const kids = [...mode.children];
+  for (const el of kids.slice(kids.indexOf(name) + 1, kids.indexOf(scene))) el.remove();
+  mode.querySelector(".cc-sky")?.remove();
+  name.insertAdjacentHTML("afterend", card(nowH, nowM, left));
+  if (extra) scene.insertAdjacentHTML("beforebegin", extra);
+  // The SHIFT · ON THE CLOCK row folds into the card's "Started 18:00" line.
+  document.querySelectorAll(".work-start--on").forEach((e) => e.remove());
+}
+async function seed() {
+  await seedRotation();
+  vi.setSystemTime(new Date(2026, 9, 27, 16, 45));
+  const day = await startDay();
+  vi.setSystemTime(new Date(2026, 9, 27, 17, 0));
+  await submitCheckIn(day.id, { energy: 3, stress: 3, mood: 3, soreness: 1, alcoholUrge: 0 });
+  vi.setSystemTime(new Date(2026, 9, 27, 18, 0)); await markWorkStarted(day.id);
+  vi.setSystemTime(new Date(2026, 9, 27, 18, 40)); await logWater(day.id, 16);
+}
+it("after", async () => {
+  await seed();
+  const style = document.createElement("style"); style.textContent = css; document.head.append(style);
+  const heads = `<div class="stm-heads" data-mockup>
+    <p class="stm-heads__title">SHIFT ENDS AT 06:00</p>
+    <p class="stm__meta">Tap when you walk out. Nothing tapped by 06:00 and it ends at 06:00 on its own.</p>
+    <div class="stm-heads__row"><button class="stm-primary">WORK ENDED</button><button>STAYING LATE</button></div>
+    <p class="stm__meta">How was the night?</p>
+    <div class="stm-tags"><button>CALM</button><button>NORMAL</button><button>BUSY</button></div></div>`;
+  for (const w of [412, 360, 320]) {
+    await page.viewport(w, 915);
+    vi.setSystemTime(new Date(2026, 9, 27, 19, 11));
+    let screen = await render(<App />);
+    await expect.element(screen.getByRole("region", { name: "Mode" })).toBeVisible();
+    await new Promise((r) => setTimeout(r, 2500));
+    await compose(19, 11, "10:49");
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(w);
+    expect((await axe.run(document.querySelector("section[aria-label=Mode]")!, { runOnly: ["wcag2a", "wcag2aa"] })).violations.map((v) => v.id)).toEqual([]);
+    await page.screenshot({ path: `${SHOTS}/after-a-1911-${w}.png` });
+    await cleanup();
+    if (w !== 412) continue;
+    vi.setSystemTime(new Date(2026, 9, 28, 5, 45));
+    screen = await render(<App />);
+    await expect.element(screen.getByRole("region", { name: "Mode" })).toBeVisible();
+    await new Promise((r) => setTimeout(r, 2500));
+    document.querySelectorAll("dialog[open]").forEach((d) => (d as HTMLDialogElement).close());
+    document.querySelector(".shift-change")?.remove();
+    await compose(5, 45, "0:15", heads);
+    await page.screenshot({ path: `${SHOTS}/after-b-0545-${w}.png` });
+    await cleanup();
+  }
+  vi.useRealTimers();
+}, 300_000);

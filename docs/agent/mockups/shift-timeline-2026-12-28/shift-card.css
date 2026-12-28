@@ -1,0 +1,44 @@
+/* Shift timeline mockup (2026-12-28). Not app code: the "after" card, styled with the app's own tokens (cc.css). */
+.stm { position: relative; z-index: 1; display: grid; gap: 10px; }
+.stm__count { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
+.stm__count b { font-family: var(--p-display); font-size: 64px; line-height: .9; font-weight: 700; letter-spacing: .02em; color: var(--p-t1); font-variant-numeric: tabular-nums; }
+.stm__count span { font-family: var(--p-display); font-size: 18px; letter-spacing: .18em; color: var(--p-t2); }
+.stm__meta { font-size: 13px; letter-spacing: .06em; color: var(--p-t2); }
+.stm__meta strong { color: var(--p-t1); font-weight: 600; }
+.stm__fix { color: var(--p-t1); text-decoration: underline; text-underline-offset: 3px; }
+.stm__bar { position: relative; height: 18px; margin-top: 18px; background: var(--p-s2); border: 1px solid var(--p-line-2); }
+.stm__shift { position: absolute; top: -1px; bottom: -1px; border: 1px solid #6a6a6a; background: #1d1d1d; }
+.stm__done { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, #4a4a4a, #6e6e6e); }
+.stm__sleep { position: absolute; top: 4px; bottom: 4px; background: repeating-linear-gradient(135deg, #2f3c52 0 3px, transparent 3px 6px); border: 1px solid #3d4d68; }
+.stm__now { position: absolute; top: -8px; bottom: -8px; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.6); }
+.stm__now::before { content: "NOW"; position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: .16em; color: var(--p-t1); }
+.stm__mark { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.stm__mark--water { width: 8px; height: 8px; border-radius: 50%; background: #4f9be0; }
+.stm__mark--meal { width: 9px; height: 9px; background: #e0e0e0; }
+.stm__mark--check { width: 9px; height: 9px; border: 2px solid #e0e0e0; transform: translate(-50%, -50%) rotate(45deg); }
+.stm__mark--caffeine { top: -6px; bottom: -6px; width: 2px; transform: translateX(-1px); background: var(--p-amber); }
+.stm__ticks { position: relative; height: 16px; font-size: 12px; letter-spacing: .06em; color: var(--p-t2); font-variant-numeric: tabular-nums; }
+.stm__ticks span { position: absolute; transform: translateX(-50%); }
+.stm__ticks span.stm__edge { color: var(--p-t1); font-weight: 600; }
+.stm__key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; letter-spacing: .12em; color: var(--p-t2); }
+.stm__key span { display: inline-flex; align-items: center; gap: 6px; }
+.stm__key i { display: inline-block; flex: none; }
+.stm__links { margin-bottom: 18px; display: flex; gap: 18px; font-size: 12px; letter-spacing: .14em; color: var(--p-t2); }
+/* Frame B: the 05:45 heads-up. */
+.stm-heads { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--p-line-2); background: var(--p-s1); }
+.stm-heads__title { font-family: var(--p-display); font-size: 22px; letter-spacing: .08em; color: var(--p-t1); }
+.stm-heads__row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stm-heads__row button { min-height: 48px; font: inherit; font-family: var(--p-display); font-size: 15px; letter-spacing: .1em; border: 1px solid var(--p-line-2); background: none; color: var(--p-t1); }
+.stm-heads__row button.stm-primary { background: var(--p-red); border-color: var(--p-red); color: var(--p-cta-t); }
+.stm-tags { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stm-tags button { min-height: 44px; font: inherit; font-size: 13px; letter-spacing: .12em; border: 1px solid var(--p-line-2); background: none; color: var(--p-t2); }
+/* Frame C: YOU › NIGHTS. */
+.stm-nights { padding: 16px 14px; display: grid; gap: 12px; }
+.stm-nights h1 { margin: 0; font-family: var(--p-display); font-size: 26px; letter-spacing: .1em; color: var(--p-t1); }
+.stm-nights__pattern { padding: 12px; border: 1px solid var(--p-line-2); background: var(--p-s1); font-size: 14px; line-height: 1.45; color: var(--p-t1); }
+.stm-nights__pattern small { display: block; margin-bottom: 4px; font-size: 11px; letter-spacing: .16em; color: var(--p-t3); }
+.stm-night { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--p-line); }
+.stm-night__head { display: flex; justify-content: space-between; font-size: 14px; color: var(--p-t1); }
+.stm-night__head span:last-child { color: var(--p-t2); font-size: 12px; letter-spacing: .12em; }
+.stm-night__bar { position: relative; height: 10px; background: var(--p-s2); border: 1px solid var(--p-line); }
+.stm-night__line { font-size: 12px; color: var(--p-t2); letter-spacing: .04em; }
