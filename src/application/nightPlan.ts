@@ -114,9 +114,13 @@ export async function draftNightPlan(now = new Date()): Promise<NightDraft | nul
     const minutes = (await getSessionMinutesEstimate(planned.templateId, "STANDARD").catch(() => undefined)) ?? NIGHT_PLAN_DEFAULTS.workoutMinutes;
     const train = (await getShiftSleepPlan(now).catch(() => null))?.trainWindow;
     const firstFlexible = Math.min(leave, ...blocks.filter((b) => !b.fixed).map(blockStartMs));
-    const start = train && Date.parse(train.start) >= earliest ? Date.parse(train.start) : firstFlexible - (minutes + NIGHT_PLAN_DEFAULTS.bufferMinutes) * MINUTE;
+    // The shift plan's train window can belong to tomorrow (it looks 24 h ahead): it is used only when it sits tonight,
+    // before leaving (or, on a night off, before tonight's sleep). A workout that fits nowhere tonight is left off.
+    const trainStart = train ? Date.parse(train.start) : NaN;
+    const inTrain = trainStart >= earliest && trainStart + minutes * MINUTE <= firstFlexible;
+    const start = inTrain ? trainStart : firstFlexible - (minutes + NIGHT_PLAN_DEFAULTS.bufferMinutes) * MINUTE;
     const fits = start >= earliest && start + minutes * MINUTE <= firstFlexible;
-    if (fits || !anchors.shift) blocks.push(block("WORKOUT", await workoutName(planned.templateId), fits ? start : Math.max(earliest, start), Math.round(minutes), train && start === Date.parse(train.start) ? "your train window" : blocks.some((b) => b.kind === "MEAL") ? "before your meal" : "default, change it"));
+    if (fits) blocks.push(block("WORKOUT", await workoutName(planned.templateId), start, Math.round(minutes), inTrain ? "your train window" : blocks.some((b) => b.kind === "MEAL") ? "before your meal" : "default, change it"));
   }
   const plan: NightPlan = { beyondDayId: anchors.beyondDayId, blocks: sortBlocks(blocks), contextKey: anchors.contextKey };
   // A default that can't sit outside his sleep is left off rather than offered.
@@ -144,7 +148,7 @@ async function write(dayId: string, action: NightPlanAction, plan: NightPlan | n
   const commandId = newId();
   const payload: NightPlanSetPayload = { commandId, action, plan, ...(undoesEventId ? { undoesEventId } : {}) };
   // Never store what the reader would skip: a bad payload would leave the previous plan in force without a word.
-  if (!parseNightPlanSetPayload(payload)) throw fail("NIGHT_PLAN_INVALID", "Tonight's plan couldn't be read back; nothing was saved.");
+  if (!parseNightPlanSetPayload(payload)) throw fail("NIGHT_PLAN_INVALID", "Tonight's plan has a block BEYOND can't store. Check each name, time and length; nothing was saved.");
   return logEvent(dayId, "NIGHT_PLAN_SET", payload, "USER", commandId, undoesEventId);
 }
 
