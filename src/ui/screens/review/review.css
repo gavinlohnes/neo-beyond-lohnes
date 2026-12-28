@@ -88,3 +88,7 @@
 .weekly-focus-number .tool-label { flex-basis: 100%; margin: 0; }
 .weekly-suggest-switch { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .weekly-focus-so-far { margin: 0 0 16px; }
+/* GRAYSON-NIGHT-NOTICES-001: DELTA NOTICED. Plain sentences; red only on the Delta mark. */
+.delta-noticed { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.delta-noticed li { border-left: 2px solid var(--border-subtle); padding-left: 10px; margin: 0; }
+.delta-noticed__mark { color: var(--p-red, #d4202a); margin-right: 4px; }
