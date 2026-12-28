@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 9, date: "2026-12-28",
+    lines: [
+      "Weekly review: DELTA NOTICED lists up to three plain facts about the week's nights, like sleep after the nights you called busy.",
+      "Patterns, not causes: no scores, and nothing shows until there are at least two nights each way.",
+    ],
+  },
+  {
     id: 8, date: "2026-12-28",
     lines: [
       "New alert, off until you turn it on: Shift ending, 15 minutes before the shift ends, to tap WORK ENDED or STAYING LATE.",

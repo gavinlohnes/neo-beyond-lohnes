@@ -13,6 +13,7 @@ import { lightWeekSessionIds } from "./trainingBlockState";
 import type { PerformedSet } from "../domain/workout/types";
 import type { ReviewWeek, WeeklyReviewRecord } from "../domain/review/types";
 import { findingNumbers } from "./yourNumbers";
+import { getNightNotices } from "./nightNotices";
 
 /**
  * REVIEW-001 Weekly Review dashboard (owner-approved 2026-10-18; Claude Code):
@@ -31,6 +32,8 @@ export interface WeeklyDashboard {
   records: RecordCard[];
   /** The existing read-only findings, as they stood when the week closed. */
   findings: FindingsResult & { exerciseNames: Record<string, string> };
+  /** GRAYSON-NIGHT-NOTICES-001: Delta's plain notices about the week's nights (at most three; often none). */
+  nightNotices: string[];
   /** The saved review for this week, if any. */
   saved?: WeeklyReviewRecord | undefined;
 }
@@ -77,6 +80,7 @@ export async function getWeeklyDashboard(weeksBack: number, now: Date = new Date
     headline: weekHeadline(rows),
     records,
     findings: { ...findings, exerciseNames },
+    nightNotices: await getNightNotices(rows, schedule).catch(() => []),
     saved: findWeekReview(reviews, week),
   };
 }
