@@ -1,4 +1,4 @@
-import type { RunningEffort, RunningSegment, RunningSegmentKind } from "./runningPlan";
+import type { RunningSegment, RunningSegmentKind } from "./runningPlan";
 import { runningTotalSeconds } from "./runningPlan";
 
 /**
@@ -8,7 +8,7 @@ import { runningTotalSeconds } from "./runningPlan";
  */
 
 export type RunningCueKind = "WARMUP" | "RUN" | "WALK" | "HALFWAY" | "COOLDOWN" | "FINISH";
-export interface RunningCue { atSecond: number; cue: RunningCueKind; text: string; effort?: RunningEffort }
+export interface RunningCue { atSecond: number; cue: RunningCueKind; text: string }
 
 /** "1 minute", "1 minute 30 seconds", "45 seconds", "5 minutes". */
 export function describeRunningDuration(totalSeconds: number): string {
@@ -49,7 +49,7 @@ export function runningCueTimeline(segments: readonly RunningSegment[]): Running
   const cues: RunningCue[] = [];
   let at = 0;
   for (const segment of segments) {
-    cues.push({ atSecond: at, cue: SEGMENT_CUE[segment.kind], text: describeRunningSegment(segment), ...(segment.effort ? { effort: segment.effort } : {}) });
+    cues.push({ atSecond: at, cue: SEGMENT_CUE[segment.kind], text: describeRunningSegment(segment) });
     at += segment.seconds;
   }
   const total = runningTotalSeconds(segments);

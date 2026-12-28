@@ -51,7 +51,7 @@ describe("TDP-1 phase two's plan", () => {
     expect([timedPartStart(check), describeRunningRunType(check), describeRunningRunType(plan.weeks[0]![0]!)]).toEqual([600, "1.5-mile check", null]);
   });
 
-  it("keeps fast and easy apart when he wrote his own words for Run", () => {
+  it("lets his own words for Run win, and stores each part's pace word with the run", () => {
     const segments = plan.weeks[9]![1]!;
     const session: RunningSession = {
       id: "s", beyondDayId: "d", schemaVersion: 1, kind: "PLAN_RUN", planId: "p", phase: "SPECIFIC", week: 10, run: 2, segments,
@@ -59,7 +59,7 @@ describe("TDP-1 phase two's plan", () => {
     };
     const texts = (words: object) => runCuePayload(session, runningCueTimeline(segments), { ...DEFAULT_RUN_CUE_PREFS, words }).cues.slice(1, 3).map((c) => c.text);
     expect(texts({})).toEqual(["Easy jog for 5 minutes", "Fast for 1 minute"]);
-    expect(texts({ RUN: "Go {minutes}" })).toEqual(["Easy. Go 5", "Fast. Go 1"]);
+    expect(texts({ RUN: "Go {minutes}" })).toEqual(["Go 5", "Go 1"]);
     expect(parseRunningSession(session)!.segments).toEqual(segments);
     // A pace word from a newer version is dropped, not the run.
     const newer = { ...session, segments: [{ kind: "RUN", seconds: 60, effort: "HILL" }] };

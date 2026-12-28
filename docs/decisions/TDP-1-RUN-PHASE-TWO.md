@@ -14,7 +14,7 @@ docs/agent/briefs/train-deep-pass/ ... the 1.5-mile run phase, one training week
   which run holds the fast parts.
 - **Two runs a week:** MOVE ON goes past the steady run. It stays in the plan to start or make next.
 - **Fast and easy are words, not new kinds.** Parts stay RUN, so Health Bridge needs no change. His own words for
-  "Run" are kept, with "Fast." or "Easy." said first.
+  "Run" win over a part's own, as before (brief, step 3), so with them set, fast and easy parts sound the same.
 - **Pace:** from his 1.5-mile target, else his quickest Garmin run of a mile or more in the last 60 days, else none.
 - **The 1.5-mile check** ends on his tap, from 5 minutes in (the shortest result the standards accept). It waits 25
   minutes, then ends without a time. Saving to the standards is his tap, with UNDO. Time paused isn't counted, and the
