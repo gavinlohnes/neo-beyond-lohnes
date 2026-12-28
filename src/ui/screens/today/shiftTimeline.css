@@ -43,3 +43,6 @@
 .stl__swatch--nap_plan, .stl__swatch--daylight_plan { width: 14px; height: 8px; border: 1px dashed var(--p-t2); }
 .stl__swatch--workout { width: 14px; height: 6px; background: var(--p-t1); }
 .stl__swatch--sleep { width: 14px; height: 6px; background: var(--p-t3); }
+/* GRAYSON-NIGHTPLAN-001: tonight's plan blocks he added. */
+.stl__span--tonight_plan { top: 4px; bottom: 4px; border: 1px solid var(--p-t3, var(--p-t2)); border-radius: 2px; }
+.stl__swatch--tonight_plan { width: 14px; height: 8px; border: 1px solid var(--p-t3, var(--p-t2)); border-radius: 2px; }

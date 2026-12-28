@@ -7,14 +7,14 @@ import type { ExercisePrescription } from "./types";
  * reads storage: the muscle lookup and the dates come in as arguments.
  */
 
-export type WorkoutCardKind = "GYM" | "HOME" | "STRETCH" | "RUN";
-export const WORKOUT_CARD_GROUPS: readonly WorkoutCardKind[] = ["GYM", "HOME", "STRETCH", "RUN"];
+export type WorkoutCardKind = "GYM" | "HOME" | "STRETCH" | "RUN" | "CARDIO";
+export const WORKOUT_CARD_GROUPS: readonly WorkoutCardKind[] = ["GYM", "HOME", "STRETCH", "RUN", "CARDIO"];
 
 /** The "I have" chips after Any, in minutes. */
 export const WORKOUT_TIME_CHIPS = [15, 25, 40, 60] as const;
 export type WorkoutTimeChip = (typeof WORKOUT_TIME_CHIPS)[number] | null;
 
-/** A stretch's or a run's length in whole minutes (at least 1); null when it has no length. */
+/** A stretch's, a run's or a cardio session's length in whole minutes (at least 1); null when it has no length. */
 export function wholeMinutes(seconds: number): number | null {
   return Number.isFinite(seconds) && seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : null;
 }

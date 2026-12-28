@@ -19,6 +19,13 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     ],
   },
   {
+    id: 6, date: "2026-12-28",
+    lines: [
+      "PLAN MY NIGHT in Delta: say what you want tonight and Delta puts it around your shift and sleep. OPEN, change it, ADD TO MY NIGHT.",
+      "Tonight's plan shows on the day bar at the top of TODAY.",
+    ],
+  },
+  {
     id: 5, date: "2026-12-27",
     lines: [
       "Friction: hold +LOG and tap Friction to note what got in your way, in a few words. It stays on this phone and in your backup.",

@@ -54,3 +54,6 @@
 /* They stay list items, so each keeps its open marker; the padding, not flex, makes the height. */
 .support-disclosure > summary, .alfred-coach__more > summary, .alfred-context > details > summary { box-sizing: border-box; min-height: 44px; padding-block: 11px; cursor: pointer; }
 button.alfred-brief__open { min-height: 44px; }
+/* GRAYSON-NIGHTPLAN-001: PLAN MY NIGHT joins the two coach actions; they wrap on a narrow phone. */
+.alfred-coach__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.alfred-coach__actions > button { margin: 0; }

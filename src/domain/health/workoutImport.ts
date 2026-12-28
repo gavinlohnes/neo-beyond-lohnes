@@ -70,11 +70,13 @@ export function matchGarminWorkouts(
   runs: readonly WorkoutInterval[],
   strength: readonly WorkoutInterval[],
   settings: { overlap: "half" | "any" },
+  /** TDP-3: his cardio sessions. Garmin's other kinds, and a walk (an incline walk is one), can be one of these. */
+  cardio: readonly WorkoutInterval[] = [],
 ): Map<string, string> {
   const candidates = workouts.flatMap((row) => {
     if (row.edit?.unlinked || row.edit?.hidden || row.edit?.removed) return [];
     const kind = row.edit?.kind ?? row.kind;
-    const sessions = kind === "RUN" ? runs : kind === "STRENGTH" ? strength : [];
+    const sessions = kind === "RUN" ? runs : kind === "STRENGTH" ? strength : cardio;
     const from = Date.parse(row.startTime);
     const to = Date.parse(row.endTime);
     return sessions.flatMap((session) => {

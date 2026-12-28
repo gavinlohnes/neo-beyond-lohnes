@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import "./routineEditor.css";
 import "./workoutCards.css";
 import { getWorkoutCardsData, type WorkoutCardSource, type WorkoutCardsData } from "../../../application/workoutCardsQueries";
 import { startStretchSession } from "../../../application/stretchSession";
@@ -11,6 +12,12 @@ import {
   nothingFitsLine, wholeMinutes, type WorkoutCardKind, type WorkoutTimeChip,
 } from "../../../domain/workout/workoutCards";
 import { TrainBack } from "./TrainList";
+import { undoRunningPlanEdit } from "../../../application/runningCommands";
+import type { CardioId } from "../../../domain/workout/cardioSessions";
+import { runningTotalSeconds } from "../../../domain/workout/runningPlan";
+import { feedback } from "../../feel/feedback";
+import { describeError } from "../../errorMessage";
+import { CardioEditor } from "./CardioEditor";
 import { sendStretchStart } from "./StretchPlayer";
 import { describeRunningPosition } from "./trainCopy";
 
@@ -26,14 +33,14 @@ interface ShownCard {
   suggested: boolean;
 }
 
-const GROUP_LABEL: Record<WorkoutCardKind, string> = { GYM: "GYM", HOME: "HOME", STRETCH: "STRETCH", RUN: "RUN" };
+const GROUP_LABEL: Record<WorkoutCardKind, string> = { GYM: "GYM", HOME: "HOME", STRETCH: "STRETCH", RUN: "RUN", CARDIO: "CARDIO" };
 
 /**
- * GRAYSON-WORKOUT-CARDS-001: every workout he has as a card (GYM, HOME, STRETCH, RUN) with about how long it takes,
+ * GRAYSON-WORKOUT-CARDS-001: every workout he has as a card (GYM, HOME, STRETCH, RUN, CARDIO) with about how long it takes,
  * what it works and when he last did it, and "I have" chips that show only what fits. Read-only: START on a card goes
  * through the start that workout already uses. The chip is a view choice, back to Any each time this opens.
  */
-export function WorkoutCards({ refreshKey, busy, workoutRunning, suggested, lightWeek, restSecondsFor, run, onClose,
+export function WorkoutCards({ refreshKey, busy, workoutRunning, suggested, lightWeek, restSecondsFor, run, onStartCardio, onClose,
   onStartTemplate, onOpenHome, onStretchStarted }: {
   refreshKey: unknown;
   busy: boolean;
@@ -45,6 +52,8 @@ export function WorkoutCards({ refreshKey, busy, workoutRunning, suggested, ligh
   restSecondsFor: (exerciseId: string) => number;
   /** The running plan's own START RUN, while one can start. */
   run: { canStart: boolean; onStart: () => void } | null;
+  /** TDP-3: a cardio session starts on the run screen. */
+  onStartCardio: (id: CardioId) => void;
   onClose: () => void;
   onStartTemplate: (templateId: string, programmeContext?: WorkoutSession["programmeContext"]) => void;
   onOpenHome: () => void;
@@ -58,6 +67,10 @@ export function WorkoutCards({ refreshKey, busy, workoutRunning, suggested, ligh
   const [chip, setChip] = useState<WorkoutTimeChip>(null);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  // TDP-3: the cardio session open in its editor, and the last edit, for UNDO.
+  const [editing, setEditing] = useState<WorkoutCardSource | null>(null);
+  const [saved, setSaved] = useState<{ text: string; eventId: string | null } | null>(null);
+  const [edits, setEdits] = useState(0);
 
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
@@ -65,15 +78,16 @@ export function WorkoutCards({ refreshKey, busy, workoutRunning, suggested, ligh
     void getWorkoutCardsData().then((next) => { if (live) { setData(next); setReadError(false); } },
       () => { if (live) setReadError(true); });
     return () => { live = false; };
-  }, [refreshKey]);
+  }, [refreshKey, edits]);
 
   const cards: ShownCard[] = (data?.cards ?? []).map((source) => {
     const isSuggested = source.kind === "GYM" && suggested !== null && source.templateId === suggested.templateId;
     const minutes = isSuggested ? suggested!.minutes
       : source.stretch ? wholeMinutes(stretchRoutineSeconds(source.stretch))
+        : source.cardio ? wholeMinutes(runningTotalSeconds(source.cardio.segments))
         : source.runSeconds !== undefined ? wholeMinutes(source.runSeconds)
           : estimateWorkoutMinutes(lightWeek(source.exercises ?? []), restSecondsFor);
-    const works = source.kind === "STRETCH" ? "Stretch" : source.kind === "RUN" ? "Run"
+    const works = source.kind === "STRETCH" ? "Stretch" : source.kind === "RUN" ? "Run" : source.kind === "CARDIO" ? "Cardio"
       : describeWorkedGroups(source.exercises ?? [], data!.groupOf);
     const name = source.runPosition ? `Run · ${describeRunningPosition(source.runPosition)}` : source.name;
     return { source, name, minutes, works, last: describeLastDone(source.lastDate, data!.today), suggested: isSuggested };
@@ -87,6 +101,7 @@ export function WorkoutCards({ refreshKey, busy, workoutRunning, suggested, ligh
     const { source } = card;
     if (card.suggested) { suggested!.onStart(); return; }
     if (source.kind === "RUN") { run?.onStart(); return; }
+    if (source.cardio) { onStartCardio(source.cardio.id); return; }
     if (source.kind === "HOME" && source.needsSetup) { onOpenHome(); return; }
     if (source.stretch) {
       writing.current = true; setWorking(true); setError(null);
@@ -101,6 +116,22 @@ export function WorkoutCards({ refreshKey, busy, workoutRunning, suggested, ligh
     }
     if (source.templateId) onStartTemplate(source.templateId, source.programmeContext);
   }
+
+  // Back from the editor to the card he edited.
+  const leaveEditor = () => {
+    const key = editing?.key;
+    setEditing(null);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-workout-card="${key}"] [data-card-edit]`)?.focus());
+  };
+  async function undoEdit(eventId: string) {
+    setWorking(true); setError(null);
+    try { await undoRunningPlanEdit(eventId); feedback("MEDIUM"); setSaved({ text: "Undone.", eventId: null }); setEdits((n) => n + 1); }
+    catch (cause) { setError(describeError(cause, "That didn't undo. Nothing changed.")); }
+    finally { setWorking(false); }
+  }
+
+  if (editing?.cardio) return <CardioEditor plan={editing.cardio} edited={Boolean(editing.cardioEdited)} onCancel={leaveEditor}
+    onSaved={(text, result) => { feedback("MEDIUM"); setSaved({ text, eventId: result.eventId }); setEdits((n) => n + 1); leaveEditor(); }} />;
 
   return (
     <section className="workout-cards" aria-labelledby={`${id}-title`} data-workout-cards>
@@ -119,6 +150,8 @@ export function WorkoutCards({ refreshKey, busy, workoutRunning, suggested, ligh
       {!data && !readError && <p className="meta" role="status">Reading your workouts…</p>}
       <p className="meta workout-cards__note" role="status">{nothing ?? ""}</p>
       {error && <p className="meta meta--error" role="alert">{error}</p>}
+      {saved && <p className="routine-saved" role="status">{saved.text}{" "}
+        {saved.eventId && <button type="button" className="btn-secondary routine-inline" disabled={working} onClick={() => void undoEdit(saved.eventId!)}>UNDO</button>}</p>}
       {WORKOUT_CARD_GROUPS.map((group) => {
         const inGroup = shown.filter((card) => card.source.kind === group);
         if (!inGroup.length) return null;
@@ -136,6 +169,8 @@ export function WorkoutCards({ refreshKey, busy, workoutRunning, suggested, ligh
                     <p className="workout-card__line">{describeCardMinutes(card.minutes)}</p>
                     <p className="workout-card__line">{card.works}</p>
                     <p className={`workout-card__line${card.last.today ? " workout-card__line--done" : ""}`}>{card.last.text}</p>
+                    {card.source.cardio && <button type="button" className="btn-secondary workout-card__edit" data-card-edit disabled={working}
+                      aria-label={`Edit ${card.name}`} onClick={() => { setSaved(null); setEditing(card.source); }}>EDIT</button>}
                   </div>
                   <button type="button" className="btn-primary workout-card__start"
                     disabled={disabled || (card.source.kind === "RUN" && !run?.canStart)}
