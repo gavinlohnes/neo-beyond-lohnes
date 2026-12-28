@@ -76,3 +76,17 @@ it("a phone used before the card existed gets the recent updates once: three, th
   await screen.getByRole("button", { name: "Close what's new" }).click();
   await expect.poll(() => document.activeElement && document.activeElement !== document.body).toBe(true);
 });
+
+it("a new phone with the welcome on: the welcome comes first, and neither open shows the changelog", async () => {
+  (globalThis as { __beyondWelcome?: boolean }).__beyondWelcome = true;
+  localStorage.removeItem("beyond.welcomeSeen");
+  localStorage.removeItem(WHATS_NEW_SEEN_KEY);
+  const first = await render(<App />);
+  await expect.element(first.getByRole("dialog", { name: "WELCOME", exact: true })).toBeVisible();
+  await expect.poll(() => localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(String(newestWhatsNewId()));
+  expect(first.getByRole("region", { name: "WHAT'S NEW" }).elements()).toHaveLength(0);
+  await cleanup();
+  const again = await app();
+  await expect.element(again.getByRole("button", { name: "TODAY", exact: true })).toBeVisible();
+  expect(again.getByRole("region", { name: "WHAT'S NEW" }).elements()).toHaveLength(0);
+}, 60_000);

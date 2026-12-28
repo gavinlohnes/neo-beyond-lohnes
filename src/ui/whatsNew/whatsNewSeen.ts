@@ -24,3 +24,8 @@ export function readWhatsNewSeen(): number | null {
 export function markWhatsNewSeen(id = newestWhatsNewId()): void {
   try { localStorage.setItem(WHATS_NEW_SEEN_KEY, String(id)); } catch { /* shows again next open */ }
 }
+
+/** The welcome calls this when it is first seen: a new phone starts at the newest entry, so nothing old shows. */
+export function startWhatsNewIfUnset(): void {
+  try { if (localStorage.getItem(WHATS_NEW_SEEN_KEY) === null) markWhatsNewSeen(); } catch { /* none */ }
+}
