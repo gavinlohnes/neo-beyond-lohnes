@@ -1,7 +1,9 @@
 import {
   addDays, currentWeekPlan, cycleMondays, getWeekPlanView, saveWeekPlan, weekIndexOf, weekPlanContext, workOf,
-  type WeekPlanChange, type WeekPlanDayView, type WeekPlanView, type WeekPlanWeekView,
+  type WeekPlanChange, type WeekPlanContext, type WeekPlanDayView, type WeekPlanView, type WeekPlanWeekView,
 } from "./weekPlan";
+import { db } from "../persistence/db";
+import { livedDayStartOf } from "./reflect";
 import { getRunningHome, type RunningHome, type RunningNext } from "./runningQueries";
 import { resolveTemplateExercises } from "./customTemplateQueries";
 import { muscleGroupOf } from "./workoutChanges";
@@ -33,7 +35,8 @@ export interface TrainingWeekDay extends WeekPlanDayView {
   legs: boolean;
 }
 export interface TrainingWeekWeek extends Omit<WeekPlanWeekView, "days"> { days: TrainingWeekDay[] }
-export interface BackToBack { run: TrainingWeekDay; legs: TrainingWeekDay }
+/** The leg day can be last week's Sunday, which no week shown holds. */
+export interface BackToBack { run: TrainingWeekDay; legs: { date: string; weekday: string } }
 
 export interface TrainingWeekView extends Omit<WeekPlanView, "weeks"> {
   weeks: TrainingWeekWeek[];
@@ -56,10 +59,18 @@ function legsReader() {
   return (value: string) => { if (!seen.has(value)) seen.set(value, read(value)); return seen.get(value)!; };
 }
 
-/** Whether he already ran (his own run, finished or stopped early) on this lived date. A start he dropped isn't a run. */
-const ranOn = (running: RunningHome, date: string) => running.history.some((r) => r.dayDate === date && r.status !== "ABANDONED");
+/**
+ * Whether he already ran on this lived date: his own run, finished or stopped early, or a Garmin run he counted toward
+ * the plan. A start he dropped isn't a run.
+ */
+async function ranOn(running: RunningHome, date: string): Promise<boolean> {
+  if (running.history.some((r) => r.dayDate === date && r.status !== "ABANDONED")) return true;
+  const counted = await db.externalWorkouts.filter((w) => w.counted === true).toArray();
+  return counted.some((w) => formatLocalDate(livedDayStartOf(new Date(w.startTime))) === date);
+}
 
-async function dress(weeks: readonly WeekPlanWeekView[], plan: WeekPlanTrainingProgramme, running: RunningHome, legsOf: (value: string) => Promise<boolean>, today: string) {
+async function dress(weeks: readonly WeekPlanWeekView[], plan: WeekPlanTrainingProgramme, running: RunningHome, legsOf: (value: string) => Promise<boolean>, today: string, ctx: WeekPlanContext) {
+  const ranToday = await ranOn(running, today);
   let position: RunningPosition | null = running.next?.position ?? null;
   const out: TrainingWeekWeek[] = [];
   for (const week of weeks) {
@@ -67,7 +78,7 @@ async function dress(weeks: readonly WeekPlanWeekView[], plan: WeekPlanTrainingP
     for (const day of week.days) {
       const { also, source } = resolveWeekPlanAlso(plan, day.date, new Date(`${day.date}T12:00:00`).getDay(), day.weekIndex);
       let run: TrainingWeekRun | null = null;
-      if (also === "RUN" && position && !day.past && !(day.date === today && ranOn(running, today))) {
+      if (also === "RUN" && position && !day.past && !(day.date === today && ranToday)) {
         const segments = runningSegmentsAt(running.plan.plan, position)!;
         run = { position, totalSeconds: runningTotalSeconds(segments), type: describeRunningRunType(segments) };
         position = nextRunningPosition(running.plan.plan, position);
@@ -78,14 +89,20 @@ async function dress(weeks: readonly WeekPlanWeekView[], plan: WeekPlanTrainingP
   }
   const all = out.flatMap((w) => w.days);
   const isFast = (d: TrainingWeekDay) => !!d.run && runningSegmentsAt(running.plan.plan, d.run.position)!.some((s) => s.effort === "FAST");
-  const found = findBackToBack(all.map((d) => ({ date: d.date, legs: d.legs, intervals: isFast(d) })), today, plan.keptTogether ?? []);
-  const byDate = (date: string) => all.find((d) => d.date === date)!;
-  return { weeks: out, backToBack: found ? { run: byDate(found.runDate), legs: byDate(found.legsDate) } : null };
+  // The day before the first one shown, so legs on Sunday still count on Monday.
+  const eve = addDays(parseDate(all[0]!.date), -1), eveDate = formatLocalDate(eve);
+  const eveLegs = await legsOf(resolveWeekPlanDay(plan, eve, weekIndexOf(ctx, eve)).value);
+  const found = findBackToBack([{ date: eveDate, legs: eveLegs, intervals: false }, ...all.map((d) => ({ date: d.date, legs: d.legs, intervals: isFast(d) }))], today, plan.keptTogether ?? []);
+  const byDate = (date: string) => all.find((d) => d.date === date);
+  return { weeks: out, backToBack: found ? { run: byDate(found.runDate)!, legs: byDate(found.legsDate) ?? { date: eveDate, weekday: "Sunday" } } : null };
 }
 
+/** A copy of what's beside his lifts, with a week for each week of his schedule. */
+const alsoWeeks = ({ weeks, also = [] }: WeekPlanTrainingProgramme, ctx: WeekPlanContext): Record<string, WeekPlanAlso>[] =>
+  Array.from({ length: Math.max(weeks.length, ctx.cycle) }, (_, i) => ({ ...also[i % Math.max(1, also.length)] }));
+
 /** His runs a week, laid on a plan's own weeks. Today keeps what it has: the runs start tomorrow. */
-async function withRunsOn(plan: WeekPlanTrainingProgramme, running: RunningHome, legsOf: (value: string) => Promise<boolean>, now: Date): Promise<WeekPlanTrainingProgramme> {
-  const ctx = await weekPlanContext(now);
+async function withRunsOn(plan: WeekPlanTrainingProgramme, running: RunningHome, legsOf: (value: string) => Promise<boolean>, ctx: WeekPlanContext): Promise<WeekPlanTrainingProgramme> {
   const bare: WeekPlanTrainingProgramme = { mode: "WEEK_PLAN", weeks: plan.weeks };
   const days = cycleMondays(ctx).flatMap((monday) => Array.from({ length: 7 }, (_, i) => addDays(monday, i)));
   const layout = await Promise.all(days.map(async (day) => {
@@ -93,7 +110,9 @@ async function withRunsOn(plan: WeekPlanTrainingProgramme, running: RunningHome,
     const work = workOf(ctx, day) === "WORK";
     return { lift: hasLift(value), legs: await legsOf(value), work, beforeShift: !work && workOf(ctx, addDays(day, 1)) === "WORK" };
   }));
-  const also: Record<string, WeekPlanAlso>[] = plan.weeks.map(() => ({}));
+  // One set of runs per week of his schedule, even when his lifts repeat sooner: a day free in Week A can be the night
+  // before shifts in Week B.
+  const also = alsoWeeks(plan, ctx);
   for (const i of layRunDays(layout, running.plan.plan.runsPerWeek)) {
     const day = days[i]!;
     also[weekIndexOf(ctx, day) % also.length]![String(day.getDay())] = "RUN";
@@ -105,12 +124,12 @@ async function withRunsOn(plan: WeekPlanTrainingProgramme, running: RunningHome,
 }
 
 export async function getTrainingWeekView(now = new Date()): Promise<TrainingWeekView> {
-  const [view, running] = await Promise.all([getWeekPlanView(now), getRunningHome(now)]);
+  const [view, running, ctx] = await Promise.all([getWeekPlanView(now), getRunningHome(now), weekPlanContext(now)]);
   const plan = view.plan ?? view.draft!.plan;
   const legsOf = legsReader();
-  const shown = await dress(view.weeks, plan, running, legsOf, view.today);
-  const offer = !plan.also && running.next ? await withRunsOn(plan, running, legsOf, now) : null;
-  return { ...view, ...shown, withRuns: offer ? { plan: offer, ...await dress(view.weeks, offer, running, legsOf, view.today) } : null };
+  const shown = await dress(view.weeks, plan, running, legsOf, view.today, ctx);
+  const offer = !plan.also && running.next ? await withRunsOn(plan, running, legsOf, ctx) : null;
+  return { ...view, ...shown, withRuns: offer ? { plan: offer, ...await dress(view.weeks, offer, running, legsOf, view.today, ctx) } : null };
 }
 
 /** What TRAIN's start card needs for today, beside the lift getProgrammeView already gives it. Null without a week. */
@@ -130,7 +149,7 @@ export async function getTodayBesideLift(now = new Date()): Promise<TodayBesideL
   const { also } = resolveWeekPlanAlso(plan, today, ctx.today.getDay(), index);
   if (also !== "RUN") return { also, run: null, runLeads: false };
   const [running, day] = await Promise.all([getRunningHome(now), getActiveDay()]);
-  const run = ranOn(running, today) ? null : running.next;
+  const run = await ranOn(running, today) ? null : running.next;
   const lifted = day ? (await getEffectiveSessionsOnDay(day.id)).some((s) => s.sessionType !== "RECOVERY" && (s.status === "COMPLETED" || s.status === "PARTIAL")) : false;
   return { also, run, runLeads: run !== null && (lifted || !hasLift(resolveWeekPlanDay(plan, ctx.today, index).value)) };
 }
@@ -143,19 +162,28 @@ const parseDate = (date: string) => { const [y, m, d] = date.split("-").map(Numb
 export async function setTrainingWeekDay(date: string, next: { value: string; also: WeekPlanAlso }, scope: "DAY" | "EVERY_WEEK", now = new Date()): Promise<WeekPlanChange> {
   const { id, plan } = await currentWeekPlan();
   const day = parseDate(date), weekday = String(day.getDay());
-  const index = weekIndexOf(await weekPlanContext(now), day);
+  const ctx = await weekPlanContext(now);
+  const index = weekIndexOf(ctx, day);
+  const liftChanged = resolveWeekPlanDay(plan, day, index).value !== next.value;
+  const alsoChanged = resolveWeekPlanAlso(plan, date, day.getDay(), index).also !== next.also;
   if (scope === "DAY") {
     // Only what he changed becomes a one-day change; the other half keeps following its week.
-    if (resolveWeekPlanDay(plan, day, index).value !== next.value) plan.overrides = { ...(plan.overrides ?? {}), [date]: next.value };
-    if (resolveWeekPlanAlso(plan, date, day.getDay(), index).also !== next.also) plan.alsoOverrides = { ...(plan.alsoOverrides ?? {}), [date]: next.also };
+    if (liftChanged) plan.overrides = { ...(plan.overrides ?? {}), [date]: next.value };
+    if (alsoChanged) plan.alsoOverrides = { ...(plan.alsoOverrides ?? {}), [date]: next.also };
   } else {
-    plan.weeks[index % plan.weeks.length]![weekday] = next.value;
-    if (plan.also || next.also !== "NONE") {
-      plan.also ??= plan.weeks.map(() => ({}));
-      plan.also[index % plan.also.length]![weekday] = next.also;
+    // Only the half he changed, so a run he moved for one week stays on every other. Changing neither keeps the day as
+    // it shows, every week.
+    if (liftChanged || !alsoChanged) {
+      plan.weeks[index % plan.weeks.length]![weekday] = next.value;
+      delete plan.overrides?.[date];
     }
-    delete plan.overrides?.[date];
-    delete plan.alsoOverrides?.[date];
+    if (alsoChanged || !liftChanged) {
+      if (plan.also || next.also !== "NONE") {
+        plan.also = alsoWeeks(plan, ctx);
+        plan.also[index]![weekday] = next.also;
+      }
+      delete plan.alsoOverrides?.[date];
+    }
   }
   return saveWeekPlan(plan, id);
 }

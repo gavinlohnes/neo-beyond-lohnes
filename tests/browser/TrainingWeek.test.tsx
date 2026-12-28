@@ -102,7 +102,7 @@ describe("TDP-2 one training week", () => {
     await setTrainingWeekDay("2026-12-04", { value: "REST", also: "RUN" }, "EVERY_WEEK");
     const screen = await render(<TrainScreen />);
     await openTrainRow(screen, "This week");
-    await expect.element(screen.getByText("Thursday and Friday: Legs and intervals back to back. Keep it, or move the run?")).toBeVisible();
+    await expect.element(screen.getByText("Thursday Dec 3 and Friday Dec 4: Legs and intervals back to back. Keep it, or move the run?")).toBeVisible();
     await check("back-to-back", "[data-week-plan]");
     await screen.getByRole("button", { name: "MOVE THE RUN" }).click();
     await expect.element(screen.getByText("Move the run to…")).toBeVisible();
@@ -129,6 +129,20 @@ describe("TDP-2 one training week", () => {
     await again.getByRole("button", { name: "START RUN", exact: true }).click();
     await expect.poll(async () => (await getActiveRunningSession())?.week).toBe(10);
     expect(await getActiveWorkoutSession()).toBeUndefined();
+  });
+
+  it("the card names the run START opens after his place in the plan changes", async () => {
+    await lifts();
+    await setTrainingWeekDay("2026-12-02", { value: "REST", also: "RUN" }, "DAY");
+    const screen = await render(<TrainScreen />);
+    await expect.element(screen.getByText("Week 10, run 1 · easy · about 40 min")).toBeVisible();
+    await openTrainRow(screen, "Running plan");
+    // Any change in the plan: his place moves while the plan is open.
+    await setRunningPosition({ week: 11, run: 1 });
+    await screen.getByRole("button", { name: "BACK", exact: true }).click();
+    await expect.element(screen.getByText(/^Week 11, run 1 · /)).toBeVisible();
+    await screen.getByRole("button", { name: "START RUN", exact: true }).click();
+    await expect.poll(async () => (await getActiveRunningSession())?.week).toBe(11);
   });
 
   it("with a lift and a run today, START opens the lift and names the run after it", async () => {

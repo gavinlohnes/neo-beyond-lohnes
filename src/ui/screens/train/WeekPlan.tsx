@@ -139,7 +139,9 @@ function RunsToggle({ runsIn, disabled, counts, onChange }: { runsIn: boolean; d
 /** TDP-2: one calm line, never a warning: keep it (it stays away for that run), or go straight to the run's move list. */
 function BackToBackLine({ pair, busy, onKeep, onMove }: { pair: BackToBack; busy: boolean; onKeep: ((day: TrainingWeekDay) => void) | null; onMove: (day: TrainingWeekDay) => void }) {
   const [first, second] = [pair.run, pair.legs].sort((a, b) => a.date.localeCompare(b.date));
-  const when = first === second ? first!.weekday : `${first!.weekday} and ${second!.weekday}`;
+  // With dates: the week shown and the next both have a Friday.
+  const on = (day: { date: string; weekday: string }) => `${day.weekday} ${shortDate(day.date)}`;
+  const when = first!.date === second!.date ? on(first!) : `${on(first!)} and ${on(second!)}`;
   return <div className="week-plan__together" role="group" aria-label="Legs and intervals back to back">
     <p className="card-body">{when}: {BACK_TO_BACK_LINE}</p>
     {!onKeep && <p className="meta">You can do either once this week is saved.</p>}
@@ -165,7 +167,12 @@ function DayEditor({ view, day, busy, error, movingRun, onCancel, onSet, onMoveL
   useEffect(() => { headingRef.current?.focus(); }, []);
   const week = view.weeks.find((w) => w.days.some((d) => d.date === day.date))!;
   const letter = week.letter;
-  const name = describeWeekDay(view.choices.find((c) => c.value === value)?.name ?? day.name, also);
+  const liftName = view.choices.find((c) => c.value === value)?.name ?? day.name;
+  const name = describeWeekDay(liftName, also);
+  // EVERY WEEK saves only the half he changed, so its message names only that half.
+  const liftChanged = value !== day.value, alsoChanged = also !== day.also;
+  const everyName = liftChanged === alsoChanged ? name : liftChanged ? describeWeekDay(liftName, "NONE")
+    : also === "NONE" ? `No ${WEEK_ALSO_NAME[day.also].toLowerCase()}` : WEEK_ALSO_NAME[also];
   const targets = week.days.filter((d) => d.date !== day.date && !d.past && (moving !== "ALSO" || d.also !== day.also));
   const canMove = week.days.some((d) => d.date !== day.date && !d.past);
   const hasLift = day.value !== "REST", hasAlso = day.also !== "NONE";
@@ -200,7 +207,7 @@ function DayEditor({ view, day, busy, error, movingRun, onCancel, onSet, onMoveL
       {error && <p className="meta meta--error" role="alert">{error}</p>}
       <div className="routine-list__acts">
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => onSet(value, also, "DAY", name)}>JUST THIS DAY</button>
-        <button type="button" className="btn-secondary" disabled={busy} onClick={() => onSet(value, also, "EVERY_WEEK", name)}>{letter ? `EVERY WEEK ${letter}` : "EVERY WEEK"}</button>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => onSet(value, also, "EVERY_WEEK", everyName)}>{letter ? `EVERY WEEK ${letter}` : "EVERY WEEK"}</button>
         {hasLift && canMove && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setMoving("LIFT")}>{hasAlso ? "MOVE THE LIFT TO…" : "MOVE TO…"}</button>}
         {hasAlso && canMove && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setMoving("ALSO")}>{hasLift ? `MOVE THE ${alsoName.toUpperCase()} TO…` : "MOVE TO…"}</button>}
         <button type="button" className="btn-secondary" disabled={busy} onClick={onCancel}>CANCEL</button>

@@ -87,7 +87,39 @@ describe("TDP-2 the first look", () => {
   });
 });
 
+describe("TDP-2 a week plan shorter than his schedule", () => {
+  // Reviewed on #1100: a plan started before the schedule was saved has one week; the schedule then has two.
+  it("still never uses the night before shifts start, and keeps to his runs a week", async () => {
+    await updateSchedulePattern({ anchorMonday: "2026-11-30", weeks: [{ workdays: [1, 2, 5, 6, 0] }, { workdays: [3, 4] }], shiftStartHour: 18, shiftEndHour: 6, postWorkTailHours: 6 });
+    await startWeekPlan({ mode: "WEEK_PLAN", weeks: [{ ...rest(), "1": "A", "3": "B", "5": "C" }] }, null);
+    const v = await view();
+    const offered = runDays(v.withRuns!);
+    // Before a run of shifts: Thu 3 (works Fri), Tue 8 (works Wed), Sun 13 (works Mon).
+    for (const date of ["2026-12-03", "2026-12-08", "2026-12-13"]) expect(offered).not.toContain(date);
+    expect(offered.length).toBeGreaterThan(0);
+    for (const week of v.withRuns!.weeks) expect(week.days.filter((d) => d.also === "RUN").length).toBeLessThanOrEqual(3);
+    await startWeekPlan(v.withRuns!.plan, v.revisionId);
+    expect(runDays(await view())).toEqual(offered);
+    // EVERY WEEK A leaves Week B alone, even though the lifts are one repeating week.
+    await setTrainingWeekDay("2026-12-05", { value: "REST", also: "STRETCH" }, "EVERY_WEEK", NOW);
+    expect((await dayOf("2026-12-05")).also).toBe("STRETCH");
+    expect((await dayOf("2026-12-12")).also).toBe(offered.includes("2026-12-12") ? "RUN" : "NONE");
+  });
+});
+
 describe("TDP-2 changing a day", () => {
+  it("EVERY WEEK on the lift keeps the run he moved off for one week; changing neither half keeps the day as it shows", async () => {
+    await lifts();
+    await setTrainingWeekDay("2026-12-04", { value: "REST", also: "RUN" }, "EVERY_WEEK", NOW);
+    await moveTrainingWeekAlso("2026-12-04", "2026-12-05", NOW);
+    await setTrainingWeekDay("2026-12-04", { value: "B", also: "NONE" }, "EVERY_WEEK", NOW);
+    expect(await dayOf("2026-12-04")).toMatchObject({ value: "B", source: "WEEK", also: "NONE", alsoSource: "OVERRIDE" });
+    expect((await programme()).also![0]!["5"]).toBe("RUN");
+    await setTrainingWeekDay("2026-12-04", { value: "B", also: "NONE" }, "EVERY_WEEK", NOW);
+    expect((await programme()).also![0]!["5"]).toBe("NONE");
+    expect(await dayOf("2026-12-04")).toMatchObject({ value: "B", also: "NONE", alsoSource: "WEEK" });
+  });
+
   it("a day holds a lift and a run; JUST THIS DAY changes only the half he changed; EVERY WEEK A only Week A; UNDO", async () => {
     await lifts();
     const one = await setTrainingWeekDay("2026-12-03", { value: "A", also: "RUN" }, "DAY", NOW);
@@ -137,7 +169,31 @@ describe("TDP-2 legs and intervals", () => {
   });
 });
 
+describe("TDP-2 across the week's edge", () => {
+  it("Sunday's legs still count against Monday's interval run once that Monday comes", async () => {
+    await phaseTwo();
+    await setRunningPosition({ week: 10, run: 2 });
+    await startWeekPlan({ mode: "WEEK_PLAN", weeks: [{ ...rest(), "0": "A" }, rest()], also: [{}, { "1": "RUN" }] }, null);
+    vi.setSystemTime(new Date(2026, 11, 7, 20, 0));
+    expect((await view()).weeks[0]!.days[0]!.date).toBe("2026-12-07");
+    expect((await view()).backToBack).toMatchObject({ run: { date: "2026-12-07" }, legs: { date: "2026-12-06", weekday: "Sunday" } });
+  });
+});
+
 describe("TDP-2 today", () => {
+  it("a Garmin run he counted toward the plan is today's run", async () => {
+    await lifts();
+    await setTrainingWeekDay("2026-12-02", { value: "REST", also: "RUN" }, "DAY");
+    const row = { id: "synthetic-run", kind: "RUN", startTime: new Date(2026, 11, 2, 17).toISOString(), endTime: new Date(2026, 11, 2, 17, 30).toISOString() };
+    await db.externalWorkouts.put(row as never);
+    expect(await getTodayBesideLift()).toMatchObject({ runLeads: true });
+    await db.externalWorkouts.update(row.id, { counted: true });
+    expect(await getTodayBesideLift()).toMatchObject({ run: null, runLeads: false });
+    expect((await dayOf("2026-12-02")).run).toBeNull();
+    await db.externalWorkouts.update(row.id, { counted: false });
+    expect(await getTodayBesideLift()).toMatchObject({ runLeads: true });
+  });
+
   it("the run leads when there's no lift, waits behind one, and goes once it's run", async () => {
     expect(await getTodayBesideLift()).toBeNull();
     await lifts();

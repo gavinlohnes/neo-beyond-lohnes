@@ -494,13 +494,14 @@ export function TrainScreen({
   // TDP-2: the run or stretch on today, and whether he picked a routine over a run that leads.
   const [besideLift, setBesideLift] = useState<TodayBesideLift | null>(null);
   const [liftPicked, setLiftPicked] = useState(false);
-  // A run just ended (or was removed): today's run may be done now.
+  // A run just ended, his place in the plan changed, or a run was counted or removed in History: today's run may be
+  // another one, or done. The card always names the run START opens.
   useEffect(() => {
     if (runningActive) return;
     let current = true;
     void getTodayBesideLift().then((v) => { if (current) setBesideLift(v); }, () => { if (current) setBesideLift(null); });
     return () => { current = false; };
-  }, [runningActive]);
+  }, [runningActive, runPlanOpen, runInfo, trainView]);
   const [weekOpen, setWeekOpen] = useState(false);
   // GRAYSON-TRAIN-HOME-001: the exercise library, in the workout card's place.
   const [libraryOpen, setLibraryOpen] = useState(false);
