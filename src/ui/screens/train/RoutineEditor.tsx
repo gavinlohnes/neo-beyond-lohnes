@@ -1,3 +1,4 @@
+import { ExerciseThumb } from "../../components/ExercisePictures";
 import { RoutineNoteLine } from "./RoutineNoteLine";
 import { getMissingEquipment } from "../../../application/gymEquipment";
 import { EXERCISE_LIBRARY } from "../../../domain/workout/exerciseLibrary";
@@ -358,6 +359,7 @@ export function ExercisePicker({ title, taken, onPick, onCancel, recent, busy = 
       <p className="section-label">Done recently</p>
       <ul className="routine-picker__list">{recent.map((c) => <li key={c.exerciseId}>
         <button type="button" className="routine-picker__choice" disabled={busy} onClick={() => onPick(c)}>
+            <ExerciseThumb exerciseId={c.exerciseId} />
           <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>{easyTag(c)}
         </button></li>)}</ul>
     </div>}
@@ -370,6 +372,7 @@ export function ExercisePicker({ title, taken, onPick, onCancel, recent, busy = 
     <ul className="routine-picker__list">
       {shown.map((c) => <li key={c.exerciseId}>
         <button type="button" className="routine-picker__choice" disabled={busy} onClick={() => onPick(c)}>
+          <ExerciseThumb exerciseId={c.exerciseId} />
           <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>{easyTag(c)}
         </button>
       </li>)}

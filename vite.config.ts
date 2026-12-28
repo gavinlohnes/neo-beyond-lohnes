@@ -36,6 +36,12 @@ export default defineConfig({
         // BRAND-MARK-003: a new cache id so installed phones drop the old icons with the old precache.
         cacheId: "beyond-mark-v3",
         cleanupOutdatedCaches: true,
+        // TDP-4: exercise pictures (16 MB) aren't precached. Each is kept once he has seen it, for offline.
+        runtimeCaching: [{
+          urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.includes("/exercise-images/"),
+          handler: "CacheFirst",
+          options: { cacheName: "beyond-exercise-images", cacheableResponse: { statuses: [200] } },
+        }],
         // GARMIN-002 SEND TO BEYOND: receives Health Bridge files shared to the installed app.
         importScripts: ["share-target-sw.js", "lockscreen-sw.js"],
       },

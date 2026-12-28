@@ -25,6 +25,7 @@ import type { RoutineExerciseChoice } from "../../../application/routineEditQuer
 import type { ExercisePrescription } from "../../../domain/workout/types";
 import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
+import { ExerciseThumb } from "../../components/ExercisePictures";
 import { ExercisePicker } from "./RoutineEditor";
 import "./routineEditor.css";
 
@@ -143,6 +144,7 @@ export function SwapSheet({ sessionId, exercise, today, onChanged, onClose, onRe
     <ul className="routine-picker__list">
       {options?.suggestions.map((s) => <li key={s.exerciseId}>
         <button type="button" className="routine-picker__choice" disabled={busy} onClick={() => swapTo(s)}>
+          <ExerciseThumb exerciseId={s.exerciseId} />
           <span>{s.name}</span><span className="meta">{s.muscleGroup} · {s.equipment} · {describeLast(s.last)}</span>
           {s.easyOn?.length ? <span className="meta train-swap__easy">{describeEasyOnHits(s.easyOn)}</span> : null}
         </button>
