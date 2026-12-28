@@ -83,14 +83,14 @@ describe("read from his records", () => {
       vi.setSystemTime(at(d, 16, 31));
       const day = await startDay(at(d, 16, 30).toISOString());
       await setWorkContext(day.id, "WORK", "MANUAL");
-      const commandId = crypto.randomUUID();
-      await logEvent(day.id, "WORK_PERIOD_ENDED", { commandId, bySchedule: true }, "SYSTEM", commandId, undefined, at(d + 1, 6).toISOString());
+      // The tag sits on the earlier recorded day; the later one (same lived day) holds only the schedule's own end.
+      await setNightTag(day.id, "BUSY");
       vi.setSystemTime(at(d + 1, 6, 1));
       await db.beyondDays.update(day.id, { status: "ENDED" });
-      // A second recorded day in the same lived day, holding the tag.
       vi.setSystemTime(at(d + 1, 9));
       const later = await startDay(at(d + 1, 9).toISOString());
-      await setNightTag(later.id, "BUSY");
+      const commandId = crypto.randomUUID();
+      await logEvent(later.id, "WORK_PERIOD_ENDED", { commandId, bySchedule: true }, "SYSTEM", commandId, undefined, at(d + 1, 6).toISOString());
       await db.beyondDays.update(later.id, { status: "ENDED" });
       rows.push({ start: at(d, 16, 30).toISOString(), dayIds: [day.id, later.id], context: "WORK", weights: [], ambiguousSleep: false, sessions: 0 });
     }
