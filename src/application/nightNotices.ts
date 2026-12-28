@@ -54,11 +54,11 @@ export function nightNotices(week: readonly NightFacts[]): string[] {
   if (ends.length >= NOTICE_FLOOR) {
     const past = ends.map((n) => ({ ended: Date.parse(n.endedAt!), by: Math.round((Date.parse(n.endedAt!) - Date.parse(n.scheduledEnd!)) / MINUTE) }));
     const after = past.filter((p) => p.by > LATE_MINUTES);
-    if (after.length === 0) out.push(`Out by the scheduled end on all ${nights(ends.length)} with an end time.`);
+    if (after.length === 0) out.push(`Out by the scheduled end on all ${nights(ends.length)} you marked.`);
     else {
       // The night that ran longest past its own end (nights are on different dates, so not the latest instant).
       const most = after.reduce((a, b) => (b.by > a.by ? b : a));
-      out.push(`Out after the scheduled end on ${after.length} of ${nights(ends.length)}, by ${most.by} min at most; the latest out was ${hhmm(most.ended)}.`);
+      out.push(`Out after the scheduled end on ${after.length} of the ${nights(ends.length)} you marked, by ${most.by} min at most (out at ${hhmm(most.ended)}).`);
     }
   }
   // 4. How he named the nights, if he named any (only when there's room).
@@ -80,10 +80,16 @@ export async function getNightNotices(rows: readonly ReviewRow[], pattern: Sched
 export async function getNightFacts(rows: readonly ReviewRow[], pattern: SchedulePattern): Promise<NightFacts[]> {
   const work = rows.filter((r) => r.context === "WORK" && r.dayIds.length > 0);
   return Promise.all(work.map(async (r): Promise<NightFacts> => {
-    const dayId = r.dayIds[r.dayIds.length - 1]!;
-    const [ended, tag] = await Promise.all([getWorkPeriodEnded(dayId), getNightTag(dayId)]);
+    // A lived day can hold more than one recorded day: the latest one with a mark (or tag) speaks for the night.
+    const reads = await Promise.all(r.dayIds.map(async (id) => ({ id, ended: await getWorkPeriodEnded(id), tag: (await getNightTag(id)).tag })));
+    const ended = [...reads].reverse().find((x) => x.ended)?.ended;
+    const tagged = [...reads].reverse().find((x) => x.tag);
+    const dayId = tagged?.id ?? r.dayIds[r.dayIds.length - 1]!;
     const shift = livedDayShiftWindow(new Date(r.start), pattern);
-    return { dayId, scheduledEnd: shift ? shift.end.toISOString() : null, endedAt: ended?.occurredAt ?? null, tag: tag.tag, sleepHours: r.sleepHours, protein: r.protein };
+    // Review of #1109: an end the schedule wrote at its own time (he didn't tap, and didn't move it) says nothing about
+    // when he got out, so it isn't counted as one.
+    const own = ended && !(ended.bySchedule && !ended.retimed) ? ended.occurredAt : null;
+    return { dayId, scheduledEnd: shift ? shift.end.toISOString() : null, endedAt: own, tag: tagged?.tag ?? null, sleepHours: r.sleepHours, protein: r.protein };
   }));
 }
 

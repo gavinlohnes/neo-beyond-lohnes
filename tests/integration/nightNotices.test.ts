@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/persistence/db";
-import { markWorkEnded, startDay, setWorkContext, updateSchedulePattern } from "../../src/application/commands";
+import { logEvent, markWorkEnded, startDay, setWorkContext, updateSchedulePattern } from "../../src/application/commands";
 import { setNightTag } from "../../src/application/nightDebrief";
 import { getNightNotices, nightNotices, type NightFacts } from "../../src/application/nightNotices";
 import { getSchedulePattern } from "../../src/application/queries";
@@ -35,9 +35,9 @@ describe("the notices", () => {
   it("say how the nights ended against the schedule, plainly", () => {
     const end = at(28, 6).toISOString();
     expect(nightNotices([night({ scheduledEnd: end, endedAt: at(28, 6, 4).toISOString() }), night({ scheduledEnd: end, endedAt: at(28, 5, 50).toISOString() })]))
-      .toEqual(["Out by the scheduled end on all 2 nights with an end time."]);
+      .toEqual(["Out by the scheduled end on all 2 nights you marked."]);
     expect(nightNotices([night({ scheduledEnd: end, endedAt: at(28, 6, 40).toISOString() }), night({ scheduledEnd: end, endedAt: at(28, 6).toISOString() }), night({ scheduledEnd: end, endedAt: at(28, 6, 20).toISOString() })]))
-      .toEqual(["Out after the scheduled end on 2 of 3 nights, by 40 min at most; the latest out was 06:40."]);
+      .toEqual(["Out after the scheduled end on 2 of the 3 nights you marked, by 40 min at most (out at 06:40)."]);
     expect(nightNotices([night({ scheduledEnd: end, endedAt: end })])).toEqual([]);
   });
 
@@ -73,7 +73,27 @@ describe("read from his records", () => {
     rows.push({ start: at(28, 16, 30).toISOString(), dayIds: [], context: "OFF", weights: [], ambiguousSleep: false, sessions: 0 });
     const before = await db.events.count();
     const lines = await getNightNotices(rows, await getSchedulePattern());
-    expect(lines).toEqual(["Out after the scheduled end on 1 of 2 nights, by 30 min at most; the latest out was 06:30.", "You named 2 of 2 nights: 2 busy."]);
+    expect(lines).toEqual(["Out after the scheduled end on 1 of the 2 nights you marked, by 30 min at most (out at 06:30).", "You named 2 of 2 nights: 2 busy."]);
     expect(await db.events.count()).toBe(before);
+  });
+
+  it("leaves out an end the schedule wrote by itself, and reads every recorded day of a lived day", async () => {
+    const rows: ReviewRow[] = [];
+    for (const d of [26, 27]) {
+      vi.setSystemTime(at(d, 16, 31));
+      const day = await startDay(at(d, 16, 30).toISOString());
+      await setWorkContext(day.id, "WORK", "MANUAL");
+      const commandId = crypto.randomUUID();
+      await logEvent(day.id, "WORK_PERIOD_ENDED", { commandId, bySchedule: true }, "SYSTEM", commandId, undefined, at(d + 1, 6).toISOString());
+      vi.setSystemTime(at(d + 1, 6, 1));
+      await db.beyondDays.update(day.id, { status: "ENDED" });
+      // A second recorded day in the same lived day, holding the tag.
+      vi.setSystemTime(at(d + 1, 9));
+      const later = await startDay(at(d + 1, 9).toISOString());
+      await setNightTag(later.id, "BUSY");
+      await db.beyondDays.update(later.id, { status: "ENDED" });
+      rows.push({ start: at(d, 16, 30).toISOString(), dayIds: [day.id, later.id], context: "WORK", weights: [], ambiguousSleep: false, sessions: 0 });
+    }
+    expect(await getNightNotices(rows, await getSchedulePattern())).toEqual(["You named 2 of 2 nights: 2 busy."]);
   });
 });
