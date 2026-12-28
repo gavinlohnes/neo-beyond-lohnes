@@ -96,6 +96,7 @@ export const SYSTEM_CAPABILITIES = [
   { label: "RECORD HISTORY", description: "Every record, in order", aliases: ["history", "timeline", "past"], group: "Review", destination: { kind: "more", view: "HISTORY" } },
   { label: "DECISION JOURNAL", description: "Decisions, outcomes and lessons", aliases: ["journal", "decision"], group: "Review", destination: { kind: "more", view: "JOURNAL" } },
   { label: "DAILY NOTE", description: "Write about today, tag it, answer DELTA's question", aliases: ["note", "today note", "daily notes", "write", "reflect"], group: "Notes", destination: { kind: "more", view: "DAILY_NOTE" } },
+  { label: "FRICTION", description: "What got in your way, in your words, to copy for the builders", aliases: ["friction", "annoyance", "bug", "feedback", "complaint", "what bugs me"], group: "Notes", destination: { kind: "more", view: "FRICTION" } },
   // REFLECT-001: the reflective views, found by name. Search-only, so MORE's browse list is unchanged.
   { label: "DELTA", description: "What BEYOND has learned about you, and its notebook", aliases: ["learned", "notebook", "personal understanding", "what beyond knows"], group: "Review", destination: { kind: "more", view: "REVIEW", focus: "DELTA" }, browse: false },
   { label: "PATTERNS", description: "Your usual, your place in a run, sleep timing and tags", aliases: ["usual", "tags", "tag patterns", "what lines up"], group: "Review", destination: { kind: "more", view: "REVIEW", focus: "PATTERNS" }, browse: false },

@@ -1,0 +1,12 @@
+/* GRAYSON-FRICTION-001: tokens only. */
+.friction-sheet { display: grid; gap: 8px; }
+.friction-sheet__label { font-weight: 600; }
+.friction-sheet__words { width: 100%; min-height: 88px; resize: vertical; }
+.friction-sheet__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.friction-sheet__acts button { min-height: 44px; }
+.friction-toast { bottom: 80px; }
+.friction-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.friction-list__row { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid var(--p-line-2); padding-block: 8px; }
+.friction-list__words { margin: 0; overflow-wrap: anywhere; }
+.friction-list__row button, .friction-screen__acts button { min-height: 44px; }
+.friction-screen__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }

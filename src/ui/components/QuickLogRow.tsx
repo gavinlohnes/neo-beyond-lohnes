@@ -6,6 +6,7 @@ import { getActiveDay, getHydrationEntries } from "../../application/queries";
 import { feedback } from "../feel/feedback";
 import { clock24 } from "../formatTime";
 import { describeLivedDay } from "../livedDay";
+import { openFriction } from "../frictionEvent";
 import "./quickLogRow.css";
 
 /** P-LOG b: how long a press on +LOG must last to open the quick row instead of the sheet. */
@@ -128,6 +129,8 @@ export function LogNavButton({ onOpen, onWeighIn, onDelta, onSaved, children }: 
         </button>
         <button type="button" className="quick-log-row__btn" onClick={() => { setRow(false); onWeighIn(); }}>Weigh-in</button>
         <button type="button" className="quick-log-row__btn" onClick={() => { setRow(false); onDelta(); }}>Delta</button>
+        {/* GRAYSON-FRICTION-001: what got in his way, from any tab. */}
+        <button type="button" className="quick-log-row__btn" onClick={() => { setRow(false); openFriction(); }}>Friction</button>
       </div>
     </>}
     {toast && <div className="quick-log-toast confirm-banner" role="status" style={{ bottom }}>
