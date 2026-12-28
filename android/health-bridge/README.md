@@ -222,3 +222,12 @@ the Bridge stops itself 10 seconds after the end. A rest ±, SKIP REST, a new se
 timeline or `end`. A timed set (a plank) sends one too, so its target is said ("Time. Plank done."). As with runs, it
 speaks with the screen on and buzzes only with the screen off or locked, so with TRAIN open he feels TRAIN's own buzz
 once. No new permission, no Internet permission, nothing read and nothing written to the phone.
+
+GRAYSON-WATCH-TEST-001 (0.19.0; Gavin 2026-12-23: "Yes, accept and add it"): a one-night test. When BEYOND hands the
+Bridge a rest, the Bridge also sends it to the "BEYOND Set" watch app (`watch/connect-iq/beyond-set`) on his Instinct 3
+through Garmin's Connect IQ Mobile SDK, which talks to the Garmin Connect app on the phone: the rest's end, the REST
+cue's words and whether it's a timed set. BEYOND's `end`, END CUES or a paused rest clears the watch. Runs send nothing.
+Best effort: without Garmin Connect, a connected watch or the watch app, nothing is sent and the rest alert works as
+before; each step shows in the rest log, and after Garmin Connect was missing it tries again at most once a
+minute. The library adds no permission and no service, only a `<queries>` entry for
+Garmin Connect. Still no Internet permission.
