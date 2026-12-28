@@ -25,7 +25,8 @@
 3. `standingOrders.ts` (pure) reads an order as a time rule when it can: no block of a kind before or after a time, or
    nothing inside a window, on the nights its scope covers. The night draft applies those rules after the defaults or
    DN-1's history, moves the block to the nearest time that fits (never into sleep), and marks it "per your order:
-   <his words>". If a block can't fit anywhere tonight, it's left off with one line saying which order did it.
+   <his words>". If a block can't fit anywhere tonight, it's left off with one line saying which order did it. A hand edit on
+   a block beats an order for that night (Part 10), and the block loses its "per your order" mark.
 4. An order it can't read as a time rule is never dropped silently: it goes to Delta as context, and DN-2 shows it as
    "Delta reads this; the draft can't apply it."
 5. On the first draft after an order's `until` date, the order leaves the draft and Delta's context, and the draft says

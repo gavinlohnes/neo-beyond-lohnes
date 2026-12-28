@@ -6,7 +6,8 @@
 - **Starting commit:** latest `origin/master` after DN-3 merges (it lists DN-3's orders; without DN-3, build the other
   three groups and leave a fourth group for DN-3 to fill).
 - **Builder:** the Night Loop's builder. Branch `claude/dn-2-what-delta-knows`.
-- **Files:** a new `src/ui/screens/more/WhatDeltaKnows.tsx`, opened from YOU (`MoreScreen.tsx`, one row), a read
+- **Files:** a new section component `src/ui/screens/more/WhatDeltaKnows.tsx` that YOU › MEMORY (`MoreScreen.tsx`) shows
+  in place of its memory list, no new screen or tab (NAV-001), a read
   query `src/application/deltaKnowsQueries.ts`, `src/ui/components/AlfredSheet.tsx` (the Used line), tests. Check the
   P-SHARED lane's open PRs on `AlfredSheet.tsx` first (rule S7).
 
@@ -23,7 +24,8 @@
    "You told Delta, Nov 3"), learnings he kept or narrowed (with their count), corrections. Dropped and retired items
    don't show; a closed "Dropped" row at the end opens them, each with RESTORE.
 2. Every line has the actions its record already supports, through the commands that already exist: CORRECT MEMORY and
-   no-longer-relevant for memories and orders, the lifecycle's NARROW, NOT TRUE and DROP for learnings, UNDO on each. No new write path.
+   no-longer-relevant for memories and orders (RESTORE & CONFIRM to bring one back), the lifecycle's NARROW, NOT TRUE, DROP and
+   UNDO for learnings. No new write path.
 3. One line at the top: how many items Delta can use, and that What Delta reads controls the rest (link).
 4. Under a Delta answer whose cited sources include a memory, an order or a learning, one quiet line: "Used: your
    order about late lifting, 1 memory." Tapping a name opens its line on this page. Built from the `[[key]]` sources
@@ -37,7 +39,7 @@ carries all of it).
 
 ## Done when
 Tests with made-up records: every memory, kept learning and correction visible elsewhere appears here once; a correction and
-its UNDO round-trip; a dropped learning moves to Dropped and RESTORE brings it back; an answer citing a memory shows the
+RESTORE & CONFIRM round-trip; a dropped learning moves to Dropped and its UNDO brings it back; an answer citing a memory shows the
 Used line and one citing none shows nothing. 360 px screenshots of the page and the Used line.
 
 REUSE: `memory.ts` commands, the lifecycle commands, `MemoryPanel`'s rows, the `[[key]]` citation chips, What Delta
