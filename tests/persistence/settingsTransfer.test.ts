@@ -216,6 +216,9 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.workBoundarySeen": "seen",
       // GRAYSON-POLISH-001 P-LOG b: the +LOG hold was used once on this phone, so the LOG sheet drops its foot line.
       "beyond.logHoldSeen": "seen",
+      // GRAYSON-SHIFT-TIMELINE-001: tonight's STAYING LATE hold and the "Ended at 06:00?" KEEP, one lived day each.
+      "beyond.shift.stayingLate": "tonight",
+      "beyond.shift.endedChecked": "seen",
     };
     const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:open-inside", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
       "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",

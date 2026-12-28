@@ -46,7 +46,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SystemStatus } from "../../../application/systemStatus";
 import { SystemsLine } from "../systems/SystemsLine";
 import { SuitLines } from "./SuitLines";
-import { ShiftChangeMoment, StartedWork } from "./ShiftChange";
+import { ShiftChangeMoment, ShiftEndedCheck, StartedWork } from "./ShiftChange";
 import { getPaceHistories, type PaceHistories, type PaceReading } from "../../../application/pace";
 import { Signal } from "../../components/Signal";
 import { useOnline } from "../../hooks/useOnline";
@@ -265,6 +265,7 @@ export function TodayScreen({
     pendingOutcome,
     workPeriodEndedAt,
     workPeriodStartedAt,
+    workMarksBySchedule,
     unresolvedPostShift,
     earlyStart,
     openCaptureItems,
@@ -1390,6 +1391,12 @@ export function TodayScreen({
     work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} /> : null;
   // Sweep #1 (Gavin, 2026-12-25, "All your picks"): the next few of tonight's times on one line under the shift header,
   // so 16:30's first screen shows tonight's plan; the full list stays where it is. Same read as the list.
+  // GRAYSON-SHIFT-TIMELINE-001: the shift card, while the shift runs on a work day and nothing else owns the screen.
+  const shiftCard = day && day.workContext === "WORK" && shiftWindow && workPeriodStartedAt && !workPeriodEndedAt && !bandHidden
+    && now.getTime() >= Date.parse(workPeriodStartedAt)
+    ? { dayId: day.id, start: shiftWindow.start, end: shiftWindow.end, startedAt: new Date(workPeriodStartedAt), startBySchedule: workMarksBySchedule.started,
+        caffeineAt: recordedNow?.sleepPlan?.caffeineAt ? new Date(recordedNow.sleepPlan.caffeineAt) : null }
+    : null;
   const tonightLine = dayRead && day && !bandHidden ? <TonightNext variant="line" active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
     work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} /> : null;
   // The flip-back quiet line, built once: among the quiet lines off shift, out front on shift.
@@ -1432,6 +1439,7 @@ export function TodayScreen({
             onOpenSleepPlan={onOpenCave ? () => { if (!busyRef.current) onOpenCave("route"); } : undefined}
             onEditMark={(ref) => { if (!busyRef.current) setEditTarget(ref); }}
             onEditShift={(shift) => { if (!busyRef.current) setShiftTarget(shift); }}
+            shift={shiftCard}
             markActions={{
               ...(onOpenHealthEvidence ? {
                 WATER: { label: "WATER", open: () => { if (!busyRef.current) onOpenHealthEvidence("water"); } },
@@ -1466,9 +1474,11 @@ export function TodayScreen({
             onRecordWorkDay={scheduledContext ? () => void handleSetWorkContext("WORK") : undefined}
             systems={onOpenCave && <>
               <SuitLines now={now} refreshKey={`${refreshVersion}|${day.id}|${day.workContext ?? ""}|${recommendation?.id ?? ""}|${lastMainSleepMinutes ?? ""}|${capacityResult?.capacity ?? ""}|${workPeriodEndedAt ?? ""}|${Math.floor(now.getTime() / 300000)}`} onShift={shiftClock.displayPhase === "SCHEDULED_SHIFT"} onOpen={(tab) => { if (!busyRef.current) onOpenCave(tab); }} />
-              <StartedWork now={now} refreshKey={`${day.id}|${day.workContext ?? ""}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 300000)}`} onSaved={() => { setWorkStartTick((n) => n + 1); void refresh(); }}
+              <StartedWork now={now} card={!!shiftCard} refreshKey={`${day.id}|${day.workContext ?? ""}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 300000)}`} onSaved={() => { setWorkStartTick((n) => n + 1); void refresh(); }}
                 // REAL-DATA-001: after the shift, SHIFT DOWN carries the one MARK WORK ENDED; no second button up here.
                 onEndWork={shiftClock.phase === "EXPECTED_POST_WORK" ? undefined : () => void handleMarkWorkEnded()} />
+              {/* GRAYSON-SHIFT-TIMELINE-001: the schedule ended it; one tap keeps or fixes the time. */}
+              {workPeriodEndedAt && workMarksBySchedule.ended && <ShiftEndedCheck dayId={day.id} endedAt={workPeriodEndedAt} onFix={() => { if (!busyRef.current) setShiftTarget({ beyondDayId: day.id }); }} />}
               {/* SHIFT-CHANGE-001: the end of a shift, given the whole screen once. */}
               {active && <ShiftChangeMoment now={now} refreshKey={`${day.id}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`} onOpen={() => { if (!busyRef.current) onOpenCave("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); void refresh(); }} onEndWork={() => void handleMarkWorkEnded()} />}
             </>}

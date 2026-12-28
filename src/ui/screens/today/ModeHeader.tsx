@@ -3,6 +3,7 @@ import { MODE_DESCRIPTIONS, MODE_NAMES, MODE_ORDER, type LivedDayStrip, type Shi
 import "./modeHeader.css";
 import { ModeCity, ModeScene } from "./ModeIdentity";
 import { describeMap, type PlacedMark } from "../../../application/livedDayMap";
+import { ShiftTimeline, type ShiftTimelineModel } from "./ShiftTimeline";
 
 const KEY: { kind: PlacedMark["kind"]; label: string }[] = [
   { kind: "SLEEP", label: "Sleep" }, { kind: "WORK", label: "Work" }, { kind: "WORKOUT", label: "Lift" },
@@ -43,7 +44,13 @@ export function ModeHeader({
   operation = false,
   onEditMark,
   onEditShift,
+  shift,
 }: {
+  /**
+   * GRAYSON-SHIFT-TIMELINE-001: the shift while it runs (started, not ended). With no pin, the card shows the big count,
+   * the in/out line with FIX, and the shift drawn on the bar, in place of the mode's sentence and the phase strip.
+   */
+  shift?: (ShiftTimelineModel & { dayId: string }) | null | undefined;
   /** TIMELINE-EDIT-001: opens a logged meal or water mark's edit sheet (change time, amount, remove). */
   onEditMark?: ((ref: NonNullable<PlacedMark["ref"]>) => void) | undefined;
   /** SHIFT-CORRECT-001: open the shift sheet for a work mark (change its times, reopen it). */
@@ -85,6 +92,7 @@ export function ModeHeader({
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const mode = pin ?? scheduledPhase;
+  const shiftCard = shift && !pin ? shift : null;
 
   useEffect(() => {
     if (!open) return;
@@ -120,7 +128,7 @@ export function ModeHeader({
   }, [mode]);
 
   return (
-    <section className={`mode-header cc-mode${scheduledPhase ? "" : " cc-mode--thin"}${operation ? " cc-mode--operation" : ""}`} data-mode={mode ?? "UNSET"} aria-label="Mode">
+    <section className={`mode-header cc-mode${scheduledPhase ? "" : " cc-mode--thin"}${operation ? " cc-mode--operation" : ""}${shiftCard ? " cc-mode--shift" : ""}`} data-mode={mode ?? "UNSET"} aria-label="Mode">
       {eyebrow && <p className="mode-header__eyebrow" data-today-date><span className="bf-slashes" aria-hidden="true">///</span>{` ${eyebrow}`}</p>}
       <button
         ref={trigger}
@@ -135,6 +143,9 @@ export function ModeHeader({
         <span className="mode-header__change cc-mode-chev" aria-hidden="true">CHANGE</span>
       </button>
       {children}
+      {shiftCard && <ShiftTimeline model={shiftCard} now={now} dayStart={dayStart} marks={marks ?? []} onFix={onEditShift ? () => onEditShift({ beyondDayId: shiftCard.dayId }) : undefined} />}
+      {shiftCard && run && <div className="mode-header__run cc-mode-meta">{run}</div>}
+      {shiftCard ? null : <>
       <div className="mode-header__source cc-mode-meta">{source}</div>
       {run && <div className="mode-header__run cc-mode-meta">{run}</div>}
       <div className="cc-timeline mode-strip" aria-hidden="true">
@@ -168,6 +179,7 @@ export function ModeHeader({
           <span style={{ left: "100%" }}>{clock(dayStart)}</span>
         </div>
       </div>
+      </>}
       {marks && <p className="visually-hidden" data-day-map-summary>{describeMap(marks)}</p>}
       <div className="cc-tl-links">
         {marks && marks.length > 0 && <button type="button" className="cc-tl-plan-link" aria-expanded={nightOpen} aria-controls="day-map-list" onClick={() => setNightOpen((o) => !o)}>

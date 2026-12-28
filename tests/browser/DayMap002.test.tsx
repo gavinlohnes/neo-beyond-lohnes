@@ -42,12 +42,13 @@ it("outlines the usual sleep ahead (the nap is over), names it as planned, and S
   const events = await db.events.count();
   const opened: string[] = [];
   const screen = await render(<TodayScreen onOpenCave={(tab) => opened.push(tab)} />);
-  await expect.poll(() => document.querySelectorAll(".cc-tl-span--sleep_plan").length).toBe(1);
-  expect(document.querySelectorAll(".cc-tl-span--nap_plan").length).toBe(0);
-  const plan = document.querySelector<HTMLElement>(".cc-tl-span--sleep_plan")!;
+  // GRAYSON-SHIFT-TIMELINE-001: on shift the plan's sleep after the shift is the card's hatched SLEEP block.
+  await expect.poll(() => document.querySelectorAll(".stl__bar .stl__sleep").length).toBe(1);
+  expect(document.querySelectorAll(".stl__span--nap_plan").length).toBe(0);
+  const plan = document.querySelector<HTMLElement>(".stl__bar .stl__sleep")!;
   expect(parseFloat(plan.style.left)).toBeCloseTo((15 / 24) * 100, 1); // 07:30 is 15 h after 16:30
   expect(document.querySelector("[data-day-map-summary]")!.textContent).toBe("Recorded since the day started: At work since 18:02. Planned: Usual sleep 07:30–14:15 (sleep plan, your Garmin rhythm).");
-  expect([...document.querySelectorAll(".cc-tl-key span")].map((s) => s.textContent)).toEqual(["Work", "Planned sleep"]);
+  expect([...document.querySelectorAll(".stl__key span")].map((s) => s.textContent)).toContain("SLEEP PLAN");
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
   expect((await axe.run(screen.container, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/08-day-map-sleep-plan.png`, element: document.querySelector("[aria-label='Mode']")! });

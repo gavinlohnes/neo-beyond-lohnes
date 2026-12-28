@@ -184,6 +184,8 @@ export interface TodaySnapshot {
   workPeriodEndedAt: string | null;
   /** OWNER-GO-001: STARTED WORK puts TODAY on shift at once, even before the scheduled start. */
   workPeriodStartedAt: string | null;
+  /** GRAYSON-SHIFT-TIMELINE-001: which of the two marks his schedule recorded (nothing was tapped). */
+  workMarksBySchedule: { started: boolean; ended: boolean };
   unresolvedPostShift: boolean;
   /** DROP 0: where the day's work context came from — "per schedule" only while the saved schedule's value stands. */
   workContextSource: WorkContextSource | undefined;
@@ -237,6 +239,7 @@ export const EMPTY_TODAY_SNAPSHOT: TodaySnapshot = {
   shiftDownCompletedAt: null,
   workPeriodEndedAt: null,
   workPeriodStartedAt: null,
+  workMarksBySchedule: { started: false, ended: false },
   unresolvedPostShift: false,
   workContextSource: undefined,
   mainSleepRecordedAt: [],
@@ -310,6 +313,7 @@ export async function readTodaySnapshot(now: () => Date = () => new Date(), opti
   let shiftDownCompletedAtValue: string | null = null;
   let workPeriodEndedAt: string | null = null;
   let workPeriodStartedAt: string | null = null;
+  let workMarksBySchedule = { started: false, ended: false };
   let unresolvedPostShift = false;
   let workContextSource: WorkContextSource | undefined;
   let mainSleepTimes: string[] = [];
@@ -343,7 +347,10 @@ export async function readTodaySnapshot(now: () => Date = () => new Date(), opti
     shiftDownCompletedAtValue = (await r.getLastShiftDownCompletedAt(activeDay.id)) ?? null;
     const workPeriodEnded = await r.getWorkPeriodEnded(activeDay.id);
     workPeriodEndedAt = workPeriodEnded ? workPeriodEnded.occurredAt : null;
-    workPeriodStartedAt = (await r.getWorkPeriodStarted(activeDay.id))?.occurredAt ?? null;
+    const workPeriodStarted = await r.getWorkPeriodStarted(activeDay.id);
+    workPeriodStartedAt = workPeriodStarted?.occurredAt ?? null;
+    // A schedule mark he has since FIXed (retimed) is his own time now: it no longer reads "by schedule".
+    workMarksBySchedule = { started: !!workPeriodStarted?.bySchedule && !workPeriodStarted.retimed, ended: !!workPeriodEnded?.bySchedule && !workPeriodEnded.retimed };
     unresolvedPostShift = await r.hasUnresolvedPostShift(activeDay.id);
     workContextSource = await r.getWorkContextSource(activeDay.id);
     mainSleepTimes = (await r.getSleepEntries(activeDay.id)).filter((e) => e.kind === "PRIMARY").map((e) => e.recordedAt);
@@ -409,6 +416,7 @@ export async function readTodaySnapshot(now: () => Date = () => new Date(), opti
     shiftDownCompletedAt: shiftDownCompletedAtValue,
     workPeriodEndedAt,
     workPeriodStartedAt,
+    workMarksBySchedule,
     unresolvedPostShift,
     workContextSource,
     mainSleepRecordedAt: mainSleepTimes,
@@ -480,6 +488,7 @@ export function installTodaySnapshot(prev: TodaySnapshot | null, next: TodaySnap
         shiftDownCompletedAt: next.shiftDownCompletedAt,
         workPeriodEndedAt: next.workPeriodEndedAt,
         workPeriodStartedAt: next.workPeriodStartedAt,
+        workMarksBySchedule: next.workMarksBySchedule,
         unresolvedPostShift: next.unresolvedPostShift,
         workContextSource: next.workContextSource,
         mainSleepRecordedAt: next.mainSleepRecordedAt,
@@ -505,6 +514,7 @@ export function installTodaySnapshot(prev: TodaySnapshot | null, next: TodaySnap
         shiftDownCompletedAt: base.shiftDownCompletedAt,
         workPeriodEndedAt: base.workPeriodEndedAt,
         workPeriodStartedAt: base.workPeriodStartedAt,
+        workMarksBySchedule: base.workMarksBySchedule,
         unresolvedPostShift: base.unresolvedPostShift,
         workContextSource: base.workContextSource,
         mainSleepRecordedAt: base.mainSleepRecordedAt,

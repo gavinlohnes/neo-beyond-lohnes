@@ -6,6 +6,7 @@ import "../../src/ui/styles/fonts";
 import { App } from "../../src/app/App";
 import { setWorkContext, startDay } from "../../src/application/commands";
 import { db } from "../../src/persistence/db";
+import { settleShiftBySchedule } from "../../src/application/shiftBySchedule";
 
 /** SUIT-ALIVE S4: the route — next three points on TODAY, the whole day in the cave, callouts on comms. Read-only. */
 afterEach(async () => { await cleanup(); vi.useRealTimers(); await page.viewport(1280, 800); });
@@ -20,6 +21,8 @@ for (const width of [320, 390]) it(`shows the next points and opens the full rou
   await page.viewport(width, 820);
   // Mid-shift: before and after the shift, S6's preflight and debrief band takes this line's place.
   await workDayAt(19, 0);
+  // GRAYSON-SHIFT-TIMELINE-001: opening the app records the shift's scheduled edges once; settle them first.
+  await settleShiftBySchedule();
   const before = await db.events.toArray();
   const screen = await render(<App />);
 

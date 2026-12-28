@@ -12,6 +12,7 @@ import { db } from "../../src/persistence/db";
 import { syntheticGarminMonth } from "../helpers/syntheticGarminMonth";
 import { openReadings } from "./helpers/dataReadings";
 import { todaySettled } from "./helpers/todaySettled";
+import { settleShiftBySchedule } from "../../src/application/shiftBySchedule";
 
 const now = new Date(2026, 9, 21, 22, 10).getTime();
 async function seed() {
@@ -24,7 +25,8 @@ const sheetOf = (screen: Awaited<ReturnType<typeof render>>) => screen.getByRole
 
 describe("NAV-001 sleep metric", () => {
   it("uses the same week-first sheet from TODAY and DATA, restores focus, and never writes", async () => {
-    await seed(); const screen = await render(<App />); const before = await db.events.toArray();
+    // GRAYSON-SHIFT-TIMELINE-001: opening the app records the shift's scheduled edges once; settle them first.
+    await seed(); await settleShiftBySchedule(); const screen = await render(<App />); const before = await db.events.toArray();
     // #635 CI flake: tapping before TODAY settled could leave focus elsewhere when the sheet closed (#624 rule).
     await todaySettled();
     const tile = screen.getByRole("button", { name: /open sleep$/ }); await tile.click();

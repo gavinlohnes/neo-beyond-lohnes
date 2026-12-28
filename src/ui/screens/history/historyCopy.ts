@@ -133,10 +133,11 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return `${PUT_BACK_NAMES[String(p.voidedType)] ?? "Log"} log put back.`;
     case "OUTCOME_RATED":
       return `Outcome rated: ${p.rating}.`;
+    // GRAYSON-SHIFT-TIMELINE-001: a mark his schedule recorded because nothing was tapped says so.
     case "WORK_PERIOD_ENDED":
-      return "Work marked ended.";
+      return p.bySchedule === true ? "Shift ended by schedule (nothing was tapped)." : "Work marked ended.";
     case "WORK_PERIOD_STARTED":
-      return "Work marked started.";
+      return p.bySchedule === true ? "Shift started by schedule (nothing was tapped)." : "Work marked started.";
     // SHIFT-CORRECT-001: explicit corrections of a work mark; the original stays above them.
     case "WORK_PERIOD_RETIMED":
       return `Shift ${p.mark === "STARTED" ? "start" : "end"} corrected to ${new Date(String(p.occurredAt)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}.`;
