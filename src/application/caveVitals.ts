@@ -7,6 +7,8 @@ import { getSystemsReadout, type SystemsReadout } from "./systemsReadoutQueries"
 import { getWholePicture } from "./wholePictureQueries";
 import { runPositions } from "./rotationProjection";
 import { pictureMean, type PictureRow } from "./wholePictureProjection";
+import { readYourNumbers } from "./yourNumbers";
+import { shortMainSleeps } from "../domain/yourNumbers";
 
 /**
  * SUIT-ALIVE S2 — the cave, Vitals (owner approval 2026-10-28, "go S2"; brief docs/agent/SUIT-ALIVE.md).
@@ -145,7 +147,7 @@ export function buildCaveVital(id: CaveVitalId, input: CaveInputs): CaveVital {
     facts.push(input.pace ? `${describePace(input.pace)} That's judged against your past ${input.pace.usual.dayKind === "WORK" ? "work days" : input.pace.usual.dayKind === "OFF" ? "days off" : "days"} at this hour, not a full day.` : "Today is a running total, so it's shown, not judged against a full day.");
   }
 
-  const feeds = id === "sleep" ? { decides: true, text: "Feeds BEYOND's advice. Two short main sleeps in a row make TRAIN offer the reduced session, and main sleep sets System Status." }
+  const feeds = id === "sleep" ? { decides: true, text: `Feeds BEYOND's advice. ${shortMainSleeps(readYourNumbers().shortSleepNights, true)} ${readYourNumbers().shortSleepNights === 1 ? "makes" : "make"} TRAIN offer the reduced session, and main sleep sets System Status.` }
     : id === "energy" ? { decides: true, text: "Feeds BEYOND's advice. Your check-in sets capacity: energy 1 makes it RED, 2 makes it YELLOW. Capacity decides TODAY's recommendation." }
     : { decides: false, text: "Informational. It does not change BEYOND's advice." };
 

@@ -9,6 +9,7 @@ import { getActiveDay } from "../../src/application/queries";
 import { getModePin, setModePin } from "../../src/application/modePinQueries";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { db } from "../../src/persistence/db";
+import { settleShiftBySchedule } from "../../src/application/shiftBySchedule";
 
 const at = (day: number, hour: number, minute = 0, second = 0, ms = 0) => new Date(2026, 9, day, hour, minute, second, ms);
 const source = () => document.querySelector(".mode-header__source")?.textContent ?? "";
@@ -96,11 +97,15 @@ describe("16:30 mode pin expiry", () => {
     await page.viewport(360, 800);
     const { day } = await runningWorkout();
     history.replaceState(null, "", "?go=water");
+    // GRAYSON-SHIFT-TIMELINE-001: opening the app records the shift's scheduled edges once; settle them first.
+    await settleShiftBySchedule();
     const screen = await render(<App />);
     await expect.element(screen.getByRole("dialog", { name: "WATER", exact: true })).toBeVisible();
     expect(document.getElementById("workspace-TODAY")).not.toBeNull();
     await expect.poll(suit).toBe("OFF");
     vi.setSystemTime(at(13, 16, 29, 59, 750));
+    // GRAYSON-SHIFT-TIMELINE-001: the 06:00 end has passed by now; record it before the snapshot, not during it.
+    await settleShiftBySchedule();
     window.dispatchEvent(new Event("pageshow"));
     const before = await records();
     vi.setSystemTime(at(13, 16, 30));

@@ -9,7 +9,8 @@ import type { KeyMomentAlertSettings, KeyMomentCustom, KeyMomentKind } from "../
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "use HH:MM");
 // GRAYSON-WINDOW-ALERT-001: WINDOW_OPEN joins, so its own switch can be turned off. GRAYSON-SHOT-LOG-001 L15a: SHOT_DAY
 // the same way; a saved row from before it parses unchanged (the kind is simply on). GRAYSON-SHIFT-PLAN-001: CAFFEINE_CUTOFF too.
-export const KEY_MOMENT_KINDS = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN", "SHOT_DAY", "CAFFEINE_CUTOFF"] as const;
+// GRAYSON-ALERT-KINDS-001: COMING_UP the same way (on unless he turns it off).
+export const KEY_MOMENT_KINDS = ["BEFORE_SHIFT", "SHIFT_DONE", "TASK_DUE", "WAKE", "WINDOW_OPEN", "SHOT_DAY", "CAFFEINE_CUTOFF", "COMING_UP"] as const;
 
 export const keyMomentAlertSettingsSchema = z
   .object({
@@ -30,6 +31,15 @@ export const windowLeadOf = (s: Pick<KeyMomentAlertSettings, "windowLeadMinutes"
 export const WINDOW_CLOSE_MIN = 15;
 export const WINDOW_CLOSE_MAX = 120;
 export const windowCloseSchema = z.number().int().min(WINDOW_CLOSE_MIN).max(WINDOW_CLOSE_MAX);
+/** GRAYSON-ALERT-QUIET-001: Follow my sleep's margin each side, and which quiet hours he chose. */
+export const SLEEP_MARGIN_MAX = 90;
+export const SLEEP_MARGIN_DEFAULT = 30;
+export const sleepMarginSchema = z.number().int().min(0).max(SLEEP_MARGIN_MAX);
+export const sleepMarginOf = (s: Pick<KeyMomentAlertSettings, "sleepMarginMinutes">): number => s.sleepMarginMinutes ?? SLEEP_MARGIN_DEFAULT;
+export type QuietMode = "OFF" | "SET" | "SLEEP";
+export const quietModeOf = (s: Pick<KeyMomentAlertSettings, "quietMode" | "quietFrom" | "quietTo">): QuietMode =>
+  s.quietMode === "SLEEP" ? "SLEEP" : s.quietFrom !== null && s.quietTo !== null ? "SET" : "OFF";
+
 /** L16f: the lock screen timer is on unless he turned it off. */
 export const lockScreenTimerOn = (s: Pick<KeyMomentAlertSettings, "lockScreenTimer">): boolean => s.lockScreenTimer !== false;
 
@@ -51,11 +61,13 @@ export const CUSTOM_TIMING: Record<KeyMomentKind, CustomTiming> = {
   WINDOW_OPEN: null,
   WINDOW_CLOSE: null,
   SHOT_DAY: null,
+  // GRAYSON-ALERT-KINDS-001: it comes at his task alert time (Task due's clock), so it has no time of its own.
+  COMING_UP: null,
 };
 export const CUSTOM_TITLE_MAX = 40;
 export const CUSTOM_TEXT_MAX = 120;
-/** A task alert's line is the task's own name, so only its title is his. */
-export const customTextAllowed = (kind: KeyMomentKind): boolean => kind !== "TASK_DUE";
+/** A task alert's line is the task's own name, so only its title is his. GRAYSON-ALERT-KINDS-001: the same for Coming up. */
+export const customTextAllowed = (kind: KeyMomentKind): boolean => kind !== "TASK_DUE" && kind !== "COMING_UP";
 const ALL_KINDS: readonly KeyMomentKind[] = [...KEY_MOMENT_KINDS, "WINDOW_CLOSE"];
 
 /** One alert's custom entry, field by field: a bad field drops alone (it reads as the default). Null when nothing is left. */
@@ -94,7 +106,7 @@ export const taskClockOf = (s: Pick<KeyMomentAlertSettings, "custom">): string =
 /** Never throws: anything missing or malformed reads as the defaults. */
 export function parseKeyMomentAlerts(raw: unknown): KeyMomentAlertSettings {
   const obj = raw && typeof raw === "object" ? raw as Record<string, unknown> : null;
-  const { windowLeadMinutes: leadRaw, windowCloseMinutes: closeRaw, lockScreenTimer: timerRaw, custom: customRaw, ...rest } = obj ?? {};
+  const { windowLeadMinutes: leadRaw, windowCloseMinutes: closeRaw, lockScreenTimer: timerRaw, custom: customRaw, quietMode: modeRaw, sleepMarginMinutes: marginRaw, ...rest } = obj ?? {};
   const result = keyMomentAlertSettingsSchema.safeParse(obj ? rest : raw);
   const lead = windowLeadSchema.safeParse(leadRaw);
   const close = windowCloseSchema.safeParse(closeRaw);
@@ -102,6 +114,10 @@ export function parseKeyMomentAlerts(raw: unknown): KeyMomentAlertSettings {
   if (lead.success) base.windowLeadMinutes = lead.data;
   if (close.success) base.windowCloseMinutes = close.data;
   if (timerRaw === false) base.lockScreenTimer = false;
+  // ALERT-QUIET-001: each drops alone when malformed (an older row has neither and reads as it was).
+  if (modeRaw === "SLEEP") base.quietMode = "SLEEP";
+  const margin = sleepMarginSchema.safeParse(marginRaw);
+  if (margin.success) base.sleepMarginMinutes = margin.data;
   const custom = parseCustom(customRaw);
   if (custom) base.custom = custom;
   return base;

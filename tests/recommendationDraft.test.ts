@@ -16,4 +16,11 @@ describe("provisional recommendation policy", () => {
     expect(deriveRecommendationDraft({ ...input, hasCheckIn: true })).toBeNull();
     expect(deriveRecommendationDraft({ ...input, hasRecommendation: true })).toBeNull();
   });
+  it("GRAYSON-YOUR-NUMBERS-001: his night count, in the words too", () => {
+    const three = [...nights, { ...nights[0]!, livedDayStart: "2026-11-19T16:30:00Z" }];
+    expect(deriveRecommendationDraft({ ...input, shortSleep: { streak: true, nights: three }, nightsNeeded: 3 }))
+      .toMatchObject({ kind: "RECOVER", reason: "Your last three main sleeps were below your usual range for those kinds of day." });
+    expect(deriveRecommendationDraft({ ...input, shortSleep: { streak: true, nights: three } })).toBeNull();
+    expect(deriveRecommendationDraft(input)).toMatchObject({ reason: "Your last two main sleeps were below your usual range for those kinds of day." });
+  });
 });

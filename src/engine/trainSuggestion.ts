@@ -1,6 +1,7 @@
 import type { Capacity } from "../domain/common/types";
 import type { SessionType, WorkoutSessionStatus, WorkoutTemplateId } from "../domain/workout/types";
 import { WORKOUT_TEMPLATE_ORDER } from "../domain/workout/types";
+import { lastMainSleeps } from "../domain/yourNumbers";
 
 /**
  * Engine-suggested, user-overridable variant selection (TRAIN Design
@@ -20,7 +21,7 @@ export interface SessionVariantSuggestion {
  * SLEEP-ENGINE-001: `shortSleep` is the issued recommendation's own trace fact (traceShortSleepStreak), so
  * TODAY, TRAIN and the recommendation never disagree. It only turns GREEN's STANDARD into REDUCED.
  */
-export function suggestSessionVariant(capacity: Capacity | null, shortSleep = false): SessionVariantSuggestion {
+export function suggestSessionVariant(capacity: Capacity | null, shortSleep = false, shortNights = 2): SessionVariantSuggestion {
   if (capacity === null) {
     return { variant: "STANDARD", reason: "No check-in yet today.", noCheckIn: true };
   }
@@ -34,7 +35,7 @@ export function suggestSessionVariant(capacity: Capacity | null, shortSleep = fa
   if (capacity === "YELLOW") {
     return { variant: "REDUCED", reason: "YELLOW capacity.", noCheckIn: false };
   }
-  if (shortSleep) return { variant: "REDUCED", reason: "GREEN capacity; your last two main sleeps were below your usual range.", noCheckIn: false, shortSleep: true };
+  if (shortSleep) return { variant: "REDUCED", reason: `GREEN capacity; ${lastMainSleeps(shortNights).replace(/^Your/, "your")} below your usual range.`, noCheckIn: false, shortSleep: true };
   return { variant: "STANDARD", reason: "GREEN capacity.", noCheckIn: false };
 }
 

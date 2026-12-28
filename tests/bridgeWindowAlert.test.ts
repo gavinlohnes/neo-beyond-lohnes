@@ -89,7 +89,7 @@ describe("GRAYSON-WINDOW-ALERT-001 · window moments", () => {
   it("lowest priority: a work day with BEFORE_SHIFT, SHIFT_DONE, the caffeine cutoff and WAKE keeps those and drops it; other kinds are unchanged", async () => {
     // GRAYSON-SHOT-LOG-001 L15a inserted SHOT_DAY after SHIFT_DONE; GRAYSON-SHIFT-PLAN-001 put CAFFEINE_CUTOFF right
     // after SHIFT_DONE; WINDOW_OPEN is still last.
-    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"]); // L16f: the window closing, last
+    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "COMING_UP", "WINDOW_OPEN", "WINDOW_CLOSE"]); // ALERT-KINDS-001: Coming up after the wake prompt. L16f: the window closing, last
     const before = await buildBridgePlan(HOME, "", NOW);
     await saveEatingWindowSettings(window(), NOW);
     const after = await buildBridgePlan(HOME, "", NOW);

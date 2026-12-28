@@ -82,6 +82,8 @@ describe("P-FUEL slice 2 · Layout A", () => {
     const visible = (el: Element) => (el as HTMLElement).offsetParent !== null && el.getBoundingClientRect().height > 0 && !el.closest("details:not([open])");
     const reds = [...fuel().querySelectorAll(".btn-primary")].filter(visible);
     expect(reds.map((b) => b.textContent)).toEqual(["Tell Delta what you ate"]);
+    // The saved meals and the eating window load after the red button; wait for both before measuring the order.
+    await expect.poll(() => !!fuel().querySelector("#fuel-saved-meals") && !!fuel().querySelector(".eating-setup") && !!fuel().querySelector("#fuel-today-meals")).toBe(true);
     // Layout A's order holds (with #936's move): saved meals, water and the window, then the red button, then Today's meals.
     expect(top("#fuel-saved-meals")).toBeLessThan(top(".fuel-tell-delta"));
     expect(top(".eating-setup")).toBeLessThan(top(".fuel-tell-delta"));

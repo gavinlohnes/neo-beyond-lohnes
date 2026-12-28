@@ -76,6 +76,10 @@ it("keeps Whole picture within 360 px at double text size, with 44 px view tabs"
   const tabs = screen.getByRole("tablist", { name: "Whole picture views" });
   await expect.element(tabs).toBeVisible();
   for (const tab of tabs.getByRole("tab").elements()) expect(tab.getBoundingClientRect().width, tab.textContent ?? "").toBeGreaterThanOrEqual(44);
+  // Dec 26 regression sweep: each label stays whole and no tab runs into the next ("The picture" over "Compare").
+  const tabEls = tabs.getByRole("tab").elements();
+  for (const tab of tabEls) expect(tab.scrollWidth, tab.textContent ?? "").toBeLessThanOrEqual(tab.clientWidth + 1);
+  for (let i = 1; i < tabEls.length; i++) expect(tabEls[i]!.getBoundingClientRect().left, tabEls[i]!.textContent ?? "").toBeGreaterThanOrEqual(tabEls[i - 1]!.getBoundingClientRect().right);
   { const width = await widthAtDoubleText(".whole-picture"); expect(width, spill).toBeLessThanOrEqual(360); }
 }, 90_000);
 

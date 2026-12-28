@@ -1,0 +1,45 @@
+/* GRAYSON-SHIFT-TIMELINE-001: the shift card while the shift runs (the approved mockup, 2026-12-28), on the app's tokens. */
+.cc-mode--shift .cc-sky { display: none; }
+.stl { position: relative; z-index: 1; display: grid; gap: 10px; }
+.stl__count { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 0; }
+.stl__count b { font-family: var(--p-display); font-size: 64px; line-height: .9; font-weight: 700; letter-spacing: .02em; color: var(--p-t1); font-variant-numeric: tabular-nums; }
+.stl__count span { font-family: var(--p-display); font-size: 18px; letter-spacing: .18em; color: var(--p-t2); }
+.stl__meta { margin: 0; font-size: 13px; letter-spacing: .06em; color: var(--p-t2); }
+.stl__meta strong { color: var(--p-t1); font-weight: 600; }
+.stl__fix { min-height: 44px; min-width: 44px; padding: 0 4px; margin: -12px 0; border: 0; background: none; font: inherit; letter-spacing: .1em; color: var(--p-t1); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.stl__bar { position: relative; height: 18px; margin-top: 18px; background: var(--p-s2); border: 1px solid var(--p-line-2); }
+.stl__bar i { position: absolute; display: block; }
+.stl__shift { top: -1px; bottom: -1px; border: 1px solid #6a6a6a; background: #1d1d1d; }
+.stl__done { top: 0; bottom: 0; background: linear-gradient(90deg, #4a4a4a, #6e6e6e); }
+.stl__sleep { top: 4px; bottom: 4px; background: repeating-linear-gradient(135deg, #2f3c52 0 3px, transparent 3px 6px); border: 1px solid #3d4d68; }
+.stl__now { top: -8px; bottom: -8px; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.6); }
+.stl__now::before { content: "NOW"; position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: .16em; color: var(--p-t1); }
+.stl__mark { top: 50%; transform: translate(-50%, -50%); }
+.stl__mark--water { width: 8px; height: 8px; border-radius: 50%; background: #4f9be0; }
+.stl__mark--meal { width: 9px; height: 9px; background: #e0e0e0; }
+.stl__mark--check_in { width: 9px; height: 9px; border: 2px solid #e0e0e0; transform: translate(-50%, -50%) rotate(45deg); }
+.stl__bar .stl__mark--caffeine { top: -6px; bottom: -6px; width: 2px; transform: translateX(-1px); background: var(--p-amber); }
+.stl__ticks { position: relative; height: 16px; font-size: 12px; letter-spacing: .06em; color: var(--p-t2); font-variant-numeric: tabular-nums; }
+.stl__ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.stl__ticks .stl__edge { color: var(--p-t1); font-weight: 600; }
+.stl__key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; letter-spacing: .12em; color: var(--p-t2); }
+.stl__key span { display: inline-flex; align-items: center; gap: 6px; }
+.stl__swatch { display: inline-block; flex: none; }
+.stl__swatch--check_in { width: 8px; height: 8px; border: 2px solid #e0e0e0; transform: rotate(45deg); }
+.stl__swatch--meal { width: 8px; height: 8px; background: #e0e0e0; }
+.stl__swatch--water { width: 8px; height: 8px; border-radius: 50%; background: #4f9be0; }
+.stl__swatch--caffeine { width: 2px; height: 12px; background: var(--p-amber); }
+.stl__swatch--plan { width: 14px; height: 8px; background: repeating-linear-gradient(135deg, #2f3c52 0 3px, transparent 3px 6px); border: 1px solid #3d4d68; }
+/* "Ended at 06:00?": the one-tap check on a shift his schedule ended. */
+.shift-ended-check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 0; font-size: 13px; color: var(--p-t1); }
+.shift-ended-check__q { flex: 1 1 100%; }
+.shift-ended-check .btn-secondary { width: auto; min-height: 44px; flex: 0 0 auto; padding: 0 20px; margin: 0; }
+/* The day map's other marks, on the shift bar. */
+.stl__span { top: 5px; bottom: 5px; }
+.stl__span--sleep { background: var(--p-t3); }
+.stl__span--workout { top: 3px; bottom: 3px; background: var(--p-t1); }
+.stl__span--nap_plan, .stl__span--sleep_plan, .stl__span--daylight_plan { top: 4px; bottom: 4px; border: 1px dashed var(--p-t2); }
+.stl__swatch--sleep_plan { width: 14px; height: 8px; border: 1px dashed var(--p-t2); }
+.stl__swatch--nap_plan, .stl__swatch--daylight_plan { width: 14px; height: 8px; border: 1px dashed var(--p-t2); }
+.stl__swatch--workout { width: 14px; height: 6px; background: var(--p-t1); }
+.stl__swatch--sleep { width: 14px; height: 6px; background: var(--p-t3); }

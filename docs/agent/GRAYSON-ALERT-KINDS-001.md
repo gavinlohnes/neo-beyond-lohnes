@@ -37,7 +37,7 @@ confirm, so there's nothing for it to alert about. It can be its own brief once 
      default time a task alert uses (`taskAlertAt`).
    - At most one a lived day. Two or more items entering on the same day make one alert: "2 things coming up" with the
      soonest named. Tapping it opens PLANS · Coming up.
-   - Text: "Coming up: Elle's birthday on Dec 9." Items without a lead time never make one.
+   - Text: "Coming up: a birthday on Mar 3 (invented example)." Items without a lead time never make one.
    - **On by default,** since he chose each lead time himself. Off with its own switch.
 2. **CAFFEINE_CUTOFF:**
    - Fires at the cut-off instant for each shift in the 28-day plan, computed by the same rule as the CAFFEINE card
@@ -92,3 +92,13 @@ Plan to confirm. A coming-up alert more than once per item. Changing the 3-a-day
 
 ## Risks
 - **Too many buzzes:** the cap, priority and per-kind switches are unchanged and tested with all seven kinds.
+
+## As built (PR 1056)
+
+- The tap opens TODAY (`go: ""`), not PLANS · Coming up. A PLANS deep link needs App.tsx routing, which is outside the TODAY lane.
+- **A day with no room.** On a full day the cap would drop Coming up. That happens on a mid-run work day with four higher alerts, on a shot day with three, in quiet hours, or on the clock. On such a day the alert moves to the next day of the lead time that has room. Coming up days come first. Only when none of them has room does it go into the due-soon days, and never later than the day before the due date. This means a 3-day lead on a full work day still arrives. The room is read from:
+  - the schedule pattern's shifts,
+  - every open task's alert, and
+  - his saved shot plan (usual weekday and a moved day).
+  It is never read from now, so every rebuild picks the same day. If no day up to the day before has room, the alert stays on its first day and the cap may drop it.
+- **Known limit.** A later change to saved data can move the chosen day. Examples are resolving an overdue task, turning a higher kind off, or changing Task due's time or the caffeine inputs. If the new day has already passed, that item's alert is skipped. Changing Task due's time after the alert fired can send it once more.

@@ -57,8 +57,10 @@ describe("TODAY logging", () => {
     const screen = await render(<App />);
     const events = await db.events.count();
     let sheet = await openLog(screen);
-    expect([...sheet.element().querySelectorAll(".today-sheet__option")].map((el) => el.textContent))
-      .toEqual(["SAY IT TO DELTA", "WATER", "MEAL", "PROTEIN", "SLEEP", "BODYWEIGHT", "NOTE", "URGE", "CHECKS", "WORKOUT SET → TRAIN"]);
+    // P-LOG, his Layout B: SAY IT TO DELTA, then the 3 by 3 grid in order of use (Shot greyed while off), then the workout link.
+    expect(sheet.getByRole("button", { name: "SAY IT TO DELTA", exact: true }).query()).not.toBeNull();
+    expect([...sheet.element().querySelectorAll(".log-tile .log-tile__label")].map((el) => el.textContent))
+      .toEqual(["MEAL", "WATER", "BODYWEIGHT", "PROTEIN", "SLEEP", "NOTE", "URGE", "SHOT", "CHECKS"]);
     // POLISH-002: the sheet rises in (0.22 s); measure it settled, as the other axe checks do.
     for (const animation of document.getAnimations()) animation.finish();
     expect((await axe.run(sheet.element())).violations).toEqual([]);
@@ -89,7 +91,7 @@ describe("TODAY logging", () => {
     await expect.poll(current).toContain("YOU");
     await expect.element(screen.getByRole("button", { name: "SET UP DAILY CHECKS" })).toBeVisible();
     sheet = await openLog(screen);
-    await sheet.getByRole("button", { name: "WORKOUT SET → TRAIN", exact: true }).click();
+    await sheet.getByRole("button", { name: "Log a workout in TRAIN ›", exact: true }).click();
     await expect.poll(current).toContain("TRAIN");
     await expect.element(screen.getByRole("button", { name: "START WORKOUT" })).toBeVisible();
 

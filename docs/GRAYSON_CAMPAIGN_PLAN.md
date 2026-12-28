@@ -76,7 +76,7 @@ status of its own.
 | C3.5 | Seasonal packs | Done (#841, [SEASON-PACKS-001](agent/GRAYSON-SEASON-PACKS-001.md)) | Claude Code; Feature, Builder merges under the 2026-12-12 delegation |
 | C3.6 | Home inventory light | Partly built (details sit on the Home item; not searchable yet) |  |
 | C3.7 | Group home jobs by room (backlog B12, after Sweepy) | Not started | Added 2026-11-24 on Gavin's go ("yes to PR"), from the GRAYSON research backlog. Lane, size: PROTECTED (new stored field), S |
-| C3.8 | Days off with Elle: where their schedules overlap, from a calendar she shares (backlog B17) | Not started | Added 2026-11-24 on Gavin's go ("yes to PR"), from the GRAYSON research backlog. Lane, size: PROTECTED (new provider and another person's data; needs Elle's OK too), L |
+| C3.8 | Days off with his partner: where their schedules overlap, from a calendar she shares (backlog B17) | Not started | Added 2026-11-24 on Gavin's go ("yes to PR"), from the GRAYSON research backlog. Lane, size: PROTECTED (new provider and another person's data; needs his partner's OK too), L |
 | **Campaign 4 — Body Engine** | | | |
 | C4.1 | Energy curve body-clock fix | Done (verified and locked; no runtime change) | [brief](agent/GRAYSON-C4.1-001.md); the body-clock model itself stays unvalidated |
 | C4.2 (Q2) | Caffeine cut-off by what he drinks (Quick win Q2) | Not started |  |
@@ -142,7 +142,7 @@ status of its own.
 | C8.1 (Q6) | Settings travel with the backup | Done (#633) | [brief](agent/GRAYSON-C8.1-SETTINGS-001.md) |
 | C8.2 | Restore drill | Done (BACKUP-AUTO-001: the monthly restore check reads the backup through the real restore, offline and without writing, and compares per-table counts). Full trial restore into a scratch copy briefed as GRAYSON-RESTORE-DRILL-001, 2026-11-25 |  |
 | C8.3 | Export everything readable | Partly built; rest briefed ([EXPORT-ALL-001](agent/GRAYSON-EXPORT-ALL-001.md)) | CSV today for weight, workouts, meals, days with sleep minutes, and measurements |
-| C8.4 | Second-device sync | Deferred (only if he gets a tablet or wants lists shared with Elle; Drive backup is built) | Deferred until a second device is wanted |
+| C8.4 | Second-device sync | Deferred (only if he gets a tablet or wants lists shared with his partner; Drive backup is built) | Deferred until a second device is wanted |
 | **Campaign 9 — Craft and Identity** | | | |
 | C9.1 | TodayScreen split (TODAY-SPLIT-002 slice 2 shipped as #575; the rest is TODAY-SPLIT-003) | Done (#685, #687, #690, #692, #695, #696; TODAY is 2,076 lines, down from 3,604) | 2026-11-24, Gavin: hard pieces others plug into go first. [brief](agent/GRAYSON-TODAY-SPLIT-003.md); Grok Bot, first in its queue ([build order](agent/GRAYSON-BUILD-ORDER.md)). No visible change; Gavin merges each slice |
 | C9.6 | TODAY stays calm: at most two quiet lines at once in his order, one after-shift card at a time; every new TODAY note is a quiet-line candidate, never its own block | Done (#697) | Added 2026-11-24 on Gavin's go ("Write a today clean up"). [brief](agent/GRAYSON-TODAY-CALM-001.md); Grok Bot. Lane, size: PROTECTED (TODAY composition), M |
@@ -185,7 +185,7 @@ that reaches him with the app closed).
 |---|---|---|---|
 | 1 | **Daily Loop** | One calm wake screen and one closing ritual, made from what TODAY already knows | 6 (1 S, 3 M, 2 L) |
 | 2 | **Shift Transitions** | Deputy Lohnes in and out: arrival, shift-down, coming home, flip days | 6 (2 S, 4 M) |
-| 3 | **Home and Family Stewardship** | Smoke detectors, dogs, Elle's dates and days off that feel like life | 6 (3 S, 3 M) |
+| 3 | **Home and Family Stewardship** | Smoke detectors, dogs, his partner's dates and days off that feel like life | 6 (3 S, 3 M) |
 | 4 | **Body Engine** | Sleep, training, food and caffeine feeding one plan and one honest review | 8 (3 S, 4 M, 1 L) |
 | 5 | **Inner Day** | Feelings in words, a help mode, and a shorter path on hard stretches | 5 (1 S, 3 M, 1 L) |
 | 6 | **Delta Intelligence and Memory** | What Delta thinks it's learning, how sure, and Gavin's veto | 7 (1 S, 4 M, 2 L) |
@@ -219,7 +219,7 @@ unless marked). "Grayson" names the campaign items that make it true.
 | **Arrive 17:50** | WAKE and BEFORE SHIFT alerts from Health Bridge. MARK WORK STARTED. "From last shift" handoff note. | Arrival in two taps: work started, last shift's handoff read, anything to carry. Personal reminders go quiet for the shift. (C2.1, C7.3) |
 | **On shift** | Silent unless the bridge plan has a TASK DUE. Capture and voice log work. | Same silence by default. One caffeine cut-off nudge if he turned it on, inside the 3-a-day cap. (C7.3) |
 | **Leave 06:00** | SHIFT'S DONE alert. MARK WORK ENDED. SHIFT DOWN timer (5–30 min). Drive Home voice log. | Shift-down bridge: park anything unfinished (lands in capture), one minute of slow breathing, pick what's first at home. Under two minutes. (C2.2) |
-| **Home 06:30** | Post-shift recommendation clears on SHIFT DOWN complete. | "Home" moment: work noise drops off TODAY; Elle and the dogs are what's first if he picked that. (C2.3) |
+| **Home 06:30** | Post-shift recommendation clears on SHIFT DOWN complete. | "Home" moment: work noise drops off TODAY; his partner and the dogs are what's first if he picked that. (C2.3) |
 | **Steward** | Home and People items show only in Life when due. | Nothing tonight unless something is due within his lead time. (C3.2) |
 | **Close ~07:15, before sleep** | END DAY button when suggested. | Close: one or two questions he chose, "tomorrow differs" ("Night 3 is the last one; first full day off Monday"), park the rest, sleep. (C1.3, C1.4) |
 
@@ -230,7 +230,7 @@ unless marked). "Grayson" names the campaign items that make it true.
 | **Leave work** | SHIFT'S DONE, day-off line rides on it. Post-run report and recovery contract on RUN OVER (V: `postRunReport.ts`, `recoveryContract.ts`). | Same, plus the shift-down bridge and a run debrief question set that's two taps (C2.2, C2.5). |
 | **First sleep** | FIRST SLEEP card: sleep soon, his own past-run times. | Same card, and the night-to-day flip plan names the one anchor that matters: a short morning sleep, then daylight, then a normal night (C2.4). |
 | **Wake midday** | TODAY in OFF mode; PREPARE FOR WORK could still show under a mode pin (baseline finding). | Orientation in day-off grammar: "Day 1 of 3 off. Recovery first. One thing due: smoke alarm test. The rest is yours." (C1.2, C3.3) |
-| **Afternoon** | "Plan my day off" opens an Alfred prompt. | A rough shape he can accept, edit or ignore: rest, something with Elle (only if he turned it on), one house thing, open time. Nothing booked. (C3.3) |
+| **Afternoon** | "Plan my day off" opens an Alfred prompt. | A rough shape he can accept, edit or ignore: rest, something with his partner (only if he turned it on), one house thing, open time. Nothing booked. (C3.3) |
 | **Evening** | END DAY. | Close names tomorrow's shape and what can wait until Monday (C1.3). |
 
 ### 2c. Day off (Saturday, Week B)
@@ -240,7 +240,7 @@ unless marked). "Grayson" names the campaign items that make it true.
 | **Wake** | TODAY OFF mode, Garmin sleep, check-in. | Orientation day-off view: how he slept, the one or two things that matter today, open time named as open (C1.2). |
 | **Plan** | Week Planner and Plan Today lists. | The day-off shape from 2b, plus training if the programme has an OFF slot (C3.3, C4.4). |
 | **Live** | Fast capture, voice in Alfred and Drive Home. | Voice capture from anywhere, including the Health Bridge widget (C7.1, C7.4). |
-| **Steward** | Home presets (furnace filter, smoke alarms, gutters…) as recurring "Home:" commitments; People dates as yearly commitments. Shown in Life. | "Coming up" with lead time: "Elle's birthday in 12 days. You saved two gift ideas." Dog meds due Monday. Smoke alarm test done → next date set, evidence kept. (C3.1, C3.2, C3.4) |
+| **Steward** | Home presets (furnace filter, smoke alarms, gutters…) as recurring "Home:" commitments; People dates as yearly commitments. Shown in Life. | "Coming up" with lead time: "his partner's birthday in 12 days. You saved two gift ideas." Dog meds due Monday. Smoke alarm test done → next date set, evidence kept. (C3.1, C3.2, C3.4) |
 | **Inner day** | Mood 1–5 slider. | Optional feeling word and "what would help: just listen, help me decide, minimum version" (C5.1, C5.2). |
 | **Close** | END DAY. | Close + tomorrow: "Back to work Wednesday; nothing needed from you tomorrow" (C1.3). |
 
@@ -497,7 +497,7 @@ car. Under two minutes = KEEP.
 
 ### Campaign 3 — Home and Family Stewardship
 
-**When it's done.** Twelve days before Elle's birthday he sees one quiet line with his saved gift
+**When it's done.** Twelve days before his partner's birthday he sees one quiet line with his saved gift
 ideas. The smoke alarm test shows up on a day off, he taps done, and the next date is set with the
 evidence kept. The dogs' monthly meds are never a surprise.
 
@@ -527,7 +527,7 @@ rulings (no scores, no overdue alarms, no cadence prompts).
     COPY THE IDEA. Our way: no contact cadence or "last talked to" (rejected by RELATIONSHIPS-001); only
     the dates and ideas he saved, surfaced early enough to act.
 - **C3.3 ADD · Day-off shape.** On RUN OVER and day-off Orientation, a rough shape he accepts,
-  edits or ignores: recovery, one due house thing, an optional "something with Elle" (off by default),
+  edits or ignores: recovery, one due house thing, an optional "something with his partner" (off by default),
   open time. Saves as plan items with plannedAt only.
   - Done when: nothing written without CONFIRM; Engine eligibility unchanged (test like
     SHIFT-SLEEP-PLAN-001's); works with no Alfred.
@@ -874,7 +874,7 @@ monthly restore check says so in a line.
   - Done when: each new file opens in Sheets; corrections applied; sensitive categories opt-in.
   - Builds on: `recordsExport.ts`.
   - Lane, size: **Feature** · **M**.
-- **C8.4 ADD (deferred) · Second-device sync.** Only if he gets a tablet or wants Elle-shared lists:
+- **C8.4 ADD (deferred) · Second-device sync.** Only if he gets a tablet or wants partner-shared lists:
   row-level sync through his own Drive.
   - Done when: (later) conflicts resolve last-write-wins per field with history kept.
   - Builds on: Dexie events, Drive backup.
@@ -1053,8 +1053,8 @@ whether the layout is right before anything is built.
    what it does to your day sleep (C4.3, changes the "never recorded" rule) · C) leave caffeine alone.
 3. **Fasting.** A) add the optional fasting window (C4.8) · B) not now · C) never.
 4. **Watch data.** A) also import watch workouts and scale weight from Health Connect (C4.7) · B) not now.
-5. **Elle on days off.** A) only her dates and the shared calendar, as now · B) add an opt-in "something
-   with Elle" line in the day-off shape (C3.3) · C) B, plus shared lists with her later (needs sync).
+5. **His partner on days off.** A) only her dates and the shared calendar, as now · B) add an opt-in "something
+   with his partner" line in the day-off shape (C3.3) · C) B, plus shared lists with her later (needs sync).
 
 ---
 

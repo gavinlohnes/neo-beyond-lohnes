@@ -33,7 +33,7 @@ it("starts with nothing ticked, previews exactly what he picks over the last two
   const preview = section.getByRole("region", { name: "PREVIEW", exact: true });
   await expect.element(preview).toHaveTextContent("Words: Word1");
   expect(preview.element().textContent).not.toMatch(/Placeholder/);
-  await section.getByRole("checkbox", { name: /Notes between sessions/ }).click();
+  await section.getByRole("checkbox", { name: "Notes (your own words)", exact: true }).click();
   await expect.element(preview).toHaveTextContent("Note: Placeholder session note");
   for (const width of [320, 412]) {
     await page.viewport(width, 800);

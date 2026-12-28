@@ -38,9 +38,9 @@ describe("tonight's pick", () => {
   it("is read only for its own lived day, and only until that day ends at 16:30", () => {
     const started = at(16, 17).toISOString(); // Monday's lived day, 16:30 → Tuesday 16:30
     expect(livedDayEnd(started).getTime()).toBe(at(17, 16, 30).getTime());
-    setHomeFirst("day-mon", "Elle");
-    expect(homeFirstFor("day-mon", started, at(17, 6, 10))).toBe("Elle"); // SHIFT DOWN at 06:10
-    expect(homeFirstFor("day-mon", started, at(17, 16, 29))).toBe("Elle");
+    setHomeFirst("day-mon", "Family");
+    expect(homeFirstFor("day-mon", started, at(17, 6, 10))).toBe("Family"); // SHIFT DOWN at 06:10
+    expect(homeFirstFor("day-mon", started, at(17, 16, 29))).toBe("Family");
     expect(homeFirstFor("day-mon", started, at(17, 16, 31))).toBeNull();
     expect(homeFirstFor("day-tue", at(17, 17).toISOString(), at(17, 18))).toBeNull(); // yesterday's pick reads as none
   });

@@ -28,3 +28,15 @@ export function describeLead(days: number): string {
   if (days % 7 === 0) { const weeks = days / 7; return `${weeks} ${weeks === 1 ? "week" : "weeks"} early`; }
   return `${days} days early`;
 }
+
+const daysUntil = (today: string, iso: string) => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+
+/**
+ * Inside its own lead time and more than the usual two days out: the item reads "Coming up". Within two days it's an
+ * ordinary due-soon item; on or past the due date it's due. A missing or malformed lead time is never coming up.
+ */
+export function isComingUp(item: { dueAt?: string; leadDays?: number }, today: string): boolean {
+  if (!item.dueAt || !isValidLeadDays(item.leadDays)) return false;
+  const days = daysUntil(today, item.dueAt);
+  return days > DEFAULT_SOON_DAYS && days <= item.leadDays;
+}

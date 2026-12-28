@@ -227,7 +227,7 @@ describe("read-only workout record check (option A)", () => {
     expect(await db.workoutSessions.count()).toBe(1);
     expect(await getWorkoutRecordMismatches()).toEqual([]);
     expect(createHash("sha256").update(readFileSync(file)).digest("hex")).toBe(
-      "a5bb46f1b1da5070f55f1c255812235ba33e643a41f9af176dfccbb0e9481c15",
+      "b8463c1ded513060f15b7e2ef4bfdb833a86dde95286e17a328623d54e56bda5",
     );
   });
 });

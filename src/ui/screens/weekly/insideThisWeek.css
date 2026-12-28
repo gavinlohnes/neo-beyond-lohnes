@@ -1,0 +1,11 @@
+/* INSIDE round 2, pick 4: INSIDE THIS WEEK. Quiet text, 16 px, no red, no bars or arrows. */
+.inside-week { display: grid; gap: 12px; }
+.inside-week p { margin: 0; }
+.inside-week__rows { display: grid; gap: 6px; margin: 0; }
+.inside-week__rows > div { display: grid; grid-template-columns: minmax(0, 8em) minmax(0, 1fr); gap: 4px 12px; }
+.inside-week__rows dt { font-size: 16px; color: var(--text-2); }
+.inside-week__rows dd { margin: 0; font-size: 16px; color: var(--text-1); overflow-wrap: anywhere; }
+.inside-week__words, .inside-week__lines li { font-size: 16px; line-height: 1.45; color: var(--text-1); overflow-wrap: anywhere; }
+.inside-week__lines { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.inside-week__key { display: block; font-size: 16px; color: var(--text-2); }
+@container (max-width: 300px) { .inside-week__rows > div { grid-template-columns: 1fr; } }

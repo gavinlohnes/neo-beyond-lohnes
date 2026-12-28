@@ -116,17 +116,17 @@ describe("GRAYSON-SHIFTDOWN-TAPS-001 in SHIFT DOWN", () => {
 });
 
 describe("GRAYSON-SHIFTDOWN-TAPS-001 First at home on TODAY", () => {
-  it("pick Elle, complete SHIFT DOWN, see it on TODAY; CHANGE and CLEAR work; gone when the lived day ends", async () => {
+  it("pick Family, complete SHIFT DOWN, see it on TODAY; CHANGE and CLEAR work; gone when the lived day ends", async () => {
     await page.viewport(360, 800);
     let screen = await render(<TodayScreen onOpenLife={() => {}} />);
-    await section(screen).getByRole("button", { name: "Elle" }).click();
-    await expect.element(section(screen).getByRole("button", { name: "Elle" })).toHaveAttribute("aria-pressed", "true");
+    await section(screen).getByRole("button", { name: "Family" }).click();
+    await expect.element(section(screen).getByRole("button", { name: "Family" })).toHaveAttribute("aria-pressed", "true");
     await cleanup();
     vi.setSystemTime(at(15, 6, 41)); await completeShiftDown(dayId, started);
     vi.setSystemTime(at(15, 6, 45));
     screen = await render(<TodayScreen onOpenLife={() => {}} />);
     await todaySettled();
-    const line = () => screen.getByRole("group", { name: "Quiet lines" }).getByText("First at home: Elle.");
+    const line = () => screen.getByRole("group", { name: "Quiet lines" }).getByText("First at home: Family.");
     await expect.element(line()).toBeVisible();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/today-line-360.png`, element: document.querySelector("[data-first-at-home]") as HTMLElement });

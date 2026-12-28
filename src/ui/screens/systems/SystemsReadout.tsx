@@ -31,6 +31,7 @@ import { StealthToggleContext } from "../../components/OperatorHeader";
 import { setVisionPref, useVision, VISION_PREFS, type VisionPref } from "../../vision/vision";
 import type { CaveVitalId } from "../../../application/caveVitals";
 import "./systems.css";
+import { readYourNumbers } from "../../../application/yourNumbers";
 
 /**
  * SUIT-001: the SYSTEMS readout. Read only, from existing queries. BODY rows
@@ -112,7 +113,7 @@ export function SystemsReadout({ active, refreshKey = 0, onOpenMetric, onOpenCav
             <Reading label="System status" value={describeStatusLevel(r.status.level)} tone={r.status.level === "AMBER" || r.status.level === "RED" ? "warn" : undefined}
               detail={r.status.level === "NO_READ" ? "Log sleep or check in." : r.status.facts.map(describeStatusFact).join(", ")}>
               {r.statusRedWithNoAction && <p className="systems__note">Status reports recorded signals. “No action required” is separate guidance, not an all-clear about your sleep.</p>}
-              <p className="systems__note">GREEN, AMBER or RED from last main sleep, today’s check-in and hard sessions in the last 4 days. It never changes BEYOND’s advice.</p>
+              <p className="systems__note">GREEN, AMBER or RED from last main sleep, today’s check-in and hard sessions in the last {readYourNumbers().hardSessionsWindowDays} days. It never changes BEYOND’s advice.</p>
             </Reading>
             <Reading label="Work context" value={r.day ? describeWorkContextValue(r.day.workContext) : noDay} detail={describeWorkContextSource(r.workContextSource)} />
             <Reading label="Mode" value={state.mode ? MODE_NAMES[state.mode] : "Not set"}

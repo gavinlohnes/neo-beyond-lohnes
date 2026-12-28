@@ -14,7 +14,8 @@ export const HOME_CHIP_MAX = 20;
 export const HOME_CHIPS_MAX = 6;
 export const HOME_OTHER_MAX = 40;
 export interface BridgeSettings { show: boolean; park: boolean; breathe: boolean; home: boolean; minutes: BreathMinutes; chips: string[] }
-export const DEFAULT_BRIDGE: BridgeSettings = { show: true, park: true, breathe: true, home: true, minutes: 1, chips: ["Elle", "The dogs", "Food", "Shower", "Sleep"] };
+/** R4 (EVOLUTION-BACKLOG): the shipped first chip is a neutral stand-in; he names his own people in the chip editor. */
+export const DEFAULT_BRIDGE: BridgeSettings = { show: true, park: true, breathe: true, home: true, minutes: 1, chips: ["Family", "The dogs", "Food", "Shower", "Sleep"] };
 
 /** His chips, cleaned: trimmed, 1–20 characters, no duplicates, no "Something else" (it's added last), at most 5. */
 export function cleanChips(raw: unknown): string[] {

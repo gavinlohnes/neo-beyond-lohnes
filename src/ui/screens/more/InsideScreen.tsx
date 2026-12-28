@@ -8,6 +8,7 @@ import { ToolCards } from "./ToolCards";
 import { FeelingWords } from "./FeelingWords";
 import { SessionNotes } from "./SessionNotes";
 import { SessionSummary } from "./SessionSummary";
+import { BringToSession } from "./BringToSession";
 
 const MOMENT_WORDS: Record<InsideEntry["moment"], string> = { START: "Start of day", CLOSE: "Looking back", ANYTIME: "Anytime" };
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -21,6 +22,10 @@ export function InsideScreen({ active }: { active: boolean }) {
   const [failed, setFailed] = useState(false);
   const [rowsOn, setRowsOn] = useState(() => getInsideRowsOn());
   const [undo, setUndo] = useState<string | null>(null);
+  // INSIDE-012: NOTES and BRING TO SESSION read the same notes; a change in one reloads the other.
+  const [notesRev, setNotesRev] = useState(0);
+  const [openNote, setOpenNote] = useState<string | null>(null);
+  const notesChanged = () => setNotesRev((r) => r + 1);
   const load = () => { setFailed(false); void getInsideEntries().then(setEntries, () => setFailed(true)); };
   useEffect(() => { if (active) { load(); setRowsOn(getInsideRowsOn()); } }, [active]);
   // INSIDE-010: FEEL and MY TOOLS (the app icon's shortcuts, later +LOG) open here at NAME IT or MY TOOLS.
@@ -48,7 +53,8 @@ export function InsideScreen({ active }: { active: boolean }) {
   return <section className="inside-screen" aria-label="Inside">
     <ToolCards active={active} />
     <FeelingWords active={active} onSaved={load} />
-    <SessionNotes active={active} />
+    <SessionNotes active={active} refresh={notesRev} onChanged={notesChanged} openNote={openNote} onOpened={() => setOpenNote(null)} />
+    <BringToSession active={active} refresh={notesRev} onChanged={notesChanged} onOpenNote={setOpenNote} />
     <SessionSummary active={active} />
     <p className="meta">Optional rows for how it is inside, kept apart from your check-in. Skip any of them, any day. Nothing here is scored, added up or compared.</p>
     <p className="meta">Kept on this phone and in your encrypted Drive backup. A backup you export or share from the phone leaves them out, and restoring one keeps the ones on this phone. Delta never reads these. BEYOND doesn't watch them or act on them.</p>

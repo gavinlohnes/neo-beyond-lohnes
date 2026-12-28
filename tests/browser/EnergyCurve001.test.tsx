@@ -7,6 +7,7 @@ import { App } from "../../src/app/App";
 import { db } from "../../src/persistence/db";
 import { startDay } from "../../src/application/commands";
 import { seedLivedMonth, MONTH_NOW } from "./helpers/livedMonth";
+import { settleShiftBySchedule } from "../../src/application/shiftBySchedule";
 
 /**
  * ENERGY-CURVE-001 (Gavin, 2026-11-19, HARVEST-003 part 1, approved): TONIGHT'S ENERGY on TODAY, an estimate from your
@@ -21,6 +22,8 @@ const panel = () => document.querySelector<HTMLElement>('[aria-label="Tonight\'s
 describe("ENERGY-CURVE-001", () => {
   it("draws tonight's energy from Garmin sleep, names the lowest stretch, labels it an estimate, and writes nothing", async () => {
     await seedLivedMonth();
+    // GRAYSON-SHIFT-TIMELINE-001: opening the app records the shift's scheduled edges once; settle them first.
+    await settleShiftBySchedule();
     const before = await db.events.count();
     await page.viewport(360, 800);
     await render(<App />);

@@ -212,6 +212,11 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · Put away and BRING BACK", () => {
     const card = (name: string) => screen.getByRole("group", { name: `Saved meal ${name}`, exact: true });
     await holdToConfirm(card("Protein shake").getByRole("button", { name: "PUT AWAY", exact: true }));
     await expect.element(screen.getByRole("button", { name: "UNDO Protein shake put away. Past logs stay.", exact: true })).toBeVisible();
+    // R10: the UNDO shows before MEALS re-reads its list (handleArchiveSavedMeal awaits refresh() after it). If another
+    // screen puts the wrap away before that re-read, the re-read drops the wrap's card and there is nothing to tap
+    // (master, 2026-12-26). Wait for the re-read (the shake's card leaves) and for MEALS to be free again.
+    await expect.poll(() => card("Protein shake").elements().length).toBe(0);
+    await expect.element(card("Turkey wrap").getByRole("button", { name: "PUT AWAY", exact: true })).toBeEnabled();
     await archiveSavedMeal(meals["Turkey wrap"]!.id);
     await holdToConfirm(card("Turkey wrap").getByRole("button", { name: "PUT AWAY", exact: true }));
     // Well inside the first UNDO's 8 s: the note mustn't wait for that window to run out.

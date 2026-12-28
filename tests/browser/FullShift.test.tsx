@@ -54,7 +54,9 @@ it("walks one whole shift through the screens: preflight, a late-logged meal, a 
   await expect.element(preflight).toBeVisible();
   await settle(); await check("1-preflight");
   await preflight.getByRole("button", { name: "STARTED WORK", exact: true }).click();
-  await expect.element(screen.getByText("ON THE CLOCK · 16:45", { exact: true })).toBeVisible();
+  // GRAYSON-SHIFT-TIMELINE-001: the shift card says when he went in (tapped, so no "by schedule"), and counts to 06:00.
+  await expect.poll(() => document.querySelector("[data-shift-timeline] .stl__meta")?.textContent ?? "").toMatch(/^In 16:45 · out 06:00/);
+  expect(document.querySelector("[data-shift-timeline] .stl__count")?.textContent).toBe("13:15LEFT");
 
   // 17:30 — no moment now; a quick-add meal eaten at 17:10, logged late.
   screen = await open(t(27, 17, 30), "2-after-start");

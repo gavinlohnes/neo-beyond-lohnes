@@ -252,6 +252,13 @@ describe("evaluate — OBLIGATION_DUE (INTENT-ARBITRATION-001)", () => {
 
 describe("SLEEP-ENGINE-001 — two short main sleeps", () => {
   const short = { shortSleep: { streak: true, evidence: '[{"minutes":290}]' } };
+  it("GRAYSON-YOUR-NUMBERS-001: the words count his nights; the kind and priority don't change", () => {
+    const three = evaluate(input({ hasPlannedWork: true, shortSleep: { ...short.shortSleep, nights: 3 } }));
+    expect(three.rationale).toMatch(/Your last three main sleeps were below your usual range/);
+    expect(three.kind).toBe(evaluate(input({ hasPlannedWork: true, ...short })).kind);
+    expect(JSON.stringify(three.trace)).toContain("three short main sleeps suggest");
+    expect(evaluate(input({ hasPlannedWork: true, shortSleep: { ...short.shortSleep, nights: 1 } })).rationale).toMatch(/Your last main sleep was below/);
+  });
   it("under GREEN with planned work, keeps the same recommendation and suggests the reduced session", () => {
     const plain = evaluate(input({ hasPlannedWork: true }));
     const result = evaluate(input({ hasPlannedWork: true, ...short }));

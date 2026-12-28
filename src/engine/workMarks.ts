@@ -4,8 +4,9 @@ import type { DomainEvent, WorkPeriodRetimedPayload, WorkPeriodVoidedPayload } f
  * SHIFT-CORRECT-001 (Gavin, 2026-11-15: "Yes, amend WORK TRANSITION to allow explicit shift start/end corrections"):
  * the effective work marks of one lived day, from its events. Pure, so the Engine's day ledger and the application's
  * queries read one answer. A mark is the latest WORK_PERIOD_STARTED/ENDED (in write order) that no WORK_PERIOD_VOIDED
- * names; its time is the latest WORK_PERIOD_RETIMED naming it, else its own occurredAt. Nothing is inferred: with no
- * explicit mark there is none.
+ * names; its time is the latest WORK_PERIOD_RETIMED naming it, else its own occurredAt. With no recorded mark there is
+ * none. Since GRAYSON-SHIFT-TIMELINE-001 (Gavin, 2026-12-28) a mark may be recorded by his schedule (`bySchedule` on its
+ * payload): it is read exactly like a tapped one, and an explicit retime or void corrects it the same way.
  */
 export interface EffectiveWorkMark {
   /** The original WORK_PERIOD_STARTED/ENDED event. */
@@ -15,6 +16,8 @@ export interface EffectiveWorkMark {
   /** When it was first recorded as happening. */
   originalAt: string;
   retimed: boolean;
+  /** GRAYSON-SHIFT-TIMELINE-001: recorded at the scheduled edge, not tapped. */
+  bySchedule?: true;
   seq?: number;
 }
 export interface EffectiveWorkMarks { started?: EffectiveWorkMark; ended?: EffectiveWorkMark }
@@ -37,6 +40,7 @@ export function effectiveWorkMarks(events: readonly DomainEvent[]): EffectiveWor
     return {
       eventId: root.id, originalAt: root.occurredAt, retimed: !!retime,
       occurredAt: retime ? (retime.payload as WorkPeriodRetimedPayload).occurredAt : root.occurredAt,
+      ...((root.payload as { bySchedule?: unknown } | null)?.bySchedule === true ? { bySchedule: true as const } : {}),
       ...(root.seq !== undefined ? { seq: root.seq } : {}),
     };
   };

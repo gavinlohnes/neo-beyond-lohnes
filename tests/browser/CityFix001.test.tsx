@@ -20,13 +20,15 @@ for (const width of [360, 412]) it(`keeps the city between the timeline and the 
   await setWorkContext(day.id, "WORK", "MANUAL");
   const screen = await render(<App />);
   await expect.element(screen.getByRole("button", { name: /^Messages:/ })).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "STARTED WORK", exact: true })).toBeVisible();
+  // GRAYSON-SHIFT-TIMELINE-001: at 18:31 the schedule has started the shift, so the shift card holds the timeline.
+  await expect.poll(() => document.querySelector("[data-shift-timeline]")).not.toBeNull();
   const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-  const timeline = box(".cc-timeline"), skyline = box(".cc-skyline"), perch = box(".cc-perch"), comms = box(".comms-line");
+  const timeline = box("[data-shift-timeline]"), skyline = box(".cc-skyline"), perch = box(".cc-perch"), comms = box(".comms-line");
   for (const art of [skyline, perch]) {
     expect(art.top).toBeGreaterThanOrEqual(timeline.bottom - 1);
     expect(art.bottom).toBeLessThanOrEqual(comms.top + 1);
     expect(art.height).toBeGreaterThan(40);
   }
-  expect(box(".comms-line__text").bottom).toBeLessThanOrEqual(box(".work-start").top);
+  // The SHIFT row that once cut COMMS' text steps aside for the card.
+  expect(document.querySelector(".work-start")).toBeNull();
 });

@@ -3,6 +3,7 @@ import { getShiftSleepPlan } from "./shiftSleepPlan";
 import { energyCurve, nextUsualSleep, usualSleep, type EnergyCurve, type SleepSpan } from "./alertness";
 import { mostRecentBoundaryAtOrBefore, nextRolloverBoundaryAfter } from "../engine/dayRollover";
 import { RHYTHM_WINDOW_DAYS } from "../engine/sleepRhythm";
+import { readYourNumbers } from "./yourNumbers";
 
 /**
  * ENERGY-CURVE-001: the lived day's energy estimate from your own Garmin sleep (main sleeps for the habitual wake
@@ -47,7 +48,7 @@ export async function getEnergyToday(now = new Date()): Promise<EnergyToday> {
   const shiftEnd = shift && shift.end > from && shift.end <= to ? shift.end : null;
   const cutoffBase = sleepWindow ? Date.parse(sleepWindow.start) : shift?.end ?? null;
   return {
-    curve: energyCurve({ from, to, sleeps, planned, nights, shiftEnd, history }),
+    curve: energyCurve({ from, to, sleeps, planned, nights, shiftEnd, history, driveMinutes: readYourNumbers().driveMinutes }),
     shift: shift && shift.end > from && shift.start < to ? shift : null,
     // C4.2a: the plan's own cut-off (his setting when he set one), so TODAY and ROUTE never disagree.
     caffeineCutoff: cutoffBase === null || !plan ? null : cutoffBase - plan.caffeine.hours * 3_600_000,

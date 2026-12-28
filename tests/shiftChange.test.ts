@@ -68,4 +68,14 @@ describe("SHIFT-CHANGE-001", () => {
     expect(buildShiftChange(brief({ shift: null, phase: "NO_SHIFT" }), route, at(6, 30))).toBeNull();
     expect(buildShiftChange(null, route, at(6, 30))).toBeNull();
   });
+
+  it("GRAYSON-YOUR-NUMBERS-001: his own preflight and landing lengths", () => {
+    // 05:00: an hour before the 06:00 end. Default landing (45 min): not yet; his 60: landing.
+    expect(buildShiftChange(brief({}), route, at(5, 0))).toBeNull();
+    expect(buildShiftChange(brief({}), route, at(5, 0), undefined, { preflightMinutes: 90, landingMinutes: 60 })).toMatchObject({ phase: "LANDING", clock: "T–01:00" });
+    // 16:00, two hours before the 18:00 start. Default preflight (90 min): not yet; his 120: preflight.
+    const before = brief({ dayId: "d28", phase: "BEFORE", shift: { start: at(18, 0).toISOString(), end: at(6, 0, 29).toISOString() } });
+    expect(buildShiftChange(before, route, at(16, 0))).toBeNull();
+    expect(buildShiftChange(before, route, at(16, 0), undefined, { preflightMinutes: 120, landingMinutes: 45 })).toMatchObject({ phase: "PREFLIGHT" });
+  });
 });

@@ -7,6 +7,7 @@ import { getSchedulePattern } from "./queries";
 import { suggestTemplateForNextWorkout } from "./trainQueries";
 import { getCurrentlyEligibleUnresolvedObligations } from "./intentQueries";
 import type { Obligation } from "../domain/intent/types";
+import { isComingUp } from "../domain/intent/leadDays";
 
 /** WEEKAHEAD-001: a read-only seven-day projection. It never feeds the Engine or stores a plan. */
 export interface WeekAheadDay {
@@ -128,4 +129,17 @@ export async function getWeekTasks(now: Date = new Date()): Promise<WeekTasksDay
   // Review of #365: a current-attention view, so it follows the locked Intent Lifecycle Integrity rule
   // (tasks under an archived or missing Mission don't appear), the same projection Plan Today uses.
   return deriveWeekTasks(dates, await getCurrentlyEligibleUnresolvedObligations());
+}
+
+/**
+ * GRAYSON-COMING-UP-001 (Week Ahead's part): the open commitments inside their own lead time ("Show it early") that
+ * are due after the seven days shown, soonest first. One due inside the week is already listed on its day, so it isn't
+ * said twice. The same eligibility and the same rule as PLANS's Coming up group; read-only.
+ */
+export function deriveWeekComingUp(today: string, lastDay: string, open: Obligation[]): Obligation[] {
+  return open.filter((o) => isComingUp(o, today) && o.dueAt! > lastDay).sort((a, b) => a.dueAt!.localeCompare(b.dueAt!) || a.title.localeCompare(b.title));
+}
+
+export async function getWeekComingUp(now: Date = new Date()): Promise<Obligation[]> {
+  return deriveWeekComingUp(formatLocalDate(localNoon(now, 0)), formatLocalDate(localNoon(now, 6)), await getCurrentlyEligibleUnresolvedObligations());
 }

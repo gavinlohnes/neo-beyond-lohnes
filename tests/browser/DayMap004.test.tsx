@@ -29,7 +29,8 @@ it("outlines what's new since the last look, once", async () => {
 
   // First look: nothing to compare with.
   let screen = await render(<TodayScreen />);
-  await expect.poll(() => document.querySelectorAll("[data-day-map] > span").length).toBe(2);
+  // GRAYSON-SHIFT-TIMELINE-001: on shift the marks sit on the shift card's bar (the work span is the shift itself).
+  await expect.poll(() => document.querySelectorAll(".stl__bar [data-mark]").length).toBe(1);
   expect(fresh()).toBe(0);
   await cleanup();
 
@@ -37,7 +38,7 @@ it("outlines what's new since the last look, once", async () => {
   vi.setSystemTime(new Date(2026, 10, 18, 23)); await logWater(day.id, 16);
   screen = await render(<TodayScreen />);
   await expect.poll(fresh).toBe(1);
-  expect(document.querySelector(".cc-tl-fresh")!.classList.contains("cc-tl-pin--water")).toBe(true);
+  expect(document.querySelector(".cc-tl-fresh")!.classList.contains("stl__mark--water")).toBe(true);
   expect(document.querySelector("[data-day-map-summary]")!.textContent).toContain("New since you last looked: Water 16 oz at 23:00.");
   await screen.getByRole("button", { name: "THE NIGHT SO FAR · 3 · 1 NEW" }).click();
   await expect.poll(() => [...document.querySelectorAll("#day-map-list li")].at(-1)?.textContent).toBe("NEW · Water 16 oz at 23:00EDIT ›"); // TIMELINE-EDIT-001: logged water can be fixed
@@ -49,6 +50,6 @@ it("outlines what's new since the last look, once", async () => {
 
   // The look after that: already seen, so nothing is new.
   screen = await render(<TodayScreen />);
-  await expect.poll(() => document.querySelectorAll("[data-day-map] > span").length).toBe(3);
+  await expect.poll(() => document.querySelectorAll(".stl__bar [data-mark]").length).toBe(2);
   expect(fresh()).toBe(0);
 });
