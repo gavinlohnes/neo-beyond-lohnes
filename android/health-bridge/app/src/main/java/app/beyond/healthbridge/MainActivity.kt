@@ -170,6 +170,14 @@ class MainActivity : ComponentActivity() {
             }
         }
         layout.addView(history, Look.spaced(dp, top = 8))
+        // GRAYSON-FAST-TIMER-001: whether BEYOND's plan arrived, whether it carries a fast, and whether Android shows the
+        // lock screen timer, with the one settings page that fixes a block.
+        alerts = text("", 12f, Look.TEXT_2).apply {
+            typeface = Typeface.MONOSPACE; background = Look.panel(dp); setPadding(padding, padding, padding, padding)
+            layoutParams = Look.spaced(dp, top = 24); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        alertsFix = Look.button(this, "ALLOW NOTIFICATIONS", primary = false, dp).apply { visibility = View.GONE; setOnClickListener { openAlertsFix() } }
+        layout.addView(alertsFix, Look.spaced(dp, top = 8))
         // GRAYSON-REST-ALERT-001 (0.17.2): a 10-second rest made here, and what the Bridge did with the last rests, so
         // a phone check shows where a rest's end stops.
         layout.addView(Look.button(this, "TEST REST ALERT", primary = false, dp).apply { setOnClickListener { testRestAlert() } }, Look.spaced(dp, top = 24))
@@ -210,8 +218,28 @@ class MainActivity : ComponentActivity() {
         ViewCompat.requestApplyInsets(scroll)
     }
     private lateinit var restLog: TextView
+    private lateinit var alerts: TextView
+    private lateinit var alertsFix: Button
+    private var fix = AlertsFix.NONE
+
+    private fun showAlerts() {
+        val status = alertsStatus(LockTimer.facts(this))
+        alerts.text = status.text
+        fix = status.fix
+        alertsFix.visibility = if (fix == AlertsFix.NONE) View.GONE else View.VISIBLE
+    }
+
+    /** Android's own page for the block: all of Health Bridge's notifications, or just the Eating window timer. */
+    private fun openAlertsFix() {
+        val intent = when (fix) {
+            AlertsFix.TIMER_CHANNEL -> Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, LockTimer.CHANNEL)
+            else -> Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+        }
+        try { startActivity(intent) } catch (_: Exception) { /* no settings page on this phone; the line still says what's off */ }
+    }
     private val restLogTicker = android.os.Handler(android.os.Looper.getMainLooper())
-    private val restLogTick = object : Runnable { override fun run() { showRestLog(); restLogTicker.postDelayed(this, 1000) } }
+    private val restLogTick = object : Runnable { override fun run() { showRestLog(); showAlerts(); restLogTicker.postDelayed(this, 1000) } }
 
     private fun showRestLog() {
         val lines = RestLog.read(this)
@@ -233,6 +261,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         restLogTicker.removeCallbacks(restLogTick)
+        // GRAYSON-FAST-TIMER-001: opening the Bridge posts the timer again (a switch turned back on shows it at once).
+        try { LockTimer.refresh(this) } catch (_: Exception) { /* the line says what's wrong */ }
         restLogTicker.post(restLogTick)
         refreshAccess()
         if (prepared != null && HealthConnectClient.getSdkStatus(this) == HealthConnectClient.SDK_AVAILABLE) lifecycleScope.launch {

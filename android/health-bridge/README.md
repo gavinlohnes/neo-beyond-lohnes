@@ -166,6 +166,15 @@ Bridge opens (the timer itself, any alert, the widget), where BEYOND saves it as
 A swipe hides that fast or window until the next one. Every BEYOND page the Bridge opens now goes through one
 no-screen, unexported activity that adds those taps. No new permission, no Internet permission, no health data read.
 
+### 0.20.0 — Phone alerts line (GRAYSON-FAST-TIMER-001)
+
+The Bridge's own screen gets a PHONE ALERTS panel above TEST REST ALERT, so one look shows where the lock screen
+timer stops: when BEYOND's plan last arrived and how many alerts it holds ahead (or that a plan came that couldn't be
+read), whether it carries a fast or window, and whether Android shows the timer now. When Android has Health Bridge's
+notifications off, or only "Eating window timer", the panel says which, and ALLOW NOTIFICATIONS opens that settings
+page. A failed post of the timer is kept with its time and named there (it used to pass silently), and opening the
+Bridge posts the timer again. No new permission, no Internet permission, no health data read.
+
 ### 0.18.0 — Brisk minutes from Garmin's steps (GRAYSON-BRISK-001, slice A)
 
 With steps allowed, ALLOW ACCESS AND READ (and SYNC GARMIN) also reads Garmin's raw step records for the same

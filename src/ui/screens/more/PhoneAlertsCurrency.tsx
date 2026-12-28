@@ -17,13 +17,18 @@ const when = (at: number) => {
 
 export function PhoneAlertsCurrency({ refreshKey = 0 }: { refreshKey?: number }) {
   const [plan, setPlan] = useState<BridgePlan | null>(null);
+  // GRAYSON-FAST-TIMER-001: a plan that can't be put together used to fail silently (SYNC GARMIN then hands over none).
+  const [failed, setFailed] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [settings, setSettings] = useState<BridgePlanSettings>(() => readBridgePlanSettings());
   const android = isAndroidDevice();
   useEffect(() => {
     if (!android) return;
     let live = true;
-    void currentBridgePlan().then((p) => { if (live) setPlan(p); }, () => { if (live) setPlan(null); });
+    void currentBridgePlan().then(
+      (p) => { if (live) { setPlan(p); setFailed(null); } },
+      (e: unknown) => { if (live) { setPlan(null); setFailed((e instanceof Error ? e.message : String(e)).slice(0, 160) || "no reason given"); } },
+    );
     return () => { live = false; };
   }, [android, refreshKey, tick]);
   if (!android) return null;
@@ -46,6 +51,9 @@ export function PhoneAlertsCurrency({ refreshKey = 0 }: { refreshKey?: number })
 
   return <div className="card" data-phone-alerts>
     {bridgeOutdated() && <p className="meta" role="status">Update Health Bridge to send alerts without a sync. SYNC GARMIN still works.</p>}
+    {failed && <p className="meta" role="status" data-phone-alerts-failed style={{ overflowWrap: "anywhere" }}>
+      BEYOND couldn't put the phone's plan together, so SYNC GARMIN and UPDATE ALERTS send the phone none. What went wrong: {failed}
+    </p>}
     <p className="meta" data-phone-alerts-status>
       {sent
         ? <>Phone has your plan from {when(sent.at)}.{behind && update && <> Changed since: {update}</>}</>
