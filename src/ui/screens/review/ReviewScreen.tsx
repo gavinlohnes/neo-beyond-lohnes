@@ -1,4 +1,5 @@
 import { WholePicture, type WholePictureDestination } from "./WholePicture";
+import { WeekInReview } from "./WeekInReview";
 import { memo, useEffect, useRef, useState } from "react";
 import { WeeklyDashboard } from "./WeeklyDashboard";
 import { WeeklyFocusSoFar } from "./WeeklyFocusSoFar";
@@ -12,6 +13,16 @@ import { PersonalUnderstanding, type UnderstandingFocus, type UnderstandingSourc
 /** PERF-001: memo, so MORE's other views don't re-render this hidden, heavy screen (see MoreScreen's reviewHandlers). */
 export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHistory, onOpenUnderstandingSource, destination, onDestinationConsumed, understandingFocus = null, onOpenDailyNote, onOpenWeeklyInterview, monthlyRequest = 0 }: { monthlyRequest?: number; onOpenDailyNote?: (() => void) | undefined; onOpenWeeklyInterview?: (() => void) | undefined; active?: boolean; onOpenHistory?: ((id: string) => void) | undefined; onOpenUnderstandingSource?: ((source: UnderstandingSource) => void) | undefined; destination?: { key: number; view: WholePictureDestination } | null; onDestinationConsumed?: (key: number) => void; understandingFocus?: UnderstandingFocus | null } = {}) {
   const monthlyRef = useRef<HTMLDetailsElement>(null);
+  // GRAYSON-WEEKLY-REVIEW-V2-001: INSIDE starts closed under WEEK IN REVIEW; a link into it (a focus or a destination) opens it.
+  const insideRef = useRef<HTMLDetailsElement>(null);
+  const openDetails = (ref: React.RefObject<HTMLDetailsElement | null>) => {
+    const details = ref.current;
+    if (!details) return;
+    details.open = true;
+    details.querySelector("summary")?.focus({ preventScroll: true });
+    details.scrollIntoView({ block: "start" });
+  };
+  useEffect(() => { if (insideRef.current && (understandingFocus || destination)) insideRef.current.open = true; }, [understandingFocus, destination]);
   useEffect(() => {
     if (!active || !monthlyRequest || !monthlyRef.current) return;
     const details = monthlyRef.current;
@@ -56,9 +67,12 @@ export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHi
           <p className="bf-bar__day"><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span></p>
         </div>
       </header>
+      <WeekInReview active={active} onOpenDay={onOpenHistory} onOpenInterview={onOpenWeeklyInterview} onOpenInside={() => openDetails(insideRef)} onOpenMore={() => openDetails(monthlyRef)} />
+      <details ref={insideRef} className="picture-legacy picture-inside"><summary>Inside</summary>
       <WeeklyFocusSoFar active={active} />
       <PersonalUnderstanding active={active} onOpenHistory={onOpenHistory} onOpenSource={onOpenUnderstandingSource} focus={understandingFocus} onOpenDailyNote={onOpenDailyNote} onOpenWeeklyInterview={onOpenWeeklyInterview} />
       <WholePicture active={active} onOpenHistory={onOpenHistory} {...(destination === undefined ? {} : { destination })} {...(onDestinationConsumed ? { onDestinationConsumed } : {})} />
+      </details>
       <details ref={monthlyRef} className="picture-legacy"><summary>Weekly, monthly & detailed reviews</summary>
       <WeeklyDashboard monthlyRequest={monthlyRequest} active={active} onOpenHistory={onOpenHistory} />
       <ReviewAnswers active={active} onOpenHistory={onOpenHistory} />

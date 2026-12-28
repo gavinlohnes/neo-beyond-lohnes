@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 10, date: "2026-12-28",
+    lines: [
+      "YOU › Review opens on WEEK IN REVIEW: the week night by night, your goal weight, nights, sleep, training and protein beside last week.",
+      "Then what Delta noticed, the week ahead, and START WEEKLY INTERVIEW. INSIDE and MORE THIS WEEK keep everything that was there.",
+    ],
+  },
+  {
     id: 9, date: "2026-12-28",
     lines: [
       "Weekly review: DELTA NOTICED lists up to three plain facts about the week's nights, like sleep after the nights you called busy.",
