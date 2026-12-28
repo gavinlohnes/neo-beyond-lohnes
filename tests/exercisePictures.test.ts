@@ -21,10 +21,12 @@ describe("exercise pictures", () => {
       expect(ids.has(id), id).toBe(true);
       expect(existsSync(new URL(`${name}-0.webp`, DIR)), name).toBe(true);
     }
+    // His preacher curl is the machine, not the free bench.
+    expect(exercisePictureName("preacher-curl")).toBe("Machine_Preacher_Curls");
     expect(exercisePictureName("leg-press")).toBe("Leg_Press");
     // The ones with no honest match in the set. A new library move lands here until someone looks for its pictures.
     expect(EXERCISE_LIBRARY.filter((ex) => !exercisePictureName(ex.id)).map((ex) => ex.name).sort())
-      .toEqual(["Burpee", "Diamond Push-Up", "Kettlebell Swing", "Pike Push-Up", "Prone Pull-Down", "Reverse Snow Angel"]);
+      .toEqual(["Burpee", "Clean and Press", "Diamond Push-Up", "Kettlebell Swing", "Pike Push-Up", "Prone Pull-Down", "Reverse Snow Angel"]);
   });
 
   it("gives his own exercises none", () => {

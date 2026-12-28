@@ -9,7 +9,8 @@ import { isOpenExerciseId, OPEN_ID_PREFIX } from "./openLibrary";
 
 /**
  * His library's moves, each matched by eye to the open set's pictures of the same movement. Left out on purpose:
- * Kettlebell Swing (the set shows one hand, his guide says two), and Burpee, Diamond Push-Up, Pike Push-Up, Prone
+ * Kettlebell Swing (the set shows one hand, his guide says two), Clean and
+ * Press (neither shows the press), and Burpee, Diamond Push-Up, Pike Push-Up, Prone
  * Pull-Down and Reverse Snow Angel (the set has none).
  */
 export const LIBRARY_PICTURES: Readonly<Record<string, string>> = {
@@ -51,7 +52,7 @@ export const LIBRARY_PICTURES: Readonly<Record<string, string>> = {
   "lib-hip-abduction": "Thigh_Abductor",
   "lib-barbell-curl": "Barbell_Curl",
   "lib-dumbbell-curl": "Dumbbell_Bicep_Curl",
-  "lib-preacher-curl": "Preacher_Curl",
+  "lib-preacher-curl": "Machine_Preacher_Curls",
   "lib-hammer-curl": "Hammer_Curls",
   "lib-triceps-pressdown": "Triceps_Pushdown",
   "lib-skullcrusher": "EZ-Bar_Skullcrusher",
@@ -62,7 +63,6 @@ export const LIBRARY_PICTURES: Readonly<Record<string, string>> = {
   "lib-cable-crunch": "Cable_Crunch",
   "lib-russian-twist": "Russian_Twist",
   "lib-ab-wheel-rollout": "Ab_Roller",
-  "lib-clean-and-press": "Clean_and_Press",
   "lib-farmers-carry": "Farmers_Walk",
   "lib-glute-bridge": "Butt_Lift_Bridge",
   "home-incline-push-up": "Incline_Push-Up",

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * TDP-4: regenerates public/exercise-images/ from a local clone of free-exercise-db at the commit the open library
- * is pinned to. Two pictures a move (0 start, 1 end), 360 px wide WebP. Needs ImageMagick's `convert`.
+ * is pinned to. Two pictures a move (0 and 1), 360 px wide WebP. Needs ImageMagick's `convert`.
  *
  *   git clone https://github.com/yuhonas/free-exercise-db <dir> && git -C <dir> checkout <commit>
  *   node scripts/build-exercise-images.mjs <dir>

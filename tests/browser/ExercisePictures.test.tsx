@@ -86,7 +86,7 @@ it("ADD EXERCISE rows carry a small picture that adds nothing to their names, an
   await expect.poll(() => { const t = thumb(); return !!t && loaded(t); }).toBe(true);
   expect(thumb()!.alt).toBe("");
   await check(document.querySelector("[data-routine-picker]")!);
-  await shot("add-exercise");
+  await shot("add-row");
   thumb()!.dispatchEvent(new Event("error"));
   await expect.poll(() => thumb()).toBeNull();
   await expect.element(row).toBeVisible();

@@ -13,8 +13,10 @@ included?" Brief: [TDP-4](../agent/briefs/train-deep-pass/TDP-4-exercise-picture
   and ADD EXERCISE rows have a small one.
 - **"1 of 2", not "start" and "end".** The source isn't consistent about which picture is the start (its upright row
   begins at the top), so BEYOND doesn't claim it.
-- **His library's moves** are matched by eye to the open set's pictures (`LIBRARY_PICTURES`). Six have none, because
-  the set has no honest match: Kettlebell Swing (it shows one hand; his guide says two), Burpee, Diamond Push-Up,
+- **His library's moves** are matched by eye to the open set's pictures (`LIBRARY_PICTURES`). Seven have none, because
+  the set has no honest match: Kettlebell Swing (it shows one hand; his guide says two), Clean and Press (neither
+  shows the press), Burpee, Diamond Push-Up,
   Pike Push-Up, Prone Pull-Down and Reverse Snow Angel. Three open kettlebell moves have none in the source.
+  Walking Lunge's pictures show it without weights; the set has none with dumbbells.
 - **Offline:** not downloaded with the app. Each picture is kept on the phone once it has loaded. One that hasn't says
   "Picture loads when online." in HOW TO, and is left out of a picker row. The words are always there.
