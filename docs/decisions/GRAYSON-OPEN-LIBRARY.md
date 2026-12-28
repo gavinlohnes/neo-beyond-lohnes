@@ -2,7 +2,8 @@
 
 Gavin approved the [brief](../agent/GRAYSON-OPEN-LIBRARY-001.md) ("Brief all four"; TRAIN must fully replace MuscleWiki
 and Hevy). Merging it approves the defaults below and amends the ruling that the exercise library stays hand-authored,
-for **free-exercise-db's data only**. wger's code stays rejected; no pictures.
+for **free-exercise-db's data only**. wger's code stays rejected; no pictures
+(amended 2026-12-28: its pictures too, see [TDP-4-EXERCISE-PICTURES](TDP-4-EXERCISE-PICTURES.md)).
 
 - **Source:** free-exercise-db, pinned at `f00c92c7` (Unlicense, checked by the script and recorded in the file and in
   `NOTICE`). `scripts/build-open-exercises.mjs` regenerates `src/data/openExercises.json`; an update is one reviewed PR.

@@ -3,7 +3,8 @@
  */
 export async function settleVisuals(root: Element = document.body) {
   await document.fonts.ready;
-  await Promise.all([...root.querySelectorAll("img")].map((image) => image.decode()));
+  // A lazy picture further down hasn't been asked for yet (TDP-4's picker rows): decode() on it never settles.
+  await Promise.all([...root.querySelectorAll("img")].filter((image) => image.loading !== "lazy" || image.complete).map((image) => image.decode()));
   for (const animation of document.getAnimations()) {
     if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
   }

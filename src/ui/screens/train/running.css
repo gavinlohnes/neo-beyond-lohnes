@@ -2,6 +2,7 @@
    1px lines, square corners, 44 px controls, 16 px text. Run and walk differ by label and fill weight, never
    colour alone. Reduced motion: nothing here animates. */
 .running-card, .running-live, .running-finish, .running-plan, .running-editor { margin: 12px 0; }
+.running-editor .card-title { overflow-wrap: anywhere; }
 .running-card__next { margin: 6px 0 4px; }
 .running-card__acts, .running-live__acts, .running-finish__acts, .running-plan__acts, .running-editor__acts, .running-correct__acts {
   display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
@@ -10,7 +11,7 @@
 
 .running-live__where { margin: 0; }
 .running-live__kind { margin: 6px 0 0; font-size: 40px; line-height: 1.05; letter-spacing: .04em; color: var(--text-1); overflow-wrap: anywhere; }
-.running-live__left { margin: 4px 0 0; font-family: var(--font-mono, monospace); font-size: 64px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-1); }
+.running-live__left { margin: 4px 0 0; font-family: var(--font-mono, monospace); font-size: clamp(44px, 17vw, 64px); line-height: 1; font-variant-numeric: tabular-nums; color: var(--text-1); }
 .running-live__total { margin: 8px 0 4px; font-size: 16px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .running-live__acts > .btn-primary, .running-live__acts > .btn-secondary { flex: 1 1 120px; min-height: 56px; font-size: 18px; }
 .running-live__confirm { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }

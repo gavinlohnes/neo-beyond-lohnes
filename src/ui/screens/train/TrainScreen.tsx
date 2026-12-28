@@ -1751,6 +1751,7 @@ export function TrainScreen({
       : "START WORKOUT";
   // TDP-2: today's planned run leads the card on a day with no lift, or once the lift is done, so START opens it. A
   // routine he taps takes the card back; a rough week and a RECOVERY suggestion keep it as they do now.
+  const cardioWeekLine = cardioWeek && cardioWeek.sessions > 0 && <p className="meta" data-cardio-week>This week. {describeCardioWeek(cardioWeek)}.</p>;
   const leading = besideLift?.leads && !liftPicked && (besideLift.cardio || runInfo?.canStart) && chosenVariant !== "RECOVERY" && !roughPlan?.today?.plan ? besideLift : null;
   const besideCardio = Boolean(besideLift && weekPlanCardio(besideLift.also));
   const besideMinutes = besideLift?.cardio ? `about ${Math.round(runningTotalSeconds(besideLift.cardio.segments) / 60)} min` : "";
@@ -2112,6 +2113,7 @@ export function TrainScreen({
             <p className="meta">{leading.cardio ? besideMinutes : runWords(leading.run!)}</p>
             <button type="button" className="btn-primary train-start" disabled={busy} aria-label={leading.cardio ? `START ${leading.cardio.name.toUpperCase()}` : "START RUN"}
               onClick={() => leading.cardio ? runningControl.current?.startCardio(leading.cardio.id) : runningControl.current?.start()}>START</button>
+            {cardioWeekLine}
           </> : <>
           {besideLift?.also === "RUN" && besideLift.run && !besideLift.leads && <p className="meta">Then your run: {runWords(besideLift.run)}.</p>}
           {besideLift?.cardio && !besideLift.leads && <p className="meta">Then your cardio: {besideLift.cardio.name}, {besideMinutes}.</p>}
@@ -2119,7 +2121,7 @@ export function TrainScreen({
           {besideLift && (besideLift.also === "RUN" || besideCardio) && !besideLift.run && !besideLift.cardio && weekPlanToday === "REST" && <p className="meta">No lift on your week today. START still works if you want one.</p>}
           {weekPlanToday === "REST" && (!besideLift || besideLift.also === "NONE") && <p className="meta">Your week says Rest today. START still works if you want to train.</p>}
           {blockView?.line && blockView.week !== null && <p className="meta train-block-line">{blockView.line}</p>}
-          {cardioWeek && cardioWeek.sessions > 0 && <p className="meta" data-cardio-week>This week. {describeCardioWeek(cardioWeek)}.</p>}
+          {cardioWeekLine}
           {/* L12: one plain line while a rough week runs (or before it starts), with CHANGE and END IT NOW. */}
           {roughSaved && <RoughWeekSaved saved={roughSaved} busy={busy} onUndone={() => { setRoughSaved(null); void refresh(false); }} />}
           <RoughWeekLine today={roughPlan?.today ?? null} busy={busy}
