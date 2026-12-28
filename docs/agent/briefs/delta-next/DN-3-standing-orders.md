@@ -18,7 +18,7 @@
 
 ## Build
 1. A standing order is a `DIRECTION` or `CONSTRAINT` memory with two new optional fields: `until` (a date; the order
-   ends after it) and `scope` (`WORK_NIGHTS`, `NIGHTS_OFF`, a shift position, or all). Both editable with FIX; UNDO as
+   ends after it) and `scope` (`WORK_NIGHTS`, `NIGHTS_OFF`, a shift position, or all). Both editable with CORRECT MEMORY; UNDO as
    for any memory.
 2. He adds one by typing it on DN-2's page (or the memory form until DN-2 lands) or by telling Delta, which proposes
    it as a card he confirms (one new proposal kind; nothing saved without his tap).

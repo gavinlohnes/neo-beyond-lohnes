@@ -23,7 +23,7 @@
    short sleeps before Monday's 3-night run." No advice of its own, no colour beyond amber, no count of misses.
 3. Nothing off: nothing shown. A heads-up he closes with GOT IT stays closed for that item.
 4. Thresholds (2 days, 3 nights, "under his usual") come from Your numbers where a matching number exists; otherwise
-   they are named constants marked "his to change" for Your numbers part 3.
+   they are named constants marked "his to change", for a later Your numbers row.
 
 ## Excluded
 No phone alert (the cap of 4 stays as it is), no Delta model call, no moves or fixes offered beyond a tap to the

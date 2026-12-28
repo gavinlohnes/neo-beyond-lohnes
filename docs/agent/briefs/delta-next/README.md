@@ -30,7 +30,7 @@ there is no one place that shows everything Delta knows.
 - Then DN-3, DN-1, DN-2, DN-4: DN-1 applies DN-3's orders to its draft, and DN-2 lists DN-3's orders. If DN-3 stalls,
   DN-1 ships without orders and DN-3 adds them.
 - One TODAY PR open at a time (DN-1 and DN-4 touch `TonightPlan.tsx`). `application/nightPlan.ts` is the Night Loop's:
-  add functions, don't change existing ones without its builder's word (rule S3).
+  add functions, don't change existing ones without its builder's word (the same rule Sprint rule S3 sets for TRAIN).
 - Builder: the Night Loop's builder (Claude Code), or the builder the main chat names. One PR per brief, an independent
   exact-head review, green CI, 360 px screenshots and a phone check of three taps or fewer. Builders merge under
   Gavin's 2026-12-25 "Merge with out me" while it stands.
