@@ -2,6 +2,7 @@ import { db } from "../persistence/db";
 import { formatLocalDate } from "../engine/scheduledContext";
 import type { WorkoutSession } from "../domain/common/types";
 import type { MuscleGroup } from "../domain/workout/exerciseLibrary";
+import type { CardioPlan } from "../domain/workout/cardioSessions";
 import type { StretchRoutine } from "../domain/workout/stretchLibrary";
 import { isWorkingSet, type ExercisePrescription } from "../domain/workout/types";
 import type { WorkoutCardKind } from "../domain/workout/workoutCards";
@@ -23,7 +24,7 @@ import { twinName } from "./homeTwin";
  * starts through the start that workout already uses (TRAIN wires those), and nothing here writes.
  */
 export interface WorkoutCardSource {
-  /** Unique on the screen: "gym:<templateId>", "home:<templateId>", "stretch:<routineId>" or "run". */
+  /** Unique on the screen: "gym:<templateId>", "home:<templateId>", "stretch:<routineId>", "run" or "cardio:<id>". */
   key: string;
   kind: WorkoutCardKind;
   name: string;
@@ -39,6 +40,9 @@ export interface WorkoutCardSource {
   /** RUN: the next run's length and place in his plan. */
   runSeconds?: number;
   runPosition?: { week: number; run: number };
+  /** CARDIO: the session as it stands, and whether it's his own version. */
+  cardio?: CardioPlan;
+  cardioEdited?: boolean;
   /** His lived day (YYYY-MM-DD) he last finished it, or null. */
   lastDate: string | null;
 }
@@ -133,6 +137,9 @@ export async function getWorkoutCardsData(now: Date = new Date()): Promise<Worko
       ? [{ key: "run", kind: "RUN" as const, name: "Run", runSeconds: running.next.totalSeconds,
         runPosition: { week: running.next.position.week, run: running.next.position.run }, lastDate: lastRun }]
       : []),
+    ...(running?.cardio.plans ?? []).map((plan): WorkoutCardSource => ({ key: `cardio:${plan.id}`, kind: "CARDIO", name: plan.name, cardio: plan,
+      cardioEdited: running!.cardio.edited.includes(plan.id),
+      lastDate: running!.cardio.history.filter((c) => c.cardioId === plan.id && finished(c)).map((c) => c.dayDate).sort().at(-1) ?? null })),
   ];
 
   // ---- What each exercise works ------------------------------------------------------------------------------

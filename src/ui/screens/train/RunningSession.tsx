@@ -7,6 +7,7 @@ import {
   endRunningSession,
   pauseRunningSession,
   resumeRunningSession,
+  startCardioSession,
   startRunningPhaseTwo,
   startRunningSession,
   stepBackRunningWeek,
@@ -23,11 +24,13 @@ import {
   runningElapsedSeconds,
   runningGarminHint,
   type RunningGarminHint,
+  type CardioHistoryEntry,
   type RunningHistoryEntry,
   type RunningHome,
 } from "../../../application/runningQueries";
 import { ensureActiveDay } from "../../../application/commands";
 import type { RunningEndReason, RunningSession } from "../../../domain/common/types";
+import { isCardioSession, type CardioId, type TimedSession } from "../../../domain/workout/cardioSessions";
 import { currentSegment, describeRunningSegment, runningCueTimeline } from "../../../domain/workout/runningCues";
 import { describeRunningRunType, nextRunningPosition, runningTotalSeconds, timedPartStart } from "../../../domain/workout/runningPlan";
 import { describeFastPace, formatPace, runningFastPace, type RunningPace } from "../../../domain/workout/runningPace";
@@ -40,6 +43,8 @@ import { formatDate } from "../../formatDate";
 import { RunningPlanEditor } from "./RunningPlanEditor";
 import { RunCueControls, useRunCues, type RunCues } from "./RunCueControls";
 import {
+  CARDIO_PAIN_LINE,
+  describeCardioWeek,
   describeRunningLength,
   describeRunningPosition,
   describeRunningWeek,
@@ -93,8 +98,8 @@ function useScreenAwake(on: boolean) {
   }, [on]);
 }
 
-interface FinishState {
-  session: RunningSession;
+interface FinishState<S extends TimedSession = TimedSession> {
+  session: S;
   advanced: RunningAdvanceResult | null;
   /** GRAYSON-RUN-LEVEL-001: he took the step-back offer (UNDO takes it back). */
   stepped?: RunningJumpResult | null;
@@ -106,6 +111,8 @@ interface FinishState {
 export interface RunningControl {
   /** RUN in TRAIN's "Or start" row: the next planned run, one tap (the same start as START RUN). */
   start: () => void;
+  /** TDP-3: one of his cardio sessions, from Workouts or his week. */
+  startCardio: (id: CardioId) => void;
   /** The Running plan row in TRAIN's list. */
   openPlan: () => void;
 }
@@ -192,16 +199,22 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
     const started = await act(async () => startRunningSession((await ensureActiveDay()).id));
     if (started) { cues.send("start", started); feedback("MEDIUM"); await refresh(); }
   }
+  async function startCardio(cardioId: CardioId) {
+    if (liftActive || running) return;
+    const started = await act(async () => startCardioSession((await ensureActiveDay()).id, cardioId));
+    if (started) { cues.send("start", started); feedback("MEDIUM"); await refresh(); }
+  }
   // GRAYSON-RUN-LEVEL-001: before his first run, RUN opens the plan with the one level question first.
-  if (control) control.current = { start: () => { if (!canStart) return; if (home?.askLevel) setPlanOpen(true); else void startNext(); }, openPlan: () => setPlanOpen(true) };
+  if (control) control.current = { start: () => { if (!canStart) return; if (home?.askLevel) setPlanOpen(true); else void startNext(); }, startCardio: (id) => void startCardio(id), openPlan: () => setPlanOpen(true) };
 
   if (!active && !home) return null;
   if (readError) return <section className="card running-card" aria-label="Running"><p className="meta" role="alert">{readError}</p>
     <button type="button" className="btn-secondary" onClick={() => void refresh()}>RETRY</button></section>;
   if (!home) return <p className="meta" role="status">Reading your runs…</p>;
 
+  if (finish && isCardioSession(finish.session)) return <CardioFinishSheet session={finish.session} week={home.cardio.week} onClose={() => { setFinish(null); setError(null); }} />;
   if (finish) {
-    return <RunningFinishSheet finish={finish} home={home} busy={busy} error={error}
+    return <RunningFinishSheet finish={finish as FinishState<RunningSession>} home={home} busy={busy} error={error}
       onMoveOn={async () => {
         const advanced = await act(() => advanceRunningPlan(finish.session.id));
         if (advanced) { feedback("MEDIUM"); setFinish({ ...finish, advanced }); await refresh(); }
@@ -266,7 +279,7 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
 }
 
 function RunningLive({ session, busy, error, cues: runCues, pace, onPause, onResume, onEnd }: {
-  session: RunningSession; busy: boolean; error: string | null; cues: RunCues; pace: RunningPace | null;
+  session: TimedSession; busy: boolean; error: string | null; cues: RunCues; pace: RunningPace | null;
   onPause: () => void; onResume: () => void; onEnd: (reason: RunningEndReason, tapped?: boolean) => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -308,20 +321,22 @@ function RunningLive({ session, busy, error, cues: runCues, pace, onPause, onRes
   const effort = position?.segment.effort;
   const timedRun = timedPartStart(session.segments) !== null;
   const timedFor = effort === "TIMED" && position ? elapsed - position.startsAt : null;
-  const label = position ? (effort ? RUNNING_EFFORT_LABEL[effort] : RUNNING_SEGMENT_LABEL[position.segment.kind]) : "DONE";
+  const cardio = isCardioSession(session);
+  const partName = position ? position.segment.words ?? RUNNING_KIND_NAME[position.segment.kind].toLowerCase() : "";
+  const label = position ? position.segment.words?.toUpperCase() ?? (effort ? RUNNING_EFFORT_LABEL[effort] : RUNNING_SEGMENT_LABEL[position.segment.kind]) : "DONE";
 
   return <section className="card running-live" aria-labelledby="running-live-title" data-running-live data-kind={position?.segment.kind ?? "DONE"}>
-    <p className="meta running-live__where">{describeRunningPosition(session)} · {timedRun ? describeRunningRunType(session.segments) : describeRunningLength(total)}</p>
+    <p className="meta running-live__where">{cardio ? session.name : describeRunningPosition(session)} · {timedRun ? describeRunningRunType(session.segments) : describeRunningLength(total)}</p>
     <h3 id="running-live-title" className="running-live__kind">{paused ? "PAUSED" : label}</h3>
     {timedFor !== null
       ? <p className="running-live__left" aria-label={`${formatRunningClock(timedFor)} so far`}>{formatRunningClock(timedFor)}</p>
-      : position && <p className="running-live__left" aria-label={`${formatRunningClock(position.remaining)} left in this ${RUNNING_KIND_NAME[position.segment.kind].toLowerCase()}`}>{formatRunningClock(position.remaining)}</p>}
+      : position && <p className="running-live__left" aria-label={`${formatRunningClock(position.remaining)} left in this ${cardio ? "part" : partName}`}>{formatRunningClock(position.remaining)}</p>}
     {effort === "FAST" && pace && <p className="meta" data-fast-pace>{describeFastPace(pace)}</p>}
     {timedFor !== null && <p className="meta">{RUNNING_TIMED_HOW}{pace?.from === "TARGET" ? ` Your target is ${formatRunTime(pace.secondsPerMile * 1.5)}, about ${formatPace(pace.secondsPerMile)} a mile.` : ""}</p>}
     {!timedRun && <p className="running-live__total">{formatRunningClock(total - Math.min(total, elapsed))} left overall
       {prefs.halfway && halfwayAt !== undefined && elapsed >= halfwayAt && <span> · past halfway</span>}</p>}
     {next && <p className="meta">Next: {describeRunningSegment(next)}</p>}
-    <ol className="running-strip" aria-label="Intervals">
+    <ol className="running-strip" aria-label={cardio ? "Parts" : "Intervals"}>
       {session.segments.map((s, i) => <li key={i} className={`running-strip__seg running-strip__seg--${s.kind.toLowerCase()}`}
         style={{ flexGrow: s.seconds }} aria-current={position?.index === i ? "step" : undefined}
         data-done={position ? i < position.index : true}>
@@ -340,9 +355,9 @@ function RunningLive({ session, busy, error, cues: runCues, pace, onPause, onRes
         ? <button type="button" className="btn-primary" disabled={busy} onClick={onResume}>RESUME</button>
         : <button type="button" className={timedFor !== null ? "btn-secondary" : "btn-primary"} disabled={busy} onClick={onPause}>PAUSE</button>}
       {confirmEnd
-        ? <div className="running-live__confirm" role="group" aria-label="End the run early">
+        ? <div className="running-live__confirm" role="group" aria-label={cardio ? "End the session early" : "End the run early"}>
             <p className="meta">End now? It's saved as partial and you can repeat it.</p>
-            <button type="button" className="btn-secondary" disabled={busy} onClick={() => onEnd("STOPPED")}>END RUN</button>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={() => onEnd("STOPPED")}>{cardio ? "END SESSION" : "END RUN"}</button>
             <button type="button" className="btn-secondary" onClick={() => setConfirmEnd(false)}>KEEP GOING</button>
           </div>
         : <button type="button" className="btn-secondary" disabled={busy} onClick={() => setConfirmEnd(true)}>END</button>}
@@ -352,8 +367,22 @@ function RunningLive({ session, busy, error, cues: runCues, pace, onPause, onRes
   </section>;
 }
 
+/** TDP-3: cardio has no plan to move on: what he did, this week's count, DONE. */
+function CardioFinishSheet({ session, week, onClose }: { session: Extract<TimedSession, { kind: "CARDIO" }>; week: RunningHome["cardio"]["week"]; onClose: () => void }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { headingRef.current?.focus(); }, []);
+  return <section className="card running-finish" aria-labelledby="cardio-finish-title" data-running-finish>
+    <h3 id="cardio-finish-title" ref={headingRef} tabIndex={-1} className="card-title">
+      {session.status === "COMPLETED" ? `${session.name} done.` : `${session.name} stopped at ${describeRunningLength(session.completedSeconds)} of ${describeRunningLength(runningTotalSeconds(session.segments))}.`}
+    </h3>
+    {session.endReason === "PAIN" && <p className="train-delta__line">{CARDIO_PAIN_LINE}</p>}
+    {week.sessions > 0 && <p className="meta">This week. {describeCardioWeek(week)}.</p>}
+    <div className="running-finish__acts"><button type="button" className="btn-primary" onClick={onClose}>DONE</button></div>
+  </section>;
+}
+
 function RunningFinishSheet({ finish, home, busy, error, onMoveOn, onUndo, onPhaseTwo, onUndoPhaseTwo, onStepBack, onUndoStep, onClose }: {
-  finish: FinishState; home: RunningHome; busy: boolean; error: string | null;
+  finish: FinishState<RunningSession>; home: RunningHome; busy: boolean; error: string | null;
   onMoveOn: () => void; onUndo: () => void; onPhaseTwo: () => void; onUndoPhaseTwo: () => void; onStepBack: () => void; onUndoStep: () => void; onClose: () => void;
 }) {
   const { session, advanced } = finish;
@@ -433,15 +462,38 @@ export function RunningHistory({ active, garmin }: {
   const rows = garmin.data?.workouts.filter((row) => ["RUN", "WALK"].includes(garminKind(row))) ?? [];
   const matches = garmin.data?.matches;
   const [entries, setEntries] = useState<RunningHistoryEntry[] | null>(null);
+  const [cardio, setCardio] = useState<CardioHistoryEntry[]>([]);
   const [readError, setReadError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const refresh = useCallback(async () => {
-    try { setEntries((await getRunningHome()).history); setReadError(null); }
+    try { const home = await getRunningHome(); setEntries(home.history); setCardio(home.cardio.history); setReadError(null); }
     catch (e) { setReadError(describeError(e, "Your runs couldn't be read. Nothing changed.")); }
   }, []);
   useEffect(() => { if (active) void refresh(); }, [active, refresh]);
 
-  return <section aria-labelledby="running-history-heading" className="running-history">
+  const linkedTo = (id: string) => garmin.data?.workouts.filter((row) => matches?.get(row.id) === id) ?? [];
+  const closeSheet = async (id: string) => { setOpenId(null); await Promise.all([refresh(), garmin.refresh()]); requestAnimationFrame(() => document.getElementById(`running-row-${id}`)?.focus()); };
+
+  return <>
+  {cardio.length > 0 && <section aria-labelledby="cardio-history-heading" className="running-history" data-cardio-history>
+    <h3 id="cardio-history-heading" className="section-label">Cardio</h3>
+    <ul className="record-cards">
+      {cardio.map((entry) => <li key={entry.id} className="card record-card">
+        {openId === entry.id
+          ? <RunningCorrectSheet entry={entry} what={entry.name} onDone={() => void closeSheet(entry.id)} />
+          : <button id={`running-row-${entry.id}`} type="button" className="record-card__open" onClick={() => setOpenId(entry.id)}
+              aria-label={`${entry.name}, ${formatRunningDay(entry.dayDate)}. ${describeRunningFacts(entry)}. Correct this session`}>
+              <span className="record-card__head">
+                <span className="card-title">{entry.name}</span>
+                <span className="record-card__date meta">{formatRunningDay(entry.dayDate)}</span>
+              </span>
+              <span className="card-body" style={{ display: "block", marginTop: 4 }}>{describeRunningFacts(entry)}</span>
+            </button>}
+        {linkedTo(entry.id).map((row) => <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
+      </li>)}
+    </ul>
+  </section>}
+  <section aria-labelledby="running-history-heading" className="running-history">
     <h3 id="running-history-heading" className="section-label">Runs</h3>
     {readError ? <p className="meta" role="alert">{readError}</p>
       : entries === null ? <p className="meta">Loading…</p>
@@ -449,7 +501,7 @@ export function RunningHistory({ active, garmin }: {
       : <ul className="record-cards">
           {entries.map((entry) => <li key={entry.id} className="card record-card">
             {openId === entry.id
-              ? <RunningCorrectSheet entry={entry} onDone={async () => { setOpenId(null); await Promise.all([refresh(), garmin.refresh()]); requestAnimationFrame(() => document.getElementById(`running-row-${entry.id}`)?.focus()); }} />
+              ? <RunningCorrectSheet entry={entry} what={describeRunningPosition(entry)} onDone={() => void closeSheet(entry.id)} />
               : <button id={`running-row-${entry.id}`} type="button" className="record-card__open" onClick={() => setOpenId(entry.id)}
                   aria-label={`${describeRunningPosition(entry)}, ${formatRunningDay(entry.dayDate)}. ${describeRunningFacts(entry)}. Correct this run`}>
                   <span className="record-card__head">
@@ -465,7 +517,7 @@ export function RunningHistory({ active, garmin }: {
     {garmin.data && rows.filter((row) => !matches?.has(row.id)).map((row) =>
       <GarminWorkoutCard key={row.id} row={row} settings={garmin.data!.settings} linked={false}
         next={garmin.data?.running.next?.position} refresh={garmin.refresh} setUndo={garmin.setUndo} />)}
-  </section>;
+  </section></>;
 }
 
 /** A local YYYY-MM-DD day as "Mon, Nov 16" (never parsed as UTC). */
@@ -474,7 +526,7 @@ function formatRunningDay(dayDate: string): string {
   return formatDate(new Date(y, m - 1, d), "en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
-function describeRunningFacts(entry: RunningHistoryEntry): string {
+function describeRunningFacts(entry: RunningHistoryEntry | CardioHistoryEntry): string {
   const parts: string[] = [RUNNING_STATUS_LABEL[entry.status], `${Math.round(entry.completedSeconds / 60)} min`];
   if (entry.endReason === "PAIN" && !entry.corrected) parts.push("stopped for pain");
   // GRAYSON-EDITED-MARK-001: one word for every fixed value; CORRECT shows what it was recorded as.
@@ -482,7 +534,7 @@ function describeRunningFacts(entry: RunningHistoryEntry): string {
   return parts.join(" · ");
 }
 
-function RunningCorrectSheet({ entry, onDone }: { entry: RunningHistoryEntry; onDone: () => void }) {
+function RunningCorrectSheet({ entry, what, onDone }: { entry: RunningHistoryEntry | CardioHistoryEntry; what: string; onDone: () => void }) {
   const [status, setStatus] = useState<"COMPLETED" | "PARTIAL">(entry.status === "COMPLETED" ? "COMPLETED" : "PARTIAL");
   const [minutes, setMinutes] = useState(String(Math.round(entry.completedSeconds / 60)));
   const [dayDate, setDayDate] = useState(entry.dayDate);
@@ -510,7 +562,7 @@ function RunningCorrectSheet({ entry, onDone }: { entry: RunningHistoryEntry; on
   };
 
   return <div className="running-correct" role="group" aria-labelledby={`${id}-title`}>
-    <h4 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Correct {describeRunningPosition(entry)}</h4>
+    <h4 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">Correct {what}</h4>
     {entry.corrected && <p className="meta">Recorded as {RUNNING_STATUS_LABEL[entry.recorded.status].toLowerCase()}, {Math.round(entry.recorded.completedSeconds / 60)} min, {formatRunningDay(entry.recorded.dayDate)}.</p>}
     <fieldset className="running-correct__status">
       <legend className="meta">How it went</legend>
@@ -529,7 +581,7 @@ function RunningCorrectSheet({ entry, onDone }: { entry: RunningHistoryEntry; on
             setBusy(true);
             try { await voidRunningSession(entry.id); onDone(); }
             catch (e) { setError(describeError(e, "That didn't save. Nothing changed.")); setBusy(false); }
-          }}>REMOVE THIS RUN FOR GOOD</button>
+          }}>{"name" in entry ? "REMOVE THIS SESSION FOR GOOD" : "REMOVE THIS RUN FOR GOOD"}</button>
         : <button type="button" className="btn-secondary" disabled={busy} onClick={() => setConfirmRemove(true)}>REMOVE…</button>}
     </div>
   </div>;

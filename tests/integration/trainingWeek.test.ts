@@ -186,27 +186,27 @@ describe("TDP-2 today", () => {
     await setTrainingWeekDay("2026-12-02", { value: "REST", also: "RUN" }, "DAY");
     const row = { id: "synthetic-run", kind: "RUN", startTime: new Date(2026, 11, 2, 17).toISOString(), endTime: new Date(2026, 11, 2, 17, 30).toISOString() };
     await db.externalWorkouts.put(row as never);
-    expect(await getTodayBesideLift()).toMatchObject({ runLeads: true });
+    expect(await getTodayBesideLift()).toMatchObject({ leads: true });
     await db.externalWorkouts.update(row.id, { counted: true });
-    expect(await getTodayBesideLift()).toMatchObject({ run: null, runLeads: false });
+    expect(await getTodayBesideLift()).toMatchObject({ run: null, leads: false });
     expect((await dayOf("2026-12-02")).run).toBeNull();
     await db.externalWorkouts.update(row.id, { counted: false });
-    expect(await getTodayBesideLift()).toMatchObject({ runLeads: true });
+    expect(await getTodayBesideLift()).toMatchObject({ leads: true });
   });
 
   it("the run leads when there's no lift, waits behind one, and goes once it's run", async () => {
     expect(await getTodayBesideLift()).toBeNull();
     await lifts();
-    expect(await getTodayBesideLift()).toEqual({ also: "NONE", run: null, runLeads: false });
+    expect(await getTodayBesideLift()).toEqual({ also: "NONE", run: null, cardio: null, leads: false });
     await setTrainingWeekDay("2026-12-02", { value: "REST", also: "RUN" }, "DAY");
-    expect(await getTodayBesideLift()).toMatchObject({ runLeads: true, run: { position: { week: 1, run: 1 } } });
+    expect(await getTodayBesideLift()).toMatchObject({ leads: true, run: { position: { week: 1, run: 1 } } });
     await setTrainingWeekDay("2026-12-02", { value: "B", also: "RUN" }, "DAY");
-    expect(await getTodayBesideLift()).toMatchObject({ runLeads: false, run: { position: { week: 1, run: 1 } } });
+    expect(await getTodayBesideLift()).toMatchObject({ leads: false, run: { position: { week: 1, run: 1 } } });
     const day = await startDay(new Date(2026, 11, 2, 16, 30).toISOString());
     const s = await startRunningSession(day.id);
     vi.setSystemTime(Date.now() + 60_000);
     await endRunningSession(s.id, "STOPPED");
-    expect(await getTodayBesideLift()).toMatchObject({ also: "RUN", run: null, runLeads: false });
+    expect(await getTodayBesideLift()).toMatchObject({ also: "RUN", run: null, leads: false });
   });
 });
 

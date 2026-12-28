@@ -9,7 +9,7 @@ import { feedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import "./routineEditor.css";
 import "./weekPlan.css";
-import { BACK_TO_BACK_LINE, describeRunningPosition, describeWeekDay, trainRoutineName, WEEK_ALSO_NAME } from "./trainCopy";
+import { BACK_TO_BACK_LINE, describeRunningPosition, describeWeekDay, lowerFirst, trainRoutineName } from "./trainCopy";
 
 /**
  * GRAYSON-WEEK-PLAN-001 (Gavin, 2026-11-25): THIS WEEK and NEXT WEEK on his saved Week A and Week B. Tap a day to
@@ -60,8 +60,8 @@ export function WeekPlan({ onChanged, onClose }: { onChanged: () => Promise<void
       onCancel={() => { setError(null); setEditing(null); }}
       onSet={(value, also, scope, name) => void act(scope === "DAY" ? `${editing.weekday} ${shortDate(editing.date)}: ${name}, just this day.` : `${name} on every ${editing.weekday}${letter ? ` in Week ${letter}` : ""}.`,
         () => setTrainingWeekDay(editing.date, { value, also }, scope))}
-      onMoveLift={(to) => void act(`${trainRoutineName(editing.name)} moved to ${to.weekday}. ${editing.weekday} is ${describeWeekDay("Rest", editing.also)}.`, () => moveWeekPlanDay(editing.date, to.date))}
-      onMoveAlso={(to) => void act(`${WEEK_ALSO_NAME[editing.also]} moved to ${to.weekday}. ${editing.weekday} is ${describeWeekDay(editing.name, to.also)}.`, () => moveTrainingWeekAlso(editing.date, to.date))} />;
+      onMoveLift={(to) => void act(`${trainRoutineName(editing.name)} moved to ${to.weekday}. ${editing.weekday} is ${describeWeekDay("Rest", editing.alsoName)}.`, () => moveWeekPlanDay(editing.date, to.date))}
+      onMoveAlso={(to) => void act(`${editing.alsoName} moved to ${to.weekday}. ${editing.weekday} is ${describeWeekDay(editing.name, to.alsoName)}.`, () => moveTrainingWeekAlso(editing.date, to.date))} />;
   }
 
   const preview = view?.withRuns && (view.plan ? looking : runsIn) ? view.withRuns : null;
@@ -110,11 +110,11 @@ export function WeekPlan({ onChanged, onClose }: { onChanged: () => Promise<void
           {week.days.map((day) => <li key={day.date}>
             <button type="button" id={dayId(day.date)} className="week-plan__day" data-today={day.today || undefined} data-rest={(day.value === "REST" && day.also === "NONE") || undefined}
               disabled={busy || !view.plan || !!preview || day.past}
-              aria-label={`${day.weekday} ${shortDate(day.date)}${day.today ? ", today" : ""}${day.work === "WORK" ? ", work day" : ""}: ${describeWeekDay(day.name, day.also)}${isOneDay(day) ? ", just this day" : ""}${day.run ? `. ${describeWeekRun(day)}` : ""}${view.plan && !preview && !day.past ? ". Change" : ""}`}
+              aria-label={`${day.weekday} ${shortDate(day.date)}${day.today ? ", today" : ""}${day.work === "WORK" ? ", work day" : ""}: ${describeWeekDay(day.name, day.alsoName)}${isOneDay(day) ? ", just this day" : ""}${day.run ? `. ${describeWeekRun(day)}` : ""}${view.plan && !preview && !day.past ? ". Change" : ""}`}
               onClick={() => editDay(day)}>
               <span className="week-plan__when">{day.weekday.slice(0, 3)} {shortDate(day.date)}{day.today && <b>TODAY</b>}</span>
               <span className="week-plan__work">{day.work === "WORK" ? "WORK" : day.work === "OFF" ? "OFF" : ""}</span>
-              <span className="week-plan__what">{describeWeekDay(day.name, day.also)}{isOneDay(day) && <span className="meta"> · this day</span>}
+              <span className="week-plan__what">{describeWeekDay(day.name, day.alsoName)}{isOneDay(day) && <span className="meta"> · this day</span>}
                 {day.run && <span className="meta week-plan__run">{describeWeekRun(day)}</span>}</span>
             </button>
           </li>)}
@@ -152,8 +152,6 @@ function BackToBackLine({ pair, busy, onKeep, onMove }: { pair: BackToBack; busy
   </div>;
 }
 
-const ALSO_CHOICES: readonly WeekPlanAlso[] = ["NONE", "RUN", "STRETCH"];
-
 function DayEditor({ view, day, busy, error, movingRun, onCancel, onSet, onMoveLift, onMoveAlso }: {
   view: TrainingWeekView; day: TrainingWeekDay; busy: boolean; error: string | null; movingRun: boolean;
   onCancel: () => void; onSet: (value: string, also: WeekPlanAlso, scope: "DAY" | "EVERY_WEEK", name: string) => void;
@@ -168,26 +166,27 @@ function DayEditor({ view, day, busy, error, movingRun, onCancel, onSet, onMoveL
   const week = view.weeks.find((w) => w.days.some((d) => d.date === day.date))!;
   const letter = week.letter;
   const liftName = view.choices.find((c) => c.value === value)?.name ?? day.name;
-  const name = describeWeekDay(liftName, also);
+  const besideName = view.alsoChoices.find((c) => c.value === also)!.name;
+  const name = describeWeekDay(liftName, besideName);
   // EVERY WEEK saves only the half he changed, so its message names only that half.
   const liftChanged = value !== day.value, alsoChanged = also !== day.also;
-  const everyName = liftChanged === alsoChanged ? name : liftChanged ? describeWeekDay(liftName, "NONE")
-    : also === "NONE" ? `No ${WEEK_ALSO_NAME[day.also].toLowerCase()}` : WEEK_ALSO_NAME[also];
+  const everyName = liftChanged === alsoChanged ? name : liftChanged ? describeWeekDay(liftName, null)
+    : besideName ?? `No ${lowerFirst(day.alsoName!)}`;
   const targets = week.days.filter((d) => d.date !== day.date && !d.past && (moving !== "ALSO" || d.also !== day.also));
   const canMove = week.days.some((d) => d.date !== day.date && !d.past);
   const hasLift = day.value !== "REST", hasAlso = day.also !== "NONE";
-  const alsoName = WEEK_ALSO_NAME[day.also];
+  const alsoName = day.alsoName ?? "";
 
   return <section className="card week-plan" aria-labelledby={`${id}-title`} data-week-day>
     <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="card-title">{day.weekday} {shortDate(day.date)}{day.work === "WORK" ? " · work day" : ""}</h3>
     {moving ? <>
-      <p className="card-body">Move {moving === "LIFT" ? trainRoutineName(day.name) : `the ${alsoName.toLowerCase()}`} to…</p>
+      <p className="card-body">Move {moving === "LIFT" ? trainRoutineName(day.name) : `the ${lowerFirst(alsoName)}`} to…</p>
       {targets.length === 0 && <p className="meta">No other day left this week.</p>}
       <ul className="week-plan__days">{targets.map((t) => <li key={t.date}>
         <button type="button" className="week-plan__day" disabled={busy} onClick={() => (moving === "LIFT" ? onMoveLift : onMoveAlso)(t)}>
           <span className="week-plan__when">{t.weekday.slice(0, 3)} {shortDate(t.date)}</span>
           <span className="week-plan__work">{t.work === "WORK" ? "WORK" : t.work === "OFF" ? "OFF" : ""}</span>
-          <span className="week-plan__what">now {describeWeekDay(t.name, t.also)}</span>
+          <span className="week-plan__what">now {describeWeekDay(t.name, t.alsoName)}</span>
         </button></li>)}</ul>
       {error && <p className="meta meta--error" role="alert">{error}</p>}
       <div className="routine-list__acts"><button type="button" className="btn-secondary" disabled={busy} onClick={() => movingRun ? onCancel() : setMoving(null)}>BACK</button></div>
@@ -200,8 +199,8 @@ function DayEditor({ view, day, busy, error, movingRun, onCancel, onSet, onMoveL
       </fieldset>
       <fieldset className="week-plan__choices">
         <legend className="section-label">Also that day</legend>
-        {ALSO_CHOICES.map((c) => <label key={c} className="routine-option">
-          <input type="radio" name={`${id}-also`} value={c} checked={also === c} disabled={busy} onChange={() => setAlso(c)} />{WEEK_ALSO_NAME[c]}
+        {view.alsoChoices.map((c) => <label key={c.value} className="routine-option">
+          <input type="radio" name={`${id}-also`} value={c.value} checked={also === c.value} disabled={busy} onChange={() => setAlso(c.value)} />{c.name ?? "Nothing else"}
         </label>)}
       </fieldset>
       {error && <p className="meta meta--error" role="alert">{error}</p>}

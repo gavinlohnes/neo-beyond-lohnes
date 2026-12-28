@@ -138,7 +138,7 @@ export async function getBriskMinutes(now = Date.now(), settings: BriskSettings 
   return db.transaction("r", [db.beyondDays, db.externalActivityHours, db.runningSessions], async () => {
     const [days, hours, runs] = await Promise.all([db.beyondDays.toArray(), db.externalActivityHours.toArray(), db.runningSessions.toArray()]);
     // A run is above 100 steps a minute, so its minutes count as brisk: say so on the lived day a TRAIN run finished.
-    const runStarts = runs.filter((r) => recordFromRun(r) !== null).map((r) => Date.parse(r.endedAt ?? r.startedAt));
+    const runStarts = runs.filter((r) => (r.kind as string) !== "CARDIO" && recordFromRun(r) !== null).map((r) => Date.parse(r.endedAt ?? r.startedAt));
     const contextOf = new Map(days.map((d) => [d.id, d.workContext]));
     const kindOf = (dayId: string | null) => { const kind = dayId ? contextOf.get(dayId) : undefined; return kind === "WORK" || kind === "OFF" ? kind : null; };
     const periods = recentPeriods(days, now, 7);

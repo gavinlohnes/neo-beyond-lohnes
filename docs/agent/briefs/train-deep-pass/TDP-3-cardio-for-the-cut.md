@@ -1,6 +1,8 @@
 # TDP-3: cardio for the cut (planned sessions with cues)
 
 - **Authorization:** as the deep pass (Gavin, 2026-12-28 04:47Z); approved: Gavin, 2026-12-28 05:02Z (23:02 CT Dec 27), main chat: **"Queue all four"**. Serves his cut while lifts hold.
+- **Build go:** Gavin, 2026-12-28, starting the TRAIN builder. Built as PROTECTED (a new session kind). What was settled is in
+  [TDP-3-CARDIO-FOR-THE-CUT](../../../decisions/TDP-3-CARDIO-FOR-THE-CUT.md).
 - **Lane:** FEATURE if sessions are stored with the existing running session record unchanged (a session with its own
   segments and a label); PROTECTED if a new session kind, table field or event is needed. Builder decides after reading
   `runningSessionValidation.ts` and says which in the PR.

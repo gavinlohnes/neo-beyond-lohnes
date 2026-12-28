@@ -83,7 +83,9 @@ import { getRoutineViews } from "../../../application/routineEditQueries";
 import { RoutinesPanel } from "./RoutineEditor";
 import { WeekPlan } from "./WeekPlan";
 import { getTodayBesideLift, type TodayBesideLift } from "../../../application/trainingWeek";
-import { describeRunningRunType } from "../../../domain/workout/runningPlan";
+import { getRunningHome, type RunningHome } from "../../../application/runningQueries";
+import { describeRunningRunType, runningTotalSeconds } from "../../../domain/workout/runningPlan";
+import { weekPlanCardio } from "../../../domain/workout/trainingProgramme";
 import { dropWeight } from "../../../application/dropStep";
 import { applyLightWeek, blockStartWeight, getBlockView, setNormalThisWeek, type BlockView } from "../../../application/trainingBlock";
 import { AddExerciseSheet, KeepChangesLine, SaveAsRoutineLine, SwapReceiptLine, SwapSheet, type SwapReceipt } from "./WorkoutChanges";
@@ -147,6 +149,7 @@ import {
   describeRecentStrengthEntry,
   describeRecommendationLabel,
   describeRecoveryPreview,
+  describeCardioWeek,
   describeRunningPosition,
   describeStopAction,
   describeStopConfirm,
@@ -494,19 +497,21 @@ export function TrainScreen({
   // TDP-2: the run or stretch on today, and whether he picked a routine over a run that leads.
   const [besideLift, setBesideLift] = useState<TodayBesideLift | null>(null);
   const [liftPicked, setLiftPicked] = useState(false);
+  const [cardioWeek, setCardioWeek] = useState<RunningHome["cardio"]["week"] | null>(null);
+  // GRAYSON-WORKOUT-CARDS-001: Workouts, every workout as a card with its time.
+  const [workoutsOpen, setWorkoutsOpen] = useState(false);
   // A run just ended, his place in the plan changed, or a run was counted or removed in History: today's run may be
   // another one, or done. The card always names the run START opens.
   useEffect(() => {
     if (runningActive) return;
     let current = true;
     void getTodayBesideLift().then((v) => { if (current) setBesideLift(v); }, () => { if (current) setBesideLift(null); });
+    void getRunningHome().then((home) => { if (current) setCardioWeek(home.cardio.week); }, () => { if (current) setCardioWeek(null); });
     return () => { current = false; };
-  }, [runningActive, runPlanOpen, runInfo, trainView]);
+  }, [runningActive, runPlanOpen, runInfo, trainView, workoutsOpen]);
   const [weekOpen, setWeekOpen] = useState(false);
   // GRAYSON-TRAIN-HOME-001: the exercise library, in the workout card's place.
   const [libraryOpen, setLibraryOpen] = useState(false);
-  // GRAYSON-WORKOUT-CARDS-001: every workout as a card, with "I have" chips.
-  const [workoutsOpen, setWorkoutsOpen] = useState(false);
   const [workoutCount, setWorkoutCount] = useState<number | null>(null);
   // GRAYSON-BLOCK-CYCLE-001: the block in force (its line, and whether today is a light week).
   const [blockView, setBlockView] = useState<BlockView | null>(null);
@@ -1746,7 +1751,9 @@ export function TrainScreen({
       : "START WORKOUT";
   // TDP-2: today's planned run leads the card on a day with no lift, or once the lift is done, so START opens it. A
   // routine he taps takes the card back; a rough week and a RECOVERY suggestion keep it as they do now.
-  const leadingRun = besideLift?.runLeads && !liftPicked && runInfo?.canStart && chosenVariant !== "RECOVERY" && !roughPlan?.today?.plan ? besideLift.run : null;
+  const leading = besideLift?.leads && !liftPicked && (besideLift.cardio || runInfo?.canStart) && chosenVariant !== "RECOVERY" && !roughPlan?.today?.plan ? besideLift : null;
+  const besideCardio = Boolean(besideLift && weekPlanCardio(besideLift.also));
+  const besideMinutes = besideLift?.cardio ? `about ${Math.round(runningTotalSeconds(besideLift.cardio.segments) / 60)} min` : "";
   const runWords = (run: NonNullable<TodayBesideLift["run"]>) => [describeRunningPosition(run.position), describeRunningRunType(run.segments), `about ${Math.round(run.totalSeconds / 60)} min`].filter(Boolean).join(" · ");
   const lastWorkoutDate = lastStrengthSession?.startedAt ? new Date(lastStrengthSession.startedAt) : null;
   const lastWorkoutDateLabel = lastWorkoutDate?.toLocaleDateString("en-US",
@@ -1990,9 +1997,10 @@ export function TrainScreen({
       {!completionSummary && !routinesOpen && !libraryOpen && workoutsOpen && <WorkoutCards refreshKey={programmeRefreshKey}
         busy={busy} workoutRunning={!!session} restSecondsFor={restSecondsFor}
         lightWeek={(exercises) => blockView?.lightToday ? applyLightWeek(exercises, blockView.settings) : [...exercises]}
-        suggested={!session && !!chosenTemplate && chosenVariant !== "RECOVERY" && !sequenceNeedsReview && weekPlanToday !== "REST" && !leadingRun
+        suggested={!session && !!chosenTemplate && chosenVariant !== "RECOVERY" && !sequenceNeedsReview && weekPlanToday !== "REST" && !leading
           ? { templateId: chosenTemplate, minutes: estimatedMinutes, onStart: () => { setWorkoutsOpen(false); void handleStart(); } } : null}
         run={runInfo ? { canStart: runInfo.canStart, onStart: () => { setWorkoutsOpen(false); runningControl.current?.start(); } } : null}
+        onStartCardio={(id) => { setWorkoutsOpen(false); runningControl.current?.startCardio(id); }}
         onClose={() => { setWorkoutsOpen(false); returnToList(); }}
         onStartTemplate={(templateId, programmeContext) => {
           setWorkoutsOpen(false); templateChosenRef.current = true; variantChosenRef.current = true;
@@ -2091,7 +2099,7 @@ export function TrainScreen({
           {chosenVariant !== "RECOVERY" && (
             <div className="train-pick" role="group" aria-label="Routine">
               {pickOptions.map((t) => (
-                <button key={t} type="button" className="train-pick__opt" aria-pressed={!leadingRun && chosenTemplate === t} disabled={busy}
+                <button key={t} type="button" className="train-pick__opt" aria-pressed={!leading && chosenTemplate === t} disabled={busy}
                   aria-label={`Workout ${sequenceKeys?.has(t) ? `${sequenceKeys.get(t)} · ` : ""}${trainTemplateLabel(t, customTemplates)}`}
                   onClick={() => { templateChosenRef.current = true; setLiftPicked(true); setChosenTemplate(t); setPreviewOpen(false); }}>
                   {pickLabel(t)}
@@ -2099,16 +2107,19 @@ export function TrainScreen({
               ))}
             </div>
           )}
-          {leadingRun ? <>
-            <h2 className="command-title train-start-title">Run</h2>
-            <p className="meta">{runWords(leadingRun)}</p>
-            <button type="button" className="btn-primary train-start" disabled={busy} aria-label="START RUN" onClick={() => runningControl.current?.start()}>START</button>
+          {leading ? <>
+            <h2 className="command-title train-start-title">{leading.cardio?.name ?? "Run"}</h2>
+            <p className="meta">{leading.cardio ? besideMinutes : runWords(leading.run!)}</p>
+            <button type="button" className="btn-primary train-start" disabled={busy} aria-label={leading.cardio ? `START ${leading.cardio.name.toUpperCase()}` : "START RUN"}
+              onClick={() => leading.cardio ? runningControl.current?.startCardio(leading.cardio.id) : runningControl.current?.start()}>START</button>
           </> : <>
-          {besideLift?.also === "RUN" && besideLift.run && !besideLift.runLeads && <p className="meta">Then your run: {runWords(besideLift.run)}.</p>}
+          {besideLift?.also === "RUN" && besideLift.run && !besideLift.leads && <p className="meta">Then your run: {runWords(besideLift.run)}.</p>}
+          {besideLift?.cardio && !besideLift.leads && <p className="meta">Then your cardio: {besideLift.cardio.name}, {besideMinutes}.</p>}
           {besideLift?.also === "STRETCH" && <p className="meta">Your week has a stretch today. STRETCH below starts one.</p>}
-          {besideLift?.also === "RUN" && !besideLift.run && weekPlanToday === "REST" && <p className="meta">No lift on your week today. START still works if you want one.</p>}
-          {weekPlanToday === "REST" && besideLift?.also !== "RUN" && besideLift?.also !== "STRETCH" && <p className="meta">Your week says Rest today. START still works if you want to train.</p>}
+          {besideLift && (besideLift.also === "RUN" || besideCardio) && !besideLift.run && !besideLift.cardio && weekPlanToday === "REST" && <p className="meta">No lift on your week today. START still works if you want one.</p>}
+          {weekPlanToday === "REST" && (!besideLift || besideLift.also === "NONE") && <p className="meta">Your week says Rest today. START still works if you want to train.</p>}
           {blockView?.line && blockView.week !== null && <p className="meta train-block-line">{blockView.line}</p>}
+          {cardioWeek && cardioWeek.sessions > 0 && <p className="meta" data-cardio-week>This week. {describeCardioWeek(cardioWeek)}.</p>}
           {/* L12: one plain line while a rough week runs (or before it starts), with CHANGE and END IT NOW. */}
           {roughSaved && <RoughWeekSaved saved={roughSaved} busy={busy} onUndone={() => { setRoughSaved(null); void refresh(false); }} />}
           <RoughWeekLine today={roughPlan?.today ?? null} busy={busy}
@@ -2212,6 +2223,7 @@ export function TrainScreen({
                 { label: "Routines", detail: sequenceProgramme?.status === "READY" ? sequenceProgramme.members.map((m) => m.key).join(" → ") : null, onOpen: () => { rememberListRow(); setRoutinesOpen({ templateId: null }); } },
                 ...(!session ? [
                   { label: "This week", detail: besideLift?.also === "RUN" ? (weekPlanToday === "REST" ? "Run today" : "Training and a run today")
+                    : besideCardio ? (weekPlanToday === "REST" ? "Cardio today" : "Training and cardio today")
                     : besideLift?.also === "STRETCH" && weekPlanToday === "REST" ? "Stretch today"
                     : weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
                   { label: "Variant and why", detail: chosenVariant, onOpen: () => setTrainPanel("VARIANT") },
