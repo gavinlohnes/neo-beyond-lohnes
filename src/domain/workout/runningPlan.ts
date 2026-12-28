@@ -85,7 +85,7 @@ export const RUNNING_PLAN_FOUNDATION: RunningPlan = {
 
 /**
  * Weeks 10 to 17, after the nine foundation weeks. The shape follows the published 8-week block of the Run Clever
- * trial (Table 1): three runs a week with one harder one, weeks 4 and 8 lighter, and a timed effort as week 8's last
+ * trial (Table 1): three runs a week, weeks 4 and 8 lighter, and a timed effort as week 8's last
  * run. BEYOND's own mapping onto minutes: an easy run that grows by about 10% a week from the 30 minutes week 9 ends
  * on, one run of fast repeats, and a steady run that is optional at two runs a week.
  */
@@ -138,11 +138,18 @@ export function describeRunningRunType(segments: readonly RunningSegment[]): str
   return has("TIMED") ? "1.5-mile check" : has("FAST") ? "fast and easy" : has("STEADY") ? "steady" : has("EASY") ? "easy" : null;
 }
 
-/** Where the timed part of a run starts (seconds in), or null when it has none. */
-export function timedPartStart(segments: readonly RunningSegment[]): number | null {
-  let at = 0;
-  for (const s of segments) { if (s.effort === "TIMED") return at; at += s.seconds; }
-  return null;
+/**
+ * Where the timed part of a run starts (seconds in), or null when it has none. With `at` (where the run ended), the
+ * newest one begun by then, so a run edited to hold two is timed from the part he tapped in.
+ */
+export function timedPartStart(segments: readonly RunningSegment[], at = 0): number | null {
+  let start = 0;
+  let found: number | null = null;
+  for (const s of segments) {
+    if (s.effort === "TIMED" && (found === null || start < at)) found = start;
+    start += s.seconds;
+  }
+  return found;
 }
 
 export function defaultRunningPlanVersion(phase: RunningPhase = "FOUNDATION"): RunningPlanVersion {

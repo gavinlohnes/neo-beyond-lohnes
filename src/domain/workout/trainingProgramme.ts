@@ -29,7 +29,18 @@ export interface WeekPlanTrainingProgramme {
   mode: "WEEK_PLAN";
   weeks: Record<string, string>[];
   overrides?: Record<string, string>;
+  /**
+   * TDP-2: what else is on a day beside its lift, in the same shape as `weeks` and `overrides`. Kept apart so every
+   * reader of the lift reads exactly what it did. Absent: his runs haven't been put on the week yet.
+   */
+  also?: Record<string, WeekPlanAlso>[];
+  alsoOverrides?: Record<string, WeekPlanAlso>;
+  /** Run days (YYYY-MM-DD) where he chose KEEP IT on "Legs and intervals back to back." */
+  keptTogether?: string[];
 }
+/** TDP-2: a day's second slot. NONE in an override takes the week's own away for that day. */
+export const WEEK_PLAN_ALSO = ["NONE", "RUN", "STRETCH"] as const;
+export type WeekPlanAlso = (typeof WEEK_PLAN_ALSO)[number];
 export const WEEK_PLAN_REST = "REST";
 export const WEEK_PLAN_EMPTY = "EMPTY";
 

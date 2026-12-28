@@ -448,6 +448,14 @@ export function formatRunningClock(totalSeconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
+/** TDP-2: what sits beside a day's lift, and the day in a few words ("Workout A + run", "Run", "Rest"). */
+export const WEEK_ALSO_NAME = { NONE: "Nothing else", RUN: "Run", STRETCH: "Stretch" } as const;
+export function describeWeekDay(lift: string, also: keyof typeof WEEK_ALSO_NAME): string {
+  if (also === "NONE") return trainRoutineName(lift);
+  return lift === "Rest" ? WEEK_ALSO_NAME[also] : `${trainRoutineName(lift)} + ${WEEK_ALSO_NAME[also].toLowerCase()}`;
+}
+export const BACK_TO_BACK_LINE = "Legs and intervals back to back. Keep it, or move the run?";
+
 export const describeRunningPosition = (p: { week: number; run: number }) => `Week ${p.week}, run ${p.run}`;
 
 export const RUNNING_SEGMENT_LABEL = { WARMUP: "WARM-UP WALK", RUN: "RUN", WALK: "WALK", COOLDOWN: "COOL-DOWN WALK" } as const;
