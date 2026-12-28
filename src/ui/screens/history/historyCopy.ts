@@ -268,6 +268,8 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return ({ SAVE: "Rough week planned.", CHANGE: "Rough week changed.", REMOVE: "Rough week removed.", UNDO: "Rough week change undone." } as Record<string, string>)[String(p.action)] ?? "Rough week changed.";
     case "NIGHT_PLAN_SET":
       return ({ COMMIT: "Tonight's plan added.", CHANGE: "Tonight's plan changed.", CLEAR: "Tonight's plan cleared.", UNDO: "Tonight's plan change undone." } as Record<string, string>)[String(p.action)] ?? "Tonight's plan changed.";
+    case "NIGHT_TAG_SET":
+      return p.undoesEventId ? "Night tag change undone." : p.tag ? `Night tagged ${String(p.tag).toLowerCase()}.` : "Night tag taken off.";
     case "ROUGH_WEEK_ENDED":
       return "Rough week ended.";
     // INSIDE-001: never the answers, only that an entry was saved or taken out.

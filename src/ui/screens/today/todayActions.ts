@@ -133,6 +133,7 @@ import { describeError } from "../../errorMessage";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { Capacity } from "../../../domain/common/types";
 import type { CheckInDraft } from "../../../engine/checkInDraft";
+import { requestNightDebrief } from "../../../application/nightDebrief";
 
 /** UNDO-001: what a TODAY log banner needs to undo the entry it confirms. */
 export type LoggedEntry = { amount: number; eventId: string; dayId: string };
@@ -740,7 +741,11 @@ export function useTodayActions({ snapshot, refresh, ui, callbacks }: TodayActio
     busyRef.current = true;
     setBusy(true);
     try {
-      if (await markWorkEnded(day.id)) acknowledge("LIGHT");
+      if (await markWorkEnded(day.id)) {
+        acknowledge("LIGHT");
+        // GRAYSON-NIGHT-DEBRIEF-001: WORK ENDED opens THE NIGHT once TODAY shows it.
+        requestNightDebrief(day.id);
+      }
       setWorkContextOpen(false);
       await refresh();
       onWorkEnded?.();
