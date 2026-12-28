@@ -72,7 +72,8 @@ describe("C6.2 three a week", () => {
     await expect.element(section.getByText(/#a lines up/)).toBeVisible();
     for (const t of ["a", "b", "c"]) {
       const row = section.element().querySelector(`[data-week-learning="tag-${t}"]`) as HTMLElement;
-      (row.querySelector("button:nth-child(1)") as HTMLButtonElement).click(); // KEEP
+      // The answer row's own first button; the Why above it has THAT'S NOT RIGHT (GRAYSON-NOT-RIGHT-001).
+      (row.querySelector(".learning-answer__actions button:nth-child(1)") as HTMLButtonElement).click(); // KEEP
       await expect.poll(() => row.textContent).toContain("You confirmed it.");
     }
     await cleanup();

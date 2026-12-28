@@ -125,13 +125,15 @@ function AdvisoryRowView({
         <p className="card-body" style={{ margin: 0 }}>{row.label}</p>
       )}
       <FieldDisclosure summary={open ? "HIDE" : row.lead ? "WHY" : "SHOW"} open={open} onToggle={setOpen}>
-        {row.items.map((item) => (
-          <div key={item.note.id} style={{ padding: "4px 0" }}>
+        {/* GRAYSON-NOT-RIGHT-001: a note's id is new on every read, so the item is keyed by its source and place; an
+            open THAT'S NOT RIGHT form survives TODAY's refresh on return to the app. */}
+        {row.items.map((item, index) => (
+          <div key={`${item.note.sourceModule}:${index}`} style={{ padding: "4px 0" }}>
             {!row.lead && <p className="card-body" style={{ margin: 0 }}>{item.name}</p>}
             {row.lead && <p className="meta">{item.note.message}</p>}
             {item.why && <p className="meta" style={{ margin: 0 }}>{item.why}</p>}
             {/* GRAYSON C6.4: the same rule line every Delta surface shows. */}
-            <WhyTraceBody why={{ rule: ADVISORY_RULE[item.note.sourceModule], facts: [] }} />
+            <WhyTraceBody why={{ rule: ADVISORY_RULE[item.note.sourceModule], facts: [] }} correct={{ surface: "ADVISORY", key: item.note.sourceModule }} />
           </div>
         ))}
         <p className="meta">Your call.</p>

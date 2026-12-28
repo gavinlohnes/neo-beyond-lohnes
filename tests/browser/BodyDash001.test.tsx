@@ -146,6 +146,8 @@ describe("BODY-DASH-001", () => {
     const before = await db.events.where("type").equals("WATER_LOGGED").count();
     await screen.getByRole("group", { name: "Add water" }).getByRole("button", { name: "+8 oz" }).click();
     await expect.poll(() => text("water")).toContain("40 oz");
+    // R10: the new total can show a moment before the UNDO line does (master, 2026-12-26: null.click). Wait for it.
+    await expect.poll(() => card("water")?.querySelector(".bd-confirm button") ?? null).not.toBeNull();
     if (SHOTS) { await settle(); await page.screenshot({ path: `${SHOTS}/body-dash-360-water-undo.png`, element: card("water")! }); }
     expect(await db.events.where("type").equals("WATER_LOGGED").count()).toBe(before + 1);
     await card("water")!.querySelector<HTMLButtonElement>(".bd-confirm button")!.click();

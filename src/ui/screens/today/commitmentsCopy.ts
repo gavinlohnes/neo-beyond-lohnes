@@ -1,6 +1,7 @@
 import type { Mission, Obligation } from "../../../domain/intent/types";
+import { glanceTitle } from "../../../domain/intent/glanceTitle";
 import type { ObligationRelevanceTier } from "../../../engine/obligationRelevance";
-import { DEFAULT_SOON_DAYS } from "../../../domain/intent/leadDays";
+import { isComingUp } from "../../../domain/intent/leadDays";
 
 /**
  * Intent & Commitment Spine — Drop 02 (temporal corrections binding,
@@ -10,7 +11,6 @@ import { DEFAULT_SOON_DAYS } from "../../../domain/intent/leadDays";
  * what engine/obligationRelevance.ts already decided.
  */
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const daysUntil = (today: string, iso: string) => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
 
 /**
  * GRAYSON-COMING-UP-001: a due-soon item inside its own lead time, more than the usual two days out, reads
@@ -25,7 +25,7 @@ export function describeObligationRelevance(tier: ObligationRelevanceTier, oblig
       return "Due today";
     case "DUE_SOON":
       if (!obligation.dueAt) return "Due soon";
-      if (today && obligation.leadDays !== undefined && daysUntil(today, obligation.dueAt) > DEFAULT_SOON_DAYS) return `Coming up: due ${shortDate(obligation.dueAt)}`;
+      if (today && isComingUp(obligation, today)) return `Coming up: due ${shortDate(obligation.dueAt)}`;
       return `Due ${shortDate(obligation.dueAt)}`;
     case "PLANNED_TODAY":
       return "Planned for today";
@@ -53,7 +53,8 @@ export function describeObligationRelevance(tier: ObligationRelevanceTier, oblig
  * identity when you tap it open.
  */
 export function describeCommitmentsSummary(tier: ObligationRelevanceTier, obligation: Obligation, otherUnresolvedCount: number, today?: string): string {
-  const headline = `${obligation.title} · ${describeObligationRelevance(tier, obligation, today)}`;
+  // D2: collapsed, the row is on the glance screen, so a private health item reads "Shot"; opening it shows the title.
+  const headline = `${glanceTitle(obligation.title)} · ${describeObligationRelevance(tier, obligation, today)}`;
   return otherUnresolvedCount > 0 ? `${headline} · +${otherUnresolvedCount} more unresolved` : headline;
 }
 

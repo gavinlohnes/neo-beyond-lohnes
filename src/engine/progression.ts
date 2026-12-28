@@ -1,6 +1,7 @@
 import { countsTowardBest, isTimed, targetSecOf, TIMED_STEP_SEC } from "../domain/workout/types";
 import type { ExercisePrescription, PerformedSet } from "../domain/workout/types";
 import type { DeloadStall } from "./stall";
+import { YOUR_NUMBER_DEFAULTS } from "../domain/yourNumbers";
 
 /**
  * TRAIN progression (Decision Register, TRAIN — locked, reconfirmed by
@@ -48,10 +49,23 @@ export interface ProgressionSuggestion {
  * has nothing to ease back into. Advisory only, like every suggestion
  * here: never applied, never pre-filled; the WHY is the reason text.
  */
-export const RE_ENTRY_DAYS = 14;
-export const RE_ENTRY_FRACTION = 0.9;
+export const RE_ENTRY_DAYS = YOUR_NUMBER_DEFAULTS.reEntryDays;
+export const RE_ENTRY_FRACTION = YOUR_NUMBER_DEFAULTS.reEntryPercent / 100;
 /** DELOAD: about this share of the last load, for one session. */
-export const DELOAD_FRACTION = 0.9;
+export const DELOAD_FRACTION = YOUR_NUMBER_DEFAULTS.deloadPercent / 100;
+
+/**
+ * GRAYSON-YOUR-NUMBERS-001 (build order row 8): his numbers for RE-ENTRY and DELOAD. Each one left out is today's
+ * constant, so with none every result is exactly as before. They change a suggestion's timing and size, never its kind
+ * or the locked rule's order.
+ */
+export interface TrainingNumbers {
+  reEntryDays: number;
+  reEntryFraction: number;
+  deloadFraction: number;
+}
+export const DEFAULT_TRAINING_NUMBERS: Readonly<TrainingNumbers> = { reEntryDays: RE_ENTRY_DAYS, reEntryFraction: RE_ENTRY_FRACTION, deloadFraction: DELOAD_FRACTION };
+const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
 /**
  * GRAYSON-PROGRESSION-RULE-001 (Gavin, 2026-12-25: "All your picks"; amends the locked rule the way RE-ENTRY and
@@ -74,6 +88,8 @@ export interface ProgressionContext {
   rule?: ProgressionRule | undefined;
   /** GRAYSON-PROGRESSION-RULE-001: the next older matching session's sets, for "two sessions in a row". */
   priorSessionSets?: PerformedSet[] | undefined;
+  /** GRAYSON-YOUR-NUMBERS-001: his re-entry and deload numbers; today's constants when left out. */
+  numbers?: Partial<TrainingNumbers> | undefined;
 }
 
 /** True when his rule changes anything at all. */
@@ -119,6 +135,7 @@ export function evaluateProgression(
     base = { ...base, reason: `${base.reason} (your rule for ${prescription.name})`, ownRule: base.ownRule ?? {} };
   }
   const days = context.daysSinceLastPerformed;
+  const n = { ...DEFAULT_TRAINING_NUMBERS, ...context.numbers };
   // The load to ease back from: the clean last weight when there is one,
   // otherwise (mixed/incomplete evidence) the heaviest set actually done.
   const performedWeights = lastSessionSets.filter((s) => countsTowardBest(s)).map((s) => s.weight);
@@ -126,21 +143,21 @@ export function evaluateProgression(
   const step = rx.incrementLbs > 0 ? rx.incrementLbs : 1;
   const lighter = (fraction: number) => (fromWeight === undefined || fromWeight <= 0 ? undefined : Math.floor((fromWeight * fraction) / step) * step);
 
-  if (days === undefined || days < RE_ENTRY_DAYS) {
+  if (days === undefined || days < n.reEntryDays) {
     // DELOAD spans templates/variants. Its load must come from that same
     // canonical, unsubstituted history, not an older matching slot or a substitute.
     const stalledLoad = context.stall?.topWeights.at(-1);
-    const next = stalledLoad === undefined || stalledLoad <= 0 ? undefined : Math.floor((stalledLoad * DELOAD_FRACTION) / step) * step;
+    const next = stalledLoad === undefined || stalledLoad <= 0 ? undefined : Math.floor((stalledLoad * n.deloadFraction) / step) * step;
     // Waiting for his second session at the top is not a stall (GRAYSON-PROGRESSION-RULE-001).
     if (waiting) return base;
-    return deload(prescription, base, context.stall, stalledLoad, next);
+    return deload(prescription, base, context.stall, stalledLoad, next, n.deloadFraction);
   }
   if (base.recommendation !== "INCREASE" && base.recommendation !== "HOLD") return base;
-  const next = lighter(RE_ENTRY_FRACTION);
+  const next = lighter(n.reEntryFraction);
   if (fromWeight === undefined || next === undefined || next <= 0 || next >= fromWeight) return base;
   return {
     recommendation: "RE_ENTRY",
-    reason: `${days} days since your last ${prescription.name} — suggests ${next}lb (about 90% of ${fromWeight}lb) to start back.`,
+    reason: `${days} days since your last ${prescription.name} — suggests ${next}lb (about ${percent(n.reEntryFraction)} of ${fromWeight}lb) to start back.`,
     lastWeight: fromWeight,
     suggestedNextWeight: next,
     daysSinceLastPerformed: days,
@@ -160,12 +177,13 @@ function deload(
   stall: DeloadStall | undefined,
   fromWeight: number | undefined,
   next: number | undefined,
+  fraction: number,
 ): ProgressionSuggestion {
   if (!stall || (base.recommendation !== "HOLD" && base.recommendation !== "REDUCE")) return base;
   if (fromWeight === undefined || next === undefined || next <= 0 || next >= fromWeight) return base;
   return {
     recommendation: "DELOAD",
-    reason: `No new record for ${prescription.name} in your last ${stall.sessions} sessions — suggests one lighter session at ${next}lb (about 90% of ${fromWeight}lb), then building back.`,
+    reason: `No new record for ${prescription.name} in your last ${stall.sessions} sessions — suggests one lighter session at ${next}lb (about ${percent(fraction)} of ${fromWeight}lb), then building back.`,
     lastWeight: fromWeight,
     suggestedNextWeight: next,
     stallTopWeights: stall.topWeights,

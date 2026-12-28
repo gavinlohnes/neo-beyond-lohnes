@@ -8,6 +8,9 @@ import type { LastStrengthSessionSummary, RecentStrengthSessionEntry } from "../
 import type { SessionRecordSet, TrainingHistoryEntry } from "../../../application/trainHistoryQueries";
 import type { BeyondDay } from "../../../domain/common/types";
 import { formatDate } from "../../formatDate";
+// GRAYSON-YOUR-NUMBERS-001: RE-ENTRY and DELOAD say his share of the load.
+import { readYourNumbers } from "../../../application/yourNumbers";
+import { lastMainSleeps } from "../../../domain/yourNumbers";
 
 /**
  * Phase 6 (TRAIN redesign): pure copy/derivation helpers, kept separate
@@ -80,7 +83,7 @@ export function describeVariantSuggestion(suggestion: SessionVariantSuggestion):
     return "Capacity is RED, so training itself isn't suggested right now — RESET on TODAY comes first.";
   }
   if (suggestion.variant === "REDUCED" && suggestion.shortSleep) {
-    return "Capacity is GREEN, but your last two main sleeps were below your usual range, so a REDUCED session is suggested — the same exercises, fewer sets. STANDARD is still yours to choose.";
+    return `Capacity is GREEN, but ${lastMainSleeps(readYourNumbers().shortSleepNights).replace(/^Your/, "your")} below your usual range, so a REDUCED session is suggested — the same exercises, fewer sets. STANDARD is still yours to choose.`;
   }
   if (suggestion.variant === "REDUCED") {
     return "Capacity is YELLOW, so a REDUCED session is suggested — the same exercises, fewer sets.";
@@ -214,10 +217,10 @@ export function describeProgressionAdvisory(suggestion: ProgressionSuggestion): 
     suggestion.lastWeight !== undefined &&
     suggestion.daysSinceLastPerformed !== undefined
   ) {
-    return `${suggestion.daysSinceLastPerformed} days since you last did this — suggests easing back in at ${suggestion.suggestedNextWeight}lb (about 90% of ${suggestion.lastWeight}lb).`;
+    return `${suggestion.daysSinceLastPerformed} days since you last did this — suggests easing back in at ${suggestion.suggestedNextWeight}lb (about ${readYourNumbers().reEntryPercent}% of ${suggestion.lastWeight}lb).`;
   }
   if (suggestion.recommendation === "DELOAD" && suggestion.suggestedNextWeight !== undefined && suggestion.lastWeight !== undefined) {
-    return `No new record in your last ${suggestion.stallTopWeights?.length ?? 4} sessions — suggests one lighter session at ${suggestion.suggestedNextWeight}lb (about 90% of ${suggestion.lastWeight}lb), then building back.`;
+    return `No new record in your last ${suggestion.stallTopWeights?.length ?? 4} sessions — suggests one lighter session at ${suggestion.suggestedNextWeight}lb (about ${readYourNumbers().deloadPercent}% of ${suggestion.lastWeight}lb), then building back.`;
   }
   // GRAYSON-PROGRESSION-RULE-001: advice his own rule shaped says so; without a rule these lines are unchanged.
   const yours = suggestion.ownRule ? " (your rule)" : "";

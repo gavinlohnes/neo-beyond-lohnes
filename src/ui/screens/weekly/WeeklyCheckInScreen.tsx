@@ -18,6 +18,7 @@ import { ReportView } from "../report/ReportView";
 import { WeekAheadView } from "./WeekAheadView";
 import { WeeklyInterviewView } from "./WeeklyInterviewView";
 import { FieldDisclosure } from "../../components/FieldDisclosure";
+import { InsideThisWeek } from "./InsideThisWeek";
 
 /**
  * Drop 7 (weekly check-in, owner approval 2026-10-01): one quiet, read-only
@@ -104,6 +105,11 @@ export function WeeklyCheckInScreen({ now, openInterviewKey, calendarRequest, on
             <FieldDisclosure summary={gridOpen ? "HIDE 12 WEEKS" : "SHOW 12 WEEKS"} open={gridOpen} onToggle={setGridOpen}>
               {gridOpen && <HeatGrid now={now} />}
             </FieldDisclosure>
+          </Section>
+
+          {/* INSIDE round 2, pick 4 (Gavin, 2026-12-26): what he recorded in INSIDE this week, folded and read only when opened. */}
+          <Section label="INSIDE THIS WEEK">
+            <InsideThisWeek now={now} />
           </Section>
 
           {/* MIRROR-001: you now vs 30 and 90 days ago, one tap down. */}

@@ -70,6 +70,14 @@ describe("sleep before workouts", () => {
     expect(waiting.map((w) => w.kind)).not.toContain("SLEEP_BEFORE_WORKOUT");
   });
 
+  it("GRAYSON-YOUR-NUMBERS-001: splits at his short-sleep number", () => {
+    const summaries = [...days(6, 300, 1, () => "COMPLETED"), ...days(7, 450, 10, () => "COMPLETED")];
+    const [mine] = only(projectFindings(input({ summaries, shortSleepMinutes: 330 })).findings, "SLEEP_BEFORE_WORKOUT");
+    expect(mine).toMatchObject({ shortSleepMinutes: 330, shortSleep: { workouts: 6 }, longerSleep: { workouts: 7 } });
+    // Every night under 8 h: no longer arm, so it waits.
+    expect(only(projectFindings(input({ summaries, shortSleepMinutes: 480 })).findings, "SLEEP_BEFORE_WORKOUT")).toEqual([]);
+  });
+
   it("abstains below the floor on either side, saying how far along it is", () => {
     const summaries = [...days(MIN_PER_ARM - 1, 300, 1, () => "COMPLETED"), ...days(9, 450, 10, () => "COMPLETED")];
     const { findings, waiting } = projectFindings(input({ summaries }));
@@ -177,6 +185,14 @@ describe("stall and exercise story", () => {
     const { summaries, sets } = history("bench", [[175, 5], [185, 5], [185, 5], [185, 4], [180, 5], [185, 5]]);
     const [stall] = only(projectFindings(input({ summaries, sets })).findings, "STALL");
     expect(stall).toEqual({ kind: "STALL", exerciseId: "bench", sessions: 4, topWeights: { min: 180, max: 185 } });
+  });
+
+  it("GRAYSON-YOUR-NUMBERS-001: his stall count; four stalled sessions are no stall when his number is 5", () => {
+    const { summaries, sets } = history("bench", [[175, 5], [185, 5], [185, 5], [185, 4], [180, 5], [185, 5]]);
+    expect(only(projectFindings(input({ summaries, sets, stallSessions: 5 })).findings, "STALL")).toEqual([]);
+    const five = history("bench", [[175, 5], [185, 5], [185, 5], [185, 4], [180, 5], [185, 5], [185, 5]]);
+    expect(only(projectFindings(input({ ...five, stallSessions: 5 })).findings, "STALL")[0]).toMatchObject({ sessions: 5 });
+    expect(only(projectFindings(input({ summaries, sets, stallSessions: 4 })).findings, "STALL")).toHaveLength(1);
   });
 
   it("is not a stall when any of the last four sessions set a record (heavier or more reps)", () => {

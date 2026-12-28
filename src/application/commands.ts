@@ -37,6 +37,7 @@ import { getStandingWorkContext, getWorkPeriodEnded, getWorkPeriodStarted, hasAc
 import { getCurrentlyEligibleUnresolvedObligations } from "./intentQueries";
 import { emitAutomationEvent } from "./iftttAutomations";
 import { getEarlyDayStart } from "./earlyDayStart";
+import { readYourNumbers } from "./yourNumbers";
 
 /**
  * Deterministic tie-break for "most recent X" queries — redesigned after
@@ -466,7 +467,7 @@ export async function submitCheckIn(
 ): Promise<{ checkIn: StateCheckIn; recommendation: Recommendation }> {
   // SLEEP-ENGINE-001: read before the write transaction (the ledger reads tables the day write does not
   // hold); a check-in never changes sleep, so the reading cannot go stale within this command.
-  const sleep = deriveShortSleepStreak(await getDaySummaries(), beyondDayId, new Date());
+  const sleep = deriveShortSleepStreak(await getDaySummaries(), beyondDayId, new Date(), readYourNumbers().shortSleepNights);
   return writeAtomically(DAY_WRITE_TABLES, async () => {
     const checkIn: StateCheckIn = {
       id: newId(),
@@ -527,7 +528,7 @@ export async function issueRecommendationForCheckIn(
         eligibleObligations,
         formatLocalDate(new Date()),
       ),
-      shortSleep: { streak: sleep.streak, evidence: sleep.nights.length ? JSON.stringify(sleep.nights) : "" },
+      shortSleep: { streak: sleep.streak, evidence: sleep.nights.length ? JSON.stringify(sleep.nights) : "", nights: readYourNumbers().shortSleepNights },
     }),
     seq: await nextSeq(),
   };
@@ -828,13 +829,12 @@ export async function setWorkContext(
 
 /**
  * Drop 02b (Explicit Work Transition, Decision Register "WORK TRANSITION",
- * 2026-08-19 locked). The only writer of WORK_PERIOD_ENDED — the one
- * historical fact marking a work shift as actually over. Created solely
- * on this explicit user action; schedule/time may predict a shift has
- * probably ended (engine/scheduledContext.ts's EXPECTED_POST_WORK phase)
- * but nothing infers this fact automatically. "Shift end is never
- * inferred from time, schedule, GPS, inactivity, or other hidden
- * signals."
+ * 2026-08-19 locked). The tapped writer of WORK_PERIOD_ENDED — the one
+ * historical fact marking a work shift as actually over. Schedule/time
+ * predicts a shift has probably ended (engine/scheduledContext.ts's
+ * EXPECTED_POST_WORK phase), and GRAYSON-SHIFT-TIMELINE-001 (Gavin, 2026-12-28) records it at the
+ * scheduled end when nothing was tapped by then (shiftBySchedule.ts,
+ * marked bySchedule). GPS, inactivity and hidden signals never infer it.
  *
  * Only valid on the active BeyondDay while workContext is WORK — throws
  * otherwise rather than silently doing nothing, so a UI bug surfaces
@@ -851,7 +851,8 @@ export async function setWorkContext(
 /**
  * SHIFT-CHANGE-001 (owner go 2026-10-28: "Just hit it and it's logged"): the one-tap record that work
  * actually started, so the brief and the end of the shift count from the real start, not the schedule.
- * Explicit, never inferred from the clock; at most one per day; never after work has ended.
+ * At most one per day; never after work has ended. GRAYSON-SHIFT-TIMELINE-001 (Gavin, 2026-12-28): when nothing is
+ * tapped by the scheduled start, application/shiftBySchedule.ts records it at that time instead, marked bySchedule.
  */
 export async function markWorkStarted(beyondDayId: string): Promise<boolean> {
   const changed = await writeAtomically(DAY_WRITE_TABLES, async () => {

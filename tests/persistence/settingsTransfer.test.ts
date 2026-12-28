@@ -178,12 +178,12 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.garminBridgeTrusted": "device trust", "beyond:stealth": "screen privacy (SUIT-001)",
       "beyond.alfredSpend": "counter", "beyond.ifttt.sends": "counter", "beyond.alfredBrief": "cache",
       "beyond.alfredReviewSeen": "seen", "beyond.bootShownFor": "seen", "beyond.reportSeen": "seen", "beyond:deltaSeen": "seen",
-      "beyond.orientation.v1": "seen", "beyond.todayQuiet.opened.v1": "seen", "beyond.shiftChange": "seen", "beyond.today.lastLook.v1": "seen",
+      "beyond.orientation.v1": "seen", "beyond.todayQuiet.opened.v1": "seen", "beyond.dayOffShape.today.v1": "seen", "beyond.shiftChange": "seen", "beyond.today.lastLook.v1": "seen",
       "beyond.more.recents.v1": "history", "beyond.catchup.done.v1": "done flag", "beyond.close.done.v1": "done flag",
       "beyond.coach.skips.v1": "dismissal", "beyond.eating.dismissed.v1": "dismissal", "beyond.logNudge.dismissed.v1": "dismissal", "beyond.workRunRedraft.dismissed.v1": "dismissal",
       "beyond.weeklyReviewLater": "snooze", "beyond.workoutCallLater.": "snooze", "beyond.shiftSleepPlan.skip.": "dismissal",
       "beyond:sleepDraftDismissedDay": "dismissal", "beyond:outcomeDismissed:": "dismissal", "beyond:shiftHandoffSkipped:": "dismissal", "beyond:runDebriefSkipped:": "dismissal",
-      "beyond:modePin:": "temporary pin", "beyond:autoBackupSnoozedUntil": "snooze", "beyond:lastBackupAt": "clock",
+      "beyond:modePin:": "temporary pin", "beyond:autoBackupSnoozedUntil": "snooze", "beyond:lastBackupAt": "clock", "beyond:lastInnerBackupAt": "clock",
       "beyond:lastRestoreCheckAt": "clock", "beyond:checkInReminderLastSentDate": "clock", "beyond.garminSyncRequestedAt": "clock",
       "beyond.bridgePlan.sent.v1": "device state (what this phone handed Health Bridge)", "beyond.bridgePlan.lineDay.v1": "seen",
       "beyond.bridgePlan.outdated": "this visit only (session)", "beyond.dictation.privacySeen.v1": "seen",
@@ -214,10 +214,15 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.bridgeTaps.line": "this visit only (session)", "beyond.bridgeTaps.handled.v1": "device state (taps this phone's Health Bridge sent)",
       // GRAYSON-WORK-BOUNDARY-001: the end of the last shift the on-shift note was seen on (per device, not in backup).
       "beyond.workBoundarySeen": "seen",
+      // GRAYSON-POLISH-001 P-LOG b: the +LOG hold was used once on this phone, so the LOG sheet drops its foot line.
+      "beyond.logHoldSeen": "seen",
+      // GRAYSON-SHIFT-TIMELINE-001: tonight's STAYING LATE hold and the "Ended at 06:00?" KEEP, one lived day each.
+      "beyond.shift.stayingLate": "tonight",
+      "beyond.shift.endedChecked": "seen",
     };
     const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:open-inside", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
       "beyond:home-first-changed", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
-      "beyond:bridge-taps"]);
+      "beyond:bridge-taps", "beyond:backup-recorded", "beyond:not-right-changed", "beyond:bridge-plan-changed"]);
     const files: string[] = [];
     const walk = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) walk(p); else if (/\.tsx?$/.test(p)) files.push(p); } };
     walk("src");

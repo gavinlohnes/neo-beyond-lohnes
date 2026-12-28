@@ -11,6 +11,7 @@ import "../ui/screens/body/bodyProgress.css";
 import "../ui/screens/today/reflect.css";
 import "../ui/components/alfred.css";
 import "../ui/screens/more/operator.css";
+import { LogNavButton } from "../ui/components/QuickLogRow";
 import { RecordSheets } from "../ui/components/RecordSheets";
 import type { RecordCorrectionRequest, RecordSheetTarget } from "../ui/recordSheets";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
@@ -76,6 +77,7 @@ import { SnippetExpander } from "../ui/components/SnippetExpander";
 import { WelcomeSheet } from "../ui/components/WelcomeSheet";
 import { whenBootDone } from "../ui/components/BootSequence";
 import { markWelcomeSeen, welcomeDue } from "../ui/welcome";
+import { useShiftBySchedule } from "../ui/hooks/useShiftBySchedule";
 
 // BODY and COMMAND stay valid in saved navigation. Both belong to the visible YOU tab.
 type Tab = "TODAY" | "FUEL" | "TRAIN" | "BODY" | "COMMAND";
@@ -186,6 +188,7 @@ function AppWorkspaces() {
     else if (target.kind === "PERSON") { if (openMore("PEOPLE")) setPersonFocus(target.id); }
     else if (target.kind === "JOURNAL") openMore("JOURNAL");
     else if (target.kind === "WORK_RECORD") { if (openMore("WORK_RECORD")) setWorkRecordFocus(target.id); }
+    else if (target.kind === "MEMORY") { if (openMore("MEMORY", null, false)) setMemoryFocusId(target.id); }
     else openMore("HIGHLIGHTS");
   };
   useEffect(() => { const open = (e: Event) => openRecordRef.current((e as CustomEvent<OpenRecordTarget>).detail); window.addEventListener(OPEN_RECORD_EVENT, open); return () => window.removeEventListener(OPEN_RECORD_EVENT, open); }, []);
@@ -296,6 +299,8 @@ function AppWorkspaces() {
     return () => cancelAnimationFrame(frame);
   }, [stealthOn]);
   const [workEndedKey, setWorkEndedKey] = useState(0);
+  // GRAYSON-SHIFT-TIMELINE-001: the shift starts and ends on his schedule when nothing was tapped; screens re-read when it does.
+  useShiftBySchedule(() => { setWorkEndedKey((k) => k + 1); setTodayRefreshKey((k) => k + 1); });
   const [bodyFocus, setBodyFocus] = useState<BodyFocus | null>(null);
   const closingRecordSheet = useRef(false);
   const recordOrigin = useRef<HTMLElement | null>(null);
@@ -988,11 +993,12 @@ function AppWorkspaces() {
             // OWNER-GO-001 (Gavin: "Go"): LOG lives in the middle of the bottom bar, on every tab,
             // where either thumb reaches it and it covers nothing. It opens the same LOG sheet.
             if (t === "LOG") return (
-              <button key="LOG" type="button" className="shell-nav__item shell-nav__log" aria-label="Open LOG" aria-haspopup="dialog"
-                onClick={() => openRecordSheet("log")}>
+              // P-LOG b: a tap still opens the sheet; a hold opens the quick row (Water, Weigh-in, Delta).
+              <LogNavButton key="LOG" onOpen={() => openRecordSheet("log")} onWeighIn={() => openRecordSheet("weight")} onDelta={() => setAlfredOpen(true)}
+                onSaved={() => { setTodayRefreshKey((key) => key + 1); setStealthWrites((key) => key + 1); }}>
                 <span className="shell-nav__log-mark" aria-hidden="true">{CcIcon.plus()}</span>
                 <span>LOG</span>
-              </button>
+              </LogNavButton>
             );
             const TabIcon = CC_TAB_ICON[t];
             const current = t === "BODY" ? you : tab === t;

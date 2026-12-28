@@ -188,6 +188,63 @@ export interface SessionNote {
   schemaVersion: 1;
   /** Set when he takes a note out. The row stays; readers skip it, and UNDO brings it back. */
   voidedAt?: string;
+  /** INSIDE-011: optional marks he sets, each off until set. Labels only: BEYOND never infers or counts them. */
+  marks?: NoteMarks;
+  /** INSIDE-011: up to three feeling words from his own list, so a word search finds the note. */
+  words?: string[];
+}
+
+/**
+ * INSIDE-011: a note's marks. FROM FIELD NOTES points to a page of his paper journal; BRING TO SESSION puts it on the
+ * list INSIDE-012 builds; ABOUT US is his own label; TO TALK ABOUT is a topic, folded away once TALKED (doneAt).
+ */
+export interface NoteMarks {
+  fieldNotes?: { book: string; pages: string };
+  /** INSIDE-012: clearedAt is set by SESSION DONE (the session's createdAt); its UNDO clears it again. */
+  bringUp?: { at: string; clearedAt?: string };
+  aboutUs?: { at: string };
+  talk?: { at: string; doneAt?: string };
+}
+export const FIELD_NOTES_REF_MAX = 20;
+
+/** Marks as he set them, with anything unusable dropped. An empty Field Notes reference is no mark. */
+export function cleanNoteMarks(input: unknown): NoteMarks {
+  if (!input || typeof input !== "object") return {};
+  const m = input as Record<string, unknown>;
+  const at = (v: unknown) => (v && typeof v === "object" && typeof (v as { at?: unknown }).at === "string" ? (v as { at: string }).at : null);
+  const out: NoteMarks = {};
+  const fn = m.fieldNotes as { book?: unknown; pages?: unknown } | undefined;
+  if (fn && typeof fn === "object") {
+    const book = typeof fn.book === "string" ? fn.book.trim().slice(0, FIELD_NOTES_REF_MAX) : "";
+    const pages = typeof fn.pages === "string" ? fn.pages.trim().slice(0, FIELD_NOTES_REF_MAX) : "";
+    if (book || pages) out.fieldNotes = { book, pages };
+  }
+  const bring = at(m.bringUp);
+  if (bring) {
+    const clearedAt = (m.bringUp as { clearedAt?: unknown }).clearedAt;
+    out.bringUp = typeof clearedAt === "string" ? { at: bring, clearedAt } : { at: bring };
+  }
+  const us = at(m.aboutUs); if (us) out.aboutUs = { at: us };
+  const talk = at(m.talk);
+  if (talk) {
+    const doneAt = (m.talk as { doneAt?: unknown }).doneAt;
+    out.talk = typeof doneAt === "string" ? { at: talk, doneAt } : { at: talk };
+  }
+  return out;
+}
+
+/** INSIDE-012: a note still on his BRING TO SESSION list. */
+export const isBringOpen = (n: SessionNote) => !n.voidedAt && !!n.marks?.bringUp && !n.marks.bringUp.clearedAt;
+
+/**
+ * INSIDE-012: a session he says happened, by its date. Append-only: TAKE OUT sets voidedAt and UNDO clears it.
+ * clearedNoteIds are the BRING TO SESSION marks it cleared, so its UNDO can put them back. Nothing counts sessions.
+ */
+export interface InsideSession { id: string; on: string; createdAt: string; clearedNoteIds: string[]; voidedAt?: string }
+
+/** "Field Notes, book 1, p. 14-15", or only the parts he gave. */
+export function fieldNotesLine(ref: { book: string; pages: string }): string {
+  return ["Field Notes", ref.book ? `book ${ref.book}` : "", ref.pages ? `p. ${ref.pages}` : ""].filter(Boolean).join(", ");
 }
 
 /** A real calendar date as YYYY-MM-DD, or null. */

@@ -1,6 +1,8 @@
-import { getDaysSinceLastBackup, shareBackup } from "../persistence/backup";
+import { countInnerEvents, countInnerRecords, getDaysSinceInnerBackup, getDaysSinceLastBackup, shareBackup } from "../persistence/backup";
+export { BACKUP_RECORDED_EVENT } from "../persistence/backup";
 import { clock24 } from "../domain/time/clock24";
 import { previewAnyRestore } from "../persistence/restore";
+import { runRestoreDrillOnFile, type DrillOptions, type RestoreDrillResult } from "../persistence/restoreDrill";
 import { getDriveBackupState, type DriveBackupState, type DriveFailure } from "../persistence/driveBackupState";
 import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import {
@@ -29,8 +31,10 @@ export {
   AUTO_BACKUP_INTERVALS,
   getAutoBackupPreference,
   getDaysSinceLastBackup,
+  getLastRestoreCheckAt,
   type AutoBackupPreference,
 };
+export type { DrillStep, DrillTable, RestoreDrillResult } from "../persistence/restoreDrill";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const RESTORE_CHECK_EVERY_DAYS = 30;
@@ -64,6 +68,31 @@ export function isDriveBackupDue(state: DriveBackupState, now: Date): boolean {
 /** A successful phone export never counts toward the off-device copy. */
 export function isDriveBackupStale(state: DriveBackupState, everyDays: number, now: Date): boolean {
   return state.on && (state.lastSuccessAt === null || now.getTime() - Date.parse(state.lastSuccessAt) >= (everyDays + 1) * DAY_MS);
+}
+
+/** EVOLUTION R6: Inside's line shows once no backup has carried its records for more than this many days. */
+export const INSIDE_BACKUP_DAYS = 7;
+
+/**
+ * EVOLUTION R6: Inside's own backup age, for one calm line in MORE. Null when Inside holds nothing, or a backup that
+ * carries it (encrypted, on Drive or as a file) is 7 days old or newer; otherwise the days since one did (null days:
+ * never on this device). A plain export leaves Inside out, so it never counts.
+ */
+export async function getInsideBackupLine(now = new Date()): Promise<{ days: number | null } | null> {
+  // Every Drive backup has always carried Inside, so one made before Inside had its own clock counts too.
+  const drive = getDriveBackupState().lastSuccessAt;
+  const driveDays = drive === null || Number.isNaN(Date.parse(drive)) ? null : Math.max(0, Math.floor((now.getTime() - Date.parse(drive)) / DAY_MS));
+  const inner = getDaysSinceInnerBackup();
+  const days = inner === null ? driveDays : driveDays === null ? inner : Math.min(inner, driveDays);
+  if (days !== null && days <= INSIDE_BACKUP_DAYS) return null;
+  if ((await countInnerRecords()) === 0) return null;
+  return { days };
+}
+
+/** EVOLUTION R6: the line's words. */
+export function describeInsideBackup(line: { days: number | null }): string {
+  const age = line.days === null ? "Inside isn't in a backup yet." : `Inside was last backed up ${line.days} days ago.`;
+  return `${age} Only the encrypted backup carries it.`;
 }
 
 export function getBackupStatus(now = new Date()) {
@@ -185,5 +214,19 @@ export async function checkBackupFile(file: File, now: Date = new Date()): Promi
   if (preview.format === "LEGACY") return { kind: "OLD_FORMAT" };
   // A plain file left inner records out on purpose, and a restore keeps the phone's, so they aren't a difference.
   const kept = new Set(preview.innerKept);
-  return compareTableCounts(preview.tables.filter((t) => !kept.has(t.name)), (await countLiveRows()).filter((t) => !kept.has(t.name)));
+  // INSIDE-012: such a file also left the inner events out (its events count says so), and a restore keeps them too.
+  const innerEvents = kept.size ? await countInnerEvents() : 0;
+  const live = (await countLiveRows()).filter((t) => !kept.has(t.name)).map((t) => (t.name === "events" ? { ...t, rowCount: t.rowCount - innerEvents } : t));
+  return compareTableCounts(preview.tables.filter((t) => !kept.has(t.name)), live);
+}
+
+/**
+ * GRAYSON-RESTORE-DRILL-001 (C8.2): TRY A FULL RESTORE. The backup is imported into a scratch copy with the real
+ * restore's import, opened again, read back in full and deleted; his own data is only counted, never written. A drill
+ * that got past reading the file counts as this month's restore check, passed or not, as CHECK A BACKUP does.
+ */
+export async function runRestoreDrill(file: File, now: Date = new Date(), options: DrillOptions = {}): Promise<RestoreDrillResult> {
+  const result = await runRestoreDrillOnFile(file, options);
+  if (result.kind === "PASSED" || (result.step !== "FILE" && result.step !== "STORAGE")) recordRestoreCheck(now);
+  return result;
 }

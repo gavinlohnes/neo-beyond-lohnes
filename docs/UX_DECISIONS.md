@@ -3583,6 +3583,11 @@ till 0600. Fix my log"): "Yes, amend WORK TRANSITION to allow explicit shift sta
 
 - Unchanged: a shift's start and end are never inferred from time, schedule, GPS, inactivity or any hidden signal, and a
   day has at most one effective work-ended fact.
+  **Amended 2026-12-28 (GRAYSON-SHIFT-TIMELINE-001, Gavin: "Build the shift timeline"; on the mockup, "I approve. Make it
+  happen."):** his saved schedule now records the start at the scheduled start and the end at the scheduled end when
+  nothing was tapped by then, each marked "by schedule". A tap still records the real time, and these corrections fix a
+  schedule mark the same way. GPS, inactivity and hidden signals still never infer either.
+  [Decision](decisions/GRAYSON-SHIFT-TIMELINE-001.md).
 - New: the operator may explicitly **change the time** of a recorded start or end, **reopen** a shift marked ended, or
   remove a start marked by mistake (while no end is recorded). Each is an append-only correction naming the original
   (WORK_PERIOD_RETIMED / WORK_PERIOD_VOIDED); HISTORY keeps both. A corrected time stays inside the lived day, is never

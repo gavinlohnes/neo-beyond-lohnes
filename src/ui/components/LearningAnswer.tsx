@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { respondToLearning } from "../../application/learningCommands";
 import { evidenceOf, type LifecycleItem } from "../../application/learningLifecycle";
+import { readYourNumbers, weeksOrDays } from "../../application/yourNumbers";
 import { LEARNING_STATE_LABELS, NARROW_LABELS, NARROW_PRESETS, type LearningAction, type NarrowPreset } from "../../domain/learningLifecycle";
 import { describeError } from "../errorMessage";
 import { WhyTraceDisclosure } from "./WhyTrace";
@@ -18,7 +19,7 @@ export function describeState(item: LifecycleItem): string {
     if (now?.kind === "TAG" && item.verdict?.evidence.measure && now.measure !== item.verdict.evidence.measure) return `${label}: you kept this, but Delta now compares something different.`;
     return `${label}: you kept this, but newer records point the other way.`;
   }
-  if (item.by === "EVIDENCE" && item.state === "OUTDATED") return `${label}: you kept this, but there's been no fresh evidence for 8 weeks.`;
+  if (item.by === "EVIDENCE" && item.state === "OUTDATED") return `${label}: you kept this, but there's been no fresh evidence for ${weeksOrDays(readYourNumbers().learningOutdatedDays)}.`;
   if (item.state === "CONTEXT_SPECIFIC" && item.verdict?.context) {
     const c = item.verdict.context;
     return `${label}: ${[c.preset ? NARROW_LABELS[c.preset].toLowerCase() : "", c.words ?? ""].filter(Boolean).join(" — ")}.`;
@@ -58,7 +59,7 @@ export function LearningAnswer({ item, statement, onAnswered, via }: { item: Lif
       <p className="learning-answer__state">{describeState(item)}</p>
       <WhyTraceDisclosure why={{ rule: learning.kind === "TAG" ? "A #tag pattern: tagged days compared with other noted days. A pattern, not proof of a cause."
         : learning.kind === "OVERRIDE" ? "The same reason, 3 or more times in 30 days, when you declined this kind of advice. It never changes the advice."
-        : "Your usual sleep window from measured nights.", facts }} />
+        : "Your usual sleep window from measured nights.", facts }} correct={{ surface: "LEARNING", key: item.learningId }} />
       {answerable && !narrowing && (
         <div className="learning-answer__actions" role="group" aria-label="Your answer">
           <button type="button" className="btn-secondary" disabled={busy} onClick={() => void send("KEEP")}>KEEP</button>

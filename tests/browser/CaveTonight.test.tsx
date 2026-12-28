@@ -7,6 +7,7 @@ import { App } from "../../src/app/App";
 import { logSleep, setWorkContext, startDay, submitCheckIn } from "../../src/application/commands";
 import { createObligation } from "../../src/application/intentCommands";
 import { db } from "../../src/persistence/db";
+import { settleShiftBySchedule } from "../../src/application/shiftBySchedule";
 
 /** SUIT-ALIVE S3: TODAY's comms line opens the cave on TONIGHT — the call as made, your normal, what's overdue. Read-only. */
 afterEach(async () => { await cleanup(); vi.useRealTimers(); await page.viewport(1280, 800); });
@@ -18,6 +19,8 @@ for (const width of [320, 390]) it(`comms opens Tonight with the call, writing n
   await logSleep(day.id, 310, "PRIMARY");
   await submitCheckIn(day.id, { energy: 2, stress: 3, mood: 3, soreness: 2, alcoholUrge: 0 });
   await createObligation({ title: "Blood work", dueAt: "2026-10-10" });
+  // GRAYSON-SHIFT-TIMELINE-001: opening the app records the shift's scheduled edges once; settle them first.
+  await settleShiftBySchedule();
   const before = await db.events.toArray();
   const screen = await render(<App />);
 

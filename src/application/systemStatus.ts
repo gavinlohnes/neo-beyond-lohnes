@@ -3,6 +3,7 @@ import type { BeyondDay, Capacity } from "../domain/common/types";
 import { db } from "../persistence/db";
 import { getActiveDay, getLatestCheckIn, getSleepEntries } from "./queries";
 import { getEffectiveWorkoutSessions } from "./effectiveSessions";
+import { readYourNumbers, YOUR_NUMBER_DEFAULTS } from "./yourNumbers";
 
 /**
  * STATUS-001 (owner brief 2026-10-05; approved merge: System Status is one
@@ -15,10 +16,17 @@ import { getEffectiveWorkoutSessions } from "./effectiveSessions";
  * no shame words. The thresholds below are the ones proposed in the Drop
  * contract, waiting for Gavin's sign-off at merge.
  */
-export const RED_SLEEP_UNDER_MINUTES = 4 * 60;
-export const AMBER_SLEEP_UNDER_MINUTES = 6 * 60;
-export const HARD_SESSIONS_WINDOW_DAYS = 4;
-export const AMBER_HARD_SESSIONS_AT_LEAST = 3;
+export const RED_SLEEP_UNDER_MINUTES = YOUR_NUMBER_DEFAULTS.statusRedSleepUnder;
+export const AMBER_SLEEP_UNDER_MINUTES = YOUR_NUMBER_DEFAULTS.statusAmberSleepUnder;
+export const HARD_SESSIONS_WINDOW_DAYS = YOUR_NUMBER_DEFAULTS.hardSessionsWindowDays;
+export const AMBER_HARD_SESSIONS_AT_LEAST = YOUR_NUMBER_DEFAULTS.hardSessionsForAmber;
+
+/** GRAYSON-YOUR-NUMBERS-001: his thresholds; each left out is today's constant. */
+export interface StatusThresholds { redSleepUnder: number; amberSleepUnder: number; hardSessionsForAmber: number; hardSessionsWindowDays: number }
+const DEFAULT_THRESHOLDS: StatusThresholds = {
+  redSleepUnder: RED_SLEEP_UNDER_MINUTES, amberSleepUnder: AMBER_SLEEP_UNDER_MINUTES,
+  hardSessionsForAmber: AMBER_HARD_SESSIONS_AT_LEAST, hardSessionsWindowDays: HARD_SESSIONS_WINDOW_DAYS,
+};
 
 export type SystemStatusLevel = "GREEN" | "AMBER" | "RED" | "NO_READ";
 
@@ -43,23 +51,24 @@ export interface SystemStatus {
   facts: SystemStatusFact[];
 }
 
-export function deriveSystemStatus(inputs: SystemStatusInputs): SystemStatus {
+export function deriveSystemStatus(inputs: SystemStatusInputs, thresholds: Partial<StatusThresholds> = {}): SystemStatus {
   const { mainSleepMinutes: sleep, checkIn, hardSessions } = inputs;
+  const t = { ...DEFAULT_THRESHOLDS, ...thresholds };
   if (sleep === null && checkIn === null) return { level: "NO_READ", facts: [] };
 
   const sleepFact = (minutes: number): SystemStatusFact => ({ kind: "SLEEP", minutes });
   const checkInFact = (c: NonNullable<typeof checkIn>): SystemStatusFact => ({ kind: "CHECK_IN", ...c });
-  const loadFact: SystemStatusFact = { kind: "LOAD", sessions: hardSessions, days: HARD_SESSIONS_WINDOW_DAYS };
+  const loadFact: SystemStatusFact = { kind: "LOAD", sessions: hardSessions, days: t.hardSessionsWindowDays };
 
   const red: SystemStatusFact[] = [];
-  if (sleep !== null && sleep < RED_SLEEP_UNDER_MINUTES) red.push(sleepFact(sleep));
+  if (sleep !== null && sleep < t.redSleepUnder) red.push(sleepFact(sleep));
   if (checkIn?.capacity === "RED") red.push(checkInFact(checkIn));
   if (red.length > 0) return { level: "RED", facts: red };
 
   const amber: SystemStatusFact[] = [];
-  if (sleep !== null && sleep < AMBER_SLEEP_UNDER_MINUTES) amber.push(sleepFact(sleep));
+  if (sleep !== null && sleep < t.amberSleepUnder) amber.push(sleepFact(sleep));
   if (checkIn?.capacity === "YELLOW") amber.push(checkInFact(checkIn));
-  if (hardSessions >= AMBER_HARD_SESSIONS_AT_LEAST) amber.push(loadFact);
+  if (hardSessions >= t.hardSessionsForAmber) amber.push(loadFact);
   if (amber.length > 0) return { level: "AMBER", facts: amber };
 
   const green: SystemStatusFact[] = [];
@@ -106,7 +115,12 @@ export async function getSystemStatus(activeDay?: BeyondDay | null, now: Date = 
     getLatestCheckIn(day.id),
     getEffectiveWorkoutSessions(),
   ]);
-  const since = now.getTime() - HARD_SESSIONS_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const mine = readYourNumbers();
+  const thresholds: StatusThresholds = {
+    redSleepUnder: mine.statusRedSleepUnder, amberSleepUnder: mine.statusAmberSleepUnder,
+    hardSessionsForAmber: mine.hardSessionsForAmber, hardSessionsWindowDays: mine.hardSessionsWindowDays,
+  };
+  const since = now.getTime() - thresholds.hardSessionsWindowDays * 24 * 60 * 60 * 1000;
   const hardSessions = sessions.filter(
     (s) =>
       (s.status === "COMPLETED" || s.status === "PARTIAL") &&
@@ -114,5 +128,5 @@ export async function getSystemStatus(activeDay?: BeyondDay | null, now: Date = 
       new Date(s.startedAt).getTime() >= since &&
       new Date(s.startedAt).getTime() <= now.getTime(),
   ).length;
-  return deriveSystemStatus({ mainSleepMinutes: sleep, checkIn: checkIn ? deriveCapacity(checkIn) : null, hardSessions });
+  return deriveSystemStatus({ mainSleepMinutes: sleep, checkIn: checkIn ? deriveCapacity(checkIn) : null, hardSessions }, thresholds);
 }

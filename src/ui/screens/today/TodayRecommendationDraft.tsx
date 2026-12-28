@@ -4,6 +4,7 @@ import { getRecommendationDraft } from "../../../application/recommendationDraft
 import type { RecommendationDraft } from "../../../engine/recommendationDraft";
 import { Panel, SourceTag } from "../../foundation/primitives";
 import "./todayRecommendationDraft.css";
+import { countWord } from "../../../domain/yourNumbers";
 
 const duration = (minutes: number) => `${Math.floor(minutes / 60)}:${String(Math.round(minutes % 60)).padStart(2, "0")}`;
 /** One provisional starting point in the existing guidance slot. Confirmation remains the real check-in command. */
@@ -29,7 +30,7 @@ export function TodayRecommendationDraft({ dayId, now, refreshKey, busy, openChe
     <Panel headingId="today-draft-title" headingLevel={2} wide icon={<Compass size={18} />} label="A STARTING POINT" source={<SourceTag>DRAFT · NOT CONFIRMED</SourceTag>}>
       <p className="today-rec-draft__title">{draft.title}</p>
       <p className="bf-meta">{draft.reason}</p>
-      {draft.nights.length > 0 && <div className="today-rec-draft__nights" aria-label="The two main sleeps">{draft.nights.map(night => <div key={night.livedDayStart}>
+      {draft.nights.length > 0 && <div className="today-rec-draft__nights" aria-label={draft.nights.length === 1 ? "The main sleep" : `The ${countWord(draft.nights.length)} main sleeps`}>{draft.nights.map(night => <div key={night.livedDayStart}>
         <span>{new Date(night.livedDayStart).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · {night.kind === "WORK" ? "work day" : "day off"}</span>
         <strong>{duration(night.minutes)} <small>main sleep</small></strong>
         <span>Usual {duration(night.low)}–{duration(night.high)}</span>

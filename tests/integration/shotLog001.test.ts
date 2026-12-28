@@ -273,7 +273,7 @@ describe("SHOT_DAY reminder", () => {
 
   it("sits after SHIFT_DONE (and the caffeine cutoff) and before TASK_DUE; with four higher-priority moments it's dropped; the cap is 4", () => {
     // GRAYSON-SHIFT-PLAN-001: CAFFEINE_CUTOFF right after SHIFT_DONE, and the cap raised to 4.
-    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"]); // L16f: the window closing, last
+    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "COMING_UP", "WINDOW_OPEN", "WINDOW_CLOSE"]); // ALERT-KINDS-001: Coming up after the wake prompt. L16f: the window closing, last
     expect(MAX_PER_DAY).toBe(4);
     const m = (h: number, kind: BridgeMoment["kind"]) => ({ at: at(15, h).getTime(), kind, title: "", text: "", go: "" });
     const settings = { off: [], quietFrom: null, quietTo: null };

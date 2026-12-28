@@ -2,7 +2,7 @@ import { db } from "../persistence/db";
 import { DEFAULT_SCHEDULE_PATTERN } from "../engine/scheduledContext";
 import {
   keyMomentAlertSettingsSchema, lockScreenTimerOn, parseCustom, parseKeyMomentAlerts, windowCloseSchema, windowLeadOf, windowLeadSchema,
-  WINDOW_CLOSE_MAX, WINDOW_CLOSE_MIN, WINDOW_LEAD_DEFAULT,
+  WINDOW_CLOSE_MAX, WINDOW_CLOSE_MIN, WINDOW_LEAD_DEFAULT, sleepMarginSchema,
 } from "../persistence/keyMomentAlertsValidation";
 import type { KeyMomentAlertSettings } from "../domain/common/types";
 
@@ -16,6 +16,7 @@ import type { KeyMomentAlertSettings } from "../domain/common/types";
 export { windowLeadOf, WINDOW_LEAD_DEFAULT };
 /** L16f: the window-closing alert's range, and whether the lock screen timer is on. */
 export { lockScreenTimerOn, WINDOW_CLOSE_MAX, WINDOW_CLOSE_MIN };
+export { quietModeOf, sleepMarginOf, SLEEP_MARGIN_DEFAULT, SLEEP_MARGIN_MAX, type QuietMode } from "../persistence/keyMomentAlertsValidation";
 /** L4b: each alert's own name, line and time, for the screen. */
 export { CUSTOM_TEXT_MAX, CUSTOM_TIMING, CUSTOM_TITLE_MAX, customMinutesOf, customTextAllowed, taskClockOf } from "../persistence/keyMomentAlertsValidation";
 
@@ -24,7 +25,7 @@ export async function getKeyMomentAlerts(): Promise<KeyMomentAlertSettings> {
 }
 
 export async function setKeyMomentAlerts(input: KeyMomentAlertSettings): Promise<KeyMomentAlertSettings> {
-  const { windowLeadMinutes, windowCloseMinutes, lockScreenTimer, custom: customIn, ...rest } = input;
+  const { windowLeadMinutes, windowCloseMinutes, lockScreenTimer, custom: customIn, quietMode, sleepMarginMinutes, ...rest } = input;
   const parsed = keyMomentAlertSettingsSchema.parse(rest);
   // L16e: the lead time is checked on its own; absent stays absent (the default).
   const lead = windowLeadMinutes === undefined ? undefined : windowLeadSchema.parse(windowLeadMinutes);
@@ -35,6 +36,9 @@ export async function setKeyMomentAlerts(input: KeyMomentAlertSettings): Promise
     ...(lead !== undefined ? { windowLeadMinutes: lead } : {}),
     ...(close !== undefined ? { windowCloseMinutes: close } : {}),
     ...(lockScreenTimer === false ? { lockScreenTimer: false } : {}),
+    // GRAYSON-ALERT-QUIET-001: Follow my sleep and its margin (absent is the default, 30).
+    ...(quietMode === "SLEEP" ? { quietMode: "SLEEP" as const } : {}),
+    ...(sleepMarginMinutes !== undefined ? { sleepMarginMinutes: sleepMarginSchema.parse(sleepMarginMinutes) } : {}),
   };
   // L4b: his names, lines and times; anything out of range is dropped (that field reads as BEYOND's default).
   const custom = parseCustom(customIn);

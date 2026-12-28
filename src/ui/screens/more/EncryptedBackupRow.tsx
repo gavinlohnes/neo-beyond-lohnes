@@ -25,7 +25,9 @@ export function EncryptedBackupRow({ disabled }: { disabled: boolean }) {
         setSaid("Sent to your share menu. Your passphrase or recovery code opens it.");
       } else {
         const url = URL.createObjectURL(file);
-        const a = document.createElement("a"); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        const a = document.createElement("a"); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+        // EVOLUTION R7: revoking at once can cut the download short; the link lives a minute.
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
         setSaid("Encrypted backup downloaded. Your passphrase or recovery code opens it.");
       }
       markEncryptedBackupSaved();

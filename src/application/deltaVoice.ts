@@ -1,3 +1,4 @@
+import { countWord } from "../domain/yourNumbers";
 /**
  * GRAYSON C1.6 · Delta's voice (Gavin, 2026-11-20): "Bruce → Terry by default, with Delta and Droid as switchable
  * voices." One copy library for every sentence Delta says on Orientation. A voice changes words only: every variant
@@ -17,6 +18,9 @@ export const VOICES: readonly { id: Exclude<DeltaVoice, "PLAIN">; label: string;
   { id: "DROID", label: "DROID", hint: "Observation. Query. Statement." },
 ];
 
+/** GRAYSON-YOUR-NUMBERS-001: "Two short sleeps" by default; his count when he changed it. */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const shortSleeps = (n = 2) => (n === 1 ? "A short sleep" : `${cap(countWord(n))} short sleeps`);
 type Vars = { kind?: "WORK" | "OFF"; night?: string; since?: string; hm?: string; n?: number; where?: string };
 type Line = Record<DeltaVoice, (v: Vars) => string>;
 const same = (text: (v: Vars) => string): Line => ({ PLAIN: text, MENTOR: text, DELTA: text, DROID: text });
@@ -61,10 +65,10 @@ export const DELTA_LINES = {
     DROID: (v) => `Observation: no sleep on record ${v.since}. Your restedness is unknown to me.`,
   },
   DRAFT_RECOVER: {
-    PLAIN: (v) => `Two short sleeps${v.night}. Your check-in sets today's advice; until you answer, the draft below is the cautious read.`,
-    MENTOR: (v) => `Two short sleeps${v.night}. Check in. Until then, we play it careful.`,
-    DELTA: (v) => `Two consecutive short sleeps${v.night}. Until you check in, I'm treating today conservatively.`,
-    DROID: (v) => `Observation: two short sleeps${v.night}. Query: will you check in, or shall I keep assuming caution?`,
+    PLAIN: (v) => `${shortSleeps(v.n)}${v.night}. Your check-in sets today's advice; until you answer, the draft below is the cautious read.`,
+    MENTOR: (v) => `${shortSleeps(v.n)}${v.night}. Check in. Until then, we play it careful.`,
+    DELTA: (v) => `${(v.n ?? 2) === 1 ? "A short sleep" : `${cap(countWord(v.n ?? 2))} consecutive short sleeps`}${v.night}. Until you check in, I'm treating today conservatively.`,
+    DROID: (v) => `Observation: ${shortSleeps(v.n).toLowerCase()}${v.night}. Query: will you check in, or shall I keep assuming caution?`,
   },
   DRAFT_POST_SHIFT: {
     PLAIN: () => "Last shift isn't shifted down from yet, so that's the draft below.",

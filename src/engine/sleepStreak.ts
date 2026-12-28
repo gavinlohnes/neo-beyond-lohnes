@@ -1,3 +1,4 @@
+import { YOUR_NUMBER_DEFAULTS } from "../domain/yourNumbers";
 import type { DaySummary } from "./dayLedger";
 import { groupLivedDays, livedDayBoundary, MEASURES, type DayKind } from "./livedDaySeries";
 import { projectPersonalBaselines } from "./personalBaselines";
@@ -10,12 +11,13 @@ import { projectPersonalBaselines } from "./personalBaselines";
  * range yet (still learning), an unknown work context, or a missing night, it is false: no change.
  * Pure. It never touches capacity, which stays the locked check-in rule.
  */
-export const SHORT_SLEEP_NIGHTS = 2;
+export const SHORT_SLEEP_NIGHTS = YOUR_NUMBER_DEFAULTS.shortSleepNights;
 
 export interface ShortSleepNight { livedDayStart: string; minutes: number; kind: DayKind; low: number; high: number }
 export interface ShortSleepStreak { streak: boolean; nights: ShortSleepNight[] }
 
-export function deriveShortSleepStreak(summaries: readonly DaySummary[], activeDayId: string, now: Date): ShortSleepStreak {
+/** `nightsNeeded`: his number (GRAYSON-YOUR-NUMBERS-001, `shortSleepNights`); the default is today's 2. */
+export function deriveShortSleepStreak(summaries: readonly DaySummary[], activeDayId: string, now: Date, nightsNeeded = SHORT_SLEEP_NIGHTS): ShortSleepStreak {
   const none = { streak: false, nights: [] };
   const active = summaries.find((day) => day.beyondDayId === activeDayId);
   if (!active) return none;
@@ -26,7 +28,7 @@ export function deriveShortSleepStreak(summaries: readonly DaySummary[], activeD
   const sleepOf = (back: number) => { const day = at(back); return day ? MEASURES.MAIN_SLEEP.read(day) : undefined; };
   const first = sleepOf(0) !== undefined ? 0 : 1;
   const nights: ShortSleepNight[] = [];
-  for (let back = first; back < first + SHORT_SLEEP_NIGHTS; back++) {
+  for (let back = first; back < first + nightsNeeded; back++) {
     const day = at(back), minutes = sleepOf(back);
     // The same day kind Weekly's baselines group by, so the night is judged against the range it shows.
     const band = day && day.kind !== "UNKNOWN" ? bands.get(day.kind) : undefined;

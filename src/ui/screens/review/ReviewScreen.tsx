@@ -1,6 +1,7 @@
 import { WholePicture, type WholePictureDestination } from "./WholePicture";
 import { memo, useEffect, useRef, useState } from "react";
 import { WeeklyDashboard } from "./WeeklyDashboard";
+import { WeeklyFocusSoFar } from "./WeeklyFocusSoFar";
 import { ReviewAnswers } from "./ReviewAnswers";
 import { describeError } from "../../errorMessage";
 import { getRecommendationLedger, type LedgerDay } from "../../../application/reviewQueries";
@@ -55,6 +56,7 @@ export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHi
           <p className="bf-bar__day"><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span></p>
         </div>
       </header>
+      <WeeklyFocusSoFar active={active} />
       <PersonalUnderstanding active={active} onOpenHistory={onOpenHistory} onOpenSource={onOpenUnderstandingSource} focus={understandingFocus} onOpenDailyNote={onOpenDailyNote} onOpenWeeklyInterview={onOpenWeeklyInterview} />
       <WholePicture active={active} onOpenHistory={onOpenHistory} {...(destination === undefined ? {} : { destination })} {...(onDestinationConsumed ? { onDestinationConsumed } : {})} />
       <details ref={monthlyRef} className="picture-legacy"><summary>Weekly, monthly & detailed reviews</summary>

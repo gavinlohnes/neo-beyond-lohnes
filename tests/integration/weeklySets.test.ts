@@ -5,6 +5,8 @@ import { completeWorkout, logSet, skipSet, startWorkout } from "../../src/applic
 import { getPerformedSets } from "../../src/application/trainQueries";
 import { getTrainHome } from "../../src/application/trainHomeQueries";
 import { describeWeekSets } from "../../src/ui/screens/train/MuscleHistory";
+import { describeFineParts, FINE_PART_IDS, finePartOf } from "../../src/domain/workout/fineMuscle";
+import { EXERCISE_LIBRARY } from "../../src/domain/workout/exerciseLibrary";
 
 /**
  * GRAYSON-WEEKLY-SETS-001: working sets per muscle group, this lived week and last. Synthetic data only.
@@ -90,4 +92,24 @@ describe("GRAYSON-WEEKLY-SETS-001", () => {
     expect(describeWeekSets({ thisWeek: 0, lastWeek: 12 })).toBe("No sets yet · last week 12");
     expect(describeWeekSets(undefined)).toBe("No sets this week or last");
   });
+
+  it("Arms and Legs split this week's sets by part once two parts were worked; last week and one part show no split", async () => {
+    // Last week: two leg parts (press and curl); last week never counts toward the split.
+    await workout(at(6, 18), [set("leg-press", 1, 90, 10), set("leg-curl", 1, 40, 10)]);
+    // This week: two arm parts and one leg part.
+    await workout(at(13, 18), [set("preacher-curl", 1, 30, 10), set("preacher-curl", 2, 30, 10), set("triceps-pressdown", 1, 40, 10), set("leg-press", 1, 95, 10)]);
+    const home = await getTrainHome(at(14, 17));
+    expect(home.muscleParts?.get("Arms")).toEqual([{ part: "Biceps", sets: 2 }, { part: "Triceps", sets: 1 }]);
+    expect(home.muscleParts?.has("Legs")).toBe(false);
+    expect(describeFineParts(home.muscleParts!.get("Arms")!)).toBe("Biceps 2 · Triceps 1");
+  });
+
+  it("the part map names only real moves and leaves his own and other groups out", () => {
+    const ids = new Set(EXERCISE_LIBRARY.map((e) => e.id));
+    for (const id of FINE_PART_IDS) expect(ids.has(id), id).toBe(true);
+    expect(finePartOf("leg-curl")).toBe("Hamstrings");
+    expect(finePartOf("machine-chest-press")).toBeNull();
+    expect(finePartOf("custom-1")).toBeNull();
+  });
 });
+

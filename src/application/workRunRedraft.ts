@@ -4,6 +4,7 @@ import { formatLocalDate } from "../engine/scheduledContext";
 import { db } from "../persistence/db";
 import { getActiveDay, getAllCaptureItems, getLatestRecommendation } from "./queries";
 import { getWeekPlanner, type PlannerDay } from "./weekPlannerQueries";
+import { nightsInEvidence, shortMainSleeps } from "../domain/yourNumbers";
 
 /**
  * WORK-RUN-REDRAFT-001: offer a fresh work-run draft when something changed since the saved plan note.
@@ -102,7 +103,11 @@ export async function getWorkRunRedraftOffer(now = new Date()): Promise<RedraftO
 const BASIS: Record<PlannerDay["basis"], string> = { RECORDED: "recorded", CONFIRMED: "confirmed change", PREDICTED: "saved schedule", WHAT_IF: "what-if", UNKNOWN: "unknown" };
 const label = (work: "WORK" | "OFF", hour: number | null) => work === "WORK" ? `Work${hour !== null ? ` from ${String(hour).padStart(2, "0")}:00` : ""}` : "Day off";
 export function describeRedraftReason(reason: RedraftReason): string {
-  if (reason.kind === "SHORT_SLEEP") return "Two short main sleeps in a row were counted in BEYOND's guidance after this note was saved.";
+  // GRAYSON-YOUR-NUMBERS-001: the count his streak judged (two by default).
+  if (reason.kind === "SHORT_SLEEP") {
+    const n = nightsInEvidence(reason.evidence);
+    return `${shortMainSleeps(n, true)} ${n === 1 ? "was" : "were"} counted in BEYOND's guidance after this note was saved.`;
+  }
   if (reason.saved.implied) return `${reason.date}: a day off before your note's first day; now ${label(reason.now.work, reason.now.startHour)} (${BASIS[reason.now.basis]}).`;
   return `${reason.date}: your note says ${label(reason.saved.work, reason.saved.startHour)}; now ${label(reason.now.work, reason.now.startHour)} (${BASIS[reason.now.basis]}).`;
 }

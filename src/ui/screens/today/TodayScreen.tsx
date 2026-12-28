@@ -36,6 +36,8 @@ import { diffLook, firstKnown, markKey, mergeLook, newMarkKeys, sinceLabel, type
 import { readLastLook, writeLastLook } from "./lastLookStore";
 import { contractDate } from "../../../application/recoveryContract";
 import { PostRunReportDisclosure, RecoveryContractOffer } from "./RecoveryContract";
+import { DayOffShapeCard } from "./DayOffShape";
+import { readDayOffShapeSettings, shapePersonOf } from "./dayOffShapeStore";
 import { RunDebrief } from "./RunDebrief";
 import { createObligation } from "../../../application/intentCommands";
 import { CheckInSheet } from "./CheckInSheet";
@@ -44,7 +46,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SystemStatus } from "../../../application/systemStatus";
 import { SystemsLine } from "../systems/SystemsLine";
 import { SuitLines } from "./SuitLines";
-import { ShiftChangeMoment, StartedWork } from "./ShiftChange";
+import { ShiftChangeMoment, ShiftEndedCheck, StartedWork } from "./ShiftChange";
 import { getPaceHistories, type PaceHistories, type PaceReading } from "../../../application/pace";
 import { Signal } from "../../components/Signal";
 import { useOnline } from "../../hooks/useOnline";
@@ -263,6 +265,7 @@ export function TodayScreen({
     pendingOutcome,
     workPeriodEndedAt,
     workPeriodStartedAt,
+    workMarksBySchedule,
     unresolvedPostShift,
     earlyStart,
     openCaptureItems,
@@ -1192,6 +1195,11 @@ export function TodayScreen({
   const catchUpShowing = catchUpDue && catchUpPresence !== "NONE";
   const closeShows = closeDue && (!quietSettings.oneAfterShift || !catchUpShowing);
   const runOverShows = runOverDue && (!quietSettings.oneAfterShift || (!catchUpShowing && !closeShows));
+  // GRAYSON-DAY-OFF-SHAPE-001: Shape today? on a day off, in the after-the-run place (no card moves). On RUN OVER it
+  // carries the recovery contract; on other days off it shows on its own, while no operation owns the screen.
+  const shapeSettings = readDayOffShapeSettings();
+  const dayOffShapeShows = !!day && shapeSettings.on && !runOverDue && !afterShiftBlocked && !lateRecoverWithoutSleep && !closeShows && !catchUpShowing
+    && (lifeState === "FREE" || lifeState === "RECOVERY" || lifeState === "FLIP");
   const supportSection = <div className="today-context-support">
       <WorkPreparation dayId={day?.id ?? null} beforeWork={Boolean(day && day.workContext === "WORK" && scheduledClock.phase === "PRE_WORK" && !startedEarly)} onShift={scheduledClock.phase === "SCHEDULED_SHIFT"} active={active} busy={busy || !!activeWorkout || !!activeResetId || !!activeShiftDownId} />
       {/* POST-SHIFT-001 (#373): right after a shift, hands-free logging is one tap. Quiet; never a prompt. */}
@@ -1383,6 +1391,12 @@ export function TodayScreen({
     work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} /> : null;
   // Sweep #1 (Gavin, 2026-12-25, "All your picks"): the next few of tonight's times on one line under the shift header,
   // so 16:30's first screen shows tonight's plan; the full list stays where it is. Same read as the list.
+  // GRAYSON-SHIFT-TIMELINE-001: the shift card, while the shift runs on a work day and nothing else owns the screen.
+  const shiftCard = day && day.workContext === "WORK" && shiftWindow && workPeriodStartedAt && !workPeriodEndedAt && !bandHidden
+    && now.getTime() >= Date.parse(workPeriodStartedAt)
+    ? { dayId: day.id, start: shiftWindow.start, end: shiftWindow.end, startedAt: new Date(workPeriodStartedAt), startBySchedule: workMarksBySchedule.started,
+        caffeineAt: recordedNow?.sleepPlan?.caffeineAt ? new Date(recordedNow.sleepPlan.caffeineAt) : null }
+    : null;
   const tonightLine = dayRead && day && !bandHidden ? <TonightNext variant="line" active={active} refreshKey={refreshVersion + windowChanges} now={now} dayStart={livedDayStart}
     work={day.workContext === "WORK"} workStarted={!!workPeriodStartedAt} workEnded={!!workPeriodEndedAt} /> : null;
   // The flip-back quiet line, built once: among the quiet lines off shift, out front on shift.
@@ -1425,6 +1439,7 @@ export function TodayScreen({
             onOpenSleepPlan={onOpenCave ? () => { if (!busyRef.current) onOpenCave("route"); } : undefined}
             onEditMark={(ref) => { if (!busyRef.current) setEditTarget(ref); }}
             onEditShift={(shift) => { if (!busyRef.current) setShiftTarget(shift); }}
+            shift={shiftCard}
             markActions={{
               ...(onOpenHealthEvidence ? {
                 WATER: { label: "WATER", open: () => { if (!busyRef.current) onOpenHealthEvidence("water"); } },
@@ -1459,9 +1474,11 @@ export function TodayScreen({
             onRecordWorkDay={scheduledContext ? () => void handleSetWorkContext("WORK") : undefined}
             systems={onOpenCave && <>
               <SuitLines now={now} refreshKey={`${refreshVersion}|${day.id}|${day.workContext ?? ""}|${recommendation?.id ?? ""}|${lastMainSleepMinutes ?? ""}|${capacityResult?.capacity ?? ""}|${workPeriodEndedAt ?? ""}|${Math.floor(now.getTime() / 300000)}`} onShift={shiftClock.displayPhase === "SCHEDULED_SHIFT"} onOpen={(tab) => { if (!busyRef.current) onOpenCave(tab); }} />
-              <StartedWork now={now} refreshKey={`${day.id}|${day.workContext ?? ""}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 300000)}`} onSaved={() => { setWorkStartTick((n) => n + 1); void refresh(); }}
+              <StartedWork now={now} card={!!shiftCard} refreshKey={`${day.id}|${day.workContext ?? ""}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 300000)}`} onSaved={() => { setWorkStartTick((n) => n + 1); void refresh(); }}
                 // REAL-DATA-001: after the shift, SHIFT DOWN carries the one MARK WORK ENDED; no second button up here.
                 onEndWork={shiftClock.phase === "EXPECTED_POST_WORK" ? undefined : () => void handleMarkWorkEnded()} />
+              {/* GRAYSON-SHIFT-TIMELINE-001: the schedule ended it; one tap keeps or fixes the time. */}
+              {workPeriodEndedAt && workMarksBySchedule.ended && <ShiftEndedCheck dayId={day.id} endedAt={workPeriodEndedAt} onFix={() => { if (!busyRef.current) setShiftTarget({ beyondDayId: day.id }); }} />}
               {/* SHIFT-CHANGE-001: the end of a shift, given the whole screen once. */}
               {active && <ShiftChangeMoment now={now} refreshKey={`${day.id}|${workPeriodEndedAt ?? ""}|${workStartTick}|${Math.floor(now.getTime() / 60000)}`} onOpen={() => { if (!busyRef.current) onOpenCave("brief"); }} onStarted={() => { setWorkStartTick((n) => n + 1); void refresh(); }} onEndWork={() => void handleMarkWorkEnded()} />}
             </>}
@@ -1528,9 +1545,15 @@ export function TodayScreen({
         <PostRunReportDisclosure />
         {/* GRAYSON-RUN-DEBRIEF-001 (C2.5): how the run went, once per run, between the report and the contract. */}
         <RunDebrief busy={busy} />
-        <RecoveryContractOffer dayLabel={new Date(`${contractDate(now)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} planned={!!recordedNow?.contractPlanned} busy={busy}
-          onSave={async (item) => { await createObligation({ title: item.title, plannedAt: contractDate(new Date()), description: item.description }); }}
-          onSaved={() => void refresh()} />
+        {/* GRAYSON-DAY-OFF-SHAPE-001: Shape today? carries the contract; with the card off for good, the contract as before. */}
+        {shapeSettings.on
+          ? <DayOffShapeCard now={now} firstDayOffAfterRun contractPlanned={!!recordedNow?.contractPlanned} person={shapePersonOf(shapeSettings)} busy={busy} onSaved={() => void refresh()} />
+          : <RecoveryContractOffer dayLabel={new Date(`${contractDate(now)}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} planned={!!recordedNow?.contractPlanned} busy={busy}
+              onSave={async (item) => { await createObligation({ title: item.title, plannedAt: contractDate(new Date()), description: item.description }); }}
+              onSaved={() => void refresh()} />}
+      </section>}
+    {dayOffShapeShows && <section className="today-run-over" aria-label="Your day off">
+        <DayOffShapeCard now={now} firstDayOffAfterRun={false} contractPlanned={false} person={shapePersonOf(shapeSettings)} busy={busy} onSaved={() => void refresh()} />
       </section>}
     {/* Layout A: tonight. LIFE-STATE-001: the band (now, next, what's ahead). Like the check-in line, it steps
         aside while an operation or the late sleep prompt owns the card, so RESUME stays above the fold. */}

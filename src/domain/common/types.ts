@@ -340,6 +340,8 @@ export type DomainEventType =
   | "INSIDE_NOTE_SAVED"
   | "INSIDE_NOTE_VOIDED"
   | "INSIDE_NOTE_VOID_UNDONE"
+  | "INSIDE_SESSION_RECORDED"
+  | "INSIDE_SESSION_VOIDED"
   // GRAYSON-TRAIN-RUN-001 (Gavin, 2026-11-24): running sessions and his editable run/walk plan. "RUNNING", never
   // "RUN": a run is a work run in this codebase. Session events are day-scoped to the session's lived day; plan
   // edits and position jumps are global configuration (like TRAIN_PROGRAM_SET). Payloads in the block at the end.
@@ -792,7 +794,14 @@ export interface WorkContextSetPayload {
  */
 export interface WorkPeriodEndedPayload {
   commandId: string;
+  /**
+   * GRAYSON-SHIFT-TIMELINE-001 (Gavin, 2026-12-28: "Build the shift timeline"; "I approve. Make it happen."): set when the
+   * mark was recorded by his schedule, at the scheduled edge, because nothing was tapped. Absent on a tapped mark.
+   */
+  bySchedule?: true;
 }
+/** GRAYSON-SHIFT-TIMELINE-001: WORK_PERIOD_STARTED carries the same shape (commandId, and bySchedule when not tapped). */
+export type WorkPeriodStartedPayload = WorkPeriodEndedPayload;
 
 /**
  * SHIFT-CORRECT-001 (Decision Register "WORK TRANSITION", amended 2026-11-15): a recorded work mark's real time, set
@@ -1172,7 +1181,8 @@ export interface SleepPlanSettings {
  * WINDOW_OPEN and GRAYSON-SHOT-LOG-001 L15a SHOT_DAY, each with its own switch. GRAYSON-DAILY-CHECKS-001 L16f added
  * WINDOW_CLOSE, which is off until he picks its lead time (`windowCloseMinutes`), so it has no switch in `off`. No others.
  */
-export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY" | "WINDOW_CLOSE" | "CAFFEINE_CUTOFF";
+/** GRAYSON-ALERT-KINDS-001: COMING_UP, once on the day an item enters its own lead time (COMING-UP-001's leadDays). */
+export type KeyMomentKind = "BEFORE_SHIFT" | "SHIFT_DONE" | "TASK_DUE" | "WAKE" | "WINDOW_OPEN" | "SHOT_DAY" | "WINDOW_CLOSE" | "CAFFEINE_CUTOFF" | "COMING_UP";
 
 /** BRIDGE-NOTIFY-001: which kinds are off, and the owner's quiet hours ("HH:MM" local, may cross midnight). */
 export interface KeyMomentAlertSettings {
@@ -1196,6 +1206,14 @@ export interface KeyMomentAlertSettings {
    * malformed, reads as BEYOND's default for that kind. Validated in keyMomentAlertsValidation.ts.
    */
   custom?: Partial<Record<KeyMomentKind, KeyMomentCustom>>;
+  /**
+   * GRAYSON-ALERT-QUIET-001: "SLEEP" is Follow my sleep: quiet during his usual sleep for each kind of lived day (from
+   * his Garmin nights), with quietFrom/quietTo as the set hours for a kind of day without enough nights. Absent reads
+   * as before: Set hours when quietFrom/quietTo are set, otherwise Off.
+   */
+  quietMode?: "SLEEP";
+  /** ALERT-QUIET-001: the margin each side of his sleep, 0 to 90 minutes. Absent reads as 30. */
+  sleepMarginMinutes?: number;
 }
 
 /**

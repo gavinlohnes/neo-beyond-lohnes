@@ -166,6 +166,22 @@ Bridge opens (the timer itself, any alert, the widget), where BEYOND saves it as
 A swipe hides that fast or window until the next one. Every BEYOND page the Bridge opens now goes through one
 no-screen, unexported activity that adds those taps. No new permission, no Internet permission, no health data read.
 
+### 0.20.1 — The fast timer on the lock screen (GRAYSON-FAST-TIMER-001)
+
+0.20.0 posted the timer, but Android filed it under "Silent", which most lock screens hide. It now has its own channel
+("Eating window timer", id `window_timer_lock`) at default importance, still with no sound and no vibration, and shown
+in full on the lock screen. Android can't raise a channel's importance in place, so the old silent channel
+(`window_timer`) is removed when the timer next updates. Nothing else changes.
+
+### 0.20.0 — Phone alerts line (GRAYSON-FAST-TIMER-001)
+
+The Bridge's own screen gets a PHONE ALERTS panel above TEST REST ALERT, so one look shows where the lock screen
+timer stops: when BEYOND's plan last arrived and how many alerts it holds ahead (or that a plan came that couldn't be
+read), whether it carries a fast or window, and whether Android shows the timer now. When Android has Health Bridge's
+notifications off, or only "Eating window timer", the panel says which, and ALLOW NOTIFICATIONS opens that settings
+page. A failed post of the timer is kept with its time and named there (it used to pass silently), and opening the
+Bridge posts the timer again. No new permission, no Internet permission, no health data read.
+
 ### 0.18.0 — Brisk minutes from Garmin's steps (GRAYSON-BRISK-001, slice A)
 
 With steps allowed, ALLOW ACCESS AND READ (and SYNC GARMIN) also reads Garmin's raw step records for the same
@@ -222,3 +238,12 @@ the Bridge stops itself 10 seconds after the end. A rest ±, SKIP REST, a new se
 timeline or `end`. A timed set (a plank) sends one too, so its target is said ("Time. Plank done."). As with runs, it
 speaks with the screen on and buzzes only with the screen off or locked, so with TRAIN open he feels TRAIN's own buzz
 once. No new permission, no Internet permission, nothing read and nothing written to the phone.
+
+GRAYSON-WATCH-TEST-001 (0.19.0; Gavin 2026-12-23: "Yes, accept and add it"): a one-night test. When BEYOND hands the
+Bridge a rest, the Bridge also sends it to the "BEYOND Set" watch app (`watch/connect-iq/beyond-set`) on his Instinct 3
+through Garmin's Connect IQ Mobile SDK, which talks to the Garmin Connect app on the phone: the rest's end, the REST
+cue's words and whether it's a timed set. BEYOND's `end`, END CUES or a paused rest clears the watch. Runs send nothing.
+Best effort: without Garmin Connect, a connected watch or the watch app, nothing is sent and the rest alert works as
+before; each step shows in the rest log, and after Garmin Connect was missing it tries again at most once a
+minute. The library adds no permission and no service, only a `<queries>` entry for
+Garmin Connect. Still no Internet permission.

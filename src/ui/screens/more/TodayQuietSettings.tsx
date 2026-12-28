@@ -5,6 +5,8 @@ import "../today/todayQuietLines.css";
 import { QUIET_LINE_DEFAULT_ORDER, QUIET_MAX_CHOICES, type QuietLineId, type QuietLineSettings } from "../today/attentionPolicy";
 import { readLighterNightSettings, writeLighterNightSettings, type LighterNightSettings } from "../../../application/lighterNightQueries";
 import { quietLineOn, readTodayQuietSettings, setQuietLineOn, writeTodayQuietSettings } from "../today/todayQuietStore";
+import { readDayOffShapeSettings, writeDayOffShapeSettings, type DayOffShapeSettings } from "../today/dayOffShapeStore";
+import { getPeopleNames } from "../../../application/personQueries";
 
 /**
  * GRAYSON-TODAY-CALM-001 ("I should be able to edit and tweak or correct everything in this app"): how many quiet
@@ -73,6 +75,7 @@ export function TodayQuietSettings() {
     </div>
     <p className="meta">On: after SHIFT DOWN, the catch-up comes first and the close after it. Off: both show together.</p>
     <LighterNightSwitches />
+    <DayOffShapeSwitches />
     <LadderPausedHabits />
   </div>;
 }
@@ -93,6 +96,39 @@ function LighterNightSwitches() {
           onClick={() => { const next = { ...settings, [key]: !on }; writeLighterNightSettings(next); setSettings(next); }}>{on ? "ON" : "OFF"}</button>
       </div>;
     })}
+  </div>;
+}
+
+/**
+ * GRAYSON-DAY-OFF-SHAPE-001: Shape today? on days off (on by default; off for good here), and the person row, off by
+ * default. The person is picked from People; the row reads nothing about them.
+ */
+function DayOffShapeSwitches() {
+  const [settings, setSettings] = useState<DayOffShapeSettings>(() => readDayOffShapeSettings());
+  const [names, setNames] = useState<string[] | null>(null);
+  useEffect(() => { if (settings.on && settings.personOn) void getPeopleNames().then(setNames, () => setNames([])); }, [settings.on, settings.personOn]);
+  const save = (next: DayOffShapeSettings) => { writeDayOffShapeSettings(next); setSettings(next); };
+  return <div role="group" aria-label="Shape today on days off">
+    <p className="tool-label">Shape today? on days off</p>
+    <p className="meta">One card on a day off with a rough shape: recovery when you need it, one house thing, your next workout, and the open time left. Nothing is planned until you tap KEEP THIS.</p>
+    <div className="today-quiet-settings__row">
+      <span>Shape today?</span>
+      <button type="button" className={`chip${settings.on ? " chip--selected" : ""}`} aria-pressed={settings.on} aria-label="Shape today on days off"
+        onClick={() => save({ ...settings, on: !settings.on })}>{settings.on ? "ON" : "OFF"}</button>
+    </div>
+    {settings.on && <div className="today-quiet-settings__row">
+      <span>Something with someone</span>
+      <button type="button" className={`chip${settings.personOn ? " chip--selected" : ""}`} aria-pressed={settings.personOn} aria-label="Something with someone"
+        onClick={() => save({ ...settings, personOn: !settings.personOn })}>{settings.personOn ? "ON" : "OFF"}</button>
+    </div>}
+    {settings.on && settings.personOn && <label className="today-quiet-settings__row" style={{ alignItems: "center" }}>
+      <span>Who</span>
+      <select aria-label="Who" value={settings.person ?? ""} style={{ minHeight: 44, maxWidth: "60%" }} onChange={(e) => save({ ...settings, person: e.target.value || null })}>
+        <option value="">Pick someone</option>
+        {[...new Set([...(names ?? []), ...(settings.person ? [settings.person] : [])])].map((n) => <option key={n} value={n}>{n}</option>)}
+      </select>
+    </label>}
+    {settings.on && settings.personOn && names !== null && names.length === 0 && !settings.person && <p className="meta">No one in People yet. Add someone in MORE → People and they'll show here.</p>}
   </div>;
 }
 
