@@ -1,0 +1,21 @@
+import { newestWhatsNewId } from "../../domain/whatsNew";
+
+/**
+ * GRAYSON-WHATS-NEW-001: the newest entry he closed, per phone (device bookkeeping, like the welcome's flag: never an
+ * event, never in a backup). A phone that has never shown the welcome starts at the newest, so a new install sees the
+ * welcome, not a list of changes it never knew.
+ */
+export const WHATS_NEW_SEEN_KEY = "beyond.whatsNew.seen.v1";
+
+export function readWhatsNewSeen(): number | null {
+  try {
+    const raw = localStorage.getItem(WHATS_NEW_SEEN_KEY);
+    if (raw === null) return localStorage.getItem("beyond.welcomeSeen") === null ? newestWhatsNewId() : null;
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 ? n : null;
+  } catch { return newestWhatsNewId(); }
+}
+
+export function markWhatsNewSeen(id = newestWhatsNewId()): void {
+  try { localStorage.setItem(WHATS_NEW_SEEN_KEY, String(id)); } catch { /* shows again next open */ }
+}
