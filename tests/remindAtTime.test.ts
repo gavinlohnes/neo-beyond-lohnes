@@ -48,16 +48,17 @@ describe("REMIND-AT-001 — a timed TASK_DUE under the cap and quiet hours", () 
     expect(kept.map((k) => k.text)).toEqual(["ok"]);
   });
 
-  it("keeps 3 a lived day by priority then time: shift alerts first, earlier tasks before later, wake last", () => {
-    // Lived day 16:30 Mon 16 Nov to 16:30 Tue 17 Nov.
+  it("keeps 4 a lived day by priority then time: shift alerts first, earlier tasks before later, wake last", () => {
+    // Lived day 16:30 Mon 16 Nov to 16:30 Tue 17 Nov. GRAYSON-SHIFT-PLAN-001: the cap is 4, so a third task joins.
     const moments = [
+      m(at(2026, 11, 17, 15), "TASK_DUE", "3pm reminder"),
       m(at(2026, 11, 17, 12), "TASK_DUE", "noon reminder"),
       m(at(2026, 11, 17, 9), "TASK_DUE", "9am reminder"),
       m(at(2026, 11, 16, 17, 30), "BEFORE_SHIFT"),
       m(at(2026, 11, 17, 6), "SHIFT_DONE"),
       m(at(2026, 11, 17, 7), "WAKE"),
     ];
-    expect(applyAlertContract(moments, NONE).map((k) => k.text)).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "9am reminder"]);
+    expect(applyAlertContract(moments, NONE).map((k) => k.text)).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "9am reminder", "noon reminder"]);
     // The same reminder at 17:00 is the next lived day, so it isn't capped by this one.
     const next = applyAlertContract([...moments, m(at(2026, 11, 17, 17), "TASK_DUE", "evening")], NONE);
     expect(next.map((k) => k.text)).toContain("evening");
@@ -68,11 +69,12 @@ describe("REMIND-AT-001 — a timed TASK_DUE under the cap and quiet hours", () 
       m(at(2026, 11, 17, 17, 30), "BEFORE_SHIFT", "tue shift"),
       m(at(2026, 11, 18, 6), "SHIFT_DONE", "wed done"),
       m(at(2026, 11, 18, 9), "TASK_DUE", "wed 9am"),
+      m(at(2026, 11, 18, 10), "TASK_DUE", "wed 10am"),
     ];
     expect(applyAlertContract([...moments, ...tue], NONE).map((k) => k.text))
-      .toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "9am reminder", "16:30 reminder", "tue shift", "wed done"]);
+      .toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "9am reminder", "noon reminder", "16:30 reminder", "tue shift", "wed done", "wed 9am"]);
     expect(describeReminderAlert({ state: "SILENT", at: at(2026, 11, 18, 9), reason: "CAP_FULL" }))
-      .toBe("Won't alert: the day from 16:30 Tue 17 Nov already has 3 alerts that come first (shift alerts, then earlier tasks).");
+      .toBe("Won't alert: the day from 16:30 Tue 17 Nov already has 4 alerts that come first (shift alerts, the caffeine cutoff and shot day, then earlier tasks).");
   });
 
   it("says every won't-alert reason in one plain line", () => {
@@ -84,7 +86,7 @@ describe("REMIND-AT-001 — a timed TASK_DUE under the cap and quiet hours", () 
       .toBe("Won't alert: 23:30 is in your quiet hours (22:00 to 07:00).");
     expect(describeReminderAlert({ state: "SILENT", at: when, reason: "ON_THE_CLOCK" })).toBe("Won't alert: 12:00 falls during a shift of your standing rotation.");
     expect(describeReminderAlert({ state: "SILENT", at: when, reason: "CAP_FULL" }))
-      .toBe("Won't alert: the day from 16:30 Mon 16 Nov already has 3 alerts that come first (shift alerts, then earlier tasks).");
+      .toBe("Won't alert: the day from 16:30 Mon 16 Nov already has 4 alerts that come first (shift alerts, the caffeine cutoff and shot day, then earlier tasks).");
     expect(describeReminderAlert({ state: "LATER", at: when })).toMatch(/^Set for 12:00 on Tue 17 Nov\. It's over four weeks away/);
   });
 });

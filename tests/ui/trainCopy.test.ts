@@ -426,6 +426,10 @@ describe("ULTIMATE-FOUNDATION-002 — Training Record copy", () => {
     expect(describeHistoryFacts({ ...entry, status: "ABANDONED", durationMinutes: null, workingSetCount: 1, volumeLbs: 0, recordCount: 0 })).toBe(
       "Abandoned · time not recorded · 1 working set",
     );
+    // GRAYSON-EDITED-MARK-001: a workout whose time or day he fixed says "edited", the one word for every fix.
+    expect(describeHistoryFacts({ ...entry, moved: true, loggedLater: true })).toBe(
+      "Completed · 41 min · 12 working sets · total lifted 14,250 lb · 2 records · edited · logged later",
+    );
   });
 
   it("labels skipped and substituted sets", () => {

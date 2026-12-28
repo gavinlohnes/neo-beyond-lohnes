@@ -8,3 +8,7 @@
 .today-next__what { color: var(--p-t1, #f2f2f2); min-width: 0; overflow-wrap: anywhere; }
 .today-next__what small { font-size: 14px; color: var(--p-t2, #a8a8a8); }
 .today-next__lock { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono, monospace); font-size: 12px; letter-spacing: .1em; color: var(--p-t2, #a8a8a8); }
+
+/* The tonight line under the shift header (Gavin, 2026-12-25): one quiet line, 16 px, no red, wraps on a narrow phone. */
+.today-tonight-line { margin: 8px 0 12px; font-size: 16px; line-height: 1.4; color: var(--p-t1, #f2f2f2); overflow-wrap: anywhere; }
+.today-tonight-line__key { font: 600 12px var(--font-mono, monospace); letter-spacing: .14em; color: var(--p-t2, #a8a8a8); }

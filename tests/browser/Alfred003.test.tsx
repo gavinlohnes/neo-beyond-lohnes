@@ -35,11 +35,11 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 async function openAlfred() {
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-  return { screen, sheet: screen.getByRole("dialog", { name: "ALFRED" }) };
+  await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+  return { screen, sheet: screen.getByRole("dialog", { name: "DELTA" }) };
 }
 async function say(sheet: ReturnType<Awaited<ReturnType<typeof openAlfred>>["screen"]["getByRole"]>, text: string, button = "SEND") {
-  await sheet.getByRole("textbox", { name: "Message Alfred" }).fill(text);
+  await sheet.getByRole("textbox", { name: "Message Delta" }).fill(text);
   await sheet.getByRole("button", { name: button, exact: true }).click();
 }
 
@@ -103,7 +103,7 @@ describe("ALFRED-003 Alfred can do it", () => {
     const { screen, sheet } = await openAlfred();
     await say(sheet, "let's lift");
     await sheet.getByRole("group", { name: "Open TRAIN for today's workout" }).getByRole("button", { name: "OPEN" }).click();
-    await expect.element(screen.getByRole("dialog", { name: "ALFRED" })).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("dialog", { name: "DELTA" })).not.toBeInTheDocument();
     await expect.poll(() => document.getElementById("workspace-TRAIN")?.hidden).toBe(false);
   });
 });
@@ -114,7 +114,7 @@ describe("ALFRED-003 brief on TODAY", () => {
     localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
     const screen = await render(<App />);
     await screen.getByText("Brief & conversation", { exact: true }).click();
-    const brief = screen.getByRole("region", { name: "Alfred's brief" });
+    const brief = screen.getByRole("region", { name: "Delta's brief" });
     await expect.element(brief).toHaveTextContent("Sleep first: the shift starts 18:00");
     expect(briefs()[0]!.model).toBe("claude-haiku-5-5");
     expect(getMonthSpend()).toBeGreaterThan(0);
@@ -123,7 +123,7 @@ describe("ALFRED-003 brief on TODAY", () => {
     for (const animation of document.getAnimations()) animation.finish();
     expect((await axe.run(brief.element())).violations).toEqual([]);
     await brief.getByRole("button").click();
-    await expect.element(screen.getByRole("dialog", { name: "ALFRED" })).toBeVisible();
+    await expect.element(screen.getByRole("dialog", { name: "DELTA" })).toBeVisible();
   });
 
   it("shows nothing without a Claude key", async () => {
@@ -132,7 +132,7 @@ describe("ALFRED-003 brief on TODAY", () => {
     await expect.element(screen.getByRole("region", { name: "Day mode" })).toBeVisible();
     // No Claude brief and no request; FREE-BRIEF-001's free brief from your records may take its place. (This used to
     // pass by checking during the launch flash, before any brief drew: LAUNCH-STEADY-001.)
-    expect(screen.container.querySelector('.alfred-brief[aria-label="Alfred\'s brief"]')).toBeNull();
+    expect(screen.container.querySelector('.alfred-brief[aria-label="Delta\'s brief"]')).toBeNull();
     for (const brief of screen.container.querySelectorAll(".alfred-brief")) expect(brief.getAttribute("aria-label")).toBe("Free brief");
     expect(requests).toHaveLength(0);
   });
@@ -153,10 +153,10 @@ describe("ALFRED-003 brief on TODAY", () => {
     await startDay();
     localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
     const first = await render(<AlfredBrief active refreshKey={0} onOpen={() => {}} />);
-    await expect.element(first.getByRole("region", { name: "Alfred's brief" })).toHaveTextContent("Sleep first");
+    await expect.element(first.getByRole("region", { name: "Delta's brief" })).toHaveTextContent("Sleep first");
     await first.unmount();
     const second = await render(<AlfredBrief active refreshKey={1} onOpen={() => {}} />);
-    await expect.element(second.getByRole("region", { name: "Alfred's brief" })).toHaveTextContent("Sleep first");
+    await expect.element(second.getByRole("region", { name: "Delta's brief" })).toHaveTextContent("Sleep first");
     await new Promise((r) => setTimeout(r, 300));
     expect(briefs()).toHaveLength(1);
   });

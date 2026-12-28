@@ -67,7 +67,7 @@ describe("GRAYSON-WINDOW-ALERT-001 · window moments", () => {
   it("the text names the close: opening + eating hours", async () => {
     await saveEatingWindowSettings(window(), NOW);
     const off = opens(await buildBridgePlan(HOME, "", NOW)).find((m) => new Date(m.at).getHours() === 14)!;
-    expect(off.text).toBe("Your window is open until 12:00 AM. Tap to tell Delta your first meal.");
+    expect(off.text).toBe("Your window is open until 00:00. Tap to tell Delta your first meal.");
   });
 
   it("its own switch, quiet hours and a shift each drop it", async () => {
@@ -86,16 +86,17 @@ describe("GRAYSON-WINDOW-ALERT-001 · window moments", () => {
     expect(kept.length).toBeGreaterThan(0);
   });
 
-  it("lowest priority: a work day with BEFORE_SHIFT, SHIFT_DONE and WAKE keeps those and drops it; other kinds are unchanged", async () => {
-    // GRAYSON-SHOT-LOG-001 L15a inserted SHOT_DAY after SHIFT_DONE; WINDOW_OPEN is still last.
-    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "SHOT_DAY", "TASK_DUE", "WAKE", "WINDOW_OPEN", "WINDOW_CLOSE"]); // L16f: the window closing, last
+  it("lowest priority: a work day with BEFORE_SHIFT, SHIFT_DONE, the caffeine cutoff and WAKE keeps those and drops it; other kinds are unchanged", async () => {
+    // GRAYSON-SHOT-LOG-001 L15a inserted SHOT_DAY after SHIFT_DONE; GRAYSON-SHIFT-PLAN-001 put CAFFEINE_CUTOFF right
+    // after SHIFT_DONE; WINDOW_OPEN is still last.
+    expect(KIND_PRIORITY).toEqual(["BEFORE_SHIFT", "SHIFT_DONE", "CAFFEINE_CUTOFF", "SHOT_DAY", "TASK_DUE", "WAKE", "COMING_UP", "WINDOW_OPEN", "WINDOW_CLOSE"]); // ALERT-KINDS-001: Coming up after the wake prompt. L16f: the window closing, last
     const before = await buildBridgePlan(HOME, "", NOW);
     await saveEatingWindowSettings(window(), NOW);
     const after = await buildBridgePlan(HOME, "", NOW);
     expect(others(after)).toEqual(others(before));
     const full = new Map<number, number>();
     for (const m of before.moments) full.set(livedOf(m.at), (full.get(livedOf(m.at)) ?? 0) + 1);
-    const fullDays = [...full].filter(([, n]) => n === 3).map(([d]) => d);
+    const fullDays = [...full].filter(([, n]) => n === 4).map(([d]) => d); // the cap of 4 (GRAYSON-SHIFT-PLAN-001)
     expect(fullDays.length).toBeGreaterThan(0);
     for (const m of opens(after)) expect(fullDays).not.toContain(livedOf(m.at));
     // And it does fire on his rotation: days off and recovery days have room.

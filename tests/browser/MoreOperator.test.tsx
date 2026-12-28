@@ -297,7 +297,7 @@ describe("MORE-OPERATOR-001", () => {
 
   it("same-tick backup controls cannot initiate a second operation while export is unresolved", async () => {
     let release!: () => void;
-    vi.mocked(exportBackup).mockImplementationOnce(() => new Promise<void>((resolve) => { release = resolve; }));
+    vi.mocked(exportBackup).mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve({ name: "synthetic.json", url: "blob:synthetic" }); }));
     const screen = await render(<MoreScreen />);
     await openCommandPanel(screen, "backup");
     await openCommandPanel(screen, "settings");
@@ -354,6 +354,7 @@ describe("MORE-OPERATOR-001", () => {
   });
 
   it("restore confirmation keeps backup-before-replace and reports either failure without pretending success", async () => {
+    await page.viewport(360, 800);
     await startDay();
     const before = await db.events.toArray();
     const file = new File([await exportDB(db)], "confirmed-backup.json");
@@ -375,12 +376,34 @@ describe("MORE-OPERATOR-001", () => {
     await expect.element(confirm).toBeEnabled();
     vi.mocked(applyAnyRestore).mockRejectedValueOnce(new Error("Replacement interrupted"));
     await confirm.click();
+    // EVOLUTION R7: the safety copy is downloaded, and nothing is replaced until he taps I HAVE THE COPY.
+    const have = screen.getByRole("button", { name: "I HAVE THE COPY" });
+    await expect.element(have).toBeVisible();
+    // It waits a moment, so a second tap on the same spot can't replace before he's looked.
+    expect(have.element()).toHaveProperty("disabled", true);
+    await expect.element(have).toBeEnabled();
+    await expect.element(screen.getByRole("link", { name: "DOWNLOAD IT AGAIN" })).toHaveAttribute("download", expect.stringMatching(/^beyond-backup-.*\.json$/));
+    expect(applyAnyRestore).not.toHaveBeenCalled();
+    const safety = document.querySelector("[data-restore-safety]")!.closest(".restore-preview") as HTMLElement;
+    for (const control of [have.element(), screen.getByRole("link", { name: "DOWNLOAD IT AGAIN" }).element()]) expect(control.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect((await axe.run(safety, { runOnly: ["wcag2a", "wcag2aa"] })).violations).toEqual([]);
+    await captureDesignSurface("YOU · restore waits for the safety copy", safety);
+    // The file name (one long run with no break) wraps inside the card at 320 px.
+    await page.viewport(320, 800);
+    await expect.poll(() => document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+    const named = safety.querySelector("[data-restore-safety] p")!;
+    expect(named.getBoundingClientRect().right).toBeLessThanOrEqual(safety.getBoundingClientRect().right);
+    await have.click();
     await expect.element(screen.getByRole("status")).toHaveTextContent("Restore failed: Replacement interrupted");
     expect(exportBackup).toHaveBeenCalledTimes(2);
     expect(applyAnyRestore).toHaveBeenCalledTimes(1);
     expect(applyAnyRestore).toHaveBeenCalledWith(file);
     expect(await db.events.toArray()).toEqual(before);
-    await expect.element(confirm).toBeEnabled();
+    await expect.element(have).toBeEnabled();
+    // CANCEL drops the copy and goes back to choosing a file; nothing was replaced.
+    await screen.getByRole("button", { name: "CANCEL", exact: true }).click();
+    expect(screen.getByRole("button", { name: "I HAVE THE COPY" }).elements()).toHaveLength(0);
+    expect(applyAnyRestore).toHaveBeenCalledTimes(1);
   });
 
   it("has no decorative/recommendation surface; settled and expanded controls pass full axe contrast", async () => {

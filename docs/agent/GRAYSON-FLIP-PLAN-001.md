@@ -115,7 +115,7 @@ Each value says whether it's the default or his own, like the cut-off's "(your s
 
 ## Excluded
 - Melatonin, caffeine changes, light boxes, any measured light, notifications, an Engine or recommendation change,
-  Delta changes, Elle's schedule (days off with Elle stays its own row and needs her OK), changing the existing cards'
+  Delta changes, his partner's schedule (days off with his partner stays its own row and needs her OK), changing the existing cards'
   rules.
 
 ## Acceptance

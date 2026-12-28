@@ -49,7 +49,7 @@ for (const width of [320, 360, 412]) it(`answers the Body questions from recorde
   await expect.element(screen.getByText(waistAnswer, { exact: true }).first()).toBeVisible();
   await screen.getByText("Is my waist getting smaller?", { exact: true }).click();
   await screen.getByText("Every waist measurement (3)", { exact: true }).click();
-  await expect.element(screen.getByText("35.5 · corrected 1×", { exact: true })).toBeVisible();
+  await expect.element(screen.getByText("35.5 · edited", { exact: true })).toBeVisible();
 
   await expect.element(screen.getByText("Chest: 42 in (1 reading)", { exact: true })).toBeVisible();
   await expect.element(screen.getByText("Front: 2 photos, Sep 1, 2026 → Oct 15, 2026", { exact: true }).first()).toBeVisible();

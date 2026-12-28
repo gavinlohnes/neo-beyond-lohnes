@@ -10,3 +10,5 @@
 .home-twin__pick select { width: 100%; min-height: 44px; font-size: 16px; }
 .home-twin__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .home-twin__actions button { flex: 1 1 120px; }
+/* GRAYSON-EASY-ON-001: a picked home move that asks a lot of a joint he marked. */
+.home-twin .home-twin__easy { margin: 2px 0 0; }

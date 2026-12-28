@@ -19,7 +19,7 @@ import { todaySettled } from "./helpers/todaySettled";
  * until the card is on the page and the tiles have stopped moving. Real code throughout: no module is mocked.
  *
  * Counting from the call, not from a poll, keeps the timing fixed: the helper's energy check passes at once, so it
- * can return no sooner than STILL_FRAMES (10) frames later, and the card has to land inside that, ON_AFTER (2) frames
+ * can return no sooner than STILL_FRAMES (20) frames later, and the card has to land inside that, ON_AFTER (2) frames
  * plus the save, the card's re-read and a render. That is the limit of the helper itself, on purpose: it waits for
  * movement to stop, so it catches a section that lands within a few frames of the last one (TODAY's reads are local
  * and start together at mount), not one held back past its still window. The hunt's "stronger later fix" (a

@@ -100,6 +100,8 @@ const OBLIGATION_EVENT_TYPES = new Set([
   "OBLIGATION_SATISFIED",
   "OBLIGATION_RELEASED",
   "OBLIGATION_PROJECT_SET",
+  // GRAYSON-HOME-PEOPLE-EDIT-001.
+  "OBLIGATION_REOPENED",
 ]);
 
 /** Oldest first — the full historical trail for one Mission, via the missionId index added in db.ts v6. */

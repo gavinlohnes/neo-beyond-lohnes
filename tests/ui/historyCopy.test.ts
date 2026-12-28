@@ -23,6 +23,10 @@ describe("describeEvent — human-readable summary per real event type", () => {
       before: { beyondDayId: "d1", startedAt: "2026-11-17T00:00:00.000Z", endedAt: "2026-11-17T00:30:00.000Z" },
       after: { beyondDayId: "d2", startedAt: "2026-11-18T01:00:00.000Z", endedAt: "2026-11-18T01:40:00.000Z" } }));
     expect(moved).toMatch(/^Workout moved: now .+ to .+\.$/);
+    // P-TIME A5: the 24-hour clock, in the phone's own zone ("Wed 19:00 to Wed 19:40"), never "7:00 PM".
+    const local = (iso: string) => { const d = new Date(iso); return `${d.toLocaleDateString("en-US", { weekday: "short" })} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+    expect(moved).toBe(`Workout moved: now ${local("2026-11-18T01:00:00.000Z")} to ${local("2026-11-18T01:40:00.000Z")}.`);
+    expect(moved).not.toMatch(/AM|PM/);
     const retimed = describeEvent(event("WORKOUT_RETIMED", { commandId: "c", sessionId: "s", before: { beyondDayId: "d1" }, after: { beyondDayId: "d1" } }));
     expect(retimed).toBe("Workout times changed: now ? to ?.");
     expect(describeEvent(event("WORKOUT_FIX_UNDONE", { commandId: "c", fixEventId: "f" }))).toBe("Workout change undone.");

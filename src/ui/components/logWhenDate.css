@@ -1,0 +1,3 @@
+/* P-TIME FP-M6: TODAY and YESTERDAY carry the night's date under the word ("Sat, Dec 12"). */
+.log-when .log-when__daychip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.1; }
+.log-when .log-when__date { font-size: 13px; letter-spacing: 0; text-transform: none; opacity: 0.8; }

@@ -132,14 +132,15 @@ describe("NAV-001 top tasks from TODAY", () => {
     sheet = screen.getByRole("dialog", { name: "SLEEP", exact: true });
     await expect.element(sheet.getByRole("button", { name: "Week", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
-  it("last run of shifts: DATA → Your rotation opens it in the cave's FILE, still two taps (CAVE-DATA D3)", async () => {
+  it("last run of shifts: the cave's FILE opens it from YOU, still two taps (CAVE-DATA D3)", async () => {
+    // YOU's views folded to seven (Gavin, 2026-12-25): the Your rotation row is gone; the cave's FILE chip on YOU opens
+    // the same rotation, and Whole picture's Rotation tab shows its map.
     await startDay(); const screen = await render(<App />);
     await screen.getByRole("button", { name: "YOU", exact: true }).click(); await openReadings();
     await expect.element(screen.getByRole("button", { name: /^whole picture$/i })).toBeVisible();
-    await screen.getByRole("button", { name: /^your rotation$/i }).click();
-    await expect.element(screen.getByRole("heading", { name: "THE CAVE // FILE", exact: true })).toBeVisible();
-    await expect.element(screen.getByText("The way you actually live.", { exact: true })).toBeVisible();
-    await expect.poll(() => document.activeElement?.textContent).toBe("The way you actually live.");
+    expect(screen.getByRole("button", { name: /^your rotation$/i }).query()).toBeNull();
+    await screen.getByRole("button", { name: "FILE", exact: true }).click();
+    await expect.element(screen.getByRole("region", { name: "Your rotation" })).toBeVisible();
     await captureDesignSurface("YOU · rotation", document.querySelector(".cave")!);
     await expect.element(screen.getByRole("button", { name: "YOU", exact: true })).toHaveAttribute("aria-current", "page");
     // Whole Picture is one tap from here too.

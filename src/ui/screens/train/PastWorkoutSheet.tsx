@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { TimeBox } from "../../components/TimeBox";
 import { logPastWorkout } from "../../../application/trainCommands";
 import {
   getPastWorkoutChoices,
@@ -211,8 +212,8 @@ export function PastWorkoutSheet({ customTemplates, onDone, onCancel }: {
           {choices.days.map((d) => <option key={d.id} value={d.id}>{describeLivedDay(d)}</option>)}
         </select>
       </label>
-      <label className="set-fix__field">Start<input type="time" value={start} onChange={(e) => { touched(); setStart(e.target.value); }} /></label>
-      <label className="set-fix__field">End<input type="time" value={end} onChange={(e) => { touched(); setEnd(e.target.value); }} /></label>
+      <label className="set-fix__field">Start<TimeBox value={start} onChange={(hhmm) => { touched(); setStart(hhmm); }} /></label>
+      <label className="set-fix__field">End<TimeBox value={end} onChange={(hhmm) => { touched(); setEnd(hhmm); }} /></label>
     </div>}
     {choices && minutes !== null && <p className="meta" data-past-workout-length>
       {end <= start ? `Length: ${describeMinutes(minutes)}. The end is before the start, so it runs past midnight.` : `Length: ${describeMinutes(minutes)}`}

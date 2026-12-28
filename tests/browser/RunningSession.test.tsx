@@ -254,7 +254,7 @@ describe("GRAYSON-TRAIN-RUN-001 running on TRAIN", () => {
     await screen.getByRole("spinbutton", { name: "Minutes" }).fill("28");
     await axeClean("correct sheet", ".running-correct");
     await screen.getByRole("button", { name: "SAVE" }).click();
-    await expect.element(screen.getByRole("button", { name: /Completed · 28 min · corrected\. Correct this run$/ })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: /Completed · 28 min · edited\. Correct this run$/ })).toBeVisible();
     await expect.poll(() => document.activeElement?.id).toBe(`running-row-${s.id}`);
     await shot("360-history-corrected", ".running-history");
     await noOverflow("history");

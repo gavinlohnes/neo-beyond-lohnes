@@ -1,6 +1,6 @@
 import { bestEstimate } from "./plates";
 import { useEffect, useRef, useState } from "react";
-import { getLiftRecentSessions, type LiftSession } from "../../../application/trainHistoryQueries";
+import { getLiftRecentSessions, getLiftRepRecords, type LiftSession, type RepRecord } from "../../../application/trainHistoryQueries";
 import { formatShortDate } from "../../../application/bodyTrendQueries";
 import { describeError } from "../../errorMessage";
 import { StrengthCurve } from "./StrengthCurve";
@@ -43,6 +43,16 @@ export function LiftHistoryControl({ exerciseId, exerciseName }: { exerciseId: s
 export function LiftHistory({ exerciseId, exerciseName, onClose }: { exerciseId: string; exerciseName: string; onClose: () => void }) {
   const [sessions, setSessions] = useState<LiftSession[] | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
+  const [repRecords, setRepRecords] = useState<RepRecord[] | null>(null);
+  const [repsOpen, setRepsOpen] = useState(false);
+  useEffect(() => {
+    let current = true;
+    // GRAYSON-REP-RECORDS-001: extra, so a failed read only leaves the fold out.
+    getLiftRepRecords(exerciseId).then((next) => current && setRepRecords(next), () => undefined);
+    return () => {
+      current = false;
+    };
+  }, [exerciseId]);
   useEffect(() => {
     let current = true;
     getLiftRecentSessions(exerciseId).then(
@@ -70,9 +80,23 @@ export function LiftHistory({ exerciseId, exerciseName, onClose }: { exerciseId:
                 </li>
               ))}
             </ul>
+            {repRecords && repRecords.some((r) => r.weight > 0) && (
+              <details className="train-rep-records" onToggle={(e) => setRepsOpen((e.currentTarget as HTMLDetailsElement).open)}>
+                <summary className="disclosure-row">Best at each rep count · {repRecords.length}</summary>
+                {/* Rows exist only while open, so the closed fold adds nothing to the history's lists. */}
+                {repsOpen && <ul style={{ listStyle: "none", margin: "4px 0 12px", padding: 0 }}>
+                  {repRecords.map((r) => <li key={r.reps} className="card-body" style={{ marginBottom: 2 }}>{describeRepRecord(r)}</li>)}
+                </ul>}
+              </details>
+            )}
           </>
         )}
       </StrengthCurve>
     </div>
   );
+}
+
+/** GRAYSON-REP-RECORDS-001: "8 reps: 145 lb (10 reps, Dec 20)", naming the set's reps only when it did more. */
+export function describeRepRecord(r: RepRecord): string {
+  return `${r.reps} ${r.reps === 1 ? "rep" : "reps"}: ${r.weight} lb (${r.setReps !== r.reps ? `${r.setReps} reps, ` : ""}${formatShortDate(r.at)})`;
 }

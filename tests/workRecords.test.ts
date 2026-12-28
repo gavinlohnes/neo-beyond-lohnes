@@ -14,12 +14,12 @@ describe("due on TODAY", () => {
   it("a court date shows from 7 days before, names the day and time, and waits for DONE once past", () => {
     const court = rec({ kind: "WORK_DATE", title: "Court", date: "2026-12-03", time: "09:00", workType: "COURT", remind: true, remindDays: 7 });
     expect(workDueItems([court], "2026-11-25")).toEqual([]);
-    expect(workDueLine(workDueItems([court], TODAY))).toBe("Court Thursday, Dec 3 9:00 AM");
-    expect(workDueLine(workDueItems([court], "2026-11-30"))).toBe("Court Thursday 9:00 AM");
-    expect(workDueLine(workDueItems([court], "2026-12-02"))).toBe("Court tomorrow 9:00 AM");
-    expect(workDueLine(workDueItems([court], "2026-12-03"))).toBe("Court today 9:00 AM");
+    expect(workDueLine(workDueItems([court], TODAY))).toBe("Court Thursday, Dec 3 09:00");
+    expect(workDueLine(workDueItems([court], "2026-11-30"))).toBe("Court Thursday 09:00");
+    expect(workDueLine(workDueItems([court], "2026-12-02"))).toBe("Court tomorrow 09:00");
+    expect(workDueLine(workDueItems([court], "2026-12-03"))).toBe("Court today 09:00");
     const past = workDueItems([court], "2026-12-04");
-    expect(past[0]).toMatchObject({ text: "Court was Dec 3 9:00 AM", clear: "DONE" });
+    expect(past[0]).toMatchObject({ text: "Court was Dec 3 09:00", clear: "DONE" });
     expect(workDueItems([{ ...court, doneAt: "2026-12-04T12:00:00.000Z" }], "2026-12-04")).toEqual([]);
   });
 

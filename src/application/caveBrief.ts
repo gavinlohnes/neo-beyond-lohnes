@@ -120,7 +120,9 @@ export function buildCaveBrief(input: BriefInputs): CaveBrief {
   const pack = (item: PreparationItem, key: "PACK_FOOD" | "PACK_BOTTLE", system: string) => {
     const value = input.prep?.[item].value;
     items.push({ key, system, source: "Preparation", state: open(!!value && value !== "UNCONFIRMED"),
-      detail: !input.prep ? "Preparation could not be read." : PREPARATION_LABELS[value!] + "." });
+      // Dry-run review follow-up: once the shift is on, an unmarked item reads as the on-shift line says it.
+      detail: !input.prep ? "Preparation could not be read."
+        : value === "UNCONFIRMED" && (phase === "ON" || phase === "AFTER") ? "Not marked ready before the shift." : PREPARATION_LABELS[value!] + "." });
   };
   if (shift) { pack("FOOD", "PACK_FOOD", "PACK · FOOD"); pack("BOTTLE", "PACK_BOTTLE", "PACK · BOTTLE"); }
 

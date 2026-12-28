@@ -1,3 +1,4 @@
+import { livedDayDate } from "../../livedDay";
 import { useEffect, useRef, useState } from "react";
 import { LogEntrySheet, type LogEntryTarget } from "../../components/LogEntrySheet";
 import { RepeatGroupLines } from "../../components/MealRepeat";
@@ -10,7 +11,8 @@ import "./connectedHealth.css";
 type FoodRecord = Extract<HealthRecord, { kind: "MEAL" | "PROTEIN" | "WATER" }>;
 const isFood = (record: HealthRecord): record is FoodRecord => record.kind === "MEAL" || record.kind === "PROTEIN" || record.kind === "WATER";
 const time = (at: string) => new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const dayName = (start: string) => new Date(start).toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+/** P-TIME A3: the same night label TODAY uses ("Sat, Dec 12"). */
+const dayName = (start: string) => livedDayDate(start);
 
 /**
  * GRAYSON-TAP-FIXES-001 (row D1b): FUEL's own food history. The same lived days, records and controls as YOU's

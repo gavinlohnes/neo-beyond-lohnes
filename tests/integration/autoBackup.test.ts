@@ -3,6 +3,7 @@ import { db } from "../../src/persistence/db";
 import { applyAnyRestore } from "../../src/persistence/restore";
 import { startDay, logWater } from "../../src/application/commands";
 import {
+  formatDriveBackupAt,
   AUTO_BACKUP_INTERVALS,
   checkBackupFile,
   compareTableCounts,
@@ -168,5 +169,15 @@ describe("Drive stale warning", () => {
       localStorage.setItem(key, JSON.stringify({ ...drive, failure: "FAILED", lastSuccessAt: new Date(NOW - 35 * DAY).toISOString() }));
       expect(getBackupStatus(new Date(NOW)).driveWarning).toBe("Drive backup 35 days old.");
     } finally { localStorage.removeItem(key); }
+  });
+});
+
+describe("formatDriveBackupAt (P-TIME A5)", () => {
+  it("reads on the one 24-hour clock, with or without the date", () => {
+    const at = new Date(2026, 11, 25, 20, 42).toISOString();
+    expect(formatDriveBackupAt(at)).toBe("20:42");
+    expect(formatDriveBackupAt(at, true)).toMatch(/^Dec 25, 20:42$|^25 Dec, 20:42$/);
+    expect(formatDriveBackupAt(new Date(2026, 11, 26, 6, 5).toISOString())).toBe("06:05");
+    expect(formatDriveBackupAt(at, true)).not.toMatch(/[AP]M/);
   });
 });

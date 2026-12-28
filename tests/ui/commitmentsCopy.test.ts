@@ -27,7 +27,7 @@ describe("describeObligationRelevance", () => {
   });
 
   it("DUE_SOON names the upcoming due date when known", () => {
-    expect(describeObligationRelevance("DUE_SOON", obligation({ dueAt: "2026-08-21" }))).toBe("Due 2026-08-21");
+    expect(describeObligationRelevance("DUE_SOON", obligation({ dueAt: "2026-08-21" }))).toBe("Due Aug 21");
   });
 
   it("PLANNED_TODAY, WAITING, and QUIET have their own distinct copy", () => {

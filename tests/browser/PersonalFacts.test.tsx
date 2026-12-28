@@ -74,7 +74,7 @@ it("drops retired facts and old model transcript before the next request; pendin
       stop_reason: requests.length === 1 ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10 } }), { headers: { "content-type": "application/json" } });
   });
   const screen = await render(<AlfredSheet open onClose={() => {}} onSaved={() => {}} />);
-  const send = async (text: string) => { await screen.getByRole("textbox", { name: "Message Alfred" }).fill(text); await screen.getByRole("button", { name: "SEND", exact: true }).click(); };
+  const send = async (text: string) => { await screen.getByRole("textbox", { name: "Message Delta" }).fill(text); await screen.getByRole("button", { name: "SEND", exact: true }).click(); };
   await send("Help me review"); await expect.element(screen.getByText("Synthetic private keepsake", { exact: true })).toBeVisible();
   await stopUsingMemory(memory.reference!);
   await screen.getByRole("button", { name: "SAVE", exact: true }).click();

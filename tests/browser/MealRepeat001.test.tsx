@@ -19,7 +19,7 @@ import { readMealRepeatWindow, writeMealRepeatWindow } from "../../src/applicati
 import { settleVisuals } from "./helpers/settleVisuals";
 
 /**
- * GRAYSON-SAVED-MEALS-001 L18b: a second Log of a saved meal inside his window asks first ("Logged at 7:42 PM,
+ * GRAYSON-SAVED-MEALS-001 L18b: a second Log of a saved meal inside his window asks first ("Logged at 19:42,
  * 6 minutes ago. Log it again?") on every saved-meal Log; KEEP ONE clears repeats on Today's meals and a past day in
  * Food history; the window is his in YOU › Settings. Synthetic meals only.
  */
@@ -81,7 +81,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18b · the ask before a second log", () => {
   it("on FUEL, Log on a meal logged 6 minutes ago asks first; LOG AGAIN logs exactly one, with no prompt after", async () => {
     const screen = await openFuel();
     await row(screen, "Turkey wrap").getByRole("button", { name: "Log", exact: true }).click();
-    await expect.element(ask(screen, "Turkey wrap").getByRole("status")).toHaveTextContent("Logged at 7:42 PM, 6 minutes ago. Log it again?");
+    await expect.element(ask(screen, "Turkey wrap").getByRole("status")).toHaveTextContent("Logged at 19:42, 6 minutes ago. Log it again?");
     expect(await count("Turkey wrap")).toBe(1);
     await ask(screen, "Turkey wrap").getByRole("button", { name: "LOG AGAIN" }).click();
     await expect.element(todays(screen).getByRole("heading", { name: "Today's meals · 2", exact: true })).toBeVisible();
@@ -137,7 +137,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18b · the ask before a second log", () => {
     await updateNutritionTargets({ calorieTargetKcal: 3000 });
     let screen = await sheet("meal");
     await screen.getByRole("button", { name: "Log Turkey wrap", exact: true }).click();
-    await expect.element(screen.getByRole("group", { name: "Turkey wrap logged already" }).getByRole("status")).toHaveTextContent("Logged at 7:42 PM, 6 minutes ago. Log it again?");
+    await expect.element(screen.getByRole("group", { name: "Turkey wrap logged already" }).getByRole("status")).toHaveTextContent("Logged at 19:42, 6 minutes ago. Log it again?");
     expect(await count("Turkey wrap")).toBe(1);
     await screen.getByRole("group", { name: "Turkey wrap logged already" }).getByRole("button", { name: "FIX THAT ONE" }).click();
     await expect.element(screen.getByRole("dialog", { name: /^TURKEY WRAP/ })).toBeVisible();
@@ -156,7 +156,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18b · the ask before a second log", () => {
     screen = await sheet("meal");
     await screen.getByRole("button", { name: "Servings for Turkey wrap" }).click();
     await screen.getByRole("button", { name: "LOG", exact: true }).click();
-    await expect.element(screen.getByRole("group", { name: "Turkey wrap logged already" }).getByRole("status")).toHaveTextContent("Logged at 7:48 PM, 2 minutes ago. Log it again?");
+    await expect.element(screen.getByRole("group", { name: "Turkey wrap logged already" }).getByRole("status")).toHaveTextContent("Logged at 19:48, 2 minutes ago. Log it again?");
     expect(await count("Turkey wrap")).toBe(2);
     await screen.getByRole("group", { name: "Turkey wrap logged already" }).getByRole("button", { name: "LOG AGAIN" }).click();
     await expect.poll(() => count("Turkey wrap")).toBe(3);
@@ -214,7 +214,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18b · KEEP ONE", () => {
     await repeatWrap();
     const screen = await openFuel();
     const line = todays(screen).getByRole("group", { name: "Turkey wrap logged 4 times" });
-    await expect.element(line).toHaveTextContent("Turkey wrap is logged 4 times between 7:42 and 7:47 PM.");
+    await expect.element(line).toHaveTextContent("Turkey wrap is logged 4 times between 19:42 and 19:47.");
     await line.getByRole("button", { name: "KEEP ONE" }).click();
     await expect.element(todays(screen).getByRole("heading", { name: "Today's meals · 1", exact: true })).toBeVisible();
     await expect.element(todays(screen).getByRole("status").filter({ hasText: "Kept one Turkey wrap; removed 3." })).toBeVisible();
@@ -240,9 +240,9 @@ describe("GRAYSON-SAVED-MEALS-001 L18b · KEEP ONE", () => {
     const screen = await openFuel();
     await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click();
     const history = screen.getByRole("region", { name: "Selected food day" });
-    await expect.element(history.getByText(/^Friday, Dec 11/)).toBeVisible();
+    await expect.element(history.getByText(/^Fri, Dec 11 /)).toBeVisible();
     const line = history.getByRole("group", { name: "Shift breakfast logged 2 times" });
-    await expect.element(line).toHaveTextContent("Shift breakfast is logged 2 times between 7:00 and 7:05 PM.");
+    await expect.element(line).toHaveTextContent("Shift breakfast is logged 2 times between 19:00 and 19:05.");
     await axeClean(history.element());
     await line.getByRole("button", { name: "KEEP ONE" }).click();
     await expect.poll(async () => (await getMealEntries(yesterday)).length).toBe(1);

@@ -23,6 +23,8 @@ export interface HomeTwinInput {
   homeMoves: readonly SwapCandidate[];
   recentEquipment?: ReadonlySet<string>;
   lastByExercise?: ReadonlyMap<string, { weight: number; reps: number; at: string }>;
+  /** GRAYSON-EASY-ON-001: a move's marked joints; such moves are picked only when nothing else fits. */
+  easyOn?: ((exerciseId: string) => readonly string[]) | undefined;
 }
 
 const prescription = (c: SwapCandidate, sets: number): ExercisePrescription =>
@@ -40,7 +42,7 @@ export function buildHomeTwin(input: HomeTwinInput): TwinRow[] {
     if (!muscleGroup) return { from, to: null, muscleGroup: null };
     const rank = (exclude: ReadonlySet<string>) => rankSwapSuggestions({
       muscleGroup, candidates: input.homeMoves, exclude, recentEquipment: input.recentEquipment ?? new Set(),
-      lastByExercise: input.lastByExercise ?? new Map(), limit: 1,
+      lastByExercise: input.lastByExercise ?? new Map(), limit: 1, easyOn: input.easyOn,
     })[0];
     const pick = rank(used) ?? rank(new Set());
     if (!pick) return { from, to: null, muscleGroup };

@@ -113,6 +113,10 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · saved meal edit UNDO", () => {
     await screen.getByRole("button", { name: "EDIT SAVED MEAL" }).click();
     await screen.getByRole("spinbutton", { name: /calories/i }).fill("401");
     await screen.getByRole("button", { name: "SAVE CHANGES" }).click();
+    // UNDO shows once the save has landed. Changing the row before then let the save overwrite 777 with 401, so UNDO
+    // found nothing changed and put the meal back (CI on the Delta debrief PR, Dec 25). Change it after the save, as a second
+    // edit would.
+    await expect.element(screen.getByRole("button", { name: "UNDO Saved Turkey wrap.", exact: true })).toBeVisible();
     await db.savedMeals.update(meals["Turkey wrap"]!.id, { calories: 777 });
     await screen.getByRole("button", { name: "UNDO Saved Turkey wrap.", exact: true }).click();
     await expect.element(screen.getByText("It changed again since, so nothing was undone.", { exact: true })).toBeVisible();
@@ -131,6 +135,7 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · Put away and BRING BACK", () => {
     // P-FUEL FP-M12: a tap alone puts nothing away; it's a hold.
     await screen.getByRole("button", { name: "PUT AWAY", exact: true }).click();
     await new Promise((resolve) => setTimeout(resolve, 300));
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/fuel/put-away-hold-hint-360.png`, element: document.querySelector<HTMLElement>("dialog[open]")! });
     expect((await row(wrap.id)).archivedAt).toBeUndefined();
     await holdToConfirm(screen.getByRole("button", { name: "PUT AWAY", exact: true }));
     const undo = screen.getByRole("button", { name: "UNDO Turkey wrap put away. Past logs stay.", exact: true });
@@ -199,6 +204,24 @@ describe("GRAYSON-SAVED-MEALS-001 L18c · Put away and BRING BACK", () => {
     await screen.getByRole("button", { name: "UNDO Protein shake put away. Past logs stay.", exact: true }).click();
     await expect.element(screen.getByRole("group", { name: "Saved meal Protein shake", exact: true })).toBeVisible();
     expect(await row(shake.id)).toEqual(shake);
+  });
+
+  it("#895 review note 4: a meal another screen already put away says so at once, even while an earlier UNDO is up", async () => {
+    const screen = await render(<BodyScreen />);
+    await screen.getByRole("button", { name: "OPEN MEALS" }).click();
+    const card = (name: string) => screen.getByRole("group", { name: `Saved meal ${name}`, exact: true });
+    await holdToConfirm(card("Protein shake").getByRole("button", { name: "PUT AWAY", exact: true }));
+    await expect.element(screen.getByRole("button", { name: "UNDO Protein shake put away. Past logs stay.", exact: true })).toBeVisible();
+    // R10: the UNDO shows before MEALS re-reads its list (handleArchiveSavedMeal awaits refresh() after it). If another
+    // screen puts the wrap away before that re-read, the re-read drops the wrap's card and there is nothing to tap
+    // (master, 2026-12-26). Wait for the re-read (the shake's card leaves) and for MEALS to be free again.
+    await expect.poll(() => card("Protein shake").elements().length).toBe(0);
+    await expect.element(card("Turkey wrap").getByRole("button", { name: "PUT AWAY", exact: true })).toBeEnabled();
+    await archiveSavedMeal(meals["Turkey wrap"]!.id);
+    await holdToConfirm(card("Turkey wrap").getByRole("button", { name: "PUT AWAY", exact: true }));
+    // Well inside the first UNDO's 8 s: the note mustn't wait for that window to run out.
+    await expect.element(screen.getByText("Turkey wrap was already put away.", { exact: true }), { timeout: 2000 }).toBeVisible();
+    expect(screen.getByRole("button", { name: "UNDO Protein shake put away. Past logs stay.", exact: true }).elements()).toHaveLength(0);
   });
 });
 

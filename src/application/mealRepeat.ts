@@ -10,6 +10,7 @@ import { getMealEntries, type NutritionEntry } from "./nutritionQueries";
 import { voidMealLog } from "./nutritionCommands";
 import { putBackLogEntry } from "./logVoidCommands";
 import { DAY_WRITE_TABLES, writeAtomically } from "./atomicWrite";
+import { clock24 } from "../domain/time/clock24";
 
 /**
  * GRAYSON-SAVED-MEALS-001 L18b (Gavin, 2026-12-12: "Yes to both"; his report: he couldn't find how to fix a logged
@@ -59,9 +60,9 @@ export async function getRepeatAsk(beyondDayId: string, savedMealId: string, at:
   return recent ? { beyondDayId, rootEventId: recent.entry.rootEventId, name: recent.entry.name, at: recent.entry.at, minutesAgo: recent.minutesAgo } : null;
 }
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const clock = (iso: string) => clock24(iso);
 
-/** "Logged at 7:42 PM, 6 minutes ago. Log it again?" */
+/** "Logged at 19:42, 6 minutes ago. Log it again?" */
 export function describeRepeatAsk(ask: Pick<RepeatAsk, "at" | "minutesAgo">): string {
   const ago = ask.minutesAgo < 1 ? "just now" : `${ask.minutesAgo} ${ask.minutesAgo === 1 ? "minute" : "minutes"} ago`;
   return `Logged at ${clock(ask.at)}, ${ago}. Log it again?`;
@@ -122,12 +123,9 @@ export async function getRepeatGroups(beyondDayId: string): Promise<RepeatGroup[
     .filter((group) => !isMealRepeatOk(`${beyondDayId}|${group.mealKey}`));
 }
 
-/** "Breakfast bowl is logged 4 times between 7:40 and 7:58 PM." */
+/** "Breakfast bowl is logged 4 times between 19:40 and 19:58." */
 export function describeRepeatGroup(group: RepeatGroup): string {
-  const first = clock(group.firstAt);
-  const last = clock(group.lastAt);
-  const sameHalf = first.slice(-2) === last.slice(-2);
-  return `${group.name} is logged ${group.rootEventIds.length} times between ${sameHalf ? first.slice(0, -3) : first} and ${last}.`;
+  return `${group.name} is logged ${group.rootEventIds.length} times between ${clock(group.firstAt)} and ${clock(group.lastAt)}.`;
 }
 
 /** KEEP ONE: removes every log of the group but the first. Returns the removed root ids, for UNDO. */

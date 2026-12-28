@@ -4,6 +4,7 @@ import { getArchivedHabits, getHabitWorkspace } from "../../application/habitQue
 import { HABIT_ANSWERS, HABIT_ANSWER_LABEL, HABIT_PER_WEEK_MAX, HABIT_PER_WEEK_MIN, type Habit, type HabitAnswer, type HabitScheduleKind } from "../../domain/habits";
 import { CommandBar, Panel } from "../foundation/primitives";
 import { LogSheet } from "./LogSheet";
+import { DRINK_FREE_LINE, readHabitStartersOn, showsDrinkFreeLine, startersToShow, writeHabitStartersOn, type HabitStarter } from "./habitStarters";
 import "../foundation/foundation.css";
 import "./habitsPanel.css";
 
@@ -79,6 +80,14 @@ export function HabitsPanel({ active }: { active: boolean }) {
   const [saved, setSaved] = useState("");
   const [selection, setSelection] = useState<{ habitId: string; date: string } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  // GRAYSON-STARTER-HABITS-001: one-tap starters above Add a habit's name field, and the switch that hides them.
+  const [startersOn, setStartersOn] = useState(readHabitStartersOn);
+  const createRef = useRef<HTMLDivElement>(null);
+  const fillFromStarter = (s: HabitStarter) => {
+    setForm({ ...EMPTY_FORM, name: s.name, kind: s.kind, perWeek: s.perWeek ?? EMPTY_FORM.perWeek });
+    setSaved("");
+    createRef.current?.querySelector<HTMLInputElement>('input:not([type="checkbox"])')?.focus();
+  };
   const load = useCallback(async () => {
     const request = ++generation.current;
     try {
@@ -165,13 +174,24 @@ export function HabitsPanel({ active }: { active: boolean }) {
     </div>}
     {workspace && !workspace.habits.length && <p className="habit-copy">No habits yet. Add one below.</p>}
 
-    <div className="habits-create">
+    <div className="habits-create" ref={createRef}>
       <h3>Add a habit</h3>
+      {workspace && startersOn && (() => {
+        const starters = startersToShow(workspace.habits.map((r) => r.habit.name));
+        return starters.length > 0 && <div className="habit-starters" role="group" aria-label="Habit starters">
+          {starters.map((s) => <button key={s.name} type="button" className="habit-starter" onClick={() => fillFromStarter(s)}>
+            <span className="habit-starter__name">{s.name}</span><span className="habit-starter__when">{s.schedule}</span>
+          </button>)}
+        </div>;
+      })()}
       <HabitFields form={form} idPrefix="add" onChange={setForm} />
+      {showsDrinkFreeLine(form) && <p className="habit-copy">{DRINK_FREE_LINE}</p>}
       <button type="button" className="btn-primary" disabled={busy || readFailed} onClick={() => void run(async () => {
         await createHabit(inputOf(form));
         if (mounted.current) setForm(EMPTY_FORM);
       }, "Habit saved.")}>SAVE HABIT</button>
+      <label className="habit-starters-switch"><input type="checkbox" checked={startersOn}
+        onChange={(e) => { setStartersOn(e.target.checked); writeHabitStartersOn(e.target.checked); }} /><span>Show habit starters</span></label>
     </div>
   </section>
     <LogSheet open={historyOpen} title={historyOpen && row ? `${row.habit.name} history` : ""} onClose={() => { if (!lock.current) setHistoryOpen(false); }} canClose={() => !lock.current}>

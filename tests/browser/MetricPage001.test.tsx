@@ -129,7 +129,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     await range("STEPS", "Last year, by week");
     await expect.poll(() => text("[data-md-hero]")).toContain("steps a week, on average");
     expect(text("[data-md-usual]")).toMatch(/Usual on work days: [\d,]+ steps|Your usual appears after/);
-    await expect.element(sheet("STEPS").getByRole("button", { name: "ASK ALFRED", exact: true })).toBeVisible();
+    await expect.element(sheet("STEPS").getByRole("button", { name: "ASK DELTA", exact: true })).toBeVisible();
     if (SHOTS) { await settle(); await page.screenshot({ path: `${SHOTS}/metric-steps-1y.png`, element: document.querySelector("dialog[open]") as HTMLElement }); }
   });
 
@@ -192,7 +192,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     await range("RESTING HEART RATE", "Last year, by week");
     await expect.poll(() => text("[data-md-hero]")).toContain("bpm a measured day, on average");
     expect(text("[data-md-usual]")).toMatch(/Usual: \d+ bpm · median of the last 28 finished days\.|Your usual appears after/);
-    await expect.element(sheet("RESTING HEART RATE").getByRole("button", { name: "ASK ALFRED", exact: true })).toBeVisible();
+    await expect.element(sheet("RESTING HEART RATE").getByRole("button", { name: "ASK DELTA", exact: true })).toBeVisible();
     if (SHOTS) { await settle(); await page.screenshot({ path: `${SHOTS}/metric-resting-1y.png`, element: document.querySelector("dialog[open]") as HTMLElement }); }
     await sheet("RESTING HEART RATE").getByRole("button", { name: "CLOSE" }).click();
     await screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true }).click();
@@ -269,7 +269,7 @@ describe("METRIC-PAGE-001 pilot", () => {
     await range("CALORIES", "Last year, by week");
     await expect.poll(() => text("[data-md-hero]")).toMatch(/eaten[\d,]+ burned$/);
     expect(text(".md")).not.toMatch(/remaining|deficit|surplus|\bnet\b|calories left/i);
-    await expect.element(sheet("CALORIES").getByRole("button", { name: "ASK ALFRED", exact: true })).toBeVisible();
+    await expect.element(sheet("CALORIES").getByRole("button", { name: "ASK DELTA", exact: true })).toBeVisible();
     if (SHOTS) { await settle(); await page.screenshot({ path: `${SHOTS}/metric-calories-1y.png`, element: document.querySelector("dialog[open]") as HTMLElement }); }
     expect(await db.events.toArray()).toEqual(before);
   });

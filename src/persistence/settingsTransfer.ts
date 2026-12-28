@@ -23,12 +23,16 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.alfredSpeak": "Alfred spoken replies",
   "beyond.deltaCalendarTomorrow": "Alfred overnight date preference",
   "beyond.delta.voice.v1": "Delta's voice",
+  // GRAYSON-NOT-RIGHT-001: whether THAT'S NOT RIGHT shows on every Why.
+  "beyond.notRight.v1": "That's not right",
   "beyond:checkInReminderPreference": "Check-in reminder",
   "beyond:autoBackupPreference": "Automatic backup preference",
   "beyond:restSecondsByExercise": "Rest timer per exercise",
   "beyond.exerciseHowTo.v1": "Exercise how-to edits",
   "beyond:restBuzzPreference": "Rest timer buzz",
   "beyond.dropStep.v1": "Drop set step",
+  // GRAYSON-PROGRESSION-RULE-001: his own progression rule per lift (step and when).
+  "beyond.progressionRule.v1": "Progression rule per exercise",
   "beyond.openLibrary.v1": "Open exercise library (hidden exercises, stretches)",
   "beyond:garminWorkouts": "Garmin workouts",
   "beyond:runningBuzz": "Running buzz",
@@ -51,6 +55,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.lighterNight.v1": "Lighter last night",
   "beyond.windowReview.v1": "Eating window review",
   "beyond.hiddenFeatures": "Hidden features",
+  // GRAYSON-COMING-UP-001: where new People dates start for Show it early (saved dates keep their own).
+  "beyond.peopleDateLeadDays": "New People dates show early",
   "beyond.vision": "Vision mode",
   "beyond.more.favorites.v1": "MORE favorites",
   "beyond.close.prompts.v1": "Evening close prompts",
@@ -59,10 +65,17 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.close.carry.v1": "Evening close carry",
   // GRAYSON-DELTA-READS-001: his choice of what Delta may read, per kind of record.
   "beyond.deltaReads.v1": "What Delta may read",
+  // INSIDE-001: which Inside rows he asks himself (the answers are records and travel in the backup itself).
+  "beyond.inside.rows.v1": "Inside rows",
+  // INSIDE-003: his own feeling-word list.
+  "beyond.inside.words.v1": "Feeling words",
   // GRAYSON-SHIFTDOWN-TAPS-001: "Before you go" in SHIFT DOWN (tonight's home pick, beyond.shiftDownHomeFirst.v1, stays).
   "beyond.shiftDownBridge.v1": "Shift down: before you go",
   "beyond.logNudge.v1": "Logging nudge",
   "beyond.todayQuiet.v1": "TODAY quiet lines",
+  // GRAYSON-DAY-OFF-SHAPE-001: Shape today? on days off and its person row. Today's answer (beyond.dayOffShape.today.v1)
+  // is this phone's for the lived day and doesn't travel.
+  "beyond.dayOffShape.v1": "Day-off shape",
   // GRAYSON-PLAN-FRESH-001: his two phone-alert switches. What was last sent to the phone (beyond.bridgePlan.sent.v1)
   // is this phone's state and doesn't travel.
   "beyond.bridgePlan.settings.v1": "Phone alert updates",
@@ -76,6 +89,14 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.mealRepeat.v1": "Ask before logging a meal again",
   // GRAYSON-REST-ALERT-001: REST ALERT (Health Bridge buzzes and speaks rest's end with the phone locked).
   "beyond.restAlert.v1": "Rest alert with the phone locked",
+  // GRAYSON-BRISK-001: his brisk goal and pace, set on the STEPS page.
+  "beyond.brisk.v1": "Brisk minutes goal and pace",
+  // GRAYSON-STARTER-HABITS-001: whether Add a habit shows its one-tap starters.
+  "beyond.habitStarters.v1": "Habit starters",
+  // GRAYSON-YOUR-NUMBERS-001: his own values for the numbers GRAYSON uses about him, and his last 20 changes.
+  "beyond.yourNumbers.v1": "Your numbers",
+  // GRAYSON-WEEKLY-ACTION-001: whether the weekly review suggests a focus for his goal.
+  "beyond.weeklySuggest.v1": "Weekly focus suggestion",
 };
 
 const MAX_VALUE_LENGTH = 16_384;

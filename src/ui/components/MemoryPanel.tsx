@@ -1,7 +1,8 @@
 import { captureCommitFeedback } from "../feel/feedback";
 import { useEffect, useId, useRef, useState } from "react";
 import { getMemoryWorkspace, recordMemory } from "../../application/memory";
-import { MEMORY_KINDS, MEMORY_LABELS, MEMORY_VIA_LABELS, type MemoryFact, type MemoryKind, type MemoryAction } from "../../domain/memory";
+import { CORRECTION_CHIP_LABELS, MEMORY_LABELS, MEMORY_VIA_LABELS, WRITABLE_MEMORY_KINDS, type MemoryFact, type MemoryKind, type MemoryAction } from "../../domain/memory";
+import { readNotRightOn, writeNotRightOn } from "../../application/corrections";
 import { LegacyMemoryReview } from "./LegacyMemoryReview";
 import { MEMORY_TOPICS, type MemoryTopic } from "../../domain/alfred/types";
 import { useSessionDraft } from "../sessionDrafts";
@@ -16,7 +17,16 @@ const starters: Record<MemoryKind, string> = {
   PERSONAL_FACT: "I prefer to keep family dates together.", PREP_FOOD: "Frozen meals are a good backup for me.", PREP_BOTTLE: "I prefer to fill my bottle before leaving for work.",
   PREP_OTHER: "Keeping my work essentials by the door helps me prepare.", RECOVERY: "I prefer quiet first after work.",
   DIRECTION: "I want more energy for life outside work.", CONSTRAINT: "Keep my first morning after nights quiet.",
+  // GRAYSON-NOT-RIGHT-001: corrections are saved from a Why panel, never started here.
+  CORRECTION: "",
 };
+const SURFACE_WORDS: Record<NonNullable<MemoryFact["about"]>["surface"], string> = {
+  COACH: "a coach suggestion", DELTA_LINE: "Delta's line on TODAY", LEARNING: "something Delta learned", ADVISORY: "an advisory note", TRAIN_SUGGESTION: "a TRAIN suggestion",
+};
+/** E8: what a correction was about, in words: the panel, the rule he saw, and the fact he flagged. */
+const aboutLine = (f: MemoryFact) => f.about
+  ? `On ${SURFACE_WORDS[f.about.surface]}: "${f.about.rule}" · ${CORRECTION_CHIP_LABELS[f.about.chip]}${f.about.fact ? `: ${f.about.fact}` : ""}`
+  : null;
 const date = (value: string) => new Date(value).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 /** C6.7: where a memory came from, with its date; never a guessed source for facts saved before ONE-MEMORY-001. */
 const source = (f: MemoryFact) => `${f.history[0]?.via ? MEMORY_VIA_LABELS[f.history[0].via] : "Saved in BEYOND"}, ${new Date(f.origin?.savedAt ?? f.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
@@ -29,6 +39,7 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
   const [refresh, setRefresh] = useState(0), [busy, setBusy] = useState(false), [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<"ACTIVE" | "IRRELEVANT">("ACTIVE"), [limit, setLimit] = useState(5);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [notRightOn, setNotRightOn] = useState(() => readNotRightOn());
   const [undo, setUndo] = useUndoWindow<MemoryFact>();
   const writing = useRef(false), sequence = useRef(0), lifecycle = useRef(0);
   const uid = useId();
@@ -95,7 +106,7 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
   if (!active) return null;
   const facts = data?.facts.filter((fact) => includes(scope, fact.kind) && fact.status === status) ?? [];
   return <section className="memory-panel" aria-label={contextual ? scope === "RECOVERY" ? "Your recovery memory" : "Your preparation memory" : "What BEYOND should remember"}>
-    {!contextual && <><h2 className="tool-label">WHAT BEYOND SHOULD REMEMBER</h2><p className="meta">Your words. Inspect or change them when you choose.</p><details><summary>Sharing and retention</summary><p>Your words. Nothing here changes your plan or BEYOND’s advice. Direction and constraints stay local until you share them with Alfred. Prep and recovery also support his briefs. Personal facts are available to Alfred by default. Stop using removes them from active context while keeping correction history.</p></details></>}
+    {!contextual && <><h2 className="tool-label">WHAT BEYOND SHOULD REMEMBER</h2><p className="meta">Your words. Inspect or change them when you choose.</p><details><summary>Sharing and retention</summary><p>Your words. Nothing here changes your plan or BEYOND’s advice. Direction and constraints stay local until you share them with Delta. Prep and recovery also support Delta's briefs. Personal facts are available to Delta by default. Stop using removes them from active context while keeping correction history.</p></details></>}
     {loading && <p role="status" className="meta">Reading memory…</p>}
     {error && <div><p role="alert">{error} Unreadable memory is not empty memory.</p><button type="button" className="btn-secondary" disabled={busy} onClick={() => setRefresh((n) => n + 1)}>RELOAD MEMORY LIST</button></div>}
     {notice && !undo && <p role="status" className="meta confirm-banner">{notice}</p>}
@@ -105,18 +116,23 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
     {data && !loading && <>
       {!contextual && <details className="memory-management"><summary>MANAGE MEMORY</summary><div className="memory-actions" role="group" aria-label="Memory status">
         {(["ACTIVE", "IRRELEVANT"] as const).map((value) => <button type="button" className="btn-secondary" key={value} aria-pressed={status === value} onClick={() => { setStatus(value); setLimit(5); }}>{value === "ACTIVE" ? "ACTIVE" : "NO LONGER RELEVANT"}</button>)}
-      </div></details>}
+      </div>
+        {/* GRAYSON-NOT-RIGHT-001: one switch for THAT'S NOT RIGHT on every Why; on by default. */}
+        {scope === "ALL" && <label className="memory-not-right"><input type="checkbox" checked={notRightOn}
+          onChange={(event) => { writeNotRightOn(event.target.checked); setNotRightOn(event.target.checked); }} /> Show THAT'S NOT RIGHT on every Why</label>}
+      </details>}
       {status === "IRRELEVANT" && facts.length > 0 && <p className="meta">HISTORY · NO LONGER RELEVANT</p>}
       {!facts.length && !contextual && <p className="meta">{status === "ACTIVE" ? "No active memories yet. Add only what you want BEYOND to remember." : "No memories marked irrelevant."}</p>}
       {facts.slice(0, limit).map((fact) => <article className="memory-fact" key={fact.factId} tabIndex={-1} data-memory-id={fact.factId}>
         <p className="memory-statement">{fact.statement}</p>
         <p className="meta"><span className="memory-via" data-memory-via>{source(fact)}</span> · {MEMORY_LABELS[fact.kind]} · confirmed {date(fact.lastConfirmedAt)}</p>
+        {fact.about && <p className="meta memory-about" data-memory-about>{aboutLine(fact)}</p>}
         <details open={fact.factId === focusFactId || undefined}><summary>Inspect or fix this memory</summary>
           <p className="meta">Source: OPERATOR · created {date(fact.createdAt)} · {fact.status === "ACTIVE" ? "Active" : "No longer relevant"}</p>
           <div className="memory-actions">
             <button type="button" className="btn-secondary" disabled={disabled || draft !== null} onClick={() => edit(fact)}>CORRECT MEMORY</button>
             <button type="button" className="btn-secondary" disabled={disabled} onClick={() => void write(fact.status === "ACTIVE" ? "CONFIRMED" : "RESTORED", fact)}>{fact.status === "ACTIVE" ? "CONFIRM AGAIN" : "RESTORE & CONFIRM"}</button>
-            {fact.status === "ACTIVE" && <button type="button" className="btn-secondary" disabled={disabled} onClick={() => void write("IRRELEVANT", fact)}>{fact.kind === "PERSONAL_FACT" ? "STOP USING" : "NO LONGER RELEVANT"}</button>}
+            {fact.status === "ACTIVE" && <button type="button" className="btn-secondary" disabled={disabled} onClick={() => void write("IRRELEVANT", fact)}>{fact.kind === "PERSONAL_FACT" ? "STOP USING" : fact.kind === "CORRECTION" ? "STOP" : "NO LONGER RELEVANT"}</button>}
           </div>
           <MemoryHistory fact={fact} />
         </details>
@@ -127,15 +143,15 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
     </>}
     {draft && <form className="memory-editor" aria-label="Memory editor" onSubmit={(event) => { event.preventDefault(); void write(draft.previous === null ? "CREATED" : "CORRECTED"); }}>
       <h3>{draft.previous === null ? "Add a memory" : "Correct your memory"}</h3>
-      <label htmlFor={`${uid}-kind`}>Applies to</label>
-      <select className="input" id={`${uid}-kind`} value={draft.kind} disabled={busy} onChange={(event) => setDraft({ ...draft, kind: event.target.value as MemoryKind })}>
-        {MEMORY_KINDS.filter((kind) => includes(scope, kind) && (draft.previous === null || (kind === "PERSONAL_FACT") === draft.general)).map((kind) => <option value={kind} key={kind}>{MEMORY_LABELS[kind]}</option>)}
-      </select>
+      {draft.kind !== "CORRECTION" && <label htmlFor={`${uid}-kind`}>Applies to</label>}
+      {draft.kind === "CORRECTION" ? <p className="meta" id={`${uid}-kind`}>{MEMORY_LABELS.CORRECTION}: only its words change.</p> : <select className="input" id={`${uid}-kind`} value={draft.kind} disabled={busy} onChange={(event) => setDraft({ ...draft, kind: event.target.value as MemoryKind })}>
+        {WRITABLE_MEMORY_KINDS.filter((kind) => includes(scope, kind) && (draft.previous === null || (kind === "PERSONAL_FACT") === draft.general)).map((kind) => <option value={kind} key={kind}>{MEMORY_LABELS[kind]}</option>)}
+      </select>}
       {draft.kind === "PERSONAL_FACT" && <label>About<select className="input" value={draft.topic} disabled={busy} onChange={(event) => setDraft({ ...draft, topic: event.target.value as MemoryTopic })}>{MEMORY_TOPICS.map((topic) => <option key={topic} value={topic}>{topic === "PERSON" ? "People" : topic === "MONEY" ? "Money and bills" : topic[0] + topic.slice(1).toLowerCase()}</option>)}</select></label>}
       {draft.previous === null && <button type="button" className="btn-secondary" disabled={busy || Boolean(draft.statement)} onClick={() => setDraft({ ...draft, statement: starters[draft.kind] })}>USE AN EDITABLE STARTER</button>}
       <label htmlFor={`${uid}-statement`}>What should BEYOND remember?</label>
       <textarea className="input" id={`${uid}-statement`} maxLength={280} value={draft.statement} disabled={busy} onChange={(event) => setDraft({ ...draft, statement: event.target.value })} />
-      <p className="meta">{draft.kind === "PERSONAL_FACT" ? "Available to Alfred by default. Stop using excludes active context; history stays." : "This does not change your plan or BEYOND’s advice. Existing purpose-specific sharing applies."}</p>
+      <p className="meta">{draft.kind === "PERSONAL_FACT" ? "Available to Delta by default. Stop using excludes active context; history stays." : "This does not change your plan or BEYOND’s advice. Existing purpose-specific sharing applies."}</p>
       <p className="meta">{draft.statement.length}/280 · Saving confirms these words. Closing keeps this draft in this session; reloading clears unsaved text.</p>
       <div className="memory-actions"><button className="btn-secondary" type="submit" disabled={disabled || !draft.statement.trim()}>SAVE & CONFIRM MEMORY</button>
         <button className="btn-secondary" type="button" disabled={busy} onClick={() => setDraft(null)}>DISCARD DRAFT</button></div>

@@ -28,6 +28,8 @@ export type RestorePreview =
       tables: { name: string; rowCount: number }[];
       /** GRAYSON C8.1: preferences carried; null for a backup made before C8.1. */
       settingsCount: number | null;
+      /** Wellbeing export guard: inner tables the file left out, which the restore keeps as they are on this phone. */
+      innerKept: string[];
     }
   | {
       format: "LEGACY";

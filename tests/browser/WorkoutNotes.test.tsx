@@ -133,6 +133,9 @@ describe("GRAYSON-WORKOUT-NOTES-001 workout notes", { timeout: 120_000 }, () => 
     await screen.getByRole("button", { name: /Exercises and finish$/ }).click();
     await holdToConfirm(screen.getByRole("dialog", { name: "EXERCISES" }).getByRole("button", { name: "PARTIAL" }));
     await expect.element(screen.getByText("WORKOUT SAVED — PARTIAL")).toBeInTheDocument();
+    // Flaky-test hunt, Dec 25: the end card moves focus to its heading in an effect that can run after the card is in
+    // the page. Pressed before then, Enter lands on the heading and ADD A NOTE never opens. Wait for that focus first.
+    await expect.poll(() => document.activeElement?.id).toBe("train-end-title");
     await press(screen.getByRole("button", { name: "Add a note on this workout" }));
     const workoutInput = screen.getByRole("textbox", { name: "Note on this workout" });
     await expect.element(workoutInput).toHaveFocus();

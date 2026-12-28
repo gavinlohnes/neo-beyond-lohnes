@@ -22,7 +22,7 @@ export function waterByHour(entries: readonly Pick<HydrationEntry, "at" | "effec
  * The change since the weigh-in nearest to `days` before the latest one (at least half that span back), or null
  * when there isn't one. Never extrapolated.
  */
-export function weightChange(history: readonly WeighIn[], days = 7): { lbs: number; days: number } | null {
+export function weightChange(history: readonly WeighIn[], days = 7): { lbs: number; days: number; since: string } | null {
   const sorted = [...history].sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
   const latest = sorted.at(-1);
   if (!latest) return null;
@@ -31,7 +31,7 @@ export function weightChange(history: readonly WeighIn[], days = 7): { lbs: numb
   if (!earlier.length) return null;
   const base = earlier.reduce((best, w) => (Math.abs(Date.parse(w.recordedAt) - target) < Math.abs(Date.parse(best.recordedAt) - target) ? w : best));
   const span = Math.round((Date.parse(latest.recordedAt) - Date.parse(base.recordedAt)) / (24 * HOUR));
-  return { lbs: Math.round((latest.weightLbs - base.weightLbs) * 10) / 10, days: span };
+  return { lbs: Math.round((latest.weightLbs - base.weightLbs) * 10) / 10, days: span, since: base.recordedAt };
 }
 
 /**

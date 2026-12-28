@@ -1,0 +1,20 @@
+/* INSIDE-001: neutral rows. No red, green or amber on any answer; the selected chip uses the app's neutral selection. */
+.inside-rows { display: flex; flex-direction: column; gap: 12px; margin: 12px 0; }
+.inside-row { min-width: 0; }
+.inside-row__q { margin: 0 0 6px; font-size: 1rem; overflow-wrap: anywhere; }
+.inside-row__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Dec 26 sweep: each chip keeps its word whole. The section's overflow-wrap: anywhere made every word's minimum width one
+   letter, so at 360 px the eight NAME IT kinds shrank onto one line and broke mid-word ("Anx iou s"). break-word only
+   breaks a word too long for the whole row, so the chips wrap onto the next line instead. */
+.inside-row__chips .chip { min-height: 44px; max-width: 100%; overflow-wrap: break-word; }
+.inside-screen__entry { margin: 8px 0; overflow-wrap: anywhere; }
+.inside-screen__entry p { margin: 2px 0; }
+.inside-screen__safety { margin-top: 16px; }
+/* Red never decorates: a chosen answer gets the app's neutral fill, the same as BODY's selected chips. */
+.inside-row .chip--selected { background: var(--text-1); border-color: var(--text-1); color: var(--bg); }
+/* INSIDE-003: NAME IT. */
+.feeling-words { margin: 0 0 16px; overflow-wrap: anywhere; }
+.feeling-words .inside-row__chips { margin: 6px 0; }
+.feeling-words__note { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.feeling-words .chip--selected { background: var(--text-1); border-color: var(--text-1); color: var(--bg); }
+.feeling-words .chip[aria-pressed="true"] { background: var(--text-1); border-color: var(--text-1); color: var(--bg); }

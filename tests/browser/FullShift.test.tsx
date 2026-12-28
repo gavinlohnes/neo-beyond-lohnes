@@ -61,6 +61,7 @@ it("walks one whole shift through the screens: preflight, a late-logged meal, a 
   expect(document.querySelector(".shift-change")).toBeNull();
   await openLogTarget(screen, "MEAL");
   let sheet = screen.getByRole("dialog", { name: "MEAL", exact: true });
+  await sheet.getByRole("button", { name: "EARLIER", exact: true }).click(); // P-LOG-2 FP-M9: times sit behind EARLIER
   await sheet.getByRole("textbox", { name: "Pick a time" }).fill("17:10");
   await sheet.getByRole("button", { name: "QUICK ADD", exact: true }).click();
   sheet = screen.getByRole("dialog", { name: /QUICK ADD|MEAL/ });

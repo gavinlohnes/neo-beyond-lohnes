@@ -1,0 +1,2 @@
+/* P-TIME FP-T1: a time box left with something that isn't a time turns red; nothing around it moves. */
+.time-box[aria-invalid="true"] { border-color: var(--red, #d0141b); box-shadow: inset 0 0 0 1px var(--red, #d0141b); }

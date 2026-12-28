@@ -32,5 +32,6 @@ export function describeSourceLine(source: MealSource, detail?: { recordName?: s
 /** The short label on a logged entry in FUEL and HISTORY ("from USDA"); null when the source wasn't recorded. */
 export function entrySourceLabel(source: MealSource | undefined): string | null {
   if (!source) return null;
-  return source === "saved" ? "from your saved meal" : source === "estimate" ? "Delta's estimate" : `from ${MEAL_SOURCE_NAMES[source]}`;
+  // GRAYSON-LABEL-SCAN-001 default 4: "From the label".
+  return source === "saved" ? "from your saved meal" : source === "estimate" ? "Delta's estimate" : source === "label" ? "from the label" : `from ${MEAL_SOURCE_NAMES[source]}`;
 }

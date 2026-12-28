@@ -178,7 +178,7 @@ describe("ambiguous or low-confidence: the card stays", () => {
     expect(await reasons({ kind: "log_water", oz: 16, at: "2026-11-15T09:10:00.000Z" })).toBe("a time was given");
     expect(await reasons({ kind: "log_water", oz: 120 })).toBe("an unusual amount");
     expect(await reasons({ kind: "log_protein", grams: 400 })).toBe("an unusual amount");
-    expect(await reasons({ kind: "log_meal", name: "Pizza", calories: 800, protein_g: 30 })).toBe("the macros are Alfred's estimate");
+    expect(await reasons({ kind: "log_meal", name: "Pizza", calories: 800, protein_g: 30 })).toBe("the macros are Delta's estimate");
     expect(await reasons({ kind: "log_meal", name: "Pizza", calories: 800, protein_g: 30, saved_meal_id: "nope" })).toBe("no saved meal matches");
     expect(await reasons({ kind: "log_meal", name: "Pizza", calories: 800, protein_g: 30, remember: true }, "helper")).toBe("it also keeps a saved meal");
     const typed = interpret("ate turkey wrap 520 cal 38g protein", await readHelperContext()).cards[0]!;

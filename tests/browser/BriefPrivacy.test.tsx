@@ -24,7 +24,7 @@ it.each([["retire", "beyond:memory-changed"], ["correct", "beyond:memory-changed
   // Remount must validate, rather than flash the stale cache back into view.
   await screen.unmount();
   const again = await render(<AlfredBrief active refreshKey={1} onOpen={() => {}} />);
-  await expect.element(again.getByRole("region", { name: "Alfred's brief" })).not.toBeInTheDocument();
+  await expect.element(again.getByRole("region", { name: "Delta's brief" })).not.toBeInTheDocument();
   expect(writeAlfredBrief).not.toHaveBeenCalled();
 });
 it("discards an in-flight old answer and preserves the ten-minute gate", async () => {
@@ -35,7 +35,7 @@ it("discards an in-flight old answer and preserves the ten-minute gate", async (
   await expect.poll(() => vi.mocked(writeAlfredBrief).mock.calls.length).toBe(1);
   await stopUsingMemory(m.reference!); window.dispatchEvent(new Event("beyond:memory-changed"));
   resolve({ text: "Private old wording", costUsd: 0.001 });
-  await expect.element(screen.getByRole("region", { name: "Alfred's brief" })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("region", { name: "Delta's brief" })).not.toBeInTheDocument();
   expect(JSON.parse(localStorage.getItem(STORE)!).text).toBe("");
   await screen.unmount(); await render(<AlfredBrief active refreshKey={1} onOpen={() => {}} />);
   expect(writeAlfredBrief).toHaveBeenCalledTimes(1);

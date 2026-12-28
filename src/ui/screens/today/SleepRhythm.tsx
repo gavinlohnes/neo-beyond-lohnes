@@ -37,16 +37,16 @@ export function SleepRhythmSection({ rhythm }: { rhythm: SleepRhythm }) {
   );
 }
 
-/** "8:10 am", from minutes after midnight. */
+/** "08:10", from minutes after midnight: the app's one 24-hour clock (A5). */
 export function clock(minutes: number): string {
   const m = ((Math.round(minutes) % 1440) + 1440) % 1440, h = Math.floor(m / 60);
-  return `${h % 12 === 0 ? 12 : h % 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+  return `${String(h).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
-/** "6 am", "12 pm": chart axis labels on the hour. */
+/** "06:00", "12:00": chart axis labels on the hour, on the same 24-hour clock. */
 function hourLabel(minutes: number): string {
   const h = Math.floor((((minutes % 1440) + 1440) % 1440) / 60);
-  return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "am" : "pm"}`;
+  return `${String(h).padStart(2, "0")}:00`;
 }
 
 export function describeGroup(g: RhythmGroup): string {

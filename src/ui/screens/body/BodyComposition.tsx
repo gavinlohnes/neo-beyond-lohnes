@@ -169,7 +169,7 @@ function Measurements({ entries, heightInches, ready, reading, failed, onRefresh
     <div className="field"><label htmlFor="measurement-filter">Show measurements</label><select id="measurement-filter" className="input" value={filter} onChange={(event) => setFilter(event.target.value as MeasurementSite | "ALL")}><option value="ALL">All measurements</option>{MEASUREMENT_SITES.map((key) => <option value={key} key={key}>{siteLabel(key)}</option>)}</select></div>
     {ready && <ul className="progress-records">{entries.filter((entry) => filter === "ALL" || entry.site === filter).slice().reverse().map((entry) => <li key={entry.rootEventId}>
       <div className="progress-record-heading"><div><p>{siteLabel(entry.site)} · <strong>{entry.inches} in</strong></p><p className="meta">{progressDate(entry.measuredOn)}</p></div><button id={`measurement-edit-${entry.rootEventId}`} className="btn-secondary" disabled={busy || editing !== null} aria-label={`Correct ${siteLabel(entry.site)} ${entry.inches} inches measured ${entry.measuredOn}`} onClick={() => edit(entry)}>CORRECT</button></div>
-      {entry.correctionCount > 0 && <p className="meta">Corrected {entry.correctionCount}× · originally {entry.originalInches} in on {progressDate(entry.originalMeasuredOn)}</p>}
+      {entry.correctionCount > 0 && <p className="meta">Edited · originally {entry.originalInches} in on {progressDate(entry.originalMeasuredOn)}</p>}
     </li>)}</ul>}
     {ready && !entries.some((entry) => filter === "ALL" || entry.site === filter) && <p className="meta">No measurements recorded here yet.</p>}
   </>;

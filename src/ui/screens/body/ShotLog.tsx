@@ -3,6 +3,7 @@ import { captureCommitFeedback } from "../../feel/feedback";
 import { useDayRolloverRefresh } from "../../hooks/useDayRolloverRefresh";
 import { LogSheet } from "../../components/LogSheet";
 import { HoldButton } from "../../components/HoldButton";
+import { TimeBox } from "../../components/TimeBox";
 import { describeError } from "../../errorMessage";
 import { getDayRatings, getShotLogView, type ShotLogView } from "../../../application/shotLogQueries";
 import { correctShot, logShot, rateSymptoms, removeShot, setFoodNoise, type Undoable } from "../../../application/shotLogCommands";
@@ -90,7 +91,11 @@ function ShotForm({ view, editing, onSaved, onCancel, onFixEarlier }: {
   const { plan } = view;
   const [dose, setDose] = useState(editing ? String(editing.dose) : view.prefillDose !== null ? String(view.prefillDose) : "");
   const [siteId, setSiteId] = useState(editing?.siteId ?? view.nextSiteId ?? "");
-  const [when, setWhen] = useState(localInput(editing ? new Date(editing.takenAt) : new Date()));
+  // P-TIME FP-T1: a day box and the shared 24-hour time box, in place of the phone's date-and-AM/PM wheel.
+  const startWhen = localInput(editing ? new Date(editing.takenAt) : new Date());
+  const [whenDay, setWhenDay] = useState(startWhen.slice(0, 10));
+  const [whenTime, setWhenTime] = useState(startWhen.slice(11));
+  const when = whenTime ? `${whenDay}T${whenTime}` : "";
   const [note, setNote] = useState(editing?.note ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -144,9 +149,14 @@ function ShotForm({ view, editing, onSaved, onCancel, onFixEarlier }: {
         {offered.map((s) => <button key={s.id} type="button" role="radio" aria-checked={siteId === s.id} className={`chip${siteId === s.id ? " chip--selected" : ""}`} onClick={() => setSiteId(s.id)}>{s.name}</button>)}
       </div>
     </fieldset>
-    <label className="field">Time
-      <input className="input" type="datetime-local" aria-label="Time taken" max={localInput(new Date())} value={when} onChange={(e) => { setWhen(e.target.value); setAsk(null); }} />
-    </label>
+    <div className="shot-log__when">
+      <label className="field">Day
+        <input className="input" type="date" aria-label="Day taken" max={localInput(new Date()).slice(0, 10)} value={whenDay} onChange={(e) => { if (e.target.value) { setWhenDay(e.target.value); setAsk(null); } }} />
+      </label>
+      <label className="field">Time
+        <TimeBox aria-label="Time taken" value={whenTime} onChange={(hhmm) => { setWhenTime(hhmm); setAsk(null); }} />
+      </label>
+    </div>
     <label className="field">Note (optional)
       <input className="input" type="text" maxLength={280} aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} />
     </label>
@@ -250,6 +260,9 @@ export function SideEffectsTable({ rows, shots }: { rows: TableRow[]; shots: num
   </div>;
 }
 
+/** A pending focus target that means the SHOT LOG heading, not a row. */
+const HEADING = "heading";
+
 /** The LOG SHOT sheet's body: the form, then the receipt with UNDO and the offered rating step. */
 export function ShotLogSheetBody({ view, onClose }: { view: ShotLogView; onClose: () => void }) {
   const [saved, setSaved] = useState<{ text: string; undo: () => Promise<boolean>; fixed: boolean } | null>(null);
@@ -323,7 +336,7 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
     const rootId = pendingFocus.current;
     if (!rootId || fixing) return;
     pendingFocus.current = null;
-    const row = [...(list.current?.querySelectorAll<HTMLElement>("[data-shot-root]") ?? [])].find((el) => el.dataset.shotRoot === rootId);
+    const row = rootId === HEADING ? undefined : [...(list.current?.querySelectorAll<HTMLElement>("[data-shot-root]") ?? [])].find((el) => el.dataset.shotRoot === rootId);
     (row ?? heading.current)?.focus();
   });
   if (!view?.plan.on) {
@@ -340,7 +353,8 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
     try {
       const result = await removeShot(shot.rootEventId);
       acknowledge("HEAVY");
-      setFixing(null);
+      // The removed row is gone, so focus goes to the SHOT LOG heading rather than dropping to the page.
+      pendingFocus.current = HEADING; setFixing(null);
       setReceipt({ key: ++key.current, text: `Removed: ${shotWhen(shot.takenAt)}.`, undo: result.undo });
       shotAlertChanged();
     } catch (cause) { setError(describeError(cause, "Shot not removed.")); }
@@ -348,7 +362,7 @@ export function ShotLogSection({ onOpenSettings }: { onOpenSettings?: () => void
 
   return <section className="shot-log" aria-labelledby="shot-log-title">
     <div className="shot-log__row">
-      <h3 ref={heading} id="shot-log-title" className="tool-label" tabIndex={-1}>SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h3>
+      <h2 ref={heading} id="shot-log-title" className="tool-label" tabIndex={-1}>SHOT LOG{view.plan.name !== "Shot" ? ` · ${view.plan.name}` : ""}</h2>
       <button type="button" className="btn-secondary" onClick={() => setSheet(true)}>LOG SHOT</button>
     </div>
     <p className="card-body" data-shot-last>{lastShotLine(view)}</p>

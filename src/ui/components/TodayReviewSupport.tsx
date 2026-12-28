@@ -33,7 +33,7 @@ export function TodayReviewSupport({ phase, now, active, review, onOpen, tucked 
       <div className="support-disclosure__body">
         {review?.(setAlfredAvailable)}
         {onOpen && <WeeklyReviewReadyLine phase={phase} now={now} active={active} onOpen={onOpen} onAvailabilityChange={setStructuredAvailable} />}
-        {!alfredAvailable && !structuredAvailable && <p className="meta">No review waiting. Saved Alfred reviews remain in DATA → MONTH.</p>}
+        {!alfredAvailable && !structuredAvailable && <p className="meta">No review waiting. Saved Delta reviews remain in DATA → MONTH.</p>}
         <button type="button" className="alfred-link" onClick={() => { const details = summary.current?.parentElement as HTMLDetailsElement | null; if (details) details.open = false; summary.current?.focus(); }}>CLOSE REVIEW</button>
       </div>
     </details>

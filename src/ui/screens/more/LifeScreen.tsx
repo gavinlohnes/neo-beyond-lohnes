@@ -26,7 +26,7 @@ const BLURB: Record<LifeTab, string> = {
   Habits: "Small things you choose to keep doing, without scores or pressure.",
   People: "Birthdays and what to remember about the people who matter.",
   Home: "House facts and the jobs that come round.",
-  Memory: "What BEYOND and Alfred keep for you.",
+  Memory: "What BEYOND and Delta keep for you.",
 };
 
 export function LifeScreen({ active, initialTab = "Direction", startAtOverview = false, tabRequest = null, onNavigate, onTask }: { active: boolean; initialTab?: LifeTab; startAtOverview?: boolean; /** C6.6: open one tab (e.g. Habits from TODAY's habit check-in). */ tabRequest?: { tab: LifeTab; key: number } | null } & Partial<Pick<WholeLifeActions, "onNavigate" | "onTask">>) {
@@ -64,7 +64,7 @@ export function LifeScreen({ active, initialTab = "Direction", startAtOverview =
       {visited.has(t) && <>
         {t === "Direction" && <>
           <MemoryPanel active={on(t)} scope="PERSONAL" />
-          <details className="support-disclosure"><summary>PLAN WHEN YOU WANT</summary><div className="support-disclosure__body"><button type="button" className="btn-secondary" onClick={() => askAlfred("Help me plan my next days off around what matters to me. Use my recorded schedule and commitments, say what is unknown, and offer a draft for me to choose from.")}>PLAN MY NEXT DAYS OFF</button><p className="meta">Alfred offers a draft. Nothing is saved until you confirm.</p></div></details>
+          <details className="support-disclosure"><summary>PLAN WHEN YOU WANT</summary><div className="support-disclosure__body"><button type="button" className="btn-secondary" onClick={() => askAlfred("Help me plan my next days off around what matters to me. Use my recorded schedule and commitments, say what is unknown, and offer a draft for me to choose from.")}>PLAN MY NEXT DAYS OFF</button><p className="meta">Delta offers a draft. Nothing is saved until you confirm.</p></div></details>
         </>}
         {t === "Plans" && <IntentScreen active={on(t)} />}
         {t === "Routines" && <RoutinesPanel active={on(t)} />}

@@ -67,7 +67,7 @@ describe("welcome", () => {
     await expect.element(sheet).toBeVisible();
     const tabs = sheet.getByRole("list", { name: "The five tabs" });
     expect([...tabs.element().querySelectorAll("li")].map((li) => li.textContent)).toEqual(WELCOME_TAB_LINES.map(([tab, line]) => `${tab} ${line}`));
-    await expect.element(sheet.getByText(/Ask Alfred/)).toBeVisible();
+    await expect.element(sheet.getByText(/Ask Delta/)).toBeVisible();
     await expect.element(sheet.getByText("Everything can be edited, and changes show Undo.", { exact: true })).toBeVisible();
     // It names no app.
     expect(sheet.element().textContent).not.toMatch(/BEYOND|GRAYSON/);
@@ -198,7 +198,7 @@ describe("FUEL food history", () => {
       return top >= header.bottom && top < header.bottom + 120;
     }).toBe(true);
     // The default day is the most recent past day with food (Dec 6), not yesterday (Dec 7, a weigh-in only).
-    await expect.element(history(screen).getByText(/^Sunday, Dec 6/)).toBeVisible();
+    await expect.element(history(screen).getByText(/^Sun, Dec 6 /)).toBeVisible();
     await stillFuel(screen);
     const section = document.querySelector(".food-history")!;
     await axeClean(section);
@@ -283,7 +283,7 @@ describe("FUEL food history", () => {
     const screen = await openFuel();
     let taps = 0;
     await screen.getByRole("group", { name: "Food tools" }).getByRole("button", { name: "Food history", exact: true }).click(); taps++;
-    await expect.element(history(screen).getByText(/^Sunday, Dec 6/)).toBeVisible();
+    await expect.element(history(screen).getByText(/^Sun, Dec 6 /)).toBeVisible();
     await page.elementLocator(document.querySelector(".food-history")!).getByRole("button", { name: /Open Fri, Dec 4/ }).click(); taps++;
     await expect.element(history(screen).getByRole("button", { name: /^Fix Rice bowl/ })).toBeVisible();
     await history(screen).getByRole("button", { name: /^Fix Rice bowl/ }).click(); taps++;

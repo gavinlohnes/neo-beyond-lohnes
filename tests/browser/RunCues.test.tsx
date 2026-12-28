@@ -93,7 +93,7 @@ describe("GRAYSON-TRAIN-RUN-CUES-001 voice cues with the phone locked", () => {
     await screen.getByRole("button", { name: "Start the next run" }).click();
     await expect.poll(kind).toBe("WARM-UP WALK");
     await expect.element(voiceSwitch(screen)).not.toBeChecked();
-    await expect.element(screen.getByText("Install Health Bridge 0.12 to hear cues with the phone locked.")).toBeVisible();
+    await expect.element(screen.getByText("Install the newest Health Bridge to hear cues with the phone locked.")).toBeVisible();
     expect(open).not.toHaveBeenCalled();
     await axeClean("switch off", "[data-running-live]");
     await fits("live run, cues off", "[data-running-live]", "live-cues-off");

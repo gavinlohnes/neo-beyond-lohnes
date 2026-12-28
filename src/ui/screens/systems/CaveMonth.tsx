@@ -75,13 +75,13 @@ export function CaveMonthView() {
         <li>Protein {day.proteinG !== undefined ? `${Math.round(day.proteinG)} g` : "not logged"}</li>
         <li>{day.workouts ? `${day.workouts} workout${day.workouts === 1 ? "" : "s"}` : "No workout"}{day.urges ? ` · ${day.urges} urge${day.urges === 1 ? "" : "s"}` : ""}{day.clean ? " · clean day" : ""}</li>
       </ul> : <p className="meta">Nothing logged that day.</p>}
-      <button type="button" className="btn-secondary" onClick={() => askAlfred(`Tell me about ${longDate(day.date)}: what happened, what went well, what didn't, and why. Use get_days for that day and the days around it.`)}>ASK ALFRED ABOUT THIS DAY</button>
+      <button type="button" className="btn-secondary" onClick={() => askAlfred(`Tell me about ${longDate(day.date)}: what happened, what went well, what didn't, and why. Use get_days for that day and the days around it.`)}>ASK DELTA ABOUT THIS DAY</button>
     </section>}
     {/* MONTH-LETTER-001: the month as a short plain letter; Alfred writes a warmer one only on a tap. */}
     {days && (() => { const letter = writeMonthLetter(cursor.y, cursor.m, days); return <section className="cave__block month__letter" aria-label="Your month in a letter">
       <h3 className="cave__cap">Your month · {letter.title}</h3>
       {letter.lines.map((line) => <p key={line} className="card-body" style={{ margin: "0 0 6px" }}>{line}</p>)}
-      {letter.daysLogged > 0 && <button type="button" className="btn-secondary" onClick={() => askAlfred(monthLetterAsk(letter))}>ASK ALFRED TO WRITE IT</button>}
+      {letter.daysLogged > 0 && <button type="button" className="btn-secondary" onClick={() => askAlfred(monthLetterAsk(letter))}>ASK DELTA TO WRITE IT</button>}
     </section>; })()}
     {/* BIG-IDEAS-001 item 6: the same month as a short story of cards, on a tap. */}
     {days && days.some((d) => d.dayId) && <MonthRecapView year={cursor.y} month={cursor.m} />}

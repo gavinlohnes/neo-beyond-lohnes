@@ -1,7 +1,9 @@
 import type { WeeklyCalendarDestination } from "./WeeklyCheckInScreen";
 import { CalendarExportPanel } from "./CalendarExportPanel";
-import { useEffect, useRef, useState } from "react";
-import { getWeekAhead, getWeekTasks, type WeekAhead, type WeekTasksDay } from "../../../application/weekAheadQueries";
+import { useEffect, useId, useRef, useState } from "react";
+import { getWeekAhead, getWeekComingUp, getWeekTasks, type WeekAhead, type WeekTasksDay } from "../../../application/weekAheadQueries";
+import type { Obligation } from "../../../domain/intent/types";
+import "./weekComingUp.css";
 import { askAlfred, PLAN_MY_WEEK_ASK } from "../../components/AlfredSheet";
 import { readCachedGoogleEvents, type GoogleCalendarEvent } from "../../../application/googleCalendar";
 import { GoogleCalendarPanel } from "./GoogleCalendarPanel";
@@ -13,6 +15,7 @@ import { getWeekEnergyForecast, type WeekEnergyForecast } from "../../../applica
 import { ForecastActions, forecastLine, WeekEnergyForecastSummary } from "./WeekEnergyForecast";
 import { createObligation } from "../../../application/intentCommands";
 import { getPlanningTrainingConnection, type PlanningTrainingConnection } from "../../../application/planningTrainingConnection";
+import { clock24 } from "../../formatTime";
 
 
 function dayLabel(date: string): string {
@@ -33,6 +36,8 @@ export function WeekAheadView({ now, panelRequest, onOpenPlanItem, onOpenPlans, 
   const [week, setWeek] = useState<WeekAhead | null>(null);
   const [tasks, setTasks] = useState<WeekTasksDay[] | null>(null);
   const [tasksFailed, setTasksFailed] = useState(false);
+  const [comingUp, setComingUp] = useState<Obligation[]>([]);
+  const comingUpTitle = useId();
   const [calendarEvents, setCalendarEvents] = useState<GoogleCalendarEvent[]>(() => readCachedGoogleEvents());
   const [whatIf, setWhatIf] = useState<WhatIfChange | null>(null);
   const [forecast, setForecast] = useState<WeekEnergyForecast | null>(null);
@@ -71,6 +76,8 @@ export function WeekAheadView({ now, panelRequest, onOpenPlanItem, onOpenPlans, 
     void getWeekTasks(now)
       .then((next) => { if (current) { setTasks(next); setTasksFailed(false); } })
       .catch(() => { if (current) setTasksFailed(true); });
+    // GRAYSON-COMING-UP-001: a list that can't be read isn't shown; the days still say what's due on them.
+    void getWeekComingUp(now).then((next) => { if (current) setComingUp(next); }).catch(() => { if (current) setComingUp([]); });
     return () => {
       current = false;
     };
@@ -102,6 +109,16 @@ export function WeekAheadView({ now, panelRequest, onOpenPlanItem, onOpenPlans, 
           // The new item shows under its day straight away.
           setTasks(await getWeekTasks(now));
         }} />}
+      {comingUp.length > 0 && <section className="equipment-row week-coming-up" data-week-coming-up aria-labelledby={comingUpTitle} style={{ marginBottom: 10, padding: "10px 12px" }}>
+        <p className="meta-strong" id={comingUpTitle} style={{ margin: 0, color: "var(--text-1)" }}>COMING UP AFTER THIS WEEK</p>
+        <p className="meta" style={{ margin: "2px 0 0" }}>Showing early, as you set them.</p>
+        <ul className="week-coming-up__list">
+          {comingUp.map((o) => <li key={o.id} className="week-coming-up__item">
+            <span className="card-body">{o.title} · due {dayLabel(o.dueAt!)}</span>
+            {onOpenPlanItem && <button type="button" className="btn-secondary" aria-label={`Open ${o.title}`} onClick={() => onOpenPlanItem(o.id)}>OPEN</button>}
+          </li>)}
+        </ul>
+      </section>}
       {week.days.map((day) => (
         <div
           key={day.date}
@@ -135,7 +152,7 @@ export function WeekAheadView({ now, panelRequest, onOpenPlanItem, onOpenPlans, 
             </ul>;
           })()}
           {calendarEvents.filter((event) => event.start.slice(0, 10) === day.date).map((event) => (
-            <p className="meta" style={{ margin: "4px 0 0" }} key={event.id}>Google · {event.title}{event.allDay ? " · all day" : ` · ${new Date(event.start).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}</p>
+            <p className="meta" style={{ margin: "4px 0 0" }} key={event.id}>Google · {event.title}{event.allDay ? " · all day" : ` · ${clock24(event.start)}`}</p>
           ))}
           {/* What-If is about the plan: not for an unknown day, nor for a day already recorded. */}
           {/* A confirmed day is changed or cancelled in CONFIRMED CHANGES above, not through What-If. */}
@@ -153,7 +170,7 @@ export function WeekAheadView({ now, panelRequest, onOpenPlanItem, onOpenPlans, 
       <GoogleCalendarPanel now={now} onEventsChanged={() => setCalendarEvents(readCachedGoogleEvents())} />
       {/* BIG-IDEAS-001 item 8: a family calendar with only shifts, usual sleep and days off. */}
       <FamilyCalendarPanel now={now} />
-      <button type="button" className="btn-secondary" style={{ marginTop: 8 }} onClick={() => askAlfred(PLAN_MY_WEEK_ASK)}>PLAN MY WEEK WITH ALFRED</button>
+      <button type="button" className="btn-secondary" style={{ marginTop: 8 }} onClick={() => askAlfred(PLAN_MY_WEEK_ASK)}>PLAN MY WEEK WITH DELTA</button>
       <p className="meta">He offers each placement as a card. Only the ones you SAVE change a task's planned day.</p>
     </div>
   );

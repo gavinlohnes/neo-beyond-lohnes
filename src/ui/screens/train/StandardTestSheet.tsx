@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { TimeBox } from "../../components/TimeBox";
+import { dateTime24 } from "../../formatTime";
 import type { StandardTestKind } from "../../../domain/common/types";
 import {
   fixStandardTest, recordStandardTest, removeStandardTest, type StandardFix,
@@ -54,7 +56,8 @@ const hhmmOf = (at: string) => {
   const d = new Date(at);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
-const whenOf = (at: string) => new Date(at).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/** P-TIME A5: "Sat, Dec 12, 19:42", the one 24-hour clock. */
+const whenOf = (at: string) => dateTime24(at);
 
 function ValueFields({ test, typed, setTyped, idBase }: { test: StandardTestKind; typed: Typed; setTyped: (t: Typed) => void; idBase: string }) {
   const { unit } = STANDARD_TEST[test];
@@ -159,7 +162,7 @@ export function StandardTestSheet({ test, mode, results, target, onMode, onChang
       {test === "SIT_UPS_1MIN" && <MinuteTimer />}
       {test === "RUN_1_5_MILE" && <Stopwatch onStop={(s) => setTyped({ ...typed, minutes: String(Math.floor(s / 60)), seconds: String(s % 60) })} />}
       <label className="standard-sheet__field" htmlFor={`${id}-when`}>{fixing ? "Time" : "Time (blank is now)"}
-        <input id={`${id}-when`} type="time" value={hhmm} onChange={(e) => setHhmm(e.target.value)} /></label>
+        <TimeBox id={`${id}-when`} value={hhmm} onChange={setHhmm} /></label>
       <label className="standard-sheet__field" htmlFor={`${id}-note`}>Note (optional)
         <input id={`${id}-note`} type="text" maxLength={STANDARD_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} /></label>
       {error && <p className="standard-sheet__line" role="alert">{error}</p>}

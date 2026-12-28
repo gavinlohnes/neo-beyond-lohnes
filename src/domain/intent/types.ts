@@ -112,6 +112,12 @@ export interface Obligation {
    * Optional and unindexed: no schema version change. A repeating task's next occurrence keeps it.
    */
   estimateMinutes?: number;
+  /**
+   * GRAYSON-COMING-UP-001: "Show it early", his own lead time in whole days, 3 to 60 (`leadDays.ts`). Missing means
+   * the usual two days. Only he sets it, never inferred. Optional and unindexed: no schema version change. A repeating
+   * item's next occurrence keeps it.
+   */
+  leadDays?: number;
   /** ISO timestamp. Set only by satisfyObligation/releaseObligation — actual occurrence, distinct from dueAt/plannedAt. */
   resolvedAt?: string;
   /** Freeform evidence of how it was resolved — set only alongside resolvedAt. */

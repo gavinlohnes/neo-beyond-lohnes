@@ -63,7 +63,7 @@ it("refreshes operational records while keeping history, and waits for Start Fre
     return new Response(JSON.stringify({ id: "synthetic", type: "message", role: "assistant", model: "claude-haiku-5-5", content: [{ type: "text", text: "Old routine wording" }, { type: "tool_use", id: "sleep", name: "log_sleep", input: { minutes: 480 } }], stop_reason: "tool_use", stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10 } }), { headers: { "content-type": "application/json" } });
   });
   const screen = await render(<AlfredSheet open onClose={() => {}} onSaved={() => {}} />);
-  const send = async (text: string) => { await screen.getByRole("textbox", { name: "Message Alfred" }).fill(text); await screen.getByRole("button", { name: "SEND", exact: true }).click(); await expect.element(screen.getByText("Alfred is reading your records…", { exact: true })).not.toBeInTheDocument(); };
+  const send = async (text: string) => { await screen.getByRole("textbox", { name: "Message Delta" }).fill(text); await screen.getByRole("button", { name: "SEND", exact: true }).click(); await expect.element(screen.getByText("Delta is reading your records…", { exact: true })).not.toBeInTheDocument(); };
   await send("Help me with my routine"); await expect.poll(() => requests.length).toBe(1);
   vi.setSystemTime(new Date(2026, 10, 1, 17, 1));
   await modifyRoutine(routine.id, { title: "Corrected routine wording" });
@@ -95,7 +95,7 @@ it("inspects a historical day returned by a read tool outside the initial fourte
     return new Response(JSON.stringify({ id: "synthetic-history", type: "message", role: "assistant", model: "claude-haiku-5-5", content, stop_reason: calls === 1 ? "tool_use" : "end_turn", stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10 } }), { headers: { "content-type": "application/json" } });
   });
   const screen = await render(<AlfredSheet open onClose={() => {}} onSaved={() => {}} />);
-  await screen.getByRole("textbox", { name: "Message Alfred" }).fill("What happened on October 1?");
+  await screen.getByRole("textbox", { name: "Message Delta" }).fill("What happened on October 1?");
   await screen.getByRole("button", { name: "SEND", exact: true }).click();
   await screen.getByRole("button", { name: /^Source: Recorded day/ }).click();
   await expect.element(screen.getByRole("region", { name: "Source record", exact: true })).toHaveTextContent("Current record matches the supplied revision");

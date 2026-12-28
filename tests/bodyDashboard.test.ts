@@ -17,7 +17,7 @@ it("weight change uses the weigh-in nearest a week before, never a lone one or o
   expect(weightChange([])).toBeNull();
   expect(weightChange([{ recordedAt: t(18, 8), weightLbs: 205 }])).toBeNull();
   expect(weightChange([{ recordedAt: t(17, 8), weightLbs: 206 }, { recordedAt: t(18, 8), weightLbs: 205 }])).toBeNull();
-  expect(weightChange([{ recordedAt: t(3, 8), weightLbs: 209 }, { recordedAt: t(10, 8), weightLbs: 206.4 }, { recordedAt: t(18, 8), weightLbs: 205.2 }])).toEqual({ lbs: -1.2, days: 8 });
+  expect(weightChange([{ recordedAt: t(3, 8), weightLbs: 209 }, { recordedAt: t(10, 8), weightLbs: 206.4 }, { recordedAt: t(18, 8), weightLbs: 205.2 }])).toEqual({ lbs: -1.2, days: 8, since: t(10, 8) });
 });
 
 it("says how fresh Garmin is, and flags data older than 12 hours", () => {

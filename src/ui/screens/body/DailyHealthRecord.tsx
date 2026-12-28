@@ -15,6 +15,7 @@ import type { InsightMetric } from "../../../application/bodyInsightsQueries";
 export type { HealthRecord } from "../../../application/healthRecordQueries";
 import type { ReactNode } from "react";
 import "./connectedHealth.css";
+import { EDITED } from "../../components/EditedMark";
 
 /** A direct evidence entry point, separate from the generic read-only Readout component. */
 export function HealthMeasure({ label, value, detail, metric, onExplore }: {
@@ -116,7 +117,7 @@ export function DailyHealthRecord({ water, sleep, weight, protein, meals, disabl
           aria-label={`Open ${describeRecord(record)}`} onClick={() => onInspect(record)}>
           <span><span className="health-record-name">{describeRecord(record)}</span>
             {record.kind === "MEAL" && <span className="meta">{record.entry.effectiveCalories} kcal · {record.entry.effectiveProteinG} g protein</span>}
-            <span className="meta">{new Date(record.entry.recordedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}{record.entry.correctionCount ? ` · corrected ${record.entry.correctionCount}x` : ""}</span>
+            <span className="meta">{new Date(record.entry.recordedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}{record.entry.correctionCount ? EDITED : ""}</span>
           </span><LineIcon icon={ArrowUpRight} />
         </button>
       ))}

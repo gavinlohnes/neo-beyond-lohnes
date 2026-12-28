@@ -9,6 +9,7 @@ import { startDay, submitCheckIn } from "../../src/application/commands";
 import { logSet, startRest, startWorkout } from "../../src/application/trainCommands";
 import { getPerformedSets } from "../../src/application/trainQueries";
 import { db } from "../../src/persistence/db";
+import { todaySettled } from "./helpers/todaySettled";
 
 beforeEach(async () => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 10, 15, 17)); await page.viewport(375, 850); });
 afterEach(async () => { await cleanup(); vi.useRealTimers(); });
@@ -20,6 +21,9 @@ async function workout() {
 }
 it("TODAY opens the canonical note in one tap, focuses it, keeps a closed draft and saves only on CAPTURE", async () => {
   await startDay(); const screen = await render(<App />);
+  // Flaky-test hunt, Dec 25: a late TODAY section can move the page between the press and the release, so the tap
+  // focuses CAPTURE but never clicks it. Wait for TODAY to hold still first (FLAKES-003 rule 3).
+  await todaySettled();
   const shortcut = screen.getByRole("button", { name: "Capture a note", exact: true });
   await shortcut.click();
   const sheet = screen.getByRole("dialog", { name: "NOTE", exact: true });
@@ -80,6 +84,7 @@ it.each([320, 375, 768])("Note shortcut fits %spx and keeps accessible labels an
   for (const animation of document.getAnimations()) if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
   expect(shortcut.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+  await todaySettled();
   await shortcut.click();
   const sheet = screen.getByRole("dialog", { name: "NOTE", exact: true });
   expect((await axe.run(sheet.element())).violations).toEqual([]);

@@ -187,7 +187,7 @@ export const REGISTRY: Registry = {
       if (timed(p)) return timed(p);
       if (p.remember) return "it also keeps a saved meal";
       if (p.source === "usda" || p.source === "off") return readFoodLookupSettings().logAtOnce ? within(p.servings ?? 1, 0.25, 3) : "a looked-up food (LOG to count it)";
-      if (!p.saved_meal_id) return source === "alfred" ? "the macros are Alfred's estimate" : "a new food (SAVE + REMEMBER MEAL is offered)";
+      if (!p.saved_meal_id) return source === "alfred" ? "the macros are Delta's estimate" : "a new food (SAVE + REMEMBER MEAL is offered)";
       const meal = (await getSavedMeals()).find((m) => m.id === p.saved_meal_id);
       if (!meal) return "no saved meal matches";
       return within(p.servings ?? 1, 0.25, 3);
@@ -773,7 +773,7 @@ export const REGISTRY: Registry = {
     autonomy: "confirm",
     tool: { description: "Propose RESTORE of a PERSONAL_FACT only from an operator-provided exact reference. Never invent a missing revision.", input_schema: memoryRef() },
     parse: (i) => { const r = memoryInput(i); return r ? { kind: "memory_restore", ...r } : null; },
-    describe: (p) => `Restore: ${p.text} · Available to Alfred again.`,
+    describe: (p) => `Restore: ${p.text} · Available to Delta again.`,
     confirm: async (p) => { await restoreMemory({ source: p.source, id: p.memory_id, revision: p.revision }, p.text); return {}; },
   },
   log_urge: {

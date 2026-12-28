@@ -21,7 +21,7 @@ describe("SLEEP-RHYTHM-001", () => {
     const screen = await render(<SleepMetricSheet open onClose={() => {}} />);
     const sheet = screen.getByRole("dialog", { name: "SLEEP", exact: true });
     await expect.element(sheet.getByText("RHYTHM · LAST 4 WEEKS", { exact: true })).toBeVisible();
-    await expect.element(sheet.getByText(/^Work days: asleep around \d+:\d\d (am|pm), up around \d+:\d\d (am|pm) · usually within \d+m · \d+ nights\.$/)).toBeInTheDocument();
+    await expect.element(sheet.getByText(/^Work days: asleep around \d\d:\d\d, up around \d\d:\d\d · usually within \d+m · \d+ nights\.$/)).toBeInTheDocument();
     await expect.element(sheet.getByText(/^Days off: asleep around/)).toBeInTheDocument();
     const chart = sheet.getByRole("img", { name: /^When you slept, \d+ measured nights, newest first$/ });
     await expect.element(chart).toBeInTheDocument();

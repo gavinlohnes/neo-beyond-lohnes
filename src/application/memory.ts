@@ -2,7 +2,7 @@ import type { WriteReceipt } from "./writeReceipt";
 import { z } from "zod";
 import { db } from "../persistence/db";
 import type { DomainEvent } from "../domain/common/types";
-import { MEMORY_KINDS, MEMORY_MAX, MEMORY_VIAS, type MemoryAction, type MemoryFact, type MemoryKind, type MemoryRevision, type MemoryVia } from "../domain/memory";
+import { CORRECTION_CHIPS, CORRECTION_SURFACES, MEMORY_KINDS, MEMORY_MAX, MEMORY_VIAS, type CorrectionAbout, type MemoryAction, type MemoryFact, type MemoryKind, type MemoryRevision, type MemoryVia } from "../domain/memory";
 import { writeAtomically } from "./atomicWrite";
 import { MEMORY_TOPICS } from "../domain/alfred/types";
 import { logIntentEvent } from "./intentCommands";
@@ -11,14 +11,22 @@ import { getActiveDay } from "./queries";
 import { computeDueRollover } from "../engine/dayRollover";
 
 const originSchema = z.object({ kind: z.literal("ALFRED_MEMORY"), id: z.string().min(1), text: z.string().min(1), topic: z.enum(MEMORY_TOPICS), savedAt: z.string().datetime() }).strict();
+/** GRAYSON-NOT-RIGHT-001: what a correction was about. Optional on the payload, so every older event still parses. */
+const aboutSchema = z.object({
+  surface: z.enum(CORRECTION_SURFACES), key: z.string().min(1).max(200), rule: z.string().min(1).max(600),
+  chip: z.enum(CORRECTION_CHIPS), fact: z.string().min(1).max(120).optional(),
+}).strict();
 const snapshot = z.object({
   factId: z.string().min(1).max(100), kind: z.enum(MEMORY_KINDS), statement: z.string().trim().min(1).max(MEMORY_MAX),
   topic: z.enum(MEMORY_TOPICS).optional(), origin: originSchema.optional(),
   // C6.7: optional, so every event saved before it still parses.
   via: z.enum(MEMORY_VIAS).optional(),
+  about: aboutSchema.optional(),
   status: z.enum(["ACTIVE", "IRRELEVANT"]), supersedes: z.string().min(1).nullable(),
   action: z.enum(["CREATED", "CORRECTED", "CONFIRMED", "IRRELEVANT", "RESTORED"]),
-}).strict().refine((p) => p.kind === "PERSONAL_FACT" ? Boolean(p.topic) : p.topic === undefined && p.origin === undefined);
+}).strict().refine((p) => p.kind === "PERSONAL_FACT" ? Boolean(p.topic) : p.topic === undefined && p.origin === undefined)
+  // E8: a correction always says what it was about, and nothing else does.
+  .refine((p) => (p.kind === "CORRECTION") === (p.about !== undefined));
 const broken = () => new Error("Memory history is incomplete or conflicting. Your records have not been changed.");
 
 /** Causal chains, not clock ordering. Imported corruption is unavailable, never empty memory. */
@@ -43,7 +51,8 @@ export function projectMemory(events: readonly DomainEvent[]): MemoryFact[] {
       const same = previous && payload.kind === previous.kind && payload.statement === previous.statement && payload.topic === previous.topic;
       if (!previous) { if (payload.action !== "CREATED" || payload.status !== "ACTIVE") throw broken(); }
       else {
-        if ((payload.kind === "PERSONAL_FACT") !== (previous.kind === "PERSONAL_FACT") || JSON.stringify(payload.origin) !== JSON.stringify(previous.origin) || payload.via !== previous.via) throw broken();
+        if ((payload.kind === "PERSONAL_FACT") !== (previous.kind === "PERSONAL_FACT") || JSON.stringify(payload.origin) !== JSON.stringify(previous.origin) || payload.via !== previous.via
+          || JSON.stringify(payload.about) !== JSON.stringify(previous.about)) throw broken();
         if (payload.action === "CREATED") throw broken();
         if (payload.action === "CORRECTED" && payload.status !== previous.status) throw broken();
         if (payload.action === "CONFIRMED" && (!same || previous.status !== "ACTIVE" || payload.status !== "ACTIVE")) throw broken();
@@ -76,7 +85,9 @@ export async function getMemoryWorkspace() {
 }
 type Write = { dayId?: string | null | undefined; factId: string; expectedPreviousId: string | null; action: MemoryAction; kind?: MemoryKind; statement?: string; topic?: MemoryFact["topic"]; origin?: MemoryFact["origin"];
   /** C6.7: where a new fact came from; later revisions carry the fact's own forward. */
-  via?: MemoryVia | undefined };
+  via?: MemoryVia | undefined;
+  /** E8: a new correction's subject; later revisions carry the fact's own forward. */
+  about?: CorrectionAbout | undefined };
 /** A revision never consumes food/water or changes tasks/plans/recommendations. */
 export async function recordMemory(input: Write, receipt?: WriteReceipt): Promise<MemoryFact> {
   return writeAtomically(["beyondDays", "alfredMemories"], async () => {
@@ -89,6 +100,7 @@ export async function recordMemory(input: Write, receipt?: WriteReceipt): Promis
       ...(input.topic ?? current?.topic ? { topic: input.topic ?? current?.topic } : {}),
       ...(input.origin ?? current?.origin ? { origin: input.origin ?? current?.origin } : {}),
       ...((current ? current.via : input.via) ? { via: current ? current.via : input.via } : {}),
+      ...((current ? current.about : input.about) ? { about: current ? current.about : input.about } : {}),
       kind: input.kind ?? current?.kind, statement: input.statement ?? current?.statement,
       status: input.action === "IRRELEVANT" ? "IRRELEVANT" : input.action === "RESTORED" || input.action === "CREATED" ? "ACTIVE" : current?.status,
       supersedes: input.expectedPreviousId });

@@ -5,9 +5,10 @@ import { getBriskMinutes, getBriskToday, getBriskWeek } from "../../src/applicat
 import { getBodyDashboardExtras } from "../../src/application/bodyDashboardQueries";
 import { ACTIVITY_IMPORT_FORMAT } from "../../src/domain/health/activityImport";
 import { GARMIN_ORIGIN } from "../../src/domain/health/sleepImport";
+import { writeBriskSettings } from "../../src/application/briskPrefs";
 
 beforeEach(async () => { await db.open(); await db.transaction("rw", db.tables, async () => { for (const t of db.tables) await t.clear(); }); });
-afterEach(async () => { await db.delete(); });
+afterEach(async () => { localStorage.clear(); await db.delete(); });
 
 const H = 3600_000;
 const start = Date.parse("2026-12-07T22:30:00Z"); // Monday 16:30 Chicago
@@ -81,6 +82,18 @@ describe("GRAYSON-BRISK-001 slice B: brisk minute queries", () => {
     await importActivitySnapshot(file([12, 3, null, 10, 0, 15, 11]));
     expect(await getBriskWeek(start, start + 7 * 24 * H, undefined, start + 8 * 24 * H)).toEqual({ cadence: 100, goal: 10, reached: 4, measured: 6, days: 7 });
     expect(await getBriskWeek(start, start + 7 * 24 * H, { cadence: 100, goal: 15 }, start + 8 * 24 * H)).toMatchObject({ reached: 1 });
+  });
+  it("reads his own goal and pace everywhere once he sets them, and gives today's minutes at each pace", async () => {
+    await importActivitySnapshot(file([12, 3, null, 10, 0, 15, 11]));
+    const now = start + 6 * 24 * H + 2 * H;
+    expect((await getBriskMinutes(now)).todayAt).toEqual([13, 11, 6, 0, 0]);
+    writeBriskSettings({ goal: 15, cadence: 110 });
+    const brisk = await getBriskMinutes(now);
+    expect(brisk).toMatchObject({ cadence: 110, goal: 15, todayAt: [13, 11, 6, 0, 0] });
+    expect(brisk.days.map((d) => d.minutes)).toEqual([7, 0, null, 5, 0, 10, 6]);
+    expect(await getBriskToday(now)).toBe(6);
+    expect((await getBodyDashboardExtras(null, new Date(now))).brisk).toBe(6);
+    expect(await getBriskWeek(start, start + 7 * 24 * H, undefined, start + 8 * 24 * H)).toEqual({ cadence: 110, goal: 15, reached: 0, measured: 6, days: 7 });
   });
   it("writes nothing", async () => {
     await importActivitySnapshot(file([12]));

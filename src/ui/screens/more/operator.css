@@ -88,6 +88,8 @@
 /* COMMAND-CENTER-001: COMMAND's search and its results (HUD tokens only). */
 .command-search { display: flex; align-items: center; gap: 10px; min-height: 52px; margin-bottom: 16px; padding: 0 0 0 12px; border: 1px solid var(--border-strong); background: var(--surface-1); }
 .command-search:focus-within { border-color: var(--text-1); }
+/* GRAYSON-TOUCH-001: the search box shows a ring when the keyboard is in it, not only a border shift. */
+.command-search:has(.command-search__input:focus-visible) { outline: 2px solid var(--text-1); outline-offset: 2px; }
 .command-search__input { flex: 1; min-width: 0; min-height: 48px; border: 0; outline: none; background: transparent; color: var(--text-1); font: inherit; font-size: 16px; }
 .command-search__input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
 .command-search__clear { flex: none; width: auto; min-height: 44px; margin-right: 4px; padding-inline: 12px; }

@@ -38,7 +38,7 @@ for (const width of [320, 390]) it(`shows the next points and opens the full rou
   await expect.element(cave.getByText("Work day, 16:30 to 16:30. Solid points are fixed. Hollow points are your usual, not orders.", { exact: true })).toBeVisible();
   await expect.element(cave.getByText("SHIFT · passed", { exact: true })).toBeVisible();
   await expect.element(cave.getByText("SHIFT ENDS · next", { exact: true })).toBeVisible();
-  await expect.element(cave.getByText("From your schedule. Food not confirmed, bottle not confirmed.", { exact: true })).toBeVisible();
+  await expect.element(cave.getByText("From your schedule. Work food not marked ready, bottle not marked ready.", { exact: true })).toBeVisible();
   await expect.element(cave.getByText("Usual sleep and wake times appear after 3 Garmin-timed work days; 0 so far.", { exact: true })).toBeVisible();
 
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
@@ -50,6 +50,6 @@ for (const width of [320, 390]) it(`shows the next points and opens the full rou
 it("calls out the shift on comms for half an hour after it starts", async () => {
   await workDayAt(18, 10);
   const screen = await render(<App />);
-  await expect.element(screen.getByRole("button", { name: "Messages: On shift. Food and bottle not confirmed. Open tonight in the cave" })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: "Messages: On shift. Work food and bottle weren't marked ready before the shift. Open tonight in the cave" })).toBeVisible();
   expect(screen.getByRole("button", { name: /^Route, next:/ }).elements()).toHaveLength(0);
 });

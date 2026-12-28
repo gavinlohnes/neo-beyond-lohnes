@@ -39,11 +39,11 @@ async function openAlfred(withKey: boolean) {
   if (withKey) localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
   await page.viewport(320, 740);
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-  return { day, sheet: screen.getByRole("dialog", { name: "ALFRED" }) };
+  await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+  return { day, sheet: screen.getByRole("dialog", { name: "DELTA" }) };
 }
 const send = async (sheet: ReturnType<typeof page.getByRole>, text: string) => {
-  await sheet.getByRole("textbox", { name: "Message Alfred" }).fill(text);
+  await sheet.getByRole("textbox", { name: "Message Delta" }).fill(text);
   await sheet.getByRole("button", { name: "SEND", exact: true }).click();
 };
 const water = async (dayId: string) => (await getHydrationEntries(dayId)).reduce((sum, e) => sum + e.effectiveAmountOz, 0);
@@ -91,7 +91,7 @@ describe("ALFRED-MULTI-001", () => {
     await page.viewport(320, 740);
     const onSaved = vi.fn(() => { throw new Error("refresh failed"); });
     const screen = await render(<AlfredSheet open onClose={() => {}} onSaved={onSaved} />);
-    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
+    const sheet = screen.getByRole("dialog", { name: "DELTA" });
     await send(sheet, "drank 16 oz water, 8 oz water and slept 7h");
     await expect.element(sheet.getByText("Logged 2 at once (UNDO within 10 seconds). SAVE the others you want.")).toBeVisible();
     expect(onSaved).toHaveBeenCalled();

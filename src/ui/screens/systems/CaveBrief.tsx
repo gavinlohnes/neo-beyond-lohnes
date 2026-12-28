@@ -81,7 +81,9 @@ export function CaveBriefView({ now = new Date() }: { now?: Date }) {
             <span className="brief__sys">{item.system}</span>
             <span className="brief__state">{item.state}</span>
             <span className="brief__detail">{item.detail}</span>
-            {PACK[item.key] && item.state !== "GO" && brief.prep && <span className="brief__acts">
+            {/* Like TODAY's READY FOR TONIGHT, work food and the bottle are marked before the shift; once it starts, the
+                on-shift line says what wasn't marked, and marking it then would make that line wrong. */}
+            {PACK[item.key] && item.state !== "GO" && brief.prep && brief.phase === "BEFORE" && <span className="brief__acts">
               <button type="button" className="btn-secondary" disabled={saving} onClick={() => void pack(PACK[item.key]!, "READY")}>READY</button>
               <button type="button" className="btn-secondary" disabled={saving} onClick={() => void pack(PACK[item.key]!, "NOT_NEEDED")}>NOT NEEDED</button>
             </span>}

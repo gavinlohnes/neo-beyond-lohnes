@@ -21,7 +21,7 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); try { localStorage.clear(); } catch { /* ignore */ } });
 const send = async (screen: Awaited<ReturnType<typeof render>>, text: string) => {
-  await screen.getByRole("textbox", { name: "Message Alfred" }).fill(text);
+  await screen.getByRole("textbox", { name: "Message Delta" }).fill(text);
   await screen.getByRole("button", { name: "SEND", exact: true }).click();
 };
 
@@ -47,7 +47,7 @@ it("does what it can without Alfred and says plainly what's left", async () => {
   const screen = await render(<AlfredSheet open onClose={() => {}} onSaved={() => {}} />);
   await send(screen, "16 oz water and sort out the car insurance");
   await expect.element(screen.getByRole("group", { name: "Log 16 oz water" })).toBeVisible();
-  await expect.element(screen.getByText(/I couldn't do “sort out the car insurance”\. Alfred needs a Claude key/)).toBeVisible();
+  await expect.element(screen.getByText(/I couldn't do “sort out the car insurance”\. Delta needs a Claude key/)).toBeVisible();
   expect(requests).toBe(0);
 });
 
@@ -81,7 +81,7 @@ it("an unknown food is looked up free first; Alfred's estimate is one tap, not a
   expect(requests).toBe(0);
   await screen.getByRole("button", { name: "SEARCH ALL FOODS" }).click();
   expect(asked).toEqual(["pepperoni pizza little caesars"]);
-  await screen.getByRole("button", { name: "ASK ALFRED TO ESTIMATE" }).click();
+  await screen.getByRole("button", { name: "ASK DELTA TO ESTIMATE" }).click();
   await expect.element(screen.getByText("Alfred here.")).toBeVisible();
   expect(requests).toBe(1);
   window.removeEventListener("beyond:find-food", onFind);

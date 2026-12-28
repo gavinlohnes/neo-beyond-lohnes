@@ -38,11 +38,11 @@ afterEach(async () => { await cleanup(); vi.restoreAllMocks(); vi.useRealTimers(
 async function openAlfred() {
   await page.viewport(320, 740);
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-  return screen.getByRole("dialog", { name: "ALFRED" });
+  await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+  return screen.getByRole("dialog", { name: "DELTA" });
 }
 const send = async (sheet: ReturnType<typeof page.getByRole>, text: string) => {
-  await sheet.getByRole("textbox", { name: "Message Alfred" }).fill(text);
+  await sheet.getByRole("textbox", { name: "Message Delta" }).fill(text);
   await sheet.getByRole("button", { name: "SEND", exact: true }).click();
 };
 

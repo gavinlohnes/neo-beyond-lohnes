@@ -3,8 +3,10 @@ import { retimeLog } from "../../application/commands";
 import { resolveWhen } from "../../application/logTimes";
 import { captureCommitFeedback } from "../feel/feedback";
 import { describeError } from "../errorMessage";
+import { TimeBox } from "./TimeBox";
+import { clock24 } from "../formatTime";
 
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const hhmm = (iso: string) => clock24(iso);
 
 // An early-start lived day can contain the same clock time on two different dates.
 export function datesForClock(value: string, startedAt: string, createdAt?: string) {
@@ -64,7 +66,7 @@ export function LogTimeEditor({ dayId, dayStartedAt, dayCreatedAt, rootEventId, 
     finally { setSaving(false); onBusyChange?.(false); }
   };
   return <span className="log-time log-time--open">
-    <input type="time" className="input" aria-label={`New time for ${label}`} value={value} disabled={saving || disabled} onChange={(e) => setValue(e.target.value)} />
+    <TimeBox aria-label={`New time for ${label}`} value={value} disabled={saving || disabled} onChange={setValue} />
     {first && later && <LogClockDate first={first} later={later} useLater={useLater} onChange={setLaterChoice} disabled={saving || disabled} />}
     <button type="button" className={primarySave ? "btn-primary" : "btn-secondary"} disabled={saving || disabled || !value} onClick={() => void save()}>SAVE TIME</button>
     <button type="button" className="btn-secondary" disabled={saving || disabled} onClick={() => setOpen(false)}>CANCEL</button>

@@ -658,6 +658,11 @@ a { color: var(--text-1); text-underline-offset: 2px; }
   font-size: 16px;
   color: var(--text-2);
   cursor: pointer;
+  /* 360 px sweep, Dec 25: a 44 px target ("Diagnostic detail", "Exercise detail" were 21 px). TODAY's next-action card
+     sets its own. */
+  min-height: 44px;
+  padding-block: 10px;
+  box-sizing: border-box;
 }
 
 /* Suit Layer 01 — Visual System Hardening (2026-08-22): color changed
@@ -1280,8 +1285,10 @@ a { color: var(--text-1); text-underline-offset: 2px; }
   overflow-wrap: anywhere;
 }
 
+/* 360 px sweep, Dec 25: RESTORE replaces all data, a warning, so its edge is amber (Design 1: amber for warnings; red is
+   kept for the Delta mark, the active tab, LOG WEIGH-IN and the start-workout buttons). */
 .restore-disclosure {
-  border-left: 2px solid var(--danger);
+  border-left: 2px solid var(--warning);
   padding-left: var(--space-3);
 }
 
@@ -1307,7 +1314,7 @@ a { color: var(--text-1); text-underline-offset: 2px; }
 }
 
 .restore-disclosure__label {
-  /* HUD-001: white text; .restore-disclosure's red left edge carries it. */
+  /* HUD-001: white text; .restore-disclosure's amber left edge carries it. */
   color: var(--red-text);
   margin-bottom: var(--space-1);
 }
@@ -2828,3 +2835,27 @@ html { overflow-anchor: none; }
 
 /* GRAYSON-FIX-UNDO-001: History's PUT IT BACK sits where a check-in row's FIX does (.history-fix). 16px text. */
 .history-event-end .history-put-back { font-size: 16px; white-space: nowrap; }
+
+/* TRAIN: GRAYSON-LIFT-PROGRESS-001, a lift's chart views and its dates row. */
+.strength-curve__views {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.strength-curve__dates {
+  display: flex;
+  justify-content: space-between;
+  max-width: 480px;
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* TRAIN: GRAYSON-PROGRESSION-RULE-001, the exercise sheet's Progression row. */
+.train-progression-rule { margin: 8px 0; }
+.train-progression-rule__open { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; text-align: left; }
+.train-progression-rule__words { font-size: 16px; text-transform: none; letter-spacing: normal; }
+.train-progression-rule__panel { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+.train-progression-rule__when { display: flex; flex-wrap: wrap; gap: 8px; }
+.train-progression-rule__other { display: flex; gap: 8px; align-items: center; }
+.train-progression-rule__other .input { max-width: 10rem; }

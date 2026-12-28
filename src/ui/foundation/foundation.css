@@ -45,6 +45,17 @@
 .bf-panel__act { color: var(--p-t1, #f2f2f2); border: 1px solid var(--bf-line); }
 .bf-panel__act:disabled { opacity: .6; }
 .bf-panel__open { margin-right: -6px; }
+/* 360 px sweep, Dec 25: the + and › buttons draw 32 px but take a tap across 44 px (6 px more on each side), so a
+   narrow panel's header keeps its room. */
+.bf-panel__act, .bf-panel__open { position: relative; }
+.bf-panel__act::after, .bf-panel__open::after { content: ""; position: absolute; inset: -6px; }
+/* Flaky-test hunt, Dec 26: the + has a 1 px border and an absolute box is placed from inside it, so -6 px reached only
+   5 px past the drawn edge (42 px). -7 px gives it the same 44 px as the ›. */
+.bf-panel__act::after { inset: -7px; }
+/* In a narrow panel the › sits right above the srcline's +, so neither reaches into the other (review of #996): the ›
+   stops at its own bottom, the + at its own top. */
+.bf-panel:not(.bf-panel--wide) .bf-panel__open::after { bottom: 0; }
+.bf-panel__srcline .bf-panel__act::after { top: 0; }
 .bf-panel__srcline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin: -4px 0 -2px; line-height: 1; }
 
 /* Source tag: where a number came from. Grey for your own logs, Garmin blue for the watch. */

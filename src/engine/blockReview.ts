@@ -1,5 +1,6 @@
 import type { NutritionTargets } from "../domain/common/types";
 import type { BlockSettings } from "../domain/workout/trainingBlock";
+import { STALL_SESSIONS } from "./stall";
 
 /** Facts from the block's records in, at most six lines and three advisory changes out. */
 export interface BlockReviewInput {
@@ -8,6 +9,8 @@ export interface BlockReviewInput {
   /** Planned is null without a week plan (the sessions rule then doesn't apply). */
   sessions: { done: number; planned: number | null; skippedByWeekday: Readonly<Record<string, number>>; weeksRun: number };
   mainLifts: readonly { exerciseId?: string; routineName: string; name: string; start: number | null; end: number | null }[];
+  /** GRAYSON-YOUR-NUMBERS-001: the stall count the stalls were found with; today's 4 when left out. */
+  stallSessions?: number | undefined;
   stalls: readonly { routineId: string; routineName: string; exerciseId: string; name: string; swapTo: SwapChoice | null; moves?: SwapChoice[] }[];
   weight: { start: number; end: number } | null;
   pace?: { target?: number | undefined; settings: NonNullable<NutritionTargets["plateau"]>; finishedWeeks: number; proteinMet: boolean; guardrailFired: boolean };
@@ -58,7 +61,7 @@ export function buildBlockReview(input: BlockReviewInput): BlockReview {
     : `${lift.name} ${lift.start ?? lift.end ?? "—"}${lift.start || lift.end ? " lb" : ""} (too few sets to compare)`).join(". ")}.` });
   if (input.weight) lines.push({ kind: "WEIGHT", text: `Trend weight: ${lb(input.weight.start)} → ${lb(input.weight.end)}${loss === null ? "" : `, about ${rate(Math.abs(loss))} ${loss < 0 ? "gained" : "lost"} a week (your pace ${rate(pace)}${input.pace?.target === undefined ? " assumed" : ""})`}.${(input.loggingWeeks ?? 0) >= 2 ? ` Food was partly logged in ${input.loggingWeeks} weeks.` : ""}` });
   if (input.sleep) lines.push({ kind: "SLEEP", text: `Sleep averaged ${input.sleep.averageHours.toFixed(1)} h a day (Garmin). ${input.sleep.shortWeeks} of ${input.sleep.coveredWeeks} weeks under ${input.settings.shortSleepHours} h.` });
-  lines.push({ kind: "STALLS", text: input.stalls.length ? `Stalls: ${input.stalls.map((s) => s.name).join(", ")} (4 sessions without a record).` : "Stalls: none." });
+  lines.push({ kind: "STALLS", text: input.stalls.length ? `Stalls: ${input.stalls.map((s) => s.name).join(", ")} (${input.stallSessions ?? STALL_SESSIONS} sessions without a record).` : "Stalls: none." });
   const ranged = input.focusSets.filter((f) => input.settings.focusRanges[f.area]);
   if (input.focus.length) lines.push({ kind: "FOCUS", text: `Focus: ${input.focusSets.map((f) => { const r = input.settings.focusRanges[f.area]; return `${f.area} ${sets(f.setsPerWeek)} a week${r ? ` (range ${r[0]}–${r[1]})` : ""}`; }).join("; ")}.` });
 
@@ -89,8 +92,8 @@ export function buildBlockReview(input: BlockReviewInput): BlockReview {
   for (const s of input.stalls) {
     if (concerns.some((lift) => lift.kind === "JOINT" && lift.exerciseId === s.exerciseId)) continue;
     suggestions.push(s.swapTo
-      ? { id: `SWAP:${s.routineId}:${s.exerciseId}`, kind: "SWAP", routineId: s.routineId, exerciseId: s.exerciseId, to: s.swapTo, moves: s.moves, text: `Swap ${s.name} for ${s.swapTo.name} in ${s.routineName}.`, why: `${s.name}: 4 sessions without a record.` }
-      : { id: `DROP:${s.exerciseId}`, kind: "DROP", exerciseId: s.exerciseId, percent: input.settings.weightDropPercent, text: `Start ${s.name} ${input.settings.weightDropPercent}% lighter next block.`, why: `${s.name}: 4 sessions without a record, and no same-muscle move to swap to.` });
+      ? { id: `SWAP:${s.routineId}:${s.exerciseId}`, kind: "SWAP", routineId: s.routineId, exerciseId: s.exerciseId, to: s.swapTo, moves: s.moves, text: `Swap ${s.name} for ${s.swapTo.name} in ${s.routineName}.`, why: `${s.name}: ${input.stallSessions ?? STALL_SESSIONS} sessions without a record.` }
+      : { id: `DROP:${s.exerciseId}`, kind: "DROP", exerciseId: s.exerciseId, percent: input.settings.weightDropPercent, text: `Start ${s.name} ${input.settings.weightDropPercent}% lighter next block.`, why: `${s.name}: ${input.stallSessions ?? STALL_SESSIONS} sessions without a record, and no same-muscle move to swap to.` });
   }
   if (planned !== null && planned > 0 && done / planned < input.settings.sessionsShare) {
     const most = Object.entries(input.sessions.skippedByWeekday).sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))[0];

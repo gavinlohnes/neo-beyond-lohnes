@@ -22,7 +22,11 @@ import { DailyControls } from "../today/TodayScreen";
 import { HealthImportScreen } from "../health/HealthImportScreen";
 import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { db } from "../../../persistence/db";
-import { exportBackup, getDaysSinceLastBackup, shareBackup } from "../../../persistence/backup";
+import { exportBackup, getDaysSinceLastBackup, safetyBackupInner, shareBackup, type SavedCopy } from "../../../persistence/backup";
+import { isEncryptedBackupFile } from "../../../application/driveBackup/backupKeys";
+import { InsideBackupLine } from "./InsideBackupLine";
+import { EncryptedBackupRow } from "./EncryptedBackupRow";
+import { LocalBackupUnlock } from "./LocalBackupUnlock";
 import { previewAnyRestore, applyAnyRestore, type RestorePreview } from "../../../persistence/restore";
 import { getActiveDay, getDayCount, getEventCount, getRecommendationCount } from "../../../application/queries";
 import { getAdvisoryNotes } from "../../../application/advisoryQueries";
@@ -43,6 +47,7 @@ import { AutoBackupSettings } from "./AutoBackupSettings";
 import { DriveRestorePicker } from "./DriveRestorePicker";
 import { VoiceSettings } from "./VoiceSettings";
 import { TodayQuietSettings } from "./TodayQuietSettings";
+import { YourNumbersSettings } from "./YourNumbersSettings";
 import { StretchSuggestSettings } from "./StretchSuggestSettings";
 import { TimeCapsuleSettings } from "./TimeCapsuleSettings";
 import { WeeklyCheckInScreen, type WeeklyCalendarDestination } from "../weekly/WeeklyCheckInScreen";
@@ -55,6 +60,7 @@ import { WhyDisclosure } from "../../components/WhyDisclosure";
 import { Icon, type IconName } from "../../icons/Icon";
 import "./operator.css";
 import { OperatorHeader } from "../../components/OperatorHeader";
+import { InsideScreen } from "./InsideScreen";
 import {
   getCheckInReminderPreference,
   requestCheckInNotificationPermission,
@@ -168,7 +174,7 @@ function resolveMoreLabels(labels: string[]): SystemCapability[] {
 const DATA_SCHEMA = db.verno;
 
 const REFLECT_BACK = { DAILY_NOTE: "BACK TO DAILY NOTE", WEEKLY: "BACK TO WEEKLY CHECK-IN", REVIEW: "BACK TO REVIEW" } as const;
-export type MoreView = "YEAR_REVIEW" | "SHOT_LOG" | "DAILY_CHECKS" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
+export type MoreView = "INSIDE" | "YEAR_REVIEW" | "SHOT_LOG" | "DAILY_CHECKS" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED";
 
 import type { HealthHistoryDestination } from "../../../application/healthRecordQueries";
 import type { WholePictureDestination } from "../review/WholePicture";
@@ -433,6 +439,19 @@ export function MoreScreen({
   const [recordMismatches, setRecordMismatches] = useState<RecordMismatch[]>([]);
   const [preview, setPreview] = useState<RestorePreview | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  // EVOLUTION R7: the safety copy downloaded before a restore; nothing is replaced until he says he has it.
+  const [safetyCopy, setSafetyCopy] = useState<SavedCopy | null>(null);
+  // I HAVE THE COPY sits where CONFIRM REPLACE was, so it waits a moment: a second tap can't replace before he's looked.
+  const [copyArmed, setCopyArmed] = useState(false);
+  const keptCopy = useRef<SavedCopy | null>(null);
+  const dropSafetyCopy = () => { if (keptCopy.current) URL.revokeObjectURL(keptCopy.current.url); keptCopy.current = null; setSafetyCopy(null); setCopyArmed(false); };
+  useEffect(() => () => { if (keptCopy.current) URL.revokeObjectURL(keptCopy.current.url); }, []);
+  useEffect(() => {
+    if (!safetyCopy) return;
+    const t = window.setTimeout(() => setCopyArmed(true), 1000);
+    return () => window.clearTimeout(t);
+  }, [safetyCopy]);
+  const [lockedFile, setLockedFile] = useState<File | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [archiveStatus, setArchiveStatus] = useState<string | null>(null);
   const [fileFallback, setFileFallback] = useState(false);
@@ -580,6 +599,10 @@ export function MoreScreen({
     setBusy(true);
     setStatus(null);
     try {
+      // INSIDE-009: an encrypted backup is unlocked first, then comes back here as an ordinary backup file.
+      dropSafetyCopy();
+      if (await isEncryptedBackupFile(file)) { setLockedFile(file); setPreview(null); setPendingFile(null); return; }
+      setLockedFile(null);
       const p = await previewAnyRestore(file);
       setPreview(p);
       setPendingFile(file);
@@ -610,8 +633,28 @@ export function MoreScreen({
     setBusy(true);
     setStatus("Backing up current data before restoring...");
     try {
-      await exportBackup();
-      setStatus("Restoring...");
+      // Wellbeing export guard: whole when the restore will replace inner records, so a copy of them exists.
+      // EVOLUTION R7: a blocked download says nothing, so the restore waits for his I HAVE THE COPY.
+      const copy = await exportBackup({ inner: safetyBackupInner(preview?.format === "NATIVE" ? preview.innerKept : null), keep: true });
+      dropSafetyCopy();
+      keptCopy.current = copy;
+      setSafetyCopy(copy);
+      setStatus(null);
+    } catch (e) {
+      setStatus(`Restore failed: ${describeError(e, "the backup could not be applied.")}`);
+    } finally {
+      operationInFlight.current = false;
+      setBusy(false);
+    }
+  }
+
+  /** EVOLUTION R7: the replace itself, only once he says he has the safety copy. */
+  async function handleApplyRestore() {
+    if (operationInFlight.current || !pendingFile || !safetyCopy) return;
+    operationInFlight.current = true;
+    setBusy(true);
+    setStatus("Restoring...");
+    try {
       await applyAnyRestore(pendingFile);
       skipWelcomeOnNextLoad();
       window.location.reload();
@@ -623,6 +666,7 @@ export function MoreScreen({
   }
 
   function handleCancelRestore() {
+    dropSafetyCopy();
     setPreview(null);
     setPendingFile(null);
     setStatus(null);
@@ -812,11 +856,12 @@ export function MoreScreen({
           <Icon name="backup" size={20} />BACKUP
         </p>
         <p className="card-body" style={{ marginBottom: 8 }}>
-          A file with everything on this device. Nothing leaves unless you share it.
+          A file with everything on this device except Inside records. Nothing leaves unless you share it.
         </p>
         {/* CLEANUP-003 (walk-through finding 12): one backup row — download here, or send it
             through the phone's share menu (the old ARCHIVE row's job). */}
-        <div style={{ display: "flex", gap: 8 }}>
+        {/* Accessibility sweep, Dec 26: the two buttons wrap under each other at a large system font instead of spilling. */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button className="btn-secondary" style={{ flex: 1 }} disabled={busy} onClick={() => void handleExportBackup()}>
             EXPORT BACKUP
           </button>
@@ -824,7 +869,10 @@ export function MoreScreen({
             SHARE BACKUP
           </button>
         </div>
+        {/* Remounts when Drive backup is set up or turned off, so it checks for the key again. */}
+        <EncryptedBackupRow key={String(backup.drive.on)} disabled={busy} />
         {!backup.drive.on && <p className="meta" style={{ marginTop: 8, marginBottom: 0 }}>{describeLastBackup(daysSinceBackup)}</p>}
+        <InsideBackupLine />
         </div>
 
         {/* EXPORT-001: a readable copy of one area for a spreadsheet, beside the backup it is not. */}
@@ -856,9 +904,9 @@ export function MoreScreen({
           </summary>
           <div className="fade-in restore-disclosure__body">
             <p className="card-body" style={{ marginBottom: 12 }}>
-              Replace-only restoration. Your current data is automatically backed up right before anything is
-              replaced, so a mistaken restore is recoverable. BEYOND validates the file and shows a preview
-              before any data can be replaced. Accepts this app's backup export or a historical BEYOND_BACKUP export.
+              Replace-only restoration. A copy of your current data downloads first, and nothing is replaced until you
+              say you have it, so a mistaken restore is recoverable. BEYOND validates the file and shows a preview
+              before any data can be replaced. Accepts this app's backup export, its encrypted backup, or a historical BEYOND_BACKUP export.
             </p>
         <input
           ref={fileInputRef}
@@ -884,6 +932,7 @@ export function MoreScreen({
           disabled={busy}
           onChange={(e) => void handleFileChosen(e.target.files?.[0])}
         />
+        {lockedFile && <LocalBackupUnlock file={lockedFile} disabled={busy} onFile={(file) => { setLockedFile(null); void handleFileChosen(file); }} onCancel={() => { setLockedFile(null); if (fileInputRef.current) fileInputRef.current.value = ""; }} />}
         <DriveRestorePicker disabled={busy} onFile={(file) => void handleFileChosen(file)} />
         {preview && (
             <div className="card card--warning restore-preview">
@@ -901,7 +950,8 @@ export function MoreScreen({
             <p className="meta" style={{ marginBottom: 8 }}>
               In the backup you're about to restore:
             </p>
-            {preview.tables.map((t) => (
+            {/* Wellbeing export guard: a table the restore keeps as it is here isn't something it brings in. */}
+            {preview.tables.filter((t) => preview.format !== "NATIVE" || !preview.innerKept.includes(t.name)).map((t) => (
               <p key={t.name} className="meta" style={{ paddingLeft: 8 }}>{t.name}: {t.rowCount} rows</p>
             ))}
             {/* GRAYSON C8.1: say what happens to this phone's preferences; keys and sign-ins never travel. */}
@@ -910,13 +960,24 @@ export function MoreScreen({
                 ? `Settings: ${preview.settingsCount} ${preview.settingsCount === 1 ? "preference" : "preferences"} replace this phone's. Keys and sign-ins stay as they are.`
                 : "Settings: this backup has none, so this phone keeps its own."}
             </p>
-            <p className="meta" style={{ marginTop: 8, marginBottom: 8 }}>
-              A backup of what's currently here will be downloaded automatically before this replaces it.
-            </p>
+            {preview.format === "NATIVE" && preview.innerKept.length > 0 && <p className="meta" data-restore-inner>
+              Inside records: this backup leaves them out, so this phone keeps its own.
+            </p>}
+            {safetyCopy ? <div data-restore-safety>
+              <p className="meta" style={{ marginTop: 8, marginBottom: 8, overflowWrap: "anywhere" }}>
+                A copy of what's here now was saved as {safetyCopy.name}. Check that it's in your downloads, then tap I HAVE THE COPY. Nothing is replaced until you do.
+              </p>
+              <a className="btn-secondary" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 44, marginBottom: 8, textDecoration: "none" }}
+                href={safetyCopy.url} download={safetyCopy.name}>DOWNLOAD IT AGAIN</a>
+            </div> : <p className="meta" style={{ marginTop: 8, marginBottom: 8 }}>
+              A copy of what's here now downloads first, and nothing is replaced until you say you have it.
+            </p>}
             <div style={{ display: "flex", gap: 8 }}>
-              <button className="btn-danger" style={{ flex: 1 }} disabled={busy} onClick={() => void handleConfirmRestore()}>
+              {safetyCopy
+                ? <button className="btn-danger" style={{ flex: 1 }} disabled={busy || !copyArmed} onClick={() => void handleApplyRestore()}>I HAVE THE COPY</button>
+                : <button className="btn-danger" style={{ flex: 1 }} disabled={busy} onClick={() => void handleConfirmRestore()}>
                 CONFIRM REPLACE
-              </button>
+              </button>}
               <button
                 className="btn-secondary"
                 style={{ flex: 1 }}
@@ -1000,6 +1061,7 @@ export function MoreScreen({
           {view === "SYSTEMS" && <><SystemsReadout active={active} refreshKey={systemsRefreshKey} onOpenMetric={onOpenMetric} onOpenCave={onOpenCave} /></>}
           {view === "BATCOMPUTER" && <BatcomputerScreen active={active} onInspectSources={() => setView("REVIEW")} onReturnToField={() => onReturnToField?.()} />}
           <div hidden={view !== "SNIPPETS"}>{visited.has("SNIPPETS") && <SnippetsScreen active={active && view === "SNIPPETS"} />}</div>
+          {view === "INSIDE" && <><OperatorHeader destination="command">YOU // INSIDE</OperatorHeader><InsideScreen active={active} /></>}
           <div hidden={view !== "AUTOMATIONS"}>{visited.has("AUTOMATIONS") && <><OperatorHeader destination="command">YOU // AUTOMATIONS</OperatorHeader><AutomationsScreen active={active && view === "AUTOMATIONS"} /></>}</div>
           <div hidden={view !== "PLAN"}>{visited.has("PLAN") && <PlanTodayScreen onOpenCapture={onOpenCapture ? openGuidedCapture : undefined} active={active && view === "PLAN"} listRequest={planListRequest} onOpen={(focus) => { setIntentFocus(focus); setView("INTENT"); }} />}</div>
           {view === "HISTORY" && <Opening><HistoryScreen active={active} requestKey={navigationRequest} focusDayId={historyFocusDayId} focusEventId={historyFocusEventId} /></Opening>}
@@ -1220,6 +1282,8 @@ export function MoreScreen({
       </details>
       {/* GRAYSON-TODAY-CALM-001: TODAY's quiet lines (how many, order, which) and the after-shift rule. */}
       <details id="command-today-lines" className="more-inspection"><summary>TODAY</summary><TodayQuietSettings /></details>
+      {/* GRAYSON-YOUR-NUMBERS-001 part 1: the numbers GRAYSON uses about him, his to change. */}
+      <details id="command-your-numbers" className="more-inspection"><summary>Your numbers</summary><YourNumbersSettings /></details>
       <details id="command-voice" className="more-inspection"><summary>Voice</summary><VoiceSettings /></details>
       {/* GRAYSON-HOME-STRETCH-001 slice B: TRAIN's stretch suggestion and its windows. */}
       <details id="command-train-settings" className="more-inspection"><summary>Train</summary>{inYou && trainingPreferences}<StretchSuggestSettings /></details>

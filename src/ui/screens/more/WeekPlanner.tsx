@@ -1,3 +1,4 @@
+import { clock24 } from "../../formatTime";
 import { useEffect, useRef, useState } from "react";
 import type { Obligation } from "../../../domain/intent/types";
 import { getWeekPlanner, plannerDates, type WeekPlanner as Planner } from "../../../application/weekPlannerQueries";
@@ -108,8 +109,8 @@ export function WeekPlanner({ active, onOpen, onChanged }: { active: boolean; on
           <p className="meta">{plan.trainingConnection.why} Direct workout choice remains available in TRAIN.</p>
         </>}</div> : <p className="card-body">{day.workout.basis === "ASSIGNED" ? "Your programme: " : day.workout.basis === "SUGGESTED" ? "Suggestion, not a booking: " : ""}{day.workout.label}</p>}
         <p className="meta">These are item counts, not hours available. Shifts belong to the lived day starting at 16:30; tasks and calendar events use calendar dates.</p>
-        {day.events.length > 0 && <><h4 className="tool-label">SAVED CALENDAR EVENTS</h4><ul className="plan-list">{day.events.map((event) => <li key={event.id} className="week-planner__event"><strong>{event.title}</strong><span>{event.allDay ? "All day" : `${new Date(event.start).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })} – ${new Date(event.end).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}`} · Google, read only</span></li>)}</ul></>}
-        <p className="meta">{plan.calendar.lastSyncAt ? `Calendar snapshot last synced ${new Date(plan.calendar.lastSyncAt).toLocaleString()}.` : "No synced calendar snapshot available."} {plan.calendar.connected ? "Refresh the connection in Week Ahead for newer events." : "Calendar is not connected."}</p>
+        {day.events.length > 0 && <><h4 className="tool-label">SAVED CALENDAR EVENTS</h4><ul className="plan-list">{day.events.map((event) => <li key={event.id} className="week-planner__event"><strong>{event.title}</strong><span>{event.allDay ? "All day" : `${`${new Date(event.start).toLocaleDateString(undefined, { weekday: "short" })} ${clock24(event.start)}`} – ${`${new Date(event.end).toLocaleDateString(undefined, { weekday: "short" })} ${clock24(event.end)}`}`} · Google, read only</span></li>)}</ul></>}
+        <p className="meta">{plan.calendar.lastSyncAt ? `Calendar snapshot last synced ${new Date(plan.calendar.lastSyncAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${clock24(plan.calendar.lastSyncAt)}.` : "No synced calendar snapshot available."} {plan.calendar.connected ? "Refresh the connection in Week Ahead for newer events." : "Calendar is not connected."}</p>
         <h4 className="tool-label">TASKS PLANNED OR DUE</h4>
         {/* TIMEBOX-001 (narrow WEEK-PLANNER-002 exception): the sum of his own estimates, never free time or a full day. */}
         {(() => { const line = estimateTotalLine(day.tasks); return line && <p className="meta" data-estimate-total>{line}</p>; })()}

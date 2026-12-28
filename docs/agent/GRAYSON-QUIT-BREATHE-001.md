@@ -8,8 +8,8 @@
 - **Lane: PROTECTED** (one new event type, `URGE_BREATHING_DONE`). No new table, no Dexie version, no Engine or Delta
   change. Independent exact-head review, green CI; Gavin merges.
 - **Starting commit:** `origin/master` `f8762f93` or later. Re-fetch before starting.
-- **Builder:** Claude Code, the Delta-track session `ccr-380c4225`. Branch `ccr-380c4225-quit-breathe`, or the branch
-  name its session allows. **Reviewer:** a fresh-context reviewer.
+- **Builder:** F3, the third Duet feature lane (moved from the Delta-track session, which isn't running, on 2026-12-26
+  by the coordinator, on Gavin's picks). Branch `claude/f3-quit-breathe-001`. **Reviewer:** a fresh-context reviewer.
 - **Order:** Delta-track session **#8** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25), after
   BRISK-001. It shares no files with BRISK-001, so it can go first while BRISK-001 waits on his phone check.
 

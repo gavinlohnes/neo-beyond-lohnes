@@ -105,7 +105,7 @@ describe("GRAYSON-CLOSE-GAPS-001", () => {
     await expect.element(line).toBeVisible();
     (line.element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
-    await expect.element(screen.getByRole("dialog", { name: "ALFRED" }).getByRole("textbox", { name: "Message Alfred" })).toHaveValue("I ate ");
+    await expect.element(screen.getByRole("dialog", { name: "DELTA" }).getByRole("textbox", { name: "Message Delta" })).toHaveValue("I ate ");
     await new Promise((r) => setTimeout(r, 300));
     expect(vi.mocked(window.fetch).mock.calls.some(([, i]) => /"(content|text)":"I ate/.test(String((i as RequestInit | undefined)?.body ?? "")))).toBe(false);
   });

@@ -102,6 +102,10 @@ describe("Focused BODY meals", () => {
     // TONIGHT-001: MORE → FOOD LOOKUP opens BODY's meals with the lookup open.
     const screen = await render(<BodyScreen focus="foodLookup" />);
     await expect.element(screen.getByRole("textbox", { name: "Search USDA food database" })).toBeVisible();
+    // The route lands in the search field after a 250 ms head start (BodyScreen's landing tick). Typing before then lets
+    // the landing take focus mid-fill, so the text goes into the search box and the name stays empty (CI, Dec 22-25:
+    // four failed runs). Wait for the landing, as he would see it, then type.
+    await expect.poll(() => document.activeElement?.id).toBe("food-search");
     await screen.getByRole("textbox", { name: "New meal name" }).fill("Offline draft");
     await screen.getByRole("button", { name: "HIDE FOOD LOOKUP (ONLINE)" }).click();
     await expect.element(screen.getByRole("textbox", { name: "New meal name" })).toHaveValue("Offline draft");

@@ -146,7 +146,7 @@ export function DriveHome({ open, onClose, onSaved }: { open: boolean; onClose: 
   return <div ref={dialog} tabIndex={-1} className="drive-home" role="dialog" aria-modal="true" aria-label="Drive home">
     <p className="drive-home__mode">DRIVE HOME · HANDS-FREE · FREE</p>
     <div className={`drive-home__signal${phase === "listening" || phase === "confirm" ? " is-listening" : ""}`} aria-hidden="true"><Emblem size={72} /></div>
-    {!supported ? <p className="drive-home__say">Voice isn't available in this browser. Use Alfred's box instead.</p> : <>
+    {!supported ? <p className="drive-home__say">Voice isn't available in this browser. Use Delta's box instead.</p> : <>
       <p className="drive-home__say" aria-live="polite">{phase === "listening" ? "Listening…" : phase === "confirm" ? "Say save, or skip." : phase === "saving" ? "Saving…" : note ?? "Ready."}</p>
       {heard && <p className="drive-home__heard">“{heard}”</p>}
       {cards.length > 0 && <ul className="drive-home__cards" aria-label="To save">{cards.map((c, n) => <li key={n}>{describeProposal(c)}</li>)}</ul>}

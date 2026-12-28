@@ -34,6 +34,9 @@ it('logs an unsaved new meal with optional macros without creating a preset', as
   await screen.getByRole('button',{name:'NEW MEAL ‘Soup’',exact:true}).click();
   const sheet=screen.getByRole('dialog',{name:'NEW MEAL',exact:true});
   await expect.element(sheet.getByRole('textbox',{name:'New meal name'})).toHaveValue('Soup');
+  // P-LOG-2 L3: ticked by default; unticking it logs the meal without saving a preset.
+  await expect.element(sheet.getByRole('checkbox',{name:'Save for next time'})).toBeChecked();
+  await sheet.getByRole('checkbox',{name:'Save for next time'}).click();
   await expect.element(sheet.getByRole('checkbox',{name:'Save for next time'})).not.toBeChecked();
   await captureDesignSurface("LOG · new meal");
   await sheet.getByRole('spinbutton',{name:'New meal Calories',exact:true}).fill('320');
@@ -49,7 +52,7 @@ it('retains checked-save input on an atomic write failure, then retries exactly 
   await sheet.getByRole('textbox',{name:'New meal name'}).fill('Test meal');
   await sheet.getByRole('spinbutton',{name:'New meal Calories',exact:true}).fill('100');
   await sheet.getByRole('spinbutton',{name:'New meal Protein (g)',exact:true}).fill('10');
-  await sheet.getByRole('checkbox',{name:'Save for next time'}).click();
+  await expect.element(sheet.getByRole('checkbox',{name:'Save for next time'})).toBeChecked();
   const failure=vi.spyOn(db.events,'add').mockRejectedValue(new Error('Disk full'));
   await sheet.getByRole('button',{name:'LOG',exact:true}).click();
   await expect.element(sheet.getByRole('alert')).toBeVisible();

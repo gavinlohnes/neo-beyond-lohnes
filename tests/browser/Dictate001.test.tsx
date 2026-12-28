@@ -157,6 +157,7 @@ describe("meal log", () => {
     script = ["chicken bowl and pepperoni pizza and blue sky"];
     const screen = await sheet();
     await expect.element(screen.getByRole("button", { name: "TALK to log meals" })).toBeVisible();
+    await screen.getByRole("button", { name: "EARLIER", exact: true }).click(); // P-LOG-2 FP-M9: times sit behind EARLIER
     await screen.getByRole("button", { name: "1 H AGO" }).click();
     await screen.getByRole("button", { name: "TALK to log meals" }).click();
     await expect.poll(rows).toHaveLength(1);

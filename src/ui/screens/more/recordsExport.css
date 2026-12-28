@@ -3,3 +3,9 @@
 .records-export > * { margin: 0; }
 .records-export__areas { display: flex; flex-wrap: wrap; gap: 6px; }
 .records-export__areas .chip { min-height: 44px; padding-inline: 12px; font-size: 16px; }
+/* EXPORT-ALL-001: the PRIVATE row's label, and the ask before a private file leaves. */
+.records-export__private-label { margin-top: 4px; }
+.records-export__confirm { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--bf-line, #292929); }
+.records-export__confirm > p { margin: 0; }
+.records-export__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.records-export__acts .btn-secondary { min-height: 44px; }

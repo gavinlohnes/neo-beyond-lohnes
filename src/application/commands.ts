@@ -37,6 +37,7 @@ import { getStandingWorkContext, getWorkPeriodEnded, getWorkPeriodStarted, hasAc
 import { getCurrentlyEligibleUnresolvedObligations } from "./intentQueries";
 import { emitAutomationEvent } from "./iftttAutomations";
 import { getEarlyDayStart } from "./earlyDayStart";
+import { readYourNumbers } from "./yourNumbers";
 
 /**
  * Deterministic tie-break for "most recent X" queries — redesigned after
@@ -466,7 +467,7 @@ export async function submitCheckIn(
 ): Promise<{ checkIn: StateCheckIn; recommendation: Recommendation }> {
   // SLEEP-ENGINE-001: read before the write transaction (the ledger reads tables the day write does not
   // hold); a check-in never changes sleep, so the reading cannot go stale within this command.
-  const sleep = deriveShortSleepStreak(await getDaySummaries(), beyondDayId, new Date());
+  const sleep = deriveShortSleepStreak(await getDaySummaries(), beyondDayId, new Date(), readYourNumbers().shortSleepNights);
   return writeAtomically(DAY_WRITE_TABLES, async () => {
     const checkIn: StateCheckIn = {
       id: newId(),
@@ -527,7 +528,7 @@ export async function issueRecommendationForCheckIn(
         eligibleObligations,
         formatLocalDate(new Date()),
       ),
-      shortSleep: { streak: sleep.streak, evidence: sleep.nights.length ? JSON.stringify(sleep.nights) : "" },
+      shortSleep: { streak: sleep.streak, evidence: sleep.nights.length ? JSON.stringify(sleep.nights) : "", nights: readYourNumbers().shortSleepNights },
     }),
     seq: await nextSeq(),
   };

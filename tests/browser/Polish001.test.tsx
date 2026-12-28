@@ -68,7 +68,8 @@ async function fillMeal(screen: Awaited<ReturnType<typeof render>>) {
   await screen.getByRole("textbox", { name: "New meal name" }).fill("Shift dinner");
   await screen.getByRole("spinbutton", { name: "New meal Calories", exact: true }).fill("600");
   await screen.getByRole("spinbutton", { name: "New meal Protein (g)", exact: true }).fill("45");
-  await screen.getByRole("checkbox", { name: "Save for next time" }).click();
+  // P-LOG-2 L3: "Save for next time" is ticked by default.
+  await expect.element(screen.getByRole("checkbox", { name: "Save for next time" })).toBeChecked();
 }
 for (const fail of [false, true]) it(`opt-in meal save and LOG is atomic and exactly once (failure: ${fail})`, async () => {
   const screen = await render(<App />); await fillMeal(screen);

@@ -1,4 +1,9 @@
 import { RoutineNoteLine } from "./RoutineNoteLine";
+import { getMissingEquipment } from "../../../application/gymEquipment";
+import { EXERCISE_LIBRARY } from "../../../domain/workout/exerciseLibrary";
+import { TEMPLATE_TO_LIBRARY_ID } from "../../../domain/workout/exerciseHowTo";
+import { getEasyOnJoints } from "../../../application/easyOn";
+import { describeEasyOnHits, easyOnHits } from "../../../domain/workout/jointLoad";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { resetRoutine, saveRoutineEdit, undoRoutineEdit, type RoutineEditResult } from "../../../application/routineEditCommands";
 import { archiveCustomTemplate, createCustomTemplate, unarchiveCustomTemplate } from "../../../application/customTemplateCommands";
@@ -333,6 +338,19 @@ export function ExercisePicker({ title, taken, onPick, onCancel, recent, busy = 
   const shown = choices ? filterRoutineExerciseChoices(choices, query).filter((c) => !taken.has(c.exerciseId) && !taken.has(`name:${c.name.trim().toLowerCase()}`)) : [];
   // GRAYSON-OPEN-LIBRARY-001: open matches show once he searches, at most OPEN_CHOICES_SHOWN at a time.
   const openTotal = choices ? countOpenMatches(choices, query) : 0;
+  // GRAYSON-EASY-ON-001: the joints he marked in SWAP's "Go easy on"; a move that asks a lot of one says so.
+  const [marked] = useState(() => new Set<string>(getEasyOnJoints()));
+  // GRAYSON-GYM-EQUIPMENT-001: SWAP's "Not at my gym"; a library move using that equipment says so here (never hidden).
+  const [missing] = useState(() => new Set<string>(getMissingEquipment()));
+  const easyTag = (c: RoutineExerciseChoice) => {
+    const hits = c.mine ? [] : easyOnHits(c.exerciseId, marked);
+    const equipment = c.mine ? undefined : EXERCISE_LIBRARY.find((ex) => ex.id === (TEMPLATE_TO_LIBRARY_ID[c.exerciseId] ?? c.exerciseId))?.equipment;
+    const away = equipment !== undefined && missing.has(equipment);
+    return <>
+      {away && <span className="meta routine-picker__easy">Not at your gym ({equipment.toLowerCase()})</span>}
+      {hits.length > 0 && <span className="meta routine-picker__easy">{describeEasyOnHits(hits)}</span>}
+    </>;
+  };
 
   return <section className="card routine-picker" aria-labelledby={`${id}-title`} data-routine-picker>
     <h3 id={`${id}-title`} className="card-title">{title}</h3>
@@ -340,7 +358,7 @@ export function ExercisePicker({ title, taken, onPick, onCancel, recent, busy = 
       <p className="section-label">Done recently</p>
       <ul className="routine-picker__list">{recent.map((c) => <li key={c.exerciseId}>
         <button type="button" className="routine-picker__choice" disabled={busy} onClick={() => onPick(c)}>
-          <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>
+          <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>{easyTag(c)}
         </button></li>)}</ul>
     </div>}
     <label className="routine-field">Search
@@ -352,7 +370,7 @@ export function ExercisePicker({ title, taken, onPick, onCancel, recent, busy = 
     <ul className="routine-picker__list">
       {shown.map((c) => <li key={c.exerciseId}>
         <button type="button" className="routine-picker__choice" disabled={busy} onClick={() => onPick(c)}>
-          <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>
+          <span>{c.name}</span><span className="meta">{c.detail} · {c.repRangeLow}–{c.repRangeHigh}</span>{easyTag(c)}
         </button>
       </li>)}
     </ul>

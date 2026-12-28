@@ -4,6 +4,7 @@ import type { SiteSummary } from "../../../engine/bodyReview";
 import type { ReviewOverview } from "../../../engine/reviewOverview";
 import { describeError } from "../../errorMessage";
 import { getStrengthReview, type StrengthReviewData } from "../../../application/strengthReviewQueries";
+import { EDITED } from "../../components/EditedMark";
 
 const calendar = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 const title = (key: string) => key.charAt(0) + key.slice(1).toLowerCase();
@@ -26,7 +27,7 @@ function Readings({ summary }: { summary: SiteSummary }) {
       <div className="review-table-scroll"><table className="review-table"><caption>{title(summary.site)} · all recorded measurements</caption>
         <thead><tr><th scope="col">Measured on</th><th scope="col">Inches</th></tr></thead>
         <tbody>{summary.readings.slice().reverse().map((entry, index) => <tr key={`${entry.measuredOn}-${index}`}>
-          <th scope="row">{calendar(entry.measuredOn)}</th><td>{entry.inches}{entry.correctionCount ? ` · corrected ${entry.correctionCount}×` : ""}</td>
+          <th scope="row">{calendar(entry.measuredOn)}</th><td>{entry.inches}{entry.correctionCount ? EDITED : ""}</td>
         </tr>)}</tbody></table></div>}
   </details>;
 }

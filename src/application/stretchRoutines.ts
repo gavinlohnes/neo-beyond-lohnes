@@ -13,6 +13,7 @@ import { getImportedSleep } from "./externalSleepQueries";
 import { getDaySummaries } from "./dayLedgerQueries";
 import { getConfirmedKinds } from "./scheduleExceptions";
 import { getEffectiveWorkoutSessions } from "./effectiveSessions";
+import { clock24 } from "../domain/time/clock24";
 
 export { readStretchSuggestSettings, writeStretchSuggestSettings, DEFAULT_STRETCH_SUGGEST, type StretchSuggestSettings } from "../persistence/stretchSuggestPreference";
 
@@ -80,7 +81,8 @@ export async function resetStarterRoutine(starter: StarterRoutineId, expectedPre
 export interface StretchSuggestion { routine: StretchRoutine; why: string }
 
 const HOUR = 3_600_000;
-const clock = (d: Date) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** P-TIME A5: the one 24-hour clock ("06:00", not "6:00"). */
+const clock = (d: Date) => clock24(d);
 function nextAtClock(from: Date, minutes: number): Date {
   const at = new Date(from.getFullYear(), from.getMonth(), from.getDate(), Math.floor(minutes / 60), minutes % 60);
   return at.getTime() >= from.getTime() ? at : new Date(at.getFullYear(), at.getMonth(), at.getDate() + 1, at.getHours(), at.getMinutes());

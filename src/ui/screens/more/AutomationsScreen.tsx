@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { dateTime24 } from "../../formatTime";
 import {
   AUTOMATION_EVENTS, automationAllowsValue, readAutomationConfig, readAutomationSends,
   saveAutomationConfig, sendAutomationTest, type AutomationConfig, type AutomationEvent,
@@ -53,7 +54,7 @@ export function AutomationsScreen({ active }: { active: boolean }) {
     <p className="section-label">Last sends on this phone</p>
     {!sends.length ? <p className="meta">No sends yet.</p> : <ol className="automation-log">{sends.map((send) =>
       <li key={send.id}><strong>{send.event.replaceAll("_", " ")}</strong> · {send.ok ? "sent" : "failed · " + send.error}<br />
-        <span className="meta">{new Date(send.time).toLocaleString()}</span></li>)}</ol>}
+        <span className="meta">{dateTime24(send.time)}</span></li>)}</ol>}
     <p className="meta">The key and send log stay in this browser only. They are not included in BEYOND backups or exports.</p>
   </section>;
 }

@@ -8,6 +8,7 @@ import { startDay, logWater, endDay } from "../../src/application/commands";
 import { db } from "../../src/persistence/db";
 import { getHydrationEntries } from "../../src/application/queries";
 import { openReadings } from "./helpers/dataReadings";
+import { openYouProgressView } from "./helpers/youProgress";
 let dayId: string;
 beforeEach(async()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(2026,9,12,17,10));window.history.replaceState(null,'',location.pathname);dayId=(await startDay()).id;});
 afterEach(()=>{cleanup();vi.useRealTimers();});
@@ -48,12 +49,12 @@ it('opens the canonical current-day correction sheet after one tap, preserving o
 });
 it('keeps a measurement draft when returning to the BODY overview',async()=>{
   const screen=await render(<App />);await screen.getByRole('button',{name:'YOU',exact:true}).click(); await openReadings();
-  await screen.getByRole('button',{name:/^measurements$/i}).click();
+  await openYouProgressView("measurements");
   const inputs=[...document.querySelectorAll<HTMLInputElement>('#progress-measurements input')];
   await expect.poll(()=>document.querySelector('#progress-measurements')?.getClientRects().length).toBeGreaterThan(0);
   const field=screen.getByRole('spinbutton',{name:/inches/i});await field.fill('36.5');
   await screen.getByRole('button',{name:'BACK TO YOU',exact:true}).click();
-  await screen.getByRole('button',{name:/^measurements$/i}).click();
+  await openYouProgressView("measurements");
   await expect.element(field).toHaveValue(36.5);
   expect(inputs.length).toBeGreaterThan(0);
   expect(await db.events.where('type').equals('BODY_MEASUREMENT_LOGGED').count()).toBe(0);

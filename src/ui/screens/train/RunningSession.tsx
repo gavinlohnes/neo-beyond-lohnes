@@ -411,7 +411,8 @@ function formatRunningDay(dayDate: string): string {
 function describeRunningFacts(entry: RunningHistoryEntry): string {
   const parts: string[] = [RUNNING_STATUS_LABEL[entry.status], `${Math.round(entry.completedSeconds / 60)} min`];
   if (entry.endReason === "PAIN" && !entry.corrected) parts.push("stopped for pain");
-  if (entry.corrected) parts.push("corrected");
+  // GRAYSON-EDITED-MARK-001: one word for every fixed value; CORRECT shows what it was recorded as.
+  if (entry.corrected) parts.push("edited");
   return parts.join(" · ");
 }
 

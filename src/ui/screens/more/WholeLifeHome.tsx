@@ -1,3 +1,4 @@
+import { clock24 } from "../../formatTime";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, BookOpen, CalendarDays, CirclePlay, Compass, Dumbbell, Heart, House, Layers, Plus, RefreshCw, Users } from "lucide-react";
 import { getWholeLife, type WholeLife } from "../../../application/wholeLifeQueries";
@@ -25,7 +26,7 @@ const shortDate = (date: string) => {
   return value.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(value.getFullYear() !== new Date().getFullYear() ? { year: "numeric" as const } : {}) });
 };
 const eventWhen = (event: GoogleCalendarEvent) => event.allDay ? `${shortDate(event.start.slice(0, 10))} · All day`
-  : `${new Date(event.start).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · ${new Date(event.start).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+  : `${new Date(event.start).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · ${clock24(event.start)}`;
 const dateKey = () => new Date().toLocaleDateString();
 
 export function WholeLifeHome({ active, onArea, onNavigate, onTask, idPrefix }: WholeLifeActions & { active: boolean; idPrefix: string }) {
@@ -73,7 +74,7 @@ export function WholeLifeHome({ active, onArea, onNavigate, onTask, idPrefix }: 
         <Dumbbell size={24} /><span><small>RECORDED WORKOUT IN PROGRESS</small><strong>Return to your workout</strong></span><ArrowUpRight size={20} />
       </button>}
     </section>
-    <nav className="wl-area-nav" aria-label="Life shortcuts">{(["Plans", "Routines", "Habits", "People", "Home", "Memory"] as const).map((area) => <button type="button" key={area} onClick={() => onArea(area)}>{LIFE_TAB_LABEL[area]}<ArrowUpRight size={16} /></button>)}</nav>
+    <nav className="wl-area-nav" aria-label="Life shortcuts">{(["Plans", "Routines", "Habits", "People", "Home", "Memory"] as const).map((area) => <button type="button" key={area} onClick={() => onArea(area)}><span className="wl-area-nav__label">{LIFE_TAB_LABEL[area]}</span><ArrowUpRight size={16} /></button>)}</nav>
     {!data ? <p role="status">Bringing your records together…</p> : <div className="wl-layout">
       <div className="wl-main">
         <section className="wl-section" aria-labelledby={`${idPrefix}-plan-title`}>
@@ -84,7 +85,7 @@ export function WholeLifeHome({ active, onArea, onNavigate, onTask, idPrefix }: 
             <p className="wl-eyebrow">ON YOUR CALENDAR</p>
             {events.length ? <ul className="wl-agenda">{events.map((event) => <li key={event.id}><span className="wl-calendar-row"><strong>{event.title}</strong><small>{eventWhen(event)}</small></span></li>)}</ul>
               : <p className="wl-caption">{period === "today" ? "Nothing on your calendar today." : "Nothing on your calendar in the next seven days."}</p>}
-            {calendar.lastSyncAt && <p className="wl-caption">From your Google Calendar, synced {new Date(calendar.lastSyncAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Read-only here.</p>}
+            {calendar.lastSyncAt && <p className="wl-caption">From your Google Calendar, synced {`${new Date(calendar.lastSyncAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${clock24(calendar.lastSyncAt)}`}. Read-only here.</p>}
           </div>)({ events: period === "today" ? eventsInWindow(calendar.events, calendarDates.date) : eventsInWindow(calendar.events, calendarDates.date, calendarDates.through) })}
           {data.calendar.state === "unavailable" && <Unavailable>Calendar events could not be read.</Unavailable>}
         </section>

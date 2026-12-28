@@ -1,0 +1,10 @@
+/* GRAYSON-HOME-PEOPLE-EDIT-001: EDIT, REMOVE and UNDO on Home, People and a person's page. */
+.place-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.place-actions button { width: auto; min-height: 44px; padding: 8px 14px; }
+.place-form { display: grid; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle, #333); min-width: 0; }
+.place-form textarea { min-height: 44px; resize: vertical; }
+.place-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.place-facts__item { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.place-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.place-undo button { width: auto; min-height: 44px; padding: 8px 14px; }
+.place-edits { margin-bottom: 14px; }

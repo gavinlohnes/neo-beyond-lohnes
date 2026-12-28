@@ -14,6 +14,7 @@ vi.mock("../../src/application/progressPhotoQueries", async (original) => {
   return { ...actual, getProgressPhotos: vi.fn(actual.getProgressPhotos) };
 });
 import { db } from "../../src/persistence/db";
+import { openYouProgressView } from "./helpers/youProgress";
 
 /** REVIEW-001 optional framing guide: live camera + ghost of the last same-pose photo, saved through the existing flow. */
 const realGetUserMedia = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
@@ -78,7 +79,7 @@ async function openPhotos() {
   const day = await startDay(); await setWorkContext(day.id, "OFF", "MANUAL");
   const screen = await render(<App />);
   await screen.getByRole("button", { name: "YOU", exact: true }).click();
-  await screen.getByRole("button", { name: /^photos$/i }).click();
+  await openYouProgressView("photos");
   return screen;
 }
 

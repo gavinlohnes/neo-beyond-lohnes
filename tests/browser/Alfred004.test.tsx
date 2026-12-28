@@ -37,8 +37,8 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 async function openAlfred() {
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-  return { screen, sheet: screen.getByRole("dialog", { name: "ALFRED" }) };
+  await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+  return { screen, sheet: screen.getByRole("dialog", { name: "DELTA" }) };
 }
 
 describe("ALFRED-004 memory", () => {
@@ -47,7 +47,7 @@ describe("ALFRED-004 memory", () => {
     localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
     replies = [() => reply([{ type: "tool_use", id: "t1", name: "remember", input: { text: "Sam's birthday is March 3", topic: "PERSON" } }])];
     const { screen, sheet } = await openAlfred();
-    await sheet.getByRole("textbox", { name: "Message Alfred" }).fill("remember Sam's birthday is March 3");
+    await sheet.getByRole("textbox", { name: "Message Delta" }).fill("remember Sam's birthday is March 3");
     await sheet.getByRole("button", { name: "SEND", exact: true }).click();
     await sheet.getByRole("group", { name: "Remember (person): Sam's birthday is March 3" }).getByRole("button", { name: "SAVE" }).click();
     await expect.poll(() => getMemories().then((m) => m.length)).toBe(1);
@@ -78,10 +78,10 @@ describe("ALFRED-004 reading the whole history", () => {
       () => reply([{ type: "text", text: "You last noted the CPAP place today." }], "end_turn"),
     ];
     const { sheet } = await openAlfred();
-    await sheet.getByText("MORE THINGS ALFRED CAN DO", { exact: true }).click();
+    await sheet.getByText("MORE THINGS DELTA CAN DO", { exact: true }).click();
     await sheet.getByRole("button", { name: "When did I last…?" }).click();
-    await expect.element(sheet.getByRole("textbox", { name: "Message Alfred" })).toHaveValue("When did I last ");
-    await sheet.getByRole("textbox", { name: "Message Alfred" }).fill("What's the story with the CPAP place?");
+    await expect.element(sheet.getByRole("textbox", { name: "Message Delta" })).toHaveValue("When did I last ");
+    await sheet.getByRole("textbox", { name: "Message Delta" }).fill("What's the story with the CPAP place?");
     await sheet.getByRole("button", { name: "SEND", exact: true }).click();
     await expect.element(sheet.getByText("You last noted the CPAP place today.")).toBeVisible();
     expect(chats()).toHaveLength(2);
@@ -108,7 +108,7 @@ describe("ALFRED-004 talk mode and starters", () => {
     localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
     const { sheet } = await openAlfred();
     await expect.element(sheet.getByRole("button", { name: "DEBRIEF MY SHIFT" })).toBeVisible();
-    await sheet.getByText("MORE THINGS ALFRED CAN DO", { exact: true }).click();
+    await sheet.getByText("MORE THINGS DELTA CAN DO", { exact: true }).click();
     for (const name of ["Weekly review", "Plan my flip", "Meal plan + grocery list"]) await expect.element(sheet.getByRole("button", { name })).toBeVisible();
     await sheet.getByRole("button", { name: "Speak answers" }).click();
     await expect.element(sheet.getByRole("button", { name: "Speaking answers" })).toHaveAttribute("aria-pressed", "true");

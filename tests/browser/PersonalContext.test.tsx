@@ -17,9 +17,9 @@ const response = (text: string, tool?: { name: string; input: unknown }) => new 
 const fact = (dayId: string) => recordMemory({ dayId, factId: "quiet", kind: "CONSTRAINT", statement: "Keep my first morning quiet.", action: "CREATED", expectedPreviousId: null });
 const show = () => render(<AlfredSheet open onClose={() => {}} onSaved={() => {}} />);
 const send = async (screen: Awaited<ReturnType<typeof show>>, text: string, wait = true) => {
-  await screen.getByRole("textbox", { name: "Message Alfred" }).fill(text);
+  await screen.getByRole("textbox", { name: "Message Delta" }).fill(text);
   await screen.getByRole("button", { name: "SEND", exact: true }).click();
-  if (wait) await expect.element(screen.getByText("Alfred is reading your records…", { exact: true })).not.toBeInTheDocument();
+  if (wait) await expect.element(screen.getByText("Delta is reading your records…", { exact: true })).not.toBeInTheDocument();
 };
 const optIn = async (screen: Awaited<ReturnType<typeof show>>) => {
   await screen.getByText("CONTEXT & SOURCES", { exact: true }).click();
@@ -67,7 +67,7 @@ it("opts in explicitly, supplies source-linked context and inspects a cited reco
   expect(JSON.stringify(requests[0])).not.toContain("Keep my first morning quiet");
   await optIn(screen);
   responses.push(() => response("You asked to keep the morning quiet. [[MEMORY:quiet]] [[invented:key]]"));
-  await screen.getByText("MORE THINGS ALFRED CAN DO", { exact: true }).click();
+  await screen.getByText("MORE THINGS DELTA CAN DO", { exact: true }).click();
   await screen.getByRole("button", { name: "Plan my next day off", exact: true }).click();
   await expect.element(screen.getByRole("button", { name: "Source: Keep my first morning quiet." })).toBeVisible();
   expect(JSON.stringify(requests.at(-1))).toContain("More energy outside work");
@@ -77,7 +77,7 @@ it("opts in explicitly, supplies source-linked context and inspects a cited reco
   await expect.element(source).toHaveTextContent("Current record matches the supplied revision");
   await expect.element(screen.getByText("[Source unavailable]", { exact: true })).toBeVisible();
   expect((await getMemoryFacts())[0]!.id).toBe(saved.id);
-  expect((await axe.run(screen.getByRole("dialog", { name: "ALFRED" }).element())).violations).toEqual([]);
+  expect((await axe.run(screen.getByRole("dialog", { name: "DELTA" }).element())).violations).toEqual([]);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 });
 
@@ -141,12 +141,12 @@ it("keeps an old card bound to its original lived day after asking another quest
 it("opens the exact original memory from an answer for correction through the canonical route", async () => {
   const day = await startDay(); await fact(day.id);
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "Ask Alfred", exact: true }).first().click();
-  const sheet = screen.getByRole("dialog", { name: "ALFRED", exact: true });
+  await screen.getByRole("button", { name: "Ask Delta", exact: true }).first().click();
+  const sheet = screen.getByRole("dialog", { name: "DELTA", exact: true });
   await sheet.getByText("CONTEXT & SOURCES", { exact: true }).click();
   await sheet.getByRole("checkbox").click();
   responses.push(() => response("Your constraint. [[MEMORY:quiet]]"));
-  await sheet.getByRole("textbox", { name: "Message Alfred" }).fill("Help me plan");
+  await sheet.getByRole("textbox", { name: "Message Delta" }).fill("Help me plan");
   await sheet.getByRole("button", { name: "SEND", exact: true }).click();
   await sheet.getByRole("button", { name: "Source: Keep my first morning quiet." }).click();
   const source = sheet.getByRole("region", { name: "Source record", exact: true });
@@ -177,8 +177,8 @@ it("keeps an offline planning message without sending or blocking local context 
   const day = await startDay(); await fact(day.id);
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   const screen = await show(); await send(screen, "Help me plan my days off");
-  await expect.element(screen.getByRole("alert")).toHaveTextContent("Alfred needs a connection");
-  await expect.element(screen.getByRole("textbox", { name: "Message Alfred" })).toHaveValue("Help me plan my days off");
+  await expect.element(screen.getByRole("alert")).toHaveTextContent("Delta needs a connection");
+  await expect.element(screen.getByRole("textbox", { name: "Message Delta" })).toHaveValue("Help me plan my days off");
   await screen.getByText("CONTEXT & SOURCES", { exact: true }).click();
   await expect.element(screen.getByText("Keep my first morning quiet.", { exact: true })).toBeVisible();
   expect(requests).toHaveLength(0);

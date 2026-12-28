@@ -1,0 +1,4 @@
+/* GRAYSON-EDITED-MARK-001: the word reads as part of the line; the button still gives a 44 px target. */
+.edited-mark { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; margin: -12px 0; border: 0; background: none;
+  color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.edited-mark__story { display: grid; gap: 2px; margin: 4px 0 0; padding-left: 12px; border-left: 1px solid var(--border-subtle, #333); }

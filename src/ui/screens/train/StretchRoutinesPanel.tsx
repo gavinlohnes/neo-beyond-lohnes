@@ -11,7 +11,7 @@ import "./stretch.css";
 
 /**
  * GRAYSON-HOME-STRETCH-001 slice B: stretching on TRAIN. When one fits the hour, it's suggested with why, one tap to
- * start ("Your shift ended at 6:00"). Every routine is a tap deeper, in STRETCH ROUTINES. Nothing starts by itself
+ * start ("Your shift ended at 06:00"). Every routine is a tap deeper, in STRETCH ROUTINES. Nothing starts by itself
  * and nothing is sent to his phone; a suggestion is only a suggestion. He can edit, delete and add routines; RESET
  * brings a starter back.
  */

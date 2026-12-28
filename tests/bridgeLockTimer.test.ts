@@ -83,8 +83,9 @@ describe("L16f · WINDOW_CLOSE", () => {
   it("comes last: on a day already full it's the one that waits; quiet hours drop it", async () => {
     const day = (h: number) => at(15, h).getTime();
     const ms = (k: BridgeMoment["kind"], h: number): BridgeMoment => ({ at: day(h), kind: k, title: k, text: "", go: "" });
-    const kept = applyAlertContract([ms("WINDOW_CLOSE", 1), ms("WINDOW_OPEN", 2), ms("WAKE", 3), ms("TASK_DUE", 4)], { off: [], quietFrom: null, quietTo: null });
-    expect(kept.map((m) => m.kind)).toEqual(["WINDOW_OPEN", "WAKE", "TASK_DUE"]);
+    // GRAYSON-SHIFT-PLAN-001: the cap is 4, so a fourth higher kind fills the day.
+    const kept = applyAlertContract([ms("WINDOW_CLOSE", 1), ms("WINDOW_OPEN", 2), ms("WAKE", 3), ms("TASK_DUE", 4), ms("SHOT_DAY", 5)], { off: [], quietFrom: null, quietTo: null });
+    expect(kept.map((m) => m.kind)).toEqual(["WINDOW_OPEN", "WAKE", "TASK_DUE", "SHOT_DAY"]);
     await alerts({ windowCloseMinutes: 30, quietFrom: "20:00", quietTo: "06:00" });
     for (const m of await closes()) expect(clock(m.at) >= 20 * 60 || clock(m.at) < 6 * 60).toBe(false);
   });

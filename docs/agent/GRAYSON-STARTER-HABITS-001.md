@@ -9,7 +9,7 @@
   table, Dexie version, Engine or Delta change. Green CI and a fresh-context reviewer's PASS; self-merge allowed under
   the Nov 19 charter.
 - **Starting commit:** `origin/master` `f8762f93` or later. Re-fetch before starting.
-- **Builder:** Claude Code. Branch `claude/grayson-starter-habits-001`. **Reviewer:** a fresh-context reviewer.
+- **Builder:** F3, the third Duet feature lane (moved from Claude Code on 2026-12-26 by the coordinator, on Gavin's picks that day). Branch `claude/f3-starter-habits-001`. **Reviewer:** a fresh-context reviewer.
 - **Order:** Claude Code **#17** in [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) (2026-11-25). It shares no files
   with the rows before it, so it can go whenever the next one waits on a merge. E5 (rename a habit, change its
   schedule) is a later brief and doesn't block this.

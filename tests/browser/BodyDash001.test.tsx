@@ -107,7 +107,7 @@ describe("BODY-DASH-001", () => {
     await expect.poll(() => document.querySelector("[data-dash-day]")!.textContent).toMatch(/^(Work night )?Wed, Oct 21.*(Night shift|Shift) \d\d:\d\d–\d\d:\d\d/i);
     // Your logs are LOGGED; the watch's are GARMIN, with freshness.
     expect(text("weight")).toContain("205.2 lb");
-    expect(text("weight")).toMatch(/▼ -\d+(\.\d)? lb · \d+ days/); // vs the weigh-in nearest two weeks before
+    expect(text("weight")).toMatch(/▼ -\d+(\.\d)? lb (in 2 weeks|since [A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2})/); // vs the weigh-in nearest two weeks before
     expect(text("weight")).not.toContain("Goal"); // no goal unless you set one
     expect(text("weight")).toMatch(/Last weigh-in: .*\d\d:\d\d/); // by night, with the clock time
     // Sleep, steps and resting heart rate: three matching tiles; the sleep stages live in the sleep screen.
@@ -146,6 +146,8 @@ describe("BODY-DASH-001", () => {
     const before = await db.events.where("type").equals("WATER_LOGGED").count();
     await screen.getByRole("group", { name: "Add water" }).getByRole("button", { name: "+8 oz" }).click();
     await expect.poll(() => text("water")).toContain("40 oz");
+    // R10: the new total can show a moment before the UNDO line does (master, 2026-12-26: null.click). Wait for it.
+    await expect.poll(() => card("water")?.querySelector(".bd-confirm button") ?? null).not.toBeNull();
     if (SHOTS) { await settle(); await page.screenshot({ path: `${SHOTS}/body-dash-360-water-undo.png`, element: card("water")! }); }
     expect(await db.events.where("type").equals("WATER_LOGGED").count()).toBe(before + 1);
     await card("water")!.querySelector<HTMLButtonElement>(".bd-confirm button")!.click();
@@ -175,7 +177,7 @@ describe("BODY-DASH-001", () => {
     // The cave's seven views (YOU itself is the numbers) and YOU's shortcuts are still there, below the dashboard.
     expect(document.querySelectorAll("[data-cave-tab]").length).toBe(7);
     const nav = screen.getByRole("navigation", { name: "YOU shortcuts" });
-    for (const label of ["Weight", "Photos", "Measurements", "Whole picture", "Your rotation", "Health history"]) await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
+    for (const label of ["Progress", "Whole picture", "Health history"]) await expect.element(nav.getByRole("button", { name: label, exact: true })).toBeVisible();
     const dash = document.querySelector(".bd")!, shortcuts = document.querySelector("[aria-label='YOU shortcuts']")!, cave = document.querySelector("[data-cave-tab]")!;
     expect(dash.compareDocumentPosition(shortcuts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(shortcuts.compareDocumentPosition(cave) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -229,6 +231,10 @@ describe("BODY-DASH-001", () => {
     expect(text("nutrition")).toContain("No meals logged");
     expect(text("nutrition")).not.toMatch(/Eaten|0 kcal/);
     expect([...card("water")!.querySelectorAll(".bd-axis span")].map((s) => s.textContent)).toEqual(["Start16:30", "End16:30"]);
+    // P-FUEL slice 5: the water history sheet's hours start at 16:30 too, not when the day was started (18:02).
+    await screen.getByRole("button", { name: "Open water history", exact: true }).click();
+    await expect.poll(() => document.querySelector('dialog[open] svg[aria-label^="Water by hour since 16:30: 12 oz in 1 logs"]')).not.toBeNull();
+    expect(document.querySelector("dialog[open] [data-md-hero]")?.textContent).toBe("12 oz so far · since 16:30");
   });
 
   it("stays readable with long values and names at 320 px (a zoomed phone), with no collisions or spill", async () => {

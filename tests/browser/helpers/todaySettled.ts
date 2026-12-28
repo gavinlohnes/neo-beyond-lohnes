@@ -1,8 +1,12 @@
 import { expect } from "vitest";
 import { getActiveDay } from "../../../src/application/queries";
 
-/** Frames in a row TODAY must hold still before a test acts on it. */
-const STILL_FRAMES = 10;
+/**
+ * Frames in a row TODAY must hold still before a test acts on it. 20, not 10 (Dec 25): with WHAT'S NEXT TONIGHT and the
+ * tonight line reading at mount, a section's save, re-read and render took more than 10 frames on a loaded CI shard
+ * (TodaySettled.test.tsx, three runs in four on #953's shard 2).
+ */
+const STILL_FRAMES = 20;
 /** About 5 s at 60 frames a second. Counted in frames, so a test that fakes timers can't stall it. */
 const MAX_FRAMES = 300;
 

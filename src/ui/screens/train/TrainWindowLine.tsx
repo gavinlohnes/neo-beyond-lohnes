@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { clock24 } from "../../formatTime";
 import { getShiftSleepPlan, TRAIN_PREP_MINUTES, WAKE_MARGIN_MINUTES } from "../../../application/shiftSleepPlan";
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+/** P-TIME A5: the one 24-hour clock. */
+const clock = (iso: string) => clock24(iso);
 const span = (min: number) => min % 60 === 0 ? `${min / 60} h` : `${min} min`;
 
 /**

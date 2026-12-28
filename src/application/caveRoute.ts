@@ -58,7 +58,7 @@ export interface RouteInputs {
 export const CALLOUT_MINUTES = 30;
 const clock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const median = (values: number[]) => { const s = [...values].sort((a, b) => a - b), m = Math.floor(s.length / 2); return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2; };
-const PREP_WORDS = { UNCONFIRMED: "not confirmed", READY: "ready", HOMEMADE: "homemade", FROZEN: "frozen", OTHER: "sorted", NOT_NEEDED: "not needed" } as const;
+const PREP_WORDS = { UNCONFIRMED: "not marked ready", READY: "ready", HOMEMADE: "homemade", FROZEN: "frozen", OTHER: "sorted", NOT_NEEDED: "not needed" } as const;
 
 /** Pure: the lived day's route. */
 export function buildCaveRoute(input: RouteInputs): CaveRoute {
@@ -72,7 +72,7 @@ export function buildCaveRoute(input: RouteInputs): CaveRoute {
   const points: Omit<Waypoint, "passed">[] = [], notes: string[] = [];
 
   if (dayKind === "WORK" && scheduled) {
-    const prep = input.prep ? ` Food ${PREP_WORDS[input.prep.FOOD.value]}, bottle ${PREP_WORDS[input.prep.BOTTLE.value]}.` : "";
+    const prep = input.prep ? ` Work food ${PREP_WORDS[input.prep.FOOD.value]}, bottle ${PREP_WORDS[input.prep.BOTTLE.value]}.` : "";
     points.push({ kind: "SHIFT_START", at: scheduled.start.toISOString(), fixed: true, label: "SHIFT", why: `From your schedule.${prep}` });
     const ended = input.workEndedAt ? ` You marked work ended at ${clock(new Date(input.workEndedAt))}.` : "";
     points.push({ kind: "SHIFT_END", at: scheduled.end.toISOString(), fixed: true, label: "SHIFT ENDS", why: `From your schedule. Then shift down.${ended}` });
@@ -118,6 +118,15 @@ export function describeIn(at: string, now: Date): string {
   return m < 60 ? `in ${m} min` : `in ${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
 }
 
+/**
+ * Dry-run sweep #6: the shift-start words name READY FOR TONIGHT's work food and bottle, so a dinner logged at 17:00
+ * isn't read as uncounted. One wording for TODAY's comms line and the cave's LOG.
+ */
+export function prepPendingLine(pending: readonly ("food" | "bottle")[]): string {
+  if (pending.length === 2) return "On shift. Work food and bottle weren't marked ready before the shift.";
+  return pending[0] === "food" ? "On shift. Work food wasn't marked ready before the shift." : "On shift. Your bottle wasn't marked filled before the shift.";
+}
+
 /** The comms line's words for a point passed within CALLOUT_MINUTES, newest first; null when none. In-app only. */
 export function routeCallout(route: CaveRoute, now: Date): string | null {
   const recent = route.waypoints
@@ -126,7 +135,7 @@ export function routeCallout(route: CaveRoute, now: Date): string | null {
   if (!recent) return null;
   if (recent.kind === "SHIFT_START") {
     const pending = route.prepPending;
-    return pending.length ? `On shift. ${pending.length === 2 ? "Food and bottle" : pending[0] === "food" ? "Food" : "Bottle"} not confirmed.` : "On shift.";
+    return pending.length ? prepPendingLine(pending) : "On shift.";
   }
   if (recent.kind === "SHIFT_END") return "Shift's done. Shift down when you're ready.";
   if (recent.kind === "SLEEP") return "Your usual sleep time. Your call.";

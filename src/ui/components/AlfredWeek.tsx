@@ -51,7 +51,7 @@ export function AlfredWeek({ active, onAvailabilityChange }: { active: boolean; 
   const label = weekLabel({ start: review.weekStart, end: review.weekEnd });
   return <section className="alfred-brief alfred-week" aria-label={`Your week, ${label}`}>
     <div className="alfred-brief__open">
-      <span className="alfred-brief__who">ALFRED · YOUR WEEK · {label}</span>
+      <span className="alfred-brief__who">DELTA · YOUR WEEK · {label}</span>
       {open ? <AlfredText text={review.text} /> : <span className="alfred-brief__text">{review.text.split("\n").find((l) => l.trim())?.replace(/\*\*/g, "").replace(/^#+\s*/, "")}</span>}
       <div className="alfred-week__row">
         <button type="button" className="btn-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "LESS" : "READ"}</button>

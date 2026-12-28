@@ -15,6 +15,10 @@ import { EMPTY_RECURRENCE, RecurrencePicker, recurrenceInputFor, sameRecurrence 
 import type { IntentFocus } from "./IntentScreen";
 import { EstimateFields } from "../../components/EstimateFields";
 import { EMPTY_ESTIMATE, estimateTotalLine, formatEstimate, readEstimateForm } from "../../../domain/intent/estimate";
+import { ShowEarly } from "../../components/ShowEarly";
+import { describeLead, isComingUp } from "../../../domain/intent/leadDays";
+import { personDateOf } from "../../../application/peopleCommands";
+import { getPersonPage } from "../../../application/personQueries";
 
 /** FORECAST-DECIDE-001: listRequest opens a given list (a new key opens it again), e.g. No date from the forecast. */
 export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapture }: { active?: boolean; onOpenCapture?: (() => void) | undefined; onOpen: (focus: IntentFocus | null) => void; listRequest?: { key: number; list: "today" | "next7" | "noDate" | "week" } | null }) {
@@ -28,6 +32,10 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
   const [recurrence, setRecurrence] = useState(EMPTY_RECURRENCE);
   // TIMEBOX-001: his optional estimate for the new task.
   const [estimate, setEstimate] = useState(EMPTY_ESTIMATE);
+  // GRAYSON-COMING-UP-001 part 2: Show it early, with a due date only; none by default for tasks.
+  const [lead, setLead] = useState<{ days: number | null; ok: boolean }>({ days: null, ok: true });
+  // GIFTS-001 on Coming up: how many gift ideas he kept for the person a coming-up date belongs to.
+  const [gifts, setGifts] = useState<ReadonlyMap<string, { name: string; count: number }>>(new Map());
   // QUICK-ADD-001: one tap keeps the words exactly as typed, for today.
   const [asTyped, setAsTyped] = useState(false);
   // Review blocker 2: a due date, Mission or repetition alone is unfinished input too.
@@ -46,6 +54,7 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
     try {
       const next = await getTaskSmartLists();
       if (request === sequence.current) setPlan(next);
+      void giftsFor(next.comingUp).then((found) => { if (request === sequence.current) setGifts(found); }).catch(() => undefined);
     } catch (cause) {
       if (request === sequence.current) { setPlan(null); setReadError(describeError(cause, "Could not read your plan.")); }
     }
@@ -58,11 +67,22 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
     const timer = window.setInterval(() => { if (document.visibilityState === "visible" && taskListDate() !== lastReadDate.current) void refresh(); }, 60_000);
     return () => { ++sequence.current; window.clearInterval(timer); document.removeEventListener("visibilitychange", resume); };
   }, [active]);
+  async function giftsFor(items: readonly Obligation[]) {
+    const found = new Map<string, { name: string; count: number }>();
+    for (const item of items) {
+      const person = personDateOf(item)?.person;
+      if (!person) continue;
+      const page = await getPersonPage(person);
+      if (page.state === "ready" && page.value.gifts.length > 0) found.set(item.id, { name: person, count: page.value.gifts.length });
+    }
+    return found;
+  }
   async function addTask() {
     const acknowledge = captureCommitFeedback();
     if (inFlight.current || !title.trim() || !plan) return;
     const estimateRead = readEstimateForm(estimate);
     if (!estimateRead.ok) { setError(estimateRead.message); return; }
+    if (due && !lead.ok) { setError("Show it early takes a whole number of days, 3 to 60."); return; }
     inFlight.current = true; setBusy(true); setError(null); setReceipt(null);
     const name = title.trim();
     try {
@@ -74,10 +94,11 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
       await createObligation({ title: quick?.title ?? name, plannedAt: quick?.date ?? current.date, ...(due ? { dueAt: due } : {}),
         ...(quick?.time ? { description: `At ${quick.time}` } : {}),
         ...(mission ? { missionId: mission } : {}), ...(rule ? { recurrence: rule } : {}),
-        ...(estimateRead.minutes !== null ? { estimateMinutes: estimateRead.minutes } : {}) });
+        ...(estimateRead.minutes !== null ? { estimateMinutes: estimateRead.minutes } : {}),
+        ...(due && lead.days !== null ? { leadDays: lead.days } : {}) });
       acknowledge("LIGHT");
-      setTitle(""); setDue(""); setMission(""); setRecurrence(EMPTY_RECURRENCE); setEstimate(EMPTY_ESTIMATE); setAsTyped(false);
-      setReceipt(quick ? `Added “${quick.title}” for ${planDate(quick.date)}${quick.time ? ` at ${quick.time}` : ""}.` : `Added “${name}” to your plan.`);
+      setTitle(""); setDue(""); setMission(""); setRecurrence(EMPTY_RECURRENCE); setEstimate(EMPTY_ESTIMATE); setAsTyped(false); setLead({ days: null, ok: true });
+      setReceipt(quick ? `Added “${quick.title}” for ${planDate(quick.date)}${quick.time ? ` at ${quick.time}` : ""}.` : `Added “${name}” to your plan${due && lead.days !== null ? `; it shows ${describeLead(lead.days)}` : ""}.`);
       await refresh();
       titleInput.current?.focus({ preventScroll: true });
     } catch (cause) { setError(describeError(cause, "Could not add the task. Your input is kept.")); }
@@ -108,7 +129,8 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
         <strong>{item.title}</strong>
         <span>{[item.status === "WAITING" ? "Waiting" : undefined,
           item.plannedAt ? item.plannedAt === plan!.date ? "Planned today" : `Planned · ${planDate(item.plannedAt)}` : undefined,
-          item.dueAt ? item.dueAt < plan!.date ? `Due · from ${planDate(item.dueAt)}` : item.dueAt === plan!.date ? "Due today" : `Due · ${planDate(item.dueAt)}` : undefined,
+          item.dueAt ? item.dueAt < plan!.date ? `Due · from ${planDate(item.dueAt)}` : item.dueAt === plan!.date ? "Due today"
+            : isComingUp(item, plan!.date) ? `Coming up: due ${planDate(item.dueAt)}` : `Due · ${planDate(item.dueAt)}` : undefined,
           !item.plannedAt && !item.dueAt ? "No due or planned date" : undefined,
           item.estimateMinutes !== undefined ? `Est. ${formatEstimate(item.estimateMinutes)}` : undefined,
           plan!.missions.find((parent) => parent.id === item.missionId)?.title].filter(Boolean).join(" · ")}</span>
@@ -125,6 +147,13 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
     </div>
     <div hidden={list !== "week"}><WorkRunPlanner active={active && list === "week"} onOpenCapture={onOpenCapture} /><WeekPlanner active={active && list === "week"} onOpen={(id) => onOpen({ kind: "OBLIGATION", obligationId: id })} onChanged={() => void refresh()} /></div>
     {list !== "week" && <>
+    {/* GRAYSON-COMING-UP-001 part 2: what he asked to see early, soonest first, above the rest. Display only. */}
+    {list === "today" && plan && !readError && plan.comingUp.length > 0 && <Section id="plan-coming-up" eyebrow="SHOW IT EARLY" title="Coming up">
+      <p className="more-section-purpose">Inside the lead time you chose for each one. The due dates stay the same.</p>
+      {rows(plan.comingUp, { line: "", detail: "" })}
+      {plan.comingUp.filter((item) => gifts.has(item.id)).map((item) => { const g = gifts.get(item.id)!; return <p key={item.id} className="meta" data-gift-ideas>
+        {item.title}: you saved {g.count === 1 ? "1 gift idea" : `${g.count} gift ideas`} for {g.name}. They're on {g.name}'s page in MORE · People.</p>; })}
+    </Section>}
     <Section id="plan-commitments" eyebrow="YOUR COMMITMENTS" title={list === "today" ? "Today" : list === "next7" ? "Next 7" : "No date"}
       wayIn={{ label: "All missions", ariaLabel: "Open all missions and obligations", onClick: () => onOpen(null) }}>
       <p className="more-section-purpose">{list === "today" ? "Planned today, or due today or earlier. Earlier due dates stay where you put them." : list === "next7" ? `Tomorrow through ${plan ? planDate(plan.through) : "the next seven days"}. Tasks already in Today stay there.` : "Tasks with neither a due date nor a planned date, and anything planned more than a week ago."}</p>
@@ -145,17 +174,18 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
     </Section>
     <form className="plan-composer" onSubmit={(event) => { event.preventDefault(); void addTask(); }}>
       <Section id="plan-add-task" eyebrow="YOUR PLAN" title="Add a task"
-        wayIn={{ label: quick ? `ADD FOR ${planDate(quick.date).toUpperCase()}` : "ADD TO TODAY", type: "submit", disabled: busy || !title.trim() || !plan || !readEstimateForm(estimate).ok }}>
+        wayIn={{ label: quick ? `ADD FOR ${planDate(quick.date).toUpperCase()}` : "ADD TO TODAY", type: "submit", disabled: busy || !title.trim() || !plan || !readEstimateForm(estimate).ok || (!!due && !lead.ok) }}>
         <label htmlFor="plan-task-title">Add a task for today</label>
         <input ref={titleInput} id="plan-task-title" className="input" value={title} disabled={busy} onChange={(event) => { setTitle(event.target.value); setAsTyped(false); }} placeholder="e.g. dentist Tue 3pm" />
         {quick && <p className="meta" role="status" aria-live="polite">Understood: “{quick.title}” on {planDate(quick.date)}{quick.time ? ` at ${quick.time}` : ""}. Choose a date below to override. <button type="button" className="text-button" onClick={() => setAsTyped(true)}>Keep as typed, today</button></p>}
         <details className="more-inspection"><summary>Date, Mission, repeat & estimate</summary>
-          <label htmlFor="plan-due">Due date (optional)</label><input id="plan-due" className="input" type="date" value={due} disabled={busy} onChange={(event) => setDue(event.target.value)} />
+          <label htmlFor="plan-due">Due date (optional)</label><input id="plan-due" className="input" type="date" value={due} disabled={busy} onChange={(event) => { setDue(event.target.value); if (!event.target.value) setLead({ days: null, ok: true }); }} />
           <label htmlFor="plan-mission">Mission (optional)</label><select id="plan-mission" className="input" value={mission} disabled={busy} onChange={(event) => setMission(event.target.value)}>
             <option value="">No Mission</option>{plan?.missions.filter((item) => item.status === "ACTIVE").map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select>
           <RecurrencePicker form={recurrence} onChange={setRecurrence} idPrefix="plan-recurrence" disabled={busy} />
           <EstimateFields idPrefix="plan-new" form={estimate} onChange={setEstimate} disabled={busy} />
+          {due && <ShowEarly key={receipt ?? "new"} value={lead.days} disabled={busy} onChange={(days, ok) => setLead({ days, ok })} />}
         </details>
         {error && <p role="alert">{error}</p>}{receipt && <p role="status">{receipt}</p>}
       </Section>
@@ -179,7 +209,7 @@ export function PlanTodayScreen({ active = true, onOpen, listRequest, onOpenCapt
       {due.length > 0 && <p className="meta">{due.length === 1 ? "1 task is due" : `${due.length} tasks are due`} today or earlier; it stays here until done or given a new due date.</p>}
     </Section>)({ movable: plan.today.filter((item) => !(item.dueAt && item.dueAt <= plan.date)), due: plan.today.filter((item) => item.dueAt && item.dueAt <= plan.date) })}
     </>}
-    <button type="button" className="btn-secondary" onClick={() => askAlfred(PLAN_MY_DAY_OFF_ASK)}>PLAN MY DAY OFF WITH ALFRED</button>
+    <button type="button" className="btn-secondary" onClick={() => askAlfred(PLAN_MY_DAY_OFF_ASK)}>PLAN MY DAY OFF WITH DELTA</button>
     <p className="meta">Open a task to complete it, release it, or change its dates. Nothing is moved automatically.</p>
   </div>;
 }

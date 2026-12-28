@@ -2,7 +2,9 @@
    tags, numerals, sparklines, meters) is BEYOND's visual foundation, src/ui/foundation/foundation.css
    (VISUAL-FOUNDATION-001). This file holds only what is BODY's own: its grid, the water bars, the sleep stages, the
    quick adds and the lifestyle chips. */
-.bd { display: grid; gap: 8px; margin: 0 0 16px; container-type: inline-size; }
+/* One column that never grows past the screen: at a large system font a wide child (the cave tabs' scroller) no longer
+   widens every panel (Dec 26 accessibility sweep). */
+.bd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 16px; container-type: inline-size; }
 
 /* Never more than two columns: the app shell keeps DATA phone-width, and two readable columns beat four cramped ones. */
 .bd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

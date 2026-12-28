@@ -27,6 +27,8 @@ const savedMealInputFields = {
   // GRAYSON-MEAL-LOOKUP-001: where the numbers came from, and the record's id (FDC id or barcode) when there is one.
   source: z.enum(["saved", "usda", "off", "label", "estimate"]).optional(),
   sourceId: z.string().trim().min(1).max(64).optional(),
+  // GRAYSON-LABEL-SCAN-001 slice B: a product barcode, digits only (EAN-8 to GTIN-14, with UPC-E's 6).
+  barcode: z.string().regex(/^\d{6,14}$/, "A barcode is 6 to 14 digits").optional(),
 };
 
 /** Input to createSavedMeal. id/createdAt/archivedAt are assigned by the command, not the caller. */
@@ -41,6 +43,8 @@ export const savedMealModifyInputSchema = z
     proteinG: savedMealInputFields.proteinG.optional(),
     carbsG: savedMealInputFields.carbsG.optional(),
     fatG: savedMealInputFields.fatG.optional(),
+    // Slice B: set it, or null to remove it.
+    barcode: savedMealInputFields.barcode.unwrap().nullable().optional(),
   })
   .refine((v) => Object.values(v).some((value) => value !== undefined), "At least one field must change");
 export type SavedMealModifyInput = z.infer<typeof savedMealModifyInputSchema>;
@@ -56,6 +60,7 @@ export const savedMealSchema = z.object({
   sodiumMg: savedMealInputFields.sodiumMg,
   source: savedMealInputFields.source,
   sourceId: savedMealInputFields.sourceId,
+  barcode: savedMealInputFields.barcode,
   createdAt: z.string(),
   archivedAt: z.string().optional(),
 });

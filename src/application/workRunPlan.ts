@@ -1,4 +1,5 @@
 import type { SchedulePattern } from "../domain/common/types";
+import { dateTime24 } from "../domain/time/clock24";
 import { formatLocalDate, livedDayShiftWindow } from "../engine/scheduledContext";
 import { getSchedulePattern } from "./queries";
 import { getConfirmedKinds } from "./scheduleExceptions";
@@ -36,11 +37,11 @@ export function composeWorkRunDraft(week: WeekPlanner, meals: Meals, sleep: Shif
   const food = week.days.every(known) ? draftMealPlan(meals.meals, meals.targets, week.days.map((d) => ({ date: d.date, work: d.work === "WORK" })), 7) : null;
   const lines = [
     `Work-run plan · ${days[0]!.date} to ${days.at(-1)!.date}`,
-    `Draft snapshot generated ${now.toLocaleString()}. Review and edit before saving.`,
+    `Draft snapshot generated ${dateTime24(now, now)}. Review and edit before saving.`,
     "This is a plan note, not scheduled actions or a record of what happened. Saved notes do not update themselves; draft again after changes.",
     "Scope: the first known work block and following days off within seven calendar dates. A run already underway may be partial; the block may continue beyond this horizon.",
     "Shifts use their 16:30 lived-day date. Tasks and calendar events use calendar dates; do not read a day as free capacity.",
-    week.calendar.lastSyncAt ? `Read-only calendar snapshot last synced ${new Date(week.calendar.lastSyncAt).toLocaleString()}.` : "No synced calendar snapshot available.",
+    week.calendar.lastSyncAt ? `Read-only calendar snapshot last synced ${dateTime24(week.calendar.lastSyncAt)}.` : "No synced calendar snapshot available.",
     week.calendar.connected ? "Calendar connection present; cached events may be stale." : "Calendar disconnected; any displayed events are cached.",
   ];
   if (!food) lines.push("Meal draft omitted: the seven-date meal window contains unknown work context.");
@@ -52,7 +53,7 @@ export function composeWorkRunDraft(week: WeekPlanner, meals: Meals, sleep: Shif
     if (mealDay) for (const slot of mealDay.slots) lines.push(`Meal draft · ${slot.label}: ${slot.mealId ? `${meals.meals.find((m) => m.id === slot.mealId)?.name ?? "Saved meal unavailable"} × ${slot.servings} servings` : "Choose a meal"}`);
     if (!day.tasks.length) lines.push("Tasks: none recorded for this calendar date; this is not a claim of free time.");
     for (const task of day.tasks) lines.push(`Task: ${task.title} · ${task.plannedAt ? `planned ${task.plannedAt}` : "not planned"}${task.dueAt ? ` · due ${task.dueAt}` : " · no deadline"}`);
-    for (const event of day.events) lines.push(`Calendar (read only): ${event.title} · ${event.allDay ? `all day ${event.start.slice(0, 10)} to ${event.end.slice(0, 10)} (end exclusive)` : `${new Date(event.start).toLocaleString()} to ${new Date(event.end).toLocaleString()}`}`);
+    for (const event of day.events) lines.push(`Calendar (read only): ${event.title} · ${event.allDay ? `all day ${event.start.slice(0, 10)} to ${event.end.slice(0, 10)} (end exclusive)` : `${dateTime24(event.start)} to ${dateTime24(event.end)}`}`);
   }
   lines.push("", "SLEEP — existing next-shift draft only");
   // Existing ROUTE uses the standing rotation. Do not present its cards as exception-aware multi-day sleep scheduling.

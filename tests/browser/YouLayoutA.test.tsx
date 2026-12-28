@@ -72,9 +72,13 @@ for (const width of [320, 360, 412]) it(`lays YOU out top to bottom in the picke
   expect(areas).not.toContain("Settings");
   expect(areas).not.toContain("Backup & recovery");
 
-  // The cave is closed until a view is picked, and its views sit in one row.
+  // The cave is closed until a view is picked. Its views sit in one row that scrolls sideways; below 360 px they wrap
+  // instead, so every chip shows in full and none (MONTH was one) starts off screen.
   const chips = [...document.querySelectorAll<HTMLElement>("[data-cave-tab]")].map((c) => c.getBoundingClientRect());
-  expect(new Set(chips.map((r) => Math.round(r.top))).size).toBe(1);
+  if (width < 360) {
+    expect(chips.length).toBeGreaterThan(0);
+    for (const r of chips) { expect(r.left).toBeGreaterThanOrEqual(0); expect(r.right).toBeLessThanOrEqual(width); expect(r.height).toBeGreaterThanOrEqual(44); }
+  } else expect(new Set(chips.map((r) => Math.round(r.top))).size).toBe(1);
   expect(document.querySelectorAll('[data-cave-tab][aria-pressed="true"]')).toHaveLength(0);
 
   // "Not fully logged" is a styled switch, not the browser's white checkbox.

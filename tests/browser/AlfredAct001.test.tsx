@@ -44,11 +44,11 @@ async function openAlfred(withKey = true) {
   if (withKey) localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
   await page.viewport(320, 740);
   const screen = await render(<App />);
-  await screen.getByRole("button", { name: "Ask Alfred" }).first().click();
-  return { day, sheet: screen.getByRole("dialog", { name: "ALFRED" }) };
+  await screen.getByRole("button", { name: "Ask Delta" }).first().click();
+  return { day, sheet: screen.getByRole("dialog", { name: "DELTA" }) };
 }
 const send = async (sheet: ReturnType<typeof page.getByRole>, text: string) => {
-  await sheet.getByRole("textbox", { name: "Message Alfred" }).fill(text);
+  await sheet.getByRole("textbox", { name: "Message Delta" }).fill(text);
   await sheet.getByRole("button", { name: "SEND", exact: true }).click();
 };
 const water = async (dayId: string) => (await getHydrationEntries(dayId)).reduce((sum, e) => sum + e.effectiveAmountOz, 0);
@@ -108,7 +108,7 @@ describe("ALFRED-ACT-001", () => {
 
   it("baseline: opens, asks, and saves a proposed meal with three action taps", async () => {
     const { day, sheet } = await openAlfred();
-    const taps = ["Ask Alfred"];
+    const taps = ["Ask Delta"];
     replies = [() => reply([{ type: "tool_use", id: "meal", name: "log_meal", input: { name: "Synthetic lunch", calories: 420, protein_g: 30 } }])];
     await send(sheet, "log my lunch");
     taps.push("SEND");
@@ -118,7 +118,7 @@ describe("ALFRED-ACT-001", () => {
     await card.getByRole("button", { name: "LOG", exact: true }).click();
     taps.push("LOG");
     await expect.poll(async () => (await getMealEntries(day.id)).map((entry) => entry.name)).toEqual(["Synthetic lunch"]);
-    expect(taps).toEqual(["Ask Alfred", "SEND", "LOG"]);
+    expect(taps).toEqual(["Ask Delta", "SEND", "LOG"]);
   });
 
   it("anything else (sleep, a time, a guessed meal) still waits for SAVE", async () => {
@@ -146,7 +146,7 @@ describe("ALFRED-ACT-001", () => {
     await page.viewport(320, 740);
     const onSaved = vi.fn(() => { throw new Error("refresh failed"); });
     const screen = await render(<AlfredSheet open onClose={() => {}} onSaved={onSaved} />);
-    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
+    const sheet = screen.getByRole("dialog", { name: "DELTA" });
     replies = [() => reply([{ type: "tool_use", id: "w1", name: "log_water", input: { oz: 20 } }])];
     await send(sheet, "twenty ounces of water");
     const card = sheet.getByRole("group", { name: "Log 20 oz water" });

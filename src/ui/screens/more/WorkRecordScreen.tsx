@@ -1,3 +1,4 @@
+import { TimeBox } from "../../components/TimeBox";
 import { useEffect, useRef, useState } from "react";
 import {
   addWorkRecord, changeWorkRecord, getLatestStandards, getNextSwapsAndOt, getWorkRecords, markWorkDateDone,
@@ -282,7 +283,7 @@ function RecordForm({ fields, onChange, onSubmit, onCancel, saving, submitLabel 
     </>}
     {fields.kind === "WORK_DATE" && <>
       <label className="work-record__field">Start time (optional)
-        <input className="input" type="time" value={fields.time ?? ""} onChange={(e) => set({ time: e.target.value })} /></label>
+        <TimeBox value={fields.time ?? ""} onChange={(time) => set({ time })} /></label>
       <label className="work-record__field">Type
         <select className="input" value={fields.workType ?? "COURT"} onChange={(e) => set({ workType: e.target.value as WorkRecordFields["workType"] })}>
           {WORK_DATE_TYPES.map((t) => <option key={t} value={t}>{WORK_DATE_TYPE_LABEL[t]}</option>)}

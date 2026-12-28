@@ -184,4 +184,4 @@ export function atServings(m: { calories: number; proteinG: number; carbsG: numb
 export const amountText = (serving: string, servings: number) => (servings === 1 ? serving : `${Math.round(servings * 100) / 100} × ${serving}`);
 
 /** FOOD LOOKUP settings for the UI (the UI never reads persistence directly). */
-export { FOOD_LOOKUP_DEFAULTS, USUAL_WINDOWS, readFoodLookupSettings, resetFoodLookupSettings, writeFoodLookupSettings, type FoodLookupSettings, type UsualWindowDays } from "../persistence/foodLookupPreference";
+export { FOOD_LOOKUP_DEFAULTS, LABEL_SANITY_CHOICES, USUAL_WINDOWS, readFoodLookupSettings, resetFoodLookupSettings, writeFoodLookupSettings, type FoodLookupSettings, type LabelSanityPct, type UsualWindowDays } from "../persistence/foodLookupPreference";

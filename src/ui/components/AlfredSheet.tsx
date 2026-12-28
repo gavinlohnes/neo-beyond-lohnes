@@ -1,4 +1,5 @@
 import { readDeltaDateContext, setCalendarTomorrow, usesCalendarTomorrow } from "../../application/alfred/deltaDateContext";
+import { TimeBox } from "./TimeBox";
 import { resolveDeltaDate } from "../../domain/deltaDates";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useDictation } from "../speech/useDictation";
@@ -164,7 +165,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
       // keyless or capped Alfred says why and keeps the words in the box, as before.
       if (!onlyFood && ((result.unknown.length && alfredReady) || result.cards.length === 0)) { route = "alfred"; return; }
       const ctx = result.cards.length ? await buildPlanningContext(included) : null;
-      const left = onlyFood ? " I don't know that food yet. Find it free below, or ask Alfred to estimate it." : result.unknown.length ? ` I couldn't do “${result.unknown.join("”, “")}”. ${whyNoAlfred()}` : "";
+      const left = onlyFood ? " I don't know that food yet. Find it free below, or ask Delta to estimate it." : result.unknown.length ? ` I couldn't do “${result.unknown.join("”, “")}”. ${whyNoAlfred()}` : "";
       const cards = result.cards.map((proposal, n) => ({ id: `free-${Date.now()}-${n}`, proposal }));
       const context = ctx ? { recordVersion: ctx.recordVersion, personalVersion: ctx.personalVersion, actionVersion: ctx.actionVersion, taskVersions: ctx.taskVersions, routineVersions: ctx.routineVersions } : undefined;
       // ALFRED-ACT-001: clear low-risk logs run now with UNDO; the rest stay cards. Only a fully understood message.
@@ -184,22 +185,22 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
     } finally {
       working.current = false; setBusy(false);
       // COMMAND-BAR-001: words sent from search stay free; anything that needs Alfred waits for SEND.
-      if (route === "alfred" && freeOnly) { setText(q); setError("That needs Alfred. Tap SEND to ask him, or change the words."); }
+      if (route === "alfred" && freeOnly) { setText(q); setError("That needs Delta. Tap SEND to ask Delta, or change the words."); }
       else if (route === "alfred") void sendToAlfred(q, depth);
     }
   }
 
   function whyNoAlfred(): string {
-    if (!key) return "Alfred needs a Claude key (Connect Alfred, above).";
-    if (!navigator.onLine) return "Alfred needs a signal; try again when you have one.";
-    if (capReached()) return "Alfred is at this month's limit (Limits, below).";
+    if (!key) return "Delta needs a Claude key (Connect Delta, above).";
+    if (!navigator.onLine) return "Delta needs a signal; try again when you have one.";
+    if (capReached()) return "Delta is at this month's limit (Limits, below).";
     return "";
   }
 
   async function sendToAlfred(question: string, depth: AlfredDepth = "everyday") {
     const q = question.trim();
     if (!q || busy || working.current) return;
-    if (!key) { setText(q); setError("Alfred needs a Claude key. Add it under Connect Alfred, above. The free helper works without one."); return; }
+    if (!key) { setText(q); setError("Delta needs a Claude key. Add it under Connect Delta, above. The free helper works without one."); return; }
     working.current = true;
     setBusy(true); setError(null); setText("");
     // An undone card counts as not saved; ALFRED-ACT-001: one BEYOND saved at once is "logged", not "confirmed".
@@ -273,8 +274,8 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
         if (personalVersion !== null && personalVersion !== lastContext.current.personalVersion) resetForPersonalChange();
       }
       const reason = e instanceof Error && e.message === "ALFRED_OFFLINE"
-        ? "Alfred needs a connection. Your local records and draft are still here."
-        : await loadClient().then(({ describeAlfredError }) => describeAlfredError(e), () => "Alfred could not load. Your draft is still here.");
+        ? "Delta needs a connection. Your local records and draft are still here."
+        : await loadClient().then(({ describeAlfredError }) => describeAlfredError(e), () => "Delta could not load. Your draft is still here.");
       const fresh = e instanceof Error && e.message === "CONTEXT_TOO_LARGE";
       setTurns((all) => all.map((turn) => turn === userTurn ? { ...turn, failed: { reason, fresh } } : turn));
       setText(q);
@@ -368,7 +369,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
     try {
       const found = await lookupFood(food);
       const top = found.matches[0];
-      if (!top) { setTurns((all) => all.map((t, i) => i !== turnIndex ? t : { ...t, notice: `No match for “${food}”. SEARCH ALL FOODS, or ask Alfred to estimate it.` })); return; }
+      if (!top) { setTurns((all) => all.map((t, i) => i !== turnIndex ? t : { ...t, notice: `No match for “${food}”. SEARCH ALL FOODS, or ask Delta to estimate it.` })); return; }
       const ctx = await buildPlanningContext(included);
       const context = { recordVersion: ctx.recordVersion, personalVersion: ctx.personalVersion, actionVersion: ctx.actionVersion, taskVersions: ctx.taskVersions, routineVersions: ctx.routineVersions };
       const card = { id: `find-${Date.now()}`, proposal: cardFromMatch(top, { name: food, amountGuessed: true }) as AlfredProposal, state: "pending" as const };
@@ -449,13 +450,13 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
     if (!next && typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
   }
 
-  return <LogSheet open={open} title="ALFRED" onClose={onClose} canClose={() => !busy}>
+  return <LogSheet open={open} title="DELTA" onClose={onClose} canClose={() => !busy}>
     <AlfredContextPanel included={included} onIncluded={chooseContext} busy={busy} snapshot={snapshot} selected={selectedSource} onSelected={setSelectedSource} onOpenRecord={onOpenRecord} />
     {contextNotice && <p role="status" className="meta">{contextNotice}</p>}
     {!key && <details className="alfred-setup">
-      <summary className="disclosure-row">Connect Alfred (optional)</summary>
-      <p>Alfred is BEYOND's man in the chair. He answers from your records and logs things for you; you confirm every record.</p>
-      <p className="meta">He runs on Claude. Paste your key from console.anthropic.com → API Keys. It stays on this phone and is sent only to Anthropic.</p>
+      <summary className="disclosure-row">Connect Delta (optional)</summary>
+      <p>Delta answers from your records and logs things for you; you confirm every record.</p>
+      <p className="meta">Delta runs on Claude. Paste your key from console.anthropic.com → API Keys. It stays on this phone and is sent only to Anthropic.</p>
       <label className="field">Claude API key<input className="input" type="password" autoComplete="off" aria-label="Claude API key" value={draftKey} onChange={(e) => setDraftKey(e.target.value)} /></label>
       <button type="button" className="btn-primary" disabled={!draftKey.trim().startsWith("sk-")} onClick={() => { writeAlfredKey(draftKey.trim()); setKey(draftKey.trim()); setDraftKey(""); }}>SAVE KEY</button>
     </details>}
@@ -465,9 +466,9 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
         {turns.length === 0 && <div className="alfred-starters">
           <section className="alfred-coach" aria-labelledby="alfred-coach-title">
             <div className="alfred-coach__lead">
-              <p className="alfred-turn__who">ALFRED / COACH</p>
+              <p className="alfred-turn__who">DELTA / COACH</p>
               <h3 id="alfred-coach-title">Understand. Plan. Decide.</h3>
-              <p>Grounded in your BEYOND records. Alfred explains and drafts; BEYOND keeps recommendation authority, and you approve every change.</p>
+              <p>Grounded in your BEYOND records. Delta explains and drafts; BEYOND keeps recommendation authority, and you approve every change.</p>
             </div>
             <div className="alfred-coach__grid">
               <button type="button" disabled={busy} onClick={() => void sendToAlfred(COACH_NOW_ASK)}><span>01 / NOW</span><strong>Explain today</strong><small>Facts, existing guidance and the choice that remains.</small></button>
@@ -475,13 +476,13 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
               <button type="button" disabled={busy} onClick={() => void sendToAlfred(COACH_REVIEW_ASK)}><span>03 / REVIEW</span><strong>Read the pattern</strong><small>Two recorded weeks, sample sizes and uncertainty.</small></button>
             </div>
             <div className="alfred-coach__actions">
-              <button type="button" className="btn-primary" disabled={busy} onClick={() => talk("Shift debrief: ")}>DEBRIEF MY SHIFT</button>
+              <button type="button" className="btn-secondary" disabled={busy} onClick={() => talk("Shift debrief: ")}>DEBRIEF MY SHIFT</button>
               <button type="button" className="btn-secondary" disabled={busy} onClick={() => setText("Help me adjust the draft because: ")}>ADJUST A PLAN</button>
             </div>
           </section>
           <p className="meta">Or say or type anything: what happened, what you need, or what BEYOND should remember.</p>
           <details className="alfred-coach__more">
-            <summary>MORE THINGS ALFRED CAN DO</summary>
+            <summary>MORE THINGS DELTA CAN DO</summary>
             {STARTER_GROUPS.map((g) => <div key={g} className="alfred-starter-group" role="group" aria-label={g}>
               <p className="alfred-turn__who">{g.toUpperCase()}</p>
               <div className="alfred-starter-grid">{STARTERS.filter((q) => q.group === g).map((q) => <button type="button" key={q.label} className="btn-secondary" disabled={busy} onClick={() => (q.fill ? setText(q.fill) : void sendToAlfred(q.ask ?? q.label))}>{q.label}</button>)}</div>
@@ -489,7 +490,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
           </details>
         </div>}
         {turns.map((t, i) => <div key={i} className={`alfred-turn alfred-turn--${t.role}`}>
-          <p className="alfred-turn__who">{t.role === "user" ? (t.deep ? "YOU · THINK HARDER" : "YOU") : t.free ? "BEYOND · FREE" : "ALFRED"}</p>
+          <p className="alfred-turn__who">{t.role === "user" ? (t.deep ? "YOU · THINK HARDER" : "YOU") : t.free ? "BEYOND · FREE" : "DELTA"}</p>
           {t.text && <AlfredText text={t.text} sources={t.sources} onSource={setSelectedSource} />}
           {t.failed && <div className="alfred-card__row">
             <p role="alert">Didn't send. {t.failed.reason}</p>
@@ -505,7 +506,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
               const q = t.foods[0] ?? (looked?.proposal.kind === "log_meal" ? looked.proposal.name : undefined);
               return q ? <button type="button" className="btn-secondary" disabled={busy || !navigator.onLine} onClick={() => findFood(q)}>SEARCH ALL FOODS</button> : null;
             })()}
-            {t.estimate && key && <button type="button" className="btn-secondary" disabled={busy || capReached()} onClick={() => void sendToAlfred(t.estimate!, "everyday")}>ASK ALFRED TO ESTIMATE</button>}
+            {t.estimate && key && <button type="button" className="btn-secondary" disabled={busy || capReached()} onClick={() => void sendToAlfred(t.estimate!, "everyday")}>ASK DELTA TO ESTIMATE</button>}
           </div>}
           {t.proposals?.map((p) => <div key={p.id} className="alfred-card" role="group" aria-label={describeProposal(p.proposal)}>
             <p>{describeProposal(p.proposal)}</p>
@@ -514,7 +515,7 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
             {p.state === "pending" && p.proposal.kind === "log_meal" && (p.proposal.per || p.proposal.items?.length || p.proposal.source) && <MealCardExtras proposal={p.proposal} busy={busy}
               onChange={(next) => updateCard(i, p.id, next)} />}
             {p.state === "pending" && p.proposal.kind === "add_reminder" && p.proposal.due_date && p.proposal.when_note && <ReminderAlertLine dueAt={p.proposal.due_date} remindAt={p.proposal.when_note} title={p.proposal.title} />}
-            {["remember", "person_date", "home_item"].includes(p.proposal.kind) && <p className="meta">Personal facts are available to Alfred by default. Corrections keep history. Stop using removes them from active context; it does not erase them. New exports require this build or newer.</p>}
+            {["remember", "person_date", "home_item"].includes(p.proposal.kind) && <p className="meta">Personal facts are available to Delta by default. Corrections keep history. Stop using removes them from active context; it does not erase them. New exports require this build or newer.</p>}
             {p.state === "pending" && p.proposal.kind === "add_reminder" && <>
               <button type="button" className="btn-secondary alfred-reminder-change" disabled={busy} aria-expanded={editingReminder === p.id}
                 onClick={() => setEditingReminder(editingReminder === p.id ? null : p.id)}>CHANGE</button>
@@ -522,9 +523,9 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
                 <label className="field">Reminder date<input className="input" type="date" value={p.proposal.due_date ?? ""} disabled={busy}
                   onChange={(e) => editReminder(i, p.id, e.target.value
                     ? { due_date: e.target.value } : { due_date: undefined, when_note: undefined })} /></label>
-                <label className="field">Reminder time (optional)<input className="input" type="time" disabled={busy || !p.proposal.due_date}
+                <label className="field">Reminder time (optional)<TimeBox disabled={busy || !p.proposal.due_date}
                   value={/^\d{2}:\d{2}$/.test(p.proposal.when_note ?? "") ? p.proposal.when_note ?? "" : ""}
-                  onChange={(e) => editReminder(i, p.id, { when_note: e.target.value || undefined })} /></label>
+                  onChange={(hhmm) => editReminder(i, p.id, { when_note: hhmm || undefined })} /></label>
               </div>}
             </>}
             {p.state === "pending" ? <div className="alfred-card__row">
@@ -538,12 +539,12 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
               {p.state === "saved" && p.undo && !p.immediate && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void undoCard(i, p.id)} aria-label={`Undo: ${describeProposal(p.proposal)}`}>UNDO</button>}</div>}
           </div>)}
         </div>)}
-        {busy && <p className="meta" role="status">Alfred is reading your records…</p>}
+        {busy && <p className="meta" role="status">Delta is reading your records…</p>}
         <div ref={end} />
       </div>
       {error && <p role="alert">{error}</p>}
       <form className="alfred-input" onSubmit={(e) => { e.preventDefault(); void ask(text); }}>
-        <textarea className="input" rows={2} aria-label="Message Alfred" placeholder={placeholderFor(new Date())} value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea className="input" rows={2} aria-label="Message Delta" placeholder={placeholderFor(new Date())} value={text} onChange={(e) => setText(e.target.value)} />
         <div className="alfred-input__row">
           <button type="button" className="btn-secondary" aria-pressed={listening} onClick={() => talk()}>{listening ? "STOP" : "TALK"}</button>
           {/* ALFRED-003: everyday answers are quick and cheap; this one question goes to the deeper model. */}
@@ -552,8 +553,8 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
         </div>
       </form>
       <p className="meta alfred-foot"><button type="button" className="alfred-link" aria-pressed={speak} onClick={toggleSpeak}>{speak ? "Speaking answers" : "Speak answers"}</button>{onOpenRecord && <>{" · "}<button type="button" className="alfred-link" onClick={() => onOpenRecord(memorySource())}>Memory</button></>}{" · "}<button type="button" className="alfred-link" aria-expanded={limitsOpen} onClick={() => { setLimitsOpen(!limitsOpen); setCapDraft(cap ? cap.toFixed(2) : ""); }}>Limits</button>{key && <>{" · "}<button type="button" className="alfred-link" onClick={() => { writeAlfredKey(null); setKey(null); }}>Remove key</button></>}</p>
-      {limitsOpen && <div className="alfred-limits" role="group" aria-label="Alfred limits">
-        <p className="meta">BEYOND's estimate of this month: ${usd(monthSpent)}{cap ? ` of your $${cap.toFixed(2)} limit` : ", no limit set"}. At the limit Alfred stops until next month; everything else keeps working. For a hard ceiling, also set a spend limit in the Anthropic console.</p>
+      {limitsOpen && <div className="alfred-limits" role="group" aria-label="Delta limits">
+        <p className="meta">BEYOND's estimate of this month: ${usd(monthSpent)}{cap ? ` of your $${cap.toFixed(2)} limit` : ", no limit set"}. At the limit Delta stops until next month; everything else keeps working. For a hard ceiling, also set a spend limit in the Anthropic console.</p>
         <label className="field">After midnight, 'tomorrow' means
           <select className="input" aria-label="After midnight, 'tomorrow' means" value={calendarTomorrow ? "calendar" : "sleep"} onChange={(e) => {
             const calendar = e.target.value === "calendar";
@@ -571,9 +572,9 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenRecord,
         </form>
         <label style={{ display: "flex", gap: 8, alignItems: "center", minHeight: 44 }}>
           <input type="checkbox" className="beyond-check" checked={auto} onChange={(e) => { setAutomaticAlfred(e.target.checked); setAuto(e.target.checked); }} />
-          <span>Automatic Alfred: write TODAY's brief and the weekly review on his own</span>
+          <span>Automatic Delta: write TODAY's brief and the weekly review on its own</span>
         </label>
-        <p className="meta">{auto ? "On. These run without you asking (Haiku, the cheap model)." : "Off. Alfred only speaks when you open him and ask."}</p>
+        <p className="meta">{auto ? "On. These run without you asking (Haiku, the cheap model)." : "Off. Delta only speaks when you open it and ask."}</p>
       </div>}
       <button type="button" className="btn-secondary alfred-new" disabled={busy} onClick={() => startFresh()}>NEW CONVERSATION</button>
       <p className="meta alfred-cost">This conversation ≈ ${usd(spent)} · this month ≈ ${usd(monthSpent)}{cap ? ` of $${cap.toFixed(2)}` : ""}</p>

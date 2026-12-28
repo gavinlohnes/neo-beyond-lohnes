@@ -60,8 +60,8 @@ describe("each kind: added, changed, removed, restored, with history", () => {
   it("a court date: due from 7 days before, stays when past, drops off after DONE", async () => {
     const court = await addWorkRecord({ kind: "WORK_DATE", title: "Court", date: "2026-11-21", time: "09:00", workType: "COURT" }, MON);
     expect(court).toMatchObject({ remind: true, remindDays: 7 });
-    expect((await getWorkDue(MON))[0]!.text).toBe("Court Saturday 9:00 AM");
-    expect((await getWorkDue(at(23)))[0]).toMatchObject({ text: "Court was Nov 21 9:00 AM", clear: "DONE" });
+    expect((await getWorkDue(MON))[0]!.text).toBe("Court Saturday 09:00");
+    expect((await getWorkDue(at(23)))[0]).toMatchObject({ text: "Court was Nov 21 09:00", clear: "DONE" });
     const done = await markWorkDateDone(court.id, at(23));
     expect(done.doneAt).toBe(at(23).toISOString());
     expect(await getWorkDue(at(23))).toEqual([]);

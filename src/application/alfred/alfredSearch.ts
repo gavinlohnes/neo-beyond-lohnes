@@ -48,6 +48,11 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
     if (isDrinkEvent(e)) continue;
     // ROUTINES-001: routine ticks are for the day they're on, not a record to tally.
     if (e.type === "ROUTINE_STEP_SET") continue;
+    // INSIDE-001: Delta never reads Inside entries (their events hold ids only; skipped all the same).
+    if (e.type.startsWith("INSIDE_") || e.type.startsWith("TOOL_")) continue;
+    // RELIABILITY-001 (EVOLUTION-BACKLOG R2): a time-capsule letter is sealed until he opens it, and stays his own
+    // after that; no "What Delta reads" row covers it, so search never reads it.
+    if (e.type.startsWith("TIME_CAPSULE_")) continue;
     const owner = EVENT_ROWS[e.type];
     if (owner && !may(owner)) continue;
     consider(e.occurredAt, `Historical ${e.type} (not current state)`, e.payload);

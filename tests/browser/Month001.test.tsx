@@ -33,7 +33,7 @@ describe("MONTH-001", () => {
     await screen.getByRole("button", { name: label, exact: true }).click();
     await expect.element(screen.getByText("Sleep 5h00")).toBeVisible();
     expect((await axe.run(screen.container)).violations).toEqual([]);
-    await screen.getByRole("button", { name: "ASK ALFRED ABOUT THIS DAY" }).click();
+    await screen.getByRole("button", { name: "ASK DELTA ABOUT THIS DAY" }).click();
     expect(asked[0]).toMatch(new RegExp(`^Tell me about ${label}`));
     window.removeEventListener(ASK_ALFRED_EVENT, onAsk);
   });
@@ -44,8 +44,8 @@ describe("MONTH-001", () => {
     const screen = await render(<App />);
     await expect.element(screen.getByRole("region", { name: "Day mode" })).toBeVisible();
     act(() => askAlfred("About my sleep: why so short?"));
-    const sheet = screen.getByRole("dialog", { name: "ALFRED" });
-    await expect.element(sheet.getByRole("textbox", { name: "Message Alfred" })).toHaveValue("About my sleep: why so short?");
+    const sheet = screen.getByRole("dialog", { name: "DELTA" });
+    await expect.element(sheet.getByRole("textbox", { name: "Message Delta" })).toHaveValue("About my sleep: why so short?");
   });
 
   it("SLEEP-DEBT-LEARNED-001: with eight weeks of history, sleep owed is measured against his own usual sleep per kind of day", async () => {

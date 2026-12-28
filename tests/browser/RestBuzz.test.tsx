@@ -68,7 +68,7 @@ describe("GRAYSON-TRAIN-REST-001 buzz when rest ends", () => {
     const { session } = await resting();
     const screen = await render(<TrainScreen />);
     await expect.element(screen.getByText("RESTING", { exact: true })).toBeVisible();
-    const toggle = screen.getByRole("button", { name: "Buzz when rest ends: On" });
+    const toggle = screen.getByRole("button", { name: "Buzz on this screen: On" });
     await expect.element(toggle).toBeVisible();
     await axeClean("rest widget", restBlock()!);
     await shot("360-rest-widget-with-switch", restBlock());
@@ -91,10 +91,10 @@ describe("GRAYSON-TRAIN-REST-001 buzz when rest ends", () => {
     await expect.poll(() => restBuzzes(vibrate), { timeout: 3000 }).toBe(2);
 
     // Silence it from the widget by keyboard; the next rest is quiet.
-    if (!screen.getByRole("button", { name: "Buzz when rest ends: On" }).elements().length) await screen.getByRole("button", { name: "Expand rest timer controls" }).click();
-    (screen.getByRole("button", { name: "Buzz when rest ends: On" }).element() as HTMLElement).focus();
+    if (!screen.getByRole("button", { name: "Buzz on this screen: On" }).elements().length) await screen.getByRole("button", { name: "Expand rest timer controls" }).click();
+    (screen.getByRole("button", { name: "Buzz on this screen: On" }).element() as HTMLElement).focus();
     await userEvent.keyboard("{Enter}");
-    await expect.element(screen.getByRole("button", { name: "Buzz when rest ends: Off" })).toHaveAttribute("aria-pressed", "false");
+    await expect.element(screen.getByRole("button", { name: "Buzz on this screen: Off" })).toHaveAttribute("aria-pressed", "false");
     await startRest(session.id, 30);
     await cleanup();
     await render(<TrainScreen />);

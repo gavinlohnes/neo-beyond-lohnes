@@ -14,6 +14,7 @@ import { updateNutritionTargets } from "../../src/application/nutritionTargetCom
 import { LEAN_NO_HEIGHT, LEAN_WAITING, RATIO_NO_HEIGHT, type TapeEntry } from "../../src/application/tapeEstimates";
 import type { WeighIn } from "../../src/application/bodyTrendQueries";
 import { openWeightDetails } from "./helpers/dataReadings";
+import { openYouProgressView } from "./helpers/youProgress";
 
 /**
  * GRAYSON-BODY-DATA-001 L17e: waist-to-height on the waist tile, and the steady lean-mass line on YOU / Weight.
@@ -156,7 +157,7 @@ it("a tape logged while PROGRESS is open shows on YOU / Weight once PROGRESS clo
   const screen = await render(<App />);
   const you = screen.getByRole("navigation").getByRole("button", { name: "YOU", exact: true });
   await you.click();
-  await screen.getByRole("region", { name: "VIEWS" }).getByRole("button", { name: "Measurements", exact: true }).click();
+  await openYouProgressView("measurements");
   await expect.element(screen.getByRole("heading", { name: "PROGRESS", exact: true })).toBeVisible();
   // Logged inside PROGRESS (Measurements); the read waits for PROGRESS to close.
   for (const tape of TAPES.slice(4)) await logMeasurement({ site: tape.site as "WAIST", inches: tape.inches, measuredOn: tape.measuredOn }, NOW);
