@@ -28,18 +28,26 @@ object MomentAlerts {
     private const val MAX = 24
     private const val SHOWN = "shown"
 
+    // GRAYSON-FAST-TIMER-001: when a plan last arrived and was kept, and when one last arrived that couldn't be read.
+    private const val PLAN_AT = "plan_at"
+    private const val BAD_AT = "bad_plan_at"
+
     @Synchronized
     fun save(context: Context, json: String) {
-        val next = parsePlan(json) ?: return
         val now = System.currentTimeMillis()
+        val next = parsePlan(json)
+        if (next == null) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(BAD_AT, now).apply(); return }
         // BRIDGE-NOTIFY-001 review fix: keep an old moment that is due but still waiting on Android (see carryOver).
         val plan = carryOver(plan(context), next, now, shown(context, now))
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, planJson(plan)).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, planJson(plan)).putLong(PLAN_AT, now).apply()
         arm(context, now)
         BriefWidget.refresh(context)
         // L16f: the lock screen timer follows the plan BEYOND just sent.
         LockTimer.refresh(context, now)
     }
+
+    fun planAt(context: Context): Long? = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PLAN_AT, 0L).takeIf { it > 0 }
+    fun badPlanAt(context: Context): Long? = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(BAD_AT, 0L).takeIf { it > 0 }
 
     fun plan(context: Context): BridgePlan? = parsePlan(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null))
 

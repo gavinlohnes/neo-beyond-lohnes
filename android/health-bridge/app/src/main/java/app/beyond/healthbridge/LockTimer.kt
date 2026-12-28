@@ -25,8 +25,10 @@ object LockTimer {
     private const val PREFS = "lock_timer"
     private const val TAPS = "taps"
     private const val HIDDEN = "hidden"
-    private const val CHANNEL = "window_timer"
-    private const val ID = 4301
+    const val CHANNEL = "window_timer"
+    const val ID = 4301
+    /** GRAYSON-FAST-TIMER-001: the last try to post the timer (see [TimerTry]), for the Bridge's own screen. */
+    private const val LAST_TRY = "last_try"
     private const val ALARM = 4302
     const val ACTION_TAP = "app.beyond.healthbridge.TIMER_TAP"
     const val ACTION_HIDE = "app.beyond.healthbridge.TIMER_HIDE"
@@ -52,6 +54,24 @@ object LockTimer {
     fun hide(context: Context) {
         val view = current(context, System.currentTimeMillis()) ?: return
         prefs(context).edit().putString(HIDDEN, view.key).apply()
+    }
+
+    fun lastTry(context: Context): TimerTry? = parseTimerTry(prefs(context).getString(LAST_TRY, null))
+
+    /** GRAYSON-FAST-TIMER-001: what the Bridge's screen says about the alerts and the timer, as of now. */
+    fun facts(context: Context, now: Long = System.currentTimeMillis()): AlertsFacts {
+        val plan = MomentAlerts.plan(context)
+        val view = current(context, now)
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val showing = try { manager?.activeNotifications?.any { it.id == ID } == true } catch (_: Exception) { false }
+        return AlertsFacts(
+            planAt = MomentAlerts.planAt(context), alertsAhead = plan?.let { upcoming(it, now).size } ?: 0,
+            badPlanAt = MomentAlerts.badPlanAt(context), timerInPlan = plan?.timer != null, view = view,
+            hidden = view != null && view.key == prefs(context).getString(HIDDEN, null),
+            appBlocked = manager?.areNotificationsEnabled() == false,
+            channelBlocked = manager?.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE,
+            showing = showing, lastTry = lastTry(context),
+        )
     }
 
     private fun current(context: Context, now: Long): TimerView? {
@@ -93,7 +113,9 @@ object LockTimer {
                 .addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_launcher_monochrome), view.actionLabel,
                     broadcast(context, ACTION_TAP, view.action, 2)).build())
             if (view.base != null) builder.setWhen(view.base).setUsesChronometer(true).setChronometerCountDown(view.countDown)
-            try { manager.notify(ID, builder.build()) } catch (e: SecurityException) { /* notifications are off */ }
+            // GRAYSON-FAST-TIMER-001: any failure is kept (it used to pass silently) and named on the Bridge's screen.
+            val outcome = try { manager.notify(ID, builder.build()); "POSTED" } catch (e: Exception) { "FAILED:${e.javaClass.simpleName}" }
+            prefs(context).edit().putString(LAST_TRY, timerTryText(TimerTry(now, outcome))).apply()
         }
         arm(context, nextTimerChange(timer, now))
     }

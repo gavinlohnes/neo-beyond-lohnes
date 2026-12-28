@@ -30,6 +30,9 @@ export function currentBridgePlan(now = new Date()): Promise<BridgePlan> {
   return buildBridgePlan(beyondHome(), savedBrief(), now);
 }
 
+/** GRAYSON-FAST-TIMER-001: something the phone's plan reads was just saved. */
+export const BRIDGE_PLAN_CHANGED_EVENT = "beyond:bridge-plan-changed";
+
 /** How a Bridge link is opened. One place, so a browser test can watch it instead of leaving the page. */
 export const bridgeLinks = { open: (url: string): void => { window.location.assign(url); } };
 
@@ -46,6 +49,9 @@ export function sendPlanToPhone(plan: BridgePlan, open: (url: string) => void = 
  * timer follows them; a changed timer alone is reason enough to hand over.
  */
 export async function handPlanToPhone(open?: (url: string) => void, options: { onlyIfSentBefore?: boolean } = {}): Promise<boolean> {
+  // GRAYSON-FAST-TIMER-001: every caller just saved something the plan reads, so a SYNC GARMIN link already on screen
+  // builds its plan again (it used to keep the one from when it appeared, sending a fast started since as no fast).
+  try { window.dispatchEvent(new Event(BRIDGE_PLAN_CHANGED_EVENT)); } catch { /* no window; nothing on screen to refresh */ }
   try {
     if (!isAndroidDevice() || !readBridgePlanSettings().updateOnSave) return false;
     const sent = readPlanSent();

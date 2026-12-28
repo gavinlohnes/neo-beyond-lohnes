@@ -27,7 +27,7 @@ export function formatMeasured(metric: MeasuredMetric, value: number): string {
 import { markGarminSyncRequested } from "../../healthSyncRequest";
 import { askAlfred } from "../../components/AlfredSheet";
 import { helperSyncUrl, writePlanSent, type BridgePlan } from "../../../application/bridgePlan";
-import { currentBridgePlan } from "../../bridgeHandoff";
+import { BRIDGE_PLAN_CHANGED_EVENT, currentBridgePlan } from "../../bridgeHandoff";
 
 /** SYNC-001: opens BEYOND Health Bridge (beyond-bridge://sync), which reads Health Connect and sends to BEYOND. */
 export const HELPER_SYNC_URL = "intent://sync#Intent;scheme=beyond-bridge;package=app.beyond.healthbridge;end";
@@ -67,7 +67,17 @@ export function recordSyncSent(url: string): void {
 }
 export function SyncGarminLink() {
   const [link, setLink] = useState<{ url: string; plan?: BridgePlan }>({ url: HELPER_SYNC_URL });
-  useEffect(() => { let live = true; void bridgeSync().then((next) => { if (live) setLink(next); }); return () => { live = false; }; }, []);
+  // GRAYSON-FAST-TIMER-001: the plan is built again after any save it reads (START FAST included) and when BEYOND comes
+  // back to the screen, so the tap hands over the plan as it is now, not as it was when the link appeared.
+  const [fresh, setFresh] = useState(0);
+  useEffect(() => {
+    const again = () => setFresh((n) => n + 1);
+    const back = () => { if (document.visibilityState === "visible") again(); };
+    window.addEventListener(BRIDGE_PLAN_CHANGED_EVENT, again);
+    document.addEventListener("visibilitychange", back);
+    return () => { window.removeEventListener(BRIDGE_PLAN_CHANGED_EVENT, again); document.removeEventListener("visibilitychange", back); };
+  }, []);
+  useEffect(() => { let live = true; void bridgeSync().then((next) => { if (live) setLink(next); }); return () => { live = false; }; }, [fresh]);
   if (!isAndroid()) return null;
   // SYNC-002: remember the tap, so what the helper sends back imports straight away.
   // GRAYSON-PLAN-FRESH-001: SYNC GARMIN hands the plan over too, so it's remembered as sent.
