@@ -218,7 +218,7 @@ export function RunningPanel({ active, liftActive, onRunningChange, control, onI
       onUndoPhaseTwo={async () => {
         if (!finish.phaseTwoEventId) return;
         const back = await act(() => undoRunningPlanEdit(finish.phaseTwoEventId!));
-        if (back) { setFinish({ ...finish, phaseTwoEventId: null }); await refresh(); }
+        if (back) { await refresh(); setFinish({ ...finish, phaseTwoEventId: null }); }
       }}
       onStepBack={async () => {
         const stepped = await act(() => stepBackRunningWeek(finish.session.id));
@@ -369,7 +369,7 @@ function RunningFinishSheet({ finish, home, busy, error, onMoveOn, onUndo, onPha
   const nextInPlan = nextRunningPosition(home.plan.plan, session);
   const phase = home.plan.plan.phase;
   // TDP-1: the check's time, only when he tapped it (the window running out is no result).
-  const timedAt = timedPartStart(session.segments);
+  const timedAt = timedPartStart(session.segments, session.completedSeconds);
   const timedSeconds = completed && timedAt !== null && session.completedSeconds < total ? session.completedSeconds - timedAt : null;
   const offerPhaseTwo = Boolean(advanced?.done) && home.canStartPhaseTwo && !phaseTwo;
 

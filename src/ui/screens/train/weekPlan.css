@@ -18,3 +18,7 @@
 .week-plan__work { font-size: 12px; letter-spacing: .06em; color: var(--text-2); }
 .week-plan__what { overflow-wrap: break-word; min-width: 0; }
 .week-plan__choices { border: 0; margin: 8px 0; padding: 0; display: grid; gap: 2px; }
+/* TDP-2: the run's own line under the day, and the back-to-back line: plain ink and hairlines, no warning colour. */
+.week-plan__draft .routine-option { margin: 8px 0; }
+.week-plan__run { display: block; font-weight: 400; }
+.week-plan__together { margin: 8px 0 12px; padding: 8px 0; border-top: 1px solid var(--p-line, #2a2a2a); border-bottom: 1px solid var(--p-line, #2a2a2a); }

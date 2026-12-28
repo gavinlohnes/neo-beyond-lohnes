@@ -21,7 +21,7 @@ import type { SchedulePattern } from "../domain/common/types";
 
 const DAY_MS = 86_400_000;
 const atBoundary = (y: number, m: number, d: number) => new Date(y, m, d, 16, 30);
-const addDays = (date: Date, days: number) => atBoundary(date.getFullYear(), date.getMonth(), date.getDate() + days);
+export const addDays = (date: Date, days: number) => atBoundary(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const mondayOf = (date: Date) => addDays(date, -((date.getDay() + 6) % 7));
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -63,17 +63,17 @@ function nameOf(value: string, custom: readonly CustomWorkoutTemplate[]): string
   return custom.find((t) => t.id === value)?.name ?? "Routine no longer available";
 }
 
-interface Context { schedule: SchedulePattern; saved: boolean; cycle: number; today: Date }
-async function context(now: Date): Promise<Context> {
+export interface WeekPlanContext { schedule: SchedulePattern; saved: boolean; cycle: number; today: Date }
+export async function weekPlanContext(now: Date): Promise<WeekPlanContext> {
   const schedule = await getSchedulePattern();
   const saved = isOperatorSavedSchedule(schedule);
   return { schedule, saved, cycle: saved ? Math.max(1, schedule.weeks.length) : 1, today: mostRecentBoundaryAtOrBefore(now) };
 }
-const weekIndexOf = (ctx: Context, date: Date) => (ctx.saved ? scheduleWeekIndex(date, ctx.schedule) : 0);
-const workOf = (ctx: Context, date: Date) => (ctx.saved ? scheduledWorkContextForLivedDay(date, ctx.schedule) : null);
+export const weekIndexOf = (ctx: WeekPlanContext, date: Date) => (ctx.saved ? scheduleWeekIndex(date, ctx.schedule) : 0);
+export const workOf = (ctx: WeekPlanContext, date: Date) => (ctx.saved ? scheduledWorkContextForLivedDay(date, ctx.schedule) : null);
 
 /** The first day of each week of his current cycle (Week A's Monday first). */
-function cycleMondays(ctx: Context): Date[] {
+export function cycleMondays(ctx: WeekPlanContext): Date[] {
   const thisMonday = mondayOf(ctx.today);
   const start = addDays(thisMonday, -7 * weekIndexOf(ctx, ctx.today));
   return Array.from({ length: ctx.cycle }, (_, w) => addDays(start, 7 * w));
@@ -91,7 +91,7 @@ const emptyWeek = () => Object.fromEntries(WEEKDAY_SLOTS.map((d) => [d, WEEK_PLA
  * Today is kept as TRAIN plans it now (Gavin, 2026-11-26).
  */
 export async function draftWeekPlan(now = new Date()): Promise<{ plan: WeekPlanTrainingProgramme; from: string; today: string }> {
-  const ctx = await context(now);
+  const ctx = await weekPlanContext(now);
   const view = await getProgrammeView(now);
   const programme: TrainingProgramme | null = view.revision.programme;
   const mondays = cycleMondays(ctx);
@@ -138,7 +138,7 @@ export async function draftWeekPlan(now = new Date()): Promise<{ plan: WeekPlanT
 }
 
 export async function getWeekPlanView(now = new Date()): Promise<WeekPlanView> {
-  const ctx = await context(now);
+  const ctx = await weekPlanContext(now);
   const [view, custom] = await Promise.all([getProgrammeView(now), getCustomTemplates()]);
   const current = view.revision.programme?.mode === "WEEK_PLAN" ? view.revision.programme : null;
   const draft = current ? null : await draftWeekPlan(now);
@@ -172,17 +172,21 @@ export async function getWeekPlanView(now = new Date()): Promise<WeekPlanView> {
 
 export interface WeekPlanChange { revisionId: string; previousId: string | null }
 
-async function save(plan: WeekPlanTrainingProgramme, expectedPreviousId: string | null): Promise<WeekPlanChange> {
+export async function saveWeekPlan(plan: WeekPlanTrainingProgramme, expectedPreviousId: string | null): Promise<WeekPlanChange> {
   // Overrides for days already gone are dropped as the plan is saved (they ended after their day).
-  const ctx = await context(new Date());
+  const ctx = await weekPlanContext(new Date());
   const today = formatLocalDate(ctx.today);
   const overrides = Object.fromEntries(Object.entries(plan.overrides ?? {}).filter(([date]) => date >= today));
-  const next: WeekPlanTrainingProgramme = { mode: "WEEK_PLAN", weeks: plan.weeks, ...(Object.keys(overrides).length ? { overrides } : {}) };
+  // TDP-2: the runs and stretches beside the lifts are carried the same way.
+  const alsoOverrides = Object.fromEntries(Object.entries(plan.alsoOverrides ?? {}).filter(([date]) => date >= today));
+  const keptTogether = (plan.keptTogether ?? []).filter((date) => date >= today);
+  const next: WeekPlanTrainingProgramme = { mode: "WEEK_PLAN", weeks: plan.weeks, ...(Object.keys(overrides).length ? { overrides } : {}),
+    ...(plan.also ? { also: plan.also } : {}), ...(Object.keys(alsoOverrides).length ? { alsoOverrides } : {}), ...(keptTogether.length ? { keptTogether } : {}) };
   const saved = await saveTrainingProgramme(next, expectedPreviousId);
   return { revisionId: saved.id!, previousId: expectedPreviousId };
 }
 
-async function currentPlan(): Promise<{ id: string | null; plan: WeekPlanTrainingProgramme }> {
+export async function currentWeekPlan(): Promise<{ id: string | null; plan: WeekPlanTrainingProgramme }> {
   const history = await getTrainingProgrammeHistory();
   const revision: ProgrammeRevision = history.at(-1) ?? { id: null, programme: null };
   if (revision.programme?.mode !== "WEEK_PLAN") throw new Error("WEEK_PLAN_NOT_STARTED: Start your week first.");
@@ -191,16 +195,16 @@ async function currentPlan(): Promise<{ id: string | null; plan: WeekPlanTrainin
 
 /** USE THIS WEEK: the plan he looked at (his current setup converted, or his own edit of it). */
 export function startWeekPlan(plan: WeekPlanTrainingProgramme, expectedPreviousId: string | null): Promise<WeekPlanChange> {
-  return save(plan, expectedPreviousId);
+  return saveWeekPlan(plan, expectedPreviousId);
 }
 
 /** A day changed: JUST THIS DAY (a dated override) or EVERY week like it (Week A or Week B, by its week index). */
 export async function setWeekPlanDay(date: string, value: string, scope: "DAY" | "EVERY_WEEK", now = new Date()): Promise<WeekPlanChange> {
-  const { id, plan } = await currentPlan();
+  const { id, plan } = await currentWeekPlan();
   if (scope === "DAY") {
     plan.overrides = { ...(plan.overrides ?? {}), [date]: value };
   } else {
-    const ctx = await context(now);
+    const ctx = await weekPlanContext(now);
     const [y, m, d] = date.split("-").map(Number);
     const day = atBoundary(y!, m! - 1, d!);
     const week = plan.weeks[weekIndexOf(ctx, day) % plan.weeks.length]!;
@@ -208,19 +212,19 @@ export async function setWeekPlanDay(date: string, value: string, scope: "DAY" |
     // EVERY WEEK replaces this day's own one-day change too, so what he picked is what he sees.
     if (plan.overrides) delete plan.overrides[date];
   }
-  return save(plan, id);
+  return saveWeekPlan(plan, id);
 }
 
 /** Move to…: the day's workout goes to another day this week, and Rest stays behind. Both are one-day changes. */
 export async function moveWeekPlanDay(fromDate: string, toDate: string, now = new Date()): Promise<WeekPlanChange> {
   if (fromDate === toDate) throw new Error("WEEK_PLAN_SAME_DAY: Pick another day.");
-  const { id, plan } = await currentPlan();
-  const ctx = await context(now);
+  const { id, plan } = await currentWeekPlan();
+  const ctx = await weekPlanContext(now);
   const parse = (s: string) => { const [y, m, d] = s.split("-").map(Number); return atBoundary(y!, m! - 1, d!); };
   const value = resolveWeekPlanDay(plan, parse(fromDate), weekIndexOf(ctx, parse(fromDate))).value;
   if (value === WEEK_PLAN_REST) throw new Error("WEEK_PLAN_NOTHING_TO_MOVE: That day is already Rest.");
   plan.overrides = { ...(plan.overrides ?? {}), [toDate]: value, [fromDate]: WEEK_PLAN_REST };
-  return save(plan, id);
+  return saveWeekPlan(plan, id);
 }
 
 /** UNDO: the programme goes back to the revision before this change (the old setup, after USE THIS WEEK). */

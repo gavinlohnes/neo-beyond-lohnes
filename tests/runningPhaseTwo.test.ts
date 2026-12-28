@@ -48,6 +48,9 @@ describe("TDP-1 phase two's plan", () => {
     expect(cues.filter((c) => c.cue === "HALFWAY")).toHaveLength(1);
     const check = plan.weeks[16]![1]!;
     expect(runningCueTimeline(check).map((c) => c.cue)).toEqual(["WARMUP", "RUN", "RUN", "FINISH"]);
+    // Edited to hold two timed parts, it's timed from the one he tapped in, as the live clock shows it.
+    const two = [{ kind: "WARMUP", seconds: 300 }, { kind: "RUN", seconds: 300, effort: "TIMED" }, { kind: "RUN", seconds: 1500, effort: "TIMED" }] as const;
+    expect([timedPartStart(two), timedPartStart(two, 600), timedPartStart(two, 1020)]).toEqual([300, 300, 600]);
     expect([timedPartStart(check), describeRunningRunType(check), describeRunningRunType(plan.weeks[0]![0]!)]).toEqual([600, "1.5-mile check", null]);
   });
 

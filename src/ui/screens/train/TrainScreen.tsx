@@ -82,6 +82,8 @@ import { getCustomTemplates, reducedExercises } from "../../../application/custo
 import { getRoutineViews } from "../../../application/routineEditQueries";
 import { RoutinesPanel } from "./RoutineEditor";
 import { WeekPlan } from "./WeekPlan";
+import { getTodayBesideLift, type TodayBesideLift } from "../../../application/trainingWeek";
+import { describeRunningRunType } from "../../../domain/workout/runningPlan";
 import { dropWeight } from "../../../application/dropStep";
 import { applyLightWeek, blockStartWeight, getBlockView, setNormalThisWeek, type BlockView } from "../../../application/trainingBlock";
 import { AddExerciseSheet, KeepChangesLine, SaveAsRoutineLine, SwapReceiptLine, SwapSheet, type SwapReceipt } from "./WorkoutChanges";
@@ -145,6 +147,7 @@ import {
   describeRecentStrengthEntry,
   describeRecommendationLabel,
   describeRecoveryPreview,
+  describeRunningPosition,
   describeStopAction,
   describeStopConfirm,
   describeTemplateSuggestion,
@@ -488,6 +491,16 @@ export function TrainScreen({
   // GRAYSON-WORKOUT-CHANGES-001: SWAP (on the current exercise) or ADD EXERCISE, open on the live workout.
   // GRAYSON-WEEK-PLAN-001: null without a week plan; else whether today is planned or Rest. And the week view.
   const [weekPlanToday, setWeekPlanToday] = useState<"PLANNED" | "REST" | null>(null);
+  // TDP-2: the run or stretch on today, and whether he picked a routine over a run that leads.
+  const [besideLift, setBesideLift] = useState<TodayBesideLift | null>(null);
+  const [liftPicked, setLiftPicked] = useState(false);
+  // A run just ended (or was removed): today's run may be done now.
+  useEffect(() => {
+    if (runningActive) return;
+    let current = true;
+    void getTodayBesideLift().then((v) => { if (current) setBesideLift(v); }, () => { if (current) setBesideLift(null); });
+    return () => { current = false; };
+  }, [runningActive]);
   const [weekOpen, setWeekOpen] = useState(false);
   // GRAYSON-TRAIN-HOME-001: the exercise library, in the workout card's place.
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -677,6 +690,7 @@ export function TrainScreen({
     // GRAYSON-WEEK-PLAN-001: his week plan's routine for today first, when he has one.
     const weekPlanned = programmeView.revision.programme?.mode === "WEEK_PLAN" ? programmeView.planned.templateId : null;
     setWeekPlanToday(programmeView.revision.programme?.mode === "WEEK_PLAN" ? (weekPlanned === null ? "REST" : "PLANNED") : null);
+    setBesideLift(await getTodayBesideLift().catch(() => null));
     const nextTemplate = weekPlanned !== null
       ? weekPlanned
       : programmeView.sequence?.status === "READY" && programmeView.sequence.nextMember
@@ -687,7 +701,7 @@ export function TrainScreen({
     setRoughPlan(rough);
     const plannedTemplate = rough?.templateId ?? nextTemplate;
     setSuggestedTemplate(plannedTemplate);
-    if (!preserveChoice) templateChosenRef.current = false;
+    if (!preserveChoice) { templateChosenRef.current = false; setLiftPicked(false); }
     if (!templateChosenRef.current) setChosenTemplate(plannedTemplate);
     setLastAdvancingTemplate(await getLastAdvancingTemplate());
 
@@ -1729,6 +1743,10 @@ export function TrainScreen({
     : sequenceProgramme?.status === "READY" && sequenceProgramme.nextMember && chosenTemplate === sequenceProgramme.nextMember.templateId
       ? chosenVariant === "RECOVERY" ? "START RECOVERY" : `START NEXT · ${sequenceProgramme.nextMember.key}`
       : "START WORKOUT";
+  // TDP-2: today's planned run leads the card on a day with no lift, or once the lift is done, so START opens it. A
+  // routine he taps takes the card back; a rough week and a RECOVERY suggestion keep it as they do now.
+  const leadingRun = besideLift?.runLeads && !liftPicked && runInfo?.canStart && chosenVariant !== "RECOVERY" && !roughPlan?.today?.plan ? besideLift.run : null;
+  const runWords = (run: NonNullable<TodayBesideLift["run"]>) => [describeRunningPosition(run.position), describeRunningRunType(run.segments), `about ${Math.round(run.totalSeconds / 60)} min`].filter(Boolean).join(" · ");
   const lastWorkoutDate = lastStrengthSession?.startedAt ? new Date(lastStrengthSession.startedAt) : null;
   const lastWorkoutDateLabel = lastWorkoutDate?.toLocaleDateString("en-US",
     Date.now() - lastWorkoutDate.getTime() > 6 * 86_400_000 ? { month: "short", day: "numeric" } : { weekday: "short" });
@@ -1971,7 +1989,7 @@ export function TrainScreen({
       {!completionSummary && !routinesOpen && !libraryOpen && workoutsOpen && <WorkoutCards refreshKey={programmeRefreshKey}
         busy={busy} workoutRunning={!!session} restSecondsFor={restSecondsFor}
         lightWeek={(exercises) => blockView?.lightToday ? applyLightWeek(exercises, blockView.settings) : [...exercises]}
-        suggested={!session && !!chosenTemplate && chosenVariant !== "RECOVERY" && !sequenceNeedsReview && weekPlanToday !== "REST"
+        suggested={!session && !!chosenTemplate && chosenVariant !== "RECOVERY" && !sequenceNeedsReview && weekPlanToday !== "REST" && !leadingRun
           ? { templateId: chosenTemplate, minutes: estimatedMinutes, onStart: () => { setWorkoutsOpen(false); void handleStart(); } } : null}
         run={runInfo ? { canStart: runInfo.canStart, onStart: () => { setWorkoutsOpen(false); runningControl.current?.start(); } } : null}
         onClose={() => { setWorkoutsOpen(false); returnToList(); }}
@@ -2072,15 +2090,23 @@ export function TrainScreen({
           {chosenVariant !== "RECOVERY" && (
             <div className="train-pick" role="group" aria-label="Routine">
               {pickOptions.map((t) => (
-                <button key={t} type="button" className="train-pick__opt" aria-pressed={chosenTemplate === t} disabled={busy}
+                <button key={t} type="button" className="train-pick__opt" aria-pressed={!leadingRun && chosenTemplate === t} disabled={busy}
                   aria-label={`Workout ${sequenceKeys?.has(t) ? `${sequenceKeys.get(t)} · ` : ""}${trainTemplateLabel(t, customTemplates)}`}
-                  onClick={() => { templateChosenRef.current = true; setChosenTemplate(t); setPreviewOpen(false); }}>
+                  onClick={() => { templateChosenRef.current = true; setLiftPicked(true); setChosenTemplate(t); setPreviewOpen(false); }}>
                   {pickLabel(t)}
                 </button>
               ))}
             </div>
           )}
-          {weekPlanToday === "REST" && <p className="meta">Your week says Rest today. START still works if you want to train.</p>}
+          {leadingRun ? <>
+            <h2 className="command-title train-start-title">Run</h2>
+            <p className="meta">{runWords(leadingRun)}</p>
+            <button type="button" className="btn-primary train-start" disabled={busy} aria-label="START RUN" onClick={() => runningControl.current?.start()}>START</button>
+          </> : <>
+          {besideLift?.also === "RUN" && besideLift.run && !besideLift.runLeads && <p className="meta">Then your run: {runWords(besideLift.run)}.</p>}
+          {besideLift?.also === "STRETCH" && <p className="meta">Your week has a stretch today. STRETCH below starts one.</p>}
+          {besideLift?.also === "RUN" && !besideLift.run && weekPlanToday === "REST" && <p className="meta">No lift on your week today. START still works if you want one.</p>}
+          {weekPlanToday === "REST" && besideLift?.also !== "RUN" && besideLift?.also !== "STRETCH" && <p className="meta">Your week says Rest today. START still works if you want to train.</p>}
           {blockView?.line && blockView.week !== null && <p className="meta train-block-line">{blockView.line}</p>}
           {/* L12: one plain line while a rough week runs (or before it starts), with CHANGE and END IT NOW. */}
           {roughSaved && <RoughWeekSaved saved={roughSaved} busy={busy} onUndone={() => { setRoughSaved(null); void refresh(false); }} />}
@@ -2140,6 +2166,7 @@ export function TrainScreen({
             {sequenceNeedsReview ? "CHOOSE A WORKOUT" : "START"}
           </button>
           {sequenceNeedsReview && <p className="meta">GRAYSON can't tell which workout is next. Check A → B → C in Routines, or pick one above.</p>}
+          </>}
           <TrainStartRow pickedTemplateId={chosenTemplate} busy={busy} startDisabled={!!session} refreshKey={programmeRefreshKey}
             run={runInfo ? { canStart: runInfo.canStart, onStart: () => runningControl.current?.start() } : null}
             onStartTemplate={(templateId, programmeContext) => { templateChosenRef.current = true; variantChosenRef.current = true; void handleStart(templateId, "STANDARD", programmeContext); }}
@@ -2183,7 +2210,9 @@ export function TrainScreen({
                 { label: "Workouts", detail: workoutCount === null ? null : `${workoutCount} ${workoutCount === 1 ? "workout" : "workouts"}`, onOpen: () => { rememberListRow(); setWorkoutsOpen(true); } },
                 { label: "Routines", detail: sequenceProgramme?.status === "READY" ? sequenceProgramme.members.map((m) => m.key).join(" → ") : null, onOpen: () => { rememberListRow(); setRoutinesOpen({ templateId: null }); } },
                 ...(!session ? [
-                  { label: "This week", detail: weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
+                  { label: "This week", detail: besideLift?.also === "RUN" ? (weekPlanToday === "REST" ? "Run today" : "Training and a run today")
+                    : besideLift?.also === "STRETCH" && weekPlanToday === "REST" ? "Stretch today"
+                    : weekPlanToday === "REST" ? "Rest today" : weekPlanToday === "PLANNED" ? "Training today" : null, onOpen: () => { rememberListRow(); setWeekOpen(true); } },
                   { label: "Variant and why", detail: chosenVariant, onOpen: () => setTrainPanel("VARIANT") },
                   // L12: plan a rough week (or change the one he has).
                   { label: "Rough week", detail: roughPlan?.today ? (roughPlan.today.plan ? "On now" : "Planned") : null, onOpen: () => { rememberListRow(); setRoughSaved(null); setRoughOpen({ existing: roughPlan?.today?.roughWeek ?? null }); } },
