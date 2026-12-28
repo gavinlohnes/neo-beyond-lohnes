@@ -63,6 +63,7 @@ const commandHeadings = {
   COLLECTIONS: "YOU // COLLECTIONS",
   HIGHLIGHTS: "YOU // HIGHLIGHTS",
   INSIDE: "YOU // INSIDE",
+  FRICTION: "YOU // FRICTION",
   HEALTH_IMPORT: "IMPORT HEALTH DATA",
 };
 const sectionTargets = {

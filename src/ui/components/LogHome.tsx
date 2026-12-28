@@ -10,6 +10,7 @@ import { describeLivedDay, livedDayDate } from "../livedDay";
 import { PresenceContext } from "../presence";
 import { LogEntrySheet, type LogEntryTarget } from "./LogEntrySheet";
 import { logHoldSeen } from "./QuickLogRow";
+import { openFriction } from "../frictionEvent";
 import "./logHome.css";
 
 /** The sheets a grid tile opens: the same ones +LOG's list opened before Layout B. */
@@ -97,6 +98,8 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
         </ul>}
       {presence && <button type="button" className="log-home__link" onClick={() => { close(); presence.openToday(); }}>All of this night on TODAY ›</button>}
     </section>
+    {/* GRAYSON-FRICTION-001: a quiet way to say what got in the way, kept for the builders. */}
+    <button type="button" className="log-home__link" onClick={() => { close(); openFriction(); }}>Something in your way? Note friction ›</button>
     {fix && <LogEntrySheet target={fix} onClose={() => setFix(null)} onChanged={() => { setReads((n) => n + 1); onSaved?.(); }} />}
   </div>;
 }
