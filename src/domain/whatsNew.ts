@@ -12,10 +12,17 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 11, date: "2026-12-30",
+    id: 12, date: "2026-12-30",
     lines: [
       "Standing orders: a direction or constraint in YOU › Life › Memory can cover work nights or nights off and end on a date.",
       "Tonight's plan draft follows orders like \"No lifting after 04:00\" and marks the block \"per your order\". Your own edit always wins.",
+    ],
+  },
+  {
+    id: 11, date: "2026-12-30",
+    lines: [
+      "YOU › Review opens on WEEK IN REVIEW: the week night by night, your goal weight, nights, sleep, training and protein beside last week.",
+      "Then what Delta noticed, the week ahead, and START WEEKLY INTERVIEW. INSIDE and MORE THIS WEEK keep everything that was there.",
     ],
   },
   {

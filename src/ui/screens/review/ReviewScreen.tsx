@@ -1,5 +1,6 @@
 import { WholePicture, type WholePictureDestination } from "./WholePicture";
-import { memo, useEffect, useRef, useState } from "react";
+import { WeekInReview } from "./WeekInReview";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WeeklyDashboard } from "./WeeklyDashboard";
 import { WeeklyFocusSoFar } from "./WeeklyFocusSoFar";
 import { ReviewAnswers } from "./ReviewAnswers";
@@ -12,6 +13,39 @@ import { PersonalUnderstanding, type UnderstandingFocus, type UnderstandingSourc
 /** PERF-001: memo, so MORE's other views don't re-render this hidden, heavy screen (see MoreScreen's reviewHandlers). */
 export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHistory, onOpenUnderstandingSource, destination, onDestinationConsumed, understandingFocus = null, onOpenDailyNote, onOpenWeeklyInterview, monthlyRequest = 0 }: { monthlyRequest?: number; onOpenDailyNote?: (() => void) | undefined; onOpenWeeklyInterview?: (() => void) | undefined; active?: boolean; onOpenHistory?: ((id: string) => void) | undefined; onOpenUnderstandingSource?: ((source: UnderstandingSource) => void) | undefined; destination?: { key: number; view: WholePictureDestination } | null; onDestinationConsumed?: (key: number) => void; understandingFocus?: UnderstandingFocus | null } = {}) {
   const monthlyRef = useRef<HTMLDetailsElement>(null);
+  // GRAYSON-WEEKLY-REVIEW-V2-001: INSIDE starts closed under WEEK IN REVIEW; a link into it (a focus or a destination) opens it.
+  const insideRef = useRef<HTMLDetailsElement>(null);
+  const openDetails = (ref: React.RefObject<HTMLDetailsElement | null>) => {
+    const details = ref.current;
+    if (!details) return;
+    details.open = true;
+    details.querySelector("summary")?.focus({ preventScroll: true });
+    details.scrollIntoView({ block: "start" });
+  };
+  // Review of #1110 (1): a layout effect, so INSIDE is open before PERSONAL UNDERSTANDING's own focus effect scrolls to
+  // itself (a parent's passive effect runs after its children's, when that scroll had already done nothing).
+  useLayoutEffect(() => { if (insideRef.current && (understandingFocus || destination)) insideRef.current.open = true; }, [understandingFocus, destination]);
+  // Review of #1110 (1, 2): WEEK IN REVIEW loads after these links land and grows above INSIDE, pushing the section off
+  // screen, and WHOLE PICTURE's tab takes focus without scrolling. So the link's section is kept here and scrolled to
+  // again once the week has drawn (or at once, if it already has).
+  const landing = useRef<string | null>(null);
+  // Each link lands once (PersonalUnderstanding's rule from #480): coming back to REVIEW keeps where he was.
+  const landed = useRef<string | null>(null);
+  const weekDrawn = useRef(false);
+  const land = () => {
+    const at = landing.current;
+    if (!at || !weekDrawn.current) return;
+    landing.current = null;
+    requestAnimationFrame(() => insideRef.current?.querySelector(at)?.scrollIntoView?.({ block: "start" }));
+  };
+  useEffect(() => {
+    if (!active || !(understandingFocus || destination)) return;
+    const key = understandingFocus ? `focus:${understandingFocus.key}` : `destination:${destination!.key}`;
+    if (landed.current === key) return;
+    landed.current = key;
+    landing.current = understandingFocus ? ".personal-understanding" : ".picture-inside__whole";
+    land();
+  }, [active, understandingFocus?.key, destination?.key]);
   useEffect(() => {
     if (!active || !monthlyRequest || !monthlyRef.current) return;
     const details = monthlyRef.current;
@@ -56,9 +90,12 @@ export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHi
           <p className="bf-bar__day"><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span></p>
         </div>
       </header>
+      <WeekInReview active={active} onOpenDay={onOpenHistory} onOpenInterview={onOpenWeeklyInterview} onOpenInside={() => openDetails(insideRef)} onOpenMore={() => openDetails(monthlyRef)} onDrawn={() => { weekDrawn.current = true; land(); }} />
+      <details ref={insideRef} className="picture-legacy picture-inside"><summary>Inside</summary>
       <WeeklyFocusSoFar active={active} />
       <PersonalUnderstanding active={active} onOpenHistory={onOpenHistory} onOpenSource={onOpenUnderstandingSource} focus={understandingFocus} onOpenDailyNote={onOpenDailyNote} onOpenWeeklyInterview={onOpenWeeklyInterview} />
-      <WholePicture active={active} onOpenHistory={onOpenHistory} {...(destination === undefined ? {} : { destination })} {...(onDestinationConsumed ? { onDestinationConsumed } : {})} />
+      <div className="picture-inside__whole"><WholePicture active={active} onOpenHistory={onOpenHistory} {...(destination === undefined ? {} : { destination })} {...(onDestinationConsumed ? { onDestinationConsumed } : {})} /></div>
+      </details>
       <details ref={monthlyRef} className="picture-legacy"><summary>Weekly, monthly & detailed reviews</summary>
       <WeeklyDashboard monthlyRequest={monthlyRequest} active={active} onOpenHistory={onOpenHistory} />
       <ReviewAnswers active={active} onOpenHistory={onOpenHistory} />
