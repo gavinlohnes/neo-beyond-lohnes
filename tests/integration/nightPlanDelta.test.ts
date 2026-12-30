@@ -120,3 +120,41 @@ describe("tonight's plan on the lived-day bar", () => {
     expect(marks).toEqual([{ kind: "TONIGHT_PLAN", at: at(27, 16, 50).toISOString(), until: at(27, 17, 35).toISOString(), planned: true, label: "Lift 16:50–17:35 (tonight's plan)" }]);
   });
 });
+
+describe("follow-ups from the review of Delta's card", () => {
+  it("keeps every flexible block already on tonight's plan unless the card renames it", async () => {
+    await workDay();
+    const first = await proposeNightPlan([{ kind: "MEAL", name: "Pre-shift meal", time: "16:50", minutes: 20 }]);
+    if (typeof first === "string") throw new Error(first);
+    expect(await commitNightPlan(first)).toBeTruthy();
+    const next = await proposeNightPlan([{ kind: "OTHER", name: "Call", time: "19:00", minutes: 10 }]);
+    if (typeof next === "string") throw new Error(next);
+    expect(rows(next).filter((r) => !r.endsWith("fixed"))).toEqual(["16:50 MEAL Pre-shift meal 20", "19:00 OTHER Call 10"]);
+    // Renaming the same block moves it instead of doubling it.
+    const moved = await proposeNightPlan([{ kind: "MEAL", name: "pre-shift meal", time: "16:55", minutes: 15 }]);
+    if (typeof moved === "string") throw new Error(moved);
+    expect(rows(moved).filter((r) => !r.endsWith("fixed"))).toEqual(["16:55 MEAL pre-shift meal 15"]);
+  });
+
+  it("tells Delta when the only change asked for is to a block he set by hand", async () => {
+    await workDay();
+    const first = await proposeNightPlan([{ kind: "WORKOUT", name: "Lift", time: "16:45", minutes: 45 }]);
+    if (typeof first === "string") throw new Error(first);
+    const mine: NightPlan = { ...first, blocks: first.blocks.map((b) => (b.name === "Lift" ? { ...b, byHand: true } : b)) };
+    expect(await commitNightPlan(mine)).toBeTruthy();
+    const answer = await proposeNightPlan([{ kind: "WORKOUT", name: "Lift", time: "17:00", minutes: 30 }]);
+    expect(answer).toMatch(/^Lift is his own edit; he changes it on the sheet/);
+  });
+
+  it("drops an offer TODAY couldn't show after a few minutes", async () => {
+    await workDay();
+    const plan = await proposeNightPlan([{ kind: "OTHER", name: "Call", time: "19:00", minutes: 10 }]);
+    if (typeof plan === "string") throw new Error(plan);
+    offerNightPlan(plan, 1_000);
+    expect(takeOfferedNightPlan(1_000 + 4 * 60_000)).toEqual(plan);
+    offerNightPlan(plan, 1_000);
+    expect(takeOfferedNightPlan(1_000 + 6 * 60_000)).toBeNull();
+    // Taken either way: it doesn't wait for later.
+    expect(takeOfferedNightPlan(1_000)).toBeNull();
+  });
+});

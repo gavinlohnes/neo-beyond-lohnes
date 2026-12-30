@@ -69,6 +69,17 @@ describe("THE NIGHT after WORK ENDED", () => {
     expect(await db.events.count()).toBe(before);
   });
 
+  it("one logged meal answers one planned block only, the earliest near it (review of #1105, 3)", async () => {
+    const day = await workDay();
+    vi.setSystemTime(at(27, 16, 40));
+    const { plan } = (await draftNightPlan())!;
+    await commitNightPlan({ ...plan, blocks: [...plan.blocks, block("MEAL", "Lunch", at(28, 1, 30), 30), block("MEAL", "Snack", at(28, 2, 15), 15)] });
+    vi.setSystemTime(at(28, 1, 50)); await logManualMeal(day.id, { name: "Chicken bowl", calories: 500, proteinG: 40, carbsG: 40, fatG: 15 });
+    const d = await getNightDebrief(day.id, new Date());
+    expect(d.rows.find((r) => r.name === "Lunch")?.fact).toBe("Logged 01:50: Chicken bowl");
+    expect(d.rows.find((r) => r.name === "Snack")?.fact).toBe("No meal logged near it");
+  });
+
   it("with no plan it says so plainly, and the sleep comes from his sleep plan", async () => {
     const day = await workDay();
     vi.setSystemTime(at(28, 6, 0)); await markWorkEnded(day.id);

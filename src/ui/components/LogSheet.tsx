@@ -4,8 +4,10 @@ import "./logSheet.css";
 import "./sheetFoundation.css";
 
 /** One native modal node: updating a value or changing its contents never reopens it. */
-export function LogSheet({ open, title, onClose, canClose, returnFocusTo, children }: {
-  open: boolean; title: string; onClose: () => void; canClose?: () => boolean; returnFocusTo?: () => HTMLElement | null; children: ReactNode;
+export function LogSheet({ open, title, onClose, canClose, returnFocusTo, firstFocus, children }: {
+  open: boolean; title: string; onClose: () => void; canClose?: () => boolean; returnFocusTo?: () => HTMLElement | null;
+  /** A selector inside the body to focus first (it needs tabIndex -1 if it isn't a control); unset keeps the usual first control. */
+  firstFocus?: string; children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
@@ -35,6 +37,8 @@ export function LogSheet({ open, title, onClose, canClose, returnFocusTo, childr
     if (!open) return;
     const frame = requestAnimationFrame(() => {
       const body = dialog.current?.querySelector<HTMLElement>(".log-sheet__body");
+      const chosen = firstFocus ? body?.querySelector<HTMLElement>(firstFocus) : null;
+      if (chosen?.getClientRects().length) { chosen.focus({ preventScroll: true }); return; }
       const target = [...(body?.querySelectorAll<HTMLElement>('[aria-pressed="true"], input:not([type="checkbox"]), textarea, button') ?? [])].find((element) => element.getClientRects().length);
       if (target?.getClientRects().length) target.focus({ preventScroll: true });
     });
