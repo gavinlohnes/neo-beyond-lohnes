@@ -73,8 +73,13 @@ export function nightNotices(week: readonly NightFacts[]): string[] {
 
 /** Read only: the week's work nights from the review rows, with the marks and tags he recorded. */
 export async function getNightNotices(rows: readonly ReviewRow[], pattern: SchedulePattern): Promise<string[]> {
+  return nightNotices(await getNightFacts(rows, pattern));
+}
+
+/** Read only: one NightFacts per WORK row that has a recorded day (the weekly review v2 reads these too). */
+export async function getNightFacts(rows: readonly ReviewRow[], pattern: SchedulePattern): Promise<NightFacts[]> {
   const work = rows.filter((r) => r.context === "WORK" && r.dayIds.length > 0);
-  const facts = await Promise.all(work.map(async (r): Promise<NightFacts> => {
+  return Promise.all(work.map(async (r): Promise<NightFacts> => {
     // A lived day can hold more than one recorded day: the latest one with a mark (or tag) speaks for the night.
     const reads = await Promise.all(r.dayIds.map(async (id) => ({ id, ended: await getWorkPeriodEnded(id), tag: (await getNightTag(id)).tag })));
     const ended = [...reads].reverse().find((x) => x.ended)?.ended;
@@ -86,5 +91,9 @@ export async function getNightNotices(rows: readonly ReviewRow[], pattern: Sched
     const own = ended && !(ended.bySchedule && !ended.retimed) ? ended.occurredAt : null;
     return { dayId, scheduledEnd: shift ? shift.end.toISOString() : null, endedAt: own, tag: tagged?.tag ?? null, sleepHours: r.sleepHours, protein: r.protein };
   }));
-  return nightNotices(facts);
+}
+
+/** Out more than LATE_MINUTES after the scheduled end. */
+export function outLate(n: Pick<NightFacts, "endedAt" | "scheduledEnd">): boolean {
+  return !!n.endedAt && !!n.scheduledEnd && Math.round((Date.parse(n.endedAt) - Date.parse(n.scheduledEnd)) / MINUTE) > LATE_MINUTES;
 }

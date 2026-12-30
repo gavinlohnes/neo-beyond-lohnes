@@ -35,6 +35,13 @@ export interface TimelineDay {
   tags: string[];
 }
 export interface InterviewQuestion { id: "BEST" | "HARD" | "CARRY"; text: string; /** A short line under the question, if it needs one. */ why?: string }
+
+// INSIDE-014: open questions that rank nothing and ask nothing about empty days. WEEK IN REVIEW counts them for its button.
+export const WEEKLY_INTERVIEW_QUESTIONS: readonly InterviewQuestion[] = [
+  { id: "BEST", text: "What went well this week?" },
+  { id: "HARD", text: "What was hard this week?" },
+  { id: "CARRY", text: "What's one thing to carry into next week?", why: "You can also save it as a plan item." },
+];
 export interface WeeklyInterview { from: string; to: string; days: TimelineDay[]; questions: InterviewQuestion[] }
 
 const weekday = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -53,12 +60,7 @@ export function deriveWeeklyInterview(rows: readonly PictureRow[], notes: Readon
     };
   });
 
-  // INSIDE-014: open questions that rank nothing and ask nothing about empty days.
-  const questions: InterviewQuestion[] = [
-    { id: "BEST", text: "What went well this week?" },
-    { id: "HARD", text: "What was hard this week?" },
-    { id: "CARRY", text: "What's one thing to carry into next week?", why: "You can also save it as a plan item." },
-  ];
+  const questions: InterviewQuestion[] = [...WEEKLY_INTERVIEW_QUESTIONS];
   return { from: days[0]!.date, to: days.at(-1)!.date, days, questions };
 }
 
