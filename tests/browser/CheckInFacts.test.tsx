@@ -15,13 +15,13 @@ afterEach(async () => { await cleanup(); vi.useRealTimers(); });
 const at = (d: number, h: number) => new Date(2026, 9, d, h, 0);
 type Answers = Parameters<typeof submitCheckIn>[1];
 
-async function open(width: number, answers: Answers, sleep: number) {
+async function open(width: number, answers: Answers, sleep: number, usual = (d: number) => 410 + (d % 4) * 12) {
   await page.viewport(width, 900);
   vi.useFakeTimers({ toFake: ["Date"] });
   for (let d = 1; d <= 14; d++) {
     vi.setSystemTime(at(d, 17));
     const day = await startDay(); await setWorkContext(day.id, "WORK", "MANUAL");
-    await logSleep(day.id, 410 + (d % 4) * 12, "PRIMARY");
+    await logSleep(day.id, usual(d), "PRIMARY");
     await submitCheckIn(day.id, { energy: d % 2 ? 4 : 3, stress: d % 2 ? 3 : 2, mood: 3, soreness: 2, alcoholUrge: 0 });
   }
   vi.setSystemTime(at(15, 20));
@@ -91,4 +91,23 @@ it("ORIENT says the same: the facts, then the one step", async () => {
   await expect.element(screen.getByText("Go lighter today, if you want to", { exact: true })).toBeVisible();
   await expect.element(screen.getByText("Because you said energy is low (2 of 5).", { exact: true })).toBeVisible();
   await page.viewport(360, 1050); await shot("orient-360");
+});
+
+it("a night just under the range reads as near on both screens (review of #1108)", async () => {
+  const { screen } = await open(360, { energy: 2, stress: 2, mood: 3, soreness: 2, alcoholUrge: 0 }, 400, (d) => 414 + (d % 3) * 6);
+  await expect.poll(message).toBe("Energy 2, lower than your usual 3–4. Sleep and stress near your usual.");
+  await screen.getByRole("button", { name: /^ORIENT/ }).click();
+  await expect.element(screen.getByText(/^Energy 2, lower than your usual 3–4\. Stress near your usual\./)).toBeVisible();
+  expect(document.querySelector(".orientation")!.textContent).not.toMatch(/came in short|under your usual/);
+});
+
+it("advice that arrived while he was away uses today's words (review of #1108)", async () => {
+  const { screen, day } = await open(360, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 }, 420);
+  await expect.poll(() => Object.values({ ...localStorage }).some((v) => String(v).includes("No action required"))).toBe(true);
+  await screen.unmount();
+  vi.setSystemTime(at(15, 22));
+  await submitCheckIn(day.id, { energy: 2, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
+  const again = await render(<App />); await todaySettled();
+  await expect.element(again.getByText(/New advice: Go lighter today, if you want to/)).toBeVisible();
+  expect(document.querySelector("#workspace-TODAY")!.textContent).not.toContain("Protect recovery");
 });

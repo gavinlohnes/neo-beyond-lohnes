@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCaveTonight, commsWarns, buildSinceLastShift, describeComms, describeTonightReading, type TonightInputs } from "../src/application/caveTonight";
+import { buildCaveTonight, commsWarns, sleepReadsNear, buildSinceLastShift, describeComms, describeTonightReading, type TonightInputs } from "../src/application/caveTonight";
 import type { PictureRow } from "../src/application/wholePictureProjection";
 import type { Recommendation, StateCheckIn } from "../src/domain/common/types";
 import type { Obligation } from "../src/domain/intent/types";
@@ -102,7 +102,26 @@ describe("GRAYSON-CHECKIN-FACTS-001 — the check-in's answer", () => {
   it("keeps water behind pace in view after a check-in, three lines at most", () => {
     const water = { metric: "water" as const, value: 8, usual: { kind: "RANGE" as const, dayKind: "WORK" as const, low: 30, high: 40, median: 35, days: 12 }, verdict: undefined };
     expect(describeComms(answered(3, 3, 390, { pace: { water } }))).toBe("Water 8 oz, under your usual 30–40 oz by now. Sleep, energy and stress near your usual.");
-    expect(describeComms(answered(2, 1, 310, { pace: { water } }))).not.toContain("Water");
+    // Behind on water outranks a stress answer that's better than usual.
+    expect(describeComms(answered(2, 1, 310, { pace: { water } }))).toBe("Sleep 5:10, 1 h 20 m under your usual. Energy 2, lower than your usual 3–4. Water 8 oz, under your usual 30–40 oz by now.");
+  });
+
+  it("puts what earns the amber edge first, so a good day can't hide it", () => {
+    const water = { metric: "water" as const, value: 8, usual: { kind: "RANGE" as const, dayKind: "WORK" as const, low: 30, high: 40, median: 35, days: 12 }, verdict: undefined };
+    const t = answered(5, 1, 480, { pace: { water } });
+    expect(commsWarns(t)).toBe(true);
+    expect(describeComms(t)).toBe("Water 8 oz, under your usual 30–40 oz by now. Sleep 8:00, 1 h 30 m over your usual. Energy 5, higher than your usual 3–4.");
+  });
+
+  it("says sleep is still being learned when only the answers have enough days", () => {
+    const t = answered(3, 3, 310, { rows: withStress.map((r, i) => ({ ...r, sleepHours: i < 4 ? 6 : undefined })) as PictureRow[] });
+    expect(describeComms(t)).toBe("Energy and stress near your usual. Still learning your usual sleep.");
+  });
+
+  it("ORIENT's near test agrees with the line", () => {
+    const narrow = withStress.map((r) => ({ ...r, sleepHours: 7 })) as PictureRow[];
+    expect([400, 391, 390, 300].map((m) => sleepReadsNear(narrow, m, "WORK"))).toEqual([true, true, false, false]);
+    expect(sleepReadsNear(narrow.slice(0, 5), 420, "WORK")).toBe(false);
   });
 
   it("never names mood or alcohol urge", () => {

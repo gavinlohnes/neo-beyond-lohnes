@@ -158,8 +158,15 @@ export const commsOff = (t: CaveTonight): TonightReading[] => t.off.filter((r) =
  * your usual, or energy less than a whole point outside its range. TONIGHT still shows the exact reading.
  */
 const NEAR_SLEEP_MIN = 30;
-const isNear = (r: TonightReading): boolean => r.id === "sleep" ? Math.round(Math.abs(r.value - r.median) * 60) < NEAR_SLEEP_MIN
+const nearSleep = (hours: number, median: number) => Math.round(Math.abs(hours - median) * 60) < NEAR_SLEEP_MIN;
+const isNear = (r: TonightReading): boolean => r.id === "sleep" ? nearSleep(r.value, r.median)
   : r.id === "energy" && r.value > r.low - 1 && r.value < r.high + 1;
+
+/** True when MESSAGES would call this main sleep near your usual, so ORIENT never calls the same night short. */
+export function sleepReadsNear(rows: readonly PictureRow[], minutes: number, dayKind: Kind): boolean {
+  const usual = caveUsual(rows, "sleep", dayKind), hours = minutes / 60;
+  return usual.kind === "RANGE" && ((hours >= usual.low && hours <= usual.high) || nearSleep(hours, usual.median));
+}
 
 const sentence = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}.`;
 const list = (names: readonly string[]) => names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -183,7 +190,10 @@ export function describeAnswers(answers: readonly AnswerReading[]): string | nul
 export const commsWarns = (t: CaveTonight): boolean =>
   commsOff(t).some((r) => !((r.id === "sleep" || r.id === "energy") && r.verdict === "ABOVE")) || t.answers.some((a) => a.id === "stress" && a.side === "HIGHER");
 
-/** The check-in's answer: sleep, energy and stress against your usual, then anything else off it. Three lines at most. */
+/**
+ * The check-in's answer: sleep, energy and stress against your usual, then anything else off it. Three lines at most;
+ * what earns the amber edge goes first, so its reason is always on screen.
+ */
 function describeFacts(t: CaveTonight): string | null {
   const known = t.answers.filter((a) => a.side !== "LEARNING");
   if (!known.length) return null;
@@ -191,12 +201,12 @@ function describeFacts(t: CaveTonight): string | null {
   const others = commsOff(t).filter((r) => r.id !== "sleep" && r.id !== "energy");
   const sleepOff = sleep && sleep.verdict !== "INSIDE" && !isNear(sleep);
   const lead = [
-    ...(sleepOff ? [`Sleep ${formatCaveValue("sleep", sleep.value)}, ${spell(Math.round(Math.abs(sleep.median - sleep.value) * 60))} ${sleep.verdict === "BELOW" ? "under" : "over"} your usual.`] : []),
-    ...known.filter((a) => a.side !== "NEAR").map(describeAnswer),
-    ...others.map(describeTonightReading),
-  ].slice(0, 3);
+    ...(sleepOff ? [{ warns: sleep.verdict === "BELOW", text: `Sleep ${formatCaveValue("sleep", sleep.value)}, ${spell(Math.round(Math.abs(sleep.median - sleep.value) * 60))} ${sleep.verdict === "BELOW" ? "under" : "over"} your usual.` }] : []),
+    ...known.filter((a) => a.side !== "NEAR").map((a) => ({ warns: (a.id === "energy") === (a.side === "LOWER"), text: describeAnswer(a) })),
+    ...others.map((r) => ({ warns: true, text: describeTonightReading(r) })),
+  ].sort((a, b) => Number(b.warns) - Number(a.warns)).slice(0, 3).map((l) => l.text);
   const near = [...(sleep && !sleepOff ? ["sleep"] : []), ...known.filter((a) => a.side === "NEAR").map((a) => a.id)];
-  const learning = t.answers.filter((a) => a.side === "LEARNING").map((a) => a.id);
+  const learning = [...(t.learning.some((l) => l.id === "sleep") ? ["sleep"] : []), ...t.answers.filter((a) => a.side === "LEARNING").map((a) => a.id)];
   return [...lead, ...(near.length ? [sentence(`${list(near)} near your usual`)] : []),
     ...(learning.length ? [`Still learning your usual ${list(learning)}.`] : [])].join(" ");
 }

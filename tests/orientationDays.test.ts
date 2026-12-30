@@ -95,6 +95,9 @@ describe("C1.2 · hard day and the mood trend", () => {
     const hard = deriveOrientation(work({ checkIn: { energy: 1, stress: 3, mood: 2 }, recommendation: STABILIZE, answerFacts }));
     expect(hard.delta).toBe(`${answerFacts} Last night was under your usual for a work day.`);
     expect(hard.deltaWhy!.facts).toContainEqual({ label: "Guidance", value: "Engine: Just the basics today, if you want to" });
+    // A night MESSAGES calls near his usual is never called short here, before or after the check-in.
+    expect(deriveOrientation(work({ checkIn: { energy: 1, stress: 3, mood: 2 }, recommendation: STABILIZE, answerFacts, sleepNear: true })).delta).toBe(answerFacts);
+    expect(deriveOrientation(work({ sleepNear: true })).delta).toBe("Last night was close to your usual for a work day. Your check-in sets today's advice.");
     // A sustained mood drop says it's about mood, never the energy or stress just named.
     const drop = deriveOrientation(work({ checkIn: { energy: 1, stress: 3, mood: 2 }, recommendation: STABILIZE, answerFacts, recentMoods: [4, 3, 2] }));
     expect(drop.delta).toBe(`${answerFacts} Mood has been dropping for a few days, so it's worth deliberate attention, not just one bad day.`);
