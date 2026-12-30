@@ -1,7 +1,9 @@
 import { captureCommitFeedback } from "../feel/feedback";
 import { useEffect, useId, useRef, useState } from "react";
 import { getMemoryWorkspace, recordMemory } from "../../application/memory";
-import { CORRECTION_CHIP_LABELS, MEMORY_LABELS, MEMORY_VIA_LABELS, WRITABLE_MEMORY_KINDS, type MemoryFact, type MemoryKind, type MemoryAction } from "../../domain/memory";
+import { CORRECTION_CHIP_LABELS, MEMORY_LABELS, MEMORY_VIA_LABELS, STANDING_ORDER_SCOPES, STANDING_ORDER_SCOPE_LABELS, WRITABLE_MEMORY_KINDS, isOrderKind, type MemoryFact, type MemoryKind, type MemoryAction, type StandingOrderScope } from "../../domain/memory";
+import { livedDayYmd, orderDateWords, readOrderRule } from "../../application/standingOrders";
+import { mostRecentBoundaryAtOrBefore } from "../../engine/dayRollover";
 import { readNotRightOn, writeNotRightOn } from "../../application/corrections";
 import { LegacyMemoryReview } from "./LegacyMemoryReview";
 import { MEMORY_TOPICS, type MemoryTopic } from "../../domain/alfred/types";
@@ -12,7 +14,9 @@ import { describeError } from "../errorMessage";
 import "./memory.css";
 
 type Scope = "ALL" | "PREP" | "RECOVERY" | "PERSONAL";
-type Draft = { factId: string; previous: string | null; dayId: string | null; kind: MemoryKind; statement: string; topic: MemoryTopic; general?: boolean | undefined };
+type Draft = { factId: string; previous: string | null; dayId: string | null; kind: MemoryKind; statement: string; topic: MemoryTopic; general?: boolean | undefined;
+  /** GRAYSON-STANDING-ORDERS-001: a direction or constraint's nights and last day ("" for none). */
+  scope: StandingOrderScope; until: string };
 const starters: Record<MemoryKind, string> = {
   PERSONAL_FACT: "I prefer to keep family dates together.", PREP_FOOD: "Frozen meals are a good backup for me.", PREP_BOTTLE: "I prefer to fill my bottle before leaving for work.",
   PREP_OTHER: "Keeping my work essentials by the door helps me prepare.", RECOVERY: "I prefer quiet first after work.",
@@ -30,6 +34,14 @@ const aboutLine = (f: MemoryFact) => f.about
 const date = (value: string) => new Date(value).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 /** C6.7: where a memory came from, with its date; never a guessed source for facts saved before ONE-MEMORY-001. */
 const source = (f: MemoryFact) => `${f.history[0]?.via ? MEMORY_VIA_LABELS[f.history[0].via] : "Saved in BEYOND"}, ${new Date(f.origin?.savedAt ?? f.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+/** GRAYSON-STANDING-ORDERS-001: what a standing order covers and whether tonight's plan draft can apply it. */
+function orderLine(f: MemoryFact): string | null {
+  if (!isOrderKind(f.kind)) return null;
+  const today = livedDayYmd(new Date(), mostRecentBoundaryAtOrBefore);
+  const ended = f.until !== undefined && f.until < today;
+  const when = [STANDING_ORDER_SCOPE_LABELS[f.scope ?? "ALL"], f.until ? `${ended ? "ended" : "until"} ${orderDateWords(f.until)}` : ""].filter(Boolean).join(" · ");
+  return `Standing order · ${when} · ${ended ? "no longer used for drafts or by Delta" : readOrderRule(f.statement) ? "tonight's plan draft follows it" : "Delta reads this; the draft can't apply it"}`;
+}
 const includes = (scope: Scope, kind: MemoryKind) => scope === "ALL" || (scope === "RECOVERY" ? kind === "RECOVERY" : scope === "PERSONAL" ? kind === "DIRECTION" || kind === "CONSTRAINT" : kind.startsWith("PREP_"));
 
 /** Shared operator editor and contextual hints. Opening a view never records a fact. */
@@ -79,7 +91,8 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
   function edit(fact?: MemoryFact) {
     setNotice(null); setError(null);
     setDraft({ factId: fact?.factId ?? crypto.randomUUID(), previous: fact?.id ?? null, dayId: data?.dayId ?? null,
-      general: fact ? fact.kind === "PERSONAL_FACT" : undefined, topic: fact?.topic ?? "OTHER", kind: fact?.kind ?? (scope === "RECOVERY" ? "RECOVERY" : scope === "PERSONAL" ? "DIRECTION" : scope === "ALL" ? "PERSONAL_FACT" : "PREP_FOOD"), statement: fact?.statement ?? "" });
+      general: fact ? fact.kind === "PERSONAL_FACT" : undefined, topic: fact?.topic ?? "OTHER", kind: fact?.kind ?? (scope === "RECOVERY" ? "RECOVERY" : scope === "PERSONAL" ? "DIRECTION" : scope === "ALL" ? "PERSONAL_FACT" : "PREP_FOOD"), statement: fact?.statement ?? "",
+      scope: fact?.scope ?? "ALL", until: fact?.until ?? "" });
   }
   async function write(action: MemoryAction, fact?: MemoryFact) {
     if (writing.current || disabled) return;
@@ -93,7 +106,8 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
     try {
       const saved = await recordMemory({ action, dayId, factId: subject.factId,
         expectedPreviousId: fact?.id ?? draft!.previous,
-        ...(fact ? {} : { kind: draft!.kind, statement: draft!.statement, ...(draft!.kind === "PERSONAL_FACT" ? { topic: draft!.topic } : {}), ...(draft!.previous === null ? { via: "MEMORY" as const } : {}) }) }, receipt);
+        ...(fact ? {} : { kind: draft!.kind, statement: draft!.statement, ...(draft!.kind === "PERSONAL_FACT" ? { topic: draft!.topic } : {}), ...(draft!.previous === null ? { via: "MEMORY" as const } : {}),
+          ...(isOrderKind(draft!.kind) ? { scope: draft!.scope === "ALL" ? null : draft!.scope, until: draft!.until || null } : {}) }) }, receipt);
       if (receipt.changed) acknowledge(action === "IRRELEVANT" ? "HEAVY" : "LIGHT");
       if (lifecycle.current !== request) return;
       if (!fact) { setDraft(null); focused.current = null; setSavedFocus({ factId: saved.factId, revision: saved.id }); }
@@ -106,7 +120,7 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
   if (!active) return null;
   const facts = data?.facts.filter((fact) => includes(scope, fact.kind) && fact.status === status) ?? [];
   return <section className="memory-panel" aria-label={contextual ? scope === "RECOVERY" ? "Your recovery memory" : "Your preparation memory" : "What BEYOND should remember"}>
-    {!contextual && <><h2 className="tool-label">WHAT BEYOND SHOULD REMEMBER</h2><p className="meta">Your words. Inspect or change them when you choose.</p><details><summary>Sharing and retention</summary><p>Your words. Nothing here changes your plan or BEYOND’s advice. Direction and constraints stay local until you share them with Delta. Prep and recovery also support Delta's briefs. Personal facts are available to Delta by default. Stop using removes them from active context while keeping correction history.</p></details></>}
+    {!contextual && <><h2 className="tool-label">WHAT BEYOND SHOULD REMEMBER</h2><p className="meta">Your words. Inspect or change them when you choose.</p><details><summary>Sharing and retention</summary><p>Your words. Nothing here changes BEYOND’s advice; a standing order only shapes tonight's plan draft. Direction and constraints stay local until you share them with Delta. Prep and recovery also support Delta's briefs. Personal facts are available to Delta by default. Stop using removes them from active context while keeping correction history.</p></details></>}
     {loading && <p role="status" className="meta">Reading memory…</p>}
     {error && <div><p role="alert">{error} Unreadable memory is not empty memory.</p><button type="button" className="btn-secondary" disabled={busy} onClick={() => setRefresh((n) => n + 1)}>RELOAD MEMORY LIST</button></div>}
     {notice && !undo && <p role="status" className="meta confirm-banner">{notice}</p>}
@@ -127,6 +141,7 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
         <p className="memory-statement">{fact.statement}</p>
         <p className="meta"><span className="memory-via" data-memory-via>{source(fact)}</span> · {MEMORY_LABELS[fact.kind]} · confirmed {date(fact.lastConfirmedAt)}</p>
         {fact.about && <p className="meta memory-about" data-memory-about>{aboutLine(fact)}</p>}
+        {fact.status === "ACTIVE" && orderLine(fact) && <p className="meta memory-order" data-memory-order>{orderLine(fact)}</p>}
         <details open={fact.factId === focusFactId || undefined}><summary>Inspect or fix this memory</summary>
           <p className="meta">Source: OPERATOR · created {date(fact.createdAt)} · {fact.status === "ACTIVE" ? "Active" : "No longer relevant"}</p>
           <div className="memory-actions">
@@ -149,9 +164,16 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
       </select>}
       {draft.kind === "PERSONAL_FACT" && <label>About<select className="input" value={draft.topic} disabled={busy} onChange={(event) => setDraft({ ...draft, topic: event.target.value as MemoryTopic })}>{MEMORY_TOPICS.map((topic) => <option key={topic} value={topic}>{topic === "PERSON" ? "People" : topic === "MONEY" ? "Money and bills" : topic[0] + topic.slice(1).toLowerCase()}</option>)}</select></label>}
       {draft.previous === null && <button type="button" className="btn-secondary" disabled={busy || Boolean(draft.statement)} onClick={() => setDraft({ ...draft, statement: starters[draft.kind] })}>USE AN EDITABLE STARTER</button>}
+      {/* GRAYSON-STANDING-ORDERS-001: a direction or constraint can cover some nights and end on a date. */}
+      {isOrderKind(draft.kind) && <div className="memory-order-fields">
+        <label>Nights<select className="input" value={draft.scope} disabled={busy} onChange={(event) => setDraft({ ...draft, scope: event.target.value as StandingOrderScope })}>{STANDING_ORDER_SCOPES.map((value) => <option key={value} value={value}>{STANDING_ORDER_SCOPE_LABELS[value]}</option>)}</select></label>
+        <label>Last day (optional)<input className="input" type="date" value={draft.until} disabled={busy} onChange={(event) => setDraft({ ...draft, until: event.target.value })} /></label>
+      </div>}
       <label htmlFor={`${uid}-statement`}>What should BEYOND remember?</label>
       <textarea className="input" id={`${uid}-statement`} maxLength={280} value={draft.statement} disabled={busy} onChange={(event) => setDraft({ ...draft, statement: event.target.value })} />
-      <p className="meta">{draft.kind === "PERSONAL_FACT" ? "Available to Delta by default. Stop using excludes active context; history stays." : "This does not change your plan or BEYOND’s advice. Existing purpose-specific sharing applies."}</p>
+      <p className="meta">{draft.kind === "PERSONAL_FACT" ? "Available to Delta by default. Stop using excludes active context; history stays."
+        : isOrderKind(draft.kind) ? (readOrderRule(draft.statement) ? "A standing order: tonight's plan draft follows it on the nights you chose. Nothing else changes." : "Tonight's plan draft follows a block and a clock time, like \"No lifting after 04:00\". Other words stay with Delta as context. Nothing else changes.")
+        : "This does not change your plan or BEYOND’s advice. Existing purpose-specific sharing applies."}</p>
       <p className="meta">{draft.statement.length}/280 · Saving confirms these words. Closing keeps this draft in this session; reloading clears unsaved text.</p>
       <div className="memory-actions"><button className="btn-secondary" type="submit" disabled={disabled || !draft.statement.trim()}>SAVE & CONFIRM MEMORY</button>
         <button className="btn-secondary" type="button" disabled={busy} onClick={() => setDraft(null)}>DISCARD DRAFT</button></div>

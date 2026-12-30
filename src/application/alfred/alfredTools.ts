@@ -17,6 +17,9 @@ import { getProject } from "../projectQueries";
 import { createRoutine, getRoutines, matchSteps, modifyRoutine, setRoutineStep } from "../routineCommands";
 import { ROUTINE_MOMENTS, ROUTINE_MOMENT_LABELS } from "../../domain/routines";
 import { logCleanDay, logUrge } from "../quitCommands";
+import { recordMemory } from "../memory";
+import { newId } from "../commands";
+import { readOrderRule } from "../standingOrders";
 import { declineLegacyMemory, getMemories, rememberFact, stopUsingMemory, restoreMemory } from "./alfredMemory";
 import { addPersonDate, anchorRule, describeMonthDay } from "../peopleCommands";
 import { addHomeItem, describeRepeat, isRealDate, REPEAT_UNITS } from "../homeCommands";
@@ -778,6 +781,25 @@ export const REGISTRY: Registry = {
     parse: (i) => { const t = str(i.text); const topic = MEMORY_TOPICS.find((m) => m === i.topic) ?? "OTHER"; return t ? { kind: "remember", text: t, topic } : null; },
     describe: (p) => `Remember (${p.topic.toLowerCase()}): ${p.text}`,
     confirm: async (p) => { const m = await rememberFact(p.text, p.topic, "DELTA"); return { memoryFactId: m.id }; },
+  },
+  standing_order: {
+    autonomy: "confirm",
+    tool: { description: "Only when he states a lasting rule for his nights (\"no lifting after 04:00 on work nights\", \"nothing between 01:00 and 02:00 until Jan 10\"): propose keeping it as a standing order. His words, one rule per call; scope only if he named which nights; until only if he gave a last day. Tonight's plan draft applies an order that names a kind of block and a clock time; any other you keep in mind. Nothing is saved until he taps SAVE. Never write an order he didn't say.",
+      input_schema: obj(["text"], { text: s("the rule, in his words, e.g. \"No lifting after 04:00\""), scope: { type: "string", enum: ["WORK_NIGHTS", "NIGHTS_OFF"], description: "only if he named which nights" }, until: s("YYYY-MM-DD, the last day it applies; only if he gave one") }) },
+    parse: (i) => {
+      const t = str(i.text)?.slice(0, 280), until = str(i.until);
+      const scope = i.scope === "WORK_NIGHTS" || i.scope === "NIGHTS_OFF" ? i.scope : undefined;
+      return t ? { kind: "standing_order", text: t, ...(scope ? { scope } : {}), ...(until && /^\d{4}-\d{2}-\d{2}$/.test(until) && isRealDate(until) ? { until } : {}) } : null;
+    },
+    describe: (p) => `Standing order: ${p.text}${p.scope === "WORK_NIGHTS" ? " · work nights" : p.scope === "NIGHTS_OFF" ? " · nights off" : ""}${p.until ? ` · until ${humanDate(p.until)}` : ""}`,
+    note: (p) => readOrderRule(p.text) ? "Tonight's plan drafts follow it from the next draft. Change or stop it in YOU › Life › Memory." : "Delta keeps it in mind; tonight's plan draft can't apply these words. Change or stop it in YOU › Life › Memory.",
+    confirm: async (p) => {
+      const day = await getActiveDay();
+      if (!day) throw new Error("Start your day first; a standing order is saved on it.");
+      const m = await recordMemory({ dayId: day.id, factId: newId(), expectedPreviousId: null, action: "CREATED", kind: "CONSTRAINT", statement: p.text, via: "DELTA", ...(p.scope ? { scope: p.scope } : {}), ...(p.until ? { until: p.until } : {}) });
+      return { memoryFactId: m.id };
+    },
+    label: "SAVE",
   },
   forget: {
     autonomy: "confirm",

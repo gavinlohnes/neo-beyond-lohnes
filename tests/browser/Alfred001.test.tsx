@@ -91,7 +91,10 @@ describe("ALFRED-001", () => {
       "night_plan",
       // L12: rough_week (a confirmed card that opens TRAIN's ROUGH WEEK sheet filled in; it saves nothing).
       "rough_week",
-      "person_date", "home_item", "remember", "forget", "memory_retire", "memory_restore", "log_urge", "search_records", "day_entries",
+      "person_date", "home_item", "remember",
+      // GRAYSON-STANDING-ORDERS-001 (DN-3): standing_order (a confirmed card that keeps a rule for his nights).
+      "standing_order",
+      "forget", "memory_retire", "memory_restore", "log_urge", "search_records", "day_entries",
       // GRAYSON-MEAL-LOOKUP-001 (L1): food_lookup, a read tool (his saved meals, then USDA, then Open Food Facts).
       "food_lookup", "get_days"]);
 

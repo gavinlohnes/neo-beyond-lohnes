@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 11, date: "2026-12-30",
+    lines: [
+      "Standing orders: a direction or constraint in YOU › Life › Memory can cover work nights or nights off and end on a date.",
+      "Tonight's plan draft follows orders like \"No lifting after 04:00\" and marks the block \"per your order\". Your own edit always wins.",
+    ],
+  },
+  {
     id: 10, date: "2026-12-28",
     lines: [
       "Tonight's plan: times are typed in 24 hours, like the rest of the card, and asking Delta to add a block keeps the ones already there.",
