@@ -225,26 +225,51 @@ export async function proposeNightPlan(asks: readonly NightBlockAsk[], now = new
   if (!anchors) return "There's no lived day started yet; he starts the day first. Say so.";
   const saved = (await getNightPlan(anchors.beyondDayId)).plan;
   const kept = saved?.blocks ?? [];
+  const same = (b: NightBlock, ask: NightBlockAsk) => b.name.toLowerCase() === ask.name.trim().toLowerCase();
   const his = kept.filter((b) => !b.fixed && b.byHand);
-  const blocks: NightBlock[] = [...fixedBlocks(anchors, kept), ...his];
+  // Review of #1102 (2): every flexible block already on tonight's plan stays unless the new card renames it; before,
+  // only his hand-set blocks did, so "add a call at 19:00" dropped the earlier pre-shift meal.
+  const earlier = kept.filter((b) => !b.fixed && !b.byHand && !asks.some((ask) => same(b, ask)));
+  const blocks: NightBlock[] = [...fixedBlocks(anchors, kept), ...his, ...earlier];
+  const handHeld: string[] = [];
+  let added = 0;
   for (const ask of asks) {
     if (!FLEXIBLE_BLOCK_KINDS.includes(ask.kind)) continue;
-    if (his.some((b) => b.name.toLowerCase() === ask.name.trim().toLowerCase())) continue;
+    const mine = his.find((b) => same(b, ask));
+    if (mine) { handHeld.push(mine.name); continue; }
     const start = clockOnLivedDay(ask.time, anchors.dayStartedAt);
     if (!start) return `"${ask.time}" isn't a time on tonight's lived day; use HH:MM, 24-hour.`;
     blocks.push({ id: newId(), kind: ask.kind, name: ask.name.trim().slice(0, BLOCK_NAME_MAX), start, minutes: Math.round(ask.minutes), fixed: false, source: "from Delta" });
+    added++;
   }
+  // Review of #1102 (3): a change to a block he set by hand isn't made, and Delta is told why instead of a card that
+  // looks unchanged.
+  if (added === 0 && handHeld.length > 0) return `${handHeld.join(", ")} ${handHeld.length === 1 ? "is" : "are"} his own edit; he changes ${handHeld.length === 1 ? "it" : "them"} on the sheet (TODAY › tonight's plan › EDIT). Tell him that; don't propose it again.`;
   const plan: NightPlan = { beyondDayId: anchors.beyondDayId, blocks: sortBlocks(blocks), contextKey: anchors.contextKey };
   const problem = nightPlanProblem(plan);
-  if (problem) return `${problem} His sleep is ${hhmm(Date.parse(anchors.sleep.start))} for ${anchors.sleep.minutes} minutes${anchors.shift ? `; his shift is ${hhmm(Date.parse(anchors.shift.start))}–${hhmm(Date.parse(anchors.shift.end))}` : ""}. Propose again without it.`;
+  if (problem) {
+    // Review of #1102 (5): when the clash is with a block already on his plan (not one Delta just asked for), say so;
+    // Delta can't move his blocks.
+    const without = nightPlanProblem({ ...plan, blocks: sortBlocks(blocks.filter((b) => b.source !== "from Delta" || kept.some((k) => k.id === b.id))) });
+    const facts = `His sleep is ${hhmm(Date.parse(anchors.sleep.start))} for ${anchors.sleep.minutes} minutes${anchors.shift ? `; his shift is ${hhmm(Date.parse(anchors.shift.start))}–${hhmm(Date.parse(anchors.shift.end))}` : ""}.`;
+    if (without) return `${without} ${facts} That block is already on his plan, not one you asked for; he moves it on the sheet. Tell him that.`;
+    return `${problem} ${facts} Propose again without it.`;
+  }
   return plan;
 }
 
 const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 // Delta's card opens TONIGHT'S PLAN with its blocks; TODAY takes the offer when it shows (the rough week's pattern).
-let offered: NightPlan | null = null;
+// Review of #1102 (1): an offer TODAY couldn't show (a workout, a reset, shift-down) expires after a few minutes instead of
+// popping the sheet open whenever the plan next shows, maybe hours later. Nothing is lost: it was never saved.
+export const NIGHT_PLAN_OFFER_MS = 5 * 60_000;
+let offered: { plan: NightPlan; at: number } | null = null;
 const offerListeners = new Set<() => void>();
-export function offerNightPlan(plan: NightPlan): void { offered = plan; offerListeners.forEach((l) => l()); }
+export function offerNightPlan(plan: NightPlan, now = Date.now()): void { offered = { plan, at: now }; offerListeners.forEach((l) => l()); }
 export function onOfferedNightPlan(listener: () => void): () => void { offerListeners.add(listener); return () => { offerListeners.delete(listener); }; }
-export function takeOfferedNightPlan(): NightPlan | null { const plan = offered; offered = null; return plan; }
+export function takeOfferedNightPlan(now = Date.now()): NightPlan | null {
+  const o = offered;
+  offered = null;
+  return o && now - o.at <= NIGHT_PLAN_OFFER_MS ? o.plan : null;
+}

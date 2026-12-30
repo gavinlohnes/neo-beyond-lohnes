@@ -1,5 +1,6 @@
+import { TimeBox } from "../../components/TimeBox";
 import { useEffect, useRef, useState } from "react";
-import { clearNightPlan, commitNightPlan, draftNightPlan, getNightAnchors, getNightPlan, nextNightBlock, onOfferedNightPlan, takeOfferedNightPlan, undoNightPlan, type NightAnchors } from "../../../application/nightPlan";
+import { clearNightPlan, clockOnLivedDay, commitNightPlan, draftNightPlan, getNightAnchors, getNightPlan, nextNightBlock, onOfferedNightPlan, takeOfferedNightPlan, undoNightPlan, type NightAnchors } from "../../../application/nightPlan";
 import { newId } from "../../../application/commands";
 import {
   blockEndMs, blockStartMs, BLOCK_MAX_MINUTES, BLOCK_MIN_MINUTES, BLOCK_NAME_MAX, FLEXIBLE_BLOCK_KINDS, nightPlanProblem, nightRoom, sortBlocks,
@@ -20,18 +21,13 @@ import "./tonightPlan.css";
 export const NIGHT_PLAN_UNDO_MS = 10_000;
 let pendingUndo: { dayId: string; eventId: string; words: string; until: number } | null = null;
 const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+// #1094 N7: "Last caffeine 00:00" read oddly; midnight says what it means.
+const clockWords = (iso: string) => { const t = hhmm(Date.parse(iso)); return t === "00:00" ? "midnight" : t; };
 const KIND_LABEL: Record<NightBlockKind, string> = { SHIFT: "Shift", TRAVEL: "Travel", GET_READY: "Get ready", SLEEP: "Sleep", NAP: "Nap", MEAL: "Meal", WORKOUT: "Workout", TASK: "Task", OTHER: "Other" };
 const DEFAULT_MINUTES: Partial<Record<NightBlockKind, number>> = { MEAL: 30, WORKOUT: 60, NAP: 25, TASK: 30, OTHER: 15 };
 
-/** "16:45" on the lived day that started at `dayStart`: the first such clock time at or after the day's start. */
-export function timeOnLivedDay(value: string, dayStart: string): string | null {
-  const m = /^(\d{2}):(\d{2})$/.exec(value);
-  if (!m) return null;
-  const start = new Date(dayStart), at = new Date(start);
-  at.setHours(Number(m[1]), Number(m[2]), 0, 0);
-  if (at.getTime() < start.getTime()) at.setDate(at.getDate() + 1);
-  return at.toISOString();
-}
+/** "16:45" on the lived day that started at `dayStart` (review of #1102 (4): one reader, the application's). */
+export const timeOnLivedDay = clockOnLivedDay;
 
 export function TonightPlan({ dayId, now, refreshKey, busy, onChanged }: { dayId: string; now: Date; refreshKey: string | number; busy: boolean; onChanged?: () => void }) {
   const [plan, setPlan] = useState<NightPlan | null | undefined>(undefined);
@@ -170,7 +166,7 @@ export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }
       : anchors === "ERROR" || !a ? <p role="alert" className="meta">Start your day first; tonight's plan belongs to it.</p>
       : <div className="night-plan" data-night-plan>
         <p className="meta night-plan__intro">{offered ? "From what you told Delta, with your shift and sleep around it. Change anything, then add it to your night." : saved ? "Tonight as you added it. Change anything, then save." : "Drafted from your shift, your usual sleep and today's training. Change anything, then add it to your night."}</p>
-        {a.caffeineAt && <p className="meta">Last caffeine {hhmm(Date.parse(a.caffeineAt))} (your sleep plan).</p>}
+        {a.caffeineAt && <p className="meta">Last caffeine {clockWords(a.caffeineAt)} (your sleep plan).</p>}
         <ol className="night-plan__blocks" aria-label="Blocks">
           {rows.map((r) => {
             const label = `${r.name}, ${KIND_LABEL[r.kind].toLowerCase()}`;
@@ -184,7 +180,7 @@ export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }
               </div>
               <p className="meta night-plan__source">{KIND_LABEL[r.kind]}{r.kind === "SLEEP" ? " · locked: nothing is planned inside it" : ""} · {r.source}</p>
               <div className="night-plan__edit">
-                {timeEditable && <label className="night-plan__field">Starts <input type="time" aria-label={`Start: ${label}`} value={r.timeText} onChange={(e) => setTime(r, e.target.value)} /></label>}
+                {timeEditable && <label className="night-plan__field">Starts <TimeBox aria-label={`Start: ${label}`} value={r.timeText} onChange={(hhmm) => { if (hhmm) setTime(r, hhmm); }} /></label>}
                 {lengthEditable && <label className="night-plan__field">Minutes <input type="number" inputMode="numeric" min={BLOCK_MIN_MINUTES} max={BLOCK_MAX_MINUTES} step={5} aria-label={`Minutes: ${label}`} defaultValue={r.minutes} onChange={(e) => setMinutes(r, e.target.value)} onBlur={(e) => { if (Number(e.target.value) !== r.minutes) e.target.value = String(r.minutes); }} /></label>}
                 {!r.fixed && <button type="button" className="btn-secondary night-plan__remove" aria-label={`Remove ${r.name}`} onClick={() => setRows((all) => all.filter((x) => x.id !== r.id))}>REMOVE</button>}
               </div>
@@ -196,7 +192,7 @@ export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }
             {FLEXIBLE_BLOCK_KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
           </select></label>
           <label className="night-plan__field">Name <input value={adding.name} maxLength={BLOCK_NAME_MAX} onChange={(e) => setAdding({ ...adding, name: e.target.value })} /></label>
-          <label className="night-plan__field">Starts <input type="time" value={adding.time} onChange={(e) => setAdding({ ...adding, time: e.target.value })} /></label>
+          <label className="night-plan__field">Starts <TimeBox value={adding.time} onChange={(hhmm) => setAdding({ ...adding, time: hhmm })} /></label>
           <label className="night-plan__field">Minutes <input type="number" inputMode="numeric" min={BLOCK_MIN_MINUTES} max={BLOCK_MAX_MINUTES} step={5} value={adding.minutes} onChange={(e) => setAdding({ ...adding, minutes: e.target.value })} /></label>
           <div className="night-plan__actions">
             <button type="button" className="btn-secondary" onClick={add}>ADD BLOCK</button>

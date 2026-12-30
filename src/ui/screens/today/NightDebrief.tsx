@@ -83,9 +83,10 @@ function NightDebriefSheet({ open, debrief, canShiftDown, onClose, onChanged, on
     finally { setUndo(null); setSaving(false); onChanged(); }
   };
   const sleep = debrief.sleep;
-  return <LogSheet open={open} title="THE NIGHT" onClose={onClose} canClose={() => !saving}>
+  // Review of #1105 (5): the first stop is the night's fact, not a CALM / NORMAL / BUSY choice.
+  return <LogSheet open={open} title="THE NIGHT" onClose={onClose} canClose={() => !saving} firstFocus=".night-debrief__first">
     <div className="night-debrief">
-      {debrief.shift && <p className="night-debrief__shift">{debrief.shift}</p>}
+      {debrief.shift && <p className="night-debrief__shift night-debrief__first" tabIndex={-1}>{debrief.shift}</p>}
       <section aria-labelledby="night-debrief-plan">
         <h3 id="night-debrief-plan" className="cc-lbl">AGAINST YOUR PLAN</h3>
         {debrief.rows.length > 0
