@@ -12,7 +12,7 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 11, date: "2026-12-28",
+    id: 10, date: "2026-12-28",
     lines: [
       "Tonight's plan: times are typed in 24 hours, like the rest of the card, and asking Delta to add a block keeps the ones already there.",
     ],
