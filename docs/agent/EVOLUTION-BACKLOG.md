@@ -355,7 +355,9 @@ SYNC GARMIN, the two easy steps, Inside and YOU.
 
 Gavin, 2026-12-30 13:44Z, to the weekly scout's Theme 6: "Brief all 4". Source: tasks.org's recurrence docs and the
 scout's read of six chore apps. Skipped by the scout: place-based reminders (location access and an unapproved
-service), points and races (rewards), prices and warranties (HOME-001 left them out). Each row's brief is its scope.
+service), points and races (rewards), prices and warranties (HOME-001 left them out). Each row's brief is its scope;
+its Objective and benefit section is the row's Benefit (a hypothesis until he uses it), and its Acceptance section and
+admission Q6 are the row's Validation.
 
 **H1 · Repeat from when he did it.**
 - Problem: a late chore's next date still counts from its due date, so late jobs pile up.

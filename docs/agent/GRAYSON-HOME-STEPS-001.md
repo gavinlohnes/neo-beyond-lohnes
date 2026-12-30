@@ -55,7 +55,7 @@ step, any time). Every job has one home (the steps live on the job, in MORE · H
 - `domain/intent/types.ts` (`steps`), `persistence/intentValidation.ts`,
   `application/intentCommands.ts` (`createObligation`, `modifyObligation`, `materializeNextOccurrence`),
   `application/homeCommands.ts` (add, edit, undo snapshot, a `tickHomeStep`), `HomePanel.tsx`, `PlaceEdits.tsx`.
-- Tests: the next occurrence has the same steps, none ticked; DONE with unticked steps works and says nothing about
+- Tests: the next occurrence has the same steps, none ticked; REST UNTIL (REST-001) keeps the steps and their ticks; DONE with unticked steps works and says nothing about
   them; a tick and an untick each save; 12 and 80 limits; EDIT and UNDO round-trip; MAKE THESE STEPS splits sentences
   and lines and changes nothing until SAVE; native backup round-trip keeps steps, and an older backup imports; 360 px
   with axe and no overflow on a job with 12 steps.

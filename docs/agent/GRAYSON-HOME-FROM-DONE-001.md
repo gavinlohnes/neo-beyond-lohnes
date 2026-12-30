@@ -32,7 +32,9 @@ before he commits. **What we keep out:** any "late" or "overdue" word about it.
 1. **Field:** `RecurrenceRule.from?: "DONE"`. Missing means today's behavior (from the due date). Only he sets it.
    Add it to `recurrenceRuleSchema` in `persistence/intentValidation.ts`: that `z.object` drops unknown keys, so without
    it the field would vanish on save and on restore
-   (restore reads the same stored-record schema).
+   (restore reads the same stored-record schema). In the stored-record schema use
+   `from: z.literal("DONE").optional().catch(undefined)`, as `leadDays` does, so a malformed value is dropped, never
+   the whole job.
 2. **The next date:** with `from: "DONE"`, the next due date is the day he marked it done plus the repeat's length
    (`INTERVAL` weeks, months or years). Months and years land on the same day number, or on the month's last day when
    that month is shorter (done Jan 31, every month: Feb 28 or 29; done Feb 29, every year: Feb 28). The next occurrence
@@ -47,7 +49,8 @@ before he commits. **What we keep out:** any "late" or "overdue" word about it.
    date the math uses agree. Past dones before 16:30 may read one day earlier than they did.
 4. **Where he sets it:** a **Next one counts from** pair on the home job form and its EDIT (MORE · Home): **DUE DATE**
    (selected for every job he already has and for new ones) and **WHEN I DO IT**. Season packs and presets start on
-   DUE DATE.
+   DUE DATE. WHEN I DO IT shows only on jobs whose rule `repeatOf` can read (plain every N weeks, months or years), so
+   nothing re-anchors a weekday or counted rule before REPEAT-ENDS-001 handles counts.
 5. **Words:** the job line reads "every 3 months, from when you do it". The DONE confirm (`CommitmentQuickActions`,
    wherever it opens on a from-done job: Home, TODAY, MISSIONS & OBLIGATIONS) adds "Next one: Apr 14, 3 months from
    today." Home's footer stops saying every next one is made from its due date, and says it per job instead.

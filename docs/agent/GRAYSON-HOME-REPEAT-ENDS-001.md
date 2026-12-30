@@ -34,18 +34,20 @@ line says what's left. **What we keep out:** any "completed 3 of 6" tally.
 
 ## Recommended defaults (approved when this brief merges)
 1. **Stored as the rule's own parts:** `UNTIL` for a date, `COUNT` for a number. No new field.
-2. **A count is "times left, this one included".** Each job's rule, once re-anchored, starts on that job's own date
-   with `COUNT` = the times still to come, this one included. Rules without `COUNT` are copied as they are today.
+2. **One measure of what's left, `left(job)`, this one included.** Due-based: 1 + the rule's occurrences strictly after
+   the job's `dueAt`. From-done: the rule's `COUNT`. The job line, "Last one in this repeat", the DONE confirm, the AFTER
+   N value EDIT opens with and EDIT's new count all read `left(job)`, so a job NEW DATE moved, or a rule Delta stored
+   with an earlier `DTSTART`, never says "last one" when another is coming. Each re-anchored rule starts on its job's
+   own date. Rules without `COUNT` are copied as they are today.
    - **Due-based next one:** `left` = the old rule's occurrences strictly after this job's due date. None: no next one.
      Otherwise the next job is due on the first of them, with its rule anchored there and `COUNT = left`. This makes
      exactly today's dates, also when NEW DATE moved this job off its rule (NEW DATE changes `dueAt` only).
    - **From-done next one:** `left` = this rule's `COUNT − 1`. Zero: no next one. Otherwise the next job is due on
      FROM-DONE-001's date, with its rule anchored there and `COUNT = left`.
-   - **EDIT and REST move the job itself, so the count doesn't change:** the moved job is still "this one". Due-based,
-     the new rule is anchored on the new date with `COUNT` = 1 + the old rule's occurrences strictly after the job's
-     current due date (before the move). For a rule already in this form that's its own `COUNT`; for a rule Delta stored
-     with an earlier `DTSTART` it converts it. From-done, `COUNT` stays as it is. Dates he rests over are never used
-     up (REST-001).
+   - **EDIT and REST move the job itself, so the count doesn't change:** the moved job is still "this one". The new
+     rule is anchored on the new date with `COUNT = left(job)`, measured with the job's setting before the edit (so
+     switching a Delta-stored count to WHEN I DO IT keeps the times actually left). If he types a new AFTER N, that
+     number is used instead. Dates he rests over are never used up (REST-001).
    - **NEW DATE moved earlier** (it changes `dueAt` only) can bring a rule date back: a four-time weekly job whose second
      one moves from Jan 8 to Jan 5 then makes five jobs. That's today's behavior too, and this brief keeps it; a test
      pins it so a later change is deliberate.
@@ -66,7 +68,8 @@ Each job's end, any time, in EDIT, including back to NEVER.
   (`repeatRule`, `repeatOf`, `validate`, add, edit, undo), `HomePanel.tsx`, `PlaceEdits.tsx`, `CommitmentQuickActions.tsx`
   (the last-one line only).
 - Tests: a due-based repeat with `COUNT` 4 makes exactly the original four dates; the same with the second job moved
-  three days by NEW DATE still makes four jobs, and moved three days earlier makes five (today's behavior); EDIT on the
+  three days by NEW DATE still makes four jobs, and moved three days earlier makes five (today's behavior); the last of four moved two days earlier doesn't say
+  "last one" while a rule date is still ahead; EDIT on the
   second of four, and REST across two dates, still make four in all; with from-done, four dones make four jobs and no fifth; EDIT on the second of four keeps three left, this one included; `UNTIL` stops on its date; a rule without an end is
   untouched; an end before the next due date is refused; repeats Delta already stored with a count or end still stop
   where they did; 360 px with axe on the form.

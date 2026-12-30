@@ -53,8 +53,8 @@ Rest again with another date, UNDO, or EDIT the next due date back.
 - `application/homeCommands.ts` (a `restHomeItem(id, until)` that works out the date and calls `editHomeItem`'s path),
   `PlaceEdits.tsx` (`HomeJobEdits`: REST UNTIL and its chips), `HomePanel.tsx` (the receipt).
 - Tests: weekly, monthly and yearly jobs land on their first repeat date on or after the rest date; a rest date that is
-  itself a repeat date is kept; from-done lands on the rest date; details, alert time, Show it early, from-done, end and
-  steps survive; an end before the rest is refused with nothing changed; UNDO restores the job exactly; 360 px with axe
+  itself a repeat date is kept; from-done lands on the rest date; details, alert time, Show it early, from-done and end
+  survive; an end before the rest is refused with nothing changed; UNDO restores the job exactly; 360 px with axe
   with the chips open.
 
 ## Excluded
