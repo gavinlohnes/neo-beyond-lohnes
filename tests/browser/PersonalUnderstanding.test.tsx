@@ -1,3 +1,4 @@
+import { openInside } from "./helpers/review";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render } from "vitest-browser-react";
 import { page } from "vitest/browser";
@@ -88,6 +89,7 @@ it("inspects comparable days through existing History with sample sizes and miss
 it("opens the exact Mission and Journal, returns to Review and refreshes edited knowledge", async () => {
   const { mission, entry } = await seed();
   const screen = await render(<MoreScreen initialView="REVIEW" />);
+  await openInside(screen);
   await screen.getByText("PERSONAL UNDERSTANDING", { exact: true }).click();
   await screen.getByRole("button", { name: "Choices", exact: true }).click(); // DELTA-GROWS-001: DELTA is now the first view
   await screen.getByRole("button", { name: "OPEN MISSION", exact: true }).click();
@@ -104,6 +106,7 @@ it("opens the exact Mission and Journal, returns to Review and refreshes edited 
 
 it("opens canonical Targets and Work Schedule with a return path to the same understanding view", async () => {
   const screen = await render(<MoreScreen initialView="REVIEW" />);
+  await openInside(screen);
   await screen.getByText("PERSONAL UNDERSTANDING", { exact: true }).click();
   await screen.getByRole("button", { name: "Choices", exact: true }).click(); // DELTA-GROWS-001: DELTA is now the first view
   await screen.getByRole("button", { name: "REVIEW OR CHANGE TARGETS", exact: true }).click();

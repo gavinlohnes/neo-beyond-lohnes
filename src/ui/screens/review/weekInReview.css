@@ -1,0 +1,40 @@
+/* GRAYSON-WEEKLY-REVIEW-V2-001: black base; red only on the interview button and the Delta mark. */
+.wir { background: #000; color: var(--text-primary, #fff); padding: 16px; max-width: 640px; margin: 0 auto; display: grid; gap: 14px; box-sizing: border-box; }
+.wir-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; text-align: center; }
+.wir-nav { min-width: 44px; min-height: 44px; background: transparent; color: inherit; border: 1px solid var(--border-subtle, #333); border-radius: 4px; font-size: 20px; }
+.wir-nav:disabled { opacity: 0.35; }
+.wir-title { margin: 0; font-size: 14px; letter-spacing: 0.08em; overflow-wrap: anywhere; }
+.wir-dates, .wir-legend, .wir-small { margin: 0; font-size: 12px; color: var(--text-secondary, #aaa); }
+.wir-headline, .wir-fact { margin: 0; font-size: 15px; line-height: 1.4; }
+.wir-strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.wir-cell { width: 100%; min-height: 128px; display: grid; justify-items: center; gap: 3px; padding: 6px 0; background: #0d0d0d; color: inherit; border: 1px solid var(--border-subtle, #333); border-radius: 4px; font: inherit; box-sizing: border-box; }
+.wir-cell__day { font-size: 12px; }
+.wir-cell__shift { width: 70%; height: 4px; border-radius: 2px; background: #333; }
+.wir-cell__shift--work { background: #e8e8e8; }
+.wir-cell__tag { font-size: 9px; letter-spacing: 0.04em; min-height: 11px; }
+.wir-cell__sleep { width: 12px; height: 48px; background: #1c1c1c; display: flex; align-items: flex-end; border-radius: 2px; }
+.wir-cell__sleep > span { display: block; width: 100%; background: #8a8a8a; border-radius: 2px; }
+.wir-cell__hours { font-size: 11px; }
+.wir-cell__marks { font-size: 9px; min-height: 11px; overflow-wrap: anywhere; text-align: center; }
+.wir-row { border-top: 1px solid var(--border-subtle, #333); padding-top: 12px; display: grid; gap: 6px; }
+.wir-label { margin: 0; font-size: 12px; letter-spacing: 0.08em; color: var(--text-secondary, #aaa); font-weight: 600; }
+.wir-band { position: relative; height: 10px; background: #1c1c1c; border-radius: 5px; margin: 6px 0; }
+.wir-band span { position: absolute; top: -3px; width: 3px; height: 16px; transform: translateX(-50%); border-radius: 1px; }
+.wir-band__goal { background: #555; width: 2px !important; }
+/* GRAYSON-GOAL-RANGE-001: his range, low end to goal, as a quiet grey span behind the marks. */
+.wir-band .wir-band__range { top: 0; height: 10px; transform: none; background: #333; border-radius: 5px; width: auto; }
+.wir-band__last { background: #777; }
+.wir-band__now { background: #fff; }
+.wir-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.wir-tile { border: 1px solid var(--border-subtle, #333); border-radius: 4px; padding: 8px; display: grid; gap: 2px; }
+.wir-big { font-size: 20px; }
+.wir-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border-top: 1px solid var(--border-subtle, #333); padding-top: 12px; }
+.wir-split .wir-more { width: 100%; min-height: 48px; padding-inline: 8px; }
+.wir-delta { color: var(--p-red, #d4202a); }
+.wir-notices { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.wir-notices li { border-left: 2px solid var(--border-subtle, #333); padding-left: 10px; line-height: 1.4; }
+.wir-ahead { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; font-size: 11px; }
+.wir-ahead__day { border: 1px solid var(--border-subtle, #333); border-radius: 4px; padding: 6px 0; display: grid; gap: 2px; }
+.wir-ahead__day--work { background: #1a1a1a; }
+.wir-interview { width: 100%; min-height: 52px; }
+@media (max-width: 340px) { .wir { padding: 12px 8px; } .wir-big { font-size: 17px; } .wir-cell__tag { font-size: 8px; } }

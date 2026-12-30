@@ -12,6 +12,20 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 12, date: "2026-12-30",
+    lines: [
+      "Goal range: MORE › TARGETS takes an optional low end under your goal weight. Leave it blank to keep one number.",
+      "WEEK IN REVIEW's GOAL row then shows the range and how many weigh-ins sat inside it.",
+    ],
+  },
+  {
+    id: 11, date: "2026-12-30",
+    lines: [
+      "YOU › Review opens on WEEK IN REVIEW: the week night by night, your goal weight, nights, sleep, training and protein beside last week.",
+      "Then what Delta noticed, the week ahead, and START WEEKLY INTERVIEW. INSIDE and MORE THIS WEEK keep everything that was there.",
+    ],
+  },
+  {
     id: 10, date: "2026-12-28",
     lines: [
       "Tonight's plan: times are typed in 24 hours, like the rest of the card, and asking Delta to add a block keeps the ones already there.",
