@@ -67,7 +67,7 @@ for (const width of [320, 360, 390, 412]) it(`keeps the compact TODAY hierarchy,
   await expect.poll(() => (element as HTMLDialogElement).open).toBe(false);
   await expect.poll(() => db.checkIns.where('beyondDayId').equals(day.id).count()).toBe(1);
   await expect.element(screen.getByRole('button', { name: 'CHECK IN', exact: true })).not.toBeInTheDocument();
-});
+}, 30_000); // Five renders and a full check-in: up to 15 s on a slow CI runner, right at the default limit.
 
 it('keeps a partially selected check-in on dismissal and restores focus', async () => {
   await startDay();
