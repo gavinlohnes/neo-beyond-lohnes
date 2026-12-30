@@ -36,7 +36,8 @@ before he commits. **What we keep out:** any "late" or "overdue" word about it.
 2. **The next date:** with `from: "DONE"`, the next due date is the day he marked it done plus the repeat's length
    (`INTERVAL` weeks, months or years). Months and years land on the same day number, or on the month's last day when
    that month is shorter (done Jan 31, every month: Feb 28 or 29; done Feb 29, every year: Feb 28). The next occurrence
-   carries the same rule re-anchored on that next due date (a new `DTSTART`, same `FREQ` and `INTERVAL`), so the rule
+   carries the same rule re-anchored on that next due date (a new `DTSTART`; `FREQ`, `INTERVAL` and any `UNTIL` or `COUNT` kept, with `COUNT` lowered as
+   REPEAT-ENDS-001 says), so the rule
    string stays standard and, with REPEAT-ENDS-001's count, nothing is used up by the anchor. Done early counts from that
    day too, so the next one comes sooner, which is what the setting means.
 3. **Which day is "the day he did it":** his lived day (16:30 to 16:30, `engine/dayRollover`'s
@@ -50,7 +51,8 @@ before he commits. **What we keep out:** any "late" or "overdue" word about it.
 5. **Words:** the job line reads "every 3 months, from when you do it". The DONE confirm (`CommitmentQuickActions`,
    wherever it opens on a from-done job: Home, TODAY, MISSIONS & OBLIGATIONS) adds "Next one: Apr 14, 3 months from
    today." Home's footer stops saying every next one is made from its due date, and says it per job instead.
-6. **Undo:** EDIT's UNDO puts the old setting back (the `before` snapshot carries the whole rule, `from` included).
+6. **Undo:** EDIT's UNDO puts the old setting back. Today `HomeJobUndo.before` keeps only the `rrule` string, so the
+   snapshot gains `from`.
 
 ## Everything is his to change
 Each job's DUE DATE or WHEN I DO IT, any time, in EDIT.

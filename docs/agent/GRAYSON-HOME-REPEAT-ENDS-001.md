@@ -41,8 +41,14 @@ line says what's left. **What we keep out:** any "completed 3 of 6" tally.
      exactly today's dates, also when NEW DATE moved this job off its rule (NEW DATE changes `dueAt` only).
    - **From-done next one:** `left` = this rule's `COUNT − 1`. Zero: no next one. Otherwise the next job is due on
      FROM-DONE-001's date, with its rule anchored there and `COUNT = left`.
-   - **EDIT and REST re-anchor the job itself:** due-based, `COUNT` = the old rule's occurrences on or after the new
-     date (so dates he rests over don't use up the count, see REST-001); from-done, `COUNT` stays as it is.
+   - **EDIT and REST move the job itself, so the count doesn't change:** the moved job is still "this one". Due-based,
+     the new rule is anchored on the new date with `COUNT` = 1 + the old rule's occurrences strictly after the job's
+     current due date (before the move). For a rule already in this form that's its own `COUNT`; for a rule Delta stored
+     with an earlier `DTSTART` it converts it. From-done, `COUNT` stays as it is. Dates he rests over are never used
+     up (REST-001).
+   - **NEW DATE moved earlier** (it changes `dueAt` only) can bring a rule date back: a four-time weekly job whose second
+     one moves from Jan 8 to Jan 5 then makes five jobs. That's today's behavior too, and this brief keeps it; a test
+     pins it so a later change is deliberate.
 3. **An end date never moves.** `UNTIL` stays the date he picked. A from-done next date past it means the repeat has
    ended.
 4. **Where he sets it:** **Ends** on the home job form and EDIT: **NEVER** (selected by default and for every job he
@@ -60,7 +66,8 @@ Each job's end, any time, in EDIT, including back to NEVER.
   (`repeatRule`, `repeatOf`, `validate`, add, edit, undo), `HomePanel.tsx`, `PlaceEdits.tsx`, `CommitmentQuickActions.tsx`
   (the last-one line only).
 - Tests: a due-based repeat with `COUNT` 4 makes exactly the original four dates; the same with the second job moved
-  three days by NEW DATE still makes four jobs; with from-done, four dones make four jobs and no fifth; EDIT on the second of four keeps three left; `UNTIL` stops on its date; a rule without an end is
+  three days by NEW DATE still makes four jobs, and moved three days earlier makes five (today's behavior); EDIT on the
+  second of four, and REST across two dates, still make four in all; with from-done, four dones make four jobs and no fifth; EDIT on the second of four keeps three left, this one included; `UNTIL` stops on its date; a rule without an end is
   untouched; an end before the next due date is refused; repeats Delta already stored with a count or end still stop
   where they did; 360 px with axe on the form.
 

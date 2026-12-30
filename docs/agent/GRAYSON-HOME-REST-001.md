@@ -33,7 +33,8 @@ re-add. **What we add:** one step that keeps the job whole and finds its own nex
 "paused" badge or count of skipped dates.
 
 ## Recommended defaults (approved when this brief merges)
-1. **The new date:** for a due-based job, the first date of its repeat on or after the rest date. For a from-done job
+1. **The new date:** for a due-based job, the first date of its repeat on or after the rest date, read from the rule
+   without its `COUNT` (an `UNTIL` still counts, below), so a count never stops a rest from finding its date. For a from-done job
    (FROM-DONE-001), the rest date itself, since it has no fixed dates. If the job's end (REPEAT-ENDS-001) comes before
    that, refuse with "This repeat ends Feb 1, before then. Change its end first." Nothing changes.
 2. **No stored rest date.** The due date is the truth: after the receipt, the job reads "Apr 3 · in 94 days" like any
