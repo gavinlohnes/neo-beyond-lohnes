@@ -33,14 +33,17 @@ before he commits. **What we keep out:** any "late" or "overdue" word about it.
    Add it to `recurrenceRuleSchema` in `persistence/intentValidation.ts`: that `z.object` drops unknown keys, so without
    it the field would vanish on save and on restore
    (restore reads the same stored-record schema).
-2. **The next date:** with `from: "DONE"`, the next due date is the first date of the same repeat anchored on the day
-   he marked it done (a new `DTSTART`, same `FREQ` and `INTERVAL`), and the next occurrence carries that re-anchored rule.
-   The standard rule string stays standard; the anchor just moves. Done early counts from that day too, so the next one
-   comes sooner, which is what the setting means.
+2. **The next date:** with `from: "DONE"`, the next due date is the day he marked it done plus the repeat's length
+   (`INTERVAL` weeks, months or years). Months and years land on the same day number, or on the month's last day when
+   that month is shorter (done Jan 31, every month: Feb 28 or 29; done Feb 29, every year: Feb 28). The next occurrence
+   carries the same rule re-anchored on that next due date (a new `DTSTART`, same `FREQ` and `INTERVAL`), so the rule
+   string stays standard and, with REPEAT-ENDS-001's count, nothing is used up by the anchor. Done early counts from that
+   day too, so the next one comes sooner, which is what the setting means.
 3. **Which day is "the day he did it":** his lived day (16:30 to 16:30, `engine/dayRollover`'s
    `mostRecentBoundaryAtOrBefore`, the rule P-TIME A3 set for every day label). DONE at 03:00 after a work night counts
-   from that night's date, not the next calendar date. Home's "Last done" line (`homeHistory`) reads the same lived day,
-   so the date he sees and the date the math uses agree.
+   from that night's date, not the next calendar date. **A change:** Home's "Last done" line (`homeHistory`) uses the
+   calendar date of `resolvedAt` today (`formatLocalDate`); it moves to the same lived day, so the date he sees and the
+   date the math uses agree. Past dones before 16:30 may read one day earlier than they did.
 4. **Where he sets it:** a **Next one counts from** pair on the home job form and its EDIT (MORE · Home): **DUE DATE**
    (selected for every job he already has and for new ones) and **WHEN I DO IT**. Season packs and presets start on
    DUE DATE.
@@ -62,7 +65,8 @@ Calm (no late or overdue wording, no count). Every job has one home (Home's own 
   the undo snapshot, `homeHistory`'s date), `HomePanel.tsx`, `PlaceEdits.tsx` (`HomeJobEdits`),
   `CommitmentQuickActions.tsx` (the confirm line only).
 - Tests: due-based repeats make exactly the dates they make today (regression); from-done after a late, an on-time and
-  an early done; done at 03:00 counts from the night's date; a monthly job done on the 31st; the next occurrence keeps
+  an early done; done at 03:00 counts from the night's date; a monthly job done on Jan 31 is next due on the last day
+  of February; a yearly job done on Feb 29; the next occurrence keeps
   `from`, `remindAt`, `leadDays` and the details; EDIT and UNDO round-trip the setting; native backup round-trip keeps
   `from`, and an older backup imports unchanged; 360 px with axe on the form and the confirm.
 
@@ -71,8 +75,9 @@ From-done on PLANS's task form and People's dates (Home only for now; the field 
 `home_item` card setting it. Any change to TODAY's composition. Back-dating a done (E6). Undoing a DONE.
 
 ## Acceptance
-- Phone check: a home job every 3 months due Jan 10, set to WHEN I DO IT. Tap DONE on Jan 24: the confirm says "Next
-  one: Apr 24, 3 months from today"; Home then shows Apr 24 and "Last done Jan 24". A job left on DUE DATE still goes
+- Phone check: a home job every 3 months due Jan 10, set to WHEN I DO IT. Tap DONE on Jan 24 at 18:00 (after the
+  16:30 day line, so his day is Jan 24): the confirm says "Next one: Apr 24, 3 months from today"; Home then shows Apr
+  24 and "Last done Jan 24". A tap at 10:00 on Jan 24 belongs to the Jan 23 day and gives Apr 23. A job left on DUE DATE still goes
   to Apr 10.
 
 ## REUSE / OWN / BUILD FROM SCRATCH

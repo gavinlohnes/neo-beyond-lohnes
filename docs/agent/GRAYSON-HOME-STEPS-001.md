@@ -36,7 +36,9 @@ unticked. **What we add:** the reset on repeat, and one tap to turn the job's de
 3. **Ticking:** on Home, under the job, each step is a tick box (44 px target). A tick saves at once through
    `modifyObligation`; tapping again unticks, which is its own undo. Ticked steps read struck through, nothing more.
 4. **Writing them:** **Steps** on the home job form and EDIT, one per line, as ROUTINES does. EDIT's UNDO restores the
-   old steps. Changing the text keeps the ticks of steps whose id stays.
+   old steps. In the one-per-line box, a line whose text is unchanged keeps its id and tick; a new or reworded line is a
+   new, unticked step. A tick changes `updatedAt`, so a pending EDIT UNDO then says "it changed again since" (as it does
+   today for any later change); that's expected.
 5. **From details, one tap:** when a job's details hold two or more sentences or lines and it has no steps, EDIT offers
    **MAKE THESE STEPS**, which fills the Steps box from them for him to check before SAVE. The details stay as they are.
 6. **Presets and season packs:** no steps added for him. Their details can be turned into steps with the tap above.

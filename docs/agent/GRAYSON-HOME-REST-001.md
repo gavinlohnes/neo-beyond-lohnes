@@ -6,8 +6,10 @@
   No new field, no new event, no Dexie version, no Engine change. Merges under the owner merge delegation (fresh
   exact-head PASS, green CI).
 - **Starting commit:** `origin/master` `3d94282` or later, and after
-  [GRAYSON-HOME-REPEAT-ENDS-001](GRAYSON-HOME-REPEAT-ENDS-001.md) merges (so a rest keeps a job's end and from-done
-  setting).
+  [GRAYSON-HOME-FROM-DONE-001](GRAYSON-HOME-FROM-DONE-001.md) merges. **Entry condition:** `editHomeItem` rebuilds the
+  rule from every, unit and next due date, so a rest can only keep a job's settings once `HomeJobEdit` and `repeatRule`
+  carry `from` (FROM-DONE-001) and the end (REPEAT-ENDS-001). If REPEAT-ENDS-001 isn't built, REST refuses a job whose
+  rule has an end ("This job's end can't be kept here yet. Nothing changed.") rather than dropping it.
 - **Builder:** Claude Code (row 18 of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md)). **Reviewer:** a fresh-context
   reviewer. **Active PR:** pending.
 

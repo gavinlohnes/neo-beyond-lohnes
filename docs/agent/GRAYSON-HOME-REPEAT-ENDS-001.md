@@ -1,9 +1,10 @@
 # GRAYSON-HOME-REPEAT-ENDS-001 — a home job's repeat can end on a date or after a set number of times
 
 - **Authorization:** Gavin, 2026-12-30 13:44Z, in beyond-research, to this week's scout (Theme 6): **"Brief all 4"**.
-  Backlog row **H4** in [EVOLUTION-BACKLOG](EVOLUTION-BACKLOG.md). Merging this brief approves the defaults below. Build
-  under DEV-FLOW-002's Autonomous evolution amendment, item 3: its builder merges after a fresh exact-head PASS and
-  green CI.
+  Backlog row **H4** in [EVOLUTION-BACKLOG](EVOLUTION-BACKLOG.md), **P3** (score 57). Merging this brief approves the
+  defaults below. **The build waits for Gavin's own yes:** DEV-FLOW-002's Autonomous evolution amendment lets a builder
+  take P0 to P2 rows alone, and this row is P3 and changes what a done makes next. With his yes, its builder merges
+  after a fresh exact-head PASS and green CI.
 - **Lane: PROTECTED.** A change to how the next occurrence's rule is written when a repeat has a count
   (`materializeNextOccurrence`). No new field, no new table, no Dexie version, no Engine change.
 - **Starting commit:** `origin/master` `3d94282` or later, and after
@@ -33,12 +34,15 @@ line says what's left. **What we keep out:** any "completed 3 of 6" tally.
 
 ## Recommended defaults (approved when this brief merges)
 1. **Stored as the rule's own parts:** `UNTIL` for a date, `COUNT` for a number. No new field.
-2. **A count is "times left, this one included".** Whenever a rule with `COUNT` gets a new anchor (EDIT, REST UNTIL, or
-   a from-done next one), the new rule's `COUNT` is the number of times still to come. The rule:
-   `left = (occurrences of the old rule on or after this job's due date) − 1`; no next one when `left` is 0; otherwise the
-   next rule is anchored on the next date with `COUNT = left`. For a due-based rule this makes exactly the dates the
-   original rule makes; it also keeps the count true when from-done moves the dates. Rules without `COUNT` are copied
-   as they are today. Dates he rests over (REST-001) don't use up the count.
+2. **A count is "times left, this one included".** Each job's rule, once re-anchored, starts on that job's own date
+   with `COUNT` = the times still to come, this one included. Rules without `COUNT` are copied as they are today.
+   - **Due-based next one:** `left` = the old rule's occurrences strictly after this job's due date. None: no next one.
+     Otherwise the next job is due on the first of them, with its rule anchored there and `COUNT = left`. This makes
+     exactly today's dates, also when NEW DATE moved this job off its rule (NEW DATE changes `dueAt` only).
+   - **From-done next one:** `left` = this rule's `COUNT − 1`. Zero: no next one. Otherwise the next job is due on
+     FROM-DONE-001's date, with its rule anchored there and `COUNT = left`.
+   - **EDIT and REST re-anchor the job itself:** due-based, `COUNT` = the old rule's occurrences on or after the new
+     date (so dates he rests over don't use up the count, see REST-001); from-done, `COUNT` stays as it is.
 3. **An end date never moves.** `UNTIL` stays the date he picked. A from-done next date past it means the repeat has
    ended.
 4. **Where he sets it:** **Ends** on the home job form and EDIT: **NEVER** (selected by default and for every job he
@@ -55,8 +59,8 @@ Each job's end, any time, in EDIT, including back to NEVER.
 - `application/intentCommands.ts` (`materializeNextOccurrence`, the count rule), `application/homeCommands.ts`
   (`repeatRule`, `repeatOf`, `validate`, add, edit, undo), `HomePanel.tsx`, `PlaceEdits.tsx`, `CommitmentQuickActions.tsx`
   (the last-one line only).
-- Tests: a due-based repeat with `COUNT` 4 makes exactly the original four dates; with from-done, four dones make four
-  jobs and no fifth; EDIT on the second of four keeps three left; `UNTIL` stops on its date; a rule without an end is
+- Tests: a due-based repeat with `COUNT` 4 makes exactly the original four dates; the same with the second job moved
+  three days by NEW DATE still makes four jobs; with from-done, four dones make four jobs and no fifth; EDIT on the second of four keeps three left; `UNTIL` stops on its date; a rule without an end is
   untouched; an end before the next due date is refused; repeats Delta already stored with a count or end still stop
   where they did; 360 px with axe on the form.
 
