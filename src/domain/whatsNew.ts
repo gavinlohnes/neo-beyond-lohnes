@@ -12,15 +12,11 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 10, date: "2026-12-28",
-    lines: [
-      "After a check-in, MESSAGES gives you plain facts: sleep, energy and stress against your own usual.",
-      "A step shows only when the check-in calls for one. It's optional: I'LL DO THIS or NOT TODAY.",
-    ],
-  },
-  {
     id: 9, date: "2026-12-28",
-    lines: ["Exercise pictures: HOW TO, SWAP and ADD EXERCISE on TRAIN show the move. Each one loads online once, then stays on your phone."],
+    lines: [
+      "Weekly review: DELTA NOTICED lists up to three plain facts about the week's nights, like sleep after the nights you called busy.",
+      "Patterns, not causes: no scores, and nothing shows until there are at least two nights each way.",
+    ],
   },
   {
     id: 8, date: "2026-12-28",

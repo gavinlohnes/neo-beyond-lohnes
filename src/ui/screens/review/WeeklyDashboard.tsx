@@ -239,6 +239,14 @@ export function WeeklyDashboard({ active = true, onOpenHistory, monthlyRequest =
       {/* Metric explorer */}
       <MetricExplorer rows={rows} metric={metric} selected={selected} onMetric={setMetric} onSelect={setSelected} />
 
+      {/* GRAYSON-NIGHT-NOTICES-001: Delta's notices about the nights; facts only, and only when there's something to say. */}
+      {data.nightNotices.length > 0 && <section className="weekly-dashboard__panel" aria-labelledby="delta-noticed">
+        <h3 id="delta-noticed" className="tool-label"><span className="delta-noticed__mark" aria-hidden="true">Δ</span> DELTA NOTICED · PATTERNS, NOT CAUSES</h3>
+        <ul className="delta-noticed">
+          {data.nightNotices.map((line) => <li key={line} className="card-body">{line}</li>)}
+        </ul>
+      </section>}
+
       {/* Findings */}
       <div className="weekly-dashboard__panel">
         <h3 className="tool-label">FINDINGS · SHOW THE EVIDENCE</h3>
