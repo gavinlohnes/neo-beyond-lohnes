@@ -63,6 +63,9 @@ const nutritionTargetFields = {
   calorieTargetKcal: z.number().positive().optional(),
   proteinMultiplierGPerLb: z.number().min(0.1).max(3),
   goalWeightLbs: z.number().min(50).max(1000).optional(),
+  // GRAYSON-GOAL-RANGE-001 (Gavin, 2026-12-28): optional and additive, like heightInches; rows and backups without it
+  // stay valid and read as a single goal.
+  goalWeightLowLbs: z.number().min(50).max(1000).optional(),
   weightChangeTargetPercentPerWeek: z.number().min(0.1).max(5).optional(),
   muscleSetsTargetPerWeek: z.number().min(1).max(50).optional(),
   strengthSessionsTargetPerWeek: z.number().int().min(1).max(14).optional(),
@@ -89,6 +92,7 @@ export const nutritionTargetsInputSchema = z
     calorieTargetKcal: nutritionTargetFields.calorieTargetKcal,
     proteinMultiplierGPerLb: nutritionTargetFields.proteinMultiplierGPerLb.optional(),
     goalWeightLbs: nutritionTargetFields.goalWeightLbs,
+    goalWeightLowLbs: nutritionTargetFields.goalWeightLowLbs.nullable(),
     weightChangeTargetPercentPerWeek: nutritionTargetFields.weightChangeTargetPercentPerWeek.nullable(),
     muscleSetsTargetPerWeek: nutritionTargetFields.muscleSetsTargetPerWeek.nullable(),
     strengthSessionsTargetPerWeek: nutritionTargetFields.strengthSessionsTargetPerWeek.nullable(),
@@ -100,7 +104,7 @@ export const nutritionTargetsInputSchema = z
     proteinHeadsUp: proteinHeadsUp.optional(),
   })
   .refine(
-    (v) => v.calorieTargetKcal !== undefined || v.proteinMultiplierGPerLb !== undefined || v.goalWeightLbs !== undefined || v.weightChangeTargetPercentPerWeek !== undefined || v.muscleSetsTargetPerWeek !== undefined || v.strengthSessionsTargetPerWeek !== undefined || v.calorieFloorKcal !== undefined || v.waterTargetOz !== undefined || v.heightInches !== undefined || v.dayTargets !== undefined || v.proteinHeadsUp !== undefined || v.plateau !== undefined,
+    (v) => v.calorieTargetKcal !== undefined || v.proteinMultiplierGPerLb !== undefined || v.goalWeightLbs !== undefined || v.goalWeightLowLbs !== undefined || v.weightChangeTargetPercentPerWeek !== undefined || v.muscleSetsTargetPerWeek !== undefined || v.strengthSessionsTargetPerWeek !== undefined || v.calorieFloorKcal !== undefined || v.waterTargetOz !== undefined || v.heightInches !== undefined || v.dayTargets !== undefined || v.proteinHeadsUp !== undefined || v.plateau !== undefined,
     "At least one field must change",
   );
 export type NutritionTargetsInput = z.infer<typeof nutritionTargetsInputSchema>;
@@ -110,6 +114,7 @@ export const nutritionTargetsSchema = z.object({
   calorieTargetKcal: nutritionTargetFields.calorieTargetKcal,
   proteinMultiplierGPerLb: nutritionTargetFields.proteinMultiplierGPerLb,
   goalWeightLbs: nutritionTargetFields.goalWeightLbs,
+  goalWeightLowLbs: nutritionTargetFields.goalWeightLowLbs,
   weightChangeTargetPercentPerWeek: nutritionTargetFields.weightChangeTargetPercentPerWeek,
   muscleSetsTargetPerWeek: nutritionTargetFields.muscleSetsTargetPerWeek,
   strengthSessionsTargetPerWeek: nutritionTargetFields.strengthSessionsTargetPerWeek,

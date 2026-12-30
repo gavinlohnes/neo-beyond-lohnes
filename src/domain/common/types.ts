@@ -710,6 +710,11 @@ export interface NutritionTargets {
   proteinMultiplierGPerLb: number;
   /** Drop 5 (owner approval 2026-09-30): optional goal bodyweight, used only for BODY's projected goal date. */
   goalWeightLbs?: number;
+  /**
+   * GRAYSON-GOAL-RANGE-001 (Gavin, 2026-12-28, "What ever you think is best for me"): the optional low end of his goal
+   * range; `goalWeightLbs` is the high end. Unset keeps the single goal. Always below `goalWeightLbs` when both are set.
+   */
+  goalWeightLowLbs?: number;
   /** REVIEW-001 C2: operator choices used only for read-only Review comparisons. */
   weightChangeTargetPercentPerWeek?: number;
   muscleSetsTargetPerWeek?: number;
