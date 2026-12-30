@@ -119,9 +119,15 @@ export async function getNightDebrief(dayId: string, now = new Date()): Promise<
   ]);
   const ours = anchors && anchors.beyondDayId === dayId ? anchors : null;
   const workouts = sessions.filter((s) => s.status !== "ABANDONED").map((s) => ({ startedAt: s.startedAt, endedAt: s.endedAt ?? null }));
-  const rows = plan ? sortBlocks(plan.blocks).filter((b) => !b.fixed).map((b) => ({
-    id: b.id, name: b.name, planned: span(blockStartMs(b), blockEndMs(b)), fact: debriefFact(b, diary.entries, workouts),
-  })) : [];
+  // Review of #1105 (3): a logged meal (or workout) answers one planned block only, the earliest one near it, so two
+  // meal blocks can't both claim the same meal.
+  const meals = [...diary.entries], lifts = [...workouts];
+  const rows = plan ? sortBlocks(plan.blocks).filter((b) => !b.fixed).map((b) => {
+    const fact = debriefFact(b, meals, lifts);
+    if (b.kind === "MEAL") { const i = meals.findIndex((m) => near(Date.parse(m.at), b, NEAR_MEAL_MINUTES)); if (i >= 0) meals.splice(i, 1); }
+    if (b.kind === "WORKOUT") { const i = lifts.findIndex((w) => near(Date.parse(w.startedAt), b, NEAR_WORKOUT_MINUTES)); if (i >= 0) lifts.splice(i, 1); }
+    return { id: b.id, name: b.name, planned: span(blockStartMs(b), blockEndMs(b)), fact };
+  }) : [];
   const planSleep = plan?.blocks.find((b) => b.kind === "SLEEP");
   const sleep = planSleep ? { start: planSleep.start, minutes: planSleep.minutes, source: "your plan" } : ours ? { start: ours.sleep.start, minutes: ours.sleep.minutes, source: ours.sleep.source } : null;
   return {
