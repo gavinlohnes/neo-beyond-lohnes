@@ -59,10 +59,14 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | N4 | Paper counts: "Wrote it on paper" closes a reflection prompt | 76 | P2 | S | Med | After Inside merges |
 | U7 | One notes inbox with type filters | 73 | P2 | L | Low | Design only |
 | U9 | Readable text and tested contrast | 73 | P2 | M | Med | After Dec 29 |
+| H1 | A home job can repeat from when he did it, not from its due date | 72 | P2 | S | High | Ready: [GRAYSON-HOME-FROM-DONE-001](GRAYSON-HOME-FROM-DONE-001.md); Next up row 18 |
 | T4 | Load the language library only when needed (faster TODAY start) | 66 | P2 | S | Med | After Dec 29 (Engine file) |
 | U8 | Every preference listed in Settings, linked from where it's used | 66 | P2 | M | Med | After U5 |
 | T2 | Archive old briefs; one start pointer; current checkpoint | 64 | P2 | M | High | Start pointer done in EVOLUTION-001 |
+| H2 | Rest a home job until a later date (gutters until spring) | 63.5 | P2 | S | High | Ready: [GRAYSON-HOME-REST-001](GRAYSON-HOME-REST-001.md); Next up row 18 |
+| H3 | Steps on a home job that start fresh each repeat | 62 | P2 | M | Med | Ready: [GRAYSON-HOME-STEPS-001](GRAYSON-HOME-STEPS-001.md); Next up row 18 |
 | T5 | Health Bridge plan links need a per-install secret | 58 | P0 (security) | M | Med | After #907/#911 (one Bridge PR at a time) |
+| H4 | A home job's repeat ends on a date or after N times | 57 | P2 (ships in H1's code path) | S | High | Ready: [GRAYSON-HOME-REPEAT-ENDS-001](GRAYSON-HOME-REPEAT-ENDS-001.md); Next up row 18 |
 | T1 | Split `domain/common/types.ts` behind a re-export | 53.5 | P3 | M | High | Later |
 | U10 | Shape today's "Kept for …" line is read aloud right after KEEP THIS | 49.5 | P3 (accessibility polish) | S | High | Built 2026-12-27 by Claude Code (`claude/u10-kept-announce`) |
 | T3 | Retire the legacy Factory tooling and its dead workflow | 45 | P3 | S | High | Needs his yes (CI change) |
@@ -346,6 +350,42 @@ SYNC GARMIN, the two easy steps, Inside and YOU.
 - Marks: 3, 3, 6, 6, 4, 9, 10 → 49.5. P3.
 - Build: S; one TODAY file; no data or copy change; reversible.
 - Validation: a browser test that the same status element holds "Kept for …" after KEEP THIS; axe stays clean.
+
+### Home, chores and plans (scout, 2026-12-30)
+
+Gavin, 2026-12-30 13:44Z, to the weekly scout's Theme 6: "Brief all 4". Source: tasks.org's recurrence docs and the
+scout's read of six chore apps. Skipped by the scout: place-based reminders (location access and an unapproved
+service), points and races (rewards), prices and warranties (HOME-001 left them out). Each row's brief is its scope.
+
+**H1 · Repeat from when he did it.**
+- Problem: a late chore's next date still counts from its due date, so late jobs pile up.
+- Solution: per job, "Next one counts from: DUE DATE / WHEN I DO IT", on his lived day.
+- Marks: 6, 7, 8, 8, 6, 9, 8 → 72. P2. Build: S, PROTECTED (an additive field and the next-occurrence rule), reversible.
+- Admission: Q1 above; Q2 the next date matches when he really did it; Q3 no (HOME-LASTDONE-001 left it out on purpose);
+  Q4 it extends Home's repeat; Q5 reduces; Q6 he stops moving dates by hand after a late job; Q7 no.
+
+**H2 · Rest until.**
+- Problem: a seasonal job keeps coming back in winter; today he removes it or works out a date by hand.
+- Solution: REST UNTIL (SPRING, FALL, a date) moves it to its first repeat date after that, keeping everything, with UNDO.
+- Marks: 5, 6, 8, 7, 3, 9, 9 → 63.5. P2. Build: S, FEATURE (EDIT's own command), reversible.
+- Admission: Q1 above; Q2 no winter noise, nothing lost; Q3 partly (EDIT moves a date; season packs); Q4 yes, a guided
+  EDIT; Q5 reduces; Q6 he uses it instead of REMOVE in the fall; Q7 no.
+
+**H3 · Steps on a job.**
+- Problem: multi-step jobs live in one block of details text, with no place kept and no fresh list next time.
+- Solution: steps he writes and ticks on Home; the next one comes back unticked; no tally.
+- Marks: 5, 6, 7, 7, 5, 8, 7 → 62. P2. Build: M, PROTECTED (an additive field), reversible.
+- Admission: Q1 above; Q2 he keeps his place; Q3 ROUTINES has steps, not on jobs; Q4 reuses their shape; Q5 neutral to
+  reduces; Q6 steps still in use after a month; Q7 no, it's optional per job.
+
+**H4 · Repeat ends.**
+- Problem: a job that should stop (six monthly checks, watering until fall) keeps coming back until he removes it.
+- Solution: Ends: NEVER, ON a date, AFTER N times, with the line saying what's left. The engine already stops a rule
+  that has run its course; this adds the form and keeps a count true when dates move.
+- Marks: 4, 5, 7, 7, 3, 9, 8 → 57. P2 (it ships in H1's code path, so taking it alone costs little). Build: S,
+  PROTECTED (the next-occurrence rule for counted repeats), reversible.
+- Admission: Q1 above; Q2 nothing to remember to remove; Q3 partly (stored rules can end; no way to set one); Q4 yes;
+  Q5 reduces; Q6 an ended job leaves on its own; Q7 no.
 
 ### Engineering
 

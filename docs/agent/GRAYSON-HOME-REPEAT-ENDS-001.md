@@ -1,0 +1,78 @@
+# GRAYSON-HOME-REPEAT-ENDS-001 — a home job's repeat can end on a date or after a set number of times
+
+- **Authorization:** Gavin, 2026-12-30 13:44Z, in beyond-research, to this week's scout (Theme 6): **"Brief all 4"**.
+  Backlog row **H4** in [EVOLUTION-BACKLOG](EVOLUTION-BACKLOG.md). Merging this brief approves the defaults below. Build
+  under DEV-FLOW-002's Autonomous evolution amendment, item 3: its builder merges after a fresh exact-head PASS and
+  green CI.
+- **Lane: PROTECTED.** A change to how the next occurrence's rule is written when a repeat has a count
+  (`materializeNextOccurrence`). No new field, no new table, no Dexie version, no Engine change.
+- **Starting commit:** `origin/master` `3d94282` or later, and after
+  [GRAYSON-HOME-FROM-DONE-001](GRAYSON-HOME-FROM-DONE-001.md) merges (same function, same form row). The two may ship as
+  one PR.
+- **Builder:** Claude Code (row 18 of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md)). **Reviewer:** a fresh-context
+  reviewer. **Active PR:** pending.
+
+## What's already built
+More than the scout thought. A repeat is a standard RFC 5545 rule, which can carry an end date (`UNTIL`) or a count
+(`COUNT`), and `materializeNextOccurrence` already makes nothing once a rule "has run its course". Delta can already
+store such a rule. What's missing is a way for him to set or see it: the Home form only writes "every N weeks, months or
+years", and EDIT can't rebuild a rule with an end (`repeatOf` returns null, so the job says it "can't be edited here").
+
+## Objective and benefit
+Some jobs stop: the new water heater's monthly check for the first six months, weekly watering of a new tree until
+fall, the last three payments on a service. Today he has to remember to remove them, or they keep coming back.
+
+After this, a home job can say **Ends: NEVER, ON A DATE or AFTER [N] TIMES**. The job line says what's left ("every
+month, 3 more times" or "every week until Jun 1"). The last one says "Last one in this repeat", and the DONE confirm
+says "That's the last one. The repeat ends here." Then it leaves Home's list; its history stays.
+
+**Benchmark (read 2026-12-30):** tasks.org offers Never ("The task will repeat indefinitely"), on a date ("The task will
+not repeat after the given date") and after a count ("The task will end after it is completed X times")
+([tasks.org, Recurrence](https://tasks.org/docs/recurrence)). **What we copy:** the three choices. **What we add:** the
+line says what's left. **What we keep out:** any "completed 3 of 6" tally.
+
+## Recommended defaults (approved when this brief merges)
+1. **Stored as the rule's own parts:** `UNTIL` for a date, `COUNT` for a number. No new field.
+2. **A count is "times left, this one included".** Whenever a rule with `COUNT` gets a new anchor (EDIT, REST UNTIL, or
+   a from-done next one), the new rule's `COUNT` is the number of times still to come. The rule:
+   `left = (occurrences of the old rule on or after this job's due date) − 1`; no next one when `left` is 0; otherwise the
+   next rule is anchored on the next date with `COUNT = left`. For a due-based rule this makes exactly the dates the
+   original rule makes; it also keeps the count true when from-done moves the dates. Rules without `COUNT` are copied
+   as they are today. Dates he rests over (REST-001) don't use up the count.
+3. **An end date never moves.** `UNTIL` stays the date he picked. A from-done next date past it means the repeat has
+   ended.
+4. **Where he sets it:** **Ends** on the home job form and EDIT: **NEVER** (selected by default and for every job he
+   has), **ON** a date, **AFTER** 1 to 99 times. `repeatRule` takes the end; `repeatOf` reads it back, so a job with an
+   end stays editable and EDIT keeps the end unless he changes it.
+5. **Words:** "every month, 3 more times", "every week until Jun 1", "Last one in this repeat". An end date before the
+   next due date is refused with "That end is before the next one. Pick a later end or NEVER." Nothing changes.
+6. **Undo:** EDIT's UNDO puts the old rule back, end included.
+
+## Everything is his to change
+Each job's end, any time, in EDIT, including back to NEVER.
+
+## Scope
+- `application/intentCommands.ts` (`materializeNextOccurrence`, the count rule), `application/homeCommands.ts`
+  (`repeatRule`, `repeatOf`, `validate`, add, edit, undo), `HomePanel.tsx`, `PlaceEdits.tsx`, `CommitmentQuickActions.tsx`
+  (the last-one line only).
+- Tests: a due-based repeat with `COUNT` 4 makes exactly the original four dates; with from-done, four dones make four
+  jobs and no fifth; EDIT on the second of four keeps three left; `UNTIL` stops on its date; a rule without an end is
+  untouched; an end before the next due date is refused; repeats Delta already stored with a count or end still stop
+  where they did; 360 px with axe on the form.
+
+## Excluded
+Ends on PLANS's task form and People's dates (PLANS's picker still reads such rules as not editable, as it does today).
+Delta setting an end on a home job. Any summary of how many times a job was done beyond Home's existing history.
+
+## Acceptance
+- Phone check: a new home job every week, AFTER 3 times. Home says "every week, 3 more times". DONE three times: the
+  third confirm says it's the last one, and the job leaves the list with its three dates in history.
+
+## REUSE / OWN / BUILD FROM SCRATCH
+- **REUSE:** RFC 5545 `UNTIL` and `COUNT` through rrule, the existing "run its course" stop, HOME-PEOPLE-EDIT's form and
+  undo, tasks.org's three end choices.
+- **OWN:** "times left" when a counted rule is re-anchored, and the words.
+- **BUILD FROM SCRATCH:** none.
+
+## Stop and ask Gavin if
+- His data holds a counted repeat whose dates the new count rule would change (the regression test should prove none).
