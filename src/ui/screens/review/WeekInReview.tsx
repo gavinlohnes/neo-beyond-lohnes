@@ -73,7 +73,8 @@ export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpen
   const first = data.cells[0]?.date ?? data.week.start.slice(0, 10);
   const lastDay = data.cells.at(-1)?.date ?? first;
   // The band bar runs 3 lb either side of the marks and the goal.
-  const marks = goal ? [goal.goalLbs, goal.weekAvg, goal.lastWeekAvg].filter((n): n is number => n !== undefined) : [];
+  const marks = goal ? [goal.goalLbs, goal.lowLbs, goal.weekAvg, goal.lastWeekAvg].filter((n): n is number => n !== undefined) : [];
+  const goalWords = goal ? (goal.lowLbs !== undefined ? `${goal.lowLbs}–${goal.goalLbs}` : `${goal.goalLbs}`) : "";
   const lo = Math.floor(Math.min(...marks) - 3), hi = Math.ceil(Math.max(...marks) + 3);
   const at = (n: number) => `${((n - lo) / (hi - lo)) * 100}%`;
 
@@ -95,10 +96,11 @@ export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpen
       <p className="wir-legend" aria-hidden="true">■ lift · ◆ run · bar: sleep</p>
 
       {goal && <div className="wir-row" role="group" aria-labelledby="wir-goal">
-        <h3 id="wir-goal" className="wir-label">GOAL · {goal.goalLbs} LB</h3>
+        <h3 id="wir-goal" className="wir-label">GOAL · {goalWords} LB</h3>
         {goal.weekAvg === undefined ? <p className="wir-fact">No weigh-ins this week.</p> : <>
-          <p className="wir-fact">Week average {goal.weekAvg.toFixed(1)} lb · {goal.above} of {plural(goal.weighIns, "weigh-in")} above {goal.goalLbs}</p>
-          <div className="wir-band" role="img" aria-label={`Goal ${goal.goalLbs} lb; now ${goal.weekAvg.toFixed(1)} lb${goal.lastWeekAvg !== undefined ? `; last week ${goal.lastWeekAvg.toFixed(1)} lb` : ""}`}>
+          <p className="wir-fact">Week average {goal.weekAvg.toFixed(1)} lb · {goal.above} of {plural(goal.weighIns, "weigh-in")} above {goal.goalLbs}{goal.inRange !== undefined ? ` · ${goal.inRange} in your range` : ""}</p>
+          <div className="wir-band" role="img" aria-label={`Goal ${goalWords} lb; now ${goal.weekAvg.toFixed(1)} lb${goal.lastWeekAvg !== undefined ? `; last week ${goal.lastWeekAvg.toFixed(1)} lb` : ""}`}>
+            {goal.lowLbs !== undefined && <span className="wir-band__range" style={{ left: at(goal.lowLbs), width: `calc(${at(goal.goalLbs)} - ${at(goal.lowLbs)})` }} />}
             <span className="wir-band__goal" style={{ left: at(goal.goalLbs) }} />
             {goal.lastWeekAvg !== undefined && <span className="wir-band__last" style={{ left: at(goal.lastWeekAvg) }} />}
             <span className="wir-band__now" style={{ left: at(goal.weekAvg) }} />

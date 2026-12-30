@@ -25,7 +25,7 @@ export async function updateNutritionTargets(input: NutritionTargetsInput): Prom
   const now = new Date().toISOString();
   const effectiveCalorieTarget = parsed.calorieTargetKcal ?? existing?.calorieTargetKcal;
   const effectiveGoalWeight = parsed.goalWeightLbs ?? existing?.goalWeightLbs;
-  const reviewTarget = <K extends "weightChangeTargetPercentPerWeek" | "muscleSetsTargetPerWeek" | "strengthSessionsTargetPerWeek" | "calorieFloorKcal" | "waterTargetOz" | "heightInches">(key: K) =>
+  const reviewTarget = <K extends "weightChangeTargetPercentPerWeek" | "muscleSetsTargetPerWeek" | "strengthSessionsTargetPerWeek" | "calorieFloorKcal" | "waterTargetOz" | "heightInches" | "goalWeightLowLbs">(key: K) =>
     parsed[key] === null ? undefined : parsed[key] ?? existing?.[key];
   const weightChangeTargetPercentPerWeek = reviewTarget("weightChangeTargetPercentPerWeek");
   const muscleSetsTargetPerWeek = reviewTarget("muscleSetsTargetPerWeek");
@@ -33,6 +33,10 @@ export async function updateNutritionTargets(input: NutritionTargetsInput): Prom
   const calorieFloorKcal = reviewTarget("calorieFloorKcal");
   const waterTargetOz = reviewTarget("waterTargetOz");
   const heightInches = reviewTarget("heightInches");
+  // GRAYSON-GOAL-RANGE-001: the low end is optional (null clears it) and only means something under a goal.
+  const goalWeightLowLbs = reviewTarget("goalWeightLowLbs");
+  if (goalWeightLowLbs !== undefined && effectiveGoalWeight === undefined) throw new Error("Set a goal weight before the low end of its range.");
+  if (goalWeightLowLbs !== undefined && effectiveGoalWeight !== undefined && goalWeightLowLbs >= effectiveGoalWeight) throw new Error(`The low end of your goal range has to be under your goal of ${effectiveGoalWeight} lb.`);
   const dayTargets = parsed.dayTargets ?? existing?.dayTargets;
   // GRAYSON-PROTEIN-HEADSUP-001: carried through every other save, like dayTargets.
   const plateau = parsed.plateau ?? existing?.plateau;
@@ -42,6 +46,7 @@ export async function updateNutritionTargets(input: NutritionTargetsInput): Prom
     ...(effectiveCalorieTarget !== undefined ? { calorieTargetKcal: effectiveCalorieTarget } : {}),
     proteinMultiplierGPerLb: parsed.proteinMultiplierGPerLb ?? existing?.proteinMultiplierGPerLb ?? 1.0,
     ...(effectiveGoalWeight !== undefined ? { goalWeightLbs: effectiveGoalWeight } : {}),
+    ...(goalWeightLowLbs !== undefined ? { goalWeightLowLbs } : {}),
     ...(weightChangeTargetPercentPerWeek !== undefined ? { weightChangeTargetPercentPerWeek } : {}),
     ...(muscleSetsTargetPerWeek !== undefined ? { muscleSetsTargetPerWeek } : {}),
     ...(strengthSessionsTargetPerWeek !== undefined ? { strengthSessionsTargetPerWeek } : {}),

@@ -311,6 +311,24 @@ describe("MoreScreen (real browser) — MENU / SYSTEM surface", () => {
     expect((await db.nutritionTargets.get("current"))?.goalWeightLbs).toBe(180);
   });
 
+  it("GRAYSON-GOAL-RANGE-001: an optional low end makes the goal a range; blank clears it back to one number", async () => {
+    await updateNutritionTargets({ goalWeightLbs: 170 });
+    const screen = await render(<MoreScreen />);
+    await openCommandPanel(screen, "backup");
+    await openCommandPanel(screen, "settings");
+    await (await commandResult(screen, "TARGETS")).click();
+    await screen.getByRole("spinbutton", { name: "Goal range, low end (lb)" }).fill("165");
+    await screen.getByRole("button", { name: "SAVE", exact: true }).click();
+    await expect.element(screen.getByText("No calorie target · 1 g/lb protein · goal 165–170 lb", { exact: true })).toBeVisible();
+    expect((await db.nutritionTargets.get("current"))?.goalWeightLowLbs).toBe(165);
+    await (await commandResult(screen, "TARGETS")).click();
+    await expect.element(screen.getByRole("spinbutton", { name: "Goal range, low end (lb)" })).toHaveValue(165);
+    await screen.getByRole("spinbutton", { name: "Goal range, low end (lb)" }).fill("");
+    await screen.getByRole("button", { name: "SAVE", exact: true }).click();
+    await expect.element(screen.getByText("No calorie target · 1 g/lb protein · goal 170 lb", { exact: true })).toBeVisible();
+    expect((await db.nutritionTargets.get("current"))?.goalWeightLowLbs).toBeUndefined();
+  });
+
   it("REVIEW-001 C2: saves and clears the operator's optional Review targets", async () => {
     const screen = await render(<MoreScreen />);
     await openCommandPanel(screen, "backup");

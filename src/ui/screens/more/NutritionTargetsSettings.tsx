@@ -43,6 +43,7 @@ function formInputs(targets: NutritionTargets | null) {
     calorie: targets?.calorieTargetKcal?.toString() ?? "",
     multiplier: (targets?.proteinMultiplierGPerLb ?? 1.0).toString(),
     goal: targets?.goalWeightLbs?.toString() ?? "",
+    goalLow: targets?.goalWeightLowLbs?.toString() ?? "",
     weightRate: targets?.weightChangeTargetPercentPerWeek?.toString() ?? "",
     muscleSets: targets?.muscleSetsTargetPerWeek?.toString() ?? "",
     sessions: targets?.strengthSessionsTargetPerWeek?.toString() ?? "",
@@ -55,7 +56,7 @@ function formInputs(targets: NutritionTargets | null) {
 function describeTargets(targets: NutritionTargets | null): string {
   const calorieSummary = targets?.calorieTargetKcal !== undefined ? `${targets.calorieTargetKcal} kcal` : "No calorie target";
   const proteinSummary = `${targets?.proteinMultiplierGPerLb ?? 1.0} g/lb protein`;
-  const goalSummary = targets?.goalWeightLbs !== undefined ? ` · goal ${targets.goalWeightLbs} lb` : "";
+  const goalSummary = targets?.goalWeightLbs !== undefined ? ` · goal ${targets.goalWeightLowLbs !== undefined ? `${targets.goalWeightLowLbs}–` : ""}${targets.goalWeightLbs} lb` : "";
   const waterSummary = targets?.waterTargetOz !== undefined ? ` · water ${targets.waterTargetOz} oz` : "";
   const heightSummary = targets?.heightInches !== undefined ? ` · height ${targets.heightInches} in` : "";
   const reviewCount = [targets?.weightChangeTargetPercentPerWeek, targets?.muscleSetsTargetPerWeek, targets?.strengthSessionsTargetPerWeek].filter((value) => value !== undefined).length;
@@ -67,6 +68,7 @@ export function NutritionTargetsSettings() {
   const [calorieInput, setCalorieInput] = useState("");
   const [multiplierInput, setMultiplierInput] = useState("");
   const [goalInput, setGoalInput] = useState("");
+  const [goalLowInput, setGoalLowInput] = useState("");
   const [weightRateInput, setWeightRateInput] = useState("");
   const [muscleSetsInput, setMuscleSetsInput] = useState("");
   const [sessionsInput, setSessionsInput] = useState("");
@@ -136,6 +138,7 @@ export function NutritionTargetsSettings() {
     setCalorieInput(filled.calorie);
     setMultiplierInput(filled.multiplier);
     setGoalInput(filled.goal);
+    setGoalLowInput(filled.goalLow);
     setWeightRateInput(filled.weightRate);
     setMuscleSetsInput(filled.muscleSets);
     setSessionsInput(filled.sessions);
@@ -154,6 +157,7 @@ export function NutritionTargetsSettings() {
     const calorieValue = calorieInput.trim() ? Number(calorieInput) : undefined;
     const multiplierValue = multiplierInput.trim() ? Number(multiplierInput) : undefined;
     const goalValue = goalInput.trim() ? Number(goalInput) : undefined;
+    const goalLowValue = goalLowInput.trim() ? Number(goalLowInput) : undefined;
     const weightRateValue = weightRateInput.trim() ? Number(weightRateInput) : undefined;
     const muscleSetsValue = muscleSetsInput.trim() ? Number(muscleSetsInput) : undefined;
     const sessionsValue = sessionsInput.trim() ? Number(sessionsInput) : undefined;
@@ -168,6 +172,8 @@ export function NutritionTargetsSettings() {
         ? { proteinMultiplierGPerLb: multiplierValue }
         : {}),
       ...(goalValue !== undefined && goalValue !== targets?.goalWeightLbs ? { goalWeightLbs: goalValue } : {}),
+      // GRAYSON-GOAL-RANGE-001: optional; blank clears it (back to a single goal).
+      ...(goalLowValue !== targets?.goalWeightLowLbs ? { goalWeightLowLbs: goalLowValue ?? null } : {}),
       ...(weightRateValue !== targets?.weightChangeTargetPercentPerWeek ? { weightChangeTargetPercentPerWeek: weightRateValue ?? null } : {}),
       ...(muscleSetsValue !== targets?.muscleSetsTargetPerWeek ? { muscleSetsTargetPerWeek: muscleSetsValue ?? null } : {}),
       ...(sessionsValue !== targets?.strengthSessionsTargetPerWeek ? { strengthSessionsTargetPerWeek: sessionsValue ?? null } : {}),
@@ -424,6 +430,16 @@ export function NutritionTargetsSettings() {
           />
           <p className="meta" style={{ marginTop: 4 }}>
             Used only for DATA's projected goal date.
+          </p>
+        </div>
+        <div>
+          <label className="meta" htmlFor="goal-weight-low-input" style={{ display: "block", marginBottom: 4 }}>
+            Goal range, low end (lb)
+          </label>
+          <input id="goal-weight-low-input" type="number" step="0.5" aria-label="Goal range, low end (lb)" placeholder="Optional"
+            value={goalLowInput} onChange={(e) => setGoalLowInput(e.target.value)} className="input" />
+          <p className="meta" style={{ marginTop: 4 }}>
+            Optional. With it, your goal is a range up to your goal weight; WEEK IN REVIEW shows the range. Blank keeps one number.
           </p>
         </div>
         <div>
