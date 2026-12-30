@@ -419,7 +419,8 @@ export async function getOrientation(now: Date = new Date(), voice: DeltaVoice =
   const wide = answered || underRange ? await getWholePicture(now).then((p) => p.rows, () => null) : null;
   const dayKind = day.workContext === "WORK" || day.workContext === "OFF" ? day.workContext : "ALL";
   const answerFacts = wide && answered ? describeAnswers(readAnswers(wide, answered, dayKind)) : null;
-  const sleepNear = !!wide && !!underRange && sleepReadsNear(wide, underRange.minutes, dayKind);
+  // Near for MESSAGES (today's kind) and for the kind of day ORIENT names: a 6:35 on a day off isn't near an 8:15 usual.
+  const sleepNear = !!wide && !!underRange?.band && sleepReadsNear(wide, underRange.minutes, dayKind) && sleepReadsNear(wide, underRange.minutes, underRange.band.kind);
   const run = shiftRun(at, pattern);
   const shift = livedDayShiftWindow(new Date(day.startedAt), pattern);
   const backOn = run && run.kind === "OFF" ? livedDayShiftWindow(run.next, pattern)?.start ?? null : null;

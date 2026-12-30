@@ -8,7 +8,8 @@ Brief: [GRAYSON-CHECKIN-FACTS-001](../agent/GRAYSON-CHECKIN-FACTS-001.md).
   what's near it. No grade words. Three facts at most outside his usual. Before a check-in
   it keeps its earlier lines, with the near and amber rules below.
 - **Near your usual** is inside his range, or main sleep less than 30 minutes from his usual, or an answer less than one
-  whole point outside his range. ORIENT uses the same rule, so it never calls a night short that MESSAGES calls near.
+  whole point outside his range. ORIENT uses
+  the same rule for last night's sleep, against the kind of day it names. The before-check-in draft keeps its own two-night rule.
 - **Energy and stress are compared with his usual here**, using the same range rule (at least 10 finished days of the same kind, else
   still learning). The row he approved asks for
   this ("Stress 1, lower than usual"). FOUNDATION-A-F1 leaves check-in answers out of Weekly's baselines, and still does.
