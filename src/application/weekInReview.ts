@@ -29,6 +29,10 @@ export interface WeekCell {
 
 export interface GoalRow {
   goalLbs: number;
+  /** GRAYSON-GOAL-RANGE-001: the low end of his range, when he set one; `goalLbs` is the high end. */
+  lowLbs?: number | undefined;
+  /** With a range: this week's weigh-ins inside it (low to goal, both ends counted). */
+  inRange?: number | undefined;
   /** This week's average of his counted weigh-ins; undefined with none. */
   weekAvg?: number | undefined;
   lastWeekAvg?: number | undefined;
@@ -78,7 +82,7 @@ function weekAverage(d: WeeklyDashboard): number | undefined {
 }
 
 /** Pure: the GOAL row. */
-export function goalRow(goalLbs: number | undefined, week: WeeklyDashboard, lastWeek: WeeklyDashboard | null): GoalRow | null {
+export function goalRow(goalLbs: number | undefined, week: WeeklyDashboard, lastWeek: WeeklyDashboard | null, lowLbs?: number): GoalRow | null {
   if (goalLbs === undefined) return null;
   const lbs = week.rows.flatMap((r) => r.weights.map((w) => w.lbs));
   const weekAvg = weekAverage(week);
@@ -86,6 +90,7 @@ export function goalRow(goalLbs: number | undefined, week: WeeklyDashboard, last
   return {
     goalLbs, weekAvg: weekAvg === undefined ? undefined : round1(weekAvg), lastWeekAvg: lastWeekAvg === undefined ? undefined : round1(lastWeekAvg),
     weighIns: lbs.length, above: lbs.filter((x) => x > goalLbs).length,
+    ...(lowLbs !== undefined && lowLbs < goalLbs ? { lowLbs, inRange: lbs.filter((x) => x >= lowLbs && x <= goalLbs).length } : {}),
     downBy: weekAvg !== undefined && lastWeekAvg !== undefined ? round1(lastWeekAvg - weekAvg) : undefined,
     pace: weekAvg === undefined ? undefined : { low: round1(weekAvg * 0.005), high: round1(weekAvg * 0.01) },
   };
@@ -151,7 +156,7 @@ export async function getWeekInReview(weeksBack: number, now: Date = new Date())
     week: week.week, weeksBack: week.weeksBack, hasEarlier: week.hasEarlier, workNights, offDays,
     headline: weekHeadlineLine(cells, sleepAvg),
     cells,
-    goal: goalRow(targets.goalWeightLbs, week, lastWeek),
+    goal: goalRow(targets.goalWeightLbs, week, lastWeek, targets.goalWeightLowLbs),
     nights: nightsRow(facts),
     tiles: {
       sleep: { now: sleepAvg, last: lastWeek?.headline.sleep.mean },

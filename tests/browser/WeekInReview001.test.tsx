@@ -62,3 +62,15 @@ it("shows the week on one screen, facts only, at 412/360/320", async () => {
   await expect.element(screen.getByRole("button", { name: "Later week" })).toBeEnabled();
   expect(await db.events.count()).toBe(before);
 }, 120_000);
+
+it("GRAYSON-GOAL-RANGE-001: with a low end set, GOAL shows his range and how many weigh-ins sat inside it", async () => {
+  await db.nutritionTargets.put({ ...DEFAULT_NUTRITION_TARGETS, id: "current", goalWeightLbs: 180, goalWeightLowLbs: 175 });
+  await page.viewport(360, 1400);
+  const screen = await render(<WeekInReview onOpenDay={() => {}} onOpenInterview={() => {}} onOpenInside={() => {}} onOpenMore={() => {}} />);
+  await expect.element(screen.getByRole("heading", { name: "GOAL · 175–180 LB" })).toBeVisible();
+  expect(screen.container.textContent).toMatch(/above 180 · \d+ in your range/);
+  expect(screen.container.querySelector(".wir-band__range")).not.toBeNull();
+  expect(screen.getByRole("img", { name: /^Goal 175–180 lb; now/ }).element()).toBeTruthy();
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/week-in-review-range-360.png`, element: screen.container.querySelector<HTMLElement>("[aria-labelledby='wir-goal']")! });
+}, 120_000);
