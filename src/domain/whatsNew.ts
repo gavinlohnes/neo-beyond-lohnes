@@ -12,6 +12,12 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 10, date: "2026-12-28",
+    lines: [
+      "Tonight's plan: times are typed in 24 hours, like the rest of the card, and asking Delta to add a block keeps the ones already there.",
+    ],
+  },
+  {
     id: 9, date: "2026-12-28",
     lines: [
       "Weekly review: DELTA NOTICED lists up to three plain facts about the week's nights, like sleep after the nights you called busy.",

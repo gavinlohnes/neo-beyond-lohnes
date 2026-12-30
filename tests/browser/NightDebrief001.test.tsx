@@ -53,9 +53,15 @@ it("WORK ENDED opens THE NIGHT: the shift, the plan against the night, his word 
   expect(sheet.element().textContent).not.toMatch(/score|streak|missed|failed/i);
   await expect.element(sheet.getByRole("button", { name: "START SHIFT DOWN" })).toBeVisible();
   await expect.element(sheet.getByText(/^Sleep 06:45–13:45/)).toBeVisible();
+  // Review of #1105 (5): focus starts on the shift fact, not on a choice.
+  await expect.poll(() => document.activeElement?.textContent).toMatch(/^In 18:00/);
+  // Review of #1105 (6): measure the sheet itself too; a dialog in the top layer can overflow without the page doing so.
+  const dialog = sheet.element().closest("dialog") ?? sheet.element();
   for (const width of [412, 360, 320]) {
     await page.viewport(width, 900);
     expect(document.documentElement.scrollWidth, `${width} overflows`).toBeLessThanOrEqual(width);
+    expect(dialog.scrollWidth, `${width}: the sheet overflows`).toBeLessThanOrEqual(dialog.clientWidth);
+    expect(dialog.getBoundingClientRect().right, `${width}: the sheet runs off screen`).toBeLessThanOrEqual(width);
   }
   await page.viewport(360, 900);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/the-night-0558-360.png` });
