@@ -8,6 +8,7 @@ import { applyStandingOrders, orderMark, readClock, readOrderRule, standingOrder
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import { nightPlanProblem, type NightBlock } from "../../src/domain/nightPlan";
 import type { StandingOrderScope } from "../../src/domain/memory";
+import { REGISTRY } from "../../src/application/alfred/alfredTools";
 
 /**
  * GRAYSON-STANDING-ORDERS-001 (DN-3): his standing orders shape tonight's draft. Made-up orders only. Tue Oct 27 2026 is
@@ -75,6 +76,17 @@ describe("applying orders to a draft (pure)", () => {
     expect(offNight.blocks.find((x) => x.kind === "WORKOUT")).toEqual(blocks[0]);
   });
 
+  it("a block that must move never lands on a block that keeps its orders, wherever it sits in the night", () => {
+    const window: StandingOrder = { factId: "o3", words: "Nothing between 18:00 and 19:30", scope: "ALL", until: null, rule: readOrderRule("Nothing between 18:00 and 19:30") };
+    const night = [b("WORKOUT", at(27, 18, 30), 60), b("MEAL", at(27, 20), 30), b("SLEEP", at(28, 8), 420)];
+    const out = applyStandingOrders(night, [window], ctx(false));
+    const w = out.blocks.find((x) => x.kind === "WORKOUT")!, m = out.blocks.find((x) => x.kind === "MEAL")!;
+    expect(hm(m.start)).toBe("20:00");
+    // 19:30 would end on the meal; 17:00 (ending 18:00) is the nearest start that keeps the order and overlaps nothing.
+    expect(hm(w.start)).toBe("17:00");
+    expect(Date.parse(w.start) >= Date.parse(m.start) + 30 * 60_000 || Date.parse(w.start) + 60 * 60_000 <= Date.parse(m.start)).toBe(true);
+  });
+
   it("never moves into sleep, never moves his own edit, and leaves off a block with nowhere to go", () => {
     const noAfter = (w: string): StandingOrder => ({ factId: "o2", words: w, scope: "ALL", until: null, rule: readOrderRule(w) });
     // Sleep 08:00–15:00; "nothing before 09:00" would land on sleep; the nearest free start is 15:00.
@@ -102,6 +114,7 @@ describe("standing orders in tonight's draft, memory and Delta's context", () =>
     const meal = draft.plan.blocks.find((x) => x.kind === "MEAL")!;
     expect(hm(meal.start)).toBe("06:00"); // after the shift, before his sleep
     expect(meal.source).toBe("per your order: No meals before 06:00");
+    expect(meal.name).toBe("Meal"); // no longer "Pre-shift meal" once it sits after the shift's start
     expect(nightPlanProblem(draft.plan)).toBeNull();
     // Drafting stores nothing.
     expect(await db.events.where("type").equals("NIGHT_PLAN_SET").count()).toBe(0);
@@ -166,5 +179,12 @@ describe("standing orders in tonight's draft, memory and Delta's context", () =>
     expect(prep.until).toBeUndefined();
     const bad = { ...events[0]!, id: "bad", payload: { ...(events[0]!.payload as object), factId: "x", kind: "PREP_FOOD", until: "2027-01-10" } };
     expect(() => projectMemory([bad])).toThrow(/incomplete or conflicting/);
+  });
+
+  it("Delta's card never keeps a last day that has already passed", () => {
+    vi.setSystemTime(at(27, 17));
+    const parse = (i: Record<string, unknown>) => REGISTRY.standing_order.parse!(i);
+    expect(parse({ text: "No lifting after 04:00", until: "2026-10-26" })).toEqual({ kind: "standing_order", text: "No lifting after 04:00" });
+    expect(parse({ text: "No lifting after 04:00", until: "2026-10-27", scope: "WORK_NIGHTS" })).toEqual({ kind: "standing_order", text: "No lifting after 04:00", until: "2026-10-27", scope: "WORK_NIGHTS" });
   });
 });

@@ -57,7 +57,7 @@ it("an order moves the meal and marks it; an ended order is said once; his edit 
     await page.screenshot({ path: `${SHOTS}/standing-order-ended-line-360.png` });
   }
   // His own edit beats the order for tonight: the block loses its mark.
-  await userEvent.fill(sheet.getByLabelText(/^Start: Pre-shift meal/), "06:10");
+  await userEvent.fill(sheet.getByLabelText(/^Start: Meal/), "06:10");
   await expect.element(meal.getByText(/your edit/)).toBeVisible();
   await expect.element(meal.getByText(/per your order/)).not.toBeInTheDocument();
 
@@ -80,9 +80,13 @@ it("MEMORY: a constraint takes its nights and last day, and says whether the dra
   await form.getByRole("button", { name: "SAVE & CONFIRM MEMORY" }).click();
   await expect.element(screen.getByText("Standing order · Work nights · until Jan 10 · tonight's plan draft follows it")).toBeVisible();
   expect((await getMemoryFacts())[0]).toMatchObject({ kind: "CONSTRAINT", scope: "WORK_NIGHTS", until: "2027-01-10" });
-  await order("Keep my first morning after nights quiet.");
+  await order("Keep my first morning after nights quiet.", { scope: "WORK_NIGHTS" });
+  await order("Placeholder plain constraint");
   await cleanup();
   const again = await render(<MemoryPanel scope="PERSONAL" />);
-  await expect.element(again.getByText("Standing order · Every night · Delta reads this; the draft can't apply it")).toBeVisible();
+  await expect.element(again.getByText("Standing order · Work nights · Delta reads this; the draft can't apply it")).toBeVisible();
+  // A plain constraint (no nights, no last day, no time rule) shows no order line.
+  await expect.element(again.getByText("Placeholder plain constraint").first()).toBeVisible();
+  expect(document.querySelectorAll("[data-memory-order]")).toHaveLength(2);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
 });

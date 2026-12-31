@@ -19,7 +19,8 @@ import { ROUTINE_MOMENTS, ROUTINE_MOMENT_LABELS } from "../../domain/routines";
 import { logCleanDay, logUrge } from "../quitCommands";
 import { recordMemory } from "../memory";
 import { newId } from "../commands";
-import { readOrderRule } from "../standingOrders";
+import { livedDayYmd, readOrderRule } from "../standingOrders";
+import { mostRecentBoundaryAtOrBefore } from "../../engine/dayRollover";
 import { declineLegacyMemory, getMemories, rememberFact, stopUsingMemory, restoreMemory } from "./alfredMemory";
 import { addPersonDate, anchorRule, describeMonthDay } from "../peopleCommands";
 import { addHomeItem, describeRepeat, isRealDate, REPEAT_UNITS } from "../homeCommands";
@@ -789,7 +790,7 @@ export const REGISTRY: Registry = {
     parse: (i) => {
       const t = str(i.text)?.slice(0, 280), until = str(i.until);
       const scope = i.scope === "WORK_NIGHTS" || i.scope === "NIGHTS_OFF" ? i.scope : undefined;
-      return t ? { kind: "standing_order", text: t, ...(scope ? { scope } : {}), ...(until && /^\d{4}-\d{2}-\d{2}$/.test(until) && isRealDate(until) ? { until } : {}) } : null;
+      return t ? { kind: "standing_order", text: t, ...(scope ? { scope } : {}), ...(until && /^\d{4}-\d{2}-\d{2}$/.test(until) && isRealDate(until) && until >= livedDayYmd(new Date(), mostRecentBoundaryAtOrBefore) ? { until } : {}) } : null;
     },
     describe: (p) => `Standing order: ${p.text}${p.scope === "WORK_NIGHTS" ? " · work nights" : p.scope === "NIGHTS_OFF" ? " · nights off" : ""}${p.until ? ` · until ${humanDate(p.until)}` : ""}`,
     note: (p) => readOrderRule(p.text) ? "Tonight's plan drafts follow it from the next draft. Change or stop it in YOU › Life › Memory." : "Delta keeps it in mind; tonight's plan draft can't apply these words. Change or stop it in YOU › Life › Memory.",
