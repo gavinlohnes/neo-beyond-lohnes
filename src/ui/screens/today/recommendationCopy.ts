@@ -1,4 +1,5 @@
 import { describePlanBecause, describeReason, joinWithAnd } from "./capacityCopy";
+import { currentStepTitle, isCheckInStep } from "../../../domain/oneStep";
 import type { ObligationRelevance } from "../../../engine/obligationRelevance";
 import { privateDueLine } from "../../../domain/intent/glanceTitle";
 import type { Outcome, Recommendation, RecommendationKind, StateCheckIn } from "../../../domain/common/types";
@@ -38,7 +39,7 @@ export function describePlainRecommendationTitle(kind: RecommendationKind, title
 }
 
 export function describeRecommendationTitle(recommendation: Recommendation, headline: ObligationRelevance | null): string {
-  if (recommendation.kind !== "OBLIGATION_DUE") return recommendation.title;
+  if (recommendation.kind !== "OBLIGATION_DUE") return currentStepTitle(recommendation.kind, recommendation.title);
   // Only a commitment that fires the rule names it; after it's satisfied the next one may not be due.
   if (!headline || (headline.tier !== "OVERDUE" && headline.tier !== "DUE_TODAY")) return PLAIN_OBLIGATION_DUE_TITLE;
   // D2: a private health item reads "Shot due" on the glance card; its full title is one tap away in the task.
@@ -171,15 +172,36 @@ export function describeRecommendationReason(rationale: string): string {
   return copy[rationale] ?? rationale;
 }
 
+/** GRAYSON-CHECKIN-FACTS-001: the optional step's two answers. The same two decisions as DECLINE_LABEL's buttons record. */
+export const STEP_DECLINE_LABEL = "Not today";
+
+/** Reasons that stay off TODAY at a glance; "See the reasoning" still names them. */
+const PRIVATE_FIELDS = ["mood", "alcoholUrge"];
+
+/** The Engine's own reason codes, from the recommendation's trace. */
+export function reasonCodesOf(trace: Pick<Recommendation["trace"], "derived"> | undefined): string[] {
+  return String(trace?.derived.find((d) => d.key === "reasonCodes")?.value ?? "").split(", ").filter(Boolean);
+}
+
+/** Why today's recommendation, in one line: "Because you said energy is low (2 of 5)." for a check-in step, else the usual words. */
+export function describeCurrentReason(recommendation: { kind: RecommendationKind; rationale: string; trace?: Pick<Recommendation["trace"], "derived"> | undefined }, checkIn: CheckInAnswers | null): string {
+  if (!isCheckInStep(recommendation.kind)) return describeRecommendationReason(recommendation.rationale);
+  const codes = reasonCodesOf(recommendation.trace);
+  if (!codes.length || codes.some((code) => PRIVATE_FIELDS.includes(code.split(" ")[0]!) || describeReason(code) === code)) return "Because of your check-in.";
+  return `Because you said ${joinWithAnd(codes.map((code) => reasonWithAnswer(code, checkIn)))}.`;
+}
+
+type CheckInAnswers = { [K in "energy" | "stress" | "mood" | "soreness" | "alcoholUrge"]?: number | undefined };
+
 const CHECK_IN_FIELD: Record<string, keyof Pick<StateCheckIn, "energy" | "stress" | "mood" | "soreness" | "alcoholUrge">> = {
   energy: "energy", stress: "stress", mood: "mood", soreness: "soreness", alcoholUrge: "alcoholUrge",
 };
 
 /** "energy is low (2 of 5)": the locked reason code in words, with the answer that triggered it. */
-function reasonWithAnswer(code: string, checkIn: StateCheckIn | null): string {
+function reasonWithAnswer(code: string, checkIn: CheckInAnswers | null): string {
   const field = CHECK_IN_FIELD[code.split(" ")[0] ?? ""];
   const words = describeReason(code);
-  return field && checkIn ? `${words} (${checkIn[field]} of 5)` : words;
+  return field && checkIn?.[field] !== undefined ? `${words} (${checkIn[field]} of 5)` : words;
 }
 
 /**
@@ -192,7 +214,7 @@ export function explainRecommendation(recommendation: Recommendation, checkIn: S
   const t = recommendation.trace;
   const input = (key: string) => t.inputs.find((i) => i.key === key)?.value === true;
   const capacity = t.derived.find((d) => d.key === "capacity")?.value as string | undefined;
-  const codes = String(t.derived.find((d) => d.key === "reasonCodes")?.value ?? "").split(", ").filter(Boolean);
+  const codes = reasonCodesOf(t);
   // The answers come from the caller's check-in, not the trace (which holds no values); TODAY pairs
   // the latest check-in with the recommendation submitCheckIn wrote with it, atomically.
   const because = joinWithAnd(codes.map((code) => reasonWithAnswer(code, checkIn)));

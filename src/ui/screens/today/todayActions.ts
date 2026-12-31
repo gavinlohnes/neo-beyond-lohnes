@@ -25,7 +25,8 @@ import { SuitLines } from "./SuitLines";
 import { Signal } from "../../components/Signal";
 import { useOnline } from "../../hooks/useOnline";
 import { performDueDayRollover } from "../../../application/commands";
-import { describeRecommendationReason } from "./recommendationCopy";
+import { describeCurrentReason } from "./recommendationCopy";
+import { currentStepTitle } from "../../../domain/oneStep";
 import { TickNumber } from "../../feel/TickNumber";
 import type {
   CaptureItem,
@@ -60,7 +61,7 @@ import { QuickLog } from "./QuickLog";
 import { NightClosed } from "./NightClosed";
 import type { TrainDestination } from "../train/TrainScreen";
 import { logMeal, voidMealLog } from "../../../application/nutritionCommands";
-import type { SavedMeal } from "../../../domain/common/types";
+import type { Recommendation, SavedMeal } from "../../../domain/common/types";
 import { ResetCard } from "./ResetCard";
 import { ShiftDownCard } from "./ShiftDownCard";
 import { EndDayCard } from "./EndDayCard";
@@ -397,9 +398,10 @@ export function useTodayActions({ snapshot, refresh, ui, callbacks }: TodayActio
   }
 
   /** OWNER-GO-001: "Still RECOVER: …" or "Now NO ACTION REQUIRED: …", from the recommendation the check-in issued. */
-  function describeCheckInOutcome(before: string | null, after: { kind: string; title: string; rationale: string }): string {
-    const reason = describeRecommendationReason(after.rationale).replace(/\.$/, "");
-    return before === after.kind ? `Still: ${after.title}. ${reason}. This check-in didn't change it.` : `Now: ${after.title}. ${reason}.`;
+  function describeCheckInOutcome(before: string | null, after: Pick<Recommendation, "kind" | "title" | "rationale" | "trace">): string {
+    const reason = describeCurrentReason(after, null).replace(/\.$/, "");
+    const title = currentStepTitle(after.kind, after.title);
+    return before === after.kind ? `Still: ${title}. ${reason}. This check-in didn't change it.` : `Now: ${title}. ${reason}.`;
   }
 
   async function handleSameAsLast() {
