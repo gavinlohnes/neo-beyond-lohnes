@@ -158,15 +158,18 @@ export function applyStandingOrders(blocks: readonly NightBlock[], orders: reado
   const placed: NightBlock[] = blocks.filter((b) => b.fixed || b.byHand || !rules.some((o) => o.rule!.kinds.includes(b.kind)));
   const leftOff: string[] = [];
   const dayEnd = ctx.dayStartMs + DAY;
-  const movable = blocks.filter((b) => !placed.includes(b)).sort((a, b) => blockStartMs(a) - blockStartMs(b));
+  const brokenBy = (b: NightBlock) => rules.filter((o) => o.rule!.kinds.includes(b.kind) && breaks(o.rule!, blockStartMs(b), blockEndMs(b), ctx));
+  // Every block that keeps its orders stays where it is first, so a block that has to move never lands on one of them.
+  const covered = blocks.filter((b) => !placed.includes(b));
+  placed.push(...covered.filter((b) => !brokenBy(b).length));
+  const movable = covered.filter((b) => brokenBy(b).length).sort((a, b) => blockStartMs(a) - blockStartMs(b));
   for (const b of movable) {
     const mine = rules.filter((o) => o.rule!.kinds.includes(b.kind));
     const len = b.minutes * MINUTE;
     const fits = (start: number) => start >= ctx.earliestMs && start + len <= dayEnd
       && !mine.some((o) => breaks(o.rule!, start, start + len, ctx)) && !placed.some((p) => overlaps(start, start + len, p));
     const start = blockStartMs(b);
-    const broken = mine.filter((o) => breaks(o.rule!, start, start + len, ctx));
-    if (!broken.length) { placed.push(b); continue; }
+    const broken = brokenBy(b);
     let best: number | null = null;
     const first = Math.ceil(Math.max(ctx.earliestMs, ctx.dayStartMs) / (5 * MINUTE)) * 5 * MINUTE;
     for (let s = first; s + len <= dayEnd; s += 5 * MINUTE) if (fits(s) && (best === null || Math.abs(s - start) < Math.abs(best - start))) best = s;

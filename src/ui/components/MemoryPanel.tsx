@@ -37,6 +37,8 @@ const source = (f: MemoryFact) => `${f.history[0]?.via ? MEMORY_VIA_LABELS[f.his
 /** GRAYSON-STANDING-ORDERS-001: what a standing order covers and whether tonight's plan draft can apply it. */
 function orderLine(f: MemoryFact): string | null {
   if (!isOrderKind(f.kind)) return null;
+  // A plain direction or constraint (no nights, no last day, no time rule) is shown as it always was.
+  if (!readOrderRule(f.statement) && !f.until && (!f.scope || f.scope === "ALL")) return null;
   const today = livedDayYmd(new Date(), mostRecentBoundaryAtOrBefore);
   const ended = f.until !== undefined && f.until < today;
   const when = [STANDING_ORDER_SCOPE_LABELS[f.scope ?? "ALL"], f.until ? `${ended ? "ended" : "until"} ${orderDateWords(f.until)}` : ""].filter(Boolean).join(" · ");

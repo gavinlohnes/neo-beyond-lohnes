@@ -156,7 +156,10 @@ export async function ordersForDraft(plan: NightPlan, anchors: NightAnchors, ear
   const endedLines = ended.filter((o) => o.until! >= weekAgo).map((o) => ({ factId: o.factId, until: o.until!, line: `Your order "${o.words}" ended ${orderDateWords(o.until!)}.` }));
   const clockMs = (minutes: number) => Date.parse(clockOnLivedDay(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`, dayStart.toISOString())!);
   const applied = applyStandingOrders(plan.blocks, inForce, { work: anchors.work, dayStartMs: dayStart.getTime(), earliestMs, clockMs });
-  const next: NightPlan = { ...plan, blocks: sortBlocks(applied.blocks) };
+  // A pre-shift meal an order moved past the shift's start is just a meal now.
+  const shiftStart = anchors.shift ? Date.parse(anchors.shift.start) : null;
+  const renamed = applied.blocks.map((b) => b.kind === "MEAL" && b.name === "Pre-shift meal" && b.source.startsWith("per your order") && shiftStart !== null && blockStartMs(b) >= shiftStart ? { ...b, name: "Meal" } : b);
+  const next: NightPlan = { ...plan, blocks: sortBlocks(renamed) };
   if (nightPlanProblem(next)) return { plan, leftOff: [], ended: endedLines };
   return { plan: next, leftOff: applied.leftOff, ended: endedLines };
 }
