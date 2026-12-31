@@ -16,6 +16,9 @@ export const FIXED_BLOCK_KINDS: readonly NightBlockKind[] = ["SHIFT", "TRAVEL", 
 export const FLEXIBLE_BLOCK_KINDS: readonly NightBlockKind[] = ["MEAL", "WORKOUT", "NAP", "TASK", "OTHER"];
 
 export const BLOCK_NAME_MAX = 40;
+/** How far from a planned meal or workout a record still reads as that block's (the 06:00 debrief; DN-1's history). */
+export const NEAR_MEAL_MINUTES = 60;
+export const NEAR_WORKOUT_MINUTES = 120;
 export const BLOCK_MIN_MINUTES = 5;
 export const BLOCK_MAX_MINUTES = 16 * 60;
 export const NIGHT_PLAN_MAX_BLOCKS = 24;
