@@ -403,7 +403,8 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenTonight
     working.current = true; setBusy(true); setError(null);
     try {
       if (card.immediate) { if (await undoAct(card.undo, card.auto!) !== "UNDONE") throw new Error("UNDO_FAILED"); }
-      else await undoSavedLog(card.undo);
+      // Review of #1125: a fix UNDO that finds the entry changed since (or already put back) undoes nothing; say so.
+      else if (!(await undoSavedLog(card.undo))) throw new Error("UNDO_FAILED");
       onSaved();
       // Review of #385: his own UNDO is not an outside change; carry the record version forward like a SAVE.
       const before = turns[turnIndex]!.context?.recordVersion;

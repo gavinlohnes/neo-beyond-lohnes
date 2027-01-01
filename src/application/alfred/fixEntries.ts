@@ -111,7 +111,7 @@ export async function resolveFix(p: FixProposal, now = new Date()): Promise<FixP
  * GRAYSON-TELL-DELTA-FIX-001: what UNDO puts back. A correction is corrected back to the card's before (a new
  * correction, so HISTORY keeps all three); a removal is put back (the LOG sheet's own UNDO); a move goes back to its time.
  */
-export interface FixUndo { kind: "fix"; dayId: string; rootId: string; action: "move" | "correct" | "remove"; before: FixSnapshot }
+export interface FixUndo { kind: "fix"; dayId: string; rootId: string; action: "move" | "correct" | "remove"; before: FixSnapshot; after?: FixSnapshot | undefined }
 
 /** The confirm: re-read the entry and refuse if it changed since the card, then run the existing fix. */
 export async function confirmFix(p: FixProposal): Promise<FixUndo> {
@@ -128,10 +128,10 @@ export async function confirmFix(p: FixProposal): Promise<FixUndo> {
     if (p.action !== "correct") throw new Error("FIX_UNRESOLVED: a sleep or weigh-in can't be moved here.");
     if (sleep) await correctSleep(current.beyondDayId, current.headEventId, v.minutes!);
     else await correctBodyweight(current.beyondDayId, current.headEventId, v.lbs!);
-    return undo;
+    return withAfter(undo);
   }
   const food = current as DayLogEntry;
-  if (p.action === "move") { await moveLogEntry(food, p.to_at!); return undo; }
+  if (p.action === "move") { await moveLogEntry(food, p.to_at!); return withAfter(undo); }
   if (p.action === "remove") { await removeLogEntry(food); return undo; }
   await correctLogEntry(food, {
     ...(v.calories !== undefined ? { calories: v.calories } : {}), ...(v.protein_g !== undefined ? { proteinG: v.protein_g } : {}),
@@ -139,7 +139,13 @@ export async function confirmFix(p: FixProposal): Promise<FixUndo> {
     ...(v.oz !== undefined ? { oz: v.oz } : {}), ...(v.grams !== undefined ? { grams: v.grams } : {}),
     ...(v.name !== undefined ? { name: v.name } : {}),
   });
-  return undo;
+  return withAfter(undo);
+}
+
+/** The entry as the fix left it, so UNDO can tell whether anything changed it since. */
+async function withAfter(u: FixUndo): Promise<FixUndo> {
+  const now = await currentEntry(u.before, u.rootId);
+  return now ? { ...u, after: snapshotOf(now) } : u;
 }
 
 /** UNDO on a saved fix card: put the entry back as the card showed it before. False when there is nothing to put back. */
@@ -152,6 +158,8 @@ export async function undoFix(u: FixUndo): Promise<boolean> {
   }
   const current = await currentEntry(b, u.rootId);
   if (!current) return false;
+  // Review of #1125: changed again since the fix (his own edit, or Garmin's): UNDO leaves it and says so.
+  if (u.after && JSON.stringify(snapshotOf(current)) !== JSON.stringify(u.after)) return false;
   if (u.action === "move") return moveLogEntry(current as DayLogEntry, b.at);
   if (current.kind === "SLEEP") { await correctSleep(u.dayId, current.headEventId, b.minutes!); return true; }
   if (current.kind === "WEIGHT") { await correctBodyweight(u.dayId, current.headEventId, b.lbs!); return true; }

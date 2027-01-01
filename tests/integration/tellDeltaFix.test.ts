@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/persistence/db";
-import { logBodyweight, logSleep, startDay } from "../../src/application/commands";
+import { correctBodyweight, logBodyweight, logSleep, startDay } from "../../src/application/commands";
 import { getBodyweightEntries, getSleepEntries } from "../../src/application/queries";
 import { importSleepSnapshot } from "../../src/application/externalSleepCommands";
 import { confirmFix, describeFix, describeRecentEntries, resolveFix, undoFix, type FixProposal } from "../../src/application/alfred/fixEntries";
@@ -57,6 +57,15 @@ describe("fix_entry for sleep and weight", () => {
     expect((await getBodyweightEntries(day.id))[0]!.effectiveWeightLbs).toBe(182.4);
     // HISTORY keeps every step: the log, the fix and the fix back.
     expect((await db.events.where("type").equals("SLEEP_LOG_CORRECTED").count())).toBe(2);
+  });
+
+  it("review of #1125: UNDO leaves an entry he changed again after the fix", async () => {
+    const { day, weight } = await seed();
+    const u = await confirmFix(await card({ entry_id: weight.rootEventId, action: "correct", lbs: 181.6 }, at(21, 9)));
+    const [now] = await getBodyweightEntries(day.id);
+    await correctBodyweight(day.id, now!.headEventId, 180.2);
+    expect(await undoFix(u)).toBe(false);
+    expect((await getBodyweightEntries(day.id))[0]!.effectiveWeightLbs).toBe(180.2);
   });
 
   it("removes a sleep or a weigh-in, and UNDO puts it back", async () => {
