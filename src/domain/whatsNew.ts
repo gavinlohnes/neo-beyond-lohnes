@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 14, date: "2027-01-01",
+    lines: [
+      "YOU › Memory is now What Delta knows: your standing orders, memories, the learnings you kept, and your corrections, each with its fix buttons.",
+      "Each line says whether Delta reads it. Under a Delta answer, a Used line names the memories, orders and learnings it cited; tap one to open it.",
+    ],
+  },
+  {
     id: 13, date: "2026-12-30",
     lines: [
       "Standing orders: a direction or constraint in YOU › Life › Memory can cover work nights or nights off and end on a date.",

@@ -77,6 +77,19 @@ function keptOutRow(id: string): boolean {
   return stateOf(r, getDeltaReads()) === "NEVER";
 }
 
+/**
+ * GRAYSON-DELTA-KNOWS-001 (DN-2): whether Delta can read a memory, by the same rules its context uses: personal facts
+ * unless What Delta reads keeps them out; every other active memory only with the personal opt-in in Delta's sheet,
+ * unless kept out; an ended order never.
+ */
+export type MemoryReach = "READS" | "WITH_PERSONAL" | "KEPT_OUT" | "ENDED" | "STOPPED";
+export function memoryReach(f: Pick<MemoryFact, "kind" | "status" | "until">, today: string): MemoryReach {
+  if (f.status !== "ACTIVE") return "STOPPED";
+  if (f.until && f.until < today) return "ENDED";
+  if (f.kind === "PERSONAL_FACT") return keptOutRow("memories") ? "KEPT_OUT" : "READS";
+  return keptOutRow("statements") ? "KEPT_OUT" : "WITH_PERSONAL";
+}
+
 /** GRAYSON-STANDING-ORDERS-001: an order's nights and last date, and whether tonight's draft applies it. */
 function orderWords(f: MemoryFact): string {
   if (!isOrderKind(f.kind)) return "";

@@ -1,10 +1,12 @@
 import { captureCommitFeedback } from "../feel/feedback";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { getMemoryWorkspace, recordMemory } from "../../application/memory";
 import { CORRECTION_CHIP_LABELS, MEMORY_LABELS, MEMORY_VIA_LABELS, STANDING_ORDER_SCOPES, STANDING_ORDER_SCOPE_LABELS, WRITABLE_MEMORY_KINDS, isOrderKind, type MemoryFact, type MemoryKind, type MemoryAction, type StandingOrderScope } from "../../domain/memory";
 import { livedDayYmd, orderDateWords, readOrderRule } from "../../application/standingOrders";
 import { mostRecentBoundaryAtOrBefore } from "../../engine/dayRollover";
 import { readNotRightOn, writeNotRightOn } from "../../application/corrections";
+import { memoryReach, type MemoryReach } from "../../application/operatorContext";
+import { groupOf, type KnowsGroup } from "../../application/deltaKnowsQueries";
 import { LegacyMemoryReview } from "./LegacyMemoryReview";
 import { MEMORY_TOPICS, type MemoryTopic } from "../../domain/alfred/types";
 import { useSessionDraft } from "../sessionDrafts";
@@ -42,12 +44,20 @@ function orderLine(f: MemoryFact): string | null {
   const today = livedDayYmd(new Date(), mostRecentBoundaryAtOrBefore);
   const ended = f.until !== undefined && f.until < today;
   const when = [STANDING_ORDER_SCOPE_LABELS[f.scope ?? "ALL"], f.until ? `${ended ? "ended" : "until"} ${orderDateWords(f.until)}` : ""].filter(Boolean).join(" · ");
-  return `Standing order · ${when} · ${ended ? "no longer used for drafts or by Delta" : readOrderRule(f.statement) ? "tonight's plan draft follows it" : "Delta reads this; the draft can't apply it"}`;
+  return `Standing order · ${when} · ${ended ? "no longer used for drafts or by Delta" : readOrderRule(f.statement) ? "tonight's plan draft follows it" : "the draft can't apply it"}`;
 }
+/** GRAYSON-DELTA-KNOWS-001: whether Delta reads a memory, in the same words as its context rules. */
+const REACH_WORDS: Record<MemoryReach, string> = {
+  READS: "Delta reads this", WITH_PERSONAL: "Delta reads this only when you turn personal on in Delta",
+  KEPT_OUT: "What Delta reads keeps this out", ENDED: "Delta no longer reads this", STOPPED: "Delta doesn't read this",
+};
+const GROUP_HEADINGS: Record<KnowsGroup, string> = { ORDERS: "STANDING ORDERS", MEMORIES: "MEMORIES", CORRECTIONS: "CORRECTIONS" };
+/** GRAYSON-DELTA-KNOWS-001: the one page's layout: groups in order, learnings after memories, a closed Dropped row. */
+export interface MemoryGroups { learnings?: ReactNode; droppedLearnings?: ReactNode; droppedLearningCount?: number }
 const includes = (scope: Scope, kind: MemoryKind) => scope === "ALL" || (scope === "RECOVERY" ? kind === "RECOVERY" : scope === "PERSONAL" ? kind === "DIRECTION" || kind === "CONSTRAINT" : kind.startsWith("PREP_"));
 
 /** Shared operator editor and contextual hints. Opening a view never records a fact. */
-export function MemoryPanel({ active = true, scope = "ALL", contextual = false, blocked = false, focusFactId = null }: { active?: boolean; scope?: Scope; contextual?: boolean; blocked?: boolean; focusFactId?: string | null }) {
+export function MemoryPanel({ active = true, scope = "ALL", contextual = false, blocked = false, focusFactId = null, groups }: { active?: boolean; scope?: Scope; contextual?: boolean; blocked?: boolean; focusFactId?: string | null; groups?: MemoryGroups | undefined }) {
   const [data, setData] = useState<Awaited<ReturnType<typeof getMemoryWorkspace>> | null>(null);
   const [error, setError] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0), [busy, setBusy] = useState(false), [loading, setLoading] = useState(false);
@@ -67,11 +77,14 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
     if (!fact || savedFocus && fact.id !== savedFocus.revision) return;
     setStatus(fact.status); setLimit(Math.max(5, data.facts.filter((f) => f.status === fact.status).findIndex((f) => f.factId === requestedFocus) + 1));
     const frame = requestAnimationFrame(() => {
-      const article = [...document.querySelectorAll<HTMLElement>("[data-memory-id]")].find((el) => el.dataset.memoryId === requestedFocus && el.getClientRects().length);
+      const article = [...document.querySelectorAll<HTMLElement>("[data-memory-id]")].find((el) => el.dataset.memoryId === requestedFocus && (el.getClientRects().length || el.closest("details.memory-dropped")));
+      // GRAYSON-DELTA-KNOWS-001: a stopped memory sits in the closed Dropped row; open it first.
+      const row = article?.closest("details.memory-dropped");
+      if (row instanceof HTMLDetailsElement && !row.open) row.open = true;
       if (article) { article.focus(); focused.current = requestedFocus; }
     });
     return () => cancelAnimationFrame(frame);
-  }, [active, data, requestedFocus, savedFocus]);
+  }, [active, data, requestedFocus, savedFocus, groups]);
   useSessionDraft(`memory-${uid}`, draft !== null && draft.statement.length > 0);
   useEffect(() => { lifecycle.current++; return () => { lifecycle.current++; }; }, [active, scope]);
   useEffect(() => {
@@ -121,29 +134,14 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
   }
   if (!active) return null;
   const facts = data?.facts.filter((fact) => includes(scope, fact.kind) && fact.status === status) ?? [];
-  return <section className="memory-panel" aria-label={contextual ? scope === "RECOVERY" ? "Your recovery memory" : "Your preparation memory" : "What BEYOND should remember"}>
-    {!contextual && <><h2 className="tool-label">WHAT BEYOND SHOULD REMEMBER</h2><p className="meta">Your words. Inspect or change them when you choose.</p><details><summary>Sharing and retention</summary><p>Your words. Nothing here changes BEYOND’s advice; a standing order only shapes tonight's plan draft. Direction and constraints stay local until you share them with Delta. Prep and recovery also support Delta's briefs. Personal facts are available to Delta by default. Stop using removes them from active context while keeping correction history.</p></details></>}
-    {loading && <p role="status" className="meta">Reading memory…</p>}
-    {error && <div><p role="alert">{error} Unreadable memory is not empty memory.</p><button type="button" className="btn-secondary" disabled={busy} onClick={() => setRefresh((n) => n + 1)}>RELOAD MEMORY LIST</button></div>}
-    {notice && !undo && <p role="status" className="meta confirm-banner">{notice}</p>}
-    {undo && <ConfirmBanner message="Marked no longer relevant." actionLabel="RESTORE & CONFIRM" disabled={disabled} onAction={() => void write("RESTORED", undo)} />}
-    {/* C6.7: the old Delta entries to review, on the full list only. */}
-    {!contextual && scope === "ALL" && <LegacyMemoryReview active={active} />}
-    {data && !loading && <>
-      {!contextual && <details className="memory-management"><summary>MANAGE MEMORY</summary><div className="memory-actions" role="group" aria-label="Memory status">
-        {(["ACTIVE", "IRRELEVANT"] as const).map((value) => <button type="button" className="btn-secondary" key={value} aria-pressed={status === value} onClick={() => { setStatus(value); setLimit(5); }}>{value === "ACTIVE" ? "ACTIVE" : "NO LONGER RELEVANT"}</button>)}
-      </div>
-        {/* GRAYSON-NOT-RIGHT-001: one switch for THAT'S NOT RIGHT on every Why; on by default. */}
-        {scope === "ALL" && <label className="memory-not-right"><input type="checkbox" checked={notRightOn}
-          onChange={(event) => { writeNotRightOn(event.target.checked); setNotRightOn(event.target.checked); }} /> Show THAT'S NOT RIGHT on every Why</label>}
-      </details>}
-      {status === "IRRELEVANT" && facts.length > 0 && <p className="meta">HISTORY · NO LONGER RELEVANT</p>}
-      {!facts.length && !contextual && <p className="meta">{status === "ACTIVE" ? "No active memories yet. Add only what you want BEYOND to remember." : "No memories marked irrelevant."}</p>}
-      {facts.slice(0, limit).map((fact) => <article className="memory-fact" key={fact.factId} tabIndex={-1} data-memory-id={fact.factId}>
+  const today = livedDayYmd(new Date(), mostRecentBoundaryAtOrBefore);
+  const dropped = groups ? data?.facts.filter((fact) => fact.status === "IRRELEVANT") ?? [] : [];
+  const card = (fact: MemoryFact) => <article className="memory-fact" key={fact.factId} tabIndex={-1} data-memory-id={fact.factId}>
         <p className="memory-statement">{fact.statement}</p>
         <p className="meta"><span className="memory-via" data-memory-via>{source(fact)}</span> · {MEMORY_LABELS[fact.kind]} · confirmed {date(fact.lastConfirmedAt)}</p>
         {fact.about && <p className="meta memory-about" data-memory-about>{aboutLine(fact)}</p>}
         {fact.status === "ACTIVE" && orderLine(fact) && <p className="meta memory-order" data-memory-order>{orderLine(fact)}</p>}
+        {groups && <p className="meta memory-reach" data-memory-reach>{REACH_WORDS[memoryReach(fact, today)]}</p>}
         <details open={fact.factId === focusFactId || undefined}><summary>Inspect or fix this memory</summary>
           <p className="meta">Source: OPERATOR · created {date(fact.createdAt)} · {fact.status === "ACTIVE" ? "Active" : "No longer relevant"}</p>
           <div className="memory-actions">
@@ -153,8 +151,42 @@ export function MemoryPanel({ active = true, scope = "ALL", contextual = false, 
           </div>
           <MemoryHistory fact={fact} />
         </details>
-      </article>)}
-      {facts.length > limit && <button className="btn-secondary" type="button" onClick={() => setLimit((n) => n + 5)}>SHOW MORE MEMORIES</button>}
+      </article>;
+  /** GRAYSON-DELTA-KNOWS-001: one group of active memories, with its count; nothing when it's empty. */
+  const grouped = (g: KnowsGroup) => {
+    const inGroup = data?.facts.filter((fact) => fact.status === "ACTIVE" && groupOf(fact) === g) ?? [];
+    return inGroup.length ? <section key={g} className="memory-group" aria-label={GROUP_HEADINGS[g]}><h3 className="tool-label">{GROUP_HEADINGS[g]} ({inGroup.length})</h3>{inGroup.map(card)}</section> : null;
+  };
+  return <section className="memory-panel" aria-label={contextual ? scope === "RECOVERY" ? "Your recovery memory" : "Your preparation memory" : "What BEYOND should remember"}>
+    {!contextual && <>{!groups && <h2 className="tool-label">WHAT BEYOND SHOULD REMEMBER</h2>}<p className="meta">Your words. Inspect or change them when you choose.</p><details><summary>Sharing and retention</summary><p>Your words. Nothing here changes BEYOND’s advice; a standing order only shapes tonight's plan draft. Direction and constraints stay local until you share them with Delta. Prep and recovery also support Delta's briefs. Personal facts are available to Delta by default. Stop using removes them from active context while keeping correction history.</p></details></>}
+    {loading && <p role="status" className="meta">Reading memory…</p>}
+    {error && <div><p role="alert">{error} Unreadable memory is not empty memory.</p><button type="button" className="btn-secondary" disabled={busy} onClick={() => setRefresh((n) => n + 1)}>RELOAD MEMORY LIST</button></div>}
+    {notice && !undo && <p role="status" className="meta confirm-banner">{notice}</p>}
+    {undo && <ConfirmBanner message="Marked no longer relevant." actionLabel="RESTORE & CONFIRM" disabled={disabled} onAction={() => void write("RESTORED", undo)} />}
+    {/* C6.7: the old Delta entries to review, on the full list only. */}
+    {!contextual && scope === "ALL" && <LegacyMemoryReview active={active} />}
+    {data && !loading && <>
+      {!contextual && <details className="memory-management"><summary>MANAGE MEMORY</summary>{!groups && <div className="memory-actions" role="group" aria-label="Memory status">
+        {(["ACTIVE", "IRRELEVANT"] as const).map((value) => <button type="button" className="btn-secondary" key={value} aria-pressed={status === value} onClick={() => { setStatus(value); setLimit(5); }}>{value === "ACTIVE" ? "ACTIVE" : "NO LONGER RELEVANT"}</button>)}
+      </div>}
+        {/* GRAYSON-NOT-RIGHT-001: one switch for THAT'S NOT RIGHT on every Why; on by default. */}
+        {scope === "ALL" && <label className="memory-not-right"><input type="checkbox" checked={notRightOn}
+          onChange={(event) => { writeNotRightOn(event.target.checked); setNotRightOn(event.target.checked); }} /> Show THAT'S NOT RIGHT on every Why</label>}
+      </details>}
+      {!groups && status === "IRRELEVANT" && facts.length > 0 && <p className="meta">HISTORY · NO LONGER RELEVANT</p>}
+      {!groups && !facts.length && !contextual && <p className="meta">{status === "ACTIVE" ? "No active memories yet. Add only what you want BEYOND to remember." : "No memories marked irrelevant."}</p>}
+      {!groups && facts.slice(0, limit).map(card)}
+      {groups && <>
+        {(["ORDERS", "MEMORIES"] as const).map((g) => grouped(g))}
+        {groups.learnings}
+        {grouped("CORRECTIONS")}
+        {(dropped.length > 0 || (groups.droppedLearningCount ?? 0) > 0) && <details className="memory-dropped">
+          <summary className="meta">Dropped ({dropped.length + (groups.droppedLearningCount ?? 0)})</summary>
+          {dropped.map(card)}
+          {groups.droppedLearnings}
+        </details>}
+      </>}
+      {!groups && facts.length > limit && <button className="btn-secondary" type="button" onClick={() => setLimit((n) => n + 5)}>SHOW MORE MEMORIES</button>}
       {!draft && <button type="button" className="btn-secondary" disabled={disabled} onClick={() => edit()}>{contextual ? scope === "RECOVERY" ? "REMEMBER FOR RECOVERY" : "REMEMBER FOR PREPARATION" : "ADD MEMORY"}</button>}
       {!data.dayId && <p className="meta">Personal facts work without a day. Start a day to change preparation, recovery, direction or constraints.</p>}
     </>}
