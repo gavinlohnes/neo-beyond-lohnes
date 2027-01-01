@@ -5,7 +5,7 @@ import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import {
   findTeachOffers, getTeachOffers, neverTeachOffer, askAgainTeachOffer, notNowTeachOffer, setTeachDefaultsOn, takeTeachOffer, type TeachInput,
 } from "../../src/application/teachDefaults";
-import { getYourNumbersView, readYourNumbers, setYourNumber, yourNumberAt } from "../../src/application/yourNumbers";
+import { getYourNumbersView, readYourNumbers, readYourNumbersSnapshot, setYourNumber, yourNumberAt } from "../../src/application/yourNumbers";
 import { DEFAULT_TEACH_DEFAULTS, parseTeachDefaults, readTeachDefaults, TEACH_DEFAULTS_KEY } from "../../src/persistence/teachDefaultsSettings";
 import { parseYourNumbersStore } from "../../src/persistence/yourNumbersValidation";
 import { TRAVELLING_SETTINGS } from "../../src/persistence/settingsTransfer";
@@ -35,6 +35,12 @@ const base = (over: Partial<TeachInput> = {}): TeachInput => ({
   pattern: { ...DEFAULT_SCHEDULE_PATTERN, updatedAt: "2026-10-01T00:00:00.000Z" }, days: [...WORK_NIGHTS.map((d) => day(d)), day(28, "OFF")], events: [], recommendations: [], sessions: [],
   restMemory: {}, exerciseNames: {}, ...over,
 });
+
+const rec = (d: number, shortSleep: boolean, capacity = "GREEN"): Recommendation => ({
+  id: `r${d}`, beyondDayId: `day-${d}`, issuedAt: at(d, 17), kind: "EXECUTE", priority: 1, title: "", rationale: "", suggestedCommand: null, statusAtIssue: "ACTION", seq: d,
+  trace: { engineVersion: "t", evaluatedAt: at(d, 17), inputs: [{ key: "shortSleepStreak", value: shortSleep }], derived: [{ key: "capacity", value: capacity }], matchedRules: [], selectedRecommendation: "EXECUTE", selectionReason: "" },
+} as unknown as Recommendation);
+const workout = (d: number, type = "STANDARD"): WorkoutSession => ({ id: `w${d}`, schemaVersion: 1, beyondDayId: `day-${d}`, templateId: "A", sessionType: type, status: "COMPLETED", startedAt: at(d, 19), endedAt: at(d, 20) });
 
 describe("AFTER SHIFT moved three times", () => {
   it("offers the median, rounded to 15, on exactly three different lived days, not two", () => {
@@ -68,11 +74,6 @@ describe("AFTER SHIFT moved three times", () => {
 });
 
 describe("the full workout after TRAIN offered the shorter one", () => {
-  const rec = (d: number, shortSleep: boolean, capacity = "GREEN"): Recommendation => ({
-    id: `r${d}`, beyondDayId: `day-${d}`, issuedAt: at(d, 17), kind: "EXECUTE", priority: 1, title: "", rationale: "", suggestedCommand: null, statusAtIssue: "ACTION", seq: d,
-    trace: { engineVersion: "t", evaluatedAt: at(d, 17), inputs: [{ key: "shortSleepStreak", value: shortSleep }], derived: [{ key: "capacity", value: capacity }], matchedRules: [], selectedRecommendation: "EXECUTE", selectionReason: "" },
-  } as unknown as Recommendation);
-  const workout = (d: number, type = "STANDARD"): WorkoutSession => ({ id: `w${d}`, schemaVersion: 1, beyondDayId: `day-${d}`, templateId: "A", sessionType: type, status: "COMPLETED", startedAt: at(d, 19), endedAt: at(d, 20) });
   it("offers one more night after three, never on YELLOW, a REDUCED workout, or at the top of the range", () => {
     const three = base({ recommendations: [rec(26, true), rec(27, true), rec(30, true)], sessions: [workout(26), workout(27), workout(30)] });
     expect(findTeachOffers(three)[0]).toMatchObject({ kind: "FULL_WORKOUT", numberId: "shortSleepNights", from: 2, to: 3 });
@@ -113,6 +114,28 @@ describe("his choices", () => {
     setYourNumber("afterShiftLogMinutes", 75);
     expect(takeTeachOffer(offer, NOW)).toBeNull();
     expect(readYourNumbers().afterShiftLogMinutes).toBe(75);
+  });
+
+  it("after CHANGE TO, the same fixes make no second offer, for each kind; UNDO brings the offer back", () => {
+    const live = (over: Partial<TeachInput>) => base({ ...over, values: readYourNumbers(), numbersStore: readYourNumbersSnapshot(), settings: readTeachDefaults() });
+    // AFTER SHIFT
+    const shift = { events: [...moved(26, 90), ...moved(27, 95), ...moved(30, 80)] };
+    expect(takeTeachOffer(findTeachOffers(live(shift))[0]!, NOW)).not.toBeNull();
+    expect(findTeachOffers(live(shift))).toEqual([]);
+    // Full workout: the 2-night days were judged with 2, so they say nothing about 3.
+    const workouts = { recommendations: [rec(26, true), rec(27, true), rec(30, true)], sessions: [workout(26), workout(27), workout(30)] };
+    const undo = takeTeachOffer(findTeachOffers(live(workouts))[0]!, NOW)!;
+    expect(readYourNumbers().shortSleepNights).toBe(3);
+    expect(findTeachOffers(live(workouts))).toEqual([]);
+    expect(undo()).toBe(true);
+    expect(findTeachOffers(live(workouts))[0]).toMatchObject({ kind: "FULL_WORKOUT", from: 2, to: 3 });
+    // Rest: the rests he had settled against 90 s never flip it back the other way.
+    const memory = { a: 150, b: 150, c: 150, d: 105, e: 105, f: 105 };
+    localStorage.setItem("beyond:restSecondsByExercise", JSON.stringify(memory));
+    const rest = { restMemory: memory };
+    expect(findTeachOffers(live(rest))[0]).toMatchObject({ kind: "REST", from: 90, to: 150 });
+    expect(takeTeachOffer(findTeachOffers(live(rest))[0]!, NOW)).not.toBeNull();
+    expect(findTeachOffers(live(rest))).toEqual([]);
   });
 
   it("NOT NOW waits for three new fixes; DON'T ASK holds until ASK AGAIN; the switch turns it all off; it travels in the backup", () => {

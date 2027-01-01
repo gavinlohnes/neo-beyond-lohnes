@@ -51,3 +51,16 @@ after a manual fix, saved only on a tap.
 **OWN:** the three detectors and their thresholds, and the offer's words.
 
 **BUILD FROM SCRATCH:** none.
+
+### Review fixes (2027-01-01)
+- **CHANGE TO uses up the fixes behind it, the same way NOT NOW does.** Without this, the same evidence could offer a
+  second step straight away.
+  - **AFTER SHIFT and full workout:** the offer's last fix is recorded.
+  - **Full workout:** a workout only counts when TRAIN judged that day with the number he has now. After a change from
+    2 to 3, the days judged with 2 say nothing about 3.
+  - **Rest:** every rest remembered so far was settled against the old starting rest, so none of them counts again.
+  - UNDO puts these settings back along with his number.
+- **Known limits:**
+  - A log whose time he typed, or Delta set, to exactly the AFTER SHIFT time looks like an AFTER SHIFT log. Moving it
+    counts as a fix. The payload doesn't keep which WHEN option he chose.
+  - This is accepted under the brief's Risks: it needs three different days and his tap.

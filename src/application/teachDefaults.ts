@@ -127,6 +127,8 @@ function fullWorkoutOffer(input: TeachInput): TeachOffer | null {
     if (!day) continue;
     const issued = input.recommendations.filter((r) => r.beyondDayId === s.beyondDayId && r.issuedAt <= s.startedAt).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt))[0];
     if (!issued || !traceShortSleepStreak(issued.trace)) continue;
+    // Only a day TRAIN judged with the number he has now says anything about it: after 2 → 3, the 2-night days are spent.
+    if (yourNumberAt(id, issued.issuedAt, input.numbersStore) !== from) continue;
     if (issued.trace.derived.find((d) => d.key === "capacity")?.value !== "GREEN") continue;
     fixes.push({ at: s.endedAt ?? s.startedAt, dayId: day.id, dayLabel: shortDate(day.startedAt) });
   }
@@ -186,12 +188,20 @@ export async function getTeachOffers(now = new Date()): Promise<TeachOffer[]> {
   });
 }
 
-/** CHANGE TO: one change-log entry marked "Delta suggested". Returns UNDO (the store exactly as it was), or null. */
+/**
+ * CHANGE TO: one change-log entry marked "Delta suggested". The fixes behind the offer are spent, the same way NOT NOW
+ * spends them, so the same evidence never offers a second step (for rest, every rest remembered so far was settled
+ * against the old starting rest). Returns UNDO (his numbers and these settings exactly as they were), or null.
+ */
 export function takeTeachOffer(offer: TeachOffer, now = new Date()): (() => boolean) | null {
   const before = readYourNumbersSnapshot();
+  const settingsBefore = readTeachDefaults();
   if (readYourNumbers()[offer.numberId] !== offer.from) return null;
   if (!setYourNumber(offer.numberId, offer.to, now, "DELTA")) return null;
-  return () => restoreYourNumbersSnapshot(before);
+  change((s) => offer.kind === "REST"
+    ? { ...s, restNotNow: [...new Set([...s.restNotNow, ...(offer.restIds ?? []), ...Object.keys(readRestMemory())])] }
+    : { ...s, notNow: { ...s.notNow, [offer.numberId]: offer.lastFixAt } });
+  return () => { writeTeachDefaults(settingsBefore); return restoreYourNumbersSnapshot(before); };
 }
 
 const change = (edit: (s: TeachDefaultsSettings) => TeachDefaultsSettings) => writeTeachDefaults(edit(readTeachDefaults()));
