@@ -4,7 +4,7 @@ import { getObligation, getObligations } from "./intentQueries";
 import { isClockTime } from "./bridgePlan";
 import { getMemories, rememberFact } from "./alfred/alfredMemory";
 import { formatLocalDate } from "../engine/scheduledContext";
-import { doneDay, repeatRule, type CountsFrom, type RepeatUnit } from "./homeRepeat";
+import { doneDay, repeatRule, restDate, type CountsFrom, type RepeatUnit } from "./homeRepeat";
 import type { AlfredMemory } from "../domain/alfred/types";
 import type { Obligation, RecurrenceRule } from "../domain/intent/types";
 import { isValidLeadDays } from "../domain/intent/leadDays";
@@ -148,7 +148,14 @@ export async function getHomeView(now = new Date()): Promise<HomeView> {
 /** GRAYSON-COMING-UP-001: `leadDays` null takes Show it early off; left out keeps what the job has, as `countsFrom` does. */
 export interface HomeJobEdit { item: string; details?: string | undefined; every: number; unit: RepeatUnit; nextDue: string; remindAt?: string | undefined; leadDays?: number | null | undefined; countsFrom?: CountsFrom | undefined }
 /** What EDIT changed, so UNDO can put the job back exactly. */
-export interface HomeJobUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; remindAt?: string; rrule?: string; from?: "DONE"; leadDays?: number } }
+export interface HomeJobUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; remindAt?: string; rrule?: string; from?: "DONE"; leadDays?: number; plannedAt?: string } }
+
+const jobBefore = (job: Obligation): HomeJobUndo["before"] => ({
+  title: job.title, ...(job.description ? { description: job.description } : {}),
+  ...(job.dueAt ? { dueAt: job.dueAt } : {}), ...(job.remindAt ? { remindAt: job.remindAt } : {}),
+  ...(job.recurrence ? { rrule: job.recurrence.rrule, ...(job.recurrence.from ? { from: job.recurrence.from } : {}) } : {}),
+  ...(job.leadDays !== undefined ? { leadDays: job.leadDays } : {}), ...(job.plannedAt ? { plannedAt: job.plannedAt } : {}),
+});
 
 async function openHomeJob(obligationId: string) {
   const job = await getObligation(obligationId);
@@ -168,9 +175,7 @@ export async function editHomeItem(obligationId: string, input: HomeJobEdit): Pr
   const job = await openHomeJob(obligationId);
   // modifyObligation can't clear a description, so emptied details would silently keep the old ones.
   if (!valid.details && job.description) throw new Error("DETAILS_CANNOT_BE_EMPTIED: details can be changed here, not emptied. Nothing changed.");
-  const before: HomeJobUndo["before"] = { title: job.title, ...(job.description ? { description: job.description } : {}),
-    ...(job.dueAt ? { dueAt: job.dueAt } : {}), ...(job.remindAt ? { remindAt: job.remindAt } : {}), ...(job.recurrence ? { rrule: job.recurrence.rrule, ...(job.recurrence.from ? { from: job.recurrence.from } : {}) } : {}),
-    ...(job.leadDays !== undefined ? { leadDays: job.leadDays } : {}) };
+  const before = jobBefore(job);
   const after = await modifyObligation(obligationId, {
     title: `${HOME_PREFIX}${valid.item}`,
     ...(valid.details ? { description: valid.details } : {}),
@@ -189,8 +194,27 @@ export async function undoHomeItemEdit(undo: HomeJobUndo): Promise<void> {
   const b = undo.before;
   await modifyObligation(undo.obligationId, {
     title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}),
-    ...(b.rrule ? { recurrence: { rrule: b.rrule, ...(b.from ? { from: b.from } : {}) } } : {}), remindAt: b.remindAt ?? null, leadDays: b.leadDays ?? null,
+    ...(b.rrule ? { recurrence: { rrule: b.rrule, ...(b.from ? { from: b.from } : {}) } } : {}), remindAt: b.remindAt ?? null, leadDays: b.leadDays ?? null, plannedAt: b.plannedAt ?? null,
   });
+}
+
+/**
+ * GRAYSON-HOME-REST-001: rest a repeating home job until a later day. Only its next due date moves, to its own first
+ * repeat date on or after that day; the repeat and everything else on it stay as they are. A day he had planned it for
+ * goes too, or it would still show on that day. Never brings a job forward. UNDO is EDIT's.
+ */
+export async function restHomeItem(obligationId: string, until: string, now = new Date()): Promise<{ undo: HomeJobUndo; next: string }> {
+  if (!isRealDate(until) || until <= formatLocalDate(now)) throw new Error("INVALID_DATE: pick a day after today. Nothing changed.");
+  const job = await openHomeJob(obligationId);
+  if (!job.recurrence) throw new Error("NO_REPEAT: this job doesn't repeat. Use NEW DATE. Nothing changed.");
+  // A due date can't be taken away again (`modifyObligation`), so UNDO couldn't put this one back.
+  if (!job.dueAt) throw new Error("NO_DATE: this job has no due date to move. Use NEW DATE. Nothing changed.");
+  // Against the day he named, not where it would land: NEW DATE can leave a job due off its own repeat dates.
+  if (job.dueAt >= until) throw new Error("ALREADY_LATER: it isn't due before then anyway. Nothing changed.");
+  const next = restDate(job.recurrence, until);
+  if (!next) throw new Error("REPEAT_HAS_END: this job's end can't be kept here yet. Nothing changed.");
+  const after = await modifyObligation(obligationId, { dueAt: next, ...(job.plannedAt ? { plannedAt: null } : {}) });
+  return { undo: { obligationId, afterUpdatedAt: after.updatedAt, before: jobBefore(job) }, next };
 }
 
 /** GRAYSON-HOME-PEOPLE-EDIT-001: REMOVE a home job. A release ("Removed in Home"), so no next one is made; UNDO reopens it. */

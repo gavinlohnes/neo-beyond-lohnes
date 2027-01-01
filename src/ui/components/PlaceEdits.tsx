@@ -3,6 +3,7 @@ import { editPlaceFact, removePlaceFact, undoPlaceFact } from "../../application
 import { describeRepeat, editHomeItem, HOME_PREFIX, removeHomeItem, repeatOf, REPEAT_UNITS, undoHomeItemEdit, undoHomeItemRemove, type RepeatUnit } from "../../application/homeCommands";
 import { FROM_DONE_WORDS, type CountsFrom } from "../../application/homeRepeat";
 import { CountsFromPick } from "./CountsFromPick";
+import { HomeRest } from "./HomeRest";
 import { editPersonDate, OCCASIONS, personDateOf, removePersonDate, undoPersonDateEdit, undoPersonDateRemove } from "../../application/peopleCommands";
 import { MEMORY_MAX } from "../../domain/memory";
 import type { AlfredMemory } from "../../domain/alfred/types";
@@ -89,6 +90,7 @@ export function HomeJobEdits({ job, busy, onDone }: { job: Obligation; busy: boo
   const [details, setDetails] = useState(job.description ?? "");
   const [every, setEvery] = useState(String(repeat?.every ?? ""));
   const [unit, setUnit] = useState<RepeatUnit>(repeat?.unit ?? "MONTHS");
+  const [resting, setResting] = useState(false);
   const savedCountsFrom: CountsFrom = job.recurrence?.from === "DONE" ? "DONE" : "DUE";
   const [countsFrom, setCountsFrom] = useState<CountsFrom>(savedCountsFrom);
   const [nextDue, setNextDue] = useState(job.dueAt ?? "");
@@ -118,10 +120,12 @@ export function HomeJobEdits({ job, busy, onDone }: { job: Obligation; busy: boo
     finally { setWorking(false); }
   }
   return <div className="place-edits">
-    {!open && <div className="place-actions">
+    {!open && !resting && <div className="place-actions">
       {repeat && <button type="button" className="btn-secondary" disabled={off} aria-label={`Edit ${name}`} onClick={() => { reset(); setOpen(true); }}>EDIT</button>}
+      {job.recurrence && job.dueAt && <button type="button" className="btn-secondary" disabled={off} aria-label={`Rest ${name}`} onClick={() => setResting(true)}>REST UNTIL</button>}
       <button type="button" className="btn-secondary" disabled={off} aria-label={`Remove ${name}`} onClick={() => void remove()}>REMOVE</button>
     </div>}
+    {resting && <HomeRest jobId={job.id} name={name} disabled={off} onClose={() => setResting(false)} onRested={(message, undo) => { setResting(false); onDone({ message, undo }); }} />}
     {!repeat && <p className="meta">Its repeat isn't one this page can rebuild, so it can't be edited here.</p>}
     {open && <div className="place-form" role="group" aria-label={`Edit ${name}`}>
       <label className="field">What<input className="input" value={item} maxLength={80} disabled={off} onChange={(e) => setItem(e.target.value)} /></label>
