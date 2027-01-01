@@ -64,11 +64,25 @@ describe("fix_set", () => {
     expect(await reps(session.id)).toEqual(["2:100x5"]);
     expect(await undoSavedLog(removed)).toBe(true);
     const add = await card({ set_id: first.id, action: "add", weight: 90, reps: 10 });
-    expect(describeFixSet(add)).toMatch(/^Add a .+ set on .+: 90 lb × 10$/);
+    expect(describeFixSet(add)).toMatch(/^Add .+ set 3 on .+: 90 lb × 10$/);
     const added = await confirmFixSet(add);
+    await expect(confirmFixSet(add)).rejects.toThrow(/CHANGED_SINCE_CARD/);
     expect(await reps(session.id)).toEqual(["1:100x8", "2:100x5", "3:90x10"]);
     expect(await undoSavedLog(added)).toBe(true);
     expect(await reps(session.id)).toEqual(["1:100x8", "2:100x5"]);
+  });
+
+  it("review of #1128: a correction keeps his reps-in-reserve", async () => {
+    vi.setSystemTime(at(23, 17));
+    const day = await startDay();
+    await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
+    const s = await startWorkout(day.id, "A", "STANDARD");
+    await logSet(day.id, s.id, CHEST, 1, 100, 8, undefined, { repsInReserve: 2 });
+    const [set] = await getPerformedSets(s.id);
+    expect(set!.repsInReserve).toBe(2);
+    await confirmFixSet(await card({ set_id: set!.id, action: "correct", reps: 9 }));
+    const [now] = await getPerformedSets(s.id);
+    expect([now!.reps, now!.repsInReserve]).toEqual([9, 2]);
   });
 
   it("refuses: no change, bad reps, add into a workout in progress, a set changed since the card, UNDO after a later fix", async () => {

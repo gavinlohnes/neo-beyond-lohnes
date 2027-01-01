@@ -45,7 +45,9 @@ This PR is **part 1**: SLEEP and WEIGHT in `fix_entry` and `day_entries`, and th
     records and progression read it exactly as a fix on screen. The card: "Bench Press set 2 on Mon, Nov 23: 100 lb × 5
     → 100 lb × 6". A set changed since the card is refused (CHANGED_SINCE_CARD); a timed set, or an add into a workout
     still going, is sent back to TRAIN. UNDO goes through `undoSetFix`, which refuses when the set changed since.
-13. `day_entries` lists the window's logged sets: workouts are always read (the Recent lived days row).
+13. `day_entries` lists the window's logged sets, as Delta's record search has always found workouts: no row of What
+    Delta reads holds them. A correction keeps the set's reps-in-reserve as recorded (review of #1128), and an add is
+    refused if that exercise's sets changed since the card, so a second CONFIRM can't add a duplicate.
 
 **REUSE:** TRAIN's set fixes (GRAYSON-TRAIN-EDIT-001) and the check-in correction chain; Delta's existing card, resolve
 and UNDO path. **OWN:** the mapping from his words to one fix on one record. **BUILD FROM SCRATCH:** none.

@@ -172,7 +172,7 @@ export async function runReadTool(name: string, input: unknown, includePersonal 
     const kept = [!reads.food && "food", !reads.sleep && "sleep", !reads.weight && "weight", !checkIns && "check-ins"].filter(Boolean);
     const listed = reads.food || reads.sleep || reads.weight ? await describeRecentEntries(new Date(), reads) : "";
     const entries = listed.startsWith("No entries") ? "" : listed;
-    // Part 3: workout sets, which Delta always reads (recent days).
+    // Part 3: workout sets, listed as Delta's record search has always found workouts (no What Delta reads row holds them).
     const lines = [entries, ...(checkIns ? await describeRecentCheckIns() : []), ...(await describeRecentSets())].filter(Boolean).join("\n") || "No entries Delta may read in the last 7 lived days.";
     return `${lines}${kept.length ? `\nHe keeps ${kept.join(" and ")} out of Delta (What Delta reads) right now. Say so if he asks to fix one; don't guess.` : ""}`;
   }
