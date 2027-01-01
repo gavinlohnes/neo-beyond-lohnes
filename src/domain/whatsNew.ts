@@ -12,6 +12,21 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 23, date: "2027-01-01",
+    lines: [
+      "Home jobs can count from WHEN I DO IT: change the filter late, and the next one counts from that day. Set it on a new job or with EDIT.",
+      "REST UNTIL holds a repeating home job until spring, fall or a day you pick. It's next due on its first repeat date from then, with UNDO.",
+      "Last done on a Home job now goes by your own day, which turns over at 16:30, so it can read one day earlier.",
+    ],
+  },
+  {
+    id: 22, date: "2026-12-30",
+    lines: [
+      "After a check-in, MESSAGES on TODAY gives plain facts: your sleep, energy and stress against your own usual. A step under it is always optional.",
+      "HOW TO on TRAIN has pictures of most moves, and SWAP and ADD EXERCISE show small ones. Each loads online once, then stays on your phone.",
+    ],
+  },
+  {
     id: 21, date: "2027-01-01",
     lines: [
       "Tell Delta a check-in answer was wrong (\"my stress was a 2, not a 4\"). The card changes only what you named; CONFIRM saves it, with UNDO.",
