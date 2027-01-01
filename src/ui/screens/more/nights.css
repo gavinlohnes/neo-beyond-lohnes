@@ -1,0 +1,13 @@
+/* GRAYSON-SHIFT-TIMELINE-001 slice C: YOU › NIGHTS. Tokens only; tags are words, not colours (busy gets the amber edge). */
+.nights { display: grid; gap: 10px; }
+.nights__pattern { margin: 0; font-size: 15px; color: var(--p-t1); border-left: 2px solid var(--p-line-2, currentColor); padding-left: 10px; }
+.nights__week { display: grid; gap: 6px; }
+.nights__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.nights__night { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--p-line, rgba(255,255,255,0.12)); }
+.nights__night p { margin: 0; }
+.nights__head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.nights__day { font-size: 15px; color: var(--p-t1); }
+.nights__tag { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--p-t2); }
+.nights__tag--busy { color: var(--p-t1); border-left: 2px solid var(--warning); padding-left: 6px; }
+.nights__open { justify-self: start; margin-top: 4px; }
+.nights .nights__open { width: auto; min-width: 0; padding-inline: 14px; }

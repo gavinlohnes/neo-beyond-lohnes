@@ -21,12 +21,15 @@ TODAY says "Start your day" and START DAY does nothing. It looks like lost data.
 3. **Otherwise the screen says so:** "Your records didn't open", TRY AGAIN (the one red), RELOAD APP, what to do if it
    keeps happening, a warning not to uninstall or clear data, and the browser's own error name.
 4. **RELOAD APP** switches to a newer version first if one is already downloaded, since the update banner isn't showing.
-5. **It never deletes, repairs or clears anything.** No schema, backup or restore change.
+5. **A launch keeps what it carried** (added 2027-01-01, after #1121's review). Opened by a shortcut, a share or a lock
+   screen tap, the app starts only once the records are open, so a failed first try can't use the launch up or run it
+   twice. It shows "Opening your records…" for that moment; after 8 seconds without an answer it offers RELOAD APP.
+6. **It never deletes, repairs or clears anything.** No schema, backup or restore change.
 
 ## Not in this
 
-Storage that fails later in a visit, or an open that never answers (another tab holding an old version): both stay as
-they are today.
+Storage that fails later in a visit, or a plain start whose open never answers (another tab holding an old version): both
+stay as they are today.
 
 ## REUSE / OWN / BUILD FROM SCRATCH
 
