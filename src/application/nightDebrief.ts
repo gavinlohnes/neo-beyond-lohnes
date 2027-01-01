@@ -7,7 +7,7 @@ import { logEvent, newId } from "./commands";
 import { getWorkPeriodEnded, getWorkPeriodStarted } from "./queries";
 import { getFoodDiary } from "./foodDiaryQueries";
 import { getEffectiveSessionsOnDay } from "./effectiveSessions";
-import { getNightAnchors, getNightPlan } from "./nightPlan";
+import { getNightAnchors, getNightPlan, SLEEP_MOVE_MAX_MINUTES } from "./nightPlan";
 
 /**
  * GRAYSON-NIGHT-DEBRIEF-001 (Night Loop piece 2; Gavin, 2026-12-28: "Build the Night Loop"). After WORK ENDED, one screen:
@@ -145,7 +145,8 @@ export async function getNightDebrief(dayId: string, now = new Date()): Promise<
   if (sleep && late > SLEEP_MOVE_AFTER_MINUTES && realEnd !== null && drafted !== null && Date.parse(sleep.start) <= drafted) {
     const to = new Date(Date.parse(sleep.start) + late * MINUTE).toISOString();
     // His plan's sleep is his: it moves only on his tap. The sleep BEYOND worked out moves with the real end.
-    if (planSleep) sleepMove = { minutes: late, to };
+    // Review of #1122: past the longest move, no button that can't work; the plan stays his to edit.
+    if (planSleep) sleepMove = late <= SLEEP_MOVE_MAX_MINUTES ? { minutes: late, to } : null;
     else sleep = { ...sleep, start: to, source: `${sleep.source}, moved ${late} min for your ${hhmm(realEnd)} out` };
   }
   return {

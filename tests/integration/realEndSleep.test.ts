@@ -43,10 +43,27 @@ describe("the sleep after a late out", () => {
     const sleep = (await getNightPlan(day.id)).plan!.blocks.find((b: NightBlock) => b.kind === "SLEEP")!;
     expect(hm(sleep.start)).toBe("07:25");
     expect(sleep.minutes).toBe(420);
+    // Review of #1122: the moved sleep is his, so a later save of the plan keeps it.
+    expect(sleep).toMatchObject({ byHand: true, source: "your move" });
     // Moved once: nothing more is offered.
     expect((await getNightDebrief(day.id, new Date())).sleepMove).toBeNull();
     expect(await undoNightPlan(day.id, moved.eventId)).toBe(true);
     expect(hm((await getNightPlan(day.id)).plan!.blocks.find((b: NightBlock) => b.kind === "SLEEP")!.start)).toBe("06:45");
+  });
+
+  it("review of #1122: a later save of the plan keeps the moved sleep", async () => {
+    const day = await workDay(true);
+    vi.setSystemTime(at(28, 6, 40)); await markWorkEnded(day.id);
+    await moveNightSleep(day.id, 40);
+    await commitNightPlan((await getNightPlan(day.id)).plan!);
+    expect(hm((await getNightPlan(day.id)).plan!.blocks.find((b: NightBlock) => b.kind === "SLEEP")!.start)).toBe("07:25");
+  });
+
+  it("review of #1122: past 6 hours late, no MOVE SLEEP button that can't work", async () => {
+    const day = await workDay(true);
+    vi.setSystemTime(at(28, 12, 10)); await markWorkEnded(day.id);
+    expect((await getNightDebrief(day.id, new Date())).sleepMove).toBeNull();
+    expect(await moveNightSleep(day.id, 370)).toBeNull();
   });
 
   it("without a plan, the sleep BEYOND worked out moves with the real end and says so", async () => {
