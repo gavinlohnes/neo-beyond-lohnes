@@ -33,7 +33,7 @@ export function parseYourNumbersStore(raw: unknown): YourNumbersStore {
       if (!c || typeof c !== "object") return false;
       const x = c as Record<string, unknown>;
       return isId(x.id) && isValidYourNumber(x.id, x.from) && isValidYourNumber(x.id, x.to) && isIso(x.at);
-    }).map(({ id, from, to, at }) => ({ id, from, to, at })).slice(-YOUR_NUMBER_CHANGES_KEPT);
+    }).map(({ id, from, to, at, source }) => ({ id, from, to, at, ...(source === "DELTA" ? { source } : {}) })).slice(-YOUR_NUMBER_CHANGES_KEPT);
   }
   return out;
 }
