@@ -31,3 +31,7 @@
 /* GRAYSON-STANDING-ORDERS-001: a direction or constraint's nights and last day. */
 .memory-order-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .memory-order-fields label { display: grid; gap: 4px; }
+/* GRAYSON-DELTA-KNOWS-001: the page's What Delta reads link and its groups. */
+.what-delta-knows .alfred-link { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.memory-group { margin-top: 12px; }
+.memory-dropped { margin-top: 16px; }

@@ -59,8 +59,9 @@ it("corrects words/kind through MORE, keeps previous words in history, and expos
   const saved = (await getMemoryFacts())[0]!; expect(saved.kind).toBe("RECOVERY"); expect(saved.history[0]!.statement).toBe(words);
   await memory.getByText("Inspect or fix this memory", { exact: true }).click();
   await memory.getByRole("article").getByRole("button", { name: "NO LONGER RELEVANT", exact: true }).click();
-  await memory.getByText("MANAGE MEMORY", { exact: true }).click();
-  await memory.getByRole("group", { name: "Memory status" }).getByRole("button", { name: "NO LONGER RELEVANT", exact: true }).click();
+  // GRAYSON-DELTA-KNOWS-001: YOU › MEMORY keeps what he stopped in one closed Dropped row at the end.
+  await expect.element(memory.getByText("Dropped (1)", { exact: true })).toBeInTheDocument();
+  (memory.getByText("Dropped (1)", { exact: true }).element() as HTMLElement).click();
   await expect.element(memory.getByText("Quiet first after work.", { exact: true }).first()).toBeVisible();
   await memory.getByText("Inspect or fix this memory", { exact: true }).click();
   await memory.getByText("Memory history (3)", { exact: true }).click();
