@@ -12,10 +12,17 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 16, date: "2027-01-01",
+    id: 17, date: "2027-01-01",
     lines: [
       "TODAY: above tonight's plan, one heads-up when the next week has two short sleeps before a run, something due on a work night, or a workout with no room.",
       "Tap it for the records behind it. GOT IT closes that one.",
+    ],
+  },
+  {
+    id: 16, date: "2027-01-01",
+    lines: [
+      "YOU › Memory is now What Delta knows: your standing orders, memories, the learnings you kept, and your corrections, each with its fix buttons.",
+      "Each line says whether Delta reads it. Under a Delta answer, a Used line names the memories, orders and learnings it cited; tap one to open it.",
     ],
   },
   {
