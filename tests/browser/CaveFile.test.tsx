@@ -24,7 +24,7 @@ it.each([320, 390])("is honest on a fresh install and hands depth to Personal Un
   await expect.element(cave.getByText("Nothing has met its evidence floor yet. Findings appear as runs and lessons build up.", { exact: true })).toBeVisible();
   // Every usual range starts THIN, said in words.
   await expect.poll(() => [...document.querySelectorAll(".file__firm")].map((e) => e.textContent)).toEqual(Array(12).fill("THIN"));
-  await expect.element(cave.getByText("Caffeine: BEYOND doesn't record it.", { exact: true })).toBeVisible();
+  await expect.element(cave.getByText("Caffeine: only the drinks you log.", { exact: true })).toBeVisible();
   // CAVE-DATA D3: the whole run is YOUR ROTATION itself, with Whole Picture one tap away.
   await expect.element(cave.getByRole("region", { name: "Your rotation" })).toBeVisible();
   await expect.element(cave.getByRole("button", { name: "OPEN WHOLE PICTURE", exact: true })).toBeVisible();

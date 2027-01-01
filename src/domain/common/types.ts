@@ -277,6 +277,17 @@ export type DomainEventType =
   | "DRINK_LOG_VOIDED"
   | "URGE_LOGGED"
   | "URGE_UNDONE"
+  /**
+   * GRAYSON-CAFFEINE-LOG-001: a drink with caffeine he logged (CaffeineLoggedPayload), at the chosen time, and its
+   * removal (BodyLogVoidedPayload, loggedEventId); LOG_VOID_UNDONE puts it back, LOG_RETIMED moves it. Log only:
+   * nothing reads it to advise him.
+   */
+  | "CAFFEINE_LOGGED"
+  | "CAFFEINE_LOG_VOIDED"
+  /** GRAYSON-CAFFEINE-LOG-001: a logged drink moved to when it really was (its own fact, not LOG_RETIMED, so nothing that counts manual entries reads it). */
+  | "CAFFEINE_RETIMED"
+  /** GRAYSON-CAFFEINE-LOG-001: a removed drink put back (its own fact, not LOG_VOID_UNDONE, for the same reason). */
+  | "CAFFEINE_PUT_BACK"
   | "URGE_PLAN_RESPONDED"
   /** TRAIN-PROGRAM-001: confirmed global programme snapshots; no Engine authority. */
   | "TRAIN_PROGRAM_SET"

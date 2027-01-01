@@ -2462,6 +2462,11 @@ in-app only." Protected: it changes TODAY's primary layout. Brief:
     **Amended (Gavin, 2026-11-11, CIRCADIAN-SPIKE-001 "Approved"):** ROUTE may show a cited caffeine *cutoff
     time*, derived from the saved schedule and your usual sleep start. Caffeine is still never recorded. The cutoff
     stays out of TODAY's next three points unless Gavin separately approves.
+    **Amended (Gavin, 2026-11-25, GRAYSON-CAFFEINE-LOG-001 "Yes", built 2027-01-01):** caffeine he logs is recorded
+    (LOG › CAFFEINE ›, or LOG A DRINK on ROUTE's caffeine card), one drink name and a time, no amounts. Nothing reads
+    it to advise him: not the Engine, the sleep plan, the cut-off, the energy curve or any pattern. ROUTE's card lists
+    the night's drinks and says "after your HH:MM cut-off" as a fact against his own setting. Delta may answer what he
+    logged when he asks, and never links it to anything.
 - **Unchanged:** the Engine, recommendations, TODAY's rows and their order, and every stored record.
 
 ## SUIT-ALIVE-004 — pace and the dark cockpit (owner approval, 2026-10-28)

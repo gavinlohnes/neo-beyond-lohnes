@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 25, date: "2027-01-01",
+    lines: [
+      "Log caffeine in one tap: LOG › CAFFEINE ›, then your drink. Pick when, like water. Add, rename, reorder or remove drinks; a switch hides it.",
+      "ROUTE's caffeine card lists tonight's drinks, with REMOVE and UNDO, and says when one came after your cut-off. It only records; your cut-off never moves.",
+    ],
+  },
+  {
     id: 24, date: "2027-01-01",
     lines: [
       "After you make the same fix three times, MORE › Your numbers may suggest changing the number behind it. It lists your fixes.",

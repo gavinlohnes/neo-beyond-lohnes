@@ -52,6 +52,9 @@ export const DELTA_READS: readonly DeltaReadRow[] = [
   // EVOLUTION pick B3: his notes for the next shift, from work, reach Delta only when he includes personal.
   row("handoff_notes", "Shift handoff notes", "Your notes for the next shift, when Delta searches your records.", "Shift and schedule", "PERSONAL"),
   row("food", "Food", "What you logged today, and meals and water when Delta searches.", "Food and body", "ALWAYS"),
+  // GRAYSON-CAFFEINE-LOG-001: the drinks he logged, so Delta can answer "when was my last coffee?". Never linked to
+  // sleep, energy or anything else.
+  row("caffeine", "Caffeine log", "The caffeine drinks you logged and when, when Delta searches.", "Food and body", "ALWAYS"),
   row("saved_meals", "Saved meals", "Your saved meals with calories and protein.", "Food and body", "ALWAYS"),
   row("targets_weight", "Targets and weight", "Your calorie and protein targets, goal weight and latest weight.", "Food and body", "ALWAYS"),
   row("garmin", "Garmin measurements", "Last night's Garmin sleep, steps today and resting heart rate.", "Sleep and Garmin", "ALWAYS"),
@@ -140,6 +143,7 @@ export const EVENT_ROWS: Readonly<Record<string, string>> = {
   DECISION_JOURNAL_CREATED: "decision_journal", DECISION_JOURNAL_MODIFIED: "decision_journal", DECISION_JOURNAL_REVIEWED: "decision_journal",
   MEAL_LOGGED: "food", MEAL_LOG_CORRECTED: "food", MEAL_LOG_VOIDED: "food", PROTEIN_LOGGED: "food", PROTEIN_LOG_CORRECTED: "food",
   PROTEIN_LOG_VOIDED: "food", WATER_LOGGED: "food", WATER_LOG_CORRECTED: "food", WATER_LOG_VOIDED: "food",
+  CAFFEINE_LOGGED: "caffeine", CAFFEINE_LOG_VOIDED: "caffeine", CAFFEINE_RETIMED: "caffeine", CAFFEINE_PUT_BACK: "caffeine",
   FOOD_DAY_PARTIAL_SET: "food", EATING_WINDOW_MARKED: "food", EATING_WINDOW_DAY_SKIPPED: "food", EATING_WINDOW_MARK_VOIDED: "food",
   EATING_WINDOW_DAY_ADJUSTED: "food", FOOD_NOISE_SET: "food",
   MEASUREMENT_LOGGED: "targets_weight", MEASUREMENT_LOG_CORRECTED: "targets_weight", MEASUREMENT_LOG_VOIDED: "targets_weight",

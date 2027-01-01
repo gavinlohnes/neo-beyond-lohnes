@@ -11,10 +11,12 @@ import { PresenceContext } from "../presence";
 import { LogEntrySheet, type LogEntryTarget } from "./LogEntrySheet";
 import { logHoldSeen } from "./QuickLogRow";
 import { openFriction } from "../frictionEvent";
+import { useCaffeineDrinks } from "./CaffeineDrinks";
+import { getCaffeineOnDay } from "../../application/caffeine";
 import "./logHome.css";
 
 /** The sheets a grid tile opens: the same ones +LOG's list opened before Layout B. */
-export type LogHomeTarget = "meal" | "water" | "weight" | "protein" | "sleep" | "note" | "urge" | "shot";
+export type LogHomeTarget = "meal" | "water" | "weight" | "protein" | "sleep" | "note" | "urge" | "shot" | "caffeine";
 
 /**
  * P-LOG, his Layout B (Gavin, 2026-12-13: "+LOG layout B"): the LOG sheet as a night line, one red SAY IT TO DELTA, a 3 by 3
@@ -30,9 +32,12 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
   shotOn: boolean; now?: () => Date;
 }) {
   const presence = useContext(PresenceContext);
+  // GRAYSON-CAFFEINE-LOG-001: CAFFEINE beside the workout link while his switch is on (on by default). A tenth tile
+  // would add a grid row and push JUST LOGGED off the first screen, so the 3 by 3 grid he picked stays as it is.
+  const caffeine = useCaffeineDrinks().showInLog;
   const [day, setDay] = useState<BeyondDay | null>(null);
   const [onShift, setOnShift] = useState(false);
-  const [entries, setEntries] = useState<DayLogEntry[] | null>(null);
+  const [entries, setEntries] = useState<JustRow[] | null>(null);
   const [fix, setFix] = useState<LogEntryTarget | null>(null);
   const [reads, setReads] = useState(0);
   // The foot line, until he has used the hold once on this device (P-LOG b).
@@ -41,7 +46,12 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
     let live = true;
     void (async () => {
       const [active, days] = await Promise.all([getActiveDay(), getLoggableDays(now())]);
-      const list = active ? await getDayLogEntries(active.id) : [];
+      const [logs, drinks] = active ? await Promise.all([getDayLogEntries(active.id), getCaffeineOnDay(active.id)]) : [[], []];
+      // GRAYSON-CAFFEINE-LOG-001: a drink he logged shows here too; its Fix opens the CAFFEINE sheet's night list.
+      const list: JustRow[] = [
+        ...logs.map((entry): JustRow => ({ key: entry.rootEventId, at: entry.at, name: entry.name, amount: amountOf(entry), entry })),
+        ...drinks.map((d): JustRow => ({ key: d.eventId, at: d.at, name: d.drink, amount: "caffeine" })),
+      ];
       if (!live) return;
       const shift = days.find((d) => d.isToday)?.shift ?? null;
       const at = now().getTime();
@@ -79,7 +89,10 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
         {tile.note && <span className="log-tile__note">{tile.note}</span>}
       </button>)}
     </div>
-    <button type="button" className="log-home__link" onClick={onWorkout}>Log a workout in TRAIN ›</button>
+    <div className="log-home__links">
+      <button type="button" className="log-home__link" onClick={onWorkout}>Log a workout in TRAIN ›</button>
+      {caffeine && <button type="button" className="log-home__link" data-log-caffeine onClick={() => open("caffeine")}>CAFFEINE ›</button>}
+    </div>
     {/* Above JUST LOGGED, so the one hint that the hold exists is on the first screen (review note on #924). */}
     {foot && <p className="log-home__foot meta">Hold +LOG on any tab for quick buttons.</p>}
     <section className="log-home__just" aria-labelledby="log-just-title">
@@ -87,11 +100,11 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
       {entries === null ? <p className="meta" role="status">Reading this night…</p>
         : entries.length === 0 ? <p className="meta">Nothing logged this night yet.</p>
         : <ul className="log-just">
-          {entries.map((entry) => <li key={entry.rootEventId}>
-            <button type="button" className="log-just__row" aria-label={`Fix ${entry.name}, ${amountOf(entry)}, ${clock24(new Date(entry.at))}`}
-              onClick={() => setFix({ beyondDayId: entry.beyondDayId, rootEventId: entry.rootEventId })}>
-              <span className="log-just__clock">{clock24(new Date(entry.at))}</span>
-              <span className="log-just__what"><span className="log-just__name">{entry.name}</span><span className="meta">{amountOf(entry)}</span></span>
+          {entries.map((row) => <li key={row.key}>
+            <button type="button" className="log-just__row" aria-label={`Fix ${row.name}, ${row.amount}, ${clock24(new Date(row.at))}`}
+              onClick={() => row.entry ? setFix({ beyondDayId: row.entry.beyondDayId, rootEventId: row.entry.rootEventId }) : open("caffeine")}>
+              <span className="log-just__clock">{clock24(new Date(row.at))}</span>
+              <span className="log-just__what"><span className="log-just__name">{row.name}</span><span className="meta">{row.amount}</span></span>
               <span className="log-just__fix" aria-hidden="true">Fix</span>
             </button>
           </li>)}
@@ -104,6 +117,8 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
   </div>;
 }
 
+/** A JUST LOGGED row: a meal, water or protein entry (its fix sheet), or a caffeine drink (the CAFFEINE sheet). */
+type JustRow = { key: string; at: string; name: string; amount: string; entry?: DayLogEntry };
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 function amountOf(entry: DayLogEntry): string {
   if (entry.kind === "WATER") return `${entry.oz ?? 0} oz`;

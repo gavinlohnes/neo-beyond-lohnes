@@ -4,8 +4,9 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
 2026-12-13 is in [the checkpoint history](archive/CHECKPOINT-HISTORY-to-2026-12-13.md); built rows are in
 [the build order's done archive](archive/GRAYSON-BUILD-ORDER-DONE.md). Replace lines here; don't add a log.
 
-- **Updated:** 2026-12-23, from master `710d57c` (#879, #881, #882, #884 to #893 and #895 merged on 2026-12-14; none
-  since). Builders restart tonight (Gavin's pick, 2026-12-22: "Refresh plan, restart all").
+- **Updated:** 2027-01-01 by the Claude Code Night Loop builder. Gavin's seven-PR list (#1114, #1117 to #1120, #1122,
+  #1123) and #1125 and #1128 (Tell Delta fix, all parts) are merged. Now building GRAYSON-CAFFEINE-LOG-001 (build order
+  row 13), log only; next is TEACH-DEFAULTS if its waits hold. Lines below this one are from 2026-12-23 and older.
 - **Objective:** the polish block, Dec 14 to Jan 1 (L18, then one polish pass per tab), toward "One night in BEYOND" on
   his Wed Dec 30 work night (dry run Dec 28) and the block 1 review on Jan 3. The work order is **Next up** at the top of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md).
 - **Builders (sprint mode, Gavin 2026-12-13 23:37 CT: "Well let's enter sprint mode and get after it"):** Claude Code

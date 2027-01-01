@@ -1,0 +1,23 @@
+/* GRAYSON-CAFFEINE-LOG-001: chips that wrap, and a plain list editor. Calm: no colour of alarm anywhere. */
+.caffeine-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.caffeine-chips .caffeine-chip { width: auto; min-width: 0; flex: 0 1 auto; max-width: 100%; overflow-wrap: anywhere; }
+.caffeine-edit { margin-top: 12px; }
+.caffeine-edit__title { margin: 0 0 6px; font-size: 13px; letter-spacing: 0.06em; color: var(--p-t2); }
+.caffeine-edit__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.caffeine-edit__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.caffeine-edit__row .btn-secondary, .caffeine-edit__rename .btn-secondary, .caffeine-edit__add .btn-secondary { width: auto; min-width: 0; }
+.caffeine-edit__name { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; }
+.caffeine-edit__rename, .caffeine-edit__add { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.caffeine-edit__rename .input, .caffeine-edit__add .input { flex: 1 1 10em; min-width: 0; }
+.caffeine-edit__switch { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; }
+.caffeine-edit__undo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.caffeine-edit__undo .btn-secondary { width: auto; }
+.caffeine-day { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.caffeine-day li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.caffeine-day .btn-secondary { width: auto; min-width: 0; }
+.caffeine-days { display: grid; gap: 6px; }
+.caffeine-days__pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.caffeine-days__pick .input { width: auto; min-width: 0; max-width: 100%; min-height: 44px; }
+.caffeine-day li { min-height: 44px; }
+.caffeine-tonight__drinks { margin-top: 10px; }
+.caffeine-tonight__drinks > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; letter-spacing: 0.06em; }

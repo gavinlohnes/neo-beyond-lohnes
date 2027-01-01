@@ -112,6 +112,17 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return drinkLine(drinkDetailsOf(event.payload));
     case "DRINK_LOG_VOIDED":
       return "Drink record removed.";
+    // GRAYSON-CAFFEINE-LOG-001: log only.
+    case "CAFFEINE_LOGGED": {
+      const drink = (event.payload as { drink?: unknown } | null)?.drink;
+      return `Caffeine: ${typeof drink === "string" && drink.trim() ? drink.trim() : "a drink"}.`;
+    }
+    case "CAFFEINE_LOG_VOIDED":
+      return "Caffeine drink removed.";
+    case "CAFFEINE_PUT_BACK":
+      return "Caffeine drink put back.";
+    case "CAFFEINE_RETIMED":
+      return `Caffeine drink moved to ${new Date(String(p.occurredAt)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}.`;
     // GRAYSON-SHOT-LOG-001 L15a: the shot log's events, named plainly (they belong to no lived day's list today).
     case "SHOT_LOGGED":
       return "Shot logged.";

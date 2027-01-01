@@ -91,7 +91,7 @@ export function buildCaveFile(input: FileInputs): CaveFile {
   return {
     daysOnFile: rows.filter((r) => r.dayIds.length > 0).length, runs, findings, calibration,
     // Sleep stages are imported from Garmin and shown in TODAY's sleep sheet; they are not judged against your usual yet.
-    notKnown: ["Caffeine: BEYOND doesn't record it.", "Light exposure: not recorded."],
+    notKnown: ["Caffeine: only the drinks you log.", "Light exposure: not recorded."],
   };
 }
 
