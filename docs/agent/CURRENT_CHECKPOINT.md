@@ -16,7 +16,9 @@ One page, kept current (pick 7 of the [GRAYSON operating plan](../decisions/GRAY
   meet is in the build order's **Sprint rules** (S1 to S8).
 - **Merging:** non-Protected PRs merge under DEV-FLOW-002's delegation (independent exact-head PASS, green CI); Gavin,
   2026-12-12: "You may merge everything you can from now on." Docs PRs that only record his pick merge after green CI.
-  Protected work waits for his merge.
+  Other docs-only PRs (briefs, build order, plans) merge after an independent exact-head PASS and green CI (Gavin,
+  2026-12-23: "Do all of it"; limits in DEV-FLOW-002). Protected work waits for his merge, sent to him as one ordered
+  list at 4:00 AM and 5:30 AM CT.
 
 ## Open PRs
 
