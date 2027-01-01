@@ -12,10 +12,24 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 13, date: "2027-01-01",
+    id: 15, date: "2027-01-01",
     lines: [
       "YOU › Nights: every work night of the last 8 weeks, in and out, how you named it, and the sleep after, with one pattern line on top.",
       "The weekly review's NIGHTS row adds that 8-week line and opens the page.",
+    ],
+  },
+  {
+    id: 14, date: "2026-12-30",
+    lines: [
+      "Tonight's plan drafts from your own nights: with 3 or more like tonight saved (same kind, same place in the run), it uses your usual times.",
+      "Tap the source line to see which nights it used. Fewer than 3: the defaults stay, and it says how many are saved.",
+    ],
+  },
+  {
+    id: 13, date: "2026-12-30",
+    lines: [
+      "Standing orders: a direction or constraint in YOU › Life › Memory can cover work nights or nights off and end on a date.",
+      "Tonight's plan draft follows orders like \"No lifting after 04:00\" and marks the block \"per your order\". Your own edit always wins.",
     ],
   },
   {
