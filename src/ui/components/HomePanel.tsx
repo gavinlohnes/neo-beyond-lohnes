@@ -106,7 +106,7 @@ export function HomePanel({ active }: { active: boolean }) {
       {view.due.length === 0 && <p className="meta">No repeating home jobs yet.</p>}
       <PlaceUndoLine state={jobStatus} onUndone={(message) => { setJobStatus({ message }); void load(); }} />
       {view.due.slice(0, 12).map(({ reminder, daysAway, lastDone, history, doneCount }) => <div key={reminder.id} className="understanding-item" data-home-job={reminder.title.slice(HOME_PREFIX.length)}>
-        <p><strong>{reminder.title.slice(HOME_PREFIX.length)}</strong>{reminder.dueAt ? ` · ${shortDate(reminder.dueAt)}` : ""}{reminder.remindAt ? ` at ${reminder.remindAt}` : ""} · {when(daysAway)}{repeatWords(reminder.recurrence)}{reminder.leadDays !== undefined ? ` · shows ${describeLead(reminder.leadDays)}` : ""}</p>
+        <p><strong>{reminder.title.slice(HOME_PREFIX.length)}</strong>{reminder.dueAt ? ` · ${shortDate(reminder.dueAt)}` : ""}{reminder.remindAt ? ` at ${reminder.remindAt}` : ""} · {when(daysAway)}{reminder.leadDays !== undefined ? ` · shows ${describeLead(reminder.leadDays)}` : ""}{repeatWords(reminder.recurrence)}</p>
         {reminder.description && <p className="understanding-words">{reminder.description}</p>}
         {/* GRAYSON-HOME-LASTDONE-001: when it was last done, with his note, and the past dates one tap away. */}
         <p className="meta" data-last-done>{lastDone ? <>Last done {shortDate(lastDone.on)}{lastDone.note ? ` · ${lastDone.note}` : ""}</> : "Not marked done in GRAYSON yet."}</p>
