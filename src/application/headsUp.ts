@@ -49,19 +49,19 @@ const noonOf = (date: string) => { const [y, m, d] = date.split("-").map(Number)
 const atOn = (date: string, time: string) => { const [y, m, d] = date.split("-").map(Number) as [number, number, number]; const [h, min] = time.split(":").map(Number) as [number, number]; return new Date(y, m - 1, d, h, min).getTime(); };
 
 /** Short sleep into a run: his last two main sleeps both under his usual, and 3+ work nights start within 2 days. */
-function shortSleep(input: HeadsUpInput): HeadsUp | null {
+function shortSleep(input: HeadsUpInput, closed: ReadonlySet<string>): HeadsUp | null {
   const [a, b] = input.sleeps;
   if (!a || !b || a.usualMinutes === undefined || b.usualMinutes === undefined) return null;
   if (a.sleptMinutes >= a.usualMinutes || b.sleptMinutes >= b.usualMinutes) return null;
   // The next run of work nights that starts from tonight on; days[0] is yesterday, so a run already under way isn't one.
   const days = input.days;
   for (let i = 1; i < days.length; i++) {
-    if (!days[i]!.work || (i > 0 && days[i - 1]!.work)) continue;
+    if (!days[i]!.work || days[i - 1]!.work) continue;
     let n = 0;
     while (i + n < days.length && days[i + n]!.work) n++;
     const start = days[i]!.shift?.start ?? noonOf(days[i]!.date);
     if (start - input.now > HEADS_UP_RUN_WITHIN_DAYS * DAY) return null;
-    if (n < HEADS_UP_RUN_NIGHTS || start < input.now - DAY) continue;
+    if (n < HEADS_UP_RUN_NIGHTS || start < input.now - DAY || closed.has(`sleep:${days[i]!.date}`)) continue;
     return {
       kind: "SHORT_SLEEP", key: `sleep:${days[i]!.date}`, at: start,
       line: `Two short sleeps before ${weekday(start)}'s ${n}-night run.`,
@@ -75,7 +75,7 @@ function shortSleep(input: HeadsUpInput): HeadsUp | null {
 }
 
 /** Due on a work night: a dated item due inside a shift or the sleep after it (at its reminder time, else midday). */
-function dueOnWork(input: HeadsUpInput): HeadsUp | null {
+function dueOnWork(input: HeadsUpInput, closed: ReadonlySet<string>): HeadsUp | null {
   let best: HeadsUp | null = null;
   for (const item of input.items) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(item.dueAt)) continue;
@@ -90,6 +90,8 @@ function dueOnWork(input: HeadsUpInput): HeadsUp | null {
       line: `"${item.title}" is due ${inShift ? "during" : "in your sleep after"} ${weekday(day.shift?.start ?? at)}'s shift.`,
       records: [`Due ${shortDay(at)}${item.remindAt ? ` at ${item.remindAt}` : ""}.`, `${inShift ? "Shift" : "Sleep"} ${clock(block.start)}–${clock(block.end)}.`],
     };
+    // Review of #1119: GOT IT hides that item only; the next one of the same kind still shows.
+    if (closed.has(found.key)) continue;
     if (!best || found.at < best.at) best = found;
   }
   return best;
@@ -108,14 +110,14 @@ export function longestFree(day: HeadsUpDay, dayStart: number): number {
 }
 
 /** A workout with no room: a planned workout's day has no free stretch that long outside shift, travel and sleep. */
-function noRoom(input: HeadsUpInput, dayStartOf: (date: string) => number): HeadsUp | null {
+function noRoom(input: HeadsUpInput, closed: ReadonlySet<string>, dayStartOf: (date: string) => number): HeadsUp | null {
   for (const w of [...input.workouts].sort((x, y) => x.date.localeCompare(y.date))) {
     const day = input.days.find((d) => d.date === w.date);
     if (!day || !day.work) continue;
     const start = dayStartOf(w.date);
     if (start + DAY < input.now || start - input.now > HEADS_UP_DAYS * DAY) continue;
     const free = longestFree(day, start);
-    if (free >= w.minutes) continue;
+    if (free >= w.minutes || closed.has(`room:${w.date}:${w.name}`)) continue;
     return {
       kind: "NO_ROOM", key: `room:${w.date}:${w.name}`, at: start,
       line: `${w.name} on ${weekday(noonOf(w.date))} has no ${w.minutes}-minute gap outside your shift and sleep.`,
@@ -130,6 +132,6 @@ function noRoom(input: HeadsUpInput, dayStartOf: (date: string) => number): Head
 
 /** The nearest case of the three, not closed with GOT IT; null in a clean week. */
 export function headsUp(input: HeadsUpInput, closed: ReadonlySet<string>, dayStartOf: (date: string) => number): HeadsUp | null {
-  const cases = [shortSleep(input), dueOnWork(input), noRoom(input, dayStartOf)].filter((c): c is HeadsUp => c !== null && !closed.has(c.key));
+  const cases = [shortSleep(input, closed), dueOnWork(input, closed), noRoom(input, closed, dayStartOf)].filter((c): c is HeadsUp => c !== null);
   return cases.sort((x, y) => x.at - y.at)[0] ?? null;
 }

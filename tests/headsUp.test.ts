@@ -75,6 +75,22 @@ describe("headsUp", () => {
     expect(headsUp(input, new Set([first.key, second.key, third.key]), dayStartOf)).toBeNull();
   });
 
+  it("review of #1119: GOT IT on one item of a kind still shows the next of that kind", () => {
+    const items = [{ id: "a", title: "Call the bank", dueAt: ymd(4), remindAt: "02:00" }, { id: "b", title: "Renew the tags", dueAt: ymd(5), remindAt: "02:00" }];
+    const firstDue = headsUp({ ...clean, items }, new Set(), dayStartOf)!;
+    expect(firstDue.line).toContain("Call the bank");
+    expect(headsUp({ ...clean, items }, new Set([firstDue.key]), dayStartOf)!.line).toContain("Renew the tags");
+    const workouts = [{ date: ymd(3), name: "Workout A", minutes: 300 }, { date: ymd(4), name: "Workout B", minutes: 300 }];
+    const firstRoom = headsUp({ ...clean, workouts }, new Set(), dayStartOf)!;
+    expect(firstRoom.line).toContain("Workout A");
+    expect(headsUp({ ...clean, workouts }, new Set([firstRoom.key]), dayStartOf)!.line).toContain("Workout B");
+    // Two 3-night runs: closing the first run's line doesn't stop the loop; the second is over 2 days out, so nothing yet.
+    const twoRuns = [off(0), off(1), work(2), work(3), work(4), off(5), work(6), work(7), work(8), off(9)];
+    const firstRun = headsUp({ ...clean, sleeps: short, days: twoRuns }, new Set(), dayStartOf)!;
+    expect(firstRun.key).toBe(`sleep:${ymd(2)}`);
+    expect(headsUp({ ...clean, sleeps: short, days: twoRuns }, new Set([firstRun.key]), dayStartOf)).toBeNull();
+  });
+
   it("longestFree counts get ready and travel before the shift and travel after it", () => {
     expect(longestFree(work(4), dayStartOf(ymd(4)))).toBe(165);
     expect(longestFree(off(4), dayStartOf(ymd(4)))).toBe(24 * 60);
