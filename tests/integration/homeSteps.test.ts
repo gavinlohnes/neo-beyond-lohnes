@@ -80,6 +80,15 @@ describe("steps on a home job", () => {
     expect((await getObligation(job.id))!.title).toBe("Home: Filter");
   });
 
+  it("a tick at the same moment as UNDO isn't lost: UNDO says it changed since", async () => {
+    const job = await add();
+    const undo = await editHomeItem(job.id, { ...edit, item: "Filter" });
+    vi.setSystemTime(new Date(2026, 11, 31, 19));
+    const [, undone] = await Promise.allSettled([tickHomeStep(job.id, job.steps![0]!.id, true), undoHomeItemEdit(undo)]);
+    expect(String((undone as PromiseRejectedResult).reason)).toContain("CHANGED_SINCE");
+    expect((await steps(job.id))![0]).toEqual([STEPS[0], true]);
+  });
+
   it("damaged stored steps never stop DONE: the next one comes without them", async () => {
     const job = await add();
     await db.obligations.update(job.id, { steps: [{ text: "No id" }] } as never);

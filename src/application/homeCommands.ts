@@ -203,12 +203,15 @@ export async function editHomeItem(obligationId: string, input: HomeJobEdit): Pr
 
 /** UNDO after EDIT: the job as it was before the change. */
 export async function undoHomeItemEdit(undo: HomeJobUndo): Promise<void> {
-  const job = await openHomeJob(undo.obligationId);
-  if (job.updatedAt !== undo.afterUpdatedAt) throw new Error("CHANGED_SINCE: it changed again since, so nothing was undone.");
-  const b = undo.before;
-  await modifyObligation(undo.obligationId, {
-    title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}),
-    ...(b.rrule ? { recurrence: { rrule: b.rrule, ...(b.from ? { from: b.from } : {}) } } : {}), remindAt: b.remindAt ?? null, leadDays: b.leadDays ?? null, plannedAt: b.plannedAt ?? null, steps: b.steps ?? null,
+  // Read and written together, as EDIT is.
+  await writeAtomically(INTENT_WRITE_TABLES, async () => {
+    const job = await openHomeJob(undo.obligationId);
+    if (job.updatedAt !== undo.afterUpdatedAt) throw new Error("CHANGED_SINCE: it changed again since, so nothing was undone.");
+    const b = undo.before;
+    await modifyObligation(undo.obligationId, {
+      title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}),
+      ...(b.rrule ? { recurrence: { rrule: b.rrule, ...(b.from ? { from: b.from } : {}) } } : {}), remindAt: b.remindAt ?? null, leadDays: b.leadDays ?? null, plannedAt: b.plannedAt ?? null, steps: b.steps ?? null,
+    });
   });
 }
 
