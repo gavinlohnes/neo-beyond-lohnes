@@ -35,3 +35,7 @@
 /* GRAYSON-NIGHT-HISTORY-001: the draft's source line and the like nights it used. */
 .night-plan__history summary { cursor: pointer; }
 .night-plan__history ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* GRAYSON-WEEKLY-REVIEW-V2-001 slice B: the notices he planned for, quiet, above TONIGHT. */
+.planned-for-it { border-left: 2px solid var(--p-t3, #555); padding: 2px 0 2px 10px; margin: 0 0 10px; }
+.planned-for-it ul { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--p-t2); display: grid; gap: 4px; }
