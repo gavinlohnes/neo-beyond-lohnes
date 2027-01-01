@@ -1,3 +1,4 @@
+import { currentStepTitle, isCheckInStep } from "../domain/oneStep";
 import { describeDeltaNow } from "../domain/deltaDates";
 import { deltaDateContext } from "./alfred/deltaDateContext";
 import { readCalendarWithDay } from "./calendarWithDay";
@@ -194,7 +195,7 @@ export function readOperatorContext(options: Options, now = new Date()): Promise
         return { recommendation, decision: recommendation ? await getRecommendationDecision(active.id, recommendation.id) : undefined };
       }, ({ recommendation: r, decision }) => r
         ? [s("RECOMMENDATION", r.id, JSON.stringify([r, decision]), "Current BEYOND recommendation",
-          `BEYOND CURRENT RECOMMENDATION: ${r.kind} — ${r.title}. Rationale: ${r.rationale} Decision: ${decision ?? "not recorded"}. Issued ${date(r.issuedAt)}. Canonical Engine output; Delta may explain it but must not create or rank a replacement.`, "Recorded event", { at: r.issuedAt })]
+          `BEYOND CURRENT RECOMMENDATION: ${r.kind} — ${r.title}.${isCheckInStep(r.kind) ? ` On screen today it reads "${currentStepTitle(r.kind, r.title)}"; use those words.` : ""} Rationale: ${r.rationale} Decision: ${decision ?? "not recorded"}. Issued ${date(r.issuedAt)}. Canonical Engine output; Delta may explain it but must not create or rank a replacement.`, "Recorded event", { at: r.issuedAt })]
         : [s("RECOMMENDATION", `none:${active.id}`, JSON.stringify([active.id, "none"]), "No current BEYOND recommendation",
           "BEYOND CURRENT RECOMMENDATION: none recorded for this lived day. Delta must say it is unavailable and must not infer or create one.")]);
       await read("food", "Food today", async () => ({ ...(await getFoodDiary(active.id)), headsUp: (await getProteinHeadsUp(now).catch(() => null))?.line ?? null }), (d) => [s("FOOD", active.id, JSON.stringify(d), "Food today",

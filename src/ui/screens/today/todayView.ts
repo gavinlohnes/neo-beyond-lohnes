@@ -1,3 +1,4 @@
+import { currentStepTitle } from "../../../domain/oneStep";
 import { describeShiftRun, shiftRun } from "../../../application/shiftRun";
 import { deriveAhead } from "../../../application/ahead";
 import { markKey, type LookSnapshot } from "../../../application/sinceLastLook";
@@ -151,7 +152,7 @@ export function deriveTodayView(snapshot: TodaySnapshot, ui: TodayViewUi, now: D
   // Slice 3: what TODAY shows now, for "since you last looked". A field is null until it has loaded.
   const lookNow: Omit<LookSnapshot, "at"> | null = day && recordedNow ? {
     state: lifeReading?.label ?? null, next: ahead?.line ?? null, confirmed: ahead ? ahead.confirmed : null,
-    advice: recommendation ? { id: recommendation.id, title: recommendation.title } : "none",
+    advice: recommendation ? { id: recommendation.id, title: currentStepTitle(recommendation.kind, recommendation.title) } : "none",
     garmin: measured ? (measured.lastNight ? { end: measured.lastNight.endTime, minutes: externalSleepMinutes(measured.lastNight) } : "none") : null,
     marks: recordedNow.map.map(markKey),
   } : null;

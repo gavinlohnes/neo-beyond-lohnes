@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCaveTonight, buildSinceLastShift, describeComms, describeTonightReading, type TonightInputs } from "../src/application/caveTonight";
+import { buildCaveTonight, commsWarns, sleepReadsNear, buildSinceLastShift, describeComms, describeTonightReading, type TonightInputs } from "../src/application/caveTonight";
 import type { PictureRow } from "../src/application/wholePictureProjection";
 import type { Recommendation, StateCheckIn } from "../src/domain/common/types";
 import type { Obligation } from "../src/domain/intent/types";
@@ -31,9 +31,9 @@ describe("SUIT-ALIVE S3 — comms and Tonight", () => {
     const t = buildCaveTonight(input());
     expect(describeTonightReading(t.off[1]!)).toBe("Sleep 5:10, 80 min under your usual.");
     expect(describeTonightReading(t.off[0]!)).toBe("Energy 2, under your usual 3–4.");
-    expect(describeComms(t)).toBe("Energy 2, under your usual 3–4. Sleep 5:10, 80 min under your usual.");
+    expect(describeComms(t)).toBe("Sleep 5:10, 1 h 20 m under your usual. Energy 2, lower than your usual 3–4. Still learning your usual stress.");
     expect(describeComms(buildCaveTonight(input({ checkIn: checkIn(3), readout: { day, lastMainSleep: { minutes: 390, recordedAt: start(13), occurredAt: start(13), fromGarmin: true } } }))))
-      .toBe("Every reading sits inside your normal.");
+      .toBe("Sleep and energy near your usual. Still learning your usual stress.");
   });
 
   it("does not invent a range below the minimum days", () => {
@@ -67,6 +67,66 @@ describe("SUIT-ALIVE S3 — comms and Tonight", () => {
     // Without a pace range, the last full day is judged, as before.
     const learning = { ...pace(8, 0, 0), usual: { kind: "LEARNING" as const, dayKind: "WORK" as const, days: 3, need: 10 } };
     expect(buildCaveTonight(input({ pace: { water: learning } })).steady.find((r) => r.id === "water")?.when).toBe("LAST_FULL_DAY");
+  });
+});
+
+describe("GRAYSON-CHECKIN-FACTS-001 — the check-in's answer", () => {
+  // The same 12 days with stress 2–3 recorded.
+  const withStress = rows.map((r, i) => ({ ...r, stress: 2 + (i % 2) })) as PictureRow[];
+  const answered = (energy: number, stress: number, minutes: number, over: Partial<TonightInputs> = {}) => buildCaveTonight(input({
+    rows: withStress, checkIn: { ...checkIn(energy)!, stress } as StateCheckIn,
+    readout: { day, lastMainSleep: { minutes, recordedAt: start(13), occurredAt: start(13), fromGarmin: false } }, ...over }));
+
+  it("says what's outside your usual first, then what's near it, with no grade words", () => {
+    expect(describeComms(answered(2, 1, 310))).toBe("Sleep 5:10, 1 h 20 m under your usual. Energy 2, lower than your usual 3–4. Stress 1, lower than your usual 2–3.");
+    expect(describeComms(answered(4, 1, 390))).toBe("Stress 1, lower than your usual 2–3. Sleep and energy near your usual.");
+    expect(describeComms(answered(3, 3, 390))).toBe("Sleep, energy and stress near your usual.");
+    expect(describeComms(answered(3, 3, 450))).toBe("Sleep 7:30, 1 h over your usual. Energy and stress near your usual.");
+  });
+
+  it("counts a small difference as near, before and after the check-in", () => {
+    const narrow = withStress.map((r) => ({ ...r, sleepHours: 7 })) as PictureRow[];
+    expect(describeComms(answered(3, 3, 400, { rows: narrow }))).toBe("Sleep, energy and stress near your usual.");
+    expect(describeComms(answered(3, 3, 390, { rows: narrow }))).toMatch(/^Sleep 6:30, 30 m under your usual\./);
+    expect(describeComms(answered(3, 3, 400, { rows: narrow, checkIn: null }))).toBe("Near your usual so far.");
+  });
+
+  it("warns only for short sleep, low energy, high stress or another reading off; never for a better day", () => {
+    expect(commsWarns(answered(4, 1, 390))).toBe(false);
+    expect(commsWarns(answered(5, 1, 480))).toBe(false);
+    expect(commsWarns(answered(3, 4, 390))).toBe(true);
+    expect(commsWarns(answered(2, 2, 390))).toBe(true);
+    expect(commsWarns(answered(3, 2, 310))).toBe(true);
+  });
+
+  it("keeps water behind pace in view after a check-in, three lines at most", () => {
+    const water = { metric: "water" as const, value: 8, usual: { kind: "RANGE" as const, dayKind: "WORK" as const, low: 30, high: 40, median: 35, days: 12 }, verdict: undefined };
+    expect(describeComms(answered(3, 3, 390, { pace: { water } }))).toBe("Water 8 oz, under your usual 30–40 oz by now. Sleep, energy and stress near your usual.");
+    // Behind on water outranks a stress answer that's better than usual.
+    expect(describeComms(answered(2, 1, 310, { pace: { water } }))).toBe("Sleep 5:10, 1 h 20 m under your usual. Energy 2, lower than your usual 3–4. Water 8 oz, under your usual 30–40 oz by now.");
+  });
+
+  it("puts what earns the amber edge first, so a good day can't hide it", () => {
+    const water = { metric: "water" as const, value: 8, usual: { kind: "RANGE" as const, dayKind: "WORK" as const, low: 30, high: 40, median: 35, days: 12 }, verdict: undefined };
+    const t = answered(5, 1, 480, { pace: { water } });
+    expect(commsWarns(t)).toBe(true);
+    expect(describeComms(t)).toBe("Water 8 oz, under your usual 30–40 oz by now. Sleep 8:00, 1 h 30 m over your usual. Energy 5, higher than your usual 3–4.");
+  });
+
+  it("says sleep is still being learned when only the answers have enough days", () => {
+    const t = answered(3, 3, 310, { rows: withStress.map((r, i) => ({ ...r, sleepHours: i < 4 ? 6 : undefined })) as PictureRow[] });
+    expect(describeComms(t)).toBe("Energy and stress near your usual. Still learning your usual sleep.");
+  });
+
+  it("ORIENT's near test agrees with the line", () => {
+    const narrow = withStress.map((r) => ({ ...r, sleepHours: 7 })) as PictureRow[];
+    expect([400, 391, 390, 300].map((m) => sleepReadsNear(narrow, m, "WORK"))).toEqual([true, true, false, false]);
+    expect(sleepReadsNear(narrow.slice(0, 5), 420, "WORK")).toBe(false);
+  });
+
+  it("never names mood or alcohol urge", () => {
+    const t = answered(3, 3, 390, { checkIn: { ...checkIn(3)!, mood: 1, alcoholUrge: 5 } as StateCheckIn });
+    expect(describeComms(t)).not.toMatch(/mood|urge|alcohol/i);
   });
 });
 
@@ -108,6 +168,6 @@ describe("SUIT-VOLUME-001 — steps never take a comms slot", () => {
     const steps = { id: "steps" as const, when: "LAST_FULL_DAY" as const, value: 2000, low: 8000, high: 10000, median: 9000, verdict: "BELOW" as const, distance: 9 };
     const withSteps = { ...t, off: [steps, ...t.off] };
     expect(describeComms(withSteps)).toBe(describeComms(t));
-    expect(describeComms({ ...t, off: [steps], steady: [] , learning: [] })).toBe("Inside your normal, apart from steps. Open TONIGHT for them.");
+    expect(describeComms({ ...t, answers: [], off: [steps], steady: [] , learning: [] })).toBe("Inside your normal, apart from steps. Open TONIGHT for them.");
   });
 });

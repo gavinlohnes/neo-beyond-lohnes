@@ -3,7 +3,8 @@ import { describeTonightReading, getCaveTonight, type CaveTonight, type SinceFac
 import type { CaveVitalId } from "../../../application/caveVitals";
 import type { RecommendationDecision } from "../../../application/queries";
 import { describeError } from "../../errorMessage";
-import { describePlainRecommendationTitle, describeRecommendationReason, explainRecommendation } from "../today/recommendationCopy";
+import { describeCurrentReason, describePlainRecommendationTitle, explainRecommendation } from "../today/recommendationCopy";
+import { currentStepTitle } from "../../../domain/oneStep";
 
 /**
  * SUIT-ALIVE S3 — the cave, Tonight. The call exactly as the Engine made it, with its reasoning read
@@ -72,8 +73,8 @@ export function CaveTonightView({ onOpenVital, onOpenNormal, onInspectDay }: {
     <section className="cave__block" aria-labelledby="tonight-call">
       <h3 id="tonight-call" className="cave__cap">The call{rec ? ` · ${clock(rec.trace.evaluatedAt)}` : ""}</h3>
       {rec ? <>
-        <p className="cave__call">{describePlainRecommendationTitle(rec.kind, rec.title)}</p>
-        <p className="cave__sum">{describeRecommendationReason(rec.rationale)}</p>
+        <p className="cave__call">{describePlainRecommendationTitle(rec.kind, currentStepTitle(rec.kind, rec.title))}</p>
+        <p className="cave__sum">{describeCurrentReason(rec, tonight.checkIn)}</p>
         <p className="meta">{tonight.decision ? DECISION[tonight.decision] : "Not answered yet. Answer it on TODAY."}</p>
         <div className="cave__trace">{explainRecommendation(rec, tonight.checkIn).map((line) => <p key={line}>{line}</p>)}</div>
         <p className="cave__axis-line">ENGINE {rec.trace.engineVersion} · EVALUATED {clock(rec.trace.evaluatedAt)}</p>

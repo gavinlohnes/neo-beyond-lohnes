@@ -28,7 +28,7 @@ describe("Suit Implementation 01B — dominant surface grammar", () => {
     const day = await startDay();
     await submitCheckIn(day.id, RED);
     const screen = await render(<TodayScreen />);
-    await expect.element(screen.getByText("Stabilize first", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Just the basics today, if you want to", { exact: true })).toBeVisible();
 
     expect(document.querySelectorAll(".command-surface")).toHaveLength(1);
     expect(document.querySelectorAll(".all-clear")).toHaveLength(0);
@@ -73,7 +73,7 @@ describe("Suit Implementation 01B — dominant surface grammar", () => {
     const day = await startDay();
     await submitCheckIn(day.id, RED);
     const screen = await render(<TodayScreen />);
-    await expect.element(screen.getByText("Stabilize first", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Just the basics today, if you want to", { exact: true })).toBeVisible();
     // .command-surface carries .fade-in (a one-shot mount animation, see
     // global.css's beyond-fade-in keyframes) — settle past --motion-base
     // (220ms) so axe measures steady-state contrast, not a mid-fade frame.
@@ -89,7 +89,7 @@ describe("Suit Implementation 01B — dominant surface grammar", () => {
     const day = await startDay();
     await submitCheckIn(day.id, RED);
     const screen = await render(<TodayScreen />);
-    await expect.element(screen.getByText("Stabilize first", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Just the basics today, if you want to", { exact: true })).toBeVisible();
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     const el = document.querySelector(".command-title");

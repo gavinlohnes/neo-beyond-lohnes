@@ -73,7 +73,7 @@ for (const width of [320, 360, 412]) it(`selects an overnight health day and its
   await screen.getByRole("dialog").getByRole("button", { name: "+8 oz", exact: true }).click();
   await expect.poll(async () => (await getHydrationEntries(current.id)).length).toBe(2);
   expect((await getHydrationEntries(prior.id))[0]?.effectiveAmountOz).toBe(12);
-});
+}, 30_000); // One long flow with three accessibility scans: up to 15 s on a slow CI runner, right at the default limit.
 
 it("retains range, exact same-time weight selection and source focus through the complete History round trip", async () => {
   clock(); const day = await startDay(); const first = await logBodyweight(day.id, 180); await logBodyweight(day.id, 181);

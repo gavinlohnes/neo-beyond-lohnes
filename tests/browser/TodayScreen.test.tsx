@@ -947,7 +947,7 @@ describe("TodayScreen (real browser) — active mode dominance", () => {
 
     await expect.element(screen.getByText("RESET IN PROGRESS", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("region", { name: "Current recommendation" })).toBeVisible();
-    await expect.element(screen.getByText("Stabilize first", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Just the basics today, if you want to", { exact: true })).toBeVisible();
   });
 
   it("names a RESET + SHIFT DOWN conflict and keeps both recovery controls available", async () => {
@@ -1519,7 +1519,11 @@ describe("TodayScreen (real browser) — LAUNCH-VISION-001 red CTA & structural 
     const screen = await render(<TodayScreen />);
     await expect.element(screen.getByRole("button", { name: "I'll do this", exact: true })).toBeVisible();
 
-    const el = screen.getByRole("button", { name: "I'll do this", exact: true }).element();
+    // GRAYSON-CHECKIN-FACTS-001: the check-in's step is optional, so neither answer is red; the action it opens is.
+    for (const name of ["I'll do this", "Not today"]) expect(getComputedStyle(screen.getByRole("button", { name, exact: true }).element()).backgroundColor).not.toBe("rgb(208, 20, 27)");
+    await screen.getByRole("button", { name: "I'll do this", exact: true }).click();
+    await expect.element(screen.getByRole("button", { name: "GO TO SHIFT DOWN", exact: true })).toBeVisible();
+    const el = screen.getByRole("button", { name: "GO TO SHIFT DOWN", exact: true }).element();
     expect(el.className).toContain("btn-primary");
     const bg = getComputedStyle(el).backgroundColor;
     // --action-primary-bg is var(--accent) again as of LAUNCH-VISION-001
@@ -1589,8 +1593,8 @@ describe("TodayScreen (real browser) — LAUNCH-VISION-001 red CTA & structural 
     const day = await startDay();
     await submitCheckIn(day.id, RED);
     const screen = await render(<TodayScreen />);
-    await expect.element(screen.getByRole("button", { name: "Not doing this" })).toBeVisible();
-    await screen.getByRole("button", { name: "Not doing this" }).click();
+    await expect.element(screen.getByRole("button", { name: "Not today", exact: true })).toBeVisible();
+    await screen.getByRole("button", { name: "Not today", exact: true }).click();
 
     const panel = document.querySelector(".card--warning");
     expect(panel).not.toBeNull();
