@@ -2,7 +2,7 @@ import type { WriteReceipt } from "./writeReceipt";
 import { z } from "zod";
 import { db } from "../persistence/db";
 import type { DomainEvent } from "../domain/common/types";
-import { CORRECTION_CHIPS, CORRECTION_SURFACES, MEMORY_KINDS, MEMORY_MAX, MEMORY_VIAS, type CorrectionAbout, type MemoryAction, type MemoryFact, type MemoryKind, type MemoryRevision, type MemoryVia } from "../domain/memory";
+import { CORRECTION_CHIPS, CORRECTION_SURFACES, MEMORY_KINDS, MEMORY_MAX, MEMORY_VIAS, STANDING_ORDER_SCOPES, isOrderKind, type StandingOrderScope, type CorrectionAbout, type MemoryAction, type MemoryFact, type MemoryKind, type MemoryRevision, type MemoryVia } from "../domain/memory";
 import { writeAtomically } from "./atomicWrite";
 import { MEMORY_TOPICS } from "../domain/alfred/types";
 import { logIntentEvent } from "./intentCommands";
@@ -22,11 +22,16 @@ const snapshot = z.object({
   // C6.7: optional, so every event saved before it still parses.
   via: z.enum(MEMORY_VIAS).optional(),
   about: aboutSchema.optional(),
+  // GRAYSON-STANDING-ORDERS-001: optional, so every event saved before them still parses.
+  until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => Number.isFinite(Date.parse(`${d}T12:00:00Z`))).optional(),
+  scope: z.enum(STANDING_ORDER_SCOPES).optional(),
   status: z.enum(["ACTIVE", "IRRELEVANT"]), supersedes: z.string().min(1).nullable(),
   action: z.enum(["CREATED", "CORRECTED", "CONFIRMED", "IRRELEVANT", "RESTORED"]),
 }).strict().refine((p) => p.kind === "PERSONAL_FACT" ? Boolean(p.topic) : p.topic === undefined && p.origin === undefined)
   // E8: a correction always says what it was about, and nothing else does.
-  .refine((p) => (p.kind === "CORRECTION") === (p.about !== undefined));
+  .refine((p) => (p.kind === "CORRECTION") === (p.about !== undefined))
+  // A standing order's date and nights belong to a DIRECTION or CONSTRAINT only.
+  .refine((p) => isOrderKind(p.kind) || (p.until === undefined && p.scope === undefined));
 const broken = () => new Error("Memory history is incomplete or conflicting. Your records have not been changed.");
 
 /** Causal chains, not clock ordering. Imported corruption is unavailable, never empty memory. */
@@ -48,7 +53,8 @@ export function projectMemory(events: readonly DomainEvent[]): MemoryFact[] {
     while (next.has(previous?.id ?? null)) {
       const { event, payload } = next.get(previous?.id ?? null)!;
       if (visited.has(event.id)) throw broken(); visited.add(event.id);
-      const same = previous && payload.kind === previous.kind && payload.statement === previous.statement && payload.topic === previous.topic;
+      const same = previous && payload.kind === previous.kind && payload.statement === previous.statement && payload.topic === previous.topic
+        && payload.until === previous.until && payload.scope === previous.scope;
       if (!previous) { if (payload.action !== "CREATED" || payload.status !== "ACTIVE") throw broken(); }
       else {
         if ((payload.kind === "PERSONAL_FACT") !== (previous.kind === "PERSONAL_FACT") || JSON.stringify(payload.origin) !== JSON.stringify(previous.origin) || payload.via !== previous.via
@@ -87,7 +93,22 @@ type Write = { dayId?: string | null | undefined; factId: string; expectedPrevio
   /** C6.7: where a new fact came from; later revisions carry the fact's own forward. */
   via?: MemoryVia | undefined;
   /** E8: a new correction's subject; later revisions carry the fact's own forward. */
-  about?: CorrectionAbout | undefined };
+  about?: CorrectionAbout | undefined;
+  /** GRAYSON-STANDING-ORDERS-001: on a correction, undefined keeps the order's own, null clears it. */
+  until?: string | null | undefined; scope?: StandingOrderScope | null | undefined };
+/**
+ * GRAYSON-STANDING-ORDERS-001: a new memory takes the order fields it was given; a correction takes them when given
+ * (null clears one) and keeps the fact's own otherwise; every other action carries the fact's own forward. A kind that
+ * can't be an order carries none.
+ */
+function order(input: Write, current: MemoryFact | undefined): { until?: string; scope?: StandingOrderScope } {
+  const kind = input.kind ?? current?.kind;
+  if (!kind || !isOrderKind(kind)) return {};
+  const pick = <T,>(given: T | null | undefined, own: T | undefined) => input.action === "CREATED" ? given ?? undefined
+    : input.action === "CORRECTED" ? (given === undefined ? own : given ?? undefined) : own;
+  const until = pick(input.until, current?.until), scope = pick(input.scope, current?.scope);
+  return { ...(until ? { until } : {}), ...(scope && scope !== "ALL" ? { scope } : {}) };
+}
 /** A revision never consumes food/water or changes tasks/plans/recommendations. */
 export async function recordMemory(input: Write, receipt?: WriteReceipt): Promise<MemoryFact> {
   return writeAtomically(["beyondDays", "alfredMemories"], async () => {
@@ -101,6 +122,7 @@ export async function recordMemory(input: Write, receipt?: WriteReceipt): Promis
       ...(input.origin ?? current?.origin ? { origin: input.origin ?? current?.origin } : {}),
       ...((current ? current.via : input.via) ? { via: current ? current.via : input.via } : {}),
       ...((current ? current.about : input.about) ? { about: current ? current.about : input.about } : {}),
+      ...order(input, current),
       kind: input.kind ?? current?.kind, statement: input.statement ?? current?.statement,
       status: input.action === "IRRELEVANT" ? "IRRELEVANT" : input.action === "RESTORED" || input.action === "CREATED" ? "ACTIVE" : current?.status,
       supersedes: input.expectedPreviousId });
@@ -115,16 +137,16 @@ export async function recordMemory(input: Write, receipt?: WriteReceipt): Promis
         throw new Error("This memory was already saved with different words. Reopen it before changing it.");
       }
     } else if (current!.id !== input.expectedPreviousId) {
-      if (current!.supersedes === input.expectedPreviousId && current!.action === input.action && current!.kind === p.kind && current!.statement === p.statement && current!.status === p.status && current!.topic === p.topic && JSON.stringify(current!.origin) === JSON.stringify(p.origin)) return current!;
+      if (current!.supersedes === input.expectedPreviousId && current!.action === input.action && current!.kind === p.kind && current!.statement === p.statement && current!.status === p.status && current!.topic === p.topic && current!.until === p.until && current!.scope === p.scope && JSON.stringify(current!.origin) === JSON.stringify(p.origin)) return current!;
       throw new Error("Memory changed elsewhere. Your draft is kept; reload the saved version before changing it.");
     }
     if (current) {
       if (global !== (current.kind === "PERSONAL_FACT") || JSON.stringify(p.origin) !== JSON.stringify(current.origin)) throw broken();
-      if (input.action === "CORRECTED" && current.kind === p.kind && current.statement === p.statement && current.topic === p.topic) return current;
+      if (input.action === "CORRECTED" && current.kind === p.kind && current.statement === p.statement && current.topic === p.topic && current.until === p.until && current.scope === p.scope) return current;
       if (input.action === "IRRELEVANT" && current.status === "IRRELEVANT") return current;
       if (input.action === "RESTORED" && current.status === "ACTIVE") return current;
       if (input.action === "CONFIRMED" && current.status !== "ACTIVE") throw new Error("Restore this memory before confirming it.");
-      if (input.action !== "CORRECTED" && (p.kind !== current.kind || p.statement !== current.statement || p.topic !== current.topic)) throw new Error("Use the correction form to change a memory.");
+      if (input.action !== "CORRECTED" && (p.kind !== current.kind || p.statement !== current.statement || p.topic !== current.topic || p.until !== current.until || p.scope !== current.scope)) throw new Error("Use the correction form to change a memory.");
     }
     const id = global
       ? await logIntentEvent("MEMORY_RECORDED", p, "USER", input.factId, {}, input.expectedPreviousId ?? undefined)

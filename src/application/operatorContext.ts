@@ -16,7 +16,9 @@ import { describeBasis, recordedBy } from "./workContextResolution";
 import { getProjectViews } from "./projectQueries";
 import { getRoutines } from "./routineCommands";
 import { ROUTINE_MOMENT_LABELS } from "../domain/routines";
-import { MEMORY_LABELS } from "../domain/memory";
+import { MEMORY_LABELS, STANDING_ORDER_SCOPE_LABELS, isOrderKind, type MemoryFact } from "../domain/memory";
+import { livedDayYmd, orderDateWords, readOrderRule } from "./standingOrders";
+import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 import { getSleepDebt } from "./monthQueries";
 import { describeSleepTargets } from "./sleepDebt";
 import { getWeekAhead } from "./weekAheadQueries";
@@ -76,18 +78,29 @@ function keptOutRow(id: string): boolean {
   return stateOf(r, getDeltaReads()) === "NEVER";
 }
 
+/** GRAYSON-STANDING-ORDERS-001: an order's nights and last date, and whether tonight's draft applies it. */
+function orderWords(f: MemoryFact): string {
+  if (!isOrderKind(f.kind)) return "";
+  const readable = readOrderRule(f.statement) !== null;
+  // A plain direction or constraint with no nights, no last day and no time rule reads as it always has.
+  if (!readable && !f.until && (!f.scope || f.scope === "ALL")) return "";
+  const parts = [f.scope && f.scope !== "ALL" ? `on ${STANDING_ORDER_SCOPE_LABELS[f.scope].toLowerCase()} only` : "", f.until ? `until ${orderDateWords(f.until)}` : ""].filter(Boolean);
+  return ` (His standing order${parts.length ? `, ${parts.join(", ")}` : ""}; ${readable ? "tonight's plan draft applies it" : "the plan draft can't apply it, so keep it in mind"}.)`;
+}
 /** Same explicit opt-in catalog used by the privacy/atomic confirmation boundary. No I/O side effects. */
 export async function readPersonalSources(): Promise<ContextSource[]> {
   if (keptOutRow("statements")) return []; // GRAYSON-DELTA-READS-001: Never means the opt-in doesn't share them either.
   const [missions, facts] = await Promise.all([getActiveMissions(), getMemoryFacts()]);
+  const today = livedDayYmd(new Date(), mostRecentBoundaryAtOrBefore);
   return [
     ...missions.map((m) => contextSource("MISSION", m.id, m.updatedAt, m.title,
       `${m.title}${m.description ? ` — ${m.description}` : ""}. Source: ${m.source}; active Mission; updated ${date(m.updatedAt)}. This is direction, not a task.`, "Operator statement", { at: m.updatedAt })),
-    ...facts.filter((f) => f.status === "ACTIVE" && f.kind !== "PERSONAL_FACT").map((f) => contextSource("MEMORY", f.factId, f.id, f.statement,
+    // GRAYSON-STANDING-ORDERS-001: an order whose last date has passed leaves Delta's context.
+    ...facts.filter((f) => f.status === "ACTIVE" && f.kind !== "PERSONAL_FACT" && !(f.until && f.until < today)).map((f) => contextSource("MEMORY", f.factId, f.id, f.statement,
       f.about
         // GRAYSON-NOT-RIGHT-001: what he said was wrong in one of BEYOND's Whys. A correction to keep in mind, not a rule.
         ? `HIS CORRECTION (on a Why, saved ${date(f.createdAt)}): about "${f.about.rule}"${f.about.fact ? `, the fact "${f.about.fact}"` : ""}, he said: ${f.statement}${/[.!?]$/.test(f.statement) ? "" : "."} His feedback on BEYOND's reasoning, not a new rule.`
-        : `${MEMORY_LABELS[f.kind]}: ${f.statement} Source: OPERATOR; last confirmed ${date(f.lastConfirmedAt)}.`, "Operator statement",
+        : `${MEMORY_LABELS[f.kind]}: ${f.statement}${orderWords(f)} Source: OPERATOR; last confirmed ${date(f.lastConfirmedAt)}.`, "Operator statement",
       { at: f.recordedAt, confirmedAt: f.lastConfirmedAt, lifecycle: "BEYOND memory — revision history available" })),
   ];
 }

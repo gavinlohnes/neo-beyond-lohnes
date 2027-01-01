@@ -13,6 +13,9 @@ import { getShiftSleepPlan } from "./shiftSleepPlan";
 import { getTodayPlannedTemplate } from "./weekPlan";
 import { getCustomTemplates } from "./customTemplateQueries";
 import { getSessionMinutesEstimate } from "./trainQueries";
+import { getMemoryFacts } from "./memory";
+import { applyStandingOrders, livedDayYmd, orderDateWords, standingOrders } from "./standingOrders";
+import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
 
 /**
  * GRAYSON-NIGHTPLAN-001 L7a, the 16:30 briefing (Night Loop piece 1; Gavin, 2026-12-28: "Build the Night Loop"). The
@@ -96,7 +99,13 @@ async function workoutName(templateId: string): Promise<string> {
   return (/^Grayson (HOME [ABC])$/.exec(name)?.[1] ?? name).slice(0, 40);
 }
 
-export interface NightDraft { plan: NightPlan; anchors: NightAnchors }
+export interface NightDraft {
+  plan: NightPlan; anchors: NightAnchors;
+  /** GRAYSON-STANDING-ORDERS-001: one plain line per block his orders kept off tonight. */
+  leftOff?: string[];
+  /** GRAYSON-STANDING-ORDERS-001: orders whose last date passed in the past week, each to be said once. */
+  ended?: EndedOrder[];
+}
 
 /** The draft card's starting point. Each flexible block is placed only where it fits before leaving and after now. */
 export async function draftNightPlan(now = new Date()): Promise<NightDraft | null> {
@@ -125,7 +134,34 @@ export async function draftNightPlan(now = new Date()): Promise<NightDraft | nul
   const plan: NightPlan = { beyondDayId: anchors.beyondDayId, blocks: sortBlocks(blocks), contextKey: anchors.contextKey };
   // A default that can't sit outside his sleep is left off rather than offered.
   if (nightPlanProblem(plan)) plan.blocks = sortBlocks(fixedBlocks(anchors));
-  return { plan, anchors };
+  // GRAYSON-STANDING-ORDERS-001: his standing orders go on last, over the defaults.
+  const orders = await ordersForDraft(plan, anchors, earliest).catch(() => null);
+  if (!orders) return { plan, anchors };
+  return { plan: orders.plan, anchors, ...(orders.leftOff.length ? { leftOff: orders.leftOff } : {}), ...(orders.ended.length ? { ended: orders.ended } : {}) };
+}
+
+/** GRAYSON-STANDING-ORDERS-001: an order whose last date has passed, with the line the draft says once. */
+export interface EndedOrder { factId: string; until: string; line: string }
+const ENDED_SAID_FOR_DAYS = 7;
+
+/**
+ * GRAYSON-STANDING-ORDERS-001 (DN-3): applies his standing orders to a draft. Orders whose `until` passed leave the
+ * draft (and are listed once, for a week, as ended); a plan an order would leave broken keeps the draft as it was.
+ */
+export async function ordersForDraft(plan: NightPlan, anchors: NightAnchors, earliestMs: number): Promise<{ plan: NightPlan; leftOff: string[]; ended: EndedOrder[] }> {
+  const dayStart = mostRecentBoundaryAtOrBefore(new Date(anchors.dayStartedAt));
+  const today = livedDayYmd(dayStart, (d) => d);
+  const { inForce, ended } = standingOrders(await getMemoryFacts(), today);
+  const weekAgo = livedDayYmd(new Date(dayStart.getTime() - ENDED_SAID_FOR_DAYS * 86_400_000), (d) => d);
+  const endedLines = ended.filter((o) => o.until! >= weekAgo).map((o) => ({ factId: o.factId, until: o.until!, line: `Your order "${o.words}" ended ${orderDateWords(o.until!)}.` }));
+  const clockMs = (minutes: number) => Date.parse(clockOnLivedDay(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`, dayStart.toISOString())!);
+  const applied = applyStandingOrders(plan.blocks, inForce, { work: anchors.work, dayStartMs: dayStart.getTime(), earliestMs, clockMs });
+  // A pre-shift meal an order moved past the shift's start is just a meal now.
+  const shiftStart = anchors.shift ? Date.parse(anchors.shift.start) : null;
+  const renamed = applied.blocks.map((b) => b.kind === "MEAL" && b.name === "Pre-shift meal" && b.source.startsWith("per your order") && shiftStart !== null && blockStartMs(b) >= shiftStart ? { ...b, name: "Meal" } : b);
+  const next: NightPlan = { ...plan, blocks: sortBlocks(renamed) };
+  if (nightPlanProblem(next)) return { plan, leftOff: [], ended: endedLines };
+  return { plan: next, leftOff: applied.leftOff, ended: endedLines };
 }
 
 export interface NightPlanState { plan: NightPlan | null; eventId: string | null }

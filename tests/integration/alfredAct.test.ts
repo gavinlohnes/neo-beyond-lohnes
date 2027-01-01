@@ -60,7 +60,7 @@ describe("registry autonomy", () => {
     // Every immediate kind has a clarity rule.
     for (const k of kinds.filter((k) => autonomyOf(k) === "immediate-undo")) expect(typeof REGISTRY[k].clear).toBe("function");
     for (const k of ["log_sleep", "correct_log", "remove_log", "fix_entry", "work_started", "work_ended", "shift_fix", "set_work_context", "schedule_change", "schedule_swap",
-      "handoff_note", "add_reminder", "capture_note", "task_done", "task_release", "task_waiting", "task_new_date", "task_plan", "remember", "forget", "memory_retire",
+      "handoff_note", "add_reminder", "capture_note", "task_done", "task_release", "task_waiting", "task_new_date", "task_plan", "remember", "standing_order", "forget", "memory_retire",
       "memory_restore", "collection_add", "routine_tick", "routine_new", "routine_edit", "project_new", "check_in", "clean_day", "log_urge", "person_date", "home_item", "open_training"] as Kind[]) {
       expect(autonomyOf(k), k).toBe("confirm");
     }
