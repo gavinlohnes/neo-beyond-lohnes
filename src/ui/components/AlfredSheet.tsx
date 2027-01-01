@@ -1,3 +1,4 @@
+import { getStandingOrderIds, usedLine } from "../../application/deltaKnowsQueries";
 import { readDeltaDateContext, setCalendarTomorrow, usesCalendarTomorrow } from "../../application/alfred/deltaDateContext";
 import { TimeBox } from "./TimeBox";
 import { resolveDeltaDate } from "../../domain/deltaDates";
@@ -100,6 +101,16 @@ const memorySource = (id?: string): ContextSource => id
   ? { key: `PERSONAL_FACT:${id}`, kind: "PERSONAL_FACT", id, revision: "", title: "Memory", text: "", classification: "Operator statement", lifecycle: "ACTIVE", freshness: "" }
   : { key: "ALFRED_MEMORY:all", kind: "ALFRED_MEMORY", id: "", revision: "", title: "Memory", text: "", classification: "Operator statement", lifecycle: "ACTIVE", freshness: "" };
 export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenTonight, onOpenRecord, draft }: { open: boolean; onClose: () => void; onSaved: () => void; onOpenTrain?: () => void; onOpenTonight?: () => void; onOpenRecord?: ((source: ContextSource) => void) | undefined; draft?: { key: number; text: string; send?: boolean } | undefined }) {
+  // GRAYSON-DELTA-KNOWS-001: which memories are standing orders, for the Used line.
+  const [orderIds, setOrderIds] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const read = () => void getStandingOrderIds().then((ids) => { if (alive) setOrderIds(ids); }).catch(() => undefined);
+    read();
+    window.addEventListener("beyond:memory-changed", read);
+    return () => { alive = false; window.removeEventListener("beyond:memory-changed", read); };
+  }, [open]);
   const [key, setKey] = useState<string | null>(() => readAlfredKey());
   const [draftKey, setDraftKey] = useState("");
   const [included, setIncluded] = useState(false);
@@ -496,6 +507,8 @@ export function AlfredSheet({ open, onClose, onSaved, onOpenTrain, onOpenTonight
         {turns.map((t, i) => <div key={i} className={`alfred-turn alfred-turn--${t.role}`}>
           <p className="alfred-turn__who">{t.role === "user" ? (t.deep ? "YOU · THINK HARDER" : "YOU") : t.free ? "BEYOND · FREE" : "DELTA"}</p>
           {t.text && <AlfredText text={t.text} sources={t.sources} onSource={setSelectedSource} />}
+          {/* GRAYSON-DELTA-KNOWS-001: which of his memories, orders and learnings the answer cited, by name. */}
+          {t.role === "alfred" && t.text && t.sources && <UsedLine text={t.text} sources={t.sources} orderIds={orderIds} onOpen={onOpenRecord} />}
           {t.failed && <div className="alfred-card__row">
             <p role="alert">Didn't send. {t.failed.reason}</p>
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => t.failed!.fresh ? startFresh() : void sendToAlfred(t.text, t.deep ? "deep" : "everyday")}>
@@ -622,6 +635,13 @@ function inline(line: string, sources?: ContextSource[], onSource?: (source: Con
       return source && onSource ? <button key={i} type="button" className="alfred-link" onClick={() => onSource(source)}>Source: {source.title}</button> : <span key={i}>[Source unavailable]</span>;
     }
     return part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong> : part; });
+}
+/** GRAYSON-DELTA-KNOWS-001: "Used: your order "…", 1 memory." under an answer; each name opens its line in YOU › MEMORY. */
+export function UsedLine({ text, sources, orderIds, onOpen }: { text: string; sources: ContextSource[]; orderIds: ReadonlySet<string>; onOpen?: ((source: ContextSource) => void) | undefined }) {
+  const used = usedLine(text, sources, orderIds);
+  if (!used) return null;
+  return <p className="meta alfred-used" data-alfred-used>Used:{" "}{used.parts.map((p, i) => <span key={p.source.key}>{i ? ", " : ""}{onOpen
+    ? <button type="button" className="alfred-link" onClick={() => onOpen(p.source)}>{p.label}</button> : p.label}</span>)}.</p>;
 }
 export function AlfredText({ text, sources, onSource }: { text: string; sources?: ContextSource[] | undefined; onSource?: ((source: ContextSource) => void) | undefined }) {
   const blocks: ReactElement[] = [];

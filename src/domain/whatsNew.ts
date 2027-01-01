@@ -12,9 +12,16 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 16, date: "2027-01-01",
+    id: 17, date: "2027-01-01",
     lines: [
       "WEEK IN REVIEW: PLAN FOR IT under a Delta notice puts that line in your 16:30 briefings for the week ahead. TAKE IT OFF or UNDO removes it.",
+    ],
+  },
+  {
+    id: 16, date: "2027-01-01",
+    lines: [
+      "YOU › Memory is now What Delta knows: your standing orders, memories, the learnings you kept, and your corrections, each with its fix buttons.",
+      "Each line says whether Delta reads it. Under a Delta answer, a Used line names the memories, orders and learnings it cited; tap one to open it.",
     ],
   },
   {
