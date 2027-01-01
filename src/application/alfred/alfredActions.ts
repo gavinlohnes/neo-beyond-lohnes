@@ -88,6 +88,8 @@ export type AlfredProposal =
   | { kind: "rough_week"; reason: "SICK" | "SORE" | "SLAMMED" | "AWAY" | "ROUGH"; days?: number | undefined; areas?: string[] | undefined }
   // ALFRED-004: memory and urges.
   | { kind: "remember"; text: string; topic: MemoryTopic }
+  // GRAYSON-STANDING-ORDERS-001 (DN-3): a lasting rule for his nights, kept as a CONSTRAINT memory once he taps SAVE.
+  | { kind: "standing_order"; text: string; scope?: "WORK_NIGHTS" | "NIGHTS_OFF" | undefined; until?: string | undefined }
   | { kind: "memory_retire"; memory_id: string; revision: string; source: "PERSONAL_FACT"; text: string }
   | { kind: "memory_restore"; memory_id: string; revision: string; source: "PERSONAL_FACT"; text: string }
   | { kind: "forget"; source: "ALFRED_MEMORY"; memory_id: string; text: string }

@@ -32,6 +32,15 @@ export const MEMORY_VIA_LABELS: Record<MemoryVia, string> = {
   DELTA: "You told Delta", HOME: "Home", PEOPLE: "People", MEMORY: "Added in Memory", GUIDED: "Teach Delta", OLD_ENTRY: "Old Delta entry, kept",
   WHY: "That's not right, on a Why",
 };
+/**
+ * GRAYSON-STANDING-ORDERS-001 (DN-3): a DIRECTION or CONSTRAINT memory can be a standing order. `until` is the last
+ * lived-day date it applies (YYYY-MM-DD; it ends after it); `scope` says which nights it covers (absent = every night).
+ * Both optional, so every memory saved before them still parses.
+ */
+export const STANDING_ORDER_SCOPES = ["ALL", "WORK_NIGHTS", "NIGHTS_OFF"] as const;
+export type StandingOrderScope = typeof STANDING_ORDER_SCOPES[number];
+export const STANDING_ORDER_SCOPE_LABELS: Record<StandingOrderScope, string> = { ALL: "Every night", WORK_NIGHTS: "Work nights", NIGHTS_OFF: "Nights off" };
+export const isOrderKind = (kind: MemoryKind) => kind === "DIRECTION" || kind === "CONSTRAINT";
 export type MemoryAction = "CREATED" | "CORRECTED" | "CONFIRMED" | "IRRELEVANT" | "RESTORED";
 export interface MemoryRevision {
   id: string; factId: string; kind: MemoryKind; statement: string; status: MemoryStatus;
@@ -41,6 +50,9 @@ export interface MemoryRevision {
   via?: MemoryVia | undefined;
   /** E8: a correction's subject, kept on every revision; only a CORRECTION has one. */
   about?: CorrectionAbout | undefined;
+  /** GRAYSON-STANDING-ORDERS-001: a standing order's last date and its nights (DIRECTION or CONSTRAINT only). */
+  until?: string | undefined;
+  scope?: StandingOrderScope | undefined;
   lastConfirmedAt: string;
 }
 export interface MemoryFact extends MemoryRevision {

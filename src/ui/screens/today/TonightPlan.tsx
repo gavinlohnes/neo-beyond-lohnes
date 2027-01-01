@@ -1,6 +1,8 @@
 import { TimeBox } from "../../components/TimeBox";
 import { useEffect, useRef, useState } from "react";
-import { clearNightPlan, clockOnLivedDay, commitNightPlan, draftNightPlan, getNightAnchors, getNightPlan, nextNightBlock, onOfferedNightPlan, takeOfferedNightPlan, undoNightPlan, type NightAnchors } from "../../../application/nightPlan";
+import { clearNightPlan, clockOnLivedDay, commitNightPlan, draftNightPlan, getNightAnchors, getNightPlan, nextNightBlock, onOfferedNightPlan, takeOfferedNightPlan, undoNightPlan, type NightAnchors, type NightDraft } from "../../../application/nightPlan";
+import { placeWords } from "../../../application/nightHistory";
+import { livedDayDate } from "../../livedDay";
 import { newId } from "../../../application/commands";
 import {
   blockEndMs, blockStartMs, BLOCK_MAX_MINUTES, BLOCK_MIN_MINUTES, BLOCK_NAME_MAX, FLEXIBLE_BLOCK_KINDS, nightPlanProblem, nightRoom, sortBlocks,
@@ -11,6 +13,16 @@ import { captureCommitFeedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
 import { getPlanForItNow } from "../../../application/planForIt";
 import "./tonightPlan.css";
+
+/** GRAYSON-STANDING-ORDERS-001: each ended order is said once on this device. */
+const ENDED_SAID_KEY = "beyond.standingOrders.endedSaid";
+function unsaidEnded(ended: readonly { factId: string; until: string; line: string }[]): string[] {
+  let said: string[] = [];
+  try { said = JSON.parse(localStorage.getItem(ENDED_SAID_KEY) ?? "[]") as string[]; } catch { /* unreadable: say them again */ }
+  const fresh = ended.filter((e) => !said.includes(`${e.factId}:${e.until}`));
+  if (fresh.length) try { localStorage.setItem(ENDED_SAID_KEY, JSON.stringify([...said, ...fresh.map((e) => `${e.factId}:${e.until}`)].slice(-50))); } catch { /* private mode: said this time */ }
+  return fresh.map((e) => e.line);
+}
 
 /**
  * GRAYSON-NIGHTPLAN-001 L7a, the 16:30 briefing (Night Loop piece 1; Gavin, 2026-12-28 "Build the Night Loop"). One
@@ -102,11 +114,15 @@ export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }
   const [error, setError] = useState<string | null>(null);
   const [clearing, setClearing] = useState(false);
   const [adding, setAdding] = useState<{ kind: NightBlockKind; name: string; time: string; minutes: string } | null>(null);
+  /** GRAYSON-STANDING-ORDERS-001: what his orders did to this draft, in plain lines. */
+  const [orderLines, setOrderLines] = useState<string[]>([]);
+  /** GRAYSON-NIGHT-HISTORY-001: where the draft came from, and the like nights it used. */
+  const [history, setHistory] = useState<NightDraft["history"] | null>(null);
   const opened = useRef(0);
   useEffect(() => {
     if (!open) return;
     const ticket = ++opened.current;
-    setAnchors(null); setError(null); setClearing(false); setAdding(null);
+    setAnchors(null); setError(null); setClearing(false); setAdding(null); setOrderLines([]); setHistory(null);
     void (async () => {
       try {
         const a = await getNightAnchors();
@@ -115,7 +131,12 @@ export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }
         // Delta's offer keeps the context it was made in, so a shift or sleep change since then reads as stale.
         if (offered) { setRows(sortBlocks(offered.blocks).map(toRow)); setContextKey(offered.contextKey); }
         else if (saved) { setRows(sortBlocks(saved.blocks).map(toRow)); setContextKey(a.contextKey); }
-        else { const draft = await draftNightPlan(); if (ticket !== opened.current) return; setRows((draft?.plan.blocks ?? []).map(toRow)); setContextKey(a.contextKey); }
+        else {
+          const draft = await draftNightPlan(); if (ticket !== opened.current) return;
+          setRows((draft?.plan.blocks ?? []).map(toRow)); setContextKey(a.contextKey);
+          setOrderLines([...(draft?.leftOff ?? []), ...unsaidEnded(draft?.ended ?? [])]);
+          setHistory(draft?.history ?? null);
+        }
         setAnchors(a);
       } catch { if (ticket === opened.current) setAnchors("ERROR"); }
     })();
@@ -178,7 +199,12 @@ export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }
       : anchors === "ERROR" || !a ? <p role="alert" className="meta">Start your day first; tonight's plan belongs to it.</p>
       : <div className="night-plan" data-night-plan>
         <p className="meta night-plan__intro">{offered ? "From what you told Delta, with your shift and sleep around it. Change anything, then add it to your night." : saved ? "Tonight as you added it. Change anything, then save." : "Drafted from your shift, your usual sleep and today's training. Change anything, then add it to your night."}</p>
+        {history && (history.nights.length
+          ? <details className="night-plan__history" data-night-history><summary className="meta">{history.line}</summary>
+            <ul className="meta">{history.nights.map((n) => <li key={n.start}>{livedDayDate(n.start)} · {placeWords(n.position)} {history.work ? "night" : "night off"}</li>)}</ul></details>
+          : <p className="meta night-plan__history" data-night-history>{history.line}</p>)}
         {a.caffeineAt && <p className="meta">Last caffeine {clockWords(a.caffeineAt)} (your sleep plan).</p>}
+        {orderLines.map((line) => <p key={line} className="meta night-plan__order-line" data-order-line>{line}</p>)}
         <ol className="night-plan__blocks" aria-label="Blocks">
           {rows.map((r) => {
             const label = `${r.name}, ${KIND_LABEL[r.kind].toLowerCase()}`;
@@ -190,7 +216,7 @@ export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }
                 {r.fixed ? <span className="night-plan__name">{r.name}</span>
                   : <input className="night-plan__name-input" aria-label={`Name: ${label}`} value={r.name} maxLength={BLOCK_NAME_MAX} onChange={(e) => edit(r.id, { name: e.target.value })} />}
               </div>
-              <p className="meta night-plan__source">{KIND_LABEL[r.kind]}{r.kind === "SLEEP" ? " · locked: nothing is planned inside it" : ""} · {r.source}</p>
+              <p className={`meta night-plan__source${r.source.startsWith("per your order") ? " night-plan__source--order" : ""}`}>{KIND_LABEL[r.kind]}{r.kind === "SLEEP" ? " · locked: nothing is planned inside it" : ""} · {r.source}</p>
               <div className="night-plan__edit">
                 {timeEditable && <label className="night-plan__field">Starts <TimeBox aria-label={`Start: ${label}`} value={r.timeText} onChange={(hhmm) => { if (hhmm) setTime(r, hhmm); }} /></label>}
                 {lengthEditable && <label className="night-plan__field">Minutes <input type="number" inputMode="numeric" min={BLOCK_MIN_MINUTES} max={BLOCK_MAX_MINUTES} step={5} aria-label={`Minutes: ${label}`} defaultValue={r.minutes} onChange={(e) => setMinutes(r, e.target.value)} onBlur={(e) => { if (Number(e.target.value) !== r.minutes) e.target.value = String(r.minutes); }} /></label>}

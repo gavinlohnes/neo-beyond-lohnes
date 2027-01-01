@@ -12,9 +12,23 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 13, date: "2027-01-01",
+    id: 15, date: "2027-01-01",
     lines: [
       "WEEK IN REVIEW: PLAN FOR IT under a Delta notice puts that line in your 16:30 briefings for the week ahead. TAKE IT OFF or UNDO removes it.",
+    ],
+  },
+  {
+    id: 14, date: "2026-12-30",
+    lines: [
+      "Tonight's plan drafts from your own nights: with 3 or more like tonight saved (same kind, same place in the run), it uses your usual times.",
+      "Tap the source line to see which nights it used. Fewer than 3: the defaults stay, and it says how many are saved.",
+    ],
+  },
+  {
+    id: 13, date: "2026-12-30",
+    lines: [
+      "Standing orders: a direction or constraint in YOU › Life › Memory can cover work nights or nights off and end on a date.",
+      "Tonight's plan draft follows orders like \"No lifting after 04:00\" and marks the block \"per your order\". Your own edit always wins.",
     ],
   },
   {
