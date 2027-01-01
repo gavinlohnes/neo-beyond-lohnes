@@ -350,7 +350,7 @@ export function TodayScreen({
   // has been superseded by the time it gets there is discarded, whatever
   // order its own reads settle in.
   const refreshRequestIdRef = useRef(0);
-  // GRAYSON-TODAY-LATE-READ-001: the newest refresh already on screen. One that began before it is out of date.
+  // GRAYSON-TODAY-LATE-READ-001: the newest refresh that put its day on screen. One that began before it is out of date.
   const installedRequestIdRef = useRef(0);
   // SHIFT-CHANGE-001: a STARTED WORK tap anywhere re-reads TODAY's start line at once.
   const [workStartTick, setWorkStartTick] = useState(0);
@@ -740,7 +740,8 @@ export function TodayScreen({
     // GRAYSON-TODAY-LATE-READ-001: a refresh can own the screen at its first read and still finish after a newer one has
     // landed. Its reads are older than what TODAY shows (it could put "No check-in" back over a saved one), so it stops.
     if (myRequestId < installedRequestIdRef.current) return;
-    installedRequestIdRef.current = myRequestId;
+    // Only a refresh that installs the day counts: a superseded one never does, so an older owner must still land.
+    if (isOwner) installedRequestIdRef.current = myRequestId;
     // CI-timing-flake fix (2026-09-02): every read this function needs is
     // gathered (now by readTodaySnapshot) BEFORE any of it is committed via
     // setState. Every setter for all of it then fires together here, in one
