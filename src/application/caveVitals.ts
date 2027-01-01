@@ -60,12 +60,12 @@ export const formatCaveValue = (id: CaveVitalId, v: number) =>
   id === "sleep" ? `${Math.floor(v)}:${String(Math.round((v % 1) * 60)).padStart(2, "0")}` : id === "energy" ? String(Math.round(v * 10) / 10) : id === "steps" ? Math.round(v).toLocaleString("en-US") : String(Math.round(v));
 
 /** Recorded values only: a missing reading never becomes zero. */
-function values(rows: readonly PictureRow[], id: CaveVitalId): number[] {
-  return rows.flatMap((r) => { const v = r[KEYS[id]]; return v !== undefined && Number.isFinite(v) ? [v] : []; });
+function values(rows: readonly PictureRow[], id: CaveVitalId | "stress"): number[] {
+  return rows.flatMap((r) => { const v = r[id === "stress" ? id : KEYS[id]]; return v !== undefined && Number.isFinite(v) ? [v] : []; });
 }
 
 /** The personal-baselines rule over the window's finished days of the same kind (all days when today's kind is unknown). */
-export function caveUsual(rows: readonly PictureRow[], id: CaveVitalId, dayKind: DayKind | "ALL"): CaveUsual {
+export function caveUsual(rows: readonly PictureRow[], id: CaveVitalId | "stress", dayKind: DayKind | "ALL"): CaveUsual {
   const pool = values(rows.filter((r) => dayKind === "ALL" || r.context === dayKind), id).sort((a, b) => a - b);
   if (pool.length < MIN_BASELINE_DAYS) return { kind: "LEARNING", dayKind, days: pool.length, need: MIN_BASELINE_DAYS };
   return { kind: "RANGE", dayKind, low: quantile(pool, BAND_LOW_QUANTILE), high: quantile(pool, BAND_HIGH_QUANTILE), median: quantile(pool, 0.5), days: pool.length };

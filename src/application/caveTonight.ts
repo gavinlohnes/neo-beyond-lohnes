@@ -2,7 +2,7 @@ import type { Recommendation, StateCheckIn } from "../domain/common/types";
 import type { Obligation } from "../domain/intent/types";
 import { classifyObligation } from "../engine/obligationRelevance";
 import { formatLocalDate } from "../engine/scheduledContext";
-import { caveUsual, formatCaveValue, type CaveVitalId } from "./caveVitals";
+import { caveUsual, formatCaveValue, type CaveUsual, type CaveVitalId } from "./caveVitals";
 import { getCurrentlyEligibleUnresolvedObligations } from "./intentQueries";
 import { getLatestCheckIn, getLatestRecommendation, getRecommendationDecision, type RecommendationDecision } from "./queries";
 import { getSystemsReadout, type SystemsReadout } from "./systemsReadoutQueries";
@@ -45,8 +45,18 @@ export interface CaveTonight {
   /** Readings that exist but have under the minimum days for a usual range. */
   learning: { id: CaveVitalId; days: number; need: number }[];
   late: { id: string; title: string; dueAt: string }[];
+  /** GRAYSON-CHECKIN-FACTS-001: today's energy and stress answers against your usual; empty without a check-in. */
+  answers: AnswerReading[];
   /** CAVE-DATA D4: what changed since last shift; null when no finished shift is on file. */
   since?: SinceFact[] | null | undefined;
+}
+
+/** One check-in answer against your usual. `side` is NEAR inside the range or less than a whole point outside it. */
+export interface AnswerReading {
+  id: "energy" | "stress";
+  value: number;
+  usual: CaveUsual;
+  side: "LOWER" | "NEAR" | "HIGHER" | "LEARNING";
 }
 
 export interface TonightInputs {
@@ -73,6 +83,15 @@ function readingFor(id: CaveVitalId, readout: TonightInputs["readout"], checkIn:
   return { value, kind: last.context === "WORK" || last.context === "OFF" ? last.context : "ALL", when: "LAST_FULL_DAY" };
 }
 
+/** Pure: energy and stress only. Mood and alcohol urge are never compared here, so they never reach TODAY. */
+export function readAnswers(rows: readonly PictureRow[], checkIn: Pick<StateCheckIn, "energy" | "stress">, dayKind: Kind): AnswerReading[] {
+  return (["energy", "stress"] as const).map((id) => {
+    const value = checkIn[id], usual = caveUsual(rows, id, dayKind);
+    const side = usual.kind === "LEARNING" ? "LEARNING" : value <= usual.low - 1 ? "LOWER" : value >= usual.high + 1 ? "HIGHER" : "NEAR";
+    return { id, value, usual, side };
+  });
+}
+
 /** Pure: everything Tonight and the comms line show. */
 export function buildCaveTonight(input: TonightInputs): CaveTonight {
   const { rows, readout, checkIn } = input;
@@ -92,10 +111,11 @@ export function buildCaveTonight(input: TonightInputs): CaveTonight {
     const distance = verdict === "BELOW" ? (usual.low - reading.value) / width : verdict === "ABOVE" ? (reading.value - usual.high) / width : 0;
     (verdict === "INSIDE" ? steady : off).push({ id, when: reading.when, value: reading.value, low: usual.low, high: usual.high, median: usual.median, verdict, distance });
   }
+  const answers = checkIn ? readAnswers(rows, checkIn, todayKind) : [];
   off.sort((a, b) => b.distance - a.distance || ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   const late = input.obligations.filter((o) => o.dueAt && classifyObligation(o, input.today) === "OVERDUE")
     .map((o) => ({ id: o.id, title: o.title, dueAt: o.dueAt! })).sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-  return { recommendation: input.recommendation, decision: input.decision, checkIn, off, steady, learning, late };
+  return { recommendation: input.recommendation, decision: input.decision, checkIn, off, steady, learning, late, answers };
 }
 
 export async function getCaveTonight(now: Date = new Date()): Promise<CaveTonight> {
@@ -131,12 +151,74 @@ export function describeTonightReading(r: TonightReading): string {
  * SUIT-VOLUME-001: what may speak on TODAY's comms line. Steps stay in VITALS and TONIGHT but never take
  * one of the line's two slots: a low-step day after a night shift must not push sleep out of view.
  */
-export const commsOff = (t: CaveTonight): TonightReading[] => t.off.filter((r) => r.id !== "steps");
+export const commsOff = (t: CaveTonight): TonightReading[] => t.off.filter((r) => r.id !== "steps" && !isNear(r));
+
+/**
+ * GRAYSON-CHECKIN-FACTS-001: a small difference is near your usual, not a message: main sleep under half an hour from
+ * your usual, or energy less than a whole point outside its range. TONIGHT still shows the exact reading.
+ */
+const NEAR_SLEEP_MIN = 30;
+const nearSleep = (hours: number, median: number) => Math.round(Math.abs(hours - median) * 60) < NEAR_SLEEP_MIN;
+const isNear = (r: TonightReading): boolean => r.id === "sleep" ? nearSleep(r.value, r.median)
+  : r.id === "energy" && r.value > r.low - 1 && r.value < r.high + 1;
+
+/** True when MESSAGES would call this main sleep near your usual, so ORIENT never calls the same night short. */
+export function sleepReadsNear(rows: readonly PictureRow[], minutes: number, dayKind: Kind): boolean {
+  const usual = caveUsual(rows, "sleep", dayKind), hours = minutes / 60;
+  return usual.kind === "RANGE" && ((hours >= usual.low && hours <= usual.high) || nearSleep(hours, usual.median));
+}
+
+const sentence = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}.`;
+const list = (names: readonly string[]) => names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+const spell = (minutes: number) => { const h = Math.floor(minutes / 60), m = minutes % 60; return [h ? `${h} h` : "", m ? `${m} m` : ""].filter(Boolean).join(" "); };
+
+/** "Energy 2, lower than your usual 3–4.", for an answer that's outside your usual. */
+function describeAnswer(a: AnswerReading): string {
+  if (a.usual.kind === "LEARNING") return "";
+  const low = formatCaveValue("energy", a.usual.low), high = formatCaveValue("energy", a.usual.high);
+  return `${sentence(a.id).slice(0, -1)} ${a.value}, ${a.side === "LOWER" ? "lower" : "higher"} than your usual ${low === high ? low : `${low}–${high}`}.`;
+}
+
+/** Energy and stress in plain facts, what's outside your usual first; null while either usual is still being learned. */
+export function describeAnswers(answers: readonly AnswerReading[]): string | null {
+  if (!answers.length || answers.some((a) => a.side === "LEARNING")) return null;
+  const near = answers.filter((a) => a.side === "NEAR").map((a) => a.id);
+  return [...answers.filter((a) => a.side !== "NEAR").map(describeAnswer), ...(near.length ? [sentence(`${list(near)} near your usual`)] : [])].join(" ");
+}
+
+/** What earns the amber edge: short sleep, low energy, high stress, or another reading off your normal. */
+export const commsWarns = (t: CaveTonight): boolean =>
+  commsOff(t).some((r) => !((r.id === "sleep" || r.id === "energy") && r.verdict === "ABOVE")) || t.answers.some((a) => a.id === "stress" && a.side === "HIGHER");
+
+/**
+ * The check-in's answer: sleep, energy and stress against your usual, then anything else off it. Three lines at most;
+ * what earns the amber edge goes first, so its reason is always on screen.
+ */
+function describeFacts(t: CaveTonight): string | null {
+  const known = t.answers.filter((a) => a.side !== "LEARNING");
+  if (!known.length) return null;
+  const sleep = [...t.off, ...t.steady].find((r) => r.id === "sleep");
+  const others = commsOff(t).filter((r) => r.id !== "sleep" && r.id !== "energy");
+  const sleepOff = sleep && sleep.verdict !== "INSIDE" && !isNear(sleep);
+  const lead = [
+    ...(sleepOff ? [{ warns: sleep.verdict === "BELOW", text: `Sleep ${formatCaveValue("sleep", sleep.value)}, ${spell(Math.round(Math.abs(sleep.median - sleep.value) * 60))} ${sleep.verdict === "BELOW" ? "under" : "over"} your usual.` }] : []),
+    ...known.filter((a) => a.side !== "NEAR").map((a) => ({ warns: (a.id === "energy") === (a.side === "LOWER"), text: describeAnswer(a) })),
+    ...others.map((r) => ({ warns: true, text: describeTonightReading(r) })),
+  ].sort((a, b) => Number(b.warns) - Number(a.warns)).slice(0, 3).map((l) => l.text);
+  const near = [...(sleep && !sleepOff ? ["sleep"] : []), ...known.filter((a) => a.side === "NEAR").map((a) => a.id)];
+  const learning = [...(t.learning.some((l) => l.id === "sleep") ? ["sleep"] : []), ...t.answers.filter((a) => a.side === "LEARNING").map((a) => a.id)];
+  return [...lead, ...(near.length ? [sentence(`${list(near)} near your usual`)] : []),
+    ...(learning.length ? [`Still learning your usual ${list(learning)}.`] : [])].join(" ");
+}
 
 /** TODAY's comms line: the two readings furthest from your normal, or that everything sits inside it. Never the call itself. */
 export function describeComms(t: CaveTonight): string {
+  // GRAYSON-CHECKIN-FACTS-001: once you've checked in, MESSAGES answers it with the facts.
+  const facts = describeFacts(t);
+  if (facts) return facts;
   const off = commsOff(t);
   if (off.length) return off.slice(0, 2).map(describeTonightReading).join(" ");
+  if (t.off.some((r) => r.id !== "steps")) return "Near your usual so far.";
   // Steps off alone is not "everything inside your normal": say so plainly, without taking a slot.
   if (t.off.length) return "Inside your normal, apart from steps. Open TONIGHT for them.";
   if (t.steady.length) return t.learning.length ? "Readings judged so far sit inside your normal. Still learning the rest." : "Every reading sits inside your normal.";

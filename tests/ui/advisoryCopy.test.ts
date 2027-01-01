@@ -85,8 +85,8 @@ describe("ADVISORY-002 review fixes", () => {
     expect(describeRecommendationTitle(rec, { obligation, tier: "WAITING" })).toBe("A commitment was due");
     expect(describeRecommendationTitle(rec, { obligation, tier: "DUE_SOON" })).toBe("A commitment was due");
     expect(describeRecommendationTitle(rec, null)).toBe("A commitment was due");
-    const other = { kind: "RECOVER", title: "Recover" } as never;
-    expect(describeRecommendationTitle(other, null)).toBe("Recover");
+    const other = { kind: "EXECUTE_PLANNED_WORK", title: "Planned" } as never;
+    expect(describeRecommendationTitle(other, null)).toBe("Planned");
   });
 
   it("a 'still relevant' note about an OBLIGATION_DUE never quotes the Engine title", async () => {
