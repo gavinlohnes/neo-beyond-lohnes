@@ -182,20 +182,23 @@ async function openHomeJob(obligationId: string) {
 export async function editHomeItem(obligationId: string, input: HomeJobEdit): Promise<HomeJobUndo> {
   const valid = validate({ item: input.item, details: input.details, repeat: { every: input.every, unit: input.unit, firstDue: input.nextDue }, remindAt: input.remindAt,
     ...(typeof input.leadDays === "number" ? { leadDays: input.leadDays } : {}), steps: input.steps });
-  const job = await openHomeJob(obligationId);
-  // modifyObligation can't clear a description, so emptied details would silently keep the old ones.
-  if (!valid.details && job.description) throw new Error("DETAILS_CANNOT_BE_EMPTIED: details can be changed here, not emptied. Nothing changed.");
-  const before = jobBefore(job);
-  const after = await modifyObligation(obligationId, {
-    title: `${HOME_PREFIX}${valid.item}`,
-    ...(valid.details ? { description: valid.details } : {}),
-    dueAt: valid.repeat!.firstDue,
-    recurrence: homeRecurrence(valid.repeat!.every, valid.repeat!.unit, valid.repeat!.firstDue, input.countsFrom ?? (job.recurrence?.from === "DONE" ? "DONE" : "DUE")),
-    remindAt: valid.remindAt ?? null,
-    ...(input.leadDays !== undefined ? { leadDays: valid.leadDays ?? null } : {}),
-    ...(input.steps !== undefined ? { steps: matchStepLines(job.steps, valid.steps, newId) } : {}),
+  // Read and written together, so a step he ticks at the same moment isn't lost.
+  return writeAtomically(INTENT_WRITE_TABLES, async () => {
+    const job = await openHomeJob(obligationId);
+    // modifyObligation can't clear a description, so emptied details would silently keep the old ones.
+    if (!valid.details && job.description) throw new Error("DETAILS_CANNOT_BE_EMPTIED: details can be changed here, not emptied. Nothing changed.");
+    const before = jobBefore(job);
+    const after = await modifyObligation(obligationId, {
+      title: `${HOME_PREFIX}${valid.item}`,
+      ...(valid.details ? { description: valid.details } : {}),
+      dueAt: valid.repeat!.firstDue,
+      recurrence: homeRecurrence(valid.repeat!.every, valid.repeat!.unit, valid.repeat!.firstDue, input.countsFrom ?? (job.recurrence?.from === "DONE" ? "DONE" : "DUE")),
+      remindAt: valid.remindAt ?? null,
+      ...(input.leadDays !== undefined ? { leadDays: valid.leadDays ?? null } : {}),
+      ...(input.steps !== undefined ? { steps: matchStepLines(job.steps, valid.steps, newId) } : {}),
+    });
+    return { obligationId, afterUpdatedAt: after.updatedAt, before };
   });
-  return { obligationId, afterUpdatedAt: after.updatedAt, before };
 }
 
 /** UNDO after EDIT: the job as it was before the change. */

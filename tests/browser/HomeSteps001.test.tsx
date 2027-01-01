@@ -75,13 +75,50 @@ it("ticking with EDIT open keeps what he typed, and SAVE CHANGES keeps the tick"
   await screen.getByRole("button", { name: "Edit Furnace filter" }).click();
   const form = screen.getByRole("group", { name: "Edit Furnace filter" });
   await form.getByLabelText("What").fill("Filter");
+  // The clock moves on, so the tick changes the job's updatedAt as it does on his phone.
+  const before = (await open()).updatedAt;
+  vi.setSystemTime(new Date(2026, 11, 31, 18, 5));
   await screen.getByRole("checkbox", { name: "Switch it off" }).click();
   await expect.poll(async () => (await open()).steps![0]!.done).toBe(true);
+  expect((await open()).updatedAt).not.toBe(before);
   await expect.element(screen.getByRole("checkbox", { name: "Switch it off" })).toBeEnabled();
   await expect.element(form.getByLabelText("What")).toHaveValue("Filter");
   await screen.getByRole("button", { name: "SAVE CHANGES" }).click();
   await expect.poll(async () => (await open()).title).toBe("Home: Filter");
   expect((await open()).steps!.map((s) => !!s.done)).toEqual([true, false, false]);
+});
+
+it("UNDO of a steps-only change closes an EDIT form opened since, so the undone steps can't be saved back", async () => {
+  await add();
+  const screen = await render(<HomePanel active />);
+  const edit = screen.getByRole("button", { name: "Edit Furnace filter" }), group = screen.getByRole("group", { name: "Edit Furnace filter" });
+  await edit.click();
+  await group.getByRole("textbox", { name: /^Steps/ }).fill("Something else");
+  vi.setSystemTime(new Date(2026, 11, 31, 18, 5));
+  await screen.getByRole("button", { name: "SAVE CHANGES" }).click();
+  await expect.element(screen.getByRole("checkbox", { name: "Something else" })).toBeVisible();
+  await edit.click();
+  await expect.element(group).toBeVisible();
+  vi.setSystemTime(new Date(2026, 11, 31, 18, 6));
+  await screen.getByRole("button", { name: "UNDO" }).click();
+  await expect.element(screen.getByRole("checkbox", { name: "Switch it off" })).toBeVisible();
+  await expect.element(group).not.toBeInTheDocument();
+  await edit.click();
+  await expect.element(group.getByRole("textbox", { name: /^Steps/ })).toHaveValue("Switch it off\nCheck the arrow\nWrite the date on the frame");
+});
+
+it("a tick keeps the keyboard's place, and two fast taps end where he left it", async () => {
+  await add();
+  const screen = await render(<HomePanel active />);
+  const box = screen.getByRole("checkbox", { name: "Switch it off" });
+  await expect.element(box).toBeVisible();
+  const input = box.element() as HTMLInputElement;
+  input.focus(); input.click(); input.click(); input.click();
+  await expect.poll(async () => (await open()).steps![0]!.done).toBe(true);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  await expect.element(box).toBeChecked();
+  expect((await open()).steps![0]!.done).toBe(true);
+  expect(document.activeElement).toBe(box.element());
 });
 
 it("12 long steps fit at 320, 360 and 412 px, 44 px each, with a clean axe; a 13th is refused in plain words", async () => {

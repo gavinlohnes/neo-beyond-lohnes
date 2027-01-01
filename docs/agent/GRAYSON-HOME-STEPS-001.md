@@ -75,7 +75,10 @@ Delta writing steps. Photos on a step. Any count of steps done, on Home or in hi
 - EDIT's form stays open with what he typed when he ticks a step above it, and saving keeps the tick.
 - Two steps with one id (only possible in a damaged backup) count as malformed, so the steps are dropped and the job stays.
 - A done or removed job's steps can't be changed, like its estimate and Show it early.
-- Each tick writes the usual OBLIGATION_MODIFIED record. Nothing reads ticks back.
+- Each tick writes the usual OBLIGATION_MODIFIED record, so the task's HISTORY in MISSIONS & OBLIGATIONS lists it, and
+  Delta's record search can count it as a match for the job's words. Routine ticks are skipped there; skipping these waits,
+  because #1013 holds `alfredSearch.ts`. No screen shows a count of ticks.
+- Damaged stored steps don't stop DONE; the next one comes without them.
 
 ## REUSE / OWN / BUILD FROM SCRATCH
 - **REUSE:** ROUTINES-001's step shape and wording, `modifyObligation`, the next-occurrence copy (as for `remindAt` and

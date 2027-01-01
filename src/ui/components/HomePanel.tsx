@@ -14,7 +14,7 @@ import { CommitmentQuickActions } from "../screens/today/CommitmentQuickActions"
 import { SeasonPacks } from "./SeasonPacks";
 import { HomeJobEdits, PlaceFactList, PlaceUndoLine, type PlaceUndo } from "./PlaceEdits";
 import { HomeSteps, HomeStepsField } from "./HomeSteps";
-import { stepLines } from "../../domain/intent/homeSteps";
+import { stepLines, stepsText } from "../../domain/intent/homeSteps";
 import { ShowEarly } from "./ShowEarly";
 import { describeLead } from "../../domain/intent/leadDays";
 import type { Obligation, RecurrenceRule } from "../../domain/intent/types";
@@ -50,8 +50,8 @@ const repeatWords = (recurrence: RecurrenceRule | undefined) => {
   return repeat ? ` · ${describeRepeat(repeat.every, repeat.unit)}${recurrence?.from === "DONE" ? `, ${FROM_DONE_WORDS}` : ""}` : "";
 };
 
-/** What EDIT's form is filled from. A tick changes neither, so ticking with the form open keeps what he has typed. */
-const editKey = ({ steps: _steps, updatedAt: _updatedAt, ...job }: Obligation) => JSON.stringify(job);
+/** What EDIT's form is filled from, the steps' words included. A tick changes none of it, so ticking with the form open keeps what he has typed. */
+const editKey = ({ steps, updatedAt: _updatedAt, ...job }: Obligation) => JSON.stringify([job, stepsText(steps)]);
 
 export function HomePanel({ active }: { active: boolean }) {
   const [view, setView] = useState<HomeView | null>(null);

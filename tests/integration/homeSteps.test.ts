@@ -73,6 +73,22 @@ describe("steps on a home job", () => {
     await expect(undoHomeItemEdit(undo)).rejects.toThrow("CHANGED_SINCE");
   });
 
+  it("a tick at the same moment as SAVE CHANGES isn't lost", async () => {
+    const job = await add();
+    await Promise.all([tickHomeStep(job.id, job.steps![0]!.id, true), editHomeItem(job.id, { ...edit, item: "Filter", steps: STEPS })]);
+    expect((await steps(job.id))![0]).toEqual([STEPS[0], true]);
+    expect((await getObligation(job.id))!.title).toBe("Home: Filter");
+  });
+
+  it("damaged stored steps never stop DONE: the next one comes without them", async () => {
+    const job = await add();
+    await db.obligations.update(job.id, { steps: [{ text: "No id" }] } as never);
+    await satisfyObligation(job.id);
+    const [next] = await open();
+    expect(next!.dueAt).toBe("2027-04-04");
+    expect(next).not.toHaveProperty("steps");
+  });
+
   it("REST UNTIL, a new date and a change of words keep the steps and their ticks", async () => {
     const job = await add();
     await tickHomeStep(job.id, job.steps![1]!.id, true);
@@ -119,4 +135,6 @@ it("MAKE THESE STEPS cuts details at sentences, semicolons and lines, and offers
   expect(stepsFromDetails("Switch it off\nIs the arrow right? Good!")).toEqual(["Switch it off", "Is the arrow right?", "Good!"]);
   expect(stepsFromDetails("Use the 1.5 inch brush.")).toEqual([]);
   expect(stepsFromDetails("")).toEqual([]);
+  expect(stepsFromDetails("Call Dr. Filter, approx. 3 pm.")).toEqual([]);
+  expect(stepsFromDetails("Use the no. 3 bit. Oil the piano. Wipe it")).toEqual(["Use the no. 3 bit", "Oil the piano", "Wipe it"]);
 });

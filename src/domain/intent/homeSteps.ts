@@ -22,9 +22,11 @@ export function matchStepLines(existing: readonly ObligationStep[] | undefined, 
 /** The same steps with nothing ticked, for the next time the job comes round. */
 export const freshSteps = (steps: readonly ObligationStep[]): ObligationStep[] => steps.map(({ id, text }) => ({ id, text }));
 
-/** MAKE THESE STEPS: the job's details cut at each sentence, semicolon or line. Empty when that gives fewer than two. */
+const ABBREVIATION = /(^|[\s(])(dr|mr|mrs|ms|st|no|approx|vs|e\.g|i\.e)\.$/i;
+
+/** MAKE THESE STEPS: the job's details cut at each sentence, semicolon or line, but not after "Dr." or "no.". Empty when that gives fewer than two. */
 export function stepsFromDetails(details: string): string[] {
-  const parts = details.replace(/([.!?;])\s+/g, "$1\n").split("\n")
+  const parts = details.replace(/([.!?;])\s+/g, (cut: string, mark: string, at: number) => (ABBREVIATION.test(details.slice(0, at + 1)) ? cut : `${mark}\n`)).split("\n")
     .map((part) => part.trim().replace(/[.;]+$/, "").trim()).filter(Boolean)
     .map((part) => part[0]!.toUpperCase() + part.slice(1));
   return parts.length >= 2 ? parts : [];

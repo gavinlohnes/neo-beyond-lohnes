@@ -12,6 +12,7 @@ import {
   missionModifyInputSchema,
   obligationInputSchema,
   obligationModifyInputSchema,
+  parseObligation,
   type MissionInput,
   type MissionModifyInput,
   type ObligationInput,
@@ -393,6 +394,8 @@ async function materializeNextOccurrence(existing: Obligation, doneAt: Date): Pr
   // completed or closed Project takes no new steps, so the occurrence stands on its own.
   const project = existing.projectId ? await db.projects.get(existing.projectId) : undefined;
   const keepProject = project && (project.status === "ACTIVE" || project.status === "PAUSED");
+  // GRAYSON-HOME-STEPS-001: `existing` is the stored row as it is; read its steps the checked way, so damaged ones can't stop DONE.
+  const steps = parseObligation(existing)?.steps;
   await createObligation({
     title: existing.title,
     ...(existing.description ? { description: existing.description } : {}),
@@ -406,7 +409,7 @@ async function materializeNextOccurrence(existing: Obligation, doneAt: Date): Pr
     // GRAYSON-COMING-UP-001: and how early it shows.
     ...(existing.leadDays !== undefined ? { leadDays: existing.leadDays } : {}),
     // GRAYSON-HOME-STEPS-001: and the same steps, none ticked.
-    ...(existing.steps?.length ? { steps: freshSteps(existing.steps) } : {}),
+    ...(steps?.length ? { steps: freshSteps(steps) } : {}),
     recurrence: fromDone?.recurrence ?? existing.recurrence,
   });
 }

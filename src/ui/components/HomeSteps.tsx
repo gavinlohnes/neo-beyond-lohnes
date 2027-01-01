@@ -10,17 +10,18 @@ export function HomeSteps({ jobId, name, steps, disabled, onChanged }: {
 }) {
   const [saving, setSaving] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [error, setError] = useState<string | null>(null);
+  // The box stays usable while it saves, so the keyboard keeps its place; his latest tap is what shows and what's kept.
   async function tick(id: string, done: boolean) {
     setSaving((all) => new Map(all).set(id, done)); setError(null);
     const acknowledge = captureCommitFeedback();
     try { await tickHomeStep(jobId, id, done); acknowledge("LIGHT"); await onChanged(); }
     catch (e) { setError(describeError(e, "That tick didn't save.")); }
-    finally { setSaving((all) => { const next = new Map(all); next.delete(id); return next; }); }
+    finally { setSaving((all) => { if (all.get(id) !== done) return all; const next = new Map(all); next.delete(id); return next; }); }
   }
   return <>
     <ul className="home-steps" aria-label={`Steps for ${name}`}>
       {steps.map((s) => { const done = saving.get(s.id) ?? !!s.done; return <li key={s.id}><label className="home-step">
-        <input type="checkbox" className="beyond-check" checked={done} disabled={disabled || saving.has(s.id)} onChange={(e) => void tick(s.id, e.target.checked)} />
+        <input type="checkbox" className="beyond-check" checked={done} disabled={disabled} onChange={(e) => void tick(s.id, e.target.checked)} />
         <span className={done ? "home-step__done" : undefined}>{s.text}</span>
       </label></li>; })}
     </ul>
