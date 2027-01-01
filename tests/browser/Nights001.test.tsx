@@ -42,6 +42,20 @@ it("lists each night by week with in, out, its name and OPEN DAY, under one patt
   expect(await db.events.count()).toBe(before);
 });
 
+it("review of #1120: a day opened some other way after Nights never says BACK TO NIGHTS", async () => {
+  await page.viewport(360, 900);
+  const screen = await render(<MoreScreen initialView="NIGHTS" navigationRequest={0} />);
+  await screen.getByRole("region", { name: "Your nights" }).getByRole("button", { name: "Open Thu, Oct 22" }).click();
+  await expect.element(screen.getByRole("button", { name: "BACK TO NIGHTS" })).toBeVisible();
+  // He leaves by tapping YOU again (a new navigation request), then opens a day from the weekly review.
+  await screen.rerender(<MoreScreen initialView="REVIEW" navigationRequest={1} />);
+  const week = screen.getByRole("list", { name: "The week, night by night" });
+  await expect.element(week).toBeVisible();
+  week.element().querySelector<HTMLButtonElement>("button")!.click();
+  await expect.element(screen.getByRole("button", { name: "BACK TO REVIEW" })).toBeVisible();
+  expect(screen.container.textContent).not.toContain("BACK TO NIGHTS");
+});
+
 it("WEEK IN REVIEW says the 8-week line and opens NIGHTS", async () => {
   await page.viewport(360, 1400);
   let opened = 0;

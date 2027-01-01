@@ -313,7 +313,8 @@ export function MoreScreen({
   const [reviewHistory, setReviewHistory] = useState(false);
   /** GRAYSON-SHIFT-TIMELINE-001 slice C: a day opened from YOU › NIGHTS goes back there. */
   const [nightsHistory, setNightsHistory] = useState(false);
-  const openNightDay = (id: string) => { setHistoryFocusDayId(id); setHistoryFocusEventId(null); setNightsHistory(true); setView("HISTORY"); };
+  // Review of #1120: only a day opened from Nights goes back to Nights; every other way into HISTORY clears it.
+  const openNightDay = (id: string) => { setHistoryFocusDayId(id); setHistoryFocusEventId(null); setReviewHistory(false); setNightsHistory(true); setView("HISTORY"); };
   const [returnToUnderstanding, setReturnToUnderstanding] = useState(false);
 
   function setView(next: MoreView) {
@@ -381,7 +382,7 @@ export function MoreScreen({
   // MORE's own menu ever reopening that same stale focus later.
   const [intentFocus, setIntentFocus] = useState<IntentFocus | null>(recordFocus);
   useEffect(() => {
-    setReviewHistory(false); reviewOrigin.current = null;
+    setReviewHistory(false); setNightsHistory(false); reviewOrigin.current = null;
     setLocalLifeTab(null);
     if (initialView === "WEEKLY") {
       setWeeklyCalendar(null);
@@ -412,7 +413,7 @@ export function MoreScreen({
       return;
     }
     if (result.domain === "NOTE" || result.domain === "DAY") {
-      setHistoryFocusDayId(result.dayId ?? null); setHistoryFocusEventId(null);
+      setHistoryFocusDayId(result.dayId ?? null); setHistoryFocusEventId(null); setNightsHistory(false);
       setView("HISTORY");
       return;
     }
@@ -831,7 +832,7 @@ export function MoreScreen({
     },
     openHistory: (id: string) => {
       reviewOrigin.current = { trigger: document.activeElement instanceof HTMLElement ? document.activeElement : null, scrollY: window.scrollY };
-      setHistoryFocusDayId(id); setHistoryFocusEventId(null); setReviewHistory(true); setView("HISTORY");
+      setHistoryFocusDayId(id); setHistoryFocusEventId(null); setReviewHistory(true); setNightsHistory(false); setView("HISTORY");
     },
     openDailyNote: () => openDailyNoteFromReflect(),
     openWeeklyInterview: () => openReflect("INTERVIEW"),

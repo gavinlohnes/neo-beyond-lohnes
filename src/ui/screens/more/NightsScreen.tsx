@@ -12,7 +12,9 @@ const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour:
 const dayWords = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const weekWords = (ymd: string) => { const [y, m, d] = ymd.split("-").map(Number) as [number, number, number]; return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase(); };
 const ORDINAL = ["", "1st", "2nd", "3rd"];
-const place = (n: number) => `${ORDINAL[n] ?? `${n}th`} night`;
+// Review of #1120 (nit): 21st, 22nd, 23rd, but 11th to 13th.
+const suffix = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+const place = (n: number) => `${ORDINAL[n] ?? `${n}${suffix(n)}`} night`;
 const TAG_WORDS = { CALM: "Calm", NORMAL: "Normal", BUSY: "Busy" } as const;
 
 export function nightTimes(n: NightRow): string {
