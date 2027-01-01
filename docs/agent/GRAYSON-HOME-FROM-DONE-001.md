@@ -9,7 +9,8 @@
   version, no Engine change.
 - **Starting commit:** `origin/master` `3d94282` or later. Re-fetch before starting.
 - **Builder:** Claude Code (row 18 of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md) Next up). **Reviewer:** a
-  fresh-context reviewer. **Active PR:** pending.
+  fresh-context reviewer. **Active PR:** the branch `claude/upbeat-mendel-b15vl1`, started from
+  `71715956` on 2027-01-01.
 - **Order:** first of the four home briefs. [GRAYSON-HOME-REPEAT-ENDS-001](GRAYSON-HOME-REPEAT-ENDS-001.md) builds on it
   (same function, same form row); the two may ship as one PR.
 
@@ -94,6 +95,16 @@ From-done on PLANS's task form and People's dates (Home only for now; the field 
 ## Stop and ask Gavin if
 - Any reader other than Home, TODAY's quick actions and MISSIONS & OBLIGATIONS shows a from-done job's next date in a
   way that would now read wrong.
+
+## As built (2027-01-01)
+- The date math is `application/homeRepeat.ts`, with the repeat helpers Home already had moved beside it. No Engine change.
+- **PLANS too:** MISSIONS & OBLIGATIONS says "from when you do it", names the next date in its own confirm, and keeps the
+  setting when he changes the job's date or repeat there. Without that, a date change there would have dropped it. A
+  repeat it doesn't fit (daily, certain weekdays) goes back to the due date.
+- **Before 16:30** the confirm names the day it counts from: "Next one: Apr 23, 3 months from Jan 23, your day until
+  16:30."
+- A rule with a count, an end date or weekdays keeps counting from its due date until REPEAT-ENDS-001 handles it.
+- Every home job's line now says its repeat ("every 3 months").
 
 ## Risks
 - **Silent field loss:** the validation schema strips unknown keys; the backup round-trip test guards it.

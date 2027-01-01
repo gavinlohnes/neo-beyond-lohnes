@@ -40,6 +40,7 @@ import {
   parseRecurrencePreset,
   type RecurrenceFreq,
 } from "../../../engine/recurrence";
+import { describeNextFromDone, FROM_DONE_WORDS, repeatOf } from "../../../application/homeRepeat";
 import { formatLocalDate } from "../../../engine/scheduledContext";
 import { describeError } from "../../errorMessage";
 
@@ -814,7 +815,9 @@ function ObligationDetail({
       const anchor = dueAt || obligation?.dueAt || formatLocalDate(new Date());
       const repeatChanged = !sameRecurrence(recurrenceForm, recurrenceFormFor(obligation?.recurrence));
       const dueChanged = dueAt !== "" && dueAt !== (obligation?.dueAt ?? "");
-      const recurrence = repeatChanged || dueChanged ? recurrenceInputFor(recurrenceForm, anchor) : undefined;
+      const rebuilt = repeatChanged || dueChanged ? recurrenceInputFor(recurrenceForm, anchor) : undefined;
+      // GRAYSON-HOME-FROM-DONE-001: Home's "from when I do it" stays through an edit here, while the repeat is one it fits.
+      const recurrence = rebuilt && obligation?.recurrence?.from && repeatOf(rebuilt.rrule) ? { ...rebuilt, from: obligation.recurrence.from } : rebuilt;
       await saveObligationEdits(obligationId, {
         title: title.trim() || undefined,
         description: description.trim() || undefined,
@@ -880,7 +883,7 @@ function ObligationDetail({
                   && <ReminderAlertLine dueAt={obligation.dueAt} remindAt={obligation.remindAt} title={obligation.title} obligationId={obligation.id} />}
                 {obligation.plannedAt && <p className="meta">Planned: {obligation.plannedAt}</p>}
                 {obligation.estimateMinutes !== undefined && <p className="meta">Your estimate: {formatEstimate(obligation.estimateMinutes)}</p>}
-                {obligation.recurrence && <p className="meta">Repeats: {describeRecurrence(obligation.recurrence.rrule)}</p>}
+                {obligation.recurrence && <p className="meta">Repeats: {describeRecurrence(obligation.recurrence.rrule)}{obligation.recurrence.from === "DONE" ? `, ${FROM_DONE_WORDS}` : ""}</p>}
                 {obligation.resolvedAt && (
                   <p className="meta">
                     Resolved {new Date(obligation.resolvedAt).toLocaleString("en-GB", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
@@ -912,6 +915,7 @@ function ObligationDetail({
                         ? "This records the commitment as fulfilled. There is no reopen action."
                         : "This records that the commitment is no longer required. It is not the same as completion, and there is no reopen action."}
                     </p>
+                    {pendingResolution === "SATISFY" && describeNextFromDone(obligation.recurrence, new Date()) && <p className="card-body">{describeNextFromDone(obligation.recurrence, new Date())}</p>}
                     <div className="intent-actions">
                       <button
                         className={pendingResolution === "RELEASE" ? "btn-danger" : "btn-primary"}

@@ -5,6 +5,7 @@ import type { DomainEvent } from "../domain/common/types";
 import type { Mission, Obligation } from "../domain/intent/types";
 import { deriveNextOccurrenceDate } from "../engine/recurrence";
 import { formatLocalDate } from "../engine/scheduledContext";
+import { nextFromDone } from "./homeRepeat";
 import {
   missionInputSchema,
   missionModifyInputSchema,
@@ -365,11 +366,15 @@ export async function markObligationOpen(obligationId: string): Promise<boolean>
  * with an error that says nothing was saved; before, the instance stayed
  * SATISFIED with no next occurrence beside a "cannot link" error. RELEASE
  * (no next occurrence) remains available. Owner decision D1 on #225's PR.
+ *
+ * GRAYSON-HOME-FROM-DONE-001: a repeat set to count from when he does it takes its next date from the
+ * day of `doneAt`; every other repeat counts from its due date, as it always has.
  */
-async function materializeNextOccurrence(existing: Obligation): Promise<void> {
+async function materializeNextOccurrence(existing: Obligation, doneAt: Date): Promise<void> {
   if (!existing.recurrence) return;
   const after = existing.dueAt ?? formatLocalDate(new Date());
-  const nextDueAt = deriveNextOccurrenceDate(existing.recurrence.rrule, after);
+  const fromDone = nextFromDone(existing.recurrence, doneAt);
+  const nextDueAt = fromDone?.dueAt ?? deriveNextOccurrenceDate(existing.recurrence.rrule, after);
   if (!nextDueAt) return;
   if (existing.missionId && (await db.missions.get(existing.missionId))?.status === "ARCHIVED") {
     throw new Error(
@@ -392,7 +397,7 @@ async function materializeNextOccurrence(existing: Obligation): Promise<void> {
     ...(existing.estimateMinutes !== undefined ? { estimateMinutes: existing.estimateMinutes } : {}),
     // GRAYSON-COMING-UP-001: and how early it shows.
     ...(existing.leadDays !== undefined ? { leadDays: existing.leadDays } : {}),
-    recurrence: existing.recurrence,
+    recurrence: fromDone?.recurrence ?? existing.recurrence,
   });
 }
 
@@ -419,7 +424,7 @@ export async function satisfyObligation(obligationId: string, resolutionNote?: s
       correlationId,
       { obligationId },
     );
-    await materializeNextOccurrence(existing);
+    await materializeNextOccurrence(existing, new Date(resolvedAt));
     return true;
   });
 }
