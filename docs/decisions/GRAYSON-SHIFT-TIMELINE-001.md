@@ -36,6 +36,21 @@ schedule part of that; the entry there now says so in its own text.
 - **No new Dexie version.** The marks are events; the STAYING LATE hold and the KEEP are kept on the phone, one lived
   day each, and do not travel in a backup.
 
+## Slice C, part 1: YOU › NIGHTS and the 8-week line
+
+- **YOU › NIGHTS** (a card under Status, beside Work record): every finished work night of the last 8 weeks, newest
+  first, by week. Each night: the date and its place in the run ("2nd night"), in and out as marked ("out 06:20
+  (+20 min)", or "by schedule" when the schedule wrote it), his CALM / NORMAL / BUSY name, the sleep after, and OPEN
+  DAY (the night is fixed on its day; BACK TO NIGHTS returns).
+- **One pattern line** on top, from the nights he marked out himself (a schedule-written end says nothing about when
+  he got out): "Out on time 6 of 11 nights you marked · usually out 06:00 · 5 of the 5 late ones you called busy."
+  It needs 4 marked nights; below that it says how many so far. "On time" is out within 5 minutes of the scheduled end,
+  the Night Loop's rule.
+- **The weekly review's NIGHTS row** adds the same line, prefixed "Last 8 weeks.", on this week's review only, and a
+  NIGHTS › button to the page.
+- Reads only: no event, no Dexie version, nothing new stored.
+- **Part 2 (next PR):** the real end time moves shift-down and the sleep window.
+
 ## Slice C, part 2: the real end time moves the sleep
 
 - **The shift bar** runs to his real WORK ENDED, early or late. A late out used to be capped at the scheduled end, so
@@ -48,6 +63,8 @@ schedule part of that; the entry there now says so in its own text.
     out").
 - A schedule-written end never moves anything. Shift-down already follows his WORK ENDED tap (the after-shift phase
   starts on it); no Engine or schedule-phase change.
+- The moved sleep block is his (`byHand`, "your move"), so a later save of the plan keeps it. Past 6 hours late no
+  MOVE SLEEP is offered; the plan stays his to edit.
 - No new event type or Dexie version: MOVE SLEEP is an ordinary night plan CHANGE.
 
 ## Next slices (approved, not in this PR)

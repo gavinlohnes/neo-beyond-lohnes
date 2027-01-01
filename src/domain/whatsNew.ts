@@ -12,10 +12,17 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 15, date: "2027-01-01",
+    id: 16, date: "2027-01-01",
     lines: [
       "Out late? THE NIGHT says how many minutes after the scheduled end, and MOVE SLEEP moves tonight's planned sleep by that much, with UNDO.",
       "The shift bar on TODAY now runs to when you really got out.",
+    ],
+  },
+  {
+    id: 15, date: "2027-01-01",
+    lines: [
+      "YOU › Nights: every work night of the last 8 weeks, in and out, how you named it, and the sleep after, with one pattern line on top.",
+      "The weekly review's NIGHTS row adds that 8-week line and opens the page.",
     ],
   },
   {

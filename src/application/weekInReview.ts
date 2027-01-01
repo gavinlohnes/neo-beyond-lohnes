@@ -1,4 +1,5 @@
 import { WEEKLY_INTERVIEW_QUESTIONS } from "./weeklyInterview";
+import { getNights } from "./nightsQueries";
 import { getWeeklyDashboard, type WeeklyDashboard } from "./weeklyDashboardQueries";
 import { getNightFacts, nightNotices, outLate, type NightFacts } from "./nightNotices";
 import { getSchedulePattern } from "./queries";
@@ -53,6 +54,8 @@ export interface WeekAheadRow { from: string; to: string; workNights: number; of
 
 export interface WeekInReview {
   week: ReviewWeek;
+  /** GRAYSON-SHIFT-TIMELINE-001 slice C: the 8-week line from YOU › NIGHTS (this week only; null below its floor). */
+  nightsPattern: string | null;
   weeksBack: number;
   hasEarlier: boolean;
   workNights: number;
@@ -137,6 +140,8 @@ export async function getWeekInReview(weeksBack: number, now: Date = new Date())
     readTimedRecords(new Set([...dates, ...lastDates])),
     week.weeksBack === 0 ? getWeekAhead(now).catch(() => null) : Promise.resolve(null),
   ]);
+  // GRAYSON-SHIFT-TIMELINE-001 slice C: one pattern line across the last 8 weeks, on this week's review only.
+  const pattern8 = week.weeksBack === 0 ? await getNights(now).then((n) => n.line, () => null) : null;
   const busyIds = new Set(facts.filter((f) => f.tag === "BUSY").map((f) => f.dayId));
   const cells: WeekCell[] = week.rows.map((r, i) => {
     const dayId = r.dayIds.at(-1) ?? null;
@@ -158,6 +163,7 @@ export async function getWeekInReview(weeksBack: number, now: Date = new Date())
     cells,
     goal: goalRow(targets.goalWeightLbs, week, lastWeek, targets.goalWeightLowLbs),
     nights: nightsRow(facts),
+    nightsPattern: pattern8,
     tiles: {
       sleep: { now: sleepAvg, last: lastWeek?.headline.sleep.mean },
       training: { now: cells.reduce((n, c) => n + c.lifts + c.runs, 0), last: lastCells },
