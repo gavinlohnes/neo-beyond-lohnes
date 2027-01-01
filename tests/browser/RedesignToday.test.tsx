@@ -67,7 +67,7 @@ for (const width of [320, 360, 390, 412]) it(`keeps the compact TODAY hierarchy,
   await expect.poll(() => (element as HTMLDialogElement).open).toBe(false);
   await expect.poll(() => db.checkIns.where('beyondDayId').equals(day.id).count()).toBe(1);
   await expect.element(screen.getByRole('button', { name: 'CHECK IN', exact: true })).not.toBeInTheDocument();
-});
+}, 30_000); // Five renders and a full check-in: up to 15 s on a slow CI runner, right at the default limit.
 
 it('keeps a partially selected check-in on dismissal and restores focus', async () => {
   await startDay();
@@ -212,17 +212,17 @@ it('keeps RED Engine guidance and the explicit decline guard on the compact TODA
   const { submitCheckIn } = await import('../../src/application/commands');
   const day = await startDay(); await submitCheckIn(day.id, { energy: 1, stress: 1, mood: 4, soreness: 0, alcoholUrge: 0 });
   const screen = await render(<App />);
-  await expect.element(screen.getByRole('button', { name: 'Not doing this', exact: true })).toBeVisible();
-  const before = await db.events.toArray(); await screen.getByRole('button', { name: 'Not doing this', exact: true }).click();
+  await expect.element(screen.getByRole('button', { name: 'Not today', exact: true })).toBeVisible();
+  const before = await db.events.toArray(); await screen.getByRole('button', { name: 'Not today', exact: true }).click();
   await expect.element(screen.getByText('CONFIRM OVERRIDE', { exact: true })).toBeVisible();
   await expect.element(screen.getByRole('button', { name: 'PROCEED ANYWAY', exact: true })).toBeVisible();
   // One red per screen: while PROCEED ANYWAY waits, LOG MEAL is never red beside it.
   expect(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element().className).toContain('btn-secondary');
   expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).not.toBe('rgb(208, 20, 27)');
   expect(await db.events.toArray()).toEqual(before); await screen.getByRole('button', { name: 'CANCEL', exact: true }).click();
-  // Layout A: Engine guidance is the real next step, so LOG MEAL stays quiet (one red per screen).
-  expect(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element().className).toContain('btn-secondary');
-  expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).not.toBe('rgb(208, 20, 27)');
+  // GRAYSON-CHECKIN-FACTS-001: the check-in's step is optional and wears no red, so LOG MEAL leads again.
+  expect(getComputedStyle(screen.getByRole('button', { name: "I'll do this", exact: true }).element()).backgroundColor).not.toBe('rgb(208, 20, 27)');
+  await expect.poll(() => getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).backgroundColor).toBe('rgb(208, 20, 27)');
   expect(getComputedStyle(screen.getByRole('button', { name: 'LOG MEAL', exact: true }).element()).fontSize).toBe('16px');
 });
 
@@ -233,7 +233,7 @@ it('one red per screen: once guidance is declined and hands off nothing, its REC
   const red = 'rgb(208, 20, 27)';
   const drawnReds = () => [...document.querySelectorAll<HTMLElement>('.redesign-today button')].filter((b) => b.getClientRects().length && getComputedStyle(b).backgroundColor === red).map((b) => b.textContent);
   // Declining (through the RED override guard) records a decision with nothing to hand off.
-  await screen.getByRole('button', { name: 'Not doing this', exact: true }).click();
+  await screen.getByRole('button', { name: 'Not today', exact: true }).click();
   await screen.getByRole('button', { name: 'PROCEED ANYWAY', exact: true }).click();
   const recorded = screen.getByRole('button', { name: 'NOT DOING THIS — RECORDED', exact: true });
   await expect.element(recorded).toBeDisabled();

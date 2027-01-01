@@ -25,7 +25,7 @@ describe("Delta's voice library", () => {
     for (const key of KEYS) {
       const lines = VOICES.map((voice) => say(voice, key, vars));
       for (const line of lines) expect(line.trim().length, key).toBeGreaterThan(0);
-      const hard = key === "MINIMUM" || key === "STABILIZE" || key === "SUSTAINED";
+      const hard = key === "MINIMUM" || key === "STABILIZE" || key.startsWith("SUSTAINED");
       expect(new Set(lines.slice(1)).size, key).toBe(hard ? 1 : 3);
     }
   });

@@ -7,6 +7,7 @@ import { getConfirmedKinds } from "../../../application/scheduleExceptions";
 import { getWholePicture, type WholePictureData } from "../../../application/wholePictureQueries";
 import { askAlfred, PLAN_MY_WEEK_ASK } from "../../components/AlfredSheet";
 import { describePlainRecommendationTitle } from "../today/recommendationCopy";
+import { currentStepTitle } from "../../../domain/oneStep";
 import "./batcomputer.css";
 
 type CommandRead = { picture: WholePictureData; tonight: CaveTonight; run: ShiftRun | null };
@@ -29,7 +30,7 @@ export function BatcomputerScreen({ active, onInspectSources, onReturnToField }:
   if (!read) return <section className="batcomputer-state" aria-live="polite"><p className="batcomputer-kicker">BEYOND / COMMAND</p><h1>Reconstructing the rotation…</h1></section>;
 
   const rec = read.tonight.recommendation;
-  const recTitle = rec ? describePlainRecommendationTitle(rec.kind, rec.title) : "No current Engine recommendation";
+  const recTitle = rec ? describePlainRecommendationTitle(rec.kind, currentStepTitle(rec.kind, rec.title)) : "No current Engine recommendation";
   const days = read.picture.weekAhead.days.slice(0, 7);
   const evidence = [...read.tonight.off, ...read.tonight.steady].slice(0, 4);
   const recordedDays = read.picture.rows.filter((row) => row.dayIds.length).length;

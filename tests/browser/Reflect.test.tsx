@@ -17,7 +17,7 @@ it("after declining, an optional reason is saved to the journal, linked to that 
   const day = await startDay();
   await submitCheckIn(day.id, { energy: 1, stress: 1, mood: 4, soreness: 0, alcoholUrge: 0 });
   const screen = await render(<TodayScreen />);
-  await screen.getByRole("button", { name: "Not doing this" }).click();
+  await screen.getByRole("button", { name: "Not today", exact: true }).click();
   await screen.getByRole("button", { name: "PROCEED ANYWAY" }).click();
   await expect.element(screen.getByText("Why not? Optional. It goes in your journal, not into the advice.")).toBeVisible();
   const before = await db.recommendations.toArray();
@@ -38,7 +38,7 @@ it("after the reason, an optional 'What did I miss?' tap is saved with the decli
   const day = await startDay();
   await submitCheckIn(day.id, { energy: 1, stress: 1, mood: 4, soreness: 0, alcoholUrge: 0 });
   const screen = await render(<TodayScreen />);
-  await screen.getByRole("button", { name: "Not doing this" }).click();
+  await screen.getByRole("button", { name: "Not today", exact: true }).click();
   await screen.getByRole("button", { name: "PROCEED ANYWAY" }).click();
   expect(screen.getByRole("group", { name: /What did I miss\?/ }).elements()).toHaveLength(0); // only after a reason
   await screen.getByRole("button", { name: "Not today", exact: true }).click();

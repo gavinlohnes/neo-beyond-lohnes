@@ -21,7 +21,7 @@ it("the same kind of recommendation carries your lesson, and the advice itself i
   const recommendations = await db.recommendations.toArray();
   const screen = await render(<TodayScreen />);
   await expect.element(screen.getByText(/Looking back: should have done it\. Your lesson: Basics first when energy is 1\.$/)).toBeVisible();
-  await expect.element(screen.getByRole("button", { name: "Not doing this" })).toBeVisible(); // still your call
+  await expect.element(screen.getByRole("button", { name: "Not today", exact: true })).toBeVisible(); // still your call
   expect(await db.recommendations.toArray()).toEqual(recommendations);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   expect((await axe.run(document.querySelector("[data-remember-lesson]")!.closest("section, .cc-panel, .command-surface")!)).violations).toEqual([]);

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { BeyondDay, Recommendation, StateCheckIn } from "../../../domain/common/types";
 import type { ObligationRelevance } from "../../../engine/obligationRelevance";
 import type { PriorOutcomeMemory, RecommendationDecision, RecommendationHandoffTarget } from "../../../application/queries";
+import { isCheckInStep } from "../../../domain/oneStep";
 import { CommandSurface } from "../../components/CommandSurface";
 import { CollapsibleRow } from "../../components/CollapsibleRow";
 import { WhyDisclosure } from "../../components/WhyDisclosure";
@@ -13,6 +14,8 @@ import { AskHowItWent } from "./AskHowItWent";
 import type { DecisionJournalEntry } from "../../../domain/journal/types";
 import {
   DECLINE_LABEL,
+  STEP_DECLINE_LABEL,
+  describeCurrentReason,
   describeRecommendationReason,
   describeEvidenceBasis,
   describeRecommendationAction,
@@ -117,6 +120,8 @@ export function RecommendationCard({
   if (!day || !recommendation) return null;
   const evidenceBasis = describeEvidenceBasis(checkIn !== null);
   const title = describeRecommendationTitle(recommendation, headlineCommitment);
+  // GRAYSON-CHECKIN-FACTS-001: an optional step from the check-in. Its facts are in MESSAGES; it wears no red.
+  const isStep = nextAction && isCheckInStep(recommendation.kind);
   const isAllClear = recommendation.kind === "NO_ACTION_REQUIRED";
   const canHandoff = !!recommendationHandoff && !(recommendationHandoff === "SHIFT_DOWN" && activeShiftDownId !== null) && (recommendationHandoff === "SHIFT_DOWN" || !!onOpenTrain);
   const open = nextAction || isDominant || isAttention || isAllClear || recommendationOpen;
@@ -136,7 +141,7 @@ export function RecommendationCard({
       : "equipment-row fade-in";
   const cardContent = (
     <>
-      {nextAction && !isAllClear && <p className="cc-lbl">NEXT</p>}
+      {nextAction && !isAllClear && <p className="cc-lbl">{isStep ? "ONE STEP" : "NEXT"}</p>}
       {!nextAction && (isAttention || isDominant) && !isAllClear && <p className="tool-label">ENGINE GUIDANCE</p>}
       {nextAction ? <h2 className={isAllClear ? undefined : "command-title"}>{isAllClear ? describeAllClearHeadline(questionBelow, behindPace) : title}</h2> : (
       <h2 className={isDominant || isAllClear ? "command-title" : isAttention ? "card-title" : "tool-label"} style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
@@ -144,7 +149,7 @@ export function RecommendationCard({
         {title}
       </h2>)}
       {/* POLISH-002: one line of evidence under the headline, as in the prototype. */}
-      {nextAction && (isAllClear ? context && <p>{context}</p> : <p>{describeRecommendationReason(recommendation.rationale)}</p>)}
+      {nextAction && (isAllClear ? context && <p>{context}</p> : <p>{describeCurrentReason(recommendation, checkIn)}</p>)}
       {nextAction && recommendation.kind === "OBLIGATION_DUE" && commitmentActions}
       {/* DECLUTTER-001: the all-clear rationale ("No rule requires attention
           right now.") only repeats the title, so it isn't shown there. */}
@@ -161,7 +166,7 @@ export function RecommendationCard({
       {nextAction && !decision && (isAllClear
         // FIELD-AUTHORITY-001: an all-clear earns no red; its acknowledgement is neutral.
         ? <button type="button" className="btn-secondary" disabled={busy} onClick={onRecord}>{describeRecommendationAction(recommendation.kind)}</button>
-        : <button type="button" className="cc-decline" disabled={busy} onClick={onDecline}>{DECLINE_LABEL}</button>)}
+        : !isStep && <button type="button" className="cc-decline" disabled={busy} onClick={onDecline}>{DECLINE_LABEL}</button>)}
       <WhyDisclosure summary="See the reasoning" style={{ marginTop: nextAction ? 2 : 12 }}>
         {/* DELTA-002 slice 1: the plain answer first; the rules in detail stay below. */}
         <div className="why-plain" data-why-plain>{explainRecommendation(recommendation, checkIn).map((line) => <p key={line}>{line}</p>)}</div>
@@ -240,7 +245,10 @@ export function RecommendationCard({
             <p className="meta">{describeRecordedDecision(decision)}</p>
             {canHandoff ? <button type="button" className="btn-primary cc-cta" disabled={busy} onClick={() => onHandoff(recommendationHandoff!)}>{describeRecommendationHandoff(recommendationHandoff!)}</button>
               : <button type="button" className="btn-primary cc-cta cc-cta--recorded" disabled>{describeRecordedDecision(decision)}</button>}
-          </> : !isAllClear && <>
+          </> : isStep ? <div className="cc-step-actions">
+            <button type="button" className="btn-secondary" disabled={busy} onClick={onRecord}>{describeRecommendationAction(recommendation.kind)}</button>
+            <button type="button" className="btn-secondary" disabled={busy} onClick={onDecline}>{STEP_DECLINE_LABEL}</button>
+          </div> : !isAllClear && <>
             <button className="btn-primary cc-cta" disabled={busy} onClick={onRecord}>{describeRecommendationAction(recommendation.kind)}</button>
 
           </>
@@ -310,12 +318,12 @@ export function RecommendationCard({
           </>
         )}
         </>}
-        {decision === "DECLINED" && <ReflectOnDecline recommendationId={recommendation.id} title={title} why={describeRecommendationReason(recommendation.rationale)} />}
+        {decision === "DECLINED" && <ReflectOnDecline recommendationId={recommendation.id} title={recommendation.kind === "OBLIGATION_DUE" ? title : recommendation.title} why={describeRecommendationReason(recommendation.rationale)} />}
         {confirmPanel}
       </div>
     </>
   );
-  if (nextAction) return <div key={recommendation.id} className={`cc-panel cc-rec next-action-card${isAllClear ? " all-clear" : " command-surface"}`}>{cardContent}</div>;
+  if (nextAction) return <div key={recommendation.id} className={`cc-panel cc-rec next-action-card${isAllClear ? " all-clear" : " command-surface"}${isStep ? " cc-step" : ""}`}>{cardContent}</div>;
   if (isDominant && !isAllClear) {
     return (
       <CommandSurface key={recommendation.id}>

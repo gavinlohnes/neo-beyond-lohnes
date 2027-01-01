@@ -51,7 +51,8 @@ import { getPaceHistories, type PaceHistories, type PaceReading } from "../../..
 import { Signal } from "../../components/Signal";
 import { useOnline } from "../../hooks/useOnline";
 import { describeSystemStatus } from "./statusCopy";
-import { describePlainRecommendationTitle } from "./recommendationCopy";
+import { describeCurrentReason, describePlainRecommendationTitle } from "./recommendationCopy";
+import { isCheckInStep } from "../../../domain/oneStep";
 import { TickNumber } from "../../feel/TickNumber";
 import type {
   BeyondDay,
@@ -349,6 +350,8 @@ export function TodayScreen({
   // has been superseded by the time it gets there is discarded, whatever
   // order its own reads settle in.
   const refreshRequestIdRef = useRef(0);
+  // GRAYSON-TODAY-LATE-READ-001: the newest refresh that put its day on screen. One that began before it is out of date.
+  const installedRequestIdRef = useRef(0);
   // SHIFT-CHANGE-001: a STARTED WORK tap anywhere re-reads TODAY's start line at once.
   const [workStartTick, setWorkStartTick] = useState(0);
   // Which day `currentContext` was installed for — private to this
@@ -734,6 +737,11 @@ export function TodayScreen({
       throw err;
     }
     const { isOwner, contextPromise } = first;
+    // GRAYSON-TODAY-LATE-READ-001: a refresh can own the screen at its first read and still finish after a newer one has
+    // landed. Its reads are older than what TODAY shows (it could put "No check-in" back over a saved one), so it stops.
+    if (myRequestId < installedRequestIdRef.current) return;
+    // Only a refresh that installs the day counts: a superseded one never does, so an older owner must still land.
+    if (isOwner) installedRequestIdRef.current = myRequestId;
     // CI-timing-flake fix (2026-09-02): every read this function needs is
     // gathered (now by readTodaySnapshot) BEFORE any of it is committed via
     // setState. Every setter for all of it then fires together here, in one
@@ -1352,7 +1360,7 @@ export function TodayScreen({
           // FIELD-AUTHORITY-001 (states C/D): no Engine guidance yet is not an emergency. A calm
           // line, no red; logging leads and the one check-in path sits below.
           : <TodayRecommendationDraft dayId={day.id} now={now.getTime()} refreshKey={refreshVersion} busy={busy} onPresenceChange={setRecommendationDraftPresent} openCheckIn={() => setCheckInFormOpen(true)} fallback={onShiftNow ? null : <h2>{checkIn ? describeAllClearHeadline() : "Log when you want."}</h2>} />}
-        {(activeWorkout || activeResetId || activeShiftDownId || shiftClock.phase === "EXPECTED_POST_WORK") && recommendation && <details><summary>WHY</summary><p>{recommendation.rationale}</p><p className="meta">Recorded Engine guidance. Your call.</p></details>}
+        {(activeWorkout || activeResetId || activeShiftDownId || shiftClock.phase === "EXPECTED_POST_WORK") && recommendation && <details><summary>WHY</summary><p>{isCheckInStep(recommendation.kind) ? describeCurrentReason(recommendation, checkIn) : recommendation.rationale}</p><p className="meta">Recorded Engine guidance. Your call.</p></details>}
       {(activeResetId || activeShiftDownId || shiftClock.phase === "EXPECTED_POST_WORK") && <ConfirmPanel />}
       {day && recommendation && onOpenCoach && <CoachCard active={active && !busy && !activeWorkout && !activeResetId && !activeShiftDownId} refreshKey={refreshVersion} variant={suggestedVariant} onOpen={onOpenCoach} />}
       {/* FIELD-AUTHORITY-001: TODAY's single "not checked in" surface — quiet, never red, and
@@ -1395,7 +1403,7 @@ export function TodayScreen({
     && (recommendationHandoff === "SHIFT_DOWN" || !!onOpenTrain);
   const headRed = overrideWaiting
     || (shiftClock.phase === "EXPECTED_POST_WORK" && !shiftClockInput.shiftDownDone)
-    || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED" && (!decision || guidanceHandsOff))
+    || (!!recommendation && recommendation.kind !== "NO_ACTION_REQUIRED" && ((!decision && !isCheckInStep(recommendation.kind)) || guidanceHandsOff))
     || (!recommendation && recommendationDraftPresent);
   // T6: the lighter-night card waits behind MORE TODAY on shift, so its TAKE IT can't hold the red there.
   const moreOpen = onShiftNow && !!day && moreOpenDay === day.id;

@@ -22,6 +22,9 @@ import { getTodayPicture, type TodayPicture } from "./todayPicture";
 import { shiftRun } from "./shiftRun";
 import { livedReadAt } from "./earlyDayStart";
 import { countWord } from "../domain/yourNumbers";
+import { currentStepTitle, isCheckInStep } from "../domain/oneStep";
+import { describeAnswers, readAnswers, sleepReadsNear } from "./caveTonight";
+import { getWholePicture } from "./wholePictureQueries";
 
 
 /**
@@ -54,7 +57,11 @@ export interface OrientationInput {
   plan: Read<ShiftSleepPlan | null>;
   sleep: Read<{ minutes: number; fromGarmin: boolean; band: { low: number; high: number; kind: "WORK" | "OFF" } | null } | null>;
   checkIn: Read<Pick<StateCheckIn, "energy" | "stress" | "mood"> | null>;
-  recommendation: Read<Pick<Recommendation, "kind" | "title" | "rationale" | "suggestedCommand"> | null>;
+  recommendation: Read<Pick<Recommendation, "kind" | "title" | "rationale" | "suggestedCommand"> & Partial<Pick<Recommendation, "trace">> | null>;
+  /** GRAYSON-CHECKIN-FACTS-001: energy and stress against his usual, in plain facts; null while it's being learned. */
+  answerFacts?: string | null | undefined;
+  /** True when MESSAGES calls this main sleep near his usual, so Delta doesn't call it short. */
+  sleepNear?: boolean | undefined;
   draft: Read<Pick<RecommendationDraft, "kind" | "title" | "reason" | "nights"> | null>;
   prep: Read<PreparationState | null>;
   obligations: Read<readonly Pick<Obligation, "id" | "title" | "dueAt" | "plannedAt" | "remindAt" | "status">[]>;
@@ -87,6 +94,8 @@ export interface OrientationRecommendation {
   rationale: string;
   /** The Engine's own action: START_WORKOUT opens TRAIN. */
   opensTrain: boolean;
+  /** The Engine's own trace, so the step can say which answer it came from. */
+  trace?: Recommendation["trace"] | undefined;
 }
 
 export type RunwayKind = "NOW" | "NAP" | "DUE" | "SHIFT" | "CAFFEINE";
@@ -145,7 +154,7 @@ function sleepLine(sleep: OrientationInput["sleep"]): SleepLine {
 function recommendationOf(input: OrientationInput): OrientationRecommendation | null {
   if (input.recommendation !== "ERROR" && input.recommendation) {
     const r = input.recommendation;
-    return { source: "ENGINE", kind: r.kind, title: r.title, rationale: r.rationale, opensTrain: r.suggestedCommand === "START_WORKOUT" };
+    return { source: "ENGINE", kind: r.kind, title: r.title, rationale: r.rationale, opensTrain: r.suggestedCommand === "START_WORKOUT", ...(r.trace ? { trace: r.trace } : {}) };
   }
   if (input.draft !== "ERROR" && input.draft) {
     return { source: "DRAFT", kind: input.draft.kind, title: input.draft.title, rationale: input.draft.reason, opensTrain: false };
@@ -170,7 +179,7 @@ export function moodTrend(moods: readonly number[]): readonly [number, number, n
 export function deltaRead(input: {
   sleep: SleepLine; checkIn: CheckInLine; recommendation: OrientationRecommendation | null; shortNights: number;
   run: { position: number; length: number } | null;
-  purpose?: DayPurpose | undefined; minimumDay?: boolean | undefined; trend?: boolean | undefined; dueCount?: number | undefined;
+  answerFacts?: string | null | undefined; sleepNear?: boolean | undefined; purpose?: DayPurpose | undefined; minimumDay?: boolean | undefined; trend?: boolean | undefined; dueCount?: number | undefined;
   /** C1.6: the voice Delta speaks in. Words only; hard days are always PLAIN. */
   voice?: DeltaVoice | undefined;
 }): { text: string; rule: string } | null {
@@ -183,7 +192,7 @@ export function deltaRead(input: {
   const night = run && run.length > 1 ? ` going into night ${run.position} of ${run.length}` : "";
   const sustained = input.trend ? say("PLAIN", "SUSTAINED") : "";
   // Review of #598: on a recovery day the sleep followed the last shift, so say that rather than "a work day".
-  const shortIn = (tone: DeltaVoice) => sleep.state === "KNOWN" && sleep.under && sleep.band
+  const shortIn = (tone: DeltaVoice) => sleep.state === "KNOWN" && sleep.under && !input.sleepNear && sleep.band
     ? purpose === "RECOVERY" && sleep.band.kind === "WORK" ? say(tone, "SHORT_FACT_RECOVERY") : say(tone, "SHORT_FACT", { kind: sleep.band.kind })
     : "";
   const short = shortIn(voice);
@@ -193,6 +202,11 @@ export function deltaRead(input: {
     if (rec.kind === "EXECUTE_PLANNED_WORK") return out(v(input.shortNights > 0 ? "EXEC_SHORT" : "EXEC_OK"), input.shortNights > 0 ? `The Engine says do the planned work; ${input.shortNights === 1 ? "a short night" : `${countWord(input.shortNights)} or more short nights in a row`}, so Delta says so.` : "The Engine says do the planned work, after your check-in.");
     // A fact, not advice: a short night stays visible even when the Engine asks for nothing more.
     if (rec.kind === "NO_ACTION_REQUIRED") return out(v("NO_ACTION", { where: work ? "before the shift" : "today" }) + short, "The Engine asks for nothing more after your check-in; a short night, if there was one, is still named.");
+    // GRAYSON-CHECKIN-FACTS-001: a check-in step is answered with the facts; the step itself is the panel below.
+    if (input.answerFacts && isCheckInStep(rec.kind)) {
+      const hardDay = rec.kind === "STABILIZE";
+      return out(input.answerFacts + (hardDay && input.trend ? say("PLAIN", "SUSTAINED_MOOD") : hardDay ? shortIn("PLAIN") : short), "Your check-in against your own usual; the step below is the Engine\u2019s.");
+    }
     // Kept short: on a sustained drop, that sentence replaces the sleep fact (YOU still shows the sleep).
     if (rec.kind === "STABILIZE") return out(say("PLAIN", "STABILIZE") + (sustained || shortIn("PLAIN")), "The Engine says stabilize after your check-in; a hard day, so plain words.");
     const key: DeltaLineKey | null = rec.kind === "RECOVER" ? "ENGINE_RECOVER" : rec.kind === "POST_SHIFT_TRANSITION" ? "ENGINE_POST_SHIFT"
@@ -209,6 +223,7 @@ export function deltaRead(input: {
   if (purpose === "OFF") return out(v(due === 0 ? "OFF_NONE" : due === 1 ? "OFF_ONE" : "OFF_MANY", { n: due }) + short + askCheckIn, "A day off: Delta names what is due.");
   if (purpose === "FLIP") return out(v("FLIP") + short + askCheckIn, "A flip day between nights and days.");
   if (!sleep.band) return out(v("SLEEP_LEARNING", { hm: hm(sleep.minutes) }) + askCheckIn, "Your usual sleep range isn\u2019t learned yet, so there\u2019s no comparison.");
+  if (sleep.under && input.sleepNear) return out(v("SLEEP_NEAR", { kind: sleep.band.kind }) + askCheckIn, "Last sleep was under your usual range, but close to your usual.");
   if (sleep.under) return out(v("SLEEP_UNDER", { kind: sleep.band.kind }) + askCheckIn, "Last sleep was under your usual range for this kind of day.");
   return out(v("SLEEP_IN", { kind: sleep.band.kind }) + askCheckIn, "Last sleep was within your usual range for this kind of day.");
 }
@@ -225,7 +240,7 @@ export function deltaFacts(date: string, input: Parameters<typeof deltaRead>[0])
   facts.push({ label: "Sleep", value: sleep.state === "KNOWN" ? `${hm(sleep.minutes)} main sleep · ${sleep.source === "GARMIN" ? "Garmin" : "logged by you"}` : sleep.state === "NONE" ? `none recorded ${input.purpose === "WORK" || input.purpose === "RECOVERY" || !input.purpose ? "since the shift" : "recently"}` : "couldn\u2019t be read" });
   if (sleep.state === "KNOWN") facts.push({ label: "Usual range", value: sleep.band ? `${hm(sleep.band.low)}–${hm(sleep.band.high)} on a ${sleep.band.kind === "WORK" ? "work day" : "day off"}` : "not learned yet" });
   facts.push({ label: "Check-in", value: checkIn.state === "DONE" ? `Energy ${checkIn.energy} · Stress ${checkIn.stress}${checkIn.mood !== undefined ? ` · Mood ${checkIn.mood}` : ""}` : checkIn.state === "NONE" ? "not yet" : "couldn\u2019t be read" });
-  facts.push({ label: "Guidance", value: rec ? `${rec.source === "ENGINE" ? "Engine" : "Draft before check-in"}: ${rec.title}` : "none yet" });
+  facts.push({ label: "Guidance", value: rec ? `${rec.source === "ENGINE" ? "Engine" : "Draft before check-in"}: ${rec.source === "ENGINE" ? currentStepTitle(rec.kind, rec.title) : rec.title}` : "none yet" });
   if (input.shortNights > 0) facts.push({ label: "Short nights", value: `${input.shortNights} in a row` });
   if (run && run.length > 1) facts.push({ label: "Shift run", value: `night ${run.position} of ${run.length}` });
   if (input.minimumDay) facts.push({ label: "Minimum Day", value: "on" });
@@ -299,7 +314,7 @@ export function deriveOrientation(input: OrientationInput): Orientation {
   const hard = minimumDay || (checkIn.state === "DONE" && recommendation?.source === "ENGINE" && recommendation.kind === "STABILIZE");
   const shortNights = input.draft !== "ERROR" && input.draft?.kind === "RECOVER" ? input.draft.nights.length
     : input.recommendation !== "ERROR" && input.recommendation?.kind === "EXECUTE_PLANNED_WORK" ? shortNightsIn(input.recommendation.rationale) : 0;
-  const deltaInputs = { sleep, checkIn, recommendation, shortNights, run: mode === "WORK" ? input.run : null, purpose, minimumDay, trend: !!trend && hard, dueCount: due.length, voice: input.voice };
+  const deltaInputs = { sleep, checkIn, recommendation, shortNights, run: mode === "WORK" ? input.run : null, purpose, answerFacts: input.answerFacts, sleepNear: input.sleepNear, minimumDay, trend: !!trend && hard, dueCount: due.length, voice: input.voice };
   const read = mode === "UNKNOWN" && sleep.state === "NONE" && checkIn.state !== "DONE" ? null : deltaRead(deltaInputs);
   const delta = read?.text ?? null;
   // GRAYSON C6.4: the rule that produced Delta's line and the facts it read, nothing it didn't.
@@ -398,6 +413,14 @@ export async function getOrientation(now: Date = new Date(), voice: DeltaVoice =
     }
     sleep = { minutes: last.minutes, fromGarmin: last.fromGarmin, band };
   }
+  // Read the wider picture only for a check-in step or a sleep under its range; other days cost what they did.
+  const answered = checkIn && checkIn !== "ERROR" && recommendation && recommendation !== "ERROR" && isCheckInStep(recommendation.kind) ? checkIn : null;
+  const underRange = sleep && sleep !== "ERROR" && sleep.band && sleep.minutes < sleep.band.low ? sleep : null;
+  const wide = answered || underRange ? await getWholePicture(now).then((p) => p.rows, () => null) : null;
+  const dayKind = day.workContext === "WORK" || day.workContext === "OFF" ? day.workContext : "ALL";
+  const answerFacts = wide && answered ? describeAnswers(readAnswers(wide, answered, dayKind)) : null;
+  // Near for MESSAGES (today's kind) and for the kind of day ORIENT names: a 6:35 on a day off isn't near an 8:15 usual.
+  const sleepNear = !!wide && !!underRange?.band && sleepReadsNear(wide, underRange.minutes, dayKind) && sleepReadsNear(wide, underRange.minutes, underRange.band.kind);
   const run = shiftRun(at, pattern);
   const shift = livedDayShiftWindow(new Date(day.startedAt), pattern);
   const backOn = run && run.kind === "OFF" ? livedDayShiftWindow(run.next, pattern)?.start ?? null : null;
@@ -405,7 +428,7 @@ export async function getOrientation(now: Date = new Date(), voice: DeltaVoice =
     now, day, contextBySchedule: source === "SCHEDULE_STANDING", scheduled: isOperatorSavedSchedule(pattern) ? (shift ? "WORK" : "OFF") : null,
     picture, shift, run: run && run.kind === "WORK" ? { position: run.position, length: run.length } : null,
     plan, sleep, checkIn, recommendation, draft, prep, obligations,
-    minimumDay: minimum, recoveryPlan, recentMoods, backOn, voice,
+    minimumDay: minimum, recoveryPlan, recentMoods, backOn, voice, answerFacts, sleepNear,
   });
 }
 
