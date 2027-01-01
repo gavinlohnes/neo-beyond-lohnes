@@ -40,6 +40,7 @@ import type { UnderstandingSource } from "../review/PersonalUnderstanding";
 import { SearchScreen } from "../search/SearchScreen";
 import type { SearchResult } from "../../../application/searchQueries";
 import { WorkScheduleScreen } from "./WorkScheduleScreen";
+import { NightsScreen } from "./NightsScreen";
 import { WorkRecordScreen } from "./WorkRecordScreen";
 import { IntentScreen, type IntentFocus } from "./IntentScreen";
 import { NutritionTargetsSettings } from "./NutritionTargetsSettings";
@@ -174,7 +175,7 @@ function resolveMoreLabels(labels: string[]): SystemCapability[] {
 const DATA_SCHEMA = db.verno;
 
 const REFLECT_BACK = { DAILY_NOTE: "BACK TO DAILY NOTE", WEEKLY: "BACK TO WEEKLY CHECK-IN", REVIEW: "BACK TO REVIEW" } as const;
-export type MoreView = "INSIDE" | "YEAR_REVIEW" | "SHOT_LOG" | "DAILY_CHECKS" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "INTENT" | "JOURNAL" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED" | "FRICTION";
+export type MoreView = "INSIDE" | "YEAR_REVIEW" | "SHOT_LOG" | "DAILY_CHECKS" | "AUTOMATIONS" | "HIGHLIGHTS" | "COLLECTIONS" | "DAILY_NOTE" | "SNIPPETS" | "BATCOMPUTER" | "REPORT" | "MIRROR" | "DAILY_CONTROLS" | "MENU" | "SYSTEMS" | "PLAN" | "HISTORY" | "REVIEW" | "WEEKLY" | "SEARCH" | "WORK_SCHEDULE" | "WORK_RECORD" | "NIGHTS" | "INTENT" | "JOURNAL" | "HEALTH_IMPORT" | "MEMORY" | "ROUTINES" | "PEOPLE" | "HOME" | "LIFE" | "SAVED" | "FRICTION";
 
 import type { HealthHistoryDestination } from "../../../application/healthRecordQueries";
 import type { WholePictureDestination } from "../review/WholePicture";
@@ -310,6 +311,9 @@ export function MoreScreen({
   const previousView = useRef(view);
   const reviewOrigin = useRef<{ trigger: HTMLElement | null; scrollY: number } | null>(null);
   const [reviewHistory, setReviewHistory] = useState(false);
+  /** GRAYSON-SHIFT-TIMELINE-001 slice C: a day opened from YOU › NIGHTS goes back there. */
+  const [nightsHistory, setNightsHistory] = useState(false);
+  const openNightDay = (id: string) => { setHistoryFocusDayId(id); setHistoryFocusEventId(null); setNightsHistory(true); setView("HISTORY"); };
   const [returnToUnderstanding, setReturnToUnderstanding] = useState(false);
 
   function setView(next: MoreView) {
@@ -997,12 +1001,14 @@ export function MoreScreen({
       </details>
   );
 
-  const backToReview = returnToUnderstanding || (view === "HISTORY" && reviewHistory);
+  const backToNights = view === "HISTORY" && nightsHistory;
+  const backToReview = !backToNights && (returnToUnderstanding || (view === "HISTORY" && reviewHistory));
   const backToHealth = view === "HISTORY" && onReturnToHealth;
-  const returnLabel = backToReview ? "BACK TO REVIEW" : backToHealth ? "BACK TO YOU"
+  const returnLabel = backToNights ? "BACK TO NIGHTS" : backToReview ? "BACK TO REVIEW" : backToHealth ? "BACK TO YOU"
     : reflectReturn ? REFLECT_BACK[reflectReturn] : onReturnToToday ? "BACK TO TODAY" : inYou ? "BACK TO YOU" : "BACK TO MORE";
 
   function leaveDestination() {
+    if (backToNights) { setHistoryFocusDayId(null); setHistoryFocusEventId(null); setNightsHistory(false); setView("NIGHTS"); return; }
     if (backToReview) {
       if (reviewHistory) {
         setHistoryFocusDayId(null);
@@ -1087,7 +1093,7 @@ export function MoreScreen({
             onOpenPlans={() => { setPlanListRequest({ key: Date.now(), list: "noDate" }); setView("PLAN"); setReflectReturn("WEEKLY"); }} />}
           {view === "REPORT" && <><OperatorHeader destination="command">AFTER ACTION REPORT</OperatorHeader><ReportView /></>}
           {view === "MIRROR" && <><OperatorHeader destination="command">MIRROR</OperatorHeader><MirrorView /></>}
-          <div hidden={view !== "REVIEW"}>{visited.has("REVIEW") && <ReviewScreen monthlyRequest={monthlyRequest} active={active && view === "REVIEW"} onOpenDailyNote={reviewHandlers.openDailyNote} onOpenWeeklyInterview={reviewHandlers.openWeeklyInterview} understandingFocus={understandingFocus} destination={reviewDestination} {...(onReviewDestinationConsumed ? { onDestinationConsumed: reviewHandlers.destinationConsumed } : {})} onOpenUnderstandingSource={reviewHandlers.openSource} onOpenHistory={reviewHandlers.openHistory} />}</div>
+          <div hidden={view !== "REVIEW"}>{visited.has("REVIEW") && <ReviewScreen monthlyRequest={monthlyRequest} active={active && view === "REVIEW"} onOpenDailyNote={reviewHandlers.openDailyNote} onOpenWeeklyInterview={reviewHandlers.openWeeklyInterview} understandingFocus={understandingFocus} destination={reviewDestination} {...(onReviewDestinationConsumed ? { onDestinationConsumed: reviewHandlers.destinationConsumed } : {})} onOpenUnderstandingSource={reviewHandlers.openSource} onOpenHistory={reviewHandlers.openHistory} onOpenNights={() => setView("NIGHTS")} />}</div>
           {view === "SEARCH" && <SearchScreen onSelectResult={handleSelectSearchResult} onRunCapability={runCapability} hiddenCapability={(entry) => "hiddenFeature" in entry && !hiddenFeatures[entry.hiddenFeature]}
             {...(inYou ? { findGo: (q: string) => [...capabilityMatchesFor(q), ...namedMatchesFor(q)], initialQuery: query, onQueryChange: setQuery, focusLabel: searchFocus } : {})} />}
           <div hidden={view !== "LIFE"}>{visited.has("LIFE") && <><OperatorHeader destination="command">YOU // LIFE</OperatorHeader><LifeScreen active={active && view === "LIFE"} startAtOverview tabRequest={localLifeTab ?? lifeTabRequest} onTask={(id) => { setIntentFocus({ kind: "OBLIGATION", obligationId: id }); setView("INTENT"); }} onNavigate={(destination) => {
@@ -1107,6 +1113,8 @@ export function MoreScreen({
             setWeeklyCalendar({ key: Date.now(), panel: "Family calendar" });
             setView("WEEKLY");
           } : undefined} onOpenWorkRecord={() => setView("WORK_RECORD")} /></>}
+          {/* GRAYSON-SHIFT-TIMELINE-001 slice C: YOU › NIGHTS. */}
+          {view === "NIGHTS" && <><OperatorHeader destination="command">YOU // NIGHTS</OperatorHeader><NightsScreen active={active} onOpenDay={openNightDay} /></>}
           {view === "WORK_RECORD" && <><OperatorHeader destination="command">YOU // WORK RECORD</OperatorHeader><WorkRecordScreen active={active} focusId={workRecordFocus} onOpenSchedule={() => setView("WORK_SCHEDULE")} onOpenTrain={() => { onOpenDestination?.({ kind: "workspace", tab: "TRAIN" }); }} /></>}
           <div hidden={view !== "INTENT"}>{visited.has("INTENT") && <><OperatorHeader destination="command">YOU // MISSIONS & OBLIGATIONS</OperatorHeader><IntentScreen projectsRequest={projectsRequest} active={active && view === "INTENT"} navigationFocus={intentFocus} {...(intentFocus ? { initialFocus: intentFocus } : {})} /></>}</div>
           <div hidden={view !== "JOURNAL"}>{visited.has("JOURNAL") && <><OperatorHeader destination="command">YOU // DECISION JOURNAL</OperatorHeader><Opening><JournalScreen navigationEntryId={journalFocus} active={active && view === "JOURNAL"} {...(onOpenCapture ? { onOpenCapture: openGuidedCapture } : {})} /></Opening></>}</div>
@@ -1143,6 +1151,7 @@ export function MoreScreen({
         onGarmin={() => setView("HEALTH_IMPORT")}
         onSchedule={() => setView("WORK_SCHEDULE")}
         onWorkRecord={() => setView("WORK_RECORD")}
+        onNights={() => setView("NIGHTS")}
         onDriveSettings={() => { openArea("Backup & recovery"); const auto = menuRef.current?.querySelector<HTMLDetailsElement>('details[data-panel="automatic-backups"]'); if (auto) { auto.open = true; auto.scrollIntoView({ block: "start" }); } }}
       />
       {/* YOU Layout A (Gavin, 2026-12-13, spec item 12): on YOU the header's search is the one search, so the

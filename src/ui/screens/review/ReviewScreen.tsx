@@ -11,7 +11,7 @@ import { PersonalUnderstanding, type UnderstandingFocus, type UnderstandingSourc
 
 /** REVIEW-001: read-only question hub; the Recommendations section keeps the original ledger contract. */
 /** PERF-001: memo, so MORE's other views don't re-render this hidden, heavy screen (see MoreScreen's reviewHandlers). */
-export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHistory, onOpenUnderstandingSource, destination, onDestinationConsumed, understandingFocus = null, onOpenDailyNote, onOpenWeeklyInterview, monthlyRequest = 0 }: { monthlyRequest?: number; onOpenDailyNote?: (() => void) | undefined; onOpenWeeklyInterview?: (() => void) | undefined; active?: boolean; onOpenHistory?: ((id: string) => void) | undefined; onOpenUnderstandingSource?: ((source: UnderstandingSource) => void) | undefined; destination?: { key: number; view: WholePictureDestination } | null; onDestinationConsumed?: (key: number) => void; understandingFocus?: UnderstandingFocus | null } = {}) {
+export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHistory, onOpenUnderstandingSource, destination, onDestinationConsumed, understandingFocus = null, onOpenDailyNote, onOpenWeeklyInterview, onOpenNights, monthlyRequest = 0 }: { monthlyRequest?: number; onOpenNights?: (() => void) | undefined; onOpenDailyNote?: (() => void) | undefined; onOpenWeeklyInterview?: (() => void) | undefined; active?: boolean; onOpenHistory?: ((id: string) => void) | undefined; onOpenUnderstandingSource?: ((source: UnderstandingSource) => void) | undefined; destination?: { key: number; view: WholePictureDestination } | null; onDestinationConsumed?: (key: number) => void; understandingFocus?: UnderstandingFocus | null } = {}) {
   const monthlyRef = useRef<HTMLDetailsElement>(null);
   // GRAYSON-WEEKLY-REVIEW-V2-001: INSIDE starts closed under WEEK IN REVIEW; a link into it (a focus or a destination) opens it.
   const insideRef = useRef<HTMLDetailsElement>(null);
@@ -90,7 +90,7 @@ export const ReviewScreen = memo(function ReviewScreen({ active = true, onOpenHi
           <p className="bf-bar__day"><span className="bf-bar__date">{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()}</span></p>
         </div>
       </header>
-      <WeekInReview active={active} onOpenDay={onOpenHistory} onOpenInterview={onOpenWeeklyInterview} onOpenInside={() => openDetails(insideRef)} onOpenMore={() => openDetails(monthlyRef)} onDrawn={() => { weekDrawn.current = true; land(); }} />
+      <WeekInReview active={active} onOpenDay={onOpenHistory} onOpenNights={onOpenNights} onOpenInterview={onOpenWeeklyInterview} onOpenInside={() => openDetails(insideRef)} onOpenMore={() => openDetails(monthlyRef)} onDrawn={() => { weekDrawn.current = true; land(); }} />
       <details ref={insideRef} className="picture-legacy picture-inside"><summary>Inside</summary>
       <WeeklyFocusSoFar active={active} />
       <PersonalUnderstanding active={active} onOpenHistory={onOpenHistory} onOpenSource={onOpenUnderstandingSource} focus={understandingFocus} onOpenDailyNote={onOpenDailyNote} onOpenWeeklyInterview={onOpenWeeklyInterview} />

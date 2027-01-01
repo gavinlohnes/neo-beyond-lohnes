@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 13, date: "2027-01-01",
+    lines: [
+      "YOU › Nights: every work night of the last 8 weeks, in and out, how you named it, and the sleep after, with one pattern line on top.",
+      "The weekly review's NIGHTS row adds that 8-week line and opens the page.",
+    ],
+  },
+  {
     id: 12, date: "2026-12-30",
     lines: [
       "Goal range: MORE › TARGETS takes an optional low end under your goal weight. Leave it blank to keep one number.",
