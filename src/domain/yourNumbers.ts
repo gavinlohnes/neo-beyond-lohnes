@@ -187,7 +187,8 @@ export function isValidYourNumber(id: YourNumberId, value: unknown): value is nu
 }
 
 /** One change he made, for the "Changed Dec 26 from 7 check-ins" line. */
-export interface YourNumberChange { id: YourNumberId; from: number; to: number; at: string }
+/** GRAYSON-TEACH-DEFAULTS-001: `source` is "DELTA" when he took Delta's suggestion; absent for his own taps and RESET. */
+export interface YourNumberChange { id: YourNumberId; from: number; to: number; at: string; source?: "DELTA" }
 export interface YourNumbersStore { values: Partial<YourNumbers>; changes: YourNumberChange[] }
 export const YOUR_NUMBER_CHANGES_KEPT = 20;
 
