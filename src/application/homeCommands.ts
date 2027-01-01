@@ -7,6 +7,8 @@ import { formatLocalDate } from "../engine/scheduledContext";
 import { doneDay, repeatRule, restDate, type CountsFrom, type RepeatUnit } from "./homeRepeat";
 import type { AlfredMemory } from "../domain/alfred/types";
 import type { Obligation, RecurrenceRule } from "../domain/intent/types";
+import { matchStepLines, STEP_TEXT_MAX, STEPS_MAX, type ObligationStep } from "../domain/intent/homeSteps";
+import { newId } from "./commands";
 import { isValidLeadDays } from "../domain/intent/leadDays";
 
 /**
@@ -33,6 +35,8 @@ export interface HomeItemInput {
   keepFact?: boolean | undefined;
   /** GRAYSON-COMING-UP-001: Show it early, whole days 3 to 60. Only with a repeat; missing means the usual two days. */
   leadDays?: number | undefined;
+  /** GRAYSON-HOME-STEPS-001: the job's steps in his words, one each. Only with a repeat. */
+  steps?: readonly string[] | undefined;
 }
 
 /**
@@ -60,7 +64,11 @@ function validate(input: HomeItemInput) {
   const leadDays = input.leadDays ?? undefined;
   if (leadDays !== undefined && !r) throw new Error("LEAD_NEEDS_REPEAT: showing early goes with a repeating job.");
   if (leadDays !== undefined && !isValidLeadDays(leadDays)) throw new Error("INVALID_LEAD: show it early takes 3 to 60 days.");
-  return { item, details, repeat: r, remindAt, keepFact: input.keepFact !== false, leadDays };
+  const steps = (input.steps ?? []).map((s) => s.trim()).filter(Boolean);
+  if (steps.length && !r) throw new Error("STEPS_NEED_REPEAT: steps go with a repeating job.");
+  if (steps.length > STEPS_MAX) throw new Error(`TOO_MANY_STEPS: a job takes ${STEPS_MAX} steps at most. Nothing was saved.`);
+  if (steps.some((s) => s.length > STEP_TEXT_MAX)) throw new Error(`STEP_TOO_LONG: a step is ${STEP_TEXT_MAX} characters at most. Nothing was saved.`);
+  return { item, details, repeat: r, remindAt, keepFact: input.keepFact !== false, leadDays, steps };
 }
 
 const homeRecurrence = (every: number, unit: RepeatUnit, firstDue: string, countsFrom: CountsFrom | undefined): RecurrenceRule =>
@@ -90,13 +98,14 @@ export async function addHomeItems(inputs: readonly HomeItemInput[]): Promise<{ 
   });
 }
 
-async function writeHomeItem({ item, details, repeat, remindAt, keepFact, leadDays }: ReturnType<typeof validate>) {
+async function writeHomeItem({ item, details, repeat, remindAt, keepFact, leadDays, steps }: ReturnType<typeof validate>) {
   const memory = details && keepFact ? await rememberFact(`${item}: ${details}`, "HOME", "HOME") : null;
   const reminder = repeat ? await createObligation({
     title: `${HOME_PREFIX}${item}`,
     dueAt: repeat.firstDue,
     ...(remindAt ? { remindAt } : {}),
     ...(leadDays !== undefined ? { leadDays } : {}),
+    ...(steps.length ? { steps: matchStepLines(undefined, steps, newId) } : {}),
     recurrence: homeRecurrence(repeat.every, repeat.unit, repeat.firstDue, repeat.countsFrom),
     ...(details ? { description: details } : {}),
   }) : null;
@@ -146,15 +155,16 @@ export async function getHomeView(now = new Date()): Promise<HomeView> {
 }
 
 /** GRAYSON-COMING-UP-001: `leadDays` null takes Show it early off; left out keeps what the job has, as `countsFrom` does. */
-export interface HomeJobEdit { item: string; details?: string | undefined; every: number; unit: RepeatUnit; nextDue: string; remindAt?: string | undefined; leadDays?: number | null | undefined; countsFrom?: CountsFrom | undefined }
+export interface HomeJobEdit { item: string; details?: string | undefined; every: number; unit: RepeatUnit; nextDue: string; remindAt?: string | undefined; leadDays?: number | null | undefined; countsFrom?: CountsFrom | undefined; /** One per line; left out keeps the job's own, empty takes them off. */ steps?: readonly string[] | undefined }
 /** What EDIT changed, so UNDO can put the job back exactly. */
-export interface HomeJobUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; remindAt?: string; rrule?: string; from?: "DONE"; leadDays?: number; plannedAt?: string } }
+export interface HomeJobUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; remindAt?: string; rrule?: string; from?: "DONE"; leadDays?: number; plannedAt?: string; steps?: ObligationStep[] } }
 
 const jobBefore = (job: Obligation): HomeJobUndo["before"] => ({
   title: job.title, ...(job.description ? { description: job.description } : {}),
   ...(job.dueAt ? { dueAt: job.dueAt } : {}), ...(job.remindAt ? { remindAt: job.remindAt } : {}),
   ...(job.recurrence ? { rrule: job.recurrence.rrule, ...(job.recurrence.from ? { from: job.recurrence.from } : {}) } : {}),
   ...(job.leadDays !== undefined ? { leadDays: job.leadDays } : {}), ...(job.plannedAt ? { plannedAt: job.plannedAt } : {}),
+  ...(job.steps ? { steps: job.steps } : {}),
 });
 
 async function openHomeJob(obligationId: string) {
@@ -171,30 +181,48 @@ async function openHomeJob(obligationId: string) {
  */
 export async function editHomeItem(obligationId: string, input: HomeJobEdit): Promise<HomeJobUndo> {
   const valid = validate({ item: input.item, details: input.details, repeat: { every: input.every, unit: input.unit, firstDue: input.nextDue }, remindAt: input.remindAt,
-    ...(typeof input.leadDays === "number" ? { leadDays: input.leadDays } : {}) });
-  const job = await openHomeJob(obligationId);
-  // modifyObligation can't clear a description, so emptied details would silently keep the old ones.
-  if (!valid.details && job.description) throw new Error("DETAILS_CANNOT_BE_EMPTIED: details can be changed here, not emptied. Nothing changed.");
-  const before = jobBefore(job);
-  const after = await modifyObligation(obligationId, {
-    title: `${HOME_PREFIX}${valid.item}`,
-    ...(valid.details ? { description: valid.details } : {}),
-    dueAt: valid.repeat!.firstDue,
-    recurrence: homeRecurrence(valid.repeat!.every, valid.repeat!.unit, valid.repeat!.firstDue, input.countsFrom ?? (job.recurrence?.from === "DONE" ? "DONE" : "DUE")),
-    remindAt: valid.remindAt ?? null,
-    ...(input.leadDays !== undefined ? { leadDays: valid.leadDays ?? null } : {}),
+    ...(typeof input.leadDays === "number" ? { leadDays: input.leadDays } : {}), steps: input.steps });
+  // Read and written together, so a step he ticks at the same moment isn't lost.
+  return writeAtomically(INTENT_WRITE_TABLES, async () => {
+    const job = await openHomeJob(obligationId);
+    // modifyObligation can't clear a description, so emptied details would silently keep the old ones.
+    if (!valid.details && job.description) throw new Error("DETAILS_CANNOT_BE_EMPTIED: details can be changed here, not emptied. Nothing changed.");
+    const before = jobBefore(job);
+    const after = await modifyObligation(obligationId, {
+      title: `${HOME_PREFIX}${valid.item}`,
+      ...(valid.details ? { description: valid.details } : {}),
+      dueAt: valid.repeat!.firstDue,
+      recurrence: homeRecurrence(valid.repeat!.every, valid.repeat!.unit, valid.repeat!.firstDue, input.countsFrom ?? (job.recurrence?.from === "DONE" ? "DONE" : "DUE")),
+      remindAt: valid.remindAt ?? null,
+      ...(input.leadDays !== undefined ? { leadDays: valid.leadDays ?? null } : {}),
+      ...(input.steps !== undefined ? { steps: matchStepLines(job.steps, valid.steps, newId) } : {}),
+    });
+    return { obligationId, afterUpdatedAt: after.updatedAt, before };
   });
-  return { obligationId, afterUpdatedAt: after.updatedAt, before };
 }
 
 /** UNDO after EDIT: the job as it was before the change. */
 export async function undoHomeItemEdit(undo: HomeJobUndo): Promise<void> {
-  const job = await openHomeJob(undo.obligationId);
-  if (job.updatedAt !== undo.afterUpdatedAt) throw new Error("CHANGED_SINCE: it changed again since, so nothing was undone.");
-  const b = undo.before;
-  await modifyObligation(undo.obligationId, {
-    title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}),
-    ...(b.rrule ? { recurrence: { rrule: b.rrule, ...(b.from ? { from: b.from } : {}) } } : {}), remindAt: b.remindAt ?? null, leadDays: b.leadDays ?? null, plannedAt: b.plannedAt ?? null,
+  // Read and written together, as EDIT is.
+  await writeAtomically(INTENT_WRITE_TABLES, async () => {
+    const job = await openHomeJob(undo.obligationId);
+    if (job.updatedAt !== undo.afterUpdatedAt) throw new Error("CHANGED_SINCE: it changed again since, so nothing was undone.");
+    const b = undo.before;
+    await modifyObligation(undo.obligationId, {
+      title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}),
+      ...(b.rrule ? { recurrence: { rrule: b.rrule, ...(b.from ? { from: b.from } : {}) } } : {}), remindAt: b.remindAt ?? null, leadDays: b.leadDays ?? null, plannedAt: b.plannedAt ?? null, steps: b.steps ?? null,
+    });
+  });
+}
+
+/** GRAYSON-HOME-STEPS-001: tick one step of an open home job, or untick it. Read and written together, so quick taps on two steps both stick. */
+export async function tickHomeStep(obligationId: string, stepId: string, done: boolean): Promise<void> {
+  await writeAtomically(INTENT_WRITE_TABLES, async () => {
+    const job = await openHomeJob(obligationId);
+    const step = job.steps?.find((s) => s.id === stepId);
+    if (!step) throw new Error("STEP_NOT_FOUND: that step isn't on this job any more.");
+    if (!!step.done === done) return;
+    await modifyObligation(obligationId, { steps: job.steps!.map((s) => s.id === stepId ? { id: s.id, text: s.text, ...(done ? { done: true as const } : {}) } : s) });
   });
 }
 

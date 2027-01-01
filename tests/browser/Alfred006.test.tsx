@@ -11,6 +11,7 @@ import { recordMemory } from "../../src/application/memory";
 import { buildAlfredContext } from "../../src/application/alfred/alfredContext";
 import { MemoryPanel } from "../../src/ui/components/MemoryPanel";
 import { getMemoryFacts } from "../../src/application/memory";
+import { todaySettled } from "./helpers/todaySettled";
 
 /** ALFRED-006: Alfred writes the week's review once, TODAY shows it until GOT IT, MONTH keeps them all. */
 let asks: string[] = [];
@@ -46,7 +47,11 @@ describe("ALFRED-006", () => {
     await setWorkContext(currentDay.id, "OFF", "MANUAL");
     const label = weekLabel(week);
     const screen = await render(<App />);
-    await screen.getByLabelText("Review when you want", { exact: true }).click();
+    // REVIEW shows about 130 ms before TODAY stops moving, then shifts down by its own height: tap it once it holds still.
+    const review = screen.getByLabelText("Review when you want", { exact: true });
+    await expect.element(review).toBeVisible();
+    await todaySettled();
+    await review.click();
     const card = screen.getByRole("region", { name: `Your week, ${label}` });
     await expect.element(card).toHaveTextContent("Steady week: sleep held on work nights.");
     expect(await db.alfredReviews.count()).toBe(1);

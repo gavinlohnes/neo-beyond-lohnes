@@ -4,6 +4,8 @@ import { describeRepeat, editHomeItem, HOME_PREFIX, removeHomeItem, repeatOf, RE
 import { FROM_DONE_WORDS, type CountsFrom } from "../../application/homeRepeat";
 import { CountsFromPick } from "./CountsFromPick";
 import { HomeRest } from "./HomeRest";
+import { HomeStepsField } from "./HomeSteps";
+import { stepLines, stepsText } from "../../domain/intent/homeSteps";
 import { editPersonDate, OCCASIONS, personDateOf, removePersonDate, undoPersonDateEdit, undoPersonDateRemove } from "../../application/peopleCommands";
 import { MEMORY_MAX } from "../../domain/memory";
 import type { AlfredMemory } from "../../domain/alfred/types";
@@ -96,15 +98,16 @@ export function HomeJobEdits({ job, busy, onDone }: { job: Obligation; busy: boo
   const [nextDue, setNextDue] = useState(job.dueAt ?? "");
   const [remindAt, setRemindAt] = useState(job.remindAt ?? "");
   const [lead, setLead] = useState<{ days: number | null; ok: boolean }>({ days: job.leadDays ?? null, ok: true });
+  const [steps, setSteps] = useState(stepsText(job.steps));
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const reset = () => { setItem(name); setDetails(job.description ?? ""); setEvery(String(repeat?.every ?? "")); setUnit(repeat?.unit ?? "MONTHS"); setCountsFrom(savedCountsFrom); setNextDue(job.dueAt ?? ""); setRemindAt(job.remindAt ?? ""); setLead({ days: job.leadDays ?? null, ok: true }); setError(null); };
+  const reset = () => { setItem(name); setSteps(stepsText(job.steps)); setDetails(job.description ?? ""); setEvery(String(repeat?.every ?? "")); setUnit(repeat?.unit ?? "MONTHS"); setCountsFrom(savedCountsFrom); setNextDue(job.dueAt ?? ""); setRemindAt(job.remindAt ?? ""); setLead({ days: job.leadDays ?? null, ok: true }); setError(null); };
   const off = busy || working;
   async function save() {
     setWorking(true); setError(null);
     const acknowledge = captureCommitFeedback();
     try {
-      const undo = await editHomeItem(job.id, { item, details, every: Number(every), unit, countsFrom, nextDue, ...(remindAt ? { remindAt } : {}), leadDays: lead.days });
+      const undo = await editHomeItem(job.id, { item, details, every: Number(every), unit, countsFrom, nextDue, ...(remindAt ? { remindAt } : {}), leadDays: lead.days, steps: stepLines(steps) });
       acknowledge("LIGHT"); setOpen(false);
       onDone({ message: `Saved: ${item.trim()}, ${describeRepeat(Number(every), unit)}${countsFrom === "DONE" ? `, ${FROM_DONE_WORDS}` : ""}, next ${nextDue}${lead.days !== null ? `, shows ${describeLead(lead.days)}` : ""}.`, undo: () => undoHomeItemEdit(undo) });
     } catch (e) {
@@ -130,6 +133,7 @@ export function HomeJobEdits({ job, busy, onDone }: { job: Obligation; busy: boo
     {open && <div className="place-form" role="group" aria-label={`Edit ${name}`}>
       <label className="field">What<input className="input" value={item} maxLength={80} disabled={off} onChange={(e) => setItem(e.target.value)} /></label>
       <label className="field">Details<input className="input" value={details} maxLength={200} disabled={off} onChange={(e) => setDetails(e.target.value)} /></label>
+      <HomeStepsField value={steps} details={details} disabled={off} onChange={setSteps} />
       <div className="intent-dates">
         <label className="field">Repeat every<input className="input" type="number" inputMode="numeric" min={1} max={60} value={every} disabled={off} onChange={(e) => setEvery(e.target.value)} /></label>
         <label className="field">Unit<select className="input" value={unit} disabled={off} onChange={(e) => setUnit(e.target.value as RepeatUnit)}>{REPEAT_UNITS.map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}</select></label>

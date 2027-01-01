@@ -1,4 +1,5 @@
 import { ESTIMATE_MAX_MINUTES, ESTIMATE_MIN_MINUTES } from "../domain/intent/estimate";
+import { STEP_TEXT_MAX, STEPS_MAX } from "../domain/intent/homeSteps";
 import { LEAD_DAYS_MAX, LEAD_DAYS_MIN } from "../domain/intent/leadDays";
 import { z } from "zod";
 import type { Mission, Obligation, Project } from "../domain/intent/types";
@@ -86,6 +87,16 @@ const obligationInputFields = {
     .min(LEAD_DAYS_MIN, "LEAD_DAYS_INVALID: show it early takes 3 to 60 days")
     .max(LEAD_DAYS_MAX, "LEAD_DAYS_INVALID: show it early takes 3 to 60 days")
     .optional(),
+  /** GRAYSON-HOME-STEPS-001: a home job's steps. */
+  steps: z
+    .array(z.object({
+      id: z.string().min(1),
+      text: z.string().trim().min(1, "STEP_EMPTY: a step needs words").max(STEP_TEXT_MAX, `A step is ${STEP_TEXT_MAX} characters at most`),
+      done: z.literal(true).optional(),
+    }))
+    .max(STEPS_MAX, `A job takes ${STEPS_MAX} steps at most`)
+    .refine((steps) => new Set(steps.map((s) => s.id)).size === steps.length, "STEP_ID_REPEATED: each step has its own id")
+    .optional(),
 };
 
 /** Input to createObligation. PROJECTS-001: may name its Project at creation; later moves use setObligationProject. */
@@ -110,6 +121,8 @@ export const obligationModifyInputSchema = z
     estimateMinutes: obligationInputFields.estimateMinutes.or(z.null()).optional(),
     /** GRAYSON-COMING-UP-001: null removes the lead time (back to the usual two days). */
     leadDays: obligationInputFields.leadDays.or(z.null()).optional(),
+    /** GRAYSON-HOME-STEPS-001: null (or an empty list) removes the steps. */
+    steps: obligationInputFields.steps.or(z.null()).optional(),
   })
   .refine((v) => Object.values(v).some((value) => value !== undefined), "At least one field must change");
 export type ObligationModifyInput = z.infer<typeof obligationModifyInputSchema>;
@@ -128,6 +141,8 @@ export const obligationSchema = z.object({
   estimateMinutes: obligationInputFields.estimateMinutes.catch(undefined),
   // GRAYSON-COMING-UP-001: a malformed restored lead time is dropped (the usual two days), never the whole task.
   leadDays: obligationInputFields.leadDays.catch(undefined),
+  // GRAYSON-HOME-STEPS-001: malformed restored steps are dropped, never the whole job.
+  steps: obligationInputFields.steps.catch(undefined),
   resolvedAt: z.string().optional(),
   resolutionNote: z.string().optional(),
   recurrence: storedRecurrenceRuleSchema.optional(),

@@ -9,7 +9,7 @@
 - **Starting commit:** `origin/master` `3d94282` or later. Independent of the other three home briefs in code, but it
   edits the same Home form, so it builds after them (one Home PR open at a time).
 - **Builder:** Claude Code (row 18 of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md)). **Reviewer:** a fresh-context
-  reviewer. **Active PR:** pending.
+  reviewer. **Active PR:** the branch `claude/upbeat-mendel-b15vl1`, 2027-01-01.
 
 ## Objective and benefit
 Some jobs are a few steps every time: the furnace filter (switch it off, check the arrow, write the date on the frame),
@@ -67,6 +67,18 @@ Delta writing steps. Photos on a step. Any count of steps done, on Home or in hi
 ## Acceptance
 - Phone check: give "Furnace filter" three steps, tick two, tap DONE. The next furnace filter job shows all three
   unticked.
+
+## As built (2027-01-01)
+- `domain/intent/homeSteps.ts` holds the shape, limits and line matching; `HomeSteps.tsx` the ticks and the Steps box.
+- MAKE THESE STEPS also cuts at a semicolon, because the season packs' details are written that way ("Drain the hoses;
+  shut the taps"). Each step starts with a capital and drops its full stop. He checks it before SAVE CHANGES.
+- EDIT's form stays open with what he typed when he ticks a step above it, and saving keeps the tick.
+- Two steps with one id (only possible in a damaged backup) count as malformed, so the steps are dropped and the job stays.
+- A done or removed job's steps can't be changed, like its estimate and Show it early.
+- Each tick writes the usual OBLIGATION_MODIFIED record, so the task's HISTORY in MISSIONS & OBLIGATIONS lists it, and
+  Delta's record search can count it as a match for the job's words. Routine ticks are skipped there; skipping these waits,
+  because #1013 holds `alfredSearch.ts`. No screen shows a count of ticks.
+- Damaged stored steps don't stop DONE; the next one comes without them.
 
 ## REUSE / OWN / BUILD FROM SCRATCH
 - **REUSE:** ROUTINES-001's step shape and wording, `modifyObligation`, the next-occurrence copy (as for `remindAt` and
