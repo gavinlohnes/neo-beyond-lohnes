@@ -36,9 +36,13 @@ function save(items: readonly PlanForIt[]): void {
   localStorage.setItem(PLAN_FOR_IT_KEY, JSON.stringify(items.slice(-PLAN_FOR_IT_MAX)));
 }
 
-/** The plan for this notice over these dates, if he already added it. */
+/**
+ * The plan for this notice that covers any of these dates, if he already added it. Review of #1123: the week ahead
+ * moves a day each calendar day, so the same notice with overlapping dates is the same plan (never a second line, and
+ * TAKE IT OFF reaches it).
+ */
 export function findPlanForIt(items: readonly PlanForIt[], line: string, from: string, until: string): PlanForIt | undefined {
-  return items.find((p) => p.line === line && p.from === from && p.until === until);
+  return items.find((p) => p.line === line && p.from <= until && from <= p.until);
 }
 
 /** PLAN FOR IT: add the notice for these dates (the same one twice is one). Returns its id. */

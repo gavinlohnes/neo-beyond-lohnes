@@ -16,6 +16,21 @@ describe("PLAN FOR IT", () => {
     expect(readPlanForIt()).toEqual([]);
   });
 
+  it("review of #1123: the next day's week ahead (past midnight, or a day later) still finds the same plan; no second line", () => {
+    // Added at 23:00 Jan 11 for Jan 11–17; at 01:00 Jan 12 the week ahead is Jan 12–18.
+    const id = addPlanForIt(LINE, "2027-01-11", "2027-01-17");
+    expect(findPlanForIt(readPlanForIt(), LINE, "2027-01-12", "2027-01-18")?.id).toBe(id);
+    expect(addPlanForIt(LINE, "2027-01-12", "2027-01-18")).toBe(id);
+    expect(plansOn(readPlanForIt(), "2027-01-13").map((p) => p.line)).toEqual([LINE]);
+    // TAKE IT OFF from the moved week reaches it.
+    expect(removePlanForIt(findPlanForIt(readPlanForIt(), LINE, "2027-01-13", "2027-01-19")!.id)).toBe(true);
+    expect(readPlanForIt()).toEqual([]);
+    // A later week that doesn't overlap is a new plan; another notice is its own plan.
+    const a = addPlanForIt(LINE, "2027-01-11", "2027-01-17");
+    expect(addPlanForIt(LINE, "2027-01-18", "2027-01-24")).not.toBe(a);
+    expect(addPlanForIt("Another notice.", "2027-01-11", "2027-01-17")).not.toBe(a);
+  });
+
   it("shows on the lived days inside its dates only, by the 16:30 boundary", () => {
     addPlanForIt(LINE, "2027-01-04", "2027-01-10");
     expect(plansOn(readPlanForIt(), "2027-01-03")).toEqual([]);
