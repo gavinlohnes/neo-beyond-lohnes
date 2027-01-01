@@ -156,9 +156,9 @@ export async function runReadTool(name: string, input: unknown, includePersonal 
   if (name === "search_records") return typeof i.query === "string" ? searchRecords(i.query, 30, includePersonal) : "Give a word to search for.";
   // GRAYSON-DELTA-READS-001 rule 5: a row he keeps out can't be read through a tool either.
   const stored = getDeltaReads();
-  // GRAYSON-TELL-DELTA-FIX-001: each kind by its own row on What Delta reads (food; sleep with recent days; weight with targets).
+  // GRAYSON-TELL-DELTA-FIX-001: each kind by the row its events belong to on What Delta reads (food, sleep comparison, targets and weight).
   if (name === "day_entries") {
-    const reads = { food: toolMay("food", includePersonal, stored), sleep: toolMay("recent_days", includePersonal, stored), weight: toolMay("targets_weight", includePersonal, stored) };
+    const reads = { food: toolMay("food", includePersonal, stored), sleep: toolMay("sleep_comparison", includePersonal, stored), weight: toolMay("targets_weight", includePersonal, stored) };
     if (!reads.food && !reads.sleep && !reads.weight) return "He keeps food, sleep and weight out of Delta (What Delta reads), or shares them only when he turns personal on in this sheet. Say so; don't guess.";
     const kept = [!reads.food && "food", !reads.sleep && "sleep", !reads.weight && "weight"].filter(Boolean);
     return `${await describeRecentEntries(new Date(), reads)}${kept.length ? `\nHe keeps ${kept.join(" and ")} out of Delta (What Delta reads) right now. Say so if he asks to fix one; don't guess.` : ""}`;

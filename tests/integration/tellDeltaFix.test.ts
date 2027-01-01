@@ -106,7 +106,7 @@ describe("fix_entry for sleep and weight", () => {
 
   it("What Delta reads keeps sleep and weight out on their own rows", async () => {
     const { sleep, weight } = await seed();
-    setDeltaRead("recent_days", "NEVER");
+    setDeltaRead("sleep_comparison", "NEVER");
     const list = await runReadTool("day_entries", {}, true);
     expect(list).not.toContain(sleep.rootEventId);
     expect(list).toContain(weight.rootEventId);
