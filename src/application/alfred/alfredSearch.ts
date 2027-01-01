@@ -1,4 +1,5 @@
 import type { PerformedSet } from "../../domain/workout/types";
+import { getRecentCaffeine } from "../caffeine";
 import { contextSource, readOperatorContext } from "../operatorContext";
 import { getMemories } from "./alfredMemory";
 import { db } from "../../persistence/db";
@@ -53,6 +54,8 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
     // RELIABILITY-001 (EVOLUTION-BACKLOG R2): a time-capsule letter is sealed until he opens it, and stays his own
     // after that; no "What Delta reads" row covers it, so search never reads it.
     if (e.type.startsWith("TIME_CAPSULE_")) continue;
+    // GRAYSON-CAFFEINE-LOG-001: caffeine is read below as it stands (moved times, removals left out), not as raw facts.
+    if (e.type.startsWith("CAFFEINE_")) continue;
     const owner = EVENT_ROWS[e.type];
     if (owner && !may(owner)) continue;
     consider(e.occurredAt, `Historical ${e.type} (not current state)`, e.payload);
@@ -64,6 +67,8 @@ export async function searchRecords(query: string, limit = 30, includePersonal =
   }
   for (const n of may("open_notes") ? notes : []) consider(n.capturedAt, `NOTE ${n.status}`, n.text);
   for (const t of may("tasks") ? tasks : []) consider(t.resolvedAt ?? t.dueAt ?? t.createdAt, `TASK ${t.status}`, { title: t.title, description: t.description, due: t.dueAt, resolved: t.resolvedAt, project: t.projectId });
+  // GRAYSON-CAFFEINE-LOG-001: the drinks he logged, as they stand, so "when was my last coffee?" gets the current time.
+  for (const c of may("caffeine") ? await getRecentCaffeine(200) : []) consider(c.at, "CAFFEINE drink logged", { drink: c.drink, at: c.at });
   for (const w of sessions) consider(w.startedAt, `WORKOUT ${w.status}`, { template: w.templateId, type: w.sessionType, ended: w.endedAt });
   // GRAYSON-TRAIN-EDIT-001: search reads the sets as they stand (undone, replaced and removed sets left out);
   // the history of a fix stays findable through its events above.

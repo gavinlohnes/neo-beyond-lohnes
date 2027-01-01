@@ -2,11 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "../../src/persistence/db";
-import { retimeLog, startDay, updateSchedulePattern } from "../../src/application/commands";
+import { startDay, updateSchedulePattern, logWater } from "../../src/application/commands";
+import { getDaySummaries } from "../../src/application/dayLedgerQueries";
+import { getSleepDraftEvidence } from "../../src/application/queries";
+import { setDeltaRead } from "../../src/application/deltaReadsSettings";
 import { DEFAULT_SCHEDULE_PATTERN } from "../../src/engine/scheduledContext";
 import {
   CAFFEINE_DRINKS_KEY, changeCaffeineDrinks, getCaffeineDayView, getCaffeineDrinks, getCaffeineOnDay, getRecentCaffeine,
-  logCaffeine, removeCaffeine, restoreCaffeineDrinks, undoCaffeineRemoval,
+  logCaffeine, removeCaffeine, restoreCaffeineDrinks, retimeCaffeine, undoCaffeineRemoval,
 } from "../../src/application/caffeine";
 import { DEFAULT_CAFFEINE_DRINKS, drinksInOrder, parseCaffeineDrinks } from "../../src/domain/caffeine";
 import { searchRecords } from "../../src/application/alfred/alfredSearch";
@@ -42,7 +45,9 @@ describe("logging a drink", () => {
     await expect(logCaffeine(day.id, "   ")).rejects.toThrow();
     expect(await getCaffeineOnDay(day.id)).toHaveLength(2);
     // Moving it: the time changes and so does the fact.
-    await retimeLog(day.id, coffee, at(28, 1));
+    expect(await retimeCaffeine(day.id, coffee, at(28, 1))).toBe(true);
+    expect(await retimeCaffeine(day.id, coffee, at(28, 1))).toBe(false);
+    await expect(retimeCaffeine(day.id, coffee, at(28, 17))).rejects.toThrow(/LOG_TIME_OUTSIDE_DAY/);
     expect((await getCaffeineDayView(day.id)).drinks.map((d) => [d.drink, d.afterCutoff])).toEqual([["Coffee", true], ["Energy shot", true]]);
     const coffeeEvent = await db.events.get(coffee);
     expect(describeEvent(coffeeEvent!)).toBe("Caffeine: Coffee.");
@@ -56,7 +61,15 @@ describe("logging a drink", () => {
     await expect(removeCaffeine(day.id, id)).rejects.toThrow(/CAFFEINE_NOT_FOUND/);
     expect(describeEvent((await db.events.get(removed))!)).toBe("Caffeine drink removed.");
     expect(await undoCaffeineRemoval(day.id, removed)).toBe(true);
+    expect(await undoCaffeineRemoval(day.id, removed)).toBe(false);
     expect((await getCaffeineOnDay(day.id)).map((d) => d.drink)).toEqual(["Tea"]);
+    // Removed again later, the first UNDO can't put it back a second time; the new removal's UNDO can.
+    const again = await removeCaffeine(day.id, id);
+    expect(await undoCaffeineRemoval(day.id, removed)).toBe(false);
+    expect(await undoCaffeineRemoval(day.id, again)).toBe(true);
+    const types = (await db.events.toArray()).map((e) => e.type).filter((t) => t.startsWith("CAFFEINE_") || t === "LOG_VOID_UNDONE" || t === "LOG_RETIMED");
+    expect(new Set(types)).toEqual(new Set(["CAFFEINE_LOGGED", "CAFFEINE_LOG_VOIDED", "CAFFEINE_PUT_BACK"]));
+    expect(describeEvent((await db.events.where("type").equals("CAFFEINE_PUT_BACK").first())!)).toBe("Caffeine drink put back.");
   });
 
   it("has no cut-off on a night with no shift, so no drink is marked", async () => {
@@ -75,7 +88,34 @@ describe("logging a drink", () => {
     vi.setSystemTime(new Date(at(28, 1, 30)));
     await logCaffeine(day.id, "Coffee");
     expect((await getRecentCaffeine(1))[0]!.at).toBe(at(28, 1, 30));
-    expect(await searchRecords("coffee")).toContain("CAFFEINE_LOGGED");
+    const found = await searchRecords("coffee");
+    expect(found).toContain("CAFFEINE drink logged");
+    expect(found).not.toContain("Historical CAFFEINE");
+    // A moved drink reads at its new time; a removed one isn't found.
+    const [last] = await getRecentCaffeine(1);
+    await retimeCaffeine(day.id, last!.eventId, at(28, 2, 45));
+    await removeCaffeine(day.id, (await getCaffeineOnDay(day.id))[0]!.eventId);
+    const after = await searchRecords("coffee");
+    expect(after.split("\n").filter((l) => l.includes("CAFFEINE"))).toHaveLength(1);
+    expect(after).toContain("2026-10-28T07:45:00.000Z".slice(0, 0) + "02:45");
+    // His What Delta reads row set to Never: search finds nothing.
+    setDeltaRead("caffeine", "NEVER");
+    expect(await searchRecords("coffee")).not.toContain("CAFFEINE");
+  });
+
+  it("the Engine's day ledger and the sleep draft's anchor never see a caffeine log, a move, a removal or a put-back", async () => {
+    const day = await startDay();
+    vi.setSystemTime(new Date(at(27, 21)));
+    await logWater(day.id, 16);
+    const before = JSON.stringify((await getDaySummaries()).find((s) => s.beyondDayId === day.id));
+    const anchorBefore = (await getSleepDraftEvidence(day.id, new Date(at(28, 9)))).lastOperatorActionAt;
+    vi.setSystemTime(new Date(at(28, 7, 40)));
+    const id = await logCaffeine(day.id, "Coffee");
+    await retimeCaffeine(day.id, id, at(28, 7));
+    const removed = await removeCaffeine(day.id, id);
+    await undoCaffeineRemoval(day.id, removed);
+    expect(JSON.stringify((await getDaySummaries()).find((s) => s.beyondDayId === day.id))).toBe(before);
+    expect((await getSleepDraftEvidence(day.id, new Date(at(28, 9)))).lastOperatorActionAt).toBe(anchorBefore);
   });
 });
 

@@ -1109,8 +1109,9 @@ export async function getSleepDraftEvidence(
     if (e.type === "SHIFT_DOWN_COMPLETED" && (!anchor || e.occurredAt >= anchor.occurredAt)) {
       anchor = { occurredAt: e.occurredAt, type: "SHIFT_DOWN_COMPLETED" };
     }
-    // INSIDE-001: an Inside answer never moves anything else, the sleep draft's timing included.
-    if (e.source === "USER" && !e.type.startsWith("INSIDE_") && !e.type.startsWith("TOOL_") && (lastOperatorActionAt === null || e.occurredAt > lastOperatorActionAt)) {
+    // INSIDE-001: an Inside answer never moves anything else, the sleep draft's timing included. GRAYSON-CAFFEINE-LOG-001:
+    // nor does a caffeine log (log only: the sleep plan never reads it).
+    if (e.source === "USER" && !e.type.startsWith("INSIDE_") && !e.type.startsWith("TOOL_") && !e.type.startsWith("CAFFEINE_") && (lastOperatorActionAt === null || e.occurredAt > lastOperatorActionAt)) {
       lastOperatorActionAt = e.occurredAt;
     }
   }

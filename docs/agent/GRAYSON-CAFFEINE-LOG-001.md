@@ -105,3 +105,28 @@ caffeine" nudge (C7.3 stays separate). Changing the cut-off from logs. A TODAY b
 
 ## Risks
 - **Quiet creep into advice:** the test that no listed reader receives caffeine is the guard.
+
+## Build notes (Claude Code, 2027-01-01, #1130)
+- **Own facts for a move and a put-back.** Point 4 says removal works "exactly like water": `LOG_VOID_TYPES`, UNDO through
+  `LOG_VOID_UNDONE`, and a time fix through `LOG_RETIMED`. But the Engine's day ledger counts every `LOG_RETIMED` as a
+  manual entry and every `LOG_VOID_UNDONE` as a correction, whatever was logged. Following point 4 would break point 6's
+  "the Engine never reads it". So caffeine uses its own facts, and the Engine is untouched:
+  - `CAFFEINE_RETIMED` for a time fix;
+  - `CAFFEINE_PUT_BACK` for an UNDO of a removal;
+  - `CAFFEINE_LOG_VOIDED` for a removal. It is not in `LOG_VOID_TYPES`.
+
+  The time is still fixed with the existing log-time editor (`LogTimeEditor`), which writes through its `retime` hook.
+- **The sleep draft's "last logged" time** (`getSleepDraftEvidence`) reads every USER event. It now skips `CAFFEINE_*`,
+  the same way it already skips Inside and tool events. A test checks that the day ledger and this anchor are unchanged
+  by a log, a move, a removal and a put-back.
+  - This is the one generic reader point 6's stop condition speaks of. The fix applies the brief's own rule (log only),
+    so it needs no new ruling.
+- **Where he logs and fixes:**
+  - LOG › **CAFFEINE ›** is a link beside "Log a workout in TRAIN ›". A tenth tile would add a fourth grid row and push
+    JUST LOGGED off the first screen.
+  - JUST LOGGED lists his drinks. Fix opens the CAFFEINE sheet.
+  - The CAFFEINE sheet and ROUTE's card both list any night of the last week. Each drink has TIME and REMOVE, both with
+    UNDO.
+  - ROUTE's card also holds YOUR DRINKS, including the "Show CAFFEINE in LOG" switch, so hiding the link can be undone.
+- **Delta's record search** reads the drinks as they stand (`getRecentCaffeine`), not the raw facts, so a moved or
+  removed drink never gives an old answer. His What Delta reads row still gates it.

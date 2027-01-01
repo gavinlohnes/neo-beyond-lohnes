@@ -19,8 +19,6 @@ export const LOG_VOID_TYPES = [
   "CLEAN_DAY_VOIDED",
   // GRAYSON-DAILY-CHECKS-001 (L16c): a drink record removed (payload: BodyLogVoidedPayload, loggedEventId).
   "DRINK_LOG_VOIDED",
-  // GRAYSON-CAFFEINE-LOG-001: a caffeine drink removed (payload: BodyLogVoidedPayload, loggedEventId).
-  "CAFFEINE_LOG_VOIDED",
 ] as const;
 export type LogVoidType = (typeof LOG_VOID_TYPES)[number];
 

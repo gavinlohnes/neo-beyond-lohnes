@@ -284,6 +284,10 @@ export type DomainEventType =
    */
   | "CAFFEINE_LOGGED"
   | "CAFFEINE_LOG_VOIDED"
+  /** GRAYSON-CAFFEINE-LOG-001: a logged drink moved to when it really was (its own fact, not LOG_RETIMED, so nothing that counts manual entries reads it). */
+  | "CAFFEINE_RETIMED"
+  /** GRAYSON-CAFFEINE-LOG-001: a removed drink put back (its own fact, not LOG_VOID_UNDONE, for the same reason). */
+  | "CAFFEINE_PUT_BACK"
   | "URGE_PLAN_RESPONDED"
   /** TRAIN-PROGRAM-001: confirmed global programme snapshots; no Engine authority. */
   | "TRAIN_PROGRAM_SET"

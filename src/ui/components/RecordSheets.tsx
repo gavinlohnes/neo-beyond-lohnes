@@ -18,6 +18,7 @@ import type { SavedMeal } from "../../domain/common/types";
 import { ensureActiveDay, logWater, voidWaterLog } from "../../application/commands";
 import { logCaffeine, removeCaffeine } from "../../application/caffeine";
 import { CaffeineChips, CaffeineDrinksEditor } from "./CaffeineDrinks";
+import { CaffeineDays } from "../screens/systems/CaffeineTonight";
 import { TalkButton } from "../speech/TalkButton";
 import { readDictationSettings } from "../speech/dictationSettings";
 import { HeardPreview } from "./HeardPreview";
@@ -439,7 +440,8 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
       {target === "caffeine" && <>
         <WhenRow when={when} onChange={setWhen} disabled={busy} days={loggableDays} dayId={logDayId} onDay={(id) => { setLogDayId(id); setWhen({ kind: "NOW" }); }} shift={chosenDay ? chosenDay.shift : todayShift} />
         <CaffeineChips disabled={busy} onPick={(drink) => void commit(async () => { const day = await place(); const at = day.at; const id = await logCaffeine(day.id, drink, at); resetWhen(); return { message: `${drink} recorded${day.on}${at ? ` at ${clockOf(at)}` : ""}.`, undo: () => removeCaffeine(day.id, id) }; })} />
-        <p className="meta">Log only: BEYOND doesn't use it to set your cut-off or advise you. See tonight's drinks on ROUTE's caffeine card.</p>
+        <p className="meta">Log only: BEYOND doesn't use it to set your cut-off or advise you.</p>
+        <CaffeineDays />
         <CaffeineDrinksEditor />
       </>}
       {!handedDayUnavailable && (target === "meal" || target === "myMeals") && <>

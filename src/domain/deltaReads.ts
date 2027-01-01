@@ -143,7 +143,7 @@ export const EVENT_ROWS: Readonly<Record<string, string>> = {
   DECISION_JOURNAL_CREATED: "decision_journal", DECISION_JOURNAL_MODIFIED: "decision_journal", DECISION_JOURNAL_REVIEWED: "decision_journal",
   MEAL_LOGGED: "food", MEAL_LOG_CORRECTED: "food", MEAL_LOG_VOIDED: "food", PROTEIN_LOGGED: "food", PROTEIN_LOG_CORRECTED: "food",
   PROTEIN_LOG_VOIDED: "food", WATER_LOGGED: "food", WATER_LOG_CORRECTED: "food", WATER_LOG_VOIDED: "food",
-  CAFFEINE_LOGGED: "caffeine", CAFFEINE_LOG_VOIDED: "caffeine",
+  CAFFEINE_LOGGED: "caffeine", CAFFEINE_LOG_VOIDED: "caffeine", CAFFEINE_RETIMED: "caffeine", CAFFEINE_PUT_BACK: "caffeine",
   FOOD_DAY_PARTIAL_SET: "food", EATING_WINDOW_MARKED: "food", EATING_WINDOW_DAY_SKIPPED: "food", EATING_WINDOW_MARK_VOIDED: "food",
   EATING_WINDOW_DAY_ADJUSTED: "food", FOOD_NOISE_SET: "food",
   MEASUREMENT_LOGGED: "targets_weight", MEASUREMENT_LOG_CORRECTED: "targets_weight", MEASUREMENT_LOG_VOIDED: "targets_weight",

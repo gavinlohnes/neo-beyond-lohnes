@@ -19,7 +19,7 @@ export function useCaffeineDrinks(): CaffeineDrinks {
 export function CaffeineChips({ onPick, disabled }: { onPick: (drink: string) => void; disabled?: boolean }) {
   const list = useCaffeineDrinks();
   const drinks = drinksInOrder(list);
-  if (!drinks.length) return <p className="meta">No drinks on your list. Add one below.</p>;
+  if (!drinks.length) return <p className="meta">No drinks on your list. Add one under YOUR DRINKS.</p>;
   return <div className="caffeine-chips" role="group" aria-label="Log a caffeine drink">
     {drinks.map((d) => <button type="button" key={d} className="today-sheet__option caffeine-chip" disabled={disabled} onClick={() => onPick(d)}>{d}</button>)}
   </div>;
@@ -29,7 +29,7 @@ export function CaffeineChips({ onPick, disabled }: { onPick: (drink: string) =>
  * Every drink is his to change: add (1 to 40 characters), rename, move, remove with UNDO, and whether CAFFEINE shows in
  * the LOG sheet. No amounts, milligrams or sizes.
  */
-export function CaffeineDrinksEditor() {
+export function CaffeineDrinksEditor({ titled = true }: { titled?: boolean }) {
   const list = useCaffeineDrinks();
   const [adding, setAdding] = useState("");
   const [renaming, setRenaming] = useState<{ from: string; to: string } | null>(null);
@@ -41,7 +41,7 @@ export function CaffeineDrinksEditor() {
     catch (cause) { setError(describeError(cause, "That couldn't be changed.")); return false; }
   };
   return <div className="caffeine-edit" data-caffeine-editor>
-    <h4 className="caffeine-edit__title">YOUR DRINKS</h4>
+    {titled && <h4 className="caffeine-edit__title">YOUR DRINKS</h4>}
     <ul className="caffeine-edit__list">
       {list.drinks.map((d, i) => <li key={d} className="caffeine-edit__row">
         {renaming?.from === d
