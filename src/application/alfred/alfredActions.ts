@@ -15,6 +15,7 @@ import type { NightPlan } from "../../domain/nightPlan";
 import { getDays, searchRecords } from "./alfredSearch";
 import { describeRecentEntries, undoFix, type FixProposal, type FixUndo } from "./fixEntries";
 import { describeRecentCheckIns, undoFixCheckIn, type FixCheckInProposal, type FixCheckInUndo } from "./fixCheckIn";
+import { describeRecentSets, undoFixSet, type FixSetProposal, type FixSetUndo } from "./fixSet";
 import { describeFoodLookup } from "./mealLookupCards";
 import { confirmKind, describeKind, labelKind, noteKind, parseTool, REGISTRY_TOOLS } from "./alfredTools";
 
@@ -82,6 +83,7 @@ export type AlfredProposal =
   | FixProposal
   // GRAYSON-TELL-DELTA-FIX-001 part 2: fix one check-in's answers; BEYOND fills the card from the record.
   | FixCheckInProposal
+  | FixSetProposal
   | { kind: "log_set"; session_id: string; exercise_id: string; exercise_name: string; weight: number; reps: number }
   | { kind: "clean_day" }
   | { kind: "open_training" }
@@ -118,12 +120,14 @@ export type SavedLog =
   | { kind: "habit"; dayId: string; habitId: string; prior: HabitAnswer }
   | { kind: "set"; dayId: string; sessionId: string; performedSetId: string }
   | FixUndo
-  | FixCheckInUndo;
+  | FixCheckInUndo
+  | FixSetUndo;
 /** C6.7: memoryFactId lets the sheet say "Remembered" with OPEN to that fact. */
 export interface ConfirmResult { open?: "TRAIN" | "TONIGHT"; undo?: SavedLog; memoryFactId?: string }
 export async function undoSavedLog(saved: SavedLog): Promise<boolean> {
   if (saved.kind === "fix") return undoFix(saved);
   if (saved.kind === "checkin_fix") return undoFixCheckIn(saved);
+  if (saved.kind === "set_fix") return undoFixSet(saved);
   if (saved.kind === "habit") return undoHabitDone(saved.habitId, saved.dayId, saved.prior);
   if (saved.kind === "set") return undoLastSet(saved.dayId, saved.sessionId, saved.performedSetId);
   if (saved.kind === "water") return voidWaterLog(saved.dayId, saved.eventId);
@@ -145,7 +149,7 @@ export const ALFRED_TOOLS: Anthropic.Beta.BetaTool[] = REGISTRY_TOOLS;
 export const ALFRED_READ_TOOLS: Anthropic.Beta.BetaTool[] = [
   { name: "search_records", description: "Search his whole BEYOND history (events, meals, sleep, workouts and sets, tasks, notes, remembered facts) for words, newest first. Use for \"when did I last…\" and anything older than the records above.",
     input_schema: { type: "object", additionalProperties: false, required: ["query"], properties: { query: s("one or two words that would appear in the record, e.g. \"CPAP\", \"bench\", \"pizza\"") } } },
-  { name: "day_entries", description: "List his meal, water, protein, sleep, weight and check-in entries in the last 7 lived days, each with its id, time and amount or answers. Use before fix_entry or fix_check_in, only when he says an entry is wrong.",
+  { name: "day_entries", description: "List his meal, water, protein, sleep, weight, check-in and workout set entries in the last 7 lived days, each with its id, time and amount, answers or weight × reps. Use before fix_entry, fix_check_in or fix_set, only when he says an entry is wrong.",
     input_schema: { type: "object", additionalProperties: false, properties: {} } },
   // GRAYSON-MEAL-LOOKUP-001 slice B: real numbers before a guess (saved meals, USDA, Open Food Facts).
   { name: "food_lookup", description: "Look a food up before logging it: his saved meals first, then USDA FoodData Central, then Open Food Facts. Returns up to three matches with per-serving numbers, the serving, source and source_id. Call it once per food he names that isn't one of his SAVED MEALS (\"the usual\" or \"my usual breakfast\" finds the saved meal he logs most at this time of day), then log a match with log_meal.",
@@ -165,11 +169,11 @@ export async function runReadTool(name: string, input: unknown, includePersonal 
   if (name === "day_entries") {
     const reads = { food: toolMay("food", includePersonal, stored), sleep: toolMay("sleep_comparison", includePersonal, stored), weight: toolMay("targets_weight", includePersonal, stored) };
     const checkIns = toolMay("check_in", includePersonal, stored);
-    if (!reads.food && !reads.sleep && !reads.weight && !checkIns) return "He keeps food, sleep, weight and check-ins out of Delta (What Delta reads), or shares them only when he turns personal on in this sheet. Say so; don't guess.";
     const kept = [!reads.food && "food", !reads.sleep && "sleep", !reads.weight && "weight", !checkIns && "check-ins"].filter(Boolean);
     const listed = reads.food || reads.sleep || reads.weight ? await describeRecentEntries(new Date(), reads) : "";
     const entries = listed.startsWith("No entries") ? "" : listed;
-    const lines = [entries, ...(checkIns ? await describeRecentCheckIns() : [])].filter(Boolean).join("\n") || "No entries Delta may read in the last 7 lived days.";
+    // Part 3: workout sets, which Delta always reads (recent days).
+    const lines = [entries, ...(checkIns ? await describeRecentCheckIns() : []), ...(await describeRecentSets())].filter(Boolean).join("\n") || "No entries Delta may read in the last 7 lived days.";
     return `${lines}${kept.length ? `\nHe keeps ${kept.join(" and ")} out of Delta (What Delta reads) right now. Say so if he asks to fix one; don't guess.` : ""}`;
   }
   if (name === "food_lookup") return typeof i.query === "string" ? describeFoodLookup(i.query, typeof i.amount === "string" ? i.amount : undefined, toolMay("saved_meals", includePersonal, stored)) : "Give the food to look up.";

@@ -35,6 +35,7 @@ import { getCollection, getCollections } from "../collectionQueries";
 import { confirmScheduleException, confirmShiftSwap } from "../scheduleExceptions";
 import { confirmFix, describeFix, resolveFix, hhmm, placeTime } from "./fixEntries";
 import { confirmFixCheckIn, describeFixCheckIn, resolveFixCheckIn } from "./fixCheckIn";
+import { confirmFixSet, describeFixSet, resolveFixSet } from "./fixSet";
 import { matchOne } from "../helper/freeHelper";
 import { CLOCK_HHMM } from "../../persistence/intentValidation";
 import { db } from "../../persistence/db";
@@ -687,6 +688,27 @@ export const REGISTRY: Registry = {
     describe: describeFixCheckIn,
     // UNDO: the answers before this fix count again (undoCheckInCorrection).
     confirm: async (p) => ({ undo: await confirmFixCheckIn(p) }),
+  },
+  // GRAYSON-TELL-DELTA-FIX-001 part 3: one logged set from the last 7 lived days, through TRAIN's own set fixes.
+  fix_set: {
+    autonomy: "confirm",
+    tool: { description: "Propose fixing one logged workout set from the last 7 lived days, only when he says it was wrong (\"my last bench set was 6 reps, not 5\"), should come out, or that he forgot one in a finished workout. action correct: give the weight and/or reps that change. remove: nothing else. add: weight and reps, and set_id of any set of that exercise in that workout. Call day_entries first for the set's id. BEYOND fills the card from the record; he confirms. One card per set. Never use this to log a set in a workout in progress, and never offer a fix he didn't ask for.",
+      input_schema: obj(["set_id", "action"], {
+        set_id: s("the set's id from day_entries"),
+        action: { type: "string", enum: ["correct", "remove", "add"], description: "correct, remove, or add a forgotten set" },
+        weight: { type: "number", description: "pounds" }, reps: { type: "integer", description: "1 to 100" } }) },
+    parse: (i) => {
+      const id = str(i.set_id);
+      const action = i.action === "correct" || i.action === "remove" || i.action === "add" ? i.action : null;
+      if (!id || !action) return null;
+      const weight = num(i.weight), reps = num(i.reps);
+      if (action === "correct" && weight === undefined && reps === undefined) return null;
+      return { kind: "fix_set", set_id: id, action, ...(weight !== undefined ? { weight } : {}), ...(reps !== undefined ? { reps } : {}) };
+    },
+    resolve: (p, now) => resolveFixSet(p, now),
+    describe: describeFixSet,
+    // UNDO: TRAIN's own undoSetFix; refused when the set changed since.
+    confirm: async (p) => ({ undo: await confirmFixSet(p) }),
   },
   // GYM-SETS-001: one set into the workout in progress. Free helper only.
   log_set: {
