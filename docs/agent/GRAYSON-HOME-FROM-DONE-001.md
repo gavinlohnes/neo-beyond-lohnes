@@ -101,6 +101,8 @@ From-done on PLANS's task form and People's dates (Home only for now; the field 
 - **PLANS too:** MISSIONS & OBLIGATIONS says "from when you do it", names the next date in its own confirm, and keeps the
   setting when he changes the job's date or repeat there. Without that, a date change there would have dropped it. A
   repeat it doesn't fit (daily, certain weekdays) goes back to the due date.
+- TODAY's commitments card names the next date in its confirm too, and Delta is told the job counts from the day he does
+  it. The close card's "Mark it done?" doesn't name it yet: #1041 has that file open.
 - **Before 16:30** the confirm names the day it counts from: "Next one: Apr 23, 3 months from Jan 23, your day until
   16:30."
 - A rule with a count, an end date or weekdays keeps counting from its due date until REPEAT-ENDS-001 handles it.

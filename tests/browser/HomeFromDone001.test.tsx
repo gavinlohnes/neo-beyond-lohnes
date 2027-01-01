@@ -5,7 +5,8 @@ import { cleanup, render } from "vitest-browser-react";
 import "../../src/ui/styles/global.css";
 import { HomePanel } from "../../src/ui/components/HomePanel";
 import { IntentScreen } from "../../src/ui/screens/more/IntentScreen";
-import { addHomeItem } from "../../src/application/homeCommands";
+import { CommitmentsCard } from "../../src/ui/screens/today/CommitmentsCard";
+import { addHomeItem, repeatRule } from "../../src/application/homeCommands";
 import { db } from "../../src/persistence/db";
 
 /** GRAYSON-HOME-FROM-DONE-001: Next one counts from DUE DATE or WHEN I DO IT. Invented house details only. */
@@ -91,4 +92,42 @@ it("MISSIONS & OBLIGATIONS says it, names the next date, and keeps it through a 
   await screen.getByRole("button", { name: "SAVE", exact: true }).click();
   await expect.element(screen.getByText(/^Repeats: every/)).not.toHaveTextContent("from when you do it");
   expect((await openJobs())[0]!.recurrence).not.toHaveProperty("from");
+});
+
+it.each([
+  ["a new date", async (screen: Awaited<ReturnType<typeof render>>) => { await screen.getByLabelText("Due", { exact: true }).fill("2027-02-02"); }, repeatRule(2, "WEEKS", "2027-02-02")],
+  ["a new length", async (screen: Awaited<ReturnType<typeof render>>) => { await screen.getByRole("spinbutton", { name: /interval/i }).fill("3"); }, repeatRule(3, "WEEKS", "2027-01-30")],
+] as const)("a weekly job keeps it through %s in MISSIONS & OBLIGATIONS", async (_name, change, rrule) => {
+  await addHomeItem({ item: "Dog food", repeat: { every: 2, unit: "WEEKS", firstDue: "2027-01-30", countsFrom: "DONE" } });
+  const screen = await render(<IntentScreen />);
+  await screen.getByRole("button", { name: "Open Home: Dog food" }).click();
+  await screen.getByRole("button", { name: "EDIT", exact: true }).click();
+  await change(screen);
+  await screen.getByRole("button", { name: "SAVE", exact: true }).click();
+  await expect.element(screen.getByRole("button", { name: "EDIT", exact: true })).toBeVisible();
+  expect((await openJobs())[0]!.recurrence).toEqual({ rrule, from: "DONE" });
+});
+
+it("a weekly job he pins to other weekdays goes back to its due date", async () => {
+  await addHomeItem({ item: "Dog food", repeat: { every: 2, unit: "WEEKS", firstDue: "2027-01-30", countsFrom: "DONE" } });
+  const screen = await render(<IntentScreen />);
+  await screen.getByRole("button", { name: "Open Home: Dog food" }).click();
+  await screen.getByRole("button", { name: "EDIT", exact: true }).click();
+  await screen.getByRole("button", { name: "Tue", exact: true }).click();
+  await screen.getByRole("button", { name: "SAVE", exact: true }).click();
+  await expect.element(screen.getByRole("button", { name: "EDIT", exact: true })).toBeVisible();
+  const saved = (await openJobs())[0]!.recurrence!;
+  expect(saved.rrule).toMatch(/BYDAY=(TU,SA|SA,TU)/);
+  expect(saved).not.toHaveProperty("from");
+});
+
+it("TODAY's commitments card names the next date in its confirm", async () => {
+  const { reminder } = await addHomeItem({ item: "Furnace filter", repeat: { every: 3, unit: "MONTHS", firstDue: "2027-01-24", countsFrom: "DONE" } });
+  const nothing = () => {};
+  const card = (obligation: typeof reminder & object) => <CommitmentsCard headlineCommitment={{ obligation, tier: "DUE_TODAY" }} unresolvedObligationsCount={1} commitmentsOpen setCommitmentsOpen={nothing}
+    headlineCommitmentMission={null} commitmentConfirmation={{ id: obligation.id, title: obligation.title }} busy={false} onRequestSatisfaction={nothing} onCancelSatisfaction={nothing} onConfirmSatisfaction={nothing} />;
+  const screen = await render(card(reminder!));
+  await expect.element(screen.getByText(/cannot currently be undone\. Next one: Apr 24, 3 months from today\./)).toBeVisible();
+  await screen.rerender(card({ ...reminder!, recurrence: { rrule: reminder!.recurrence!.rrule } }));
+  await expect.element(screen.getByText(/cannot currently be undone\.$/)).toBeVisible();
 });

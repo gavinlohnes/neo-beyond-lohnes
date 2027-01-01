@@ -815,9 +815,14 @@ function ObligationDetail({
       const anchor = dueAt || obligation?.dueAt || formatLocalDate(new Date());
       const repeatChanged = !sameRecurrence(recurrenceForm, recurrenceFormFor(obligation?.recurrence));
       const dueChanged = dueAt !== "" && dueAt !== (obligation?.dueAt ?? "");
-      const rebuilt = repeatChanged || dueChanged ? recurrenceInputFor(recurrenceForm, anchor) : undefined;
+      // GRAYSON-HOME-FROM-DONE-001: the form fills in the weekday of a plain weekly repeat. On a job that counts from when
+      // he does it, a weekday he didn't pick isn't saved: it would pin the repeat to that day and end the setting.
+      const fromDone = obligation?.recurrence?.from === "DONE" && repeatOf(obligation.recurrence.rrule) !== null;
+      const daysUntouched = recurrenceForm.byDay.join(",") === recurrenceFormFor(obligation?.recurrence).byDay.join(",");
+      const form = fromDone && daysUntouched ? { ...recurrenceForm, byDay: [] } : recurrenceForm;
+      const rebuilt = repeatChanged || dueChanged ? recurrenceInputFor(form, anchor) : undefined;
       // GRAYSON-HOME-FROM-DONE-001: Home's "from when I do it" stays through an edit here, while the repeat is one it fits.
-      const recurrence = rebuilt && obligation?.recurrence?.from && repeatOf(rebuilt.rrule) ? { ...rebuilt, from: obligation.recurrence.from } : rebuilt;
+      const recurrence = rebuilt && fromDone && repeatOf(rebuilt.rrule) ? { ...rebuilt, from: "DONE" as const } : rebuilt;
       await saveObligationEdits(obligationId, {
         title: title.trim() || undefined,
         description: description.trim() || undefined,

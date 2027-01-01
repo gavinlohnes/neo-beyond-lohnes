@@ -1,6 +1,7 @@
 import type { Mission, Obligation } from "../../../domain/intent/types";
 import type { ObligationRelevance } from "../../../engine/obligationRelevance";
 import { isAttentionWorthyTier } from "../../../engine/obligationRelevance";
+import { describeNextFromDone } from "../../../application/homeRepeat";
 import { formatLocalDate } from "../../../engine/scheduledContext";
 import { CollapsibleRow } from "../../components/CollapsibleRow";
 import { SignalRow } from "../../components/SignalRow";
@@ -46,6 +47,7 @@ export function CommitmentsCard({
   const { obligation, tier } = headlineCommitment;
   // GRAYSON-COMING-UP-001: his local date, so an item inside its own lead time reads "Coming up: due …".
   const today = formatLocalDate(new Date());
+  const nextFromDone = describeNextFromDone(obligation.recurrence, new Date());
 
   if (!commitmentsOpen) {
     return (
@@ -83,7 +85,7 @@ export function CommitmentsCard({
         <div className="fade-in" aria-busy={busy} style={{ marginBottom: 12, padding: 12, border: "1px solid var(--border-subtle)" }}>
           <p className="tool-label" style={{ marginBottom: 4 }}>CONFIRM SATISFACTION</p>
           <p className="card-body" style={{ marginBottom: 12 }}>
-            Mark “{obligation.title}” satisfied? This records that the commitment was fulfilled and cannot currently be undone.
+            Mark “{obligation.title}” satisfied? This records that the commitment was fulfilled and cannot currently be undone.{nextFromDone ? ` ${nextFromDone}` : ""}
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button className="btn-primary" disabled={busy} onClick={onConfirmSatisfaction}>
