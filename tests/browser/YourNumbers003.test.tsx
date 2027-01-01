@@ -31,7 +31,8 @@ describe("MORE › Settings › Your numbers: Shift and timing", () => {
   it("lists Shift and timing after Training, each at today's default, and no empty Food group", async () => {
     const screen = await render(<YourNumbersSettings />);
     const groups = [...document.querySelectorAll<HTMLElement>("[data-your-numbers] > section")].map((s) => s.getAttribute("aria-label"));
-    expect(groups.slice(0, 4)).toEqual(["Sleep", "Training", "Shift and timing", "Delta"]);
+    // GRAYSON-TEACH-DEFAULTS-001: DELTA SUGGESTS sits above the groups.
+    expect(groups.slice(0, 5)).toEqual(["Delta suggests", "Sleep", "Training", "Shift and timing", "Delta"]);
     expect(groups).not.toContain("Food");
     await expect.element(screen.getByLabelText("Preflight, before a shift starts")).toHaveTextContent("1 h 30 min");
     await expect.element(screen.getByLabelText("Landing, before a shift ends")).toHaveTextContent("45 min");

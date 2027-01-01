@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 24, date: "2027-01-01",
+    lines: [
+      "After you make the same fix three times, MORE › Your numbers may suggest changing the number behind it. It lists your fixes.",
+      "It covers AFTER SHIFT times you moved, full workouts when TRAIN offered a shorter one, and your rest timers. It changes only on your tap, with UNDO.",
+    ],
+  },
+  {
     id: 23, date: "2027-01-01",
     lines: [
       "Home jobs can count from WHEN I DO IT: change the filter late, and the next one counts from that day. Set it on a new job or with EDIT.",

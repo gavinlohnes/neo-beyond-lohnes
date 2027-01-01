@@ -7,6 +7,7 @@ import { MAX_ABOVE_KCAL, MAX_BELOW_KCAL } from "../../../application/targetPropo
 import { DAY_ROLLOVER_HOUR, DAY_ROLLOVER_MINUTE } from "../../../engine/dayRollover";
 import { MAIN_SLEEP_MIN_MINUTES } from "../../../engine/sleepRhythm";
 import { BASELINE_DAYS } from "../../../engine/personalBaselines";
+import { DeltaSuggests } from "./DeltaSuggests";
 import "./yourNumbers.css";
 
 /**
@@ -63,6 +64,7 @@ export function YourNumbersSettings() {
   return (
     <div className="your-numbers" data-your-numbers>
       <p className="meta">The numbers GRAYSON uses about you. Change one and everything that uses it follows. Changing a number never sends an alert.</p>
+      <DeltaSuggests onChanged={refresh} />
       {YOUR_NUMBER_GROUPS.map((group) => {
         const rows = YOUR_NUMBERS.filter((d) => d.group === group);
         if (!rows.length) return null;
@@ -87,7 +89,7 @@ export function YourNumbersSettings() {
                   </div>
                   {(lessWhy ?? moreWhy) && <p className="meta" data-your-number-stop>{lessWhy ?? moreWhy}</p>}
                   <p className="meta">Default {yourNumberWords(d.id, d.default)}{changed ? " · yours" : ""}</p>
-                  {changed && last && <p className="meta" data-your-number-changed>Changed {shortDate(last.at)} from {yourNumberWords(d.id, last.from)}</p>}
+                  {changed && last && <p className="meta" data-your-number-changed>Changed {shortDate(last.at)} from {yourNumberWords(d.id, last.from)}{last.source === "DELTA" ? ", as Delta suggested" : ""}</p>}
                   {changed && <button type="button" className="btn-secondary" aria-label={`Reset ${d.label}`} onClick={() => reset([d.id], `${d.label}: back to ${yourNumberWords(d.id, d.default)}.`)}>RESET</button>}
                 </div>
               );

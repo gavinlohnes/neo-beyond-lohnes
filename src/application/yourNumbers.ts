@@ -48,7 +48,7 @@ const record = (store: YourNumbersStore, change: YourNumberChange): YourNumberCh
  * Sets one number. Its default clears his override. False when the value isn't allowed, would put a pair out of order
  * (red sleep at or above amber), or storage is blocked.
  */
-export function setYourNumber(id: YourNumberId, value: number, now = new Date()): boolean {
+export function setYourNumber(id: YourNumberId, value: number, now = new Date(), source?: "DELTA"): boolean {
   if (!isValidYourNumber(id, value)) return false;
   const store = readYourNumbersStore();
   if (yourNumberConflict(id, value, { ...YOUR_NUMBER_DEFAULTS, ...store.values })) return false;
@@ -56,7 +56,7 @@ export function setYourNumber(id: YourNumberId, value: number, now = new Date())
   if (from === value) return true;
   const values = { ...store.values };
   if (value === YOUR_NUMBER_DEFAULTS[id]) delete values[id]; else values[id] = value;
-  return writeYourNumbersStore({ values, changes: record(store, { id, from, to: value, at: now.toISOString() }) });
+  return writeYourNumbersStore({ values, changes: record(store, { id, from, to: value, at: now.toISOString(), ...(source ? { source } : {}) }) });
 }
 
 /** RESET (one) or RESET ALL: back to the exact defaults. Returns UNDO, or null when nothing changed or it didn't save. */
@@ -73,6 +73,20 @@ export function resetYourNumbers(ids: readonly YourNumberId[] = YOUR_NUMBERS.map
   if (!writeYourNumbersStore({ values, changes })) return null;
   return () => writeYourNumbersStore(before);
 }
+
+/**
+ * The value a number had at an instant, from the change log (newest first, undoing each change after it). Changes older
+ * than the log keeps are gone, so before its oldest entry this reads that entry's `from`.
+ */
+export function yourNumberAt(id: YourNumberId, at: string, store: YourNumbersStore = readYourNumbersStore()): number {
+  let value = { ...YOUR_NUMBER_DEFAULTS, ...store.values }[id];
+  for (const c of [...store.changes].reverse()) if (c.id === id && c.at > at) value = c.from;
+  return value;
+}
+
+/** The whole store, for an UNDO that puts it back exactly. */
+export const readYourNumbersSnapshot = (): YourNumbersStore => readYourNumbersStore();
+export const restoreYourNumbersSnapshot = (store: YourNumbersStore): boolean => writeYourNumbersStore(store);
 
 /** "your number" on a Why line: his value differs from the default. */
 export const isYourNumber = (id: YourNumberId, values: Readonly<YourNumbers> = readYourNumbers()) => values[id] !== YOUR_NUMBER_DEFAULTS[id];
