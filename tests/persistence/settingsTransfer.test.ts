@@ -202,6 +202,8 @@ describe("C8.1 settings travel with the backup", () => {
       "beyond.flipPlan.focus.v1": "this visit only (session)",
       // GRAYSON-SHIFTDOWN-TAPS-001: tonight's "first at home" pick, one lived day's state (the brief: doesn't travel).
       "beyond.shiftDownHomeFirst.v1": "one lived day's state",
+      // GRAYSON-WEEKLY-REVIEW-V2-001 slice B: PLAN FOR IT lines, one week's briefings on this phone.
+      "beyond.planForIt.v1": "one week's state",
       // GRAYSON-SHOT-LOG-001 L15b: his edited doctor page, kept on this phone until START FRESH (the brief).
       "beyond:doctorPage": "health notes kept on this phone",
       // GRAYSON-HOME-STRETCH-001: the stretch routine playing in the open recovery session, cleared when it's saved.

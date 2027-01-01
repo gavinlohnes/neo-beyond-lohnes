@@ -1,7 +1,45 @@
 import { useEffect, useRef, useState } from "react";
 import { getWeekInReview, type WeekInReview as Data, type WeekCell, type Tile } from "../../../application/weekInReview";
 import { describeError } from "../../errorMessage";
+import { addPlanForIt, findPlanForIt, readPlanForIt, removePlanForIt } from "../../../application/planForIt";
+import { captureCommitFeedback } from "../../feel/feedback";
 import "./weekInReview.css";
+
+export const PLAN_FOR_IT_UNDO_MS = 10_000;
+
+/**
+ * GRAYSON-WEEKLY-REVIEW-V2-001 slice B: PLAN FOR IT on one notice. Grey, never preselected; his tap carries the line
+ * into the week ahead's 16:30 briefings, TAKE IT OFF removes it, and either has UNDO for 10 s.
+ */
+function PlanForItButton({ line, from, until }: { line: string; from: string; until: string }) {
+  const [id, setId] = useState<string | null>(() => findPlanForIt(readPlanForIt(), line, from, until)?.id ?? null);
+  const [undo, setUndo] = useState<{ words: string; back: () => void } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), PLAN_FOR_IT_UNDO_MS);
+    return () => clearTimeout(t);
+  }, [undo]);
+  const add = () => {
+    const added = addPlanForIt(line, from, until);
+    captureCommitFeedback()("LIGHT");
+    setId(added);
+    setUndo({ words: "Added to your 16:30 briefings.", back: () => { removePlanForIt(added); setId(null); } });
+  };
+  const takeOff = () => {
+    if (!id) return;
+    removePlanForIt(id);
+    captureCommitFeedback()("LIGHT");
+    setId(null);
+    setUndo({ words: "Taken off your briefings.", back: () => setId(addPlanForIt(line, from, until)) });
+  };
+  return <span className="wir-plan">
+    <button type="button" className="btn-secondary wir-plan__btn" aria-pressed={id !== null} onClick={id ? takeOff : add}>
+      {id ? "PLANNED · TAKE IT OFF" : "PLAN FOR IT"}
+    </button>
+    {undo && <span role="status" className="wir-plan__undo"><span>{undo.words}</span>
+      <button type="button" className="btn-secondary" onClick={() => { undo.back(); setUndo(null); }}>UNDO</button></span>}
+  </span>;
+}
 
 /**
  * GRAYSON-WEEKLY-REVIEW-V2-001 (Gavin, 2026-12-28 "Build v2"): WEEK IN REVIEW, the one screen at the top of YOU's review.
@@ -78,6 +116,8 @@ export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpen
   const lo = Math.floor(Math.min(...marks) - 3), hi = Math.ceil(Math.max(...marks) + 3);
   const at = (n: number) => `${((n - lo) / (hi - lo)) * 100}%`;
 
+  // Slice B: only the week just closed plans the week ahead.
+  const planDates = data.weeksBack === 0 && ahead ? { from: ahead.from, until: ahead.to } : null;
   return (
     <section className="wir" aria-labelledby="wir-title">
       <header className="wir-head">
@@ -134,7 +174,11 @@ export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpen
 
       {data.notices.length > 0 && <div className="wir-row" role="group" aria-labelledby="wir-delta">
         <h3 id="wir-delta" className="wir-label"><span className="wir-delta" aria-hidden="true">Δ</span> DELTA NOTICED · PATTERNS, NOT CAUSES</h3>
-        <ul className="wir-notices">{data.notices.map((n) => <li key={n}>{n}</li>)}</ul>
+        <ul className="wir-notices">{data.notices.map((n) => <li key={n}>
+          <span>{n}</span>
+          {planDates && <PlanForItButton line={n} from={planDates.from} until={planDates.until} />}
+        </li>)}</ul>
+        {planDates && <p className="wir-small">PLAN FOR IT shows that line in your 16:30 briefings, {short(planDates.from)} – {short(planDates.until)}. Nothing else changes.</p>}
       </div>}
 
       {ahead && <div className="wir-row" role="group" aria-labelledby="wir-ahead">

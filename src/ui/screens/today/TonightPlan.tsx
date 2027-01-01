@@ -9,6 +9,7 @@ import {
 import { LogSheet } from "../../components/LogSheet";
 import { captureCommitFeedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
+import { getPlanForItNow } from "../../../application/planForIt";
 import "./tonightPlan.css";
 
 /**
@@ -63,6 +64,7 @@ export function TonightPlan({ dayId, now, refreshKey, busy, onChanged }: { dayId
   if (plan === undefined) return null;
   const next = plan ? nextNightBlock(plan, now) : null;
   return <div className="tonight-plan" data-tonight-plan>
+    <PlannedForIt now={now} />
     {plan ? <>
       <p className="cc-lbl tonight-plan__label">TONIGHT</p>
       {next && <p className="tonight-plan__next">Next: <strong>{next.name}</strong> at {hhmm(blockStartMs(next))}</p>}
@@ -81,6 +83,16 @@ export function TonightPlan({ dayId, now, refreshKey, busy, onChanged }: { dayId
 
 interface Row extends NightBlock { /** The text in the time box while he types. */ timeText: string }
 const toRow = (b: NightBlock): Row => ({ ...b, timeText: hhmm(blockStartMs(b)) });
+
+/** GRAYSON-WEEKLY-REVIEW-V2-001 slice B: the notices he chose PLAN FOR IT on, word for word, this week only. */
+function PlannedForIt({ now }: { now: Date }) {
+  const items = getPlanForItNow(now);
+  if (items.length === 0) return null;
+  return <div className="planned-for-it" data-planned-for-it role="note" aria-label="You planned for it">
+    <p className="cc-lbl">YOU PLANNED FOR IT · FROM LAST WEEK'S REVIEW</p>
+    <ul>{items.map((p) => <li key={p.id}>{p.line}</li>)}</ul>
+  </div>;
+}
 
 export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }: { open: boolean; saved: NightPlan | null; offered?: NightPlan | null; onClose: () => void; onSaved: (eventId: string, words: string) => void }) {
   const [anchors, setAnchors] = useState<NightAnchors | null | "ERROR">(null);
