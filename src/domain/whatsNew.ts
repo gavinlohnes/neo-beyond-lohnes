@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 19, date: "2027-01-01",
+    lines: [
+      "TODAY: above tonight's plan, one heads-up when the next week has two short sleeps before a run, something due on a work night, or a workout with no room.",
+      "Tap it for the records behind it. GOT IT closes that one.",
+    ],
+  },
+  {
     id: 18, date: "2027-01-01",
     lines: [
       "WEEK IN REVIEW: PLAN FOR IT under a Delta notice puts that line in your 16:30 briefings for the week ahead. TAKE IT OFF or UNDO removes it.",

@@ -224,6 +224,8 @@ describe("C8.1 settings travel with the backup", () => {
       // GRAYSON-SHIFT-TIMELINE-001: tonight's STAYING LATE hold and the "Ended at 06:00?" KEEP, one lived day each.
       "beyond.shift.stayingLate": "tonight",
       "beyond.shift.endedChecked": "seen",
+      // GRAYSON-HEADS-UP-001: the heads-ups he closed with GOT IT on this phone.
+      "beyond.headsUp.closed": "seen",
     };
     const EVENTS = new Set(["beyond:ask-alfred", "beyond:do", "beyond:drive-home", "beyond:open-inside", "beyond:edit-meal", "beyond:find-food", "beyond:hidden-features",
       "beyond:friction-changed", "beyond:home-first-changed", "beyond:open-friction", "beyond:memory-changed", "beyond:open-record", "beyond:routines-changed", "beyond:snippets-changed", "beyond:weekly-review-saved",
