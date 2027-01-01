@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 15, date: "2027-01-01",
+    lines: [
+      "TODAY: above tonight's plan, one heads-up when the next week has two short sleeps before a run, something due on a work night, or a workout with no room.",
+      "Tap it for the records behind it. GOT IT closes that one.",
+    ],
+  },
+  {
     id: 14, date: "2026-12-30",
     lines: [
       "Tonight's plan drafts from your own nights: with 3 or more like tonight saved (same kind, same place in the run), it uses your usual times.",

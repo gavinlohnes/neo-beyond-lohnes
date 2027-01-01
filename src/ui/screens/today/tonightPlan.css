@@ -35,3 +35,9 @@
 /* GRAYSON-NIGHT-HISTORY-001: the draft's source line and the like nights it used. */
 .night-plan__history summary { cursor: pointer; }
 .night-plan__history ul { margin: 4px 0 0; padding-left: 18px; }
+/* GRAYSON-HEADS-UP-001: one heads-up line, amber (a warning), never red; the records a tap away. */
+.heads-up { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: start; gap: 8px; margin: 0 0 8px; border-left: 2px solid var(--warning); padding-left: 10px; }
+.heads-up__line { font-size: 14px; color: var(--p-t1); cursor: pointer; }
+.heads-up__records ul { margin: 6px 0 0; padding-left: 16px; }
+.heads-up .heads-up__got-it { width: auto; min-width: 0; }
+.heads-up__records ul { font-size: 13px; color: var(--p-t2); }
