@@ -84,7 +84,7 @@ it("MEMORY: a constraint takes its nights and last day, and says whether the dra
   await order("Placeholder plain constraint");
   await cleanup();
   const again = await render(<MemoryPanel scope="PERSONAL" />);
-  await expect.element(again.getByText("Standing order · Work nights · Delta reads this; the draft can't apply it")).toBeVisible();
+  await expect.element(again.getByText("Standing order · Work nights · the draft can't apply it")).toBeVisible();
   // A plain constraint (no nights, no last day, no time rule) shows no order line.
   await expect.element(again.getByText("Placeholder plain constraint").first()).toBeVisible();
   expect(document.querySelectorAll("[data-memory-order]")).toHaveLength(2);

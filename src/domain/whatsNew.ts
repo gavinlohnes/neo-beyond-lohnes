@@ -12,10 +12,17 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 16, date: "2027-01-01",
+    id: 17, date: "2027-01-01",
     lines: [
       "Tell Delta a sleep or a weigh-in was wrong (\"I slept 6 and a half, not 7\", \"Tuesday's weight was 182.4\") and it shows a card with before and after.",
       "CONFIRM saves it as your correction, with UNDO. Delta now reaches back 7 lived days for meals, water, protein, sleep and weight.",
+    ],
+  },
+  {
+    id: 16, date: "2027-01-01",
+    lines: [
+      "YOU › Memory is now What Delta knows: your standing orders, memories, the learnings you kept, and your corrections, each with its fix buttons.",
+      "Each line says whether Delta reads it. Under a Delta answer, a Used line names the memories, orders and learnings it cited; tap one to open it.",
     ],
   },
   {
