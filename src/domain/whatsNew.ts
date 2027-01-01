@@ -12,6 +12,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 18, date: "2027-01-01",
+    lines: [
+      "Tell Delta a check-in answer was wrong (\"my stress was a 2, not a 4\"). The card changes only what you named; CONFIRM saves it, with UNDO.",
+      "If you change an entry again after Delta's fix, that fix's UNDO leaves your newer value and says so.",
+    ],
+  },
+  {
     id: 17, date: "2027-01-01",
     lines: [
       "Tell Delta a sleep or a weigh-in was wrong (\"I slept 6 and a half, not 7\", \"Tuesday's weight was 182.4\") and it shows a card with before and after.",

@@ -23,3 +23,16 @@ This PR is **part 1**: SLEEP and WEIGHT in `fix_entry` and `day_entries`, and th
    out kind isn't listed, and Delta is told to say so.
 8. **Only when he says so:** `fix_entry` and `day_entries` tell Delta to propose a fix only when he says an entry is
    wrong, one card per entry. `correct_log` and `remove_log` stay for today's latest log and point older ones here.
+
+## Part 2: fix a check-in by telling Delta
+
+9. **`fix_check_in`**: one check-in from the same 7 lived days. Delta names only the answers that change, in
+   `correctCheckIn`'s ranges (energy, stress and mood 1 to 5; soreness and urge 0 to 5); the rest stay as recorded.
+   The card: "Check-in on Mon, Nov 23 at 20:00: stress 4 → 2". CONFIRM goes through `correctCheckIn`, so HISTORY marks
+   it edited and a fix to today's latest check-in re-works today's advice, as a fix on screen does. A check-in fixed
+   since the card is refused (CHANGED_SINCE_CARD). UNDO goes through `undoCheckInCorrection`.
+10. `day_entries` lists check-ins (their answers now) under the **Check-ins** row of What Delta reads, which is
+    Personal by default: listed only with personal on.
+11. **UNDO after a later change (review of #1125):** a fix card's UNDO first checks the entry still reads as the fix left
+    it. If he (or Garmin) changed it since, UNDO changes nothing, and the card says "That couldn't be undone. Change it
+    from LOG or the day's history." A check-in fix is already refused the same way by `undoCheckInCorrection`.
