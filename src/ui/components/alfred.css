@@ -57,3 +57,6 @@ button.alfred-brief__open { min-height: 44px; }
 /* GRAYSON-NIGHTPLAN-001: PLAN MY NIGHT joins the two coach actions; they wrap on a narrow phone. */
 .alfred-coach__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .alfred-coach__actions > button { margin: 0; }
+/* GRAYSON-DELTA-KNOWS-001: the Used line under an answer; each name is a quiet link to its line in YOU › MEMORY. */
+.alfred-used { margin: 6px 0 0; }
+.alfred-used .alfred-link { background: none; border: 0; padding: 0; min-height: 0; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
