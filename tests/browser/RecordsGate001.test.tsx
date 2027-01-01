@@ -1,5 +1,5 @@
 import axe from "axe-core";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useEffect, useState } from "react";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -10,7 +10,18 @@ import { reloadNewest } from "../../src/ui/reloadNewest";
 
 /** GRAYSON-DATA-WONT-OPEN-001 (EVOLUTION-BACKLOG R8). */
 let restoreOpen = () => {};
-afterEach(async () => { restoreOpen(); await cleanup(); });
+const address = window.location.href;
+afterEach(async () => {
+  restoreOpen();
+  await cleanup();
+  window.history.replaceState(null, "", address);
+  // One failing test must not leave storage refused or closed for the next.
+  db.close({ disableAutoOpen: false });
+  await db.open();
+});
+/** The address a launch arrives on ("" is a plain start; the test page's own address isn't one). */
+function arriveOn(search: string) { window.history.replaceState(null, "", window.location.pathname + search); }
+beforeEach(() => arriveOn(""));
 
 /**
  * Stands in for the app: one read at start, and a failed read shows as nothing recorded, as TODAY does. (The real app's
@@ -82,13 +93,66 @@ it("one failed try that then opens starts the app fresh, without the screen", as
   expect(starts).toBe(2);
 });
 
-it("a normal start shows the app at once and starts it only once", async () => {
+/** Storage that doesn't answer until `answer` is called. */
+function holdOpen() {
+  const real = db.open.bind(db);
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  const spy = vi.spyOn(db, "open").mockImplementation((() => held.then(() => real())) as unknown as typeof db.open);
+  restoreOpen = () => { answer(); spy.mockRestore(); restoreOpen = () => {}; };
+  return { answer };
+}
+
+it("a normal start shows the app before storage answers, and starts it only once", async () => {
   await startDay();
   starts = 0;
+  const { answer } = holdOpen();
   const screen = await render(<RecordsGate><Beyond /></RecordsGate>);
   await expect.element(screen.getByText("DAYS 1")).toBeVisible();
+  expect(starts).toBe(1);
+  answer();
   await new Promise((resolve) => setTimeout(resolve, 300));
   expect(starts).toBe(1);
+});
+
+it.each(["?go=meal", "?share=health", "?bm=x"])("a launch on %s waits for storage, so a failed try neither uses it up nor runs it twice", async (search) => {
+  await startDay();
+  db.close({ disableAutoOpen: false });
+  arriveOn(search);
+  const seen: string[] = [];
+  function Launch() {
+    useEffect(() => { seen.push(window.location.search); window.history.replaceState(null, "", window.location.pathname); }, []);
+    return <Beyond />;
+  }
+  refuseToOpen(1);
+  const screen = await render(<RecordsGate><Launch /></RecordsGate>);
+  await expect.element(screen.getByText("Opening your records…")).toBeVisible();
+  expect(seen).toEqual([]);
+  await expect.element(screen.getByText("DAYS 1")).toBeVisible();
+  expect(seen).toEqual([search]);
+});
+
+it("RELOAD APP stays usable while a try hasn't answered", async () => {
+  db.close({ disableAutoOpen: false });
+  refuseToOpen();
+  const screen = await render(<RecordsGate><Beyond /></RecordsGate>);
+  await expect.element(screen.getByRole("heading", { name: "Your records didn't open" })).toBeVisible();
+  restoreOpen();
+  const { answer } = holdOpen();
+  await screen.getByRole("button", { name: "TRY AGAIN" }).click();
+  await expect.element(screen.getByRole("button", { name: "TRYING…" })).toBeDisabled();
+  await expect.element(screen.getByRole("button", { name: "RELOAD APP" })).toBeEnabled();
+  answer();
+  await expect.element(screen.getByRole("heading", { name: /^DAYS/ })).toBeVisible();
+});
+
+it("a launch whose storage never answers gets RELOAD APP after 8 seconds", async () => {
+  arriveOn("?go=meal");
+  holdOpen();
+  const screen = await render(<RecordsGate><Beyond /></RecordsGate>);
+  await expect.element(screen.getByText("Opening your records…")).toBeVisible();
+  expect(screen.getByRole("button", { name: "RELOAD APP" }).elements()).toHaveLength(0);
+  await expect.element(screen.getByRole("button", { name: "RELOAD APP" })).toBeVisible();
 });
 
 it("older code still opens newer data, so a rolled-back version shows his records", async () => {
