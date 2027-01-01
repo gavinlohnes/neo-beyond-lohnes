@@ -52,7 +52,7 @@ export function CaffeineDays() {
         {days.map((d) => <option key={d.id} value={d.id}>{d.isToday ? "Tonight" : d.label}</option>)}
       </select>
     </label>}
-    <p className="meta" style={{ margin: 0 }}>{view.drinks.length ? `${name}: ${view.drinks.map((d) => `${d.drink} ${clock24(new Date(d.at))}`).join(" · ")}` : `No drinks logged ${day && !day.isToday ? `on ${day.label}` : "tonight"}.`}</p>
+    <p className="meta" style={{ margin: 0 }}>{view.drinks.length ? `${name}: ${view.drinks.map((d) => `${d.drink} ${clock24(new Date(d.at))}`).join(" · ")}` : `No drinks logged ${day && !day.isToday ? (day.label === "Yesterday" ? "yesterday" : `on ${day.label}`) : "tonight"}.`}</p>
     {view.drinks.length > 0 && day && <ul className="caffeine-day" aria-label={`${name}'s drinks`}>
       {view.drinks.map((d) => <li key={d.eventId}>
         <span>{d.drink}{d.afterCutoff && cutoff ? <span className="meta"> · after your {cutoff} cut-off</span> : null}</span>
