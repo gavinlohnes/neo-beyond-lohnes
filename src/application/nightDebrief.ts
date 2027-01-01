@@ -83,7 +83,15 @@ export interface NightDebrief {
   tag: NightTagState;
   /** The sleep he has ahead: from the plan when he added one, else his sleep plan. */
   sleep: { start: string; minutes: number; source: string } | null;
+  /**
+   * GRAYSON-SHIFT-TIMELINE-001 slice C part 2: he marked out this many minutes after the scheduled end, and his plan's
+   * sleep still starts where it was drafted. MOVE SLEEP offers to move it by that much; null otherwise.
+   */
+  sleepMove: { minutes: number; to: string } | null;
 }
+
+/** Out more than this after the scheduled end moves the sleep (the Night Loop's on-time rule). */
+export const SLEEP_MOVE_AFTER_MINUTES = 5;
 
 const span = (a: number, b: number) => `${hhmm(a)}–${hhmm(b)}`;
 const near = (at: number, block: NightBlock, minutes: number) => at >= blockStartMs(block) - minutes * MINUTE && at <= blockEndMs(block) + minutes * MINUTE;
@@ -129,9 +137,22 @@ export async function getNightDebrief(dayId: string, now = new Date()): Promise<
     return { id: b.id, name: b.name, planned: span(blockStartMs(b), blockEndMs(b)), fact };
   }) : [];
   const planSleep = plan?.blocks.find((b) => b.kind === "SLEEP");
-  const sleep = planSleep ? { start: planSleep.start, minutes: planSleep.minutes, source: "your plan" } : ours ? { start: ours.sleep.start, minutes: ours.sleep.minutes, source: ours.sleep.source } : null;
+  // The real end: his own WORK ENDED (or one he moved), not one the schedule wrote at its own time.
+  const realEnd = ended && !(ended.bySchedule && !ended.retimed) ? Date.parse(ended.occurredAt) : null;
+  const late = realEnd !== null && ours?.shift ? Math.round((realEnd - Date.parse(ours.shift.end)) / MINUTE) : 0;
+  let sleep: NightDebrief["sleep"] = planSleep ? { start: planSleep.start, minutes: planSleep.minutes, source: "your plan" } : ours ? { start: ours.sleep.start, minutes: ours.sleep.minutes, source: ours.sleep.source } : null;
+  let sleepMove: NightDebrief["sleepMove"] = null;
+  // Only while the sleep still starts where the scheduled end put it (no later than tonight's drafted sleep): once he
+  // has moved it, or planned it later himself, nothing is offered.
+  const drafted = ours ? Date.parse(ours.sleep.start) : null;
+  if (sleep && late > SLEEP_MOVE_AFTER_MINUTES && realEnd !== null && drafted !== null && Date.parse(sleep.start) <= drafted) {
+    const to = new Date(Date.parse(sleep.start) + late * MINUTE).toISOString();
+    // His plan's sleep is his: it moves only on his tap. The sleep BEYOND worked out moves with the real end.
+    if (planSleep) sleepMove = { minutes: late, to };
+    else sleep = { ...sleep, start: to, source: `${sleep.source}, moved ${late} min for your ${hhmm(realEnd)} out` };
+  }
   return {
-    dayId, rows, planned: !!plan, tag, sleep,
+    dayId, rows, planned: !!plan, tag, sleep, sleepMove,
     shift: shiftFact(started?.occurredAt ?? null, ended?.occurredAt ?? null, ours?.shift?.end ?? null),
   };
 }

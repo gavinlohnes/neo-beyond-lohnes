@@ -175,6 +175,26 @@ export async function commitNightPlan(plan: NightPlan, now = new Date()): Promis
   });
 }
 
+/**
+ * GRAYSON-SHIFT-TIMELINE-001 slice C part 2: MOVE SLEEP. He was out later than the plan's shift end; on his tap, the
+ * plan's sleep block moves by that many minutes (its length kept). Refused when the moved sleep would cover a block he
+ * planned after it, or leave the lived day's night behind. UNDO is the plan's own.
+ */
+export function moveNightSleep(dayId: string, minutes: number): Promise<{ eventId: string; start: string } | null> {
+  return writeAtomically(DAY_WRITE_TABLES, async () => {
+    const day = await db.beyondDays.get(dayId);
+    if (!day || day.status !== "ACTIVE") throw fail("NIGHT_PLAN_OTHER_DAY", "That night has closed. Nothing was saved.");
+    const current = await getNightPlan(dayId);
+    const sleep = current.plan?.blocks.find((b) => b.kind === "SLEEP");
+    if (!current.plan || !sleep || !Number.isInteger(minutes) || minutes <= 0 || minutes > 6 * 60) return null;
+    const start = new Date(blockStartMs(sleep) + minutes * MINUTE).toISOString();
+    const next: NightPlan = { ...current.plan, blocks: sortBlocks(current.plan.blocks.map((b) => (b.id === sleep.id ? { ...b, start } : b))) };
+    const problem = nightPlanProblem(next);
+    if (problem) throw fail("NIGHT_PLAN_INVALID", problem);
+    return { eventId: await write(dayId, "CHANGE", next), start };
+  });
+}
+
 /** CLEAR TONIGHT'S PLAN (after his confirm). */
 export function clearNightPlan(dayId: string): Promise<{ eventId: string } | null> {
   return writeAtomically(DAY_WRITE_TABLES, async () => {

@@ -36,6 +36,20 @@ schedule part of that; the entry there now says so in its own text.
 - **No new Dexie version.** The marks are events; the STAYING LATE hold and the KEEP are kept on the phone, one lived
   day each, and do not travel in a backup.
 
+## Slice C, part 2: the real end time moves the sleep
+
+- **The shift bar** runs to his real WORK ENDED, early or late. A late out used to be capped at the scheduled end, so
+  the bar showed him off the clock while he was still at work.
+- **THE NIGHT** (the 06:00 debrief), when he marked out more than 5 minutes after the scheduled end:
+  - with tonight's plan: "You were out 40 min after the scheduled end." and **MOVE SLEEP TO 07:25**. Only his tap
+    moves the plan's sleep block (its length kept), with the plan's own UNDO; a move that would cover a block he
+    planned after it is refused. Offered only while the sleep still starts where the scheduled end put it.
+  - without a plan: the sleep BEYOND worked out moves by the same minutes and says so ("moved 40 min for your 06:40
+    out").
+- A schedule-written end never moves anything. Shift-down already follows his WORK ENDED tap (the after-shift phase
+  starts on it); no Engine or schedule-phase change.
+- No new event type or Dexie version: MOVE SLEEP is an ordinary night plan CHANGE.
+
 ## Next slices (approved, not in this PR)
 
 - B: the 05:45 heads-up (WORK ENDED / STAYING LATE) as a key-moment alert, and the CALM / NORMAL / BUSY night tag.
