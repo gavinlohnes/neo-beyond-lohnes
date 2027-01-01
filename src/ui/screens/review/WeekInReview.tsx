@@ -83,11 +83,13 @@ function Cell({ cell, onOpen }: { cell: WeekCell; onOpen?: ((dayId: string) => v
     : <li><div className="wir-cell" role="img" aria-label={label}>{body}</div></li>;
 }
 
-export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpenInside, onOpenMore, onDrawn }: {
+export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpenInside, onOpenMore, onOpenNights, onDrawn }: {
   /** Called after a week is on screen, so a link below can scroll to its place once the layout above is final. */
   onDrawn?: () => void;
   active?: boolean; onOpenDay?: ((dayId: string) => void) | undefined; onOpenInterview?: (() => void) | undefined;
   onOpenInside?: (() => void) | undefined; onOpenMore?: (() => void) | undefined;
+  /** GRAYSON-SHIFT-TIMELINE-001 slice C: NIGHTS › opens YOU › NIGHTS. */
+  onOpenNights?: (() => void) | undefined;
 }) {
   const [weeksBack, setWeeksBack] = useState(0);
   const [data, setData] = useState<Data | null>(null);
@@ -159,6 +161,8 @@ export function WeekInReview({ active = true, onOpenDay, onOpenInterview, onOpen
           {nights.withEnd > 0 && ` · out on time ${nights.onTime} of ${nights.withEnd}`}
           {nights.latestOut && ` · latest out ${nights.latestOut}`}
         </p>
+        {data.nightsPattern && <p className="wir-fact wir-fact--pattern" data-nights-pattern>Last 8 weeks. {data.nightsPattern}</p>}
+        {onOpenNights && <button type="button" className="btn-secondary wir-more" onClick={onOpenNights}>NIGHTS ›</button>}
       </div>
 
       <ul className="wir-tiles" aria-label="This week beside last week">
