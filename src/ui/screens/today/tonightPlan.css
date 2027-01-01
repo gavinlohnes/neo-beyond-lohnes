@@ -29,3 +29,9 @@
 .night-plan__add { display: grid; gap: 8px; border-left: 2px solid var(--p-t3); padding-left: 10px; }
 .night-plan__add-open { justify-self: start; }
 .night-plan__room { margin: 0; border-left: 2px solid var(--warning); padding-left: 10px; font-size: 13px; color: var(--p-t1); }
+/* GRAYSON-STANDING-ORDERS-001: a block his standing order placed, and the draft's order lines. */
+.night-plan__source--order { color: var(--text-primary, #fff); }
+.night-plan__order-line { border-left: 2px solid #666; padding-left: 8px; }
+/* GRAYSON-NIGHT-HISTORY-001: the draft's source line and the like nights it used. */
+.night-plan__history summary { cursor: pointer; }
+.night-plan__history ul { margin: 4px 0 0; padding-left: 18px; }

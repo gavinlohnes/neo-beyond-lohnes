@@ -1,6 +1,6 @@
 import { db } from "../persistence/db";
 import { parseNightTagSetPayload } from "../persistence/nightTagValidation";
-import { blockEndMs, blockStartMs, sortBlocks, type NightBlock } from "../domain/nightPlan";
+import { blockEndMs, blockStartMs, NEAR_MEAL_MINUTES, NEAR_WORKOUT_MINUTES, sortBlocks, type NightBlock } from "../domain/nightPlan";
 import type { NightTag, NightTagSetPayload } from "../domain/nightTag";
 import { DAY_WRITE_TABLES, writeAtomically } from "./atomicWrite";
 import { logEvent, newId } from "./commands";
@@ -19,9 +19,6 @@ import { getNightAnchors, getNightPlan } from "./nightPlan";
 const MINUTE = 60_000;
 const fail = (code: string, words: string) => new Error(`${code}: ${words}`);
 const hhmm = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-/** How far from a planned meal or workout a record still reads as that block's. */
-const NEAR_MEAL_MINUTES = 60;
-const NEAR_WORKOUT_MINUTES = 120;
 
 export interface NightTagState { tag: NightTag | null; eventId: string | null }
 

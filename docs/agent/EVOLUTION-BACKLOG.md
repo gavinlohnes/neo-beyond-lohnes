@@ -39,7 +39,7 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | R5 | Check-ins, quit tracker and handoff notes reach Delta only with personal on | 76.5 | P0 (privacy) | S | Med | Done in EVOLUTION-002 |
 | R6 | Inside's own "last backed up" clock | 71.5 | P0 (data integrity) | S | Med | Done: [#1074](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1074) (F2) |
 | R7 | Restore waits until the safety copy is saved | 68 | P0 (data integrity) | S | High | In progress (F2, [#1077](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1077)) |
-| R8 | A plain screen when his data can't open (older code over newer data) | 70.5 | P0 (data integrity) | M | Med | Ready after Dec 29 |
+| R8 | A plain screen when his data can't open | 70.5 | P0 (data integrity) | M | Med | Built: [GRAYSON-DATA-WONT-OPEN-001](../decisions/GRAYSON-DATA-WONT-OPEN-001.md) (Claude Code, 2027-01-01) |
 | R9 | Content-Security-Policy and BEYOND's own origin | 62.5 | P2 (hardening) | M | Med | Ready after Dec 29 |
 | R10 | New flaky tests recorded and fixed | 60.5 | P2 | S | High | YouTimeBox done in [#1061](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1061) (F2); TrainOneHanded, BodyDash001 and SavedMealUndo001 fixed in `GRAYSON-FLAKES-006.md` (Claude Code, `claude/r10-flakes`); the rest Ready (any lane, tests only) |
 | D1 | One check-in answer, two numbers on screen (MESSAGES vs the check-in card) | 71.5 | P0 (data integrity) | S | Med | Traced 2026-12-27: all three read the same check-in; agreement test in the D2 follow-up PR |
@@ -145,12 +145,13 @@ anything it leaves out is out of scope.
 - Validation: a browser test that restore doesn't start before the tap.
 
 **R8 · When his data can't open.**
-- Problem: older code over a newer database (a rollback across a schema bump) fails to open with no message.
+- Problem: when his records can't be opened, TODAY looks as if nothing was ever recorded. (Corrected 2027-01-01: this row
+  said older code over a newer database fails to open. It doesn't; Dexie 4 opens it, and a test now holds that.)
 - Solution: a plain screen that says what happened and offers RELOAD for the newest version.
 - Benefit: a rollback never looks like lost data.
 - Marks: 7, 6, 8, 9, 2, 9, 9 → 70.5. P0 (data integrity).
 - Build: M; boot path; after Dec 29; never deletes or upgrades data itself.
-- Validation: a browser test that opens a v34 database with v33 code and shows the screen.
+- Validation: browser tests that refuse to open storage and show the screen, and that open a newer database.
 
 **R9 · Security headers and origin.**
 - Problem: no Content-Security-Policy, and the Claude key sits in local storage on the shared `github.io` origin.

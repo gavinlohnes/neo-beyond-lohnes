@@ -13,6 +13,14 @@ import { getShiftSleepPlan } from "./shiftSleepPlan";
 import { getTodayPlannedTemplate } from "./weekPlan";
 import { getCustomTemplates } from "./customTemplateQueries";
 import { getSessionMinutesEstimate } from "./trainQueries";
+import { getMemoryFacts } from "./memory";
+import { applyStandingOrders, livedDayYmd, orderDateWords, standingOrders } from "./standingOrders";
+import { mostRecentBoundaryAtOrBefore } from "../engine/dayRollover";
+import { historyLine, historySource, isHistorySource, nightHistory, type HistoryBlock, type NightHistory, type PastNight } from "./nightHistory";
+import { getWholePicture } from "./wholePictureQueries";
+import { runPositions } from "./rotationProjection";
+import { getFoodDiary } from "./foodDiaryQueries";
+import { getEffectiveSessionsOnDay } from "./effectiveSessions";
 
 /**
  * GRAYSON-NIGHTPLAN-001 L7a, the 16:30 briefing (Night Loop piece 1; Gavin, 2026-12-28: "Build the Night Loop"). The
@@ -73,15 +81,26 @@ export async function getNightAnchors(now = new Date()): Promise<NightAnchors | 
 const block = (kind: NightBlock["kind"], name: string, startMs: number, minutes: number, source: string, fixed = FIXED_BLOCK_KINDS.includes(kind)): NightBlock =>
   ({ id: newId(), kind, name, start: iso(startMs), minutes, fixed, source });
 
-/** The app's own blocks for these anchors, keeping his lengths for travel and get ready and his sleep when he set them. */
-function fixedBlocks(anchors: NightAnchors, kept: readonly NightBlock[] = []): NightBlock[] {
-  const his = (kind: NightBlock["kind"]) => kept.find((b) => b.kind === kind && b.byHand);
+/** GRAYSON-NIGHT-HISTORY-001: travel and get-ready lengths from his like nights, with the source they show. */
+interface HistoryLengths { TRAVEL?: number | undefined; GET_READY?: number | undefined; source: string }
+
+/**
+ * The app's own blocks for these anchors, keeping his lengths for travel and get ready and his sleep when he set them.
+ * GRAYSON-NIGHT-HISTORY-001: a draft can pass his like nights' travel and get-ready lengths; on save, a block that still
+ * carries that history source keeps its length too (it isn't a hand edit, and isn't reset to the default).
+ */
+function fixedBlocks(anchors: NightAnchors, kept: readonly NightBlock[] = [], lengths?: HistoryLengths): NightBlock[] {
+  const fromHistory = (kind: "TRAVEL" | "GET_READY", start: number, name: string): NightBlock | null =>
+    lengths?.[kind] ? block(kind, name, start - lengths[kind]! * MINUTE, lengths[kind]!, lengths.source) : null;
+  const his = (kind: NightBlock["kind"]) => kept.find((b) => b.kind === kind && (b.byHand || (kind !== "SLEEP" && isHistorySource(b.source))));
   const out: NightBlock[] = [];
   if (anchors.shift) {
     const start = Date.parse(anchors.shift.start), end = Date.parse(anchors.shift.end);
     out.push({ ...block("SHIFT", "Shift", start, Math.round((end - start) / MINUTE), "your shift"), ...(kept.find((b) => b.kind === "SHIFT") ? { id: kept.find((b) => b.kind === "SHIFT")!.id } : {}) });
-    const travel = his("TRAVEL"), ready = his("GET_READY");
-    const travelMin = travel?.minutes ?? NIGHT_PLAN_DEFAULTS.travelMinutes, readyMin = ready?.minutes ?? NIGHT_PLAN_DEFAULTS.getReadyMinutes;
+    const travel = his("TRAVEL") ?? fromHistory("TRAVEL", start, "Travel to work");
+    const travelMin = travel?.minutes ?? NIGHT_PLAN_DEFAULTS.travelMinutes;
+    const ready = his("GET_READY") ?? fromHistory("GET_READY", start - travelMin * MINUTE, "Get ready");
+    const readyMin = ready?.minutes ?? NIGHT_PLAN_DEFAULTS.getReadyMinutes;
     out.push(travel ? { ...travel, start: iso(start - travelMin * MINUTE) } : block("TRAVEL", "Travel to work", start - travelMin * MINUTE, travelMin, "default, change it"));
     out.push(ready ? { ...ready, start: iso(start - (travelMin + readyMin) * MINUTE) } : block("GET_READY", "Get ready", start - (travelMin + readyMin) * MINUTE, readyMin, "default, change it"));
   }
@@ -96,21 +115,45 @@ async function workoutName(templateId: string): Promise<string> {
   return (/^Grayson (HOME [ABC])$/.exec(name)?.[1] ?? name).slice(0, 40);
 }
 
-export interface NightDraft { plan: NightPlan; anchors: NightAnchors }
+export interface NightDraft {
+  plan: NightPlan; anchors: NightAnchors;
+  /** GRAYSON-NIGHT-HISTORY-001: the draft's source line and the like nights it used (date and place only). */
+  history?: { line: string; work: boolean; nights: { start: string; position: number }[] };
+  /** GRAYSON-STANDING-ORDERS-001: one plain line per block his orders kept off tonight. */
+  leftOff?: string[];
+  /** GRAYSON-STANDING-ORDERS-001: orders whose last date passed in the past week, each to be said once. */
+  ended?: EndedOrder[];
+}
 
 /** The draft card's starting point. Each flexible block is placed only where it fits before leaving and after now. */
 export async function draftNightPlan(now = new Date()): Promise<NightDraft | null> {
   const anchors = await getNightAnchors(now);
   if (!anchors) return null;
-  const blocks = fixedBlocks(anchors);
+  // GRAYSON-NIGHT-HISTORY-001 (DN-1): his like nights, when 3 or more were saved, replace the defaults.
+  const tonight = await historyForTonight(anchors, now).catch(() => null);
+  const h = tonight?.history.used ? tonight.history : null;
+  const source = h && tonight ? historySource(h, tonight.place) : "";
+  const blocks = fixedBlocks(anchors, [], h ? { TRAVEL: h.travelMinutes, GET_READY: h.getReadyMinutes, source } : undefined);
   const leave = Math.min(...blocks.filter((b) => b.kind !== "SLEEP").map(blockStartMs), blockStartMs(blocks.find((b) => b.kind === "SLEEP")!));
   const earliest = ceil5(now.getTime());
-  if (anchors.shift) {
+  const dayEnd = mostRecentBoundaryAtOrBefore(new Date(anchors.dayStartedAt)).getTime() + 24 * 60 * MINUTE;
+  const anchorMs = anchors.shift ? Date.parse(anchors.shift.start) : Date.parse(anchors.sleep.start);
+  /** A history block at his median time, or the next free five minutes after now; left off when it fits nowhere there. */
+  const placeHistory = (hb: HistoryBlock, name = hb.name) => {
+    const start = Math.max(ceil5(anchorMs + hb.offsetMinutes * MINUTE), earliest), end = start + hb.minutes * MINUTE;
+    if (end > dayEnd || blocks.some((b) => start < blockEndMs(b) && end > blockStartMs(b))) return;
+    blocks.push(block(hb.kind, name.slice(0, BLOCK_NAME_MAX), start, hb.minutes, source));
+  };
+  if (h) for (const hb of h.blocks) if (hb.kind !== "WORKOUT") placeHistory(hb);
+  if (anchors.shift && !h) {
     const mealStart = Math.max(leave - NIGHT_PLAN_DEFAULTS.mealBeforeLeaveMinutes * MINUTE, earliest);
     if (mealStart + NIGHT_PLAN_DEFAULTS.mealMinutes * MINUTE <= leave) blocks.push(block("MEAL", "Pre-shift meal", mealStart, NIGHT_PLAN_DEFAULTS.mealMinutes, mealStart === leave - NIGHT_PLAN_DEFAULTS.mealBeforeLeaveMinutes * MINUTE ? "default, change it" : "the next free time"));
   }
   const planned = await getTodayPlannedTemplate(now).catch(() => null);
-  if (planned && !planned.restDay && planned.templateId) {
+  const historyWorkout = h?.blocks.find((b) => b.kind === "WORKOUT");
+  // His like nights place tonight's workout, but only when TRAIN plans one; it keeps TRAIN's name for it.
+  if (planned && !planned.restDay && planned.templateId && historyWorkout) placeHistory(historyWorkout, await workoutName(planned.templateId));
+  else if (planned && !planned.restDay && planned.templateId) {
     const minutes = (await getSessionMinutesEstimate(planned.templateId, "STANDARD").catch(() => undefined)) ?? NIGHT_PLAN_DEFAULTS.workoutMinutes;
     const train = (await getShiftSleepPlan(now).catch(() => null))?.trainWindow;
     const firstFlexible = Math.min(leave, ...blocks.filter((b) => !b.fixed).map(blockStartMs));
@@ -125,7 +168,60 @@ export async function draftNightPlan(now = new Date()): Promise<NightDraft | nul
   const plan: NightPlan = { beyondDayId: anchors.beyondDayId, blocks: sortBlocks(blocks), contextKey: anchors.contextKey };
   // A default that can't sit outside his sleep is left off rather than offered.
   if (nightPlanProblem(plan)) plan.blocks = sortBlocks(fixedBlocks(anchors));
-  return { plan, anchors };
+  // GRAYSON-STANDING-ORDERS-001: his standing orders go on last, over the defaults.
+  const history = tonight ? { line: historyLine(tonight.history, tonight.place), work: tonight.place.work, nights: tonight.history.like.filter((n) => n.saved).map(({ start, position }) => ({ start, position })) } : undefined;
+  const orders = await ordersForDraft(plan, anchors, earliest).catch(() => null);
+  if (!orders) return { plan, anchors, ...(history ? { history } : {}) };
+  return { plan: orders.plan, anchors, ...(history ? { history } : {}), ...(orders.leftOff.length ? { leftOff: orders.leftOff } : {}), ...(orders.ended.length ? { ended: orders.ended } : {}) };
+}
+
+/**
+ * GRAYSON-NIGHT-HISTORY-001 (DN-1): tonight's kind and place in its run, and his like nights (the last 56 finished lived
+ * days, placed by ROTATION-002's `runPositions`). Plans, meals and workouts are read only for like nights.
+ */
+export async function historyForTonight(anchors: NightAnchors, now = new Date()): Promise<{ place: { work: boolean; position: number }; history: NightHistory }> {
+  const { rows } = await getWholePicture(now);
+  const kind = anchors.work ? "WORK" : "OFF";
+  let position = 1;
+  for (let i = rows.length - 1; i >= 0 && rows[i]!.context === kind; i--) position++;
+  const place = { work: anchors.work, position };
+  const like = runPositions(rows).filter((p) => p.context === kind && Math.min(p.position, 3) === Math.min(position, 3))
+    .flatMap((p) => p.rows.map((row) => ({ row, position: p.position })))
+    .sort((a, b) => b.row.start.localeCompare(a.row.start)).slice(0, 8);
+  const nights: PastNight[] = await Promise.all(like.map(async ({ row, position: pos }) => {
+    let found: { dayId: string; plan: NightPlan } | null = null;
+    for (const dayId of row.dayIds) { const { plan } = await getNightPlan(dayId); if (plan) { found = { dayId, plan }; break; } }
+    const dayId = found?.dayId ?? row.dayIds[0] ?? row.start;
+    const [diary, sessions] = found ? await Promise.all([getFoodDiary(dayId), getEffectiveSessionsOnDay(dayId)]) : [null, []];
+    return { dayId, start: row.start, work: anchors.work, position: pos, plan: found?.plan ?? null,
+      meals: diary?.entries.map((e) => ({ at: e.at })) ?? [],
+      workouts: sessions.filter((x) => x.status !== "ABANDONED").map((x) => ({ startedAt: x.startedAt, endedAt: x.endedAt ?? null })) };
+  }));
+  return { place, history: nightHistory(nights, place) };
+}
+
+/** GRAYSON-STANDING-ORDERS-001: an order whose last date has passed, with the line the draft says once. */
+export interface EndedOrder { factId: string; until: string; line: string }
+const ENDED_SAID_FOR_DAYS = 7;
+
+/**
+ * GRAYSON-STANDING-ORDERS-001 (DN-3): applies his standing orders to a draft. Orders whose `until` passed leave the
+ * draft (and are listed once, for a week, as ended); a plan an order would leave broken keeps the draft as it was.
+ */
+export async function ordersForDraft(plan: NightPlan, anchors: NightAnchors, earliestMs: number): Promise<{ plan: NightPlan; leftOff: string[]; ended: EndedOrder[] }> {
+  const dayStart = mostRecentBoundaryAtOrBefore(new Date(anchors.dayStartedAt));
+  const today = livedDayYmd(dayStart, (d) => d);
+  const { inForce, ended } = standingOrders(await getMemoryFacts(), today);
+  const weekAgo = livedDayYmd(new Date(dayStart.getTime() - ENDED_SAID_FOR_DAYS * 86_400_000), (d) => d);
+  const endedLines = ended.filter((o) => o.until! >= weekAgo).map((o) => ({ factId: o.factId, until: o.until!, line: `Your order "${o.words}" ended ${orderDateWords(o.until!)}.` }));
+  const clockMs = (minutes: number) => Date.parse(clockOnLivedDay(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`, dayStart.toISOString())!);
+  const applied = applyStandingOrders(plan.blocks, inForce, { work: anchors.work, dayStartMs: dayStart.getTime(), earliestMs, clockMs });
+  // A pre-shift meal an order moved past the shift's start is just a meal now.
+  const shiftStart = anchors.shift ? Date.parse(anchors.shift.start) : null;
+  const renamed = applied.blocks.map((b) => b.kind === "MEAL" && b.name === "Pre-shift meal" && b.source.startsWith("per your order") && shiftStart !== null && blockStartMs(b) >= shiftStart ? { ...b, name: "Meal" } : b);
+  const next: NightPlan = { ...plan, blocks: sortBlocks(renamed) };
+  if (nightPlanProblem(next)) return { plan, leftOff: [], ended: endedLines };
+  return { plan: next, leftOff: applied.leftOff, ended: endedLines };
 }
 
 export interface NightPlanState { plan: NightPlan | null; eventId: string | null }
