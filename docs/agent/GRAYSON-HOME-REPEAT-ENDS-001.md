@@ -2,14 +2,17 @@
 
 - **Authorization:** Gavin, 2026-12-30 13:44Z, in beyond-research, to this week's scout (Theme 6): **"Brief all 4"**.
   Backlog row **H4** in [EVOLUTION-BACKLOG](EVOLUTION-BACKLOG.md), **P3** (score 57). Merging this brief approves the
-  defaults below. **The build waits for Gavin's own yes:** DEV-FLOW-002's Autonomous evolution amendment lets a builder
-  take P0 to P2 rows alone, and this row is P3 and changes what a done makes next. With his yes, its builder merges
-  after a fresh exact-head PASS and green CI.
+  defaults below. **Build approved:** Gavin, 2027-01-01 13:44Z, in beyond-research, to "Should Claude Code build repeat
+  ends along with repeat from when done?": **"Build it"**. (DEV-FLOW-002's Autonomous evolution amendment lets a builder
+  take only P0 to P2 rows alone; this P3 row needed his yes.) Its builder merges after a fresh exact-head PASS and green
+  CI.
 - **Lane: PROTECTED.** A change to how the next occurrence's rule is written when a repeat has a count
   (`materializeNextOccurrence`). No new field, no new table, no Dexie version, no Engine change.
-- **Starting commit:** `origin/master` `3d94282` or later, and after
-  [GRAYSON-HOME-FROM-DONE-001](GRAYSON-HOME-FROM-DONE-001.md) merges (same function, same form row). The two may ship as
-  one PR.
+- **Starting commit:** `origin/master` `3d94282` or later. FROM-DONE-001 ([#1126](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1126))
+  and REST-001 ([#1127](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1127)) are merged; build after STEPS-001
+  ([#1132](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1132)) merges, since both change the Home form and
+  `materializeNextOccurrence` (one Home PR open at a time). Where REST or FROM-DONE already refuse a job with an end,
+  this PR lifts that refusal.
 - **Builder:** Claude Code (row 18 of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md)). **Reviewer:** a fresh-context
   reviewer. **Active PR:** pending.
 

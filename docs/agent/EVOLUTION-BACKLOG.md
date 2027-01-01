@@ -66,7 +66,7 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | H2 | Rest a home job until a later date (gutters until spring) | 63.5 | P2 | S | High | Done: [#1127](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1127), [GRAYSON-HOME-REST-001](GRAYSON-HOME-REST-001.md) |
 | H3 | Steps on a home job that start fresh each repeat | 62 | P2 | M | Med | Ready: [GRAYSON-HOME-STEPS-001](GRAYSON-HOME-STEPS-001.md); Next up row 18 |
 | T5 | Health Bridge plan links need a per-install secret | 58 | P0 (security) | M | Med | After #907/#911 (one Bridge PR at a time) |
-| H4 | A home job's repeat ends on a date or after N times | 57 | P3 | S | High | Briefed: [GRAYSON-HOME-REPEAT-ENDS-001](GRAYSON-HOME-REPEAT-ENDS-001.md); build waits on his yes (P3) |
+| H4 | A home job's repeat ends on a date or after N times | 57 | P3 | S | High | Ready: [GRAYSON-HOME-REPEAT-ENDS-001](GRAYSON-HOME-REPEAT-ENDS-001.md); his yes 2027-01-01 ("Build it"); after STEPS (#1132) |
 | T1 | Split `domain/common/types.ts` behind a re-export | 53.5 | P3 | M | High | Later |
 | U10 | Shape today's "Kept for …" line is read aloud right after KEEP THIS | 49.5 | P3 (accessibility polish) | S | High | Built 2026-12-27 by Claude Code (`claude/u10-kept-announce`) |
 | T3 | Retire the legacy Factory tooling and its dead workflow | 45 | P3 | S | High | Needs his yes (CI change) |
@@ -385,7 +385,7 @@ admission Q6 are the row's Validation.
 - Problem: a job that should stop (six monthly checks, watering until fall) keeps coming back until he removes it.
 - Solution: Ends: NEVER, ON a date, AFTER N times, with the line saying what's left. The engine already stops a rule
   that has run its course; this adds the form and keeps a count true when dates move.
-- Marks: 4, 5, 7, 7, 3, 9, 8 → 57. P3, so a builder doesn't take it alone; it waits on Gavin's yes. Cheap with H1
+- Marks: 4, 5, 7, 7, 3, 9, 8 → 57. P3, so it needed Gavin's yes: 2027-01-01, "Build it". Cheap with H1
   (same function and form row). Build: S, PROTECTED (the next-occurrence rule for counted repeats), reversible.
 - Admission: Q1 above; Q2 nothing to remember to remove; Q3 partly (stored rules can end; no way to set one); Q4 yes;
   Q5 reduces; Q6 an ended job leaves on its own; Q7 no.
