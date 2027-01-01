@@ -122,7 +122,7 @@ export function HomeJobEdits({ job, busy, onDone }: { job: Obligation; busy: boo
   return <div className="place-edits">
     {!open && !resting && <div className="place-actions">
       {repeat && <button type="button" className="btn-secondary" disabled={off} aria-label={`Edit ${name}`} onClick={() => { reset(); setOpen(true); }}>EDIT</button>}
-      {job.recurrence && <button type="button" className="btn-secondary" disabled={off} aria-label={`Rest ${name}`} onClick={() => setResting(true)}>REST UNTIL</button>}
+      {job.recurrence && job.dueAt && <button type="button" className="btn-secondary" disabled={off} aria-label={`Rest ${name}`} onClick={() => setResting(true)}>REST UNTIL</button>}
       <button type="button" className="btn-secondary" disabled={off} aria-label={`Remove ${name}`} onClick={() => void remove()}>REMOVE</button>
     </div>}
     {resting && <HomeRest jobId={job.id} name={name} disabled={off} onClose={() => setResting(false)} onRested={(message, undo) => { setResting(false); onDone({ message, undo }); }} />}

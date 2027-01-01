@@ -207,9 +207,12 @@ export async function restHomeItem(obligationId: string, until: string, now = ne
   if (!isRealDate(until) || until <= formatLocalDate(now)) throw new Error("INVALID_DATE: pick a day after today. Nothing changed.");
   const job = await openHomeJob(obligationId);
   if (!job.recurrence) throw new Error("NO_REPEAT: this job doesn't repeat. Use NEW DATE. Nothing changed.");
+  // A due date can't be taken away again (`modifyObligation`), so UNDO couldn't put this one back.
+  if (!job.dueAt) throw new Error("NO_DATE: this job has no due date to move. Use NEW DATE. Nothing changed.");
+  // Against the day he named, not where it would land: NEW DATE can leave a job due off its own repeat dates.
+  if (job.dueAt >= until) throw new Error("ALREADY_LATER: it isn't due before then anyway. Nothing changed.");
   const next = restDate(job.recurrence, until);
   if (!next) throw new Error("REPEAT_HAS_END: this job's end can't be kept here yet. Nothing changed.");
-  if (job.dueAt && job.dueAt >= next) throw new Error("ALREADY_LATER: it isn't due before then anyway. Nothing changed.");
   const after = await modifyObligation(obligationId, { dueAt: next, ...(job.plannedAt ? { plannedAt: null } : {}) });
   return { undo: { obligationId, afterUpdatedAt: after.updatedAt, before: jobBefore(job) }, next };
 }

@@ -69,8 +69,11 @@ job by talk (later, through its `home_item` card). Weather or season detection.
 - REST changes only the next due date, through `modifyObligation`, and leaves the rule alone. That keeps every setting,
   an every-two-weeks job stays on its own weeks, and a weekday repeat that EDIT can't rebuild can rest too.
 - A day he had planned the job for is cleared with it (or it would still show on that day), and UNDO puts it back.
-- It never brings a job forward: "It isn't due before then anyway. Nothing changed."
-- REPEAT-ENDS-001 isn't built, so a job whose rule has an end is refused, as the entry condition says.
+- A job already due on or after the day he names stays put: "It isn't due before then anyway. Nothing changed." That
+  includes one NEW DATE moved off its own repeat dates.
+- REST UNTIL shows only on a repeating job with a due date, because a due date can't be taken away again on UNDO.
+- REPEAT-ENDS-001 isn't built, so a job whose rule has an end is refused with the entry condition's line,
+  even when that end comes before the day he names.
 
 ## REUSE / OWN / BUILD FROM SCRATCH
 - **REUSE:** HOME-PEOPLE-EDIT's `editHomeItem` and UNDO, SEASON-PACKS' `nextSeasonDate`, rrule's `after`.

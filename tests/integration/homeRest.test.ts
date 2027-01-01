@@ -60,7 +60,7 @@ describe("resting a home job", () => {
     const weekly = await add({ every: 1, unit: "WEEKS", firstDue: "2027-01-02" });
     const far = await add({ every: 1, unit: "MONTHS", firstDue: "2027-06-05" });
     const plain = await createObligation({ title: "Home: Paint", dueAt: "2027-01-05" });
-    const ends = await Promise.all(["COUNT=4", "UNTIL=20270201T000000Z"].map((end) => createObligation({ title: "Home: Hose", dueAt: "2027-01-05", recurrence: { rrule: `DTSTART:20270105T000000Z\nRRULE:FREQ=MONTHLY;${end}` } })));
+    const ends = await Promise.all(["COUNT=4", "UNTIL=20271201T000000Z"].map((end) => createObligation({ title: "Home: Hose", dueAt: "2027-01-05", recurrence: { rrule: `DTSTART:20270105T000000Z\nRRULE:FREQ=MONTHLY;${end}` } })));
     const before = await db.obligations.toArray();
     await expect(restHomeItem(weekly.id, "2026-12-31")).rejects.toThrow("INVALID_DATE");
     await expect(restHomeItem(weekly.id, "2027-02-30")).rejects.toThrow("INVALID_DATE");
@@ -68,6 +68,21 @@ describe("resting a home job", () => {
     await expect(restHomeItem(plain.id, "2027-04-01")).rejects.toThrow("NO_REPEAT");
     for (const job of ends) await expect(restHomeItem(job.id, "2027-04-01")).rejects.toThrow("REPEAT_HAS_END");
     expect(await db.obligations.toArray()).toEqual(before);
+  });
+
+  it.each([["YEARS", "2027-03-10", "2027-04-05"], ["MONTHS", "2027-01-15", "2027-04-02"], ["MONTHS", "2027-01-15", "2027-04-01"]] as const)(
+    "a %s job from %s that NEW DATE moved to %s isn't pushed further out", async (unit, firstDue, movedTo) => {
+      const job = await add({ every: 1, unit, firstDue });
+      await modifyObligation(job.id, { dueAt: movedTo });
+      const before = await stored(job.id);
+      await expect(restHomeItem(job.id, "2027-04-01")).rejects.toThrow("ALREADY_LATER");
+      expect(await stored(job.id)).toEqual(before);
+    });
+
+  it("a repeat with no due date is refused, since UNDO couldn't take the new date away", async () => {
+    const job = await createObligation({ title: "Home: Filter", recurrence: { rrule: "DTSTART:20270104T000000Z\nRRULE:FREQ=MONTHLY" } });
+    await expect(restHomeItem(job.id, "2027-04-01")).rejects.toThrow("NO_DATE");
+    expect(await stored(job.id)).toEqual(job);
   });
 
   it("a weekday repeat EDIT can't rebuild can still rest", async () => {

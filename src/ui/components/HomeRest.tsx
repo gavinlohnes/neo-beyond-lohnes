@@ -44,7 +44,7 @@ export function HomeRest({ jobId, name, disabled, onClose, onRested }: {
       <label className="field">Not before<input className="input" type="date" min={tomorrow} value={date} disabled={off} onChange={(e) => setDate(e.target.value)} /></label>
       <div className="place-actions"><button type="button" className="btn-primary" disabled={off || !date} onClick={() => void rest(date)}>REST IT</button></div>
     </>}
-    <p className="meta">Nothing comes up before then. The job keeps its repeat and its settings.</p>
+    <p className="meta">It won't be due before then. The job keeps its repeat and its settings.</p>
     {error && <p role="alert">{error}</p>}
     <div className="place-actions"><button type="button" className="btn-secondary" disabled={off} onClick={onClose}>CANCEL</button></div>
   </fieldset>;
