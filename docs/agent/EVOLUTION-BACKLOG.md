@@ -59,11 +59,11 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | N4 | Paper counts: "Wrote it on paper" closes a reflection prompt | 76 | P2 | S | Med | After Inside merges |
 | U7 | One notes inbox with type filters | 73 | P2 | L | Low | Design only |
 | U9 | Readable text and tested contrast | 73 | P2 | M | Med | After Dec 29 |
-| H1 | A home job can repeat from when he did it, not from its due date | 72 | P2 | S | High | In progress (Claude Code, 2027-01-01): [GRAYSON-HOME-FROM-DONE-001](GRAYSON-HOME-FROM-DONE-001.md); Next up row 18 |
+| H1 | A home job can repeat from when he did it, not from its due date | 72 | P2 | S | High | Done: [#1126](https://github.com/gavinlohnes/neo-beyond-lohnes/pull/1126), [GRAYSON-HOME-FROM-DONE-001](GRAYSON-HOME-FROM-DONE-001.md) |
 | T4 | Load the language library only when needed (faster TODAY start) | 66 | P2 | S | Med | After Dec 29 (Engine file) |
 | U8 | Every preference listed in Settings, linked from where it's used | 66 | P2 | M | Med | After U5 |
 | T2 | Archive old briefs; one start pointer; current checkpoint | 64 | P2 | M | High | Start pointer done in EVOLUTION-001 |
-| H2 | Rest a home job until a later date (gutters until spring) | 63.5 | P2 | S | High | Ready: [GRAYSON-HOME-REST-001](GRAYSON-HOME-REST-001.md); Next up row 18 |
+| H2 | Rest a home job until a later date (gutters until spring) | 63.5 | P2 | S | High | In progress (Claude Code, 2027-01-01): [GRAYSON-HOME-REST-001](GRAYSON-HOME-REST-001.md); Next up row 18 |
 | H3 | Steps on a home job that start fresh each repeat | 62 | P2 | M | Med | Ready: [GRAYSON-HOME-STEPS-001](GRAYSON-HOME-STEPS-001.md); Next up row 18 |
 | T5 | Health Bridge plan links need a per-install secret | 58 | P0 (security) | M | Med | After #907/#911 (one Bridge PR at a time) |
 | H4 | A home job's repeat ends on a date or after N times | 57 | P3 | S | High | Briefed: [GRAYSON-HOME-REPEAT-ENDS-001](GRAYSON-HOME-REPEAT-ENDS-001.md); build waits on his yes (P3) |

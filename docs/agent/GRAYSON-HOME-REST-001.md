@@ -11,7 +11,7 @@
   carry `from` (FROM-DONE-001) and the end (REPEAT-ENDS-001). If REPEAT-ENDS-001 isn't built, REST refuses a job whose
   rule has an end ("This job's end can't be kept here yet. Nothing changed.") rather than dropping it.
 - **Builder:** Claude Code (row 18 of [GRAYSON-BUILD-ORDER](GRAYSON-BUILD-ORDER.md)). **Reviewer:** a fresh-context
-  reviewer. **Active PR:** pending.
+  reviewer. **Active PR:** the branch `claude/upbeat-mendel-b15vl1`, 2027-01-01.
 
 ## What's already built (why the scout said "partly")
 He can already push a job out by hand: EDIT changes the next due date (HOME-PEOPLE-EDIT-001), and NEW DATE does it from
@@ -64,6 +64,13 @@ job by talk (later, through its `home_item` card). Weather or season detection.
 ## Acceptance
 - Phone check: a weekly "Mow the lawn" job. REST UNTIL › SPRING: the receipt says "Resting until Apr 1" and Home lists
   the job on the first weekly date on or after it. UNDO: it's back on next week's date.
+
+## As built (2027-01-01)
+- REST changes only the next due date, through `modifyObligation`, and leaves the rule alone. That keeps every setting,
+  an every-two-weeks job stays on its own weeks, and a weekday repeat that EDIT can't rebuild can rest too.
+- A day he had planned the job for is cleared with it (or it would still show on that day), and UNDO puts it back.
+- It never brings a job forward: "It isn't due before then anyway. Nothing changed."
+- REPEAT-ENDS-001 isn't built, so a job whose rule has an end is refused, as the entry condition says.
 
 ## REUSE / OWN / BUILD FROM SCRATCH
 - **REUSE:** HOME-PEOPLE-EDIT's `editHomeItem` and UNDO, SEASON-PACKS' `nextSeasonDate`, rrule's `after`.

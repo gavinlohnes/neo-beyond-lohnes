@@ -62,6 +62,22 @@ export function nextFromDone(recurrence: RecurrenceRule | undefined, doneAt: Dat
   return { dueAt, recurrence: { rrule: repeatRule(repeat.every, repeat.unit, dueAt), from: "DONE" } };
 }
 
+/**
+ * GRAYSON-HOME-REST-001: where a job lands when he rests it until `until`: its first repeat date on or after that day, or
+ * the day itself for a job that counts from when he does it. Null when the repeat has an end (a count or a last date),
+ * which a rest can't keep yet, or isn't a rule that can be read.
+ */
+export function restDate(recurrence: RecurrenceRule, until: string): string | null {
+  try {
+    const rule = RRule.fromString(recurrence.rrule);
+    if (rule.origOptions.count != null || rule.origOptions.until != null) return null;
+    if (recurrence.from === "DONE" && repeatOf(recurrence.rrule)) return until;
+    return rule.after(new Date(`${until}T00:00:00Z`), true)?.toISOString().slice(0, 10) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 const monthDay = (date: string, year: boolean) => new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}) });
 
 /** "Next one: Apr 24, 3 months from today." for the DONE confirm. Before 16:30 it names the day he's still in. */
