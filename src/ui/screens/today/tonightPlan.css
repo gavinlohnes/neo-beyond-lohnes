@@ -40,3 +40,7 @@
 .heads-up__line { font-size: 14px; color: var(--p-t1); cursor: pointer; }
 .heads-up .heads-up__got-it { width: auto; min-width: 0; }
 .heads-up__records ul { margin: 6px 0 0; padding-left: 16px; font-size: 13px; color: var(--p-t2); }
+
+/* GRAYSON-WEEKLY-REVIEW-V2-001 slice B: the notices he planned for, quiet, above TONIGHT. */
+.planned-for-it { border-left: 2px solid var(--p-t3, #555); padding: 2px 0 2px 10px; margin: 0 0 10px; }
+.planned-for-it ul { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--p-t2); display: grid; gap: 4px; }

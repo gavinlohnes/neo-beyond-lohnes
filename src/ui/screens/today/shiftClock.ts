@@ -238,7 +238,9 @@ export function deriveLivedDayStrip(input: {
   const window = input.shiftWindow;
   if (!window) return { segments: [{ phase: "SCHEDULED_SHIFT", from: 0, to: 1 }], now, shiftEnd: null };
   const shiftStart = pos(window.start.getTime());
-  const endedAt = input.workEndedAt ? Math.min(new Date(input.workEndedAt).getTime(), window.end.getTime()) : window.end.getTime();
+  // GRAYSON-SHIFT-TIMELINE-001 slice C part 2: the real end, early or late, ends the shift segment (a late out was
+  // capped at the scheduled end before, so the bar showed him off the clock while he was still at work).
+  const endedAt = input.workEndedAt ? Math.max(new Date(input.workEndedAt).getTime(), window.start.getTime()) : window.end.getTime();
   const shiftEnd = pos(endedAt);
   const sleptAt = input.mainSleepRecordedAt
     .map((at) => new Date(at).getTime())
