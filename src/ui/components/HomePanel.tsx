@@ -2,6 +2,8 @@ import { TimeBox } from "./TimeBox";
 import "./section.css";
 import { useEffect, useRef, useState } from "react";
 import { addHomeItem, describeRepeat, getHomeView, HOME_PREFIX, REPEAT_UNITS, type HomeView, type RepeatUnit } from "../../application/homeCommands";
+import { FROM_DONE_WORDS, repeatOf, type CountsFrom } from "../../application/homeRepeat";
+import { CountsFromPick } from "./CountsFromPick";
 import { formatLocalDate } from "../../engine/scheduledContext";
 import { captureCommitFeedback } from "../feel/feedback";
 import { useSessionDraft } from "../sessionDrafts";
@@ -13,6 +15,7 @@ import { SeasonPacks } from "./SeasonPacks";
 import { HomeJobEdits, PlaceFactList, PlaceUndoLine, type PlaceUndo } from "./PlaceEdits";
 import { ShowEarly } from "./ShowEarly";
 import { describeLead } from "../../domain/intent/leadDays";
+import type { RecurrenceRule } from "../../domain/intent/types";
 import { getKeyMomentAlerts, taskClockOf } from "../../application/keyMomentAlerts";
 
 /**
@@ -39,6 +42,12 @@ const UNIT_LABEL: Record<RepeatUnit, string> = { WEEKS: "weeks", MONTHS: "months
 const when = (days: number | null) => days === null ? "no date" : days === 0 ? "today" : days === 1 ? "tomorrow" : days > 1 ? `in ${days} days` : "date passed, still open";
 const shortDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
+/** " · every 3 months, from when you do it", on each job whose repeat is a plain one. */
+const repeatWords = (recurrence: RecurrenceRule | undefined) => {
+  const repeat = repeatOf(recurrence?.rrule);
+  return repeat ? ` · ${describeRepeat(repeat.every, repeat.unit)}${recurrence?.from === "DONE" ? `, ${FROM_DONE_WORDS}` : ""}` : "";
+};
+
 export function HomePanel({ active }: { active: boolean }) {
   const [view, setView] = useState<HomeView | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
@@ -46,6 +55,8 @@ export function HomePanel({ active }: { active: boolean }) {
   const [details, setDetails] = useState("");
   const [every, setEvery] = useState("");
   const [unit, setUnit] = useState<RepeatUnit>("MONTHS");
+  // GRAYSON-HOME-FROM-DONE-001: from its due date unless he says so.
+  const [countsFrom, setCountsFrom] = useState<CountsFrom>("DUE");
   const [firstDue, setFirstDue] = useState("");
   const [remindAt, setRemindAt] = useState("");
   // GRAYSON-COMING-UP-001: Show it early, none by default for home jobs.
@@ -75,10 +86,10 @@ export function HomePanel({ active }: { active: boolean }) {
     setBusy(true); setError(null); setSaved(null);
     const acknowledge = captureCommitFeedback();
     try {
-      await addHomeItem({ item, details, ...(repeats ? { repeat: { every: Number(every), unit, firstDue }, ...(remindAt ? { remindAt } : {}), ...(lead.days !== null ? { leadDays: lead.days } : {}) } : {}) });
+      await addHomeItem({ item, details, ...(repeats ? { repeat: { every: Number(every), unit, firstDue, countsFrom }, ...(remindAt ? { remindAt } : {}), ...(lead.days !== null ? { leadDays: lead.days } : {}) } : {}) });
       acknowledge("LIGHT");
-      setSaved(`Saved: ${item.trim()}${repeats ? `, ${describeRepeat(Number(every), unit)} from ${shortDate(firstDue)}${remindAt ? `, alert at ${remindAt}` : ""}${lead.days !== null ? `, shows ${describeLead(lead.days)}` : ""}` : ""}.`);
-      setItem(""); setDetails(""); setEvery(""); setFirstDue(""); setRemindAt(""); setLead({ days: null, ok: true });
+      setSaved(`Saved: ${item.trim()}${repeats ? `, ${describeRepeat(Number(every), unit)} from ${shortDate(firstDue)}${countsFrom === "DONE" ? `, then ${FROM_DONE_WORDS}` : ""}${remindAt ? `, alert at ${remindAt}` : ""}${lead.days !== null ? `, shows ${describeLead(lead.days)}` : ""}` : ""}.`);
+      setItem(""); setDetails(""); setEvery(""); setFirstDue(""); setRemindAt(""); setLead({ days: null, ok: true }); setCountsFrom("DUE");
       await load();
     } catch (cause) {
       const m = cause instanceof Error ? cause.message : "";
@@ -95,7 +106,7 @@ export function HomePanel({ active }: { active: boolean }) {
       {view.due.length === 0 && <p className="meta">No repeating home jobs yet.</p>}
       <PlaceUndoLine state={jobStatus} onUndone={(message) => { setJobStatus({ message }); void load(); }} />
       {view.due.slice(0, 12).map(({ reminder, daysAway, lastDone, history, doneCount }) => <div key={reminder.id} className="understanding-item" data-home-job={reminder.title.slice(HOME_PREFIX.length)}>
-        <p><strong>{reminder.title.slice(HOME_PREFIX.length)}</strong>{reminder.dueAt ? ` · ${shortDate(reminder.dueAt)}` : ""}{reminder.remindAt ? ` at ${reminder.remindAt}` : ""} · {when(daysAway)}{reminder.leadDays !== undefined ? ` · shows ${describeLead(reminder.leadDays)}` : ""}</p>
+        <p><strong>{reminder.title.slice(HOME_PREFIX.length)}</strong>{reminder.dueAt ? ` · ${shortDate(reminder.dueAt)}` : ""}{reminder.remindAt ? ` at ${reminder.remindAt}` : ""} · {when(daysAway)}{reminder.leadDays !== undefined ? ` · shows ${describeLead(reminder.leadDays)}` : ""}{repeatWords(reminder.recurrence)}</p>
         {reminder.description && <p className="understanding-words">{reminder.description}</p>}
         {/* GRAYSON-HOME-LASTDONE-001: when it was last done, with his note, and the past dates one tap away. */}
         <p className="meta" data-last-done>{lastDone ? <>Last done {shortDate(lastDone.on)}{lastDone.note ? ` · ${lastDone.note}` : ""}</> : "Not marked done in GRAYSON yet."}</p>
@@ -108,13 +119,13 @@ export function HomePanel({ active }: { active: boolean }) {
       </div>)}
       <h3 className="tool-label">WHAT BEYOND KNOWS ABOUT THE HOUSE</h3>
       <PlaceFactList facts={view.facts} onChanged={load} empty={<p className="meta">Nothing about the house yet.</p>} />
-      <p className="meta">Change or remove these here, or in YOU → Life → Memory. Mark a job done here or in MISSIONS & OBLIGATIONS; the next one is created from its due date.</p>
+      <p className="meta">Change or remove these here, or in YOU → Life → Memory. Mark a job done here or in MISSIONS & OBLIGATIONS; the next one counts from its due date, unless the job says from when you do it.</p>
       <button type="button" className="btn-secondary" onClick={() => askAlfred("Help me with the house. Use what I've told you about it and what's coming round, and tell me what you don't know.")}>ASK DELTA</button>
     </>}
     <h3 className="tool-label">ADD SOMETHING</h3>
     {/* HOME-SCHEDULE-001 (APPS-PICKS-003 pick 29, after Centriq): common jobs fill the form; nothing saves until ADD. */}
     <details className="home-presets"><summary>Common house and dog jobs</summary>
-      <div className="people-names">{HOME_PRESETS.map((preset) => <button type="button" key={preset.item} className="btn-secondary" disabled={busy} onClick={() => { setItem(preset.item); setDetails(preset.details); setEvery(String(preset.every)); setUnit(preset.unit); }}>{preset.item}</button>)}</div>
+      <div className="people-names">{HOME_PRESETS.map((preset) => <button type="button" key={preset.item} className="btn-secondary" disabled={busy} onClick={() => { setItem(preset.item); setDetails(preset.details); setEvery(String(preset.every)); setUnit(preset.unit); setCountsFrom("DUE"); }}>{preset.item}</button>)}</div>
       <p className="meta">Fills in the form below. Choose the next due date, then SAVE.</p>
     </details>
     {/* GRAYSON-SEASON-PACKS-001 (C3.5): spring and fall jobs, ticked and added together once Home has read. */}
@@ -125,6 +136,7 @@ export function HomePanel({ active }: { active: boolean }) {
       <label className="field">Repeat every (optional)<input className="input" type="number" inputMode="numeric" min={1} max={60} value={every} disabled={busy} onChange={(e) => setEvery(e.target.value)} /></label>
       <label className="field">Unit<select className="input" value={unit} disabled={busy} onChange={(e) => setUnit(e.target.value as RepeatUnit)}>{REPEAT_UNITS.map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}</select></label>
     </div>
+    {repeats && <CountsFromPick value={countsFrom} disabled={busy} onChange={setCountsFrom} />}
     {repeats && <label className="field">Next due<input className="input" type="date" min={formatLocalDate(new Date())} value={firstDue} disabled={busy} onChange={(e) => setFirstDue(e.target.value)} /></label>}
     {/* GRAYSON-C3.4a: optional repeat alert time (REMIND-AT-001); the default time is not a delivery guarantee. */}
     {repeats && <label className="field">Alert time (optional)<TimeBox value={remindAt} disabled={busy} onChange={setRemindAt} /></label>}

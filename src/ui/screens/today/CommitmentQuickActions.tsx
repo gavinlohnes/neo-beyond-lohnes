@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { modifyObligation, releaseObligation, satisfyObligation } from "../../../application/intentCommands";
+import { describeNextFromDone } from "../../../application/homeRepeat";
 import type { Obligation } from "../../../domain/intent/types";
 
 type Pending = "DONE" | "RELEASE" | "DATE" | null;
@@ -32,6 +33,8 @@ export function CommitmentQuickActions({ obligation, today, onChanged, withNote 
     catch { setError("That didn't save. Your task is unchanged. Try again."); }
     finally { setBusy(false); }
   }
+  // GRAYSON-HOME-FROM-DONE-001: a job that counts from when he does it names its next date before he commits.
+  const next = pending === "DONE" ? describeNextFromDone(obligation.recurrence, new Date()) : null;
   return <div className="commitment-quick" role="group" aria-label={`Task: ${obligation.title}`}>
     {pending === null && <div className="commitment-quick__row">
       <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPending("DONE")}>DONE</button>
@@ -39,7 +42,7 @@ export function CommitmentQuickActions({ obligation, today, onChanged, withNote 
       <button type="button" className="btn-secondary" disabled={busy} onClick={() => setPending("DATE")}>NEW DATE</button>
     </div>}
     {(pending === "DONE" || pending === "RELEASE") && <div className="commitment-quick__confirm">
-      <p className="meta">{pending === "DONE" ? `Mark "${name}" done?` : `Drop "${name}" as a task? The note stays in your history.`}</p>
+      <p className="meta">{pending === "DONE" ? `Mark "${name}" done?${next ? ` ${next}` : ""}` : `Drop "${name}" as a task? The note stays in your history.`}</p>
       {pending === "DONE" && withNote && <label className="meta commitment-quick__note">Note (optional): what you used or found
         <input className="input" value={note} maxLength={DONE_NOTE_MAX} disabled={busy} onChange={(e) => setNote(e.target.value)} /></label>}
       <div className="commitment-quick__row">

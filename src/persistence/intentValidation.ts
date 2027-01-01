@@ -26,7 +26,11 @@ const sourceSchema = z.enum(["USER", "ENGINE", "SYSTEM"]);
 /** INTENT-002: `rrule` is always the full two-line `DTSTART:...\nRRULE:...` string produced by engine/recurrence.ts's buildRecurrenceRule — never hand-formatted or accepted as caller-supplied free text beyond this shape check. */
 const recurrenceRuleSchema = z.object({
   rrule: z.string().min(1),
+  /** GRAYSON-HOME-FROM-DONE-001. */
+  from: z.literal("DONE").optional(),
 });
+/** A malformed stored `from` is dropped (back to the due date), never the whole job. */
+const storedRecurrenceRuleSchema = recurrenceRuleSchema.extend({ from: recurrenceRuleSchema.shape.from.catch(undefined) });
 
 const missionInputFields = {
   title: z.string().trim().min(1, "Mission title is required"),
@@ -126,7 +130,7 @@ export const obligationSchema = z.object({
   leadDays: obligationInputFields.leadDays.catch(undefined),
   resolvedAt: z.string().optional(),
   resolutionNote: z.string().optional(),
-  recurrence: recurrenceRuleSchema.optional(),
+  recurrence: storedRecurrenceRuleSchema.optional(),
   projectId: z.string().min(1).optional(),
   source: sourceSchema,
   seq: z.number().optional(),

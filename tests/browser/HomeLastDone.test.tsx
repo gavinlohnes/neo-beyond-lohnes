@@ -39,10 +39,11 @@ describe("GRAYSON-HOME-LASTDONE-001 on Home", () => {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/done-confirm-360.png`, element: row("Furnace filter") as HTMLElement });
     expect((await axe.run(row("Furnace filter"), { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
     await screen.getByRole("button", { name: "YES, DONE" }).click();
-    await expect.poll(() => row("Furnace filter")?.querySelector("[data-last-done]")?.textContent).toBe("Last done Nov 25 · 16x25x1, Home Depot");
+    // 10:00 on Nov 25 is still his Nov 24 day (16:30 to 16:30).
+    await expect.poll(() => row("Furnace filter")?.querySelector("[data-last-done]")?.textContent).toBe("Last done Nov 24 · 16x25x1, Home Depot");
     expect(row("Furnace filter").textContent).toContain("Feb 20");
     await screen.getByText("Done 1 time").click();
-    await expect.element(screen.getByRole("listitem").filter({ hasText: "Nov 25 · 16x25x1, Home Depot" })).toBeVisible();
+    await expect.element(screen.getByRole("listitem").filter({ hasText: "Nov 24 · 16x25x1, Home Depot" })).toBeVisible();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/history-open-360.png`, element: row("Furnace filter") as HTMLElement });
     expect((await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } })).violations).toEqual([]);
   });
