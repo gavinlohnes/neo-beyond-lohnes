@@ -1178,11 +1178,13 @@ export async function retimeLog(beyondDayId: string, rootEventId: string, at: st
   return writeAtomically(DAY_WRITE_TABLES, async () => {
     const events = await db.events.where("beyondDayId").equals(beyondDayId).toArray();
     const root = events.find((e) => e.id === rootEventId);
-    if (!root || (root.type !== "WATER_LOGGED" && root.type !== "PROTEIN_LOGGED" && root.type !== "MEAL_LOGGED")) {
-      throw new Error("RETIME_TARGET_INVALID: only an original water, protein or meal log can move.");
+    if (!root || (root.type !== "WATER_LOGGED" && root.type !== "PROTEIN_LOGGED" && root.type !== "MEAL_LOGGED" && root.type !== "CAFFEINE_LOGGED")) {
+      throw new Error("RETIME_TARGET_INVALID: only an original water, protein, meal or caffeine log can move.");
     }
     const voided =
       (root.type === "WATER_LOGGED" && isBodyLogVoided(events, "WATER_LOG_VOIDED", root.id)) ||
+      // GRAYSON-CAFFEINE-LOG-001: a caffeine drink moves like water.
+      (root.type === "CAFFEINE_LOGGED" && activeVoidedIds(events, "CAFFEINE_LOG_VOIDED").has(root.id)) ||
       (root.type === "PROTEIN_LOGGED" && isProteinLogVoided(events, root.id)) ||
       (root.type === "MEAL_LOGGED" && activeVoidedIds(events, "MEAL_LOG_VOIDED").has(root.id));
     if (voided) throw new Error("LOG_VOIDED: this entry was undone and can no longer move.");

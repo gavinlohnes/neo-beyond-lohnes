@@ -16,6 +16,8 @@ import { BodyScreen } from "../screens/body/BodyScreen";
 import type { RecordCorrectionRequest, RecordSheetTarget } from "../recordSheets";
 import type { SavedMeal } from "../../domain/common/types";
 import { ensureActiveDay, logWater, voidWaterLog } from "../../application/commands";
+import { logCaffeine, removeCaffeine } from "../../application/caffeine";
+import { CaffeineChips, CaffeineDrinksEditor } from "./CaffeineDrinks";
 import { TalkButton } from "../speech/TalkButton";
 import { readDictationSettings } from "../speech/dictationSettings";
 import { HeardPreview } from "./HeardPreview";
@@ -68,7 +70,7 @@ const SOURCE_CREDIT = { USDA: "Food data: USDA FoodData Central.", OFF: "Product
 /** "100 g" → 100: a per-weight food is logged by grams, anything else by servings. */
 const gramsOf = (serving: string) => { const m = /^(\d+(?:\.\d+)?)\s*g$/i.exec(serving.trim()); return m ? Number(m[1]) : null; };
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const TITLE = { protein: "PROTEIN ONLY", water: "WATER", meal: "MEAL", log: "LOG", sleep: "SLEEP", weight: "BODYWEIGHT", note: "NOTE", urge: "URGE", myMeals: "MY MEALS", foodLookup: "FOOD LOOKUP", record: "CORRECT RECORD", shot: "SHOT" } as const;
+const TITLE = { protein: "PROTEIN ONLY", water: "WATER", meal: "MEAL", log: "LOG", sleep: "SLEEP", weight: "BODYWEIGHT", note: "NOTE", urge: "URGE", myMeals: "MY MEALS", foodLookup: "FOOD LOOKUP", record: "CORRECT RECORD", shot: "SHOT", caffeine: "CAFFEINE" } as const;
 const FIELDS = { calories: "Calories", proteinG: "Protein (g)", carbsG: "Carbs (g), optional", fatG: "Fat (g), optional" } as const;
 /** Slice B: an older kept meal's record id that is a barcode (any source but USDA, whose FDC ids are digits too). */
 function recordBarcode(meal: SavedMeal): string | undefined {
@@ -315,7 +317,7 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
     } catch (cause) {
       // #895 review note 6: a put-away saved meal won't log on a retry, so its line ends with the way back, not "Try again."
       const archived = cause instanceof Error && cause.message.startsWith("SAVED_MEAL_ARCHIVED");
-      setError(`${target === "water" ? "Water" : target === "note" ? "Note" : "Meal"} didn't save. ${describeError(cause, "Nothing saved.")}${archived ? "" : " Try again."}`);
+      setError(`${target === "water" ? "Water" : target === "note" ? "Note" : target === "caffeine" ? "Caffeine" : "Meal"} didn't save. ${describeError(cause, "Nothing saved.")}${archived ? "" : " Try again."}`);
     }
     finally { setBusy(false); }
   }
@@ -432,6 +434,13 @@ export function RecordSheets({ pastMealDayId, mealRequest, correctionRequest, ta
         <button type="button" className="today-sheet__option" disabled={busy || lastWater === null || readState !== "ready"} onClick={() => lastWater !== null && void commit(async () => { const day = await place(); const amount = lastWater; const at = day.at; const id = await logWater(day.id, amount, at); resetWhen(); return { message: `${amount} oz recorded${day.on}${at ? ` at ${clockOf(at)}` : ""}.`, history: "water" as const, undo: () => voidWaterLog(day.id, id) }; })}>Repeat last{lastWater === null ? "" : ` (${lastWater} oz)`}</button>
         <button type="button" className="btn-secondary" onClick={() => { setBodyFocus("water"); setBodyRequest((key) => key + 1); setPage("waterDetails"); }}>Custom amount & entries</button>
         <button type="button" className="btn-secondary" onClick={() => onHistory("water")}>WATER HISTORY</button>
+      </>}
+      {/* GRAYSON-CAFFEINE-LOG-001: one tap logs a drink, the way water logs; log only. */}
+      {target === "caffeine" && <>
+        <WhenRow when={when} onChange={setWhen} disabled={busy} days={loggableDays} dayId={logDayId} onDay={(id) => { setLogDayId(id); setWhen({ kind: "NOW" }); }} shift={chosenDay ? chosenDay.shift : todayShift} />
+        <CaffeineChips disabled={busy} onPick={(drink) => void commit(async () => { const day = await place(); const at = day.at; const id = await logCaffeine(day.id, drink, at); resetWhen(); return { message: `${drink} recorded${day.on}${at ? ` at ${clockOf(at)}` : ""}.`, undo: () => removeCaffeine(day.id, id) }; })} />
+        <p className="meta">Log only: BEYOND doesn't use it to set your cut-off or advise you. See tonight's drinks on ROUTE's caffeine card.</p>
+        <CaffeineDrinksEditor />
       </>}
       {!handedDayUnavailable && (target === "meal" || target === "myMeals") && <>
         {target === "meal" && page === "list" && diary && !queuedDay && <FoodDiaryHeader diary={diary} onEdit={diaryDayId ? (rootEventId) => setEditTarget({ beyondDayId: diaryDayId, rootEventId }) : undefined} />}

@@ -36,7 +36,7 @@ const PUT_BACK_NAMES: Record<string, string> = {
   MEAL_LOG_VOIDED: "Meal", PROTEIN_LOG_VOIDED: "Protein", WATER_LOG_VOIDED: "Water",
   SLEEP_LOG_VOIDED: "Sleep", BODYWEIGHT_LOG_VOIDED: "Bodyweight", MEASUREMENT_LOG_VOIDED: "Measurement",
   STANDARD_TEST_VOIDED: "Standards test", CLEAN_DAY_VOIDED: "Clean day",
-  DRINK_LOG_VOIDED: "Drink",
+  DRINK_LOG_VOIDED: "Drink", CAFFEINE_LOG_VOIDED: "Caffeine",
 };
 
 /**
@@ -112,6 +112,13 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
       return drinkLine(drinkDetailsOf(event.payload));
     case "DRINK_LOG_VOIDED":
       return "Drink record removed.";
+    // GRAYSON-CAFFEINE-LOG-001: log only.
+    case "CAFFEINE_LOGGED": {
+      const drink = (event.payload as { drink?: unknown } | null)?.drink;
+      return `Caffeine: ${typeof drink === "string" && drink.trim() ? drink.trim() : "a drink"}.`;
+    }
+    case "CAFFEINE_LOG_VOIDED":
+      return "Caffeine drink removed.";
     // GRAYSON-SHOT-LOG-001 L15a: the shot log's events, named plainly (they belong to no lived day's list today).
     case "SHOT_LOGGED":
       return "Shot logged.";
@@ -144,7 +151,7 @@ export function describeEvent(event: DomainEvent, exerciseNames: Record<string, 
     case "WORK_PERIOD_VOIDED":
       return p.mark === "ENDED" ? "Shift reopened (work-ended mark removed)." : "Shift start mark removed.";
     case "LOG_RETIMED":
-      return `${p.loggedType === "WATER_LOGGED" ? "Water" : p.loggedType === "MEAL_LOGGED" ? "Meal" : "Protein"} log moved to ${new Date(String(p.occurredAt)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}.`;
+      return `${p.loggedType === "WATER_LOGGED" ? "Water" : p.loggedType === "MEAL_LOGGED" ? "Meal" : p.loggedType === "CAFFEINE_LOGGED" ? "Caffeine" : "Protein"} log moved to ${new Date(String(p.occurredAt)).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}.`;
     case "WORK_CONTEXT_SET":
       return `Work context set to ${p.workContext} (${
         p.source === "MANUAL" ? "manual" : p.source === "SCHEDULE_STANDING" ? "per your saved schedule" : p.source === "SCHEDULE_EXCEPTION" ? "per your confirmed schedule change" : "accepted schedule suggestion"

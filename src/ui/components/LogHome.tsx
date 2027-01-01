@@ -11,10 +11,11 @@ import { PresenceContext } from "../presence";
 import { LogEntrySheet, type LogEntryTarget } from "./LogEntrySheet";
 import { logHoldSeen } from "./QuickLogRow";
 import { openFriction } from "../frictionEvent";
+import { useCaffeineDrinks } from "./CaffeineDrinks";
 import "./logHome.css";
 
 /** The sheets a grid tile opens: the same ones +LOG's list opened before Layout B. */
-export type LogHomeTarget = "meal" | "water" | "weight" | "protein" | "sleep" | "note" | "urge" | "shot";
+export type LogHomeTarget = "meal" | "water" | "weight" | "protein" | "sleep" | "note" | "urge" | "shot" | "caffeine";
 
 /**
  * P-LOG, his Layout B (Gavin, 2026-12-13: "+LOG layout B"): the LOG sheet as a night line, one red SAY IT TO DELTA, a 3 by 3
@@ -30,6 +31,9 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
   shotOn: boolean; now?: () => Date;
 }) {
   const presence = useContext(PresenceContext);
+  // GRAYSON-CAFFEINE-LOG-001: CAFFEINE beside the workout link while his switch is on (on by default). A tenth tile
+  // would add a grid row and push JUST LOGGED off the first screen, so the 3 by 3 grid he picked stays as it is.
+  const caffeine = useCaffeineDrinks().showInLog;
   const [day, setDay] = useState<BeyondDay | null>(null);
   const [onShift, setOnShift] = useState(false);
   const [entries, setEntries] = useState<DayLogEntry[] | null>(null);
@@ -79,7 +83,10 @@ export function LogHome({ open, close, onAlfred, onWorkout, onChecks, onSaved, s
         {tile.note && <span className="log-tile__note">{tile.note}</span>}
       </button>)}
     </div>
-    <button type="button" className="log-home__link" onClick={onWorkout}>Log a workout in TRAIN ›</button>
+    <div className="log-home__links">
+      <button type="button" className="log-home__link" onClick={onWorkout}>Log a workout in TRAIN ›</button>
+      {caffeine && <button type="button" className="log-home__link" data-log-caffeine onClick={() => open("caffeine")}>CAFFEINE ›</button>}
+    </div>
     {/* Above JUST LOGGED, so the one hint that the hold exists is on the first screen (review note on #924). */}
     {foot && <p className="log-home__foot meta">Hold +LOG on any tab for quick buttons.</p>}
     <section className="log-home__just" aria-labelledby="log-just-title">

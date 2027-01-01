@@ -3,13 +3,14 @@ import { CAFFEINE_CUTOFF_HOURS, getCaffeineCutoffView, SOURCES as PLAN_SOURCES, 
 import { CAFFEINE_CUTOFF_MAX_HOURS, CAFFEINE_CUTOFF_MIN_HOURS, setCaffeineCutoffHours } from "../../../application/sleepPlanSettings";
 import { caffeineBuzz, describeCaffeineBuzz } from "../../../application/bridgePlan";
 import { handPlanToPhone } from "../../bridgeHandoff";
+import { CaffeineTonight } from "./CaffeineTonight";
 
 /** C4.2a narrowed by Gavin: owner editing only; no sleep-based proposal, confidence or experiment. */
 type Outcome = { kind: "SAVED"; hours: number; undo: () => Promise<boolean> } | { kind: "UNDONE" } | { kind: "ERROR"; message: string };
 
 export function describeCutoffSource(view: Pick<CaffeineCutoffView, "hours" | "setBy">): string {
   const origin = view.setBy === "DEFAULT" ? "BEYOND's starting default" : "you set it";
-  return `${view.hours} h before sleep: ${origin}. Drake et al. studied 400 mg of caffeine at bedtime, 3 h and 6 h before bed; sleep was disrupted even at 6 h. This supports general caution, not a proven safe cutoff or a personalized benefit. BEYOND does not record your actual caffeine timing, dose or adherence.`;
+  return `${view.hours} h before sleep: ${origin}. Drake et al. studied 400 mg of caffeine at bedtime, 3 h and 6 h before bed; sleep was disrupted even at 6 h. This supports general caution, not a proven safe cutoff or a personalized benefit. BEYOND records only the drinks you log, and doesn't use them to set your cut-off.`;
 }
 
 export function CaffeineCutoff({ onChanged }: { onChanged?: () => void }) {
@@ -64,5 +65,6 @@ export function CaffeineCutoff({ onChanged }: { onChanged?: () => void }) {
     </div>}
     {outcome?.kind === "UNDONE" && <p role="status" className="meta">Undone. Your cut-off is back as it was.</p>}
     {outcome?.kind === "ERROR" && <p role="alert" className="meta">{outcome.message}</p>}
+    <CaffeineTonight />
   </div>;
 }

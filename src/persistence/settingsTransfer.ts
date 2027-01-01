@@ -99,6 +99,8 @@ export const TRAVELLING_SETTINGS: Readonly<Record<string, string>> = {
   "beyond.yourNumbers.v1": "Your numbers",
   // GRAYSON-WEEKLY-ACTION-001: whether the weekly review suggests a focus for his goal.
   "beyond.weeklySuggest.v1": "Weekly focus suggestion",
+  // GRAYSON-CAFFEINE-LOG-001: his caffeine drinks, their order, the one logged last, and whether CAFFEINE shows in LOG.
+  "beyond.caffeineDrinks.v1": "Caffeine drinks",
 };
 
 const MAX_VALUE_LENGTH = 16_384;

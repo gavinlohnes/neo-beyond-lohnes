@@ -81,7 +81,7 @@ status of its own.
 | C4.1 | Energy curve body-clock fix | Done (verified and locked; no runtime change) | [brief](agent/GRAYSON-C4.1-001.md); the body-clock model itself stays unvalidated |
 | C4.2 (Q2) | Caffeine cut-off by what he drinks (Quick win Q2) | Not started |  |
 | C4.2a | Owner-editable caffeine cut-off, source, SAVE / UNDO | Done (#595) | Narrowed by Gavin 2026-11-20: no automated suggestion, confidence or suppression. Explicit experiment deferred to separate authorization |
-| C4.3 | Optional one-tap caffeine log | Briefed | Log only, Gavin 2026-11-25: no "still in your system" estimate and no monthly sleep comparison. [Brief](agent/GRAYSON-CAFFEINE-LOG-001.md) |
+| C4.3 | Optional one-tap caffeine log | In progress (2027-01-01, Claude Code) | Log only, Gavin 2026-11-25: no "still in your system" estimate and no monthly sleep comparison. [Brief](agent/GRAYSON-CAFFEINE-LOG-001.md) |
 | C4.4 | Training feeds the night (HARVEST-003 W2) and a train window | Done (#627) | Hard/late session adds "Protect sleep tonight"; train window from usual wake to 2 h before the shift; [brief](agent/GRAYSON-TRAIN-FINISH-2.md) |
 | C4.4p | Guided exercise/calibration preview | Done (#608) | Read-only first Training Intelligence slice; no programme, Engine or C4.4 training-to-sleep/window behavior |
 | C4.4d | Guided three-session plan draft | Done (#609) | Ephemeral A/B/C and reality-form preview; no save/activation and does not start C4.4 |
