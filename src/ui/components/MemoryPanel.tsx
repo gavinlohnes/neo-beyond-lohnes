@@ -49,7 +49,9 @@ function orderLine(f: MemoryFact): string | null {
 /** GRAYSON-DELTA-KNOWS-001: whether Delta reads a memory, in the same words as its context rules. */
 const REACH_WORDS: Record<MemoryReach, string> = {
   READS: "Delta reads this", WITH_PERSONAL: "Delta reads this only when you turn personal on in Delta",
-  KEPT_OUT: "What Delta reads keeps this out", ENDED: "Delta no longer reads this", STOPPED: "Delta doesn't read this",
+  KEPT_OUT: "What Delta reads keeps this out",
+  BRIEFS_AND_PERSONAL: "Delta's automatic briefs read this; in a conversation, only when you turn personal on",
+  BRIEFS_ONLY: "Delta's automatic briefs read this; What Delta reads keeps it out of conversations", ENDED: "Delta no longer reads this", STOPPED: "Delta doesn't read this",
 };
 const GROUP_HEADINGS: Record<KnowsGroup, string> = { ORDERS: "STANDING ORDERS", MEMORIES: "MEMORIES", CORRECTIONS: "CORRECTIONS" };
 /** GRAYSON-DELTA-KNOWS-001: the one page's layout: groups in order, learnings after memories, a closed Dropped row. */

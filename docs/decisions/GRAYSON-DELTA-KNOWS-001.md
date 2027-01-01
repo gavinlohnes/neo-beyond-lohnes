@@ -33,3 +33,10 @@
   `[[key]]` citations and the sheet's record opener, What Delta reads.
 - **OWN:** the grouping, the reach line and the Used line.
 - **BUILD FROM SCRATCH:** `application/deltaKnowsQueries.ts` (the read query) only.
+
+## Review of #1118: each line follows its row's own state
+
+Whether Delta reads a memory comes from the row's state on What Delta reads, not only from Never. Personal facts follow
+"memories"; every other memory follows "statements": Always reads it in every conversation, Personal only with
+personal on, Never not at all. Prep and recovery memories also reach Delta's automatic briefs while "prep_memory" is
+Always, and say so ("Delta's automatic briefs read this; in a conversation, only when you turn personal on").

@@ -78,17 +78,29 @@ function keptOutRow(id: string): boolean {
   return stateOf(r, getDeltaReads()) === "NEVER";
 }
 
+/** GRAYSON-DELTA-READS-001: the row's state as he set it (or its default). */
+function rowState(id: string) {
+  const r = findRow(id);
+  if (!r) throw new Error(`DELTA_READ_UNREGISTERED: ${id}`);
+  return stateOf(r, getDeltaReads());
+}
+
 /**
- * GRAYSON-DELTA-KNOWS-001 (DN-2): whether Delta can read a memory, by the same rules its context uses: personal facts
- * unless What Delta reads keeps them out; every other active memory only with the personal opt-in in Delta's sheet,
- * unless kept out; an ended order never.
+ * GRAYSON-DELTA-KNOWS-001 (DN-2): whether Delta can read a memory, by the same rules its context uses (review of
+ * #1118: from the row's own state, not only Never). Personal facts follow the "memories" row; every other active memory
+ * follows "statements": Always reads it in every conversation, Personal only with personal on in Delta's sheet, Never
+ * not at all. Prep and recovery memories also reach Delta's automatic briefs while "prep_memory" is Always. An ended
+ * order never.
  */
-export type MemoryReach = "READS" | "WITH_PERSONAL" | "KEPT_OUT" | "ENDED" | "STOPPED";
+export type MemoryReach = "READS" | "WITH_PERSONAL" | "KEPT_OUT" | "BRIEFS_AND_PERSONAL" | "BRIEFS_ONLY" | "ENDED" | "STOPPED";
 export function memoryReach(f: Pick<MemoryFact, "kind" | "status" | "until">, today: string): MemoryReach {
   if (f.status !== "ACTIVE") return "STOPPED";
   if (f.until && f.until < today) return "ENDED";
-  if (f.kind === "PERSONAL_FACT") return keptOutRow("memories") ? "KEPT_OUT" : "READS";
-  return keptOutRow("statements") ? "KEPT_OUT" : "WITH_PERSONAL";
+  const state = rowState(f.kind === "PERSONAL_FACT" ? "memories" : "statements");
+  if (state === "ALWAYS") return "READS";
+  const briefs = (f.kind.startsWith("PREP_") || f.kind === "RECOVERY") && rowState("prep_memory") === "ALWAYS";
+  if (state === "PERSONAL") return briefs ? "BRIEFS_AND_PERSONAL" : "WITH_PERSONAL";
+  return briefs ? "BRIEFS_ONLY" : "KEPT_OUT";
 }
 
 /** GRAYSON-STANDING-ORDERS-001: an order's nights and last date, and whether tonight's draft applies it. */

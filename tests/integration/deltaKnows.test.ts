@@ -1,3 +1,4 @@
+import { setDeltaRead } from "../../src/application/deltaReadsSettings";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../src/persistence/db";
 import { startDay } from "../../src/application/commands";
@@ -44,7 +45,31 @@ describe("the page's groups", () => {
     expect(k.reach[fact.factId]).toBe("READS");
     expect(k.reach[order.factId]).toBe("WITH_PERSONAL");
     expect(k.reach[stopped.factId]).toBe("STOPPED");
+    // Review of #1118: prep and recovery memories also reach Delta's automatic briefs (prep_memory defaults to Always).
+    expect(k.reach[prep.factId]).toBe("BRIEFS_AND_PERSONAL");
     expect(k.count).toEqual({ now: 1, withPersonal: 5 });
+  });
+
+  it("review of #1118: each memory's line follows its row's own state on What Delta reads", async () => {
+    const day = await startDay(new Date(2026, 9, 27, 16, 30).toISOString());
+    const order = await create(day.id, "CONSTRAINT", "No lifting after 04:00");
+    const fact = await create(undefined, "PERSONAL_FACT", "Placeholder personal fact");
+    const prep = await create(day.id, "PREP_FOOD", "Frozen meals are a good backup for me.");
+    const reach = async () => (await getWhatDeltaKnows()).reach;
+    setDeltaRead("statements", "ALWAYS");
+    expect((await reach())[order.factId]).toBe("READS");
+    expect((await reach())[prep.factId]).toBe("READS");
+    setDeltaRead("statements", "NEVER");
+    expect((await reach())[order.factId]).toBe("KEPT_OUT");
+    expect((await reach())[prep.factId]).toBe("BRIEFS_ONLY");
+    setDeltaRead("prep_memory", "NEVER");
+    expect((await reach())[prep.factId]).toBe("KEPT_OUT");
+    setDeltaRead("memories", "PERSONAL");
+    expect((await reach())[fact.factId]).toBe("WITH_PERSONAL");
+    setDeltaRead("memories", "NEVER");
+    expect((await reach())[fact.factId]).toBe("KEPT_OUT");
+    setDeltaRead("memories", "ALWAYS");
+    expect((await reach())[fact.factId]).toBe("READS");
   });
 
   it("a correction and RESTORE & CONFIRM round-trip through the existing memory commands", async () => {

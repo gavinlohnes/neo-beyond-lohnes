@@ -46,7 +46,7 @@ export async function getWhatDeltaKnows(now = new Date()): Promise<WhatDeltaKnow
   const reach = Object.fromEntries(facts.map((f) => [f.factId, memoryReach(f, today)]));
   const { kept, dropped } = splitLearnings(items);
   const values = Object.values(reach);
-  return { facts, reach, kept, dropped, count: { now: values.filter((r) => r === "READS").length + kept.length, withPersonal: values.filter((r) => r === "WITH_PERSONAL").length } };
+  return { facts, reach, kept, dropped, count: { now: values.filter((r) => r === "READS").length + kept.length, withPersonal: values.filter((r) => r === "WITH_PERSONAL" || r === "BRIEFS_AND_PERSONAL").length } };
 }
 
 /**
@@ -64,7 +64,7 @@ export function usedLine(text: string, sources: readonly ContextSource[], orderI
   const short = (t: string) => t.length > 40 ? `${t.slice(0, 39).trimEnd()}…` : t;
   const parts = [
     ...orders.map((s) => ({ label: `your order "${short(s.title)}"`, source: s })),
-    ...(memories.length ? [{ label: count(memories.length, "memory").replace("memorys", "memories"), source: memories[0]! }] : []),
+    ...(memories.length ? [{ label: memories.length === 1 ? "1 memory" : `${memories.length} memories`, source: memories[0]! }] : []),
     ...(learnings.length ? [{ label: count(learnings.length, "learning"), source: learnings[0]! }] : []),
   ];
   return { words: `Used: ${parts.map((p) => p.label).join(", ")}.`, parts };
