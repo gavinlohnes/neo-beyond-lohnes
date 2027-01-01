@@ -34,6 +34,7 @@ import { addCollectionItem } from "../collectionCommands";
 import { getCollection, getCollections } from "../collectionQueries";
 import { confirmScheduleException, confirmShiftSwap } from "../scheduleExceptions";
 import { confirmFix, describeFix, resolveFix, hhmm, placeTime } from "./fixEntries";
+import { confirmFixCheckIn, describeFixCheckIn, resolveFixCheckIn } from "./fixCheckIn";
 import { matchOne } from "../helper/freeHelper";
 import { CLOCK_HHMM } from "../../persistence/intentValidation";
 import { db } from "../../persistence/db";
@@ -666,6 +667,26 @@ export const REGISTRY: Registry = {
     describe: describeFix,
     // GRAYSON-TELL-DELTA-FIX-001: UNDO puts the entry back as the card showed it.
     confirm: async (p) => ({ undo: await confirmFix(p) }),
+  },
+  // GRAYSON-TELL-DELTA-FIX-001 part 2: one check-in from the last 7 lived days, only the answers he names.
+  fix_check_in: {
+    autonomy: "confirm",
+    tool: { description: "Propose fixing one check-in from the last 7 lived days, only when he says an answer was wrong (\"my stress was a 2 this morning, not a 4\"). Give only the answers that change; the rest stay as recorded. Energy, stress and mood are 1 to 5; soreness and urge 0 to 5. Call day_entries first for the check-in's id. BEYOND fills the card from the record; he confirms. One card per check-in. Never use this to check in, and never offer a fix he didn't ask for.",
+      input_schema: obj(["check_in_id"], {
+        check_in_id: s("the check-in's id from day_entries"),
+        energy: { type: "integer", description: "1 to 5" }, stress: { type: "integer", description: "1 to 5" }, mood: { type: "integer", description: "1 to 5" },
+        soreness: { type: "integer", description: "0 to 5" }, alcohol_urge: { type: "integer", description: "0 to 5" } }) },
+    parse: (i) => {
+      const id = str(i.check_in_id);
+      if (!id) return null;
+      const values = { energy: num(i.energy), stress: num(i.stress), mood: num(i.mood), soreness: num(i.soreness), alcoholUrge: num(i.alcohol_urge) };
+      const named = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
+      return Object.keys(named).length ? { kind: "fix_check_in", check_in_id: id, values: named } : null;
+    },
+    resolve: (p, now) => resolveFixCheckIn(p, now),
+    describe: describeFixCheckIn,
+    // UNDO: the answers before this fix count again (undoCheckInCorrection).
+    confirm: async (p) => ({ undo: await confirmFixCheckIn(p) }),
   },
   // GYM-SETS-001: one set into the workout in progress. Free helper only.
   log_set: {

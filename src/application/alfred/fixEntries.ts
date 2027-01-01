@@ -30,7 +30,7 @@ export function fixWindowStart(now = new Date()): Date {
   const b = mostRecentBoundaryAtOrBefore(now);
   return new Date(b.getFullYear(), b.getMonth(), b.getDate() - (FIX_WINDOW_DAYS - 1), b.getHours(), b.getMinutes());
 }
-async function windowDays(now: Date) {
+export async function windowDays(now: Date) {
   return db.beyondDays.where("startedAt").aboveOrEqual(fixWindowStart(now).toISOString()).toArray();
 }
 
