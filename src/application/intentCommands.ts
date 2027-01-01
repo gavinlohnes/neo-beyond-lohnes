@@ -6,6 +6,7 @@ import type { Mission, Obligation } from "../domain/intent/types";
 import { deriveNextOccurrenceDate } from "../engine/recurrence";
 import { formatLocalDate } from "../engine/scheduledContext";
 import { nextFromDone } from "./homeRepeat";
+import { freshSteps } from "../domain/intent/homeSteps";
 import {
   missionInputSchema,
   missionModifyInputSchema,
@@ -193,6 +194,7 @@ export async function createObligation(
       ...(parsed.remindAt ? { remindAt: parsed.remindAt } : {}),
       ...(parsed.estimateMinutes !== undefined ? { estimateMinutes: parsed.estimateMinutes } : {}),
       ...(parsed.leadDays !== undefined ? { leadDays: parsed.leadDays } : {}),
+      ...(parsed.steps?.length ? { steps: parsed.steps } : {}),
       ...(parsed.recurrence ? { recurrence: parsed.recurrence } : {}),
       ...(parsed.projectId ? { projectId: parsed.projectId } : {}),
       source: "USER",
@@ -271,17 +273,23 @@ export async function modifyObligation(obligationId: string, changes: Obligation
     if (parsed.leadDays !== undefined && (existing.status === "SATISFIED" || existing.status === "RELEASED")) {
       throw new Error(`OBLIGATION_ALREADY_RESOLVED: obligation is already ${existing.status}; how early it shows can't change.`);
     }
-    const { remindAt: _previousTime, estimateMinutes: _previousEstimate, plannedAt: _previousPlanned, leadDays: _previousLead, ...rest } = existing;
+    // GRAYSON-HOME-STEPS-001: and a done job keeps its steps and ticks as they were.
+    if (parsed.steps !== undefined && (existing.status === "SATISFIED" || existing.status === "RELEASED")) {
+      throw new Error(`OBLIGATION_ALREADY_RESOLVED: obligation is already ${existing.status}; its steps can't change.`);
+    }
+    const { remindAt: _previousTime, estimateMinutes: _previousEstimate, plannedAt: _previousPlanned, leadDays: _previousLead, steps: _previousSteps, ...rest } = existing;
     // GRAYSON-CARRY-001: null clears the planned day, the same "null removes" pattern as remindAt and estimateMinutes.
     const plannedAt = parsed.plannedAt === null ? undefined : (parsed.plannedAt ?? existing.plannedAt);
     const remindAt = parsed.remindAt === null ? undefined : (parsed.remindAt ?? existing.remindAt);
     const estimateMinutes = parsed.estimateMinutes === null ? undefined : (parsed.estimateMinutes ?? existing.estimateMinutes);
     const leadDays = parsed.leadDays === null ? undefined : (parsed.leadDays ?? existing.leadDays);
+    const steps = parsed.steps === null ? undefined : (parsed.steps ?? existing.steps);
     const updated: Obligation = {
       ...rest,
       ...(remindAt ? { remindAt } : {}),
       ...(estimateMinutes !== undefined ? { estimateMinutes } : {}),
       ...(leadDays !== undefined ? { leadDays } : {}),
+      ...(steps?.length ? { steps } : {}),
       ...(parsed.title !== undefined ? { title: parsed.title } : {}),
       ...(parsed.description !== undefined ? { description: parsed.description } : {}),
       ...(parsed.missionId !== undefined ? { missionId: parsed.missionId } : {}),
@@ -397,6 +405,8 @@ async function materializeNextOccurrence(existing: Obligation, doneAt: Date): Pr
     ...(existing.estimateMinutes !== undefined ? { estimateMinutes: existing.estimateMinutes } : {}),
     // GRAYSON-COMING-UP-001: and how early it shows.
     ...(existing.leadDays !== undefined ? { leadDays: existing.leadDays } : {}),
+    // GRAYSON-HOME-STEPS-001: and the same steps, none ticked.
+    ...(existing.steps?.length ? { steps: freshSteps(existing.steps) } : {}),
     recurrence: fromDone?.recurrence ?? existing.recurrence,
   });
 }

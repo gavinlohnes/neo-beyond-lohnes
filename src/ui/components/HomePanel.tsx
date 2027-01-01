@@ -13,9 +13,11 @@ import { ReminderAlertLine } from "./ReminderAlertLine";
 import { CommitmentQuickActions } from "../screens/today/CommitmentQuickActions";
 import { SeasonPacks } from "./SeasonPacks";
 import { HomeJobEdits, PlaceFactList, PlaceUndoLine, type PlaceUndo } from "./PlaceEdits";
+import { HomeSteps, HomeStepsField } from "./HomeSteps";
+import { stepLines } from "../../domain/intent/homeSteps";
 import { ShowEarly } from "./ShowEarly";
 import { describeLead } from "../../domain/intent/leadDays";
-import type { RecurrenceRule } from "../../domain/intent/types";
+import type { Obligation, RecurrenceRule } from "../../domain/intent/types";
 import { getKeyMomentAlerts, taskClockOf } from "../../application/keyMomentAlerts";
 
 /**
@@ -48,6 +50,9 @@ const repeatWords = (recurrence: RecurrenceRule | undefined) => {
   return repeat ? ` · ${describeRepeat(repeat.every, repeat.unit)}${recurrence?.from === "DONE" ? `, ${FROM_DONE_WORDS}` : ""}` : "";
 };
 
+/** What EDIT's form is filled from. A tick changes neither, so ticking with the form open keeps what he has typed. */
+const editKey = ({ steps: _steps, updatedAt: _updatedAt, ...job }: Obligation) => JSON.stringify(job);
+
 export function HomePanel({ active }: { active: boolean }) {
   const [view, setView] = useState<HomeView | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
@@ -59,6 +64,7 @@ export function HomePanel({ active }: { active: boolean }) {
   const [countsFrom, setCountsFrom] = useState<CountsFrom>("DUE");
   const [firstDue, setFirstDue] = useState("");
   const [remindAt, setRemindAt] = useState("");
+  const [steps, setSteps] = useState("");
   // GRAYSON-COMING-UP-001: Show it early, none by default for home jobs.
   const [lead, setLead] = useState<{ days: number | null; ok: boolean }>({ days: null, ok: true });
   const [busy, setBusy] = useState(false);
@@ -70,7 +76,7 @@ export function HomePanel({ active }: { active: boolean }) {
   const sequence = useRef(0);
   // GRAYSON-HOME-PEOPLE-EDIT-001: the last EDIT or REMOVE of a job, with its UNDO.
   const [jobStatus, setJobStatus] = useState<{ message: string; undo?: PlaceUndo["undo"] } | null>(null);
-  useSessionDraft("home-add-item", [item, details, every, firstDue, remindAt].some((v) => v.length > 0));
+  useSessionDraft("home-add-item", [item, details, every, firstDue, remindAt, steps].some((v) => v.length > 0));
 
   async function load() {
     const mine = ++sequence.current;
@@ -86,10 +92,10 @@ export function HomePanel({ active }: { active: boolean }) {
     setBusy(true); setError(null); setSaved(null);
     const acknowledge = captureCommitFeedback();
     try {
-      await addHomeItem({ item, details, ...(repeats ? { repeat: { every: Number(every), unit, firstDue, countsFrom }, ...(remindAt ? { remindAt } : {}), ...(lead.days !== null ? { leadDays: lead.days } : {}) } : {}) });
+      await addHomeItem({ item, details, ...(repeats ? { repeat: { every: Number(every), unit, firstDue, countsFrom }, ...(remindAt ? { remindAt } : {}), ...(lead.days !== null ? { leadDays: lead.days } : {}), steps: stepLines(steps) } : {}) });
       acknowledge("LIGHT");
       setSaved(`Saved: ${item.trim()}${repeats ? `, ${describeRepeat(Number(every), unit)} from ${shortDate(firstDue)}${countsFrom === "DONE" ? `, then ${FROM_DONE_WORDS}` : ""}${remindAt ? `, alert at ${remindAt}` : ""}${lead.days !== null ? `, shows ${describeLead(lead.days)}` : ""}` : ""}.`);
-      setItem(""); setDetails(""); setEvery(""); setFirstDue(""); setRemindAt(""); setLead({ days: null, ok: true }); setCountsFrom("DUE");
+      setItem(""); setDetails(""); setEvery(""); setFirstDue(""); setRemindAt(""); setSteps(""); setLead({ days: null, ok: true }); setCountsFrom("DUE");
       await load();
     } catch (cause) {
       const m = cause instanceof Error ? cause.message : "";
@@ -108,6 +114,7 @@ export function HomePanel({ active }: { active: boolean }) {
       {view.due.slice(0, 12).map(({ reminder, daysAway, lastDone, history, doneCount }) => <div key={reminder.id} className="understanding-item" data-home-job={reminder.title.slice(HOME_PREFIX.length)}>
         <p><strong>{reminder.title.slice(HOME_PREFIX.length)}</strong>{reminder.dueAt ? ` · ${shortDate(reminder.dueAt)}` : ""}{reminder.remindAt ? ` at ${reminder.remindAt}` : ""} · {when(daysAway)}{reminder.leadDays !== undefined ? ` · shows ${describeLead(reminder.leadDays)}` : ""}{repeatWords(reminder.recurrence)}</p>
         {reminder.description && <p className="understanding-words">{reminder.description}</p>}
+        {reminder.steps && <HomeSteps jobId={reminder.id} name={reminder.title.slice(HOME_PREFIX.length)} steps={reminder.steps} disabled={busy} onChanged={() => load()} />}
         {/* GRAYSON-HOME-LASTDONE-001: when it was last done, with his note, and the past dates one tap away. */}
         <p className="meta" data-last-done>{lastDone ? <>Last done {shortDate(lastDone.on)}{lastDone.note ? ` · ${lastDone.note}` : ""}</> : "Not marked done in GRAYSON yet."}</p>
         {doneCount > 0 && <details className="home-history"><summary>Done {doneCount} {doneCount === 1 ? "time" : "times"}</summary>
@@ -115,7 +122,7 @@ export function HomePanel({ active }: { active: boolean }) {
           {doneCount > history.length && <p className="meta">The {history.length} most recent.</p>}
         </details>}
         <CommitmentQuickActions obligation={reminder} today={formatLocalDate(new Date())} withNote showRelease={false} label={reminder.title.slice(HOME_PREFIX.length)} onChanged={() => load()} />
-        <HomeJobEdits key={`${reminder.id}-${reminder.updatedAt}`} job={reminder} busy={busy} onDone={(next, message) => { setJobStatus(next ?? (message ? { message } : null)); void load(); }} />
+        <HomeJobEdits key={editKey(reminder)} job={reminder} busy={busy} onDone={(next, message) => { setJobStatus(next ?? (message ? { message } : null)); void load(); }} />
       </div>)}
       <h3 className="tool-label">WHAT BEYOND KNOWS ABOUT THE HOUSE</h3>
       <PlaceFactList facts={view.facts} onChanged={load} empty={<p className="meta">Nothing about the house yet.</p>} />
@@ -142,6 +149,7 @@ export function HomePanel({ active }: { active: boolean }) {
     {repeats && <label className="field">Alert time (optional)<TimeBox value={remindAt} disabled={busy} onChange={setRemindAt} /></label>}
     {repeats && !remindAt && <p className="meta">No time set: default alert time {taskClock} on the due day. Phone delivery depends on notification settings, quiet hours, the daily cap and the synced alert-plan window. Use SYNC GARMIN to refresh the phone’s plan.</p>}
     {repeats && <ShowEarly key={saved ?? "new"} value={lead.days} disabled={busy} onChange={(days, ok) => setLead({ days, ok })} />}
+    {repeats && <HomeStepsField value={steps} disabled={busy} onChange={setSteps} />}
     {repeats && firstDue && remindAt && <ReminderAlertLine dueAt={firstDue} remindAt={remindAt} title={`Home: ${item.trim()}`} />}
     <button type="button" className="btn-primary" disabled={busy || !canSave} onClick={() => void save()}>SAVE</button>
     {saved && <p role="status" className="meta">{saved}</p>}

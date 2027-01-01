@@ -8,3 +8,10 @@
 .place-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 .place-undo button { width: auto; min-height: 44px; padding: 8px 14px; }
 .place-edits { margin-bottom: 14px; }
+/* GRAYSON-HOME-STEPS-001: a job's steps; each row is a full-width 44px tap target. */
+.home-steps { list-style: none; margin: 4px 0; padding: 0; min-width: 0; }
+.home-step { display: flex; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; }
+.home-step > input { flex: none; width: 22px; height: 22px; margin: 0; }
+.home-step > span { min-width: 0; overflow-wrap: anywhere; }
+.home-step__done { text-decoration: line-through; color: var(--text-2); }
+.input.home-steps__box { min-height: 100px; resize: vertical; font-family: inherit; }

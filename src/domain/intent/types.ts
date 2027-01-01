@@ -1,3 +1,5 @@
+import type { ObligationStep } from "./homeSteps";
+
 // Domain layer must not import React, Dexie, or UI code.
 
 /**
@@ -120,6 +122,11 @@ export interface Obligation {
    * item's next occurrence keeps it.
    */
   leadDays?: number;
+  /**
+   * GRAYSON-HOME-STEPS-001: a home job's steps (`homeSteps.ts`), at most 12, written only by him. Missing means none.
+   * Optional and unindexed: no schema version change. A repeating job's next occurrence has the same steps, unticked.
+   */
+  steps?: ObligationStep[];
   /** ISO timestamp. Set only by satisfyObligation/releaseObligation — actual occurrence, distinct from dueAt/plannedAt. */
   resolvedAt?: string;
   /** Freeform evidence of how it was resolved — set only alongside resolvedAt. */
