@@ -59,7 +59,7 @@ Benefits are hypotheses until Gavin's keep / refine / rethink word or a practica
 | N4 | Paper counts: "Wrote it on paper" closes a reflection prompt | 76 | P2 | S | Med | After Inside merges |
 | U7 | One notes inbox with type filters | 73 | P2 | L | Low | Design only |
 | U9 | Readable text and tested contrast | 73 | P2 | M | Med | After Dec 29 |
-| H1 | A home job can repeat from when he did it, not from its due date | 72 | P2 | S | High | Ready: [GRAYSON-HOME-FROM-DONE-001](GRAYSON-HOME-FROM-DONE-001.md); Next up row 18 |
+| H1 | A home job can repeat from when he did it, not from its due date | 72 | P2 | S | High | In progress (Claude Code, 2027-01-01): [GRAYSON-HOME-FROM-DONE-001](GRAYSON-HOME-FROM-DONE-001.md); Next up row 18 |
 | T4 | Load the language library only when needed (faster TODAY start) | 66 | P2 | S | Med | After Dec 29 (Engine file) |
 | U8 | Every preference listed in Settings, linked from where it's used | 66 | P2 | M | Med | After U5 |
 | T2 | Archive old briefs; one start pointer; current checkpoint | 64 | P2 | M | High | Start pointer done in EVOLUTION-001 |

@@ -12,17 +12,38 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 18, date: "2027-01-01",
+    id: 21, date: "2027-01-01",
     lines: [
       "Tell Delta a check-in answer was wrong (\"my stress was a 2, not a 4\"). The card changes only what you named; CONFIRM saves it, with UNDO.",
+      "Or a workout set: \"my last bench set was 6 reps, not 5\", take one out, or add one you forgot. It's TRAIN's own set fix, with UNDO.",
       "If you change an entry again after Delta's fix, that fix's UNDO leaves your newer value and says so.",
+    ],
+  },
+  {
+    id: 20, date: "2027-01-01",
+    lines: [
+      "Tell Delta a sleep or a weigh-in was wrong (\"I slept 6 and a half, not 7\", \"Tuesday's weight was 182.4\") and it shows a card with before and after.",
+      "CONFIRM saves it as your correction, with UNDO. Delta now reaches back 7 lived days for meals, water, protein, sleep and weight.",
+    ],
+  },
+  {
+    id: 19, date: "2027-01-01",
+    lines: [
+      "TODAY: above tonight's plan, one heads-up when the next week has two short sleeps before a run, something due on a work night, or a workout with no room.",
+      "Tap it for the records behind it. GOT IT closes that one.",
+    ],
+  },
+  {
+    id: 18, date: "2027-01-01",
+    lines: [
+      "WEEK IN REVIEW: PLAN FOR IT under a Delta notice puts that line in your 16:30 briefings for the week ahead. TAKE IT OFF or UNDO removes it.",
     ],
   },
   {
     id: 17, date: "2027-01-01",
     lines: [
-      "Tell Delta a sleep or a weigh-in was wrong (\"I slept 6 and a half, not 7\", \"Tuesday's weight was 182.4\") and it shows a card with before and after.",
-      "CONFIRM saves it as your correction, with UNDO. Delta now reaches back 7 lived days for meals, water, protein, sleep and weight.",
+      "Out late? THE NIGHT says how many minutes after the scheduled end, and MOVE SLEEP moves tonight's planned sleep by that much, with UNDO.",
+      "The shift bar on TODAY now runs to when you really got out.",
     ],
   },
   {

@@ -1,12 +1,12 @@
-import { RRule } from "rrule";
 import { INTENT_WRITE_TABLES, writeAtomically } from "./atomicWrite";
 import { createObligation, modifyObligation, releaseObligation, reopenReleasedObligation } from "./intentCommands";
 import { getObligation, getObligations } from "./intentQueries";
 import { isClockTime } from "./bridgePlan";
 import { getMemories, rememberFact } from "./alfred/alfredMemory";
 import { formatLocalDate } from "../engine/scheduledContext";
+import { doneDay, repeatRule, type CountsFrom, type RepeatUnit } from "./homeRepeat";
 import type { AlfredMemory } from "../domain/alfred/types";
-import type { Obligation } from "../domain/intent/types";
+import type { Obligation, RecurrenceRule } from "../domain/intent/types";
 import { isValidLeadDays } from "../domain/intent/leadDays";
 
 /**
@@ -18,12 +18,12 @@ import { isValidLeadDays } from "../domain/intent/leadDays";
  */
 
 export const HOME_PREFIX = "Home: ";
-export const REPEAT_UNITS = ["WEEKS", "MONTHS", "YEARS"] as const;
-export type RepeatUnit = (typeof REPEAT_UNITS)[number];
+export { describeRepeat, REPEAT_UNITS, repeatOf, repeatRule, type CountsFrom, type RepeatUnit } from "./homeRepeat";
 export interface HomeItemInput {
   item: string;
   details?: string | undefined;
-  repeat?: { every: number; unit: RepeatUnit; firstDue: string } | undefined;
+  /** GRAYSON-HOME-FROM-DONE-001: `countsFrom` is what the next one counts from; the due date unless he says so. */
+  repeat?: { every: number; unit: RepeatUnit; firstDue: string; countsFrom?: CountsFrom | undefined } | undefined;
   /** GRAYSON-C3.4a: HH:MM on the due day (REMIND-AT-001's remindAt). Only with a repeat; an omitted time uses the existing 16:00 default. */
   remindAt?: string | undefined;
   /**
@@ -44,14 +44,6 @@ export function isRealDate(value: string): boolean {
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
-const UNIT_WORD: Record<RepeatUnit, [string, string]> = { WEEKS: ["week", "weeks"], MONTHS: ["month", "months"], YEARS: ["year", "years"] };
-export const describeRepeat = (every: number, unit: RepeatUnit) => `every ${every === 1 ? UNIT_WORD[unit][0] : `${every} ${UNIT_WORD[unit][1]}`}`;
-
-/** An anchored rule (DTSTART on the first due date), the same form buildRecurrenceRule writes. */
-export function repeatRule(every: number, unit: RepeatUnit, firstDue: string): string {
-  const freq = unit === "WEEKS" ? RRule.WEEKLY : unit === "MONTHS" ? RRule.MONTHLY : RRule.YEARLY;
-  return new RRule({ freq, interval: every, dtstart: new Date(`${firstDue}T00:00:00Z`) }).toString();
-}
 
 function validate(input: HomeItemInput) {
   const item = input.item.trim(), details = input.details?.trim() || undefined;
@@ -70,6 +62,9 @@ function validate(input: HomeItemInput) {
   if (leadDays !== undefined && !isValidLeadDays(leadDays)) throw new Error("INVALID_LEAD: show it early takes 3 to 60 days.");
   return { item, details, repeat: r, remindAt, keepFact: input.keepFact !== false, leadDays };
 }
+
+const homeRecurrence = (every: number, unit: RepeatUnit, firstDue: string, countsFrom: CountsFrom | undefined): RecurrenceRule =>
+  ({ rrule: repeatRule(every, unit, firstDue), ...(countsFrom === "DONE" ? { from: "DONE" as const } : {}) });
 
 const HOME_WRITE_TABLES = ["alfredMemories", "beyondDays", ...INTENT_WRITE_TABLES];
 
@@ -102,13 +97,13 @@ async function writeHomeItem({ item, details, repeat, remindAt, keepFact, leadDa
     dueAt: repeat.firstDue,
     ...(remindAt ? { remindAt } : {}),
     ...(leadDays !== undefined ? { leadDays } : {}),
-    recurrence: { rrule: repeatRule(repeat.every, repeat.unit, repeat.firstDue) },
+    recurrence: homeRecurrence(repeat.every, repeat.unit, repeat.firstDue, repeat.countsFrom),
     ...(details ? { description: details } : {}),
   }) : null;
   return { memory, reminder };
 }
 
-/** GRAYSON-HOME-LASTDONE-001: one past done of a home job, on his local date, with the note he left. */
+/** GRAYSON-HOME-LASTDONE-001: one past done of a home job, on his lived day (16:30 to 16:30), with the note he left. */
 export interface HomeDone { on: string; note?: string }
 export const HOME_HISTORY_MAX = 10;
 
@@ -122,7 +117,7 @@ export function homeHistory(all: readonly Obligation[], title: string): HomeDone
     .filter((o) => o.status === "SATISFIED" && o.title === title && o.title.startsWith(HOME_PREFIX) && o.resolvedAt)
     .sort((a, b) => b.resolvedAt!.localeCompare(a.resolvedAt!) || b.id.localeCompare(a.id))
     .slice(0, HOME_HISTORY_MAX)
-    .map((o) => ({ on: formatLocalDate(new Date(o.resolvedAt!)), ...(o.resolutionNote?.trim() ? { note: o.resolutionNote.trim() } : {}) }));
+    .map((o) => ({ on: doneDay(new Date(o.resolvedAt!)), ...(o.resolutionNote?.trim() ? { note: o.resolutionNote.trim() } : {}) }));
 }
 
 export interface HomeView {
@@ -150,27 +145,10 @@ export async function getHomeView(now = new Date()): Promise<HomeView> {
   };
 }
 
-/**
- * GRAYSON-HOME-PEOPLE-EDIT-001: the repeat a home job's rule says, for the EDIT form. Null when the rule isn't one the
- * existing helpers write (every N weeks, months or years), so the form can't rebuild it and EDIT says so instead.
- */
-export function repeatOf(rrule: string | undefined): { every: number; unit: RepeatUnit } | null {
-  if (!rrule) return null;
-  try {
-    const o = RRule.fromString(rrule).origOptions;
-    const unit: RepeatUnit | null = o.freq === RRule.WEEKLY ? "WEEKS" : o.freq === RRule.MONTHLY ? "MONTHS" : o.freq === RRule.YEARLY ? "YEARS" : null;
-    const every = o.interval ?? 1;
-    const extra = o.byweekday !== undefined || o.bymonthday !== undefined || o.bymonth !== undefined || o.count !== undefined || o.until !== undefined || o.bysetpos !== undefined;
-    return unit && !extra && Number.isInteger(every) && every >= 1 && every <= 60 ? { every, unit } : null;
-  } catch {
-    return null;
-  }
-}
-
-/** GRAYSON-COMING-UP-001: `leadDays` null takes Show it early off; left out keeps what the job has. */
-export interface HomeJobEdit { item: string; details?: string | undefined; every: number; unit: RepeatUnit; nextDue: string; remindAt?: string | undefined; leadDays?: number | null | undefined }
+/** GRAYSON-COMING-UP-001: `leadDays` null takes Show it early off; left out keeps what the job has, as `countsFrom` does. */
+export interface HomeJobEdit { item: string; details?: string | undefined; every: number; unit: RepeatUnit; nextDue: string; remindAt?: string | undefined; leadDays?: number | null | undefined; countsFrom?: CountsFrom | undefined }
 /** What EDIT changed, so UNDO can put the job back exactly. */
-export interface HomeJobUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; remindAt?: string; rrule?: string; leadDays?: number } }
+export interface HomeJobUndo { obligationId: string; afterUpdatedAt: string; before: { title: string; description?: string; dueAt?: string; remindAt?: string; rrule?: string; from?: "DONE"; leadDays?: number } }
 
 async function openHomeJob(obligationId: string) {
   const job = await getObligation(obligationId);
@@ -191,13 +169,13 @@ export async function editHomeItem(obligationId: string, input: HomeJobEdit): Pr
   // modifyObligation can't clear a description, so emptied details would silently keep the old ones.
   if (!valid.details && job.description) throw new Error("DETAILS_CANNOT_BE_EMPTIED: details can be changed here, not emptied. Nothing changed.");
   const before: HomeJobUndo["before"] = { title: job.title, ...(job.description ? { description: job.description } : {}),
-    ...(job.dueAt ? { dueAt: job.dueAt } : {}), ...(job.remindAt ? { remindAt: job.remindAt } : {}), ...(job.recurrence ? { rrule: job.recurrence.rrule } : {}),
+    ...(job.dueAt ? { dueAt: job.dueAt } : {}), ...(job.remindAt ? { remindAt: job.remindAt } : {}), ...(job.recurrence ? { rrule: job.recurrence.rrule, ...(job.recurrence.from ? { from: job.recurrence.from } : {}) } : {}),
     ...(job.leadDays !== undefined ? { leadDays: job.leadDays } : {}) };
   const after = await modifyObligation(obligationId, {
     title: `${HOME_PREFIX}${valid.item}`,
     ...(valid.details ? { description: valid.details } : {}),
     dueAt: valid.repeat!.firstDue,
-    recurrence: { rrule: repeatRule(valid.repeat!.every, valid.repeat!.unit, valid.repeat!.firstDue) },
+    recurrence: homeRecurrence(valid.repeat!.every, valid.repeat!.unit, valid.repeat!.firstDue, input.countsFrom ?? (job.recurrence?.from === "DONE" ? "DONE" : "DUE")),
     remindAt: valid.remindAt ?? null,
     ...(input.leadDays !== undefined ? { leadDays: valid.leadDays ?? null } : {}),
   });
@@ -211,7 +189,7 @@ export async function undoHomeItemEdit(undo: HomeJobUndo): Promise<void> {
   const b = undo.before;
   await modifyObligation(undo.obligationId, {
     title: b.title, ...(b.description ? { description: b.description } : {}), ...(b.dueAt ? { dueAt: b.dueAt } : {}),
-    ...(b.rrule ? { recurrence: { rrule: b.rrule } } : {}), remindAt: b.remindAt ?? null, leadDays: b.leadDays ?? null,
+    ...(b.rrule ? { recurrence: { rrule: b.rrule, ...(b.from ? { from: b.from } : {}) } } : {}), remindAt: b.remindAt ?? null, leadDays: b.leadDays ?? null,
   });
 }
 

@@ -5,6 +5,8 @@ import axe from "axe-core";
 import "../../src/ui/styles/fonts";
 import { App } from "../../src/app/App";
 import { logSleep, startDay, submitCheckIn } from "../../src/application/commands";
+import { completeWorkout, logSet, startWorkout } from "../../src/application/trainCommands";
+import { getPerformedSets } from "../../src/application/trainQueries";
 import { getCheckInChain, getSleepEntries } from "../../src/application/queries";
 
 /**
@@ -84,5 +86,29 @@ describe("GRAYSON-TELL-DELTA-FIX-001", () => {
     await card.getByRole("button", { name: /^Undo: / }).click();
     await expect.element(sheet.getByRole("alert")).toHaveTextContent("That couldn't be undone");
     expect((await getCheckInChain(checkIn.id))!.current.stress).toBe(1);
+  });
+
+  it("a set: the card shows 100 lb × 5 → 100 lb × 6; SAVE fixes it; UNDO puts it back", async () => {
+    vi.setSystemTime(new Date(2026, 10, 23, 17));
+    const day = await startDay();
+    await submitCheckIn(day.id, { energy: 4, stress: 2, mood: 4, soreness: 1, alcoholUrge: 0 });
+    vi.setSystemTime(new Date(2026, 10, 23, 18));
+    const s = await startWorkout(day.id, "A", "STANDARD");
+    vi.setSystemTime(new Date(2026, 10, 23, 18, 2));
+    await logSet(day.id, s.id, "machine-chest-press", 1, 100, 5);
+    vi.setSystemTime(new Date(2026, 10, 23, 18, 30));
+    await completeWorkout(day.id, s.id, "STANDARD", "COMPLETED");
+    vi.setSystemTime(new Date(2026, 10, 23, 21));
+    const [set] = await getPerformedSets(s.id);
+    localStorage.setItem("beyond.alfredKey", "sk-ant-test-key");
+    replies = [() => reply([{ type: "tool_use", id: "s1", name: "fix_set", input: { set_id: set!.id, action: "correct", reps: 6 } }])];
+    const sheet = await openDelta();
+    await send(sheet, "my chest press set was 6 reps, not 5");
+    const card = sheet.getByRole("group", { name: / set 1 on .+: 100 lb × 5 → 100 lb × 6$/ });
+    await expect.element(card).toBeVisible();
+    await card.getByRole("button", { name: "SAVE" }).click();
+    await expect.poll(async () => (await getPerformedSets(s.id))[0]!.reps).toBe(6);
+    await card.getByRole("button", { name: /^Undo: / }).click();
+    await expect.poll(async () => (await getPerformedSets(s.id))[0]!.reps).toBe(5);
   });
 });

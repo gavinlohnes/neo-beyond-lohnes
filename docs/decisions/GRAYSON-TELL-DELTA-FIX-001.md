@@ -36,3 +36,16 @@ This PR is **part 1**: SLEEP and WEIGHT in `fix_entry` and `day_entries`, and th
 11. **UNDO after a later change (review of #1125):** a fix card's UNDO first checks the entry still reads as the fix left
     it. If he (or Garmin) changed it since, UNDO changes nothing, and the card says "That couldn't be undone. Change it
     from LOG or the day's history." A check-in fix is already refused the same way by `undoCheckInCorrection`.
+
+## Part 3: fix a workout set by telling Delta
+
+12. **`fix_set`**: one logged set from a workout (not stopped) in the same 7 lived days. `correct` (the weight and/or
+    reps that change), `remove`, or `add` a forgotten set to a finished workout (weight and reps; the same exercise as
+    the set named). Each goes through TRAIN's own set fixes (`correctSet`, `removeSet`, `addSetToSession`), so HISTORY,
+    records and progression read it exactly as a fix on screen. The card: "Bench Press set 2 on Mon, Nov 23: 100 lb × 5
+    → 100 lb × 6". A set changed since the card is refused (CHANGED_SINCE_CARD); a timed set, or an add into a workout
+    still going, is sent back to TRAIN. UNDO goes through `undoSetFix`, which refuses when the set changed since.
+13. `day_entries` lists the window's logged sets: workouts are always read (the Recent lived days row).
+
+**REUSE:** TRAIN's set fixes (GRAYSON-TRAIN-EDIT-001) and the check-in correction chain; Delta's existing card, resolve
+and UNDO path. **OWN:** the mapping from his words to one fix on one record. **BUILD FROM SCRATCH:** none.

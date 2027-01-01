@@ -86,7 +86,10 @@ describe("ALFRED-001", () => {
       "check_in", "work_started", "work_ended", /* + */ "set_work_context", /* + */ "schedule_change", /* + */ "schedule_swap", /* + SHIFT-CORRECT-001 */ "shift_fix", /* + */ "handoff_note",
       "task_done", /* + */ "task_release", /* + */ "task_waiting", "task_new_date", "task_plan", /* + */ "habit_done", /* + */ "collection_add",
       // ALFRED-FIX-001: fix_entry (a confirmed move/correct/remove of a logged entry) and its day_entries read.
-      "fix_entry", "clean_day", "open_training",
+      "fix_entry",
+      // GRAYSON-TELL-DELTA-FIX-001 parts 2 and 3: a check-in and a workout set, each a confirmed card with UNDO.
+      /* + */ "fix_check_in", /* + */ "fix_set",
+      "clean_day", "open_training",
       // GRAYSON-NIGHTPLAN-001: night_plan (a confirmed card that opens TONIGHT'S PLAN filled in; it saves nothing).
       "night_plan",
       // L12: rough_week (a confirmed card that opens TRAIN's ROUGH WEEK sheet filled in; it saves nothing).

@@ -1,5 +1,7 @@
 import { TimeBox } from "../../components/TimeBox";
 import { useEffect, useRef, useState } from "react";
+import { closeHeadsUp, getHeadsUp } from "../../../application/headsUpQueries";
+import type { HeadsUp } from "../../../application/headsUp";
 import { clearNightPlan, clockOnLivedDay, commitNightPlan, draftNightPlan, getNightAnchors, getNightPlan, nextNightBlock, onOfferedNightPlan, takeOfferedNightPlan, undoNightPlan, type NightAnchors, type NightDraft } from "../../../application/nightPlan";
 import { placeWords } from "../../../application/nightHistory";
 import { livedDayDate } from "../../livedDay";
@@ -11,6 +13,7 @@ import {
 import { LogSheet } from "../../components/LogSheet";
 import { captureCommitFeedback } from "../../feel/feedback";
 import { describeError } from "../../errorMessage";
+import { getPlanForItNow } from "../../../application/planForIt";
 import "./tonightPlan.css";
 
 /** GRAYSON-STANDING-ORDERS-001: each ended order is said once on this device. */
@@ -75,6 +78,8 @@ export function TonightPlan({ dayId, now, refreshKey, busy, onChanged }: { dayId
   if (plan === undefined) return null;
   const next = plan ? nextNightBlock(plan, now) : null;
   return <div className="tonight-plan" data-tonight-plan>
+    <HeadsUpLine now={now} refreshKey={refreshKey} />
+    <PlannedForIt now={now} />
     {plan ? <>
       <p className="cc-lbl tonight-plan__label">TONIGHT</p>
       {next && <p className="tonight-plan__next">Next: <strong>{next.name}</strong> at {hhmm(blockStartMs(next))}</p>}
@@ -91,8 +96,40 @@ export function TonightPlan({ dayId, now, refreshKey, busy, onChanged }: { dayId
   </div>;
 }
 
+/**
+ * GRAYSON-HEADS-UP-001 (DN-4): at most one line of facts above tonight's plan, the nearest of three cases in the next 7
+ * days, with the records behind it a tap away. GOT IT closes that item only. Amber, never red; nothing written.
+ */
+export function HeadsUpLine({ now, refreshKey }: { now: Date; refreshKey: string | number }) {
+  const [item, setItem] = useState<HeadsUp | null>(null);
+  useEffect(() => {
+    let live = true;
+    void getHeadsUp(now).then((h) => { if (live) setItem(h); }).catch(() => { if (live) setItem(null); });
+    return () => { live = false; };
+    // Once per minute is enough; `now` ticks every second on TODAY.
+  }, [Math.floor(now.getTime() / 60_000), refreshKey]);
+  if (!item) return null;
+  return <div className="heads-up" data-heads-up={item.kind} role="note" aria-label="Heads-up">
+    <details className="heads-up__records">
+      <summary className="heads-up__line">{item.line}</summary>
+      <ul className="meta">{item.records.map((r) => <li key={r}>{r}</li>)}</ul>
+    </details>
+    <button type="button" className="btn-secondary heads-up__got-it" onClick={() => { closeHeadsUp(item.key); setItem(null); }}>GOT IT</button>
+  </div>;
+}
+
 interface Row extends NightBlock { /** The text in the time box while he types. */ timeText: string }
 const toRow = (b: NightBlock): Row => ({ ...b, timeText: hhmm(blockStartMs(b)) });
+
+/** GRAYSON-WEEKLY-REVIEW-V2-001 slice B: the notices he chose PLAN FOR IT on, word for word, this week only. */
+function PlannedForIt({ now }: { now: Date }) {
+  const items = getPlanForItNow(now);
+  if (items.length === 0) return null;
+  return <div className="planned-for-it" data-planned-for-it role="note" aria-label="You planned for it">
+    <p className="cc-lbl">YOU PLANNED FOR IT · FROM LAST WEEK'S REVIEW</p>
+    <ul>{items.map((p) => <li key={p.id}>{p.line}</li>)}</ul>
+  </div>;
+}
 
 export function NightPlanSheet({ open, saved, offered = null, onClose, onSaved }: { open: boolean; saved: NightPlan | null; offered?: NightPlan | null; onClose: () => void; onSaved: (eventId: string, words: string) => void }) {
   const [anchors, setAnchors] = useState<NightAnchors | null | "ERROR">(null);

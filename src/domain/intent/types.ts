@@ -54,6 +54,8 @@ export type ObligationStatus = "OPEN" | "WAITING" | "SATISFIED" | "RELEASED";
  */
 export interface RecurrenceRule {
   rrule: string;
+  /** GRAYSON-HOME-FROM-DONE-001: "DONE" counts the next one from the day he did it. Missing: from its due date. */
+  from?: "DONE" | undefined;
 }
 
 /**

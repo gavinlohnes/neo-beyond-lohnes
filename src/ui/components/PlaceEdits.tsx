@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { editPlaceFact, removePlaceFact, undoPlaceFact } from "../../application/placeFacts";
 import { describeRepeat, editHomeItem, HOME_PREFIX, removeHomeItem, repeatOf, REPEAT_UNITS, undoHomeItemEdit, undoHomeItemRemove, type RepeatUnit } from "../../application/homeCommands";
+import { FROM_DONE_WORDS, type CountsFrom } from "../../application/homeRepeat";
+import { CountsFromPick } from "./CountsFromPick";
 import { editPersonDate, OCCASIONS, personDateOf, removePersonDate, undoPersonDateEdit, undoPersonDateRemove } from "../../application/peopleCommands";
 import { MEMORY_MAX } from "../../domain/memory";
 import type { AlfredMemory } from "../../domain/alfred/types";
@@ -87,20 +89,22 @@ export function HomeJobEdits({ job, busy, onDone }: { job: Obligation; busy: boo
   const [details, setDetails] = useState(job.description ?? "");
   const [every, setEvery] = useState(String(repeat?.every ?? ""));
   const [unit, setUnit] = useState<RepeatUnit>(repeat?.unit ?? "MONTHS");
+  const savedCountsFrom: CountsFrom = job.recurrence?.from === "DONE" ? "DONE" : "DUE";
+  const [countsFrom, setCountsFrom] = useState<CountsFrom>(savedCountsFrom);
   const [nextDue, setNextDue] = useState(job.dueAt ?? "");
   const [remindAt, setRemindAt] = useState(job.remindAt ?? "");
   const [lead, setLead] = useState<{ days: number | null; ok: boolean }>({ days: job.leadDays ?? null, ok: true });
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const reset = () => { setItem(name); setDetails(job.description ?? ""); setEvery(String(repeat?.every ?? "")); setUnit(repeat?.unit ?? "MONTHS"); setNextDue(job.dueAt ?? ""); setRemindAt(job.remindAt ?? ""); setLead({ days: job.leadDays ?? null, ok: true }); setError(null); };
+  const reset = () => { setItem(name); setDetails(job.description ?? ""); setEvery(String(repeat?.every ?? "")); setUnit(repeat?.unit ?? "MONTHS"); setCountsFrom(savedCountsFrom); setNextDue(job.dueAt ?? ""); setRemindAt(job.remindAt ?? ""); setLead({ days: job.leadDays ?? null, ok: true }); setError(null); };
   const off = busy || working;
   async function save() {
     setWorking(true); setError(null);
     const acknowledge = captureCommitFeedback();
     try {
-      const undo = await editHomeItem(job.id, { item, details, every: Number(every), unit, nextDue, ...(remindAt ? { remindAt } : {}), leadDays: lead.days });
+      const undo = await editHomeItem(job.id, { item, details, every: Number(every), unit, countsFrom, nextDue, ...(remindAt ? { remindAt } : {}), leadDays: lead.days });
       acknowledge("LIGHT"); setOpen(false);
-      onDone({ message: `Saved: ${item.trim()}, ${describeRepeat(Number(every), unit)}, next ${nextDue}${lead.days !== null ? `, shows ${describeLead(lead.days)}` : ""}.`, undo: () => undoHomeItemEdit(undo) });
+      onDone({ message: `Saved: ${item.trim()}, ${describeRepeat(Number(every), unit)}${countsFrom === "DONE" ? `, ${FROM_DONE_WORDS}` : ""}, next ${nextDue}${lead.days !== null ? `, shows ${describeLead(lead.days)}` : ""}.`, undo: () => undoHomeItemEdit(undo) });
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
       setError(m.startsWith("INVALID_") ? "Check the repeat, the next due date and the alert time. Nothing changed." : describeError(e, "That didn't save. Nothing changed."));
@@ -126,6 +130,7 @@ export function HomeJobEdits({ job, busy, onDone }: { job: Obligation; busy: boo
         <label className="field">Repeat every<input className="input" type="number" inputMode="numeric" min={1} max={60} value={every} disabled={off} onChange={(e) => setEvery(e.target.value)} /></label>
         <label className="field">Unit<select className="input" value={unit} disabled={off} onChange={(e) => setUnit(e.target.value as RepeatUnit)}>{REPEAT_UNITS.map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}</select></label>
       </div>
+      <CountsFromPick value={countsFrom} disabled={off} onChange={setCountsFrom} />
       <label className="field">Next due<input className="input" type="date" min={formatLocalDate(new Date())} value={nextDue} disabled={off} onChange={(e) => setNextDue(e.target.value)} /></label>
       <label className="field">Alert time (optional)<TimeBox value={remindAt} disabled={off} onChange={setRemindAt} /></label>
       <ShowEarly value={lead.days} disabled={off} onChange={(days, ok) => setLead({ days, ok })} />

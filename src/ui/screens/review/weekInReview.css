@@ -38,3 +38,9 @@
 .wir-ahead__day--work { background: #1a1a1a; }
 .wir-interview { width: 100%; min-height: 52px; }
 @media (max-width: 340px) { .wir { padding: 12px 8px; } .wir-big { font-size: 17px; } .wir-cell__tag { font-size: 8px; } }
+
+/* GRAYSON-WEEKLY-REVIEW-V2-001 slice B: PLAN FOR IT, grey under each notice. */
+.wir-notices li { display: grid; gap: 6px; justify-items: start; }
+.wir-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wir-plan__btn { width: auto; min-height: 44px; }
+.wir-plan__undo { font-size: 13px; color: var(--p-t2); display: inline-flex; align-items: center; gap: 8px; }

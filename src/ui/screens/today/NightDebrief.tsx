@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { moveNightSleep, undoNightPlan } from "../../../application/nightPlan";
 import { getNightDebrief, onNightDebriefRequest, setNightTag, takeNightDebriefRequest, undoNightTag, type NightDebrief as Debrief } from "../../../application/nightDebrief";
 import { NIGHT_TAG_LABEL, NIGHT_TAGS, type NightTag } from "../../../domain/nightTag";
 import { LogSheet } from "../../components/LogSheet";
@@ -82,6 +83,32 @@ function NightDebriefSheet({ open, debrief, canShiftDown, onClose, onChanged, on
     catch (e) { setError(describeError(e, "Nothing changed.")); }
     finally { setUndo(null); setSaving(false); onChanged(); }
   };
+  // GRAYSON-SHIFT-TIMELINE-001 slice C part 2: MOVE SLEEP (his tap only), with the plan's own UNDO.
+  const [planUndo, setPlanUndo] = useState<{ eventId: string; words: string } | null>(null);
+  useEffect(() => { if (!open) setPlanUndo(null); }, [open]);
+  useEffect(() => {
+    if (!planUndo) return;
+    const t = setTimeout(() => setPlanUndo(null), NIGHT_TAG_UNDO_MS);
+    return () => clearTimeout(t);
+  }, [planUndo]);
+  const moveSleep = async (minutes: number) => {
+    if (saving) return;
+    const acknowledge = captureCommitFeedback();
+    setSaving(true); setError(null);
+    try {
+      const moved = await moveNightSleep(debrief.dayId, minutes);
+      if (moved) { acknowledge("LIGHT"); setPlanUndo({ eventId: moved.eventId, words: `Sleep moved to ${hhmm(Date.parse(moved.start))}.` }); }
+      onChanged();
+    } catch (e) { setError(describeError(e, "Your sleep wasn't moved.")); }
+    finally { setSaving(false); }
+  };
+  const takeBackMove = async () => {
+    if (!planUndo || saving) return;
+    setSaving(true);
+    try { if (await undoNightPlan(debrief.dayId, planUndo.eventId)) captureCommitFeedback()("LIGHT"); }
+    catch (e) { setError(describeError(e, "Nothing changed.")); }
+    finally { setPlanUndo(null); setSaving(false); onChanged(); }
+  };
   const sleep = debrief.sleep;
   // Review of #1105 (5): the first stop is the night's fact, not a CALM / NORMAL / BUSY choice.
   return <LogSheet open={open} title="THE NIGHT" onClose={onClose} canClose={() => !saving} firstFocus=".night-debrief__first">
@@ -112,6 +139,11 @@ function NightDebriefSheet({ open, debrief, canShiftDown, onClose, onChanged, on
       <section aria-labelledby="night-debrief-next">
         <h3 id="night-debrief-next" className="cc-lbl">NEXT</h3>
         {sleep && <p className="night-debrief__sleep">Sleep {hhmm(Date.parse(sleep.start))}–{hhmm(Date.parse(sleep.start) + sleep.minutes * 60_000)} <span className="meta">({sleep.source})</span></p>}
+        {debrief.sleepMove && <p className="night-debrief__move" data-sleep-move>
+          <span className="meta">You were out {debrief.sleepMove.minutes} min after the scheduled end.</span>{" "}
+          <button type="button" className="btn-secondary" disabled={saving} onClick={() => void moveSleep(debrief.sleepMove!.minutes)}>MOVE SLEEP TO {hhmm(Date.parse(debrief.sleepMove.to))}</button>
+        </p>}
+        {planUndo && <p role="status" className="night-debrief__undo"><span>{planUndo.words}</span> <button type="button" className="btn-secondary" disabled={saving} onClick={() => void takeBackMove()}>UNDO</button></p>}
         <div className="night-debrief__actions">
           {canShiftDown && <button type="button" className="btn-primary" onClick={onStartShiftDown}>START SHIFT DOWN</button>}
           {onOpenSleepPlan && <button type="button" className="btn-secondary" onClick={onOpenSleepPlan}>SLEEP PLAN ›</button>}

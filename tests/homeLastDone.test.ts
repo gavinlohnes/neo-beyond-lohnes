@@ -16,7 +16,8 @@ describe("homeHistory (pure)", () => {
       ob({ title: "Furnace filter", resolvedAt: "2026-11-02T15:00:00.000Z" }), // not a Home job
       ob({ title: `${HOME_PREFIX}Furnace filters`, resolvedAt: "2026-11-03T15:00:00.000Z" }),
     ];
-    expect(homeHistory(all, `${HOME_PREFIX}Furnace filter`)).toEqual([{ on: "2026-10-02" }, { on: "2026-08-02", note: "16x25x1, Home Depot" }]);
+    // GRAYSON-HOME-FROM-DONE-001: 15:00Z is before 16:30 in both zones, so each belongs to the lived day before.
+    expect(homeHistory(all, `${HOME_PREFIX}Furnace filter`)).toEqual([{ on: "2026-10-01" }, { on: "2026-08-01", note: "16x25x1, Home Depot" }]);
     expect(homeHistory(all, `${HOME_PREFIX}Gutters`)).toEqual([]);
     const many = Array.from({ length: 13 }, (_, i) => ob({ resolvedAt: new Date(2026, 0, i + 1, 12).toISOString() }));
     const h = homeHistory(many, `${HOME_PREFIX}Furnace filter`);
