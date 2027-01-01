@@ -42,7 +42,7 @@ describe("Alfred's fix_entry", () => {
   it("tells Alfred instead of showing a card for an unknown id, a time outside the lived day, or nothing to change", async () => {
     try {
       const { meal, water } = await seed();
-      expect(await resolveFix({ kind: "fix_entry", action: "remove", entry_id: "nope" })).toMatch(/^No meal, water or protein entry with that id/);
+      expect(await resolveFix({ kind: "fix_entry", action: "remove", entry_id: "nope" })).toMatch(/^No entry with that id in the last 7 lived days/);
       // Not a real clock time: refused, never rolled over (25:00 is not 01:00).
       expect(await resolveFix({ kind: "fix_entry", action: "move", entry_id: meal.rootEventId, time: "25:00" }, at(19, 26))).toMatch(/can't be placed/);
       expect(await resolveFix({ kind: "fix_entry", action: "move", entry_id: meal.rootEventId, time: "23:60" }, at(19, 26))).toMatch(/can't be placed/);

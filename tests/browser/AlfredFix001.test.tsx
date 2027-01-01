@@ -88,7 +88,7 @@ describe("ALFRED-FIX-001", () => {
     const sheet = await openAlfred();
     await send(sheet, "Delete the thing I logged earlier please");
     await expect.element(sheet.getByText("I couldn't find that entry.")).toBeVisible();
-    expect(JSON.stringify(chats()[1]!.messages)).toContain("No meal, water or protein entry with that id");
+    expect(JSON.stringify(chats()[1]!.messages)).toContain("No entry with that id in the last 7 lived days");
     expect(sheet.getByRole("button", { name: "SAVE" }).elements()).toHaveLength(0);
   });
 

@@ -267,7 +267,7 @@ export const REGISTRY: Registry = {
   // CORRECTIONS-001, opened to Alfred by ALFRED-TOOLS-001: today's latest water, sleep or weight, through its correction chain.
   correct_log: {
     autonomy: "confirm",
-    tool: { description: "Propose correcting today's latest water, sleep or weight log to the right amount (water oz, sleep minutes, weight lbs). BEYOND fills in which log and its current value. For meals, protein or older water use fix_entry.",
+    tool: { description: "Propose correcting today's latest water, sleep or weight log to the right amount (water oz, sleep minutes, weight lbs). BEYOND fills in which log and its current value. For meals, protein, older water, or an older sleep or weight use fix_entry.",
       input_schema: obj(["metric", "to"], { metric: { type: "string", enum: ["water", "sleep", "weight"] }, to: n("the right amount: oz, minutes or lbs") }) },
     parse: (i) => { const metric = metricOf(i.metric), to = num(i.to); return metric && to ? { kind: "correct_log", metric, target_id: "", from: 0, to: metric === "weight" ? to : Math.round(to) } : null; },
     resolve: async (p) => {
@@ -289,7 +289,7 @@ export const REGISTRY: Registry = {
   // ALFRED-TOOLS-001: take out today's latest sleep or weight log (the LOG sheet's own void; HISTORY keeps it).
   remove_log: {
     autonomy: "confirm",
-    tool: { description: "Propose removing today's latest sleep or weight log when he says it was wrong and shouldn't count. BEYOND fills in which log. HISTORY keeps the original. For meals, water or protein use fix_entry.",
+    tool: { description: "Propose removing today's latest sleep or weight log when he says it was wrong and shouldn't count. BEYOND fills in which log. HISTORY keeps the original. For meals, water or protein, or an older sleep or weight, use fix_entry.",
       input_schema: obj(["metric"], { metric: { type: "string", enum: ["sleep", "weight"] } }) },
     parse: (i) => (i.metric === "sleep" || i.metric === "weight" ? { kind: "remove_log", metric: i.metric, target_id: "", from: 0 } : null),
     resolve: async (p) => {
@@ -645,24 +645,27 @@ export const REGISTRY: Registry = {
   },
   fix_entry: {
     autonomy: "confirm",
-    tool: { description: "Propose fixing one meal, water or protein entry he logged in the current or previous lived day: move it to the time he really had it, correct its amount (or rename a meal), or remove it. Call day_entries first for the entry's id. BEYOND checks the id and fills the card from the record; he confirms. Never use this to log something new.",
+    tool: { description: "Propose fixing one meal, water, protein, sleep or weight entry from the last 7 lived days, only when he says it's wrong: move a meal, water or protein to the time he really had it, correct its amount (rename a meal; sleep in whole minutes; weight in lbs), or remove it. A sleep or weigh-in is corrected or removed, never moved. Call day_entries first for the entry's id. BEYOND checks the id and fills the card from the record; he confirms. One card per entry. Never use this to log something new, and never offer a fix he didn't ask for.",
       input_schema: obj(["entry_id", "action"], {
         entry_id: s("the id from day_entries"), action: { type: "string", enum: ["move", "correct", "remove"] },
         time: s("move only: the new time as HH:MM, 24-hour (\"23:00\")"),
         calories: { type: "number", description: "correct, meal only" }, protein_g: { type: "number", description: "correct, meal only" },
         carbs_g: { type: "number", description: "correct, meal only" }, fat_g: { type: "number", description: "correct, meal only" },
         oz: { type: "number", description: "correct, water only" }, grams: { type: "number", description: "correct, protein only" },
+        minutes: { type: "number", description: "correct, sleep only: the right length in whole minutes (6 h 30 min is 390)" },
+        lbs: { type: "number", description: "correct, weight only: the right weight in pounds" },
         name: s("correct, meal only: the meal's new name (renaming never renames the saved meal it came from)") }) },
     parse: (i) => {
       const id = str(i.entry_id), action = i.action === "move" || i.action === "correct" || i.action === "remove" ? i.action : undefined;
       if (!id || !action) return null;
-      const values = { calories: num(i.calories), protein_g: num(i.protein_g), carbs_g: num(i.carbs_g), fat_g: num(i.fat_g), oz: num(i.oz), grams: num(i.grams), name: str(i.name) };
+      const values = { calories: num(i.calories), protein_g: num(i.protein_g), carbs_g: num(i.carbs_g), fat_g: num(i.fat_g), oz: num(i.oz), grams: num(i.grams), minutes: num(i.minutes), lbs: num(i.lbs), name: str(i.name) };
       return { kind: "fix_entry", action, entry_id: id, time: str(i.time), values: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined)) };
     },
     // ALFRED-FIX-001: a fix is filled from the record before it can be a card; a wrong id or time goes back to Alfred.
     resolve: (p, now) => resolveFix(p, now),
     describe: describeFix,
-    confirm: async (p) => { await confirmFix(p); return {}; },
+    // GRAYSON-TELL-DELTA-FIX-001: UNDO puts the entry back as the card showed it.
+    confirm: async (p) => ({ undo: await confirmFix(p) }),
   },
   // GYM-SETS-001: one set into the workout in progress. Free helper only.
   log_set: {
