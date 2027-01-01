@@ -12,10 +12,23 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: 17, date: "2027-01-01",
+    id: 19, date: "2027-01-01",
     lines: [
       "Tell Delta a sleep or a weigh-in was wrong (\"I slept 6 and a half, not 7\", \"Tuesday's weight was 182.4\") and it shows a card with before and after.",
       "CONFIRM saves it as your correction, with UNDO. Delta now reaches back 7 lived days for meals, water, protein, sleep and weight.",
+    ],
+  },
+  {
+    id: 18, date: "2027-01-01",
+    lines: [
+      "WEEK IN REVIEW: PLAN FOR IT under a Delta notice puts that line in your 16:30 briefings for the week ahead. TAKE IT OFF or UNDO removes it.",
+    ],
+  },
+  {
+    id: 17, date: "2027-01-01",
+    lines: [
+      "Out late? THE NIGHT says how many minutes after the scheduled end, and MOVE SLEEP moves tonight's planned sleep by that much, with UNDO.",
+      "The shift bar on TODAY now runs to when you really got out.",
     ],
   },
   {

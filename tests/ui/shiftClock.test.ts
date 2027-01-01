@@ -247,6 +247,13 @@ describe("COMMAND-CENTER-001 — lived-day strip", () => {
     expect(strip.segments[2]!.to).toBeCloseTo(21.5 / 24);
   });
 
+  it("GRAYSON-SHIFT-TIMELINE-001 slice C: a late WORK ENDED runs the shift band to the real end", () => {
+    const strip = deriveLivedDayStrip({ ...base, now: at(13, 7), workContext: "WORK", shiftWindow: WINDOW, workEndedAt: at(13, 6, 40).toISOString() });
+    expect(strip.segments[1]).toMatchObject({ phase: "SCHEDULED_SHIFT" });
+    expect(strip.segments[1]!.to).toBeCloseTo((14 + 10 / 60) / 24);
+    expect(strip.shiftEnd?.at).toEqual(at(13, 6, 40));
+  });
+
   it("an off day is one band; a work day without times one ON SHIFT band; an unanswered day none", () => {
     expect(deriveLivedDayStrip({ ...base, now: at(12, 20), workContext: "OFF", shiftWindow: null }).segments).toEqual([{ phase: "OFF", from: 0, to: 1 }]);
     expect(deriveLivedDayStrip({ ...base, now: at(12, 20), workContext: "WORK", shiftWindow: null }).segments).toEqual([{ phase: "SCHEDULED_SHIFT", from: 0, to: 1 }]);

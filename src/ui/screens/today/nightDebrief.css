@@ -17,3 +17,5 @@
 .night-debrief__sleep { margin: 0; font-variant-numeric: tabular-nums; }
 .night-debrief__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .night-debrief .btn-primary, .night-debrief .btn-secondary { width: auto; min-height: 44px; padding: 0 20px; margin: 0; }
+/* GRAYSON-SHIFT-TIMELINE-001 slice C part 2: the late-out line and MOVE SLEEP, stacked. */
+.night-debrief__move { display: grid; gap: 6px; justify-items: start; margin: 4px 0 0; }

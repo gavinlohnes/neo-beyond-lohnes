@@ -27,8 +27,13 @@ mark. Must work at 412/360/320.
 number; a low end can be added to the goal setting if Gavin wants the band. The rotation has no Week A/B label yet, so
 WEEK AHEAD leaves it out.
 
-**Slice B (next):** PLAN FOR IT on each notice (grey, never preselected) adding a tweak to next week's 16:30
-briefings, with UNDO.
+**Slice B (built 2027-01-01):** PLAN FOR IT on each notice of the week just closed (grey, `aria-pressed` false until
+his tap). His tap carries that notice, word for word, into the 16:30 briefings on TODAY for the WEEK AHEAD dates,
+under "YOU PLANNED FOR IT · FROM LAST WEEK'S REVIEW". The button then reads PLANNED · TAKE IT OFF; adding or taking off
+has UNDO for 10 s. The "tweak" is the line itself: BEYOND adds no advice or verdict of its own, and nothing else reads
+it (not the Engine, recommendations, Delta or the close). Kept on this phone as one week's state
+(`beyond.planForIt.v1`, newest 12), like tonight's home pick; it doesn't travel with a backup. No event, no Dexie
+change. Earlier weeks show no PLAN FOR IT: only the week just closed plans the week ahead.
 
 **Leverage gate.** REUSE: the weekly dashboard (lived-day rows, headline, weeks back), readTimedRecords (lifts and
 runs per lived date, the Daily checks reader), getWeekAhead, getNightFacts, the weekly interview. OWN: the one-screen
