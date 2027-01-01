@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, CalendarDays, ChevronRight, HardDriveDownload, MessageCircle, Search, Watch } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronRight, HardDriveDownload, MessageCircle, Moon, Search, Watch } from "lucide-react";
 import { getSystemsOverview, type SystemsOverview } from "../../../application/systemsOverviewQueries";
 import { formatDriveBackupAt, type getBackupStatus } from "../../../application/autoBackupQueries";
 import { readAlfredKey } from "../../components/AlfredSheet";
@@ -15,7 +15,7 @@ import { CommandBar } from "../../foundation/primitives";
  */
 export interface SystemsHomeArea { group: string; hint: string }
 
-export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, backup, backupStatus, onFileFallback, onBackUp, onSearch, onArea, onGarmin, onSchedule, onWorkRecord, onDriveSettings }: {
+export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, backup, backupStatus, onFileFallback, onBackUp, onSearch, onArea, onGarmin, onSchedule, onWorkRecord, onNights, onDriveSettings }: {
   inYou?: boolean;
   active: boolean;
   refreshKey: number;
@@ -31,6 +31,8 @@ export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, ba
   onSchedule: () => void;
   /** GRAYSON-WORK-RECORD-001: MORE · Work record, beside Work schedule. */
   onWorkRecord?: () => void;
+  /** GRAYSON-SHIFT-TIMELINE-001 slice C: YOU › NIGHTS. */
+  onNights?: () => void;
   /** Opens Backup & recovery's automatic backups, where Drive's RECONNECT lives. */
   onDriveSettings: () => void;
 }) {
@@ -81,6 +83,7 @@ export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, ba
           <li><StatusCard icon={<Watch size={22} />} name="Garmin" line={describeGarmin(overview, now)} action={{ label: "Sync or import", onClick: onGarmin }} /></li>
           <li><StatusCard icon={<CalendarDays size={22} />} name="Work schedule" line={describeSchedule(overview)} action={{ label: "Open schedule", onClick: onSchedule }} /></li>
           {onWorkRecord && <li><StatusCard icon={<CalendarDays size={22} />} name="Work record" line="Training hours, certifications, court and training dates, and milestones." action={{ label: "Open work record", onClick: onWorkRecord }} /></li>}
+          {onNights && <li><StatusCard icon={<Moon size={22} />} name="Nights" line="Every work night of the last 8 weeks: in, out, how you named it, and the sleep after." action={{ label: "Open nights", onClick: onNights }} /></li>}
           <li><StatusCard icon={<MessageCircle size={22} />} name="Delta" line={hasAlfredKey ? "Your Claude key is on this phone." : "No Claude key on this phone. BEYOND works without it."} /></li>
           {facts?.calendar.connected && <li><StatusCard icon={<CalendarDays size={22} />} name="Google Calendar" line={facts.calendar.lastSyncAt ? `Connected · synced ${since(Date.parse(facts.calendar.lastSyncAt), now)}.` : "Connected · not synced yet."} /></li>}
         </ul>
@@ -112,6 +115,7 @@ export function SystemsHome({ inYou = false, active, refreshKey, areas, busy, ba
           <li><StatusCard icon={<Watch size={22} />} name="Garmin" line={describeGarmin(overview, now)} action={{ label: "Sync or import", onClick: onGarmin }} /></li>
           <li><StatusCard icon={<CalendarDays size={22} />} name="Work schedule" line={describeSchedule(overview)} action={{ label: "Open schedule", onClick: onSchedule }} /></li>
           {onWorkRecord && <li><StatusCard icon={<CalendarDays size={22} />} name="Work record" line="Training hours, certifications, court and training dates, and milestones." action={{ label: "Open work record", onClick: onWorkRecord }} /></li>}
+          {onNights && <li><StatusCard icon={<Moon size={22} />} name="Nights" line="Every work night of the last 8 weeks: in, out, how you named it, and the sleep after." action={{ label: "Open nights", onClick: onNights }} /></li>}
           <li><StatusCard icon={<MessageCircle size={22} />} name="Delta" line={hasAlfredKey ? "Your Claude key is on this phone." : "No Claude key on this phone. BEYOND works without it."} /></li>
           {facts?.calendar.connected && <li><StatusCard icon={<CalendarDays size={22} />} name="Google Calendar" line={facts.calendar.lastSyncAt ? `Connected · synced ${since(Date.parse(facts.calendar.lastSyncAt), now)}.` : "Connected · not synced yet."} /></li>}
         </ul>

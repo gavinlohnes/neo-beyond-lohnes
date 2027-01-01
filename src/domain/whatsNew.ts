@@ -12,6 +12,20 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: 16, date: "2027-01-01",
+    lines: [
+      "YOU › Memory is now What Delta knows: your standing orders, memories, the learnings you kept, and your corrections, each with its fix buttons.",
+      "Each line says whether Delta reads it. Under a Delta answer, a Used line names the memories, orders and learnings it cited; tap one to open it.",
+    ],
+  },
+  {
+    id: 15, date: "2027-01-01",
+    lines: [
+      "YOU › Nights: every work night of the last 8 weeks, in and out, how you named it, and the sleep after, with one pattern line on top.",
+      "The weekly review's NIGHTS row adds that 8-week line and opens the page.",
+    ],
+  },
+  {
     id: 14, date: "2026-12-30",
     lines: [
       "Tonight's plan drafts from your own nights: with 3 or more like tonight saved (same kind, same place in the run), it uses your usual times.",
