@@ -6,7 +6,7 @@
   2026-11-20 the voice switch, "Bruce → Terry by default, with Delta and Droid as switchable voices"
   ([GRAYSON-C1.6-001](GRAYSON-C1.6-001.md)); Design 1's Deputy and Gavin modes; the never list (no scores, no streaks
   or guilt, never acts without his yes, never plans over his sleep).
-- **Lane: PROTECTED** (how Delta speaks in every talk, and the voice switch's default). Words only: no change to what
+- **Lane: PROTECTED** (how Delta speaks in every talk). Words only: no change to what
   Delta may do, to cards, tools, the Engine, records or what Delta reads. Reversible in one tap (the switch) or one
   revert. The builder merges after an **independent exact-head PASS and green CI** (charter, 2026-12-26).
 - **Starting commit:** `origin/master` after [GRAYSON-TALK-DELTA-001](GRAYSON-TALK-DELTA-001.md) part A merges (both
@@ -94,15 +94,21 @@ and stays with him; it never argues, diagnoses or goes quiet.
 - The talk follows the voice switch he already has (`voiceStore.ts`, MORE): PLAIN, MENTOR, DELTA or DROID add one short
   voice paragraph on top of the core above, matching each voice's on-screen hint. The core and the hard-moment rule
   are the same in all four.
-- **The default moves from MENTOR to DELTA**, because his newest words ask for that feel. A choice he already saved on
-  his phone stays as he saved it; the switch's hint for DELTA reads "Precise, dry, on your side."
+- **In talks, the default is DELTA**, because his newest words ask for that feel in Delta's talk. A voice he saved
+  on the switch (a stored `beyond.delta.voice.v1`, not `readVoice()`'s fallback) wins in talks too. The on-screen default stays MENTOR (the C1.6 ruling, "Bruce → Terry by default")
+  until Gavin says otherwise; moving it, and rewording DELTA's hint, is his one-tap pick, asked in the report that
+  ships this brief. The T1c PR adds one dated line to [GRAYSON-C1.6-001](GRAYSON-C1.6-001.md) saying talks default
+  to DELTA.
 - The voice changes words only: the same facts, cards and advice in every voice (C1.6's words-only rule, now tested on
   the talk prompt too).
 
 ## 6. Tonight's talk carries on
 
 - Closing the sheet no longer wipes the talk. The conversation stays until his lived day rolls over, personal context
-  changes (already a fresh session), or he taps **NEW TALK** in the sheet's foot. Kept in memory for this open app
+  changes (already a fresh session), or he taps **NEW TALK** in the sheet's foot. The sheet's open effect resets more
+  than the turns: it also sets personal context (`included`) back to off, which would wipe a kept talk that had it on.
+  Keep `included` with the talk, and keep the session where it survives the sheet closing (check whether the sheet
+  stays mounted; `session` is a ref). Test a kept talk with personal on. Kept in memory for this open app
   only: nothing new is stored, backed up or sent anywhere.
 - Reopening shows tonight's turns and the same session continues, with fresh records added by part A's append-only
   block. After a reload the talk starts fresh, as today.
@@ -120,7 +126,8 @@ and stays with him; it never argues, diagnoses or goes quiet.
 
 - Prompt tests: every voice carries the core lines (AI not human, not a clinician, no medication meal-timing claim,
   never plans over sleep, no guilt words), the Deputy and Gavin lines, the hard-moment rule and the 988 line; no
-  Red vs Blue character names or lines appear anywhere in `src/` (a word-list test).
+  Red vs Blue character names or lines appear in Delta's prompt strings (a short word-list test over the prompt
+  text only, with an allow-list for Delta's own name).
 - A records test: the MODE line reads DEPUTY inside a shift window and GAVIN outside it.
 - Browser tests: close and reopen the sheet and see tonight's turns; NEW TALK clears them; a day rollover clears them.
 - A small set of synthetic scenes (log on shift, joke at home, rough night, "are you real?", a request over his sleep
@@ -140,4 +147,4 @@ and stays with him; it never argues, diagnoses or goes quiet.
 
 No new tool, card or permission; no proactive messages or new alerts (hands-free and the 06:00 debrief are
 [GRAYSON-TALK-HANDSFREE-001](GRAYSON-TALK-HANDSFREE-001.md)); no saved transcripts; no change to what Delta reads or to
-the on-screen Delta lines' wording (only the default voice); no copied character names, lines or catchphrases.
+the on-screen Delta lines' wording, the voice switch's on-screen default or its hints; no copied character names, lines or catchphrases.

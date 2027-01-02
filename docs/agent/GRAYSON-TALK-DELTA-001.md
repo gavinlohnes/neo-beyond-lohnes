@@ -52,7 +52,14 @@ and the key can only ever be sent to Anthropic.
    not move.
 2. **Request shape for Sonnet 5.6** (Anthropic's current API, read 2027-01-02): thinking is always on, so send
    `thinking: { type: "adaptive" }` (never `disabled`, never `budget_tokens`); set `output_config.effort` explicitly,
-   `medium` for talks, and keep it fixed for the whole conversation; `tool_choice` stays `auto`; add the server-side
+   `medium` for talks. Inside one talk, only two changes of model or effort are allowed: a THINK HARDER turn (Opus
+   5.5, effort `high`, as today) and the 85% step-down to Haiku (item 4). Each is a per-request parameter, not an
+   edit of the history, so the talk stays append-only; the other model's thinking blocks are dropped by the API,
+   unbilled. Test one THINK HARDER turn inside a Sonnet talk and the Sonnet turn after it. Thinking tokens count
+   toward `max_tokens`, so the talk path gets its own limit (about 8,000; today's 4,000 can cut a reply short), and
+   a `stop_reason` of `max_tokens` shows "Delta's answer was cut short. Ask again or shorten the question." instead
+   of half a reply. Add a second cache breakpoint on the newest user turn so a long talk reads its history from
+   cache. `tool_choice` stays `auto`; add the server-side
    refusal fallback as the Opus path already does (`betas: ["server-side-fallback-2026-07-01"]`,
    `fallbacks: "default"`); keep the existing `stop_reason === "refusal"` branch. Price entry for Sonnet 5.6:
    $2 in, $10 out, $0.10 cache read, $2.50 five-minute cache write per million tokens. `cost()` takes the model that
@@ -61,7 +68,10 @@ and the key can only ever be sent to Anthropic.
    exact `system`, `tools` and earlier messages it was made with; replaying one after any of those changed returns a
    400 on every account. Today every saved log changes the records, and `updateContext()` rewrites the `system`
    records block, so the second message after a log would fail. Change it so:
-   - `system` and `tools` are frozen when the session starts and never rebuilt inside it.
+   - `system` and `tools` are frozen when the session starts and never rebuilt inside it. Today `send()` also
+     rebuilds `system` on every call with the block-review fact (`latestBlockReviewFact`) and the rough-weeks fact
+     (`roughWeekFact`); both move into the records read, so they are in the frozen opening and in each refresh
+     block.
    - When the records change, the next user turn opens with a text block "BEYOND RECORDS, re-read at HH:MM (these
      replace the earlier read):" plus the new read, followed by his words. The existing "records refreshed" note
      folds into this block.
@@ -74,10 +84,13 @@ and the key can only ever be sent to Anthropic.
    - Send `thinking.block_binding.prefix_mismatch_behavior: "drop_block"` with beta
      `thinking-binding-controls-2026-08-01` in production as a safety net, and `"error"` in the tests, so any future
      edit fails CI instead of degrading his talk quietly.
-4. **The cap, on by default.** With nothing stored, the monthly cap is **$20**. He can change it or clear it under
-   Limits as today (clearing shows "No BEYOND limit. Your Console limit still applies."). At **85% of the cap** ($17 at
+4. **The cap, on by default.** With nothing stored, the monthly cap is **$20**. He can change it under Limits as
+   today. Clearing it now stores `"none"` in `beyond.alfredCap` (today clearing deletes the key, which would bring
+   $20 back), `getMonthlyCap()` reads `"none"` as no limit, the value travels in the backup as a number does, and
+   the panel says "No BEYOND limit. Your Console limit still applies." Test all three: unset is $20, `"none"` is no
+   limit, a number is that number. At **85% of the cap** ($17 at
    $20), talks answer on Haiku for the rest of the month and the first such reply carries one line: "I'm on the lighter
-   model until the 1st to stay inside your $20." At the cap, no call; the free helper still logs, and the sheet says
+   model until the 1st to stay inside your $20." (the cap he set, not a fixed $20) At the cap, no call; the free helper still logs, and the sheet says
    when it resets. THINK HARDER is refused from 85% with the same reason. Briefs and the weekly review keep their
    current rule (skip at the cap).
 5. **The spend line.** Delta's sheet foot reads "$6.40 of $20 this month" (or "$6.40 this month" with no cap), from the
@@ -98,7 +111,9 @@ and the key can only ever be sent to Anthropic.
    `api.anthropic.com`, `www.googleapis.com`, `accounts.google.com` (Google Identity Services loads a script from it),
    `world.openfoodfacts.org`, `api.nal.usda.gov`, `maker.ifttt.com`. Research links that only open in a new tab
    (PubMed, CDC and the rest) need no entry. `connect-src` lists only what BEYOND calls; `script-src 'self'` plus the
-   Google Identity host; no `unsafe-eval`; check what the service worker, fonts, `blob:` backups and lock-screen
+   Google Identity host; no `unsafe-eval`; `index.html` has an inline `<style>` and a `style` attribute, so
+   `style-src` needs their hash or `'unsafe-inline'` (style only); Google sign-in likely needs
+   `frame-src accounts.google.com`; check what the service worker, fonts, `blob:` backups and lock-screen
    workout page need before tightening each directive.
 2. **Tests that prove it:** a browser test with the policy on that runs every feature that calls out (Delta with a
    mocked Anthropic, food search, Google sign-in start, Drive backup start, IFTTT, the service-worker update) and sees

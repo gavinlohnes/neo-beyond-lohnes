@@ -5,11 +5,14 @@
 - **Lane: PROTECTED** (a new way into Delta and into the 06:00 debrief). Cards still need a tap. The builder merges
   after an independent exact-head PASS and green CI.
 - **Starting commit:** `origin/master` after [GRAYSON-TALK-NIGHT-001](GRAYSON-TALK-NIGHT-001.md) merges. **Builder:**
-  Claude Code, "Project GRAYSON TRAIN builder". Two PRs: part A (TALK), part B (TELL DELTA at the debrief).
+  Claude Code, "Project GRAYSON TRAIN builder". Two PRs: part A (the listening loop), branch
+  `claude/grayson-talk-handsfree-001a`; part B (TELL DELTA at the debrief), branch `claude/grayson-talk-handsfree-001b`.
 
-## Part A — TALK, hands-free
+## Part A — TALK HANDS-FREE
 
-1. One tap on **TALK** in Delta's sheet starts a listening loop: dictation (`useDictation.ts`) hears him, the reply is
+1. TALK already exists as the one-shot dictation toggle (TALK / STOP beside THINK HARDER) and stays as it is. The
+   loop gets its own control, **TALK HANDS-FREE**, so nothing he uses is removed. One tap on it starts a listening
+   loop: dictation (`useDictation.ts`) hears him, the reply is
    spoken (the existing spoken replies) in Deputy mode's shortest form, then it listens again, until he says "done",
    taps STOP, the screen locks, or two minutes pass with nothing said.
 2. **A spoken word never saves.** "Save" or "yes" out loud does nothing to a card; cards wait on screen for his tap,
